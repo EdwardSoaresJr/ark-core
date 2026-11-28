@@ -3,17 +3,17 @@
 namespace App\Ark\Operations\Customers;
 
 use App\Ark\Operations\Communications\CommunicationsWorkspaceSignalPresenter;
+use App\Ark\Operations\Communications\CoreCommunicationsWorkspaceSignals;
 use App\Ark\Operations\Messaging\PhoneSmsCapability;
 use App\Ark\Operations\PhoneNumber;
 use App\Ark\Operations\Settings\ShopIntegrationCredentials;
-use App\Ark\Platform\Communications\ManagedCommunicationsGate;
 use Illuminate\Support\Carbon;
 
 final class CustomerSmsSendEligibility
 {
     public function __construct(
         private readonly Customer $customer,
-        private readonly bool $twilioConfigured,
+        private readonly bool $messagingReady,
         private readonly ?PhoneSmsCapability $capability = null,
         private readonly ?string $phone = null,
     ) {}
@@ -28,7 +28,7 @@ final class CustomerSmsSendEligibility
 
         return new self(
             $customer,
-            $credentials->twilioConfigured(),
+            CoreCommunicationsWorkspaceSignals::messagingReady(),
             PhoneSmsCapability::findByNormalizedPhone($normalized),
             $normalized,
         );
@@ -45,7 +45,7 @@ final class CustomerSmsSendEligibility
             return 'Customer does not have a phone number on file.';
         }
 
-        if (! $this->twilioConfigured && ! ManagedCommunicationsGate::platformSend()) {
+        if (! $this->messagingReady) {
             return 'Shop messaging is disabled.';
         }
 

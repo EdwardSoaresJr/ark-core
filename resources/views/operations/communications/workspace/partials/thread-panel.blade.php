@@ -18,7 +18,7 @@
     // whose message is not on screen.
     $failureShownBesideMessage = false;
     foreach ($events as $eventIndex => $threadEvent) {
-        if ($threadEvent instanceof \App\Ark\Operations\Timeline\OperationalEventEntry && ($eventDeliveries[$eventIndex]['failed'] ?? false)) {
+        if ($eventDeliveries[$eventIndex]['failed'] ?? false) {
             $failureShownBesideMessage = true;
             break;
         }

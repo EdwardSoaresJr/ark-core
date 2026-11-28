@@ -3,6 +3,9 @@
 namespace App\Ark\Platform\Communications;
 
 use App\Ark\Operations\Communications\CommunicationsInboxPresentation;
+use App\Ark\Operations\Communications\CommunicationsWorkspaceSignalPresenter;
+use App\Ark\Operations\Communications\CommunicationsWorkspaceSignals;
+use App\Ark\Operations\Communications\CoreCommunicationsWorkspaceSignals;
 use App\Ark\Operations\Communications\OperationalCommunicationChannel;
 use App\Ark\Operations\Communications\OperationalCommunicationDirection;
 use App\Ark\Operations\Conversations\Conversation;
@@ -41,6 +44,7 @@ final class PlatformCommunicationsInboxProjection
         private readonly CustomerCallContextResolver $callContext,
         private readonly WebsiteLeadRequestPresentation $websiteRequests,
         private readonly CallRecordingPlayback $playback,
+        private readonly CommunicationsWorkspaceSignals $signals,
     ) {}
 
     /**
@@ -205,6 +209,7 @@ final class PlatformCommunicationsInboxProjection
                 $thread['decision']['work'] = $context['work'];
             }
             $thread = $this->applyLeadThreadHints($thread, $selected);
+            [$thread, $context] = $this->applyWorkspaceSignals($thread, $context);
         }
 
         $workspace = [
@@ -226,6 +231,8 @@ final class PlatformCommunicationsInboxProjection
                 default => 'Needs attention',
             },
             'list_description' => 'Needs attention: shop action is due. Waiting: open, awaiting a customer reply or a future follow-up.',
+            'notices' => $this->signals->notices(),
+            'live_events' => $this->signals->liveEvents(),
         ];
 
         $workspace['poll_signature'] = $this->pollSignature($workspace);
@@ -352,6 +359,7 @@ final class PlatformCommunicationsInboxProjection
                 'send_url' => route('operations.communications.platform-conversations.messages', [
                     'platformConversation' => $publicId,
                 ]),
+                'sms_unavailable' => CoreCommunicationsWorkspaceSignals::messagingReady() ? null : 'Texting is not set up for this shop.',
             ],
         ];
 
@@ -363,29 +371,13 @@ final class PlatformCommunicationsInboxProjection
             'platform_backed' => true,
             'platform_conversation_public_id' => $publicId,
             'link_status' => $known ? 'Customer' : 'Unknown Customer',
-            'sections' => [
-                'who' => array_filter([
-                    'Name' => $title,
-                    'Phone' => $displayPhone,
-                    'Email' => $customer?->email,
-                    'Match' => $known ? 'Customer' : 'Unknown Customer',
-                ]),
-                'current_visit' => array_filter([
-                    'Visit' => $visitLabel,
-                    'RO' => $roLabel,
-                    'Vehicle' => $vehicleLabel,
-                    'Lifecycle' => $roStatus,
-                ]),
-                'turn' => array_filter([
-                    'State' => (string) ($selected['lane_label'] ?? 'Needs attention'),
-                    'Advisor' => $ownerName,
-                    'Follow-up' => $dueLabel,
-                ]),
-            ],
             'work' => [
                 'url' => $workUrl,
                 'filter' => $filter,
                 'lane' => $lane,
+                'lane_label' => (string) ($selected['lane_label'] ?? 'Needs attention'),
+                'owner_name' => $ownerName,
+                'follow_up_due_label' => $dueLabel,
                 'posture_changed_at' => $core?->posture_changed_at?->utc()->toIso8601String(),
                 'default_due_at' => $this->defaultDueAt(),
                 'advisors' => $advisors,
@@ -516,6 +508,7 @@ final class PlatformCommunicationsInboxProjection
                 $thread['decision']['work'] = $context['work'];
             }
             $thread = $this->applyLeadThreadHints($thread, $selected);
+            [$thread, $context] = $this->applyWorkspaceSignals($thread, $context);
         }
 
         $workspace = [
@@ -536,6 +529,8 @@ final class PlatformCommunicationsInboxProjection
             },
             'list_description' => 'Who needs the shop right now',
             'error' => $error,
+            'notices' => $this->signals->notices(),
+            'live_events' => $this->signals->liveEvents(),
         ];
 
         $workspace['poll_signature'] = $this->pollSignature($workspace);
@@ -848,20 +843,12 @@ final class PlatformCommunicationsInboxProjection
             'phone' => $displayPhone,
             'customer_id' => $conversation?->customer_id ?? $lead?->customer_id,
             'conversation_id' => $conversation?->id,
-            'sections' => [
-                'who' => array_filter([
-                    'Name' => $headline,
-                    'Phone' => $displayPhone,
-                    'Email' => $lead?->contact_email,
-                ]),
-                'current_visit' => array_filter([
-                    'Vehicle' => $vehicle,
-                ]),
-            ],
             'open_repair_orders' => $openRepairOrders,
             'work' => [
                 'advisors' => $advisors,
                 'filter' => $filter,
+                'lane' => (string) ($selected['lane'] ?? 'needs'),
+                'lane_label' => (string) ($selected['lane_label'] ?? 'Needs attention'),
             ],
         ];
 
@@ -1106,6 +1093,7 @@ final class PlatformCommunicationsInboxProjection
         $direction = (string) ($message['direction'] ?? 'inbound');
         $occurredAt = $message['occurred_at'] ?? null;
         $status = (string) ($message['delivery_status'] ?? '');
+        $errorCode = trim((string) ($message['delivery_error_code'] ?? $message['error_code'] ?? ''));
         $body = trim((string) ($message['body'] ?? ''));
         if ($body === '(attachment)') {
             $body = '';
@@ -1123,6 +1111,7 @@ final class PlatformCommunicationsInboxProjection
             'occurred_at' => $occurredAt,
             'occurred_at_label' => $this->occurredLabel($occurredAt),
             'delivery_status' => $status,
+            'delivery_error_code' => $errorCode !== '' ? $errorCode : null,
             'attachments' => $attachments,
             'context_label' => $contextLabel,
         ];
@@ -1163,9 +1152,95 @@ final class PlatformCommunicationsInboxProjection
         $lastEvent = is_array($thread['events'] ?? null) ? (end($thread['events']) ?: []) : [];
         $parts[] = (string) ($lastEvent['platform_message_public_id'] ?? '');
         $parts[] = (string) ($lastEvent['body'] ?? '');
+        $parts[] = (string) ($lastEvent['delivery_status'] ?? '');
         $parts[] = (string) ($thread['identity']['turn_label'] ?? '');
+        $parts[] = (string) ($thread['identity']['permission']['texting'] ?? '');
+        $conversationId = isset($workspace['context']['conversation_id'])
+            ? (int) $workspace['context']['conversation_id']
+            : null;
+        $parts[] = $this->signals->signature($conversationId > 0 ? $conversationId : null);
+        foreach ($workspace['notices'] ?? [] as $notice) {
+            $parts[] = (string) $notice;
+        }
 
         return md5(implode('|', $parts));
+    }
+
+    /**
+     * Adapt Platform thread events to the canonical WorkspaceSignals contract used by Core inbox.
+     *
+     * Delivery statuses come from Platform message fields (never inferred from queue acceptance).
+     * Consent, notices, and live updates come from the bound CommunicationsWorkspaceSignals
+     * (Shop when hosted; Core fallback otherwise).
+     *
+     * @param  array<string, mixed>|null  $thread
+     * @param  array<string, mixed>|null  $context
+     * @return array{0: array<string, mixed>|null, 1: array<string, mixed>|null}
+     */
+    private function applyWorkspaceSignals(?array $thread, ?array $context): array
+    {
+        if ($thread === null) {
+            return [$thread, $context];
+        }
+
+        $events = is_array($thread['events'] ?? null) ? $thread['events'] : [];
+        $eventDeliveries = [];
+        $deliveries = [];
+        $eventNotes = [];
+
+        foreach ($events as $event) {
+            if (! is_array($event) || ($event['direction'] ?? '') !== 'outbound') {
+                $eventDeliveries[] = null;
+                $eventNotes[] = [];
+
+                continue;
+            }
+
+            $status = strtolower(trim((string) ($event['delivery_status'] ?? '')));
+            if ($status === '') {
+                $eventDeliveries[] = null;
+                $eventNotes[] = [];
+
+                continue;
+            }
+
+            $presented = CommunicationsWorkspaceSignalPresenter::delivery([
+                'status' => $status,
+                'error_code' => $event['delivery_error_code'] ?? null,
+            ]);
+            $eventDeliveries[] = $presented;
+            $deliveries[] = $presented;
+            $eventNotes[] = [];
+        }
+
+        $thread['event_deliveries'] = $eventDeliveries;
+        $thread['event_notes'] = $eventNotes;
+        $thread['deliveries'] = $deliveries;
+
+        $core = $thread['composer']['conversation'] ?? null;
+        $customer = $thread['composer']['customer'] ?? null;
+        if ($core instanceof Conversation) {
+            $permission = $this->signals->contactPermission(
+                $core,
+                $customer instanceof Customer ? $customer : null,
+            );
+            $presentedPermission = $permission === null
+                ? null
+                : CommunicationsWorkspaceSignalPresenter::permission($permission);
+            $thread['identity']['permission'] = $presentedPermission;
+            if (is_array($context)) {
+                $context['permission'] = $presentedPermission;
+            }
+
+            if (is_array($thread['composer'] ?? null)) {
+                $thread['composer']['email_reply_url'] = $this->signals->emailReplyUrl($core);
+                if (($thread['composer']['sms_unavailable'] ?? null) === null && ! CoreCommunicationsWorkspaceSignals::messagingReady()) {
+                    $thread['composer']['sms_unavailable'] = 'Texting is not set up for this shop.';
+                }
+            }
+        }
+
+        return [$thread, $context];
     }
 
     /**
@@ -1375,6 +1450,8 @@ final class PlatformCommunicationsInboxProjection
             'list_filter' => $filter,
             'list_title' => 'Inbox',
             'list_description' => 'Customer conversations',
+            'notices' => $this->signals->notices(),
+            'live_events' => $this->signals->liveEvents(),
         ];
 
         $workspace['poll_signature'] = $this->pollSignature($workspace);

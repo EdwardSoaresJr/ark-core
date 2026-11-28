@@ -27,6 +27,14 @@
             ['key' => 'partstech', 'label' => 'Parts catalogs'],
             ['key' => 'email', 'label' => 'Email', 'hidden' => $hostedShop],
             ['key' => 'communications', 'label' => 'Communications', 'hidden' => ! $saasProviderSettings],
+            [
+                'key' => 'communication-controls',
+                'label' => 'Communication Controls',
+                'href' => $productUrl('saas.communication-controls.index'),
+                'hidden' => $productUrl('saas.communication-controls.index') === null
+                    || ! (bool) config('saas.communication_controls.enabled', false),
+                'can' => App\Ark\Runtime\Authorization\ArkCapability::SettingsManage->value,
+            ],
         ],
         'Advanced' => [
             ['key' => 'overhead', 'label' => 'Shop Overhead'],
