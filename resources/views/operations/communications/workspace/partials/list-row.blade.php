@@ -24,8 +24,11 @@
         'resolved' => 'bg-green-lt',
         default => 'bg-primary-lt',
     };
-    // Inside a lane the lane itself says "Needs attention" or "Waiting"; the badge only adds what differs.
+    // Always show compact workflow status on All. Under a restrictive filter, skip repeating that filter's own label.
     $showBadge = $badge !== '' && (($listFilter ?? null) === null || $listFilter === 'all' || $badgeTone !== $listFilter);
+    if (! empty($item['out_of_filter'])) {
+        $showBadge = $badge !== '';
+    }
     $channelIcon = (string) ($item['channel_icon'] ?? '');
     $channelText = (string) ($item['channel_text'] ?? '');
 @endphp

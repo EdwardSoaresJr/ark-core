@@ -2,6 +2,7 @@
 
 namespace App\Ark\Platform\Communications;
 
+use App\Ark\Operations\Communications\CommunicationsInbox;
 use App\Ark\Operations\Communications\CommunicationsInboxPresentation;
 use App\Ark\Operations\Communications\CommunicationsSurfaceChannel;
 use App\Ark\Operations\Communications\CommunicationsWorkspaceSignalPresenter;
@@ -205,6 +206,10 @@ final class PlatformCommunicationsInboxProjection
             ));
         }
 
+        $matchedKeys = array_flip(array_map(
+            static fn (array $item): string => (string) ($item['key'] ?? ''),
+            $listItems,
+        ));
         $selected = $this->selectItem(
             $allItems,
             $listItems,
@@ -212,6 +217,9 @@ final class PlatformCommunicationsInboxProjection
             $selectedConversationId,
             $selectedLeadId,
         );
+        if (is_array($selected) && filled($selected['key'] ?? null) && ! isset($matchedKeys[(string) $selected['key']])) {
+            $selected['out_of_filter'] = true;
+        }
 
         $thread = null;
         $context = null;
@@ -226,6 +234,14 @@ final class PlatformCommunicationsInboxProjection
             }
             $thread = $this->applyLeadThreadHints($thread, $selected);
             [$thread, $context] = $this->applyWorkspaceSignals($thread, $context);
+            if (! empty($selected['out_of_filter']) && is_array($thread)) {
+                $thread['out_of_filter'] = true;
+                $thread['show_in_all_url'] = CommunicationsInbox::url(array_filter([
+                    'platform_conversation' => $selectedPublicId,
+                    'conversation' => $selectedConversationId,
+                    'lead' => $selectedLeadId,
+                ]));
+            }
         }
 
         $workspace = [

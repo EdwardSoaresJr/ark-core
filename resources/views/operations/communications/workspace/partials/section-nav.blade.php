@@ -1,4 +1,5 @@
 @php
+    use App\Ark\Operations\Communications\CommunicationsInbox;
     use App\Ark\Runtime\Authorization\ArkCapability;
 
     $listFilter = $listFilter ?? request()->string('filter')->toString() ?: 'all';
@@ -7,17 +8,33 @@
     $channelOptions = is_array($channelOptions ?? null) ? $channelOptions : [];
     $activeChannel = collect($channelOptions)->firstWhere('active', true) ?? ($channelOptions[0] ?? null);
     $channelValue = $activeChannel !== null && ($activeChannel['value'] ?? 'all') !== 'all' ? $activeChannel['value'] : null;
+    $statusActive = $listFilter !== 'all';
+    $ownerActive = $ownerFilter !== 'everyone';
+    $channelActive = $channelValue !== null;
+    $filtersActive = $statusActive || $ownerActive || $channelActive;
+    $matchingCount = (int) (request()->integer('shown') ?: ($filterCounts[$listFilter] ?? $filterCounts['all'] ?? 0));
+    if ($listFilter === 'all' && ! $channelActive && ! $ownerActive) {
+        $matchingCount = (int) ($filterCounts['all'] ?? $matchingCount);
+    }
+    $totalDiscoverable = (int) ($filterCounts['all'] ?? $matchingCount);
     $selection = array_filter([
         'conversation' => request()->integer('conversation') ?: null,
         'lead' => request()->integer('lead') ?: null,
         'call' => request()->integer('call') ?: null,
         'platform_conversation' => request()->string('platform_conversation')->toString() ?: null,
-        'owner' => $ownerFilter !== 'everyone' ? $ownerFilter : null,
+        'owner' => $ownerActive ? $ownerFilter : null,
         'channel' => $channelValue,
-        'filter' => $listFilter !== 'all' ? $listFilter : 'all',
+        'filter' => $listFilter,
+    ]);
+    $clearSelection = array_filter([
+        'conversation' => request()->integer('conversation') ?: null,
+        'lead' => request()->integer('lead') ?: null,
+        'call' => request()->integer('call') ?: null,
+        'platform_conversation' => request()->string('platform_conversation')->toString() ?: null,
+        'filter' => 'all',
     ]);
     $statusOptions = [
-        ['key' => 'all', 'label' => 'All statuses', 'count' => $filterCounts['all'] ?? null],
+        ['key' => 'all', 'label' => 'Any status', 'count' => $filterCounts['all'] ?? null],
         ['key' => 'needs', 'label' => 'Needs attention', 'count' => $filterCounts['needs'] ?? null],
         ['key' => 'waiting', 'label' => 'Waiting', 'count' => $filterCounts['waiting'] ?? null],
         ['key' => 'resolved', 'label' => 'Resolved', 'count' => $filterCounts['resolved'] ?? null],
@@ -48,21 +65,23 @@
             </ul>
         </nav>
 
-        <div class="d-flex align-items-center gap-2 flex-wrap" data-comms-status-bar>
-            <div class="dropdown flex-shrink-0" data-comms-status-filter>
+        <div class="d-flex align-items-center gap-2 flex-wrap" data-comms-filter-bar>
+            <div class="dropdown flex-shrink-0" data-comms-filters-menu>
                 <button
                     type="button"
-                    @class(['btn btn-sm dropdown-toggle', 'btn-outline-primary' => $listFilter !== 'all'])
+                    @class(['btn btn-sm dropdown-toggle', 'btn-outline-primary' => $filtersActive, 'btn-ghost-secondary' => ! $filtersActive])
                     data-bs-toggle="dropdown"
                     aria-expanded="false"
-                    aria-label="Status: {{ $activeStatus['label'] }}"
+                    aria-label="{{ $filtersActive ? 'Filters active' : 'Filters' }}"
+                    data-comms-filters-toggle
                 >
-                    {{ $activeStatus['label'] }}
-                    @if (($activeStatus['count'] ?? null) !== null)
-                        <span class="badge bg-secondary-lt ms-1">{{ $activeStatus['count'] }}</span>
+                    <x-tabler.icon name="adjustments-horizontal" class="me-1" />
+                    Filters
+                    @if ($filtersActive)
+                        <span class="badge bg-primary-lt ms-1">On</span>
                     @endif
                 </button>
-                <div class="dropdown-menu">
+                <div class="dropdown-menu dropdown-menu-card" style="min-width: 16rem;">
                     <span class="dropdown-header">Workflow status</span>
                     @foreach ($statusOptions as $statusOption)
                         <a
@@ -76,8 +95,52 @@
                             @endif
                         </a>
                     @endforeach
+                    <div class="dropdown-divider"></div>
+                    <span class="dropdown-header">Assignment</span>
+                    @foreach ([
+                        ['key' => 'everyone', 'label' => 'Everyone'],
+                        ['key' => 'mine', 'label' => 'Mine'],
+                        ['key' => 'unassigned', 'label' => 'Unassigned'],
+                    ] as $ownerOption)
+                        <a
+                            href="{{ route('operations.communications.inbox', array_merge($selection, ['owner' => $ownerOption['key']])) }}"
+                            @class(['dropdown-item', 'active' => $ownerFilter === $ownerOption['key']])
+                            @if ($ownerFilter === $ownerOption['key']) aria-current="page" @endif
+                        >
+                            {{ $ownerOption['label'] }}
+                        </a>
+                    @endforeach
+                    @if ($filtersActive)
+                        <div class="dropdown-divider"></div>
+                        <a
+                            href="{{ route('operations.communications.inbox', $clearSelection) }}"
+                            class="dropdown-item"
+                            data-comms-clear-filters
+                        >Clear filters / Show all</a>
+                    @endif
                 </div>
             </div>
+
+            @if ($filtersActive)
+                <span class="small text-secondary" data-comms-filter-summary>
+                    {{ number_format($matchingCount) }} matching
+                    @if ($totalDiscoverable > 0)
+                        of {{ number_format($totalDiscoverable) }}
+                    @endif
+                    · {{ $activeStatus['label'] }}
+                    @if ($ownerActive)
+                        · {{ ucfirst($ownerFilter) }}
+                    @endif
+                    @if ($channelActive)
+                        · {{ $activeChannel['label'] ?? $channelValue }}
+                    @endif
+                </span>
+                <a
+                    href="{{ route('operations.communications.inbox', $clearSelection) }}"
+                    class="btn btn-sm btn-ghost-primary"
+                    data-comms-clear-filters
+                >Show all</a>
+            @endif
 
             @can(ArkCapability::OperationsAccess->value)
                 <a
@@ -94,7 +157,7 @@
             <ul class="nav nav-pills flex-nowrap">
                 @can(ArkCapability::OperationsAccess->value)
                     <li class="nav-item">
-                        <a href="{{ route('operations.communications.inbox', ['filter' => 'all']) }}" class="nav-link text-nowrap">
+                        <a href="{{ CommunicationsInbox::url() }}" class="nav-link text-nowrap">
                             Inbox
                         </a>
                     </li>

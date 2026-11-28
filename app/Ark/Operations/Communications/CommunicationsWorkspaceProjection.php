@@ -186,7 +186,14 @@ final class CommunicationsWorkspaceProjection
             default => null,
         };
 
+        $matchedKeys = array_flip(array_map(
+            static fn (array $item): string => (string) ($item['key'] ?? ''),
+            $listItems,
+        ));
         [$listItems, $selected] = $this->resolveSelectionWithList($listItems, $selectedKey, 'inbox', autoSelect: false);
+        if (is_array($selected) && $selectedKey !== null && ! isset($matchedKeys[$selectedKey])) {
+            $selected['out_of_filter'] = true;
+        }
 
         $thread = null;
         $context = null;
@@ -201,6 +208,15 @@ final class CommunicationsWorkspaceProjection
             }
             if (is_array($context) && is_array($thread['identity']['permission'] ?? null)) {
                 $context['permission'] = $thread['identity']['permission'];
+            }
+            if (! empty($selected['out_of_filter']) && is_array($thread)) {
+                $thread['out_of_filter'] = true;
+                $thread['show_in_all_url'] = CommunicationsInbox::url(array_filter([
+                    'conversation' => $conversationId,
+                    'lead' => $leadId,
+                    'call' => $callSessionId,
+                    'platform_conversation' => request()->string('platform_conversation')->toString() ?: null,
+                ]));
             }
         }
 

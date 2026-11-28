@@ -115,6 +115,22 @@
         @include('operations.communications.workspace.partials.decision-panel', ['decision' => $thread['decision']])
     @endif
 
+    @if (! empty($thread['out_of_filter']) || ! empty($selected['out_of_filter']))
+        <div class="alert alert-info py-2 px-3 mb-0 rounded-0 border-0 border-bottom small" role="status" data-comms-out-of-filter>
+            This conversation no longer matches your current filters. It is still open here.
+            <a
+                href="{{ $thread['show_in_all_url'] ?? \App\Ark\Operations\Communications\CommunicationsInbox::url(array_filter([
+                    'conversation' => request()->integer('conversation') ?: null,
+                    'lead' => request()->integer('lead') ?: null,
+                    'call' => request()->integer('call') ?: null,
+                    'platform_conversation' => request()->string('platform_conversation')->toString() ?: null,
+                ])) }}"
+                class="alert-link ms-1"
+                data-comms-show-in-all
+            >Show in All</a>
+        </div>
+    @endif
+
     <div class="ark-comms-thread-wrap position-relative d-flex flex-column flex-fill">
     <div
         id="comms-workspace-thread-messages"

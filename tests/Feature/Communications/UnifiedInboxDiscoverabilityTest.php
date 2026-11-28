@@ -70,7 +70,8 @@ test('all inbox keeps resolved waiting needs and unmatched discoverable', functi
         ->assertOk()
         ->assertSee('Inbox', false)
         ->assertSee('(719) 555-7003', false)
-        ->assertSee('All statuses', false)
+        ->assertSee('Filters', false)
+        ->assertSee('Any status', false)
         ->assertSee('SMS', false)
         ->assertSee('Calls &amp; VM', false);
 });

@@ -3,9 +3,11 @@
 namespace App\Ark\Operations\Communications;
 
 /**
- * Communications daytime home - Needs attention filter on the unified inbox.
+ * Explicit Needs attention deep link into the unified inbox.
  *
- * One instinctive destination when Sarah texts: Communications → Needs attention.
+ * Primary Communications navigation opens {@see CommunicationsInbox} (All).
+ * Use this only when the caller intentionally wants the Needs attention filter
+ * (pressure bar, interrupt, attention queue redirects).
  */
 final class CommunicationsNeedsYou
 {

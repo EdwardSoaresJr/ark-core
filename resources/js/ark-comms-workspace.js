@@ -1016,7 +1016,9 @@ export function initCommsWorkspace() {
             }
 
             let next = here;
-            if (result.in_list === false || result.leave === true) {
+            // Mark-unread "leave" still advances off the thread. A workflow status that leaves a
+            // restrictive filter must keep the conversation open and explain the mismatch.
+            if (result.leave === true) {
                 next = new URL(here.href);
                 SELECTION_KEYS.forEach((key) => next.searchParams.delete(key));
 
@@ -1028,6 +1030,8 @@ export function initCommsWorkspace() {
                         }
                     });
                 }
+            } else if (result.in_list === false) {
+                next = here;
             }
 
             showListPending(false);

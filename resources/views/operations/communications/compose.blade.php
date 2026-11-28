@@ -11,7 +11,7 @@
         actions-label="Compose commands"
     >
         <x-slot:actions>
-            <x-tabler.page-action :href="\App\Ark\Operations\Communications\CommunicationsNeedsYou::url()" icon="message" label="Inbox" />
+            <x-tabler.page-action :href="\App\Ark\Operations\Communications\CommunicationsInbox::url()" icon="message" label="Inbox" />
         </x-slot:actions>
 
         <div class="card">
@@ -77,7 +77,7 @@
                     </div>
 
                     <div class="d-flex justify-content-end gap-2 mt-3">
-                        <a href="{{ \App\Ark\Operations\Communications\CommunicationsNeedsYou::url() }}" class="btn btn-ghost-secondary">Cancel</a>
+                        <a href="{{ \App\Ark\Operations\Communications\CommunicationsInbox::url() }}" class="btn btn-ghost-secondary">Cancel</a>
                         <button type="submit" class="btn btn-primary">Open conversation</button>
                     </div>
                 </form>

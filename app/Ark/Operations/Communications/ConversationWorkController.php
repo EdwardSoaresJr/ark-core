@@ -82,13 +82,8 @@ final class ConversationWorkController
         };
 
         $conversation = $conversation->fresh();
-        $filter = $data['action'] === 'resolve'
-            ? $this->workingFilter($data['filter'] ?? null)
-            : match ($work->lane($conversation)) {
-                'waiting' => 'waiting',
-                'resolved' => 'resolved',
-                default => 'needs',
-            };
+        // Preserve the advisor's active list filter. Status is row metadata, not a redirect destination.
+        $filter = $this->workingFilter($data['filter'] ?? null);
         $status = match ($data['action']) {
             'assign' => $conversation->owned_by_user_id === null ? 'Unassigned.' : 'Assigned.',
             'follow_up' => 'Follow-up scheduled.',

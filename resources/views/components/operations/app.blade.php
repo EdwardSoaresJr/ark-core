@@ -26,7 +26,12 @@ use App\Ark\Runtime\Authorization\DevRolePretend;
         ? app(CommunicationsNavPressure::class)->resolve(auth()->user(), $previousLastSeenAt)
         : ['nav_pressure_count' => 0, 'summary' => [], 'workboard_counts' => []];
     $commsNavCount = (int) ($commsNavPressure['nav_pressure_count'] ?? 0);
-    $navSections = StaffNavigation::sections(auth()->user(), request(), $commsPressure['attention_url']);
+    // Primary Communications nav opens All Inbox. Needs attention stays on the pressure bar / badge deep links.
+    $navSections = StaffNavigation::sections(
+        auth()->user(),
+        request(),
+        \App\Ark\Operations\Communications\CommunicationsInbox::url(),
+    );
     $commsNavSummary = is_array($commsNavPressure['summary'] ?? null) ? $commsNavPressure['summary'] : [];
     $commsNavPressureClass = $commsNavCount > 0
         ? match (true) {

@@ -86,19 +86,15 @@ final class PlatformConversationWorkController
             'reopen' => 'Conversation reopened.',
         };
 
-        $filter = $data['action'] === 'resolve'
-            ? $this->workingFilter($data['filter'] ?? null)
-            : match ($lane) {
-                'waiting' => 'waiting',
-                'resolved' => 'resolved',
-                default => 'needs',
-            };
+        // Preserve the advisor's explicit filter (All by default). Never bounce to a status lane.
+        $filter = $this->workingFilter($data['filter'] ?? null);
 
         return redirect()
-            ->route('operations.communications.inbox', [
+            ->route('operations.communications.inbox', array_filter([
                 'filter' => $filter,
                 'platform_conversation' => $platformConversation,
-            ])
+                'conversation' => $conversation->id,
+            ]))
             ->with('status', $status);
     }
 

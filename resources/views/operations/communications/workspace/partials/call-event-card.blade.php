@@ -46,7 +46,7 @@
             @if (! empty($event['can_mark_handled']) && filled($event['mark_handled_url'] ?? null))
                 <form method="POST" action="{{ $event['mark_handled_url'] }}" class="mt-2">
                     @csrf
-                    <input type="hidden" name="filter" value="{{ $listFilter ?? 'needs' }}">
+                    <input type="hidden" name="filter" value="{{ $listFilter ?? 'all' }}">
                     <input type="hidden" name="owner" value="{{ $ownerFilter ?? 'everyone' }}">
                     @if (filled($thread['platform_conversation_public_id'] ?? null))
                         <input type="hidden" name="platform_conversation" value="{{ $thread['platform_conversation_public_id'] }}">
