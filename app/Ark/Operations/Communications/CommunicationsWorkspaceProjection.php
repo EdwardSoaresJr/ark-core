@@ -927,7 +927,7 @@ final class CommunicationsWorkspaceProjection
                 'sms_unavailable' => match (true) {
                     $conversation->contact_surface === ConversationContactSurface::Email => 'This conversation is by email. Text the customer from the Customer panel.',
                     $conversation->contact_surface !== ConversationContactSurface::Phone => 'This conversation is not by phone.',
-                    ! \App\Ark\Operations\Messaging\OutboundSmsReadiness::ready() => 'Texting is not set up for this shop.',
+                    ! \App\Ark\Operations\Communications\CoreCommunicationsWorkspaceSignals::messagingReady() => 'Texting is not set up for this shop.',
                     default => null,
                 },
                 // An email reply goes to the thread's own address, whoever the customer is.

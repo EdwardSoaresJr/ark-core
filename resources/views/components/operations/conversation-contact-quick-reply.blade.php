@@ -14,7 +14,7 @@
     use App\Ark\Operations\OperationsFeatures;
     use App\Ark\Operations\PhoneNumber;
 
-    $canSend = \App\Ark\Operations\Messaging\OutboundSmsReadiness::ready();
+    $canSend = \App\Ark\Operations\Communications\CoreCommunicationsWorkspaceSignals::messagingReady();
     $autoOpen = request()->query('compose') === 'text';
     $canSchedule = OperationsFeatures::appointmentsEnabled();
     $scheduleHref = $canSchedule

@@ -12,7 +12,7 @@ Adapt `PlatformCommunicationsInboxProjection` to the existing canonical `Communi
 | Consent / opt-out / unavailable | Bound `CommunicationsWorkspaceSignals::contactPermission` when a Core `Conversation` exists |
 | Notices | `signals->notices()` on workspace |
 | Live updates | `signals->liveEvents()` + poll signature includes signal signature and delivery status |
-| Channel / send readiness | `OutboundSmsReadiness` (Platform send **or** configured `OutboundSmsTransport`) |
+| Channel / send readiness | `CoreCommunicationsWorkspaceSignals::messagingReady()` (Platform send **or** configured `OutboundSmsTransport`; not consent) |
 | Email reply URL | `signals->emailReplyUrl` when Core conversation exists |
 
 ## Explicit non-goals

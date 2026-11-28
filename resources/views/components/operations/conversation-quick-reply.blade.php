@@ -193,7 +193,7 @@
     $callHref = PhoneNumber::telUri($customer->phone);
     $showSmsComposer = $canSendSms;
     $showSmsUnavailableNotice = filled($customer->phone)
-        && \App\Ark\Operations\Messaging\OutboundSmsReadiness::ready()
+        && \App\Ark\Operations\Communications\CoreCommunicationsWorkspaceSignals::messagingReady()
         && ! $canSendSms
         && filled($smsBlockedReason);
     $showCommsToolbar = $showSmsComposer

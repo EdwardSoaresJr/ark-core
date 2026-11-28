@@ -180,3 +180,35 @@ test('guests cannot open compose or create conversations', function (): void {
 
     expect(app(ConversationResolver::class)->findForPhone('7195558807'))->toBeNull();
 });
+
+test('inbox compose opens the authorized compose workflow instead of global search', function (): void {
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+
+    $this->actingAs($advisor)
+        ->get(route('operations.communications.inbox', ['filter' => 'needs']))
+        ->assertOk()
+        ->assertSee(route('operations.communications.compose.create'), false)
+        ->assertDontSee('label="Compose" data-ops-global-search-open', false);
+
+    $this->actingAs($advisor)
+        ->get(route('operations.communications.compose.create', ['phone' => '7195550199']))
+        ->assertOk()
+        ->assertSee('New Message', false)
+        ->assertSee('7195550199', false);
+});
+
+test('filter=all remains a deep link without a redundant lane pill', function (): void {
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+
+    $html = $this->actingAs($advisor)
+        ->get(route('operations.communications.inbox', ['filter' => 'all']))
+        ->assertOk()
+        ->getContent();
+
+    expect($html)
+        ->toContain('Needs attention')
+        ->toContain('Waiting')
+        ->toContain('Resolved')
+        ->not->toContain('>All</span>')
+        ->and(substr_count($html, 'filter=all'))->toBeGreaterThan(0);
+});

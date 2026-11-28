@@ -22,12 +22,16 @@ use App\Ark\Operations\Customers\CustomerSmsSendEligibility;
 use App\Ark\Operations\Messaging\OutboundSmsResult;
 use App\Ark\Operations\Messaging\OutboundSmsTransport;
 use App\Ark\Operations\Messaging\PhoneSmsCapability;
+use App\Ark\Operations\Conversations\ConversationWork;
 use App\Ark\Operations\Settings\ShopIntegrationCredentials;
 use App\Ark\Operations\Settings\ShopSettings;
 use App\Ark\Operations\Workstations\WorkstationPresence;
+use App\Ark\Platform\Communications\ManagedCommunicationsGate;
+use App\Ark\Platform\Communications\PlatformCommunicationsInboxProjection;
 use App\Ark\Runtime\Authorization\ArkRole;
 use App\Models\User;
 use Database\Seeders\ArkAuthorizationSeeder;
+use Illuminate\Support\Facades\Http;
 
 beforeEach(function () {
     $this->seed(ArkAuthorizationSeeder::class);
@@ -448,4 +452,148 @@ test('host signals can emit unavailable and Core presenter keeps standalone Core
 
     expect($presented['texting'])->toBe('unavailable')
         ->and($presented['tone'])->toBe('warning');
+});
+
+test('messaging readiness follows platform send or configured transport not env twilio alone', function (): void {
+    config()->set('services.ark_platform.communications_authority', false);
+    config()->set('services.ark_platform.communications_send', false);
+
+    app()->instance(OutboundSmsTransport::class, new class implements OutboundSmsTransport
+    {
+        public function isConfigured(): bool
+        {
+            return false;
+        }
+
+        public function send(string $toPhone, string $body, array $mediaUrls = [], array $context = []): OutboundSmsResult
+        {
+            return new OutboundSmsResult('SMready000000000000000000000000001', 'queued');
+        }
+    });
+
+    expect(CoreCommunicationsWorkspaceSignals::messagingReady())->toBeFalse();
+
+    config()->set('services.ark_platform.communications_authority', true);
+    config()->set('services.ark_platform.communications_send', true);
+    ShopSettings::current()->persistTrusted([
+        'platform_status' => 'connected',
+        'platform_credential' => 'test-platform-credential',
+        'platform_base_url' => 'https://cloud.test',
+    ]);
+
+    expect(ManagedCommunicationsGate::platformSend())->toBeTrue()
+        ->and(CoreCommunicationsWorkspaceSignals::messagingReady())->toBeTrue();
+
+    $customer = Customer::query()->create([
+        'first_name' => 'Ready',
+        'last_name' => 'Text',
+        'phone' => '7195550201',
+        'sms_consent_status' => CustomerSmsConsentStatus::Subscribed,
+    ]);
+
+    expect(CustomerSmsSendEligibility::for($customer, ShopIntegrationCredentials::forCurrentShop())->canSend())
+        ->toBeTrue();
+
+    $optedOut = Customer::query()->create([
+        'first_name' => 'Stopped',
+        'last_name' => 'Text',
+        'phone' => '7195550203',
+        'sms_consent_status' => CustomerSmsConsentStatus::OptedOut,
+    ]);
+
+    expect(CustomerSmsSendEligibility::for($optedOut, ShopIntegrationCredentials::forCurrentShop())->canSend())
+        ->toBeFalse()
+        ->and(CustomerSmsSendEligibility::for($optedOut, ShopIntegrationCredentials::forCurrentShop())->blockReason())
+        ->toContain('opted out');
+});
+
+test('platform inbox projects delivery status consent notices and live events from workspace signals', function (): void {
+    config()->set('services.ark_platform.communications_authority', true);
+    config()->set('services.ark_platform.communications_inbox', true);
+    config()->set('services.ark_platform.communications_core_mirror', false);
+
+    ShopSettings::current()->persistTrusted([
+        'platform_status' => 'connected',
+        'platform_credential' => 'test-platform-credential',
+        'platform_base_url' => 'https://cloud.test',
+    ]);
+
+    $advisor = $this->advisor;
+    Customer::query()->create([
+        'first_name' => 'Signal',
+        'last_name' => 'Lane',
+        'phone' => '7195550202',
+        'sms_consent_status' => CustomerSmsConsentStatus::OptedOut,
+    ]);
+    app(ConversationWork::class)->ensureForPhone('7195550202');
+
+    Http::fake(function ($request) {
+        $url = $request->url();
+        if (str_contains($url, '/conversations/pc_signal')) {
+            return Http::response([
+                'ok' => true,
+                'conversation' => [
+                    'public_id' => 'pc_signal',
+                    'contact_address' => '+17195550202',
+                ],
+                'messages' => [
+                    [
+                        'public_id' => 'pm_fail',
+                        'direction' => 'outbound',
+                        'body' => 'Still need the keys?',
+                        'delivery_status' => 'undelivered',
+                        'error_code' => '30005',
+                        'occurred_at' => now()->subMinute()->toIso8601String(),
+                    ],
+                    [
+                        'public_id' => 'pm_ok',
+                        'direction' => 'outbound',
+                        'body' => 'Queued only',
+                        'delivery_status' => 'queued',
+                        'occurred_at' => now()->subSeconds(30)->toIso8601String(),
+                    ],
+                ],
+            ], 200);
+        }
+
+        return Http::response([
+            'ok' => true,
+            'conversations' => [[
+                'public_id' => 'pc_signal',
+                'contact_address' => '+17195550202',
+                'last_message_at' => now()->toIso8601String(),
+                'preview' => 'Still need the keys?',
+                'delivery_status' => 'undelivered',
+                'unread' => false,
+                'core_customer_id' => null,
+            ]],
+        ], 200);
+    });
+
+    $workspace = app(PlatformCommunicationsInboxProjection::class)->inbox(
+        $advisor,
+        'pc_signal',
+        'needs',
+    );
+
+    expect($workspace['notices'] ?? null)->toBeArray()
+        ->and($workspace['live_events'] ?? null)->toBeArray()
+        ->and($workspace['thread']['event_deliveries'][0]['failed'] ?? false)->toBeTrue()
+        ->and($workspace['thread']['event_deliveries'][0]['status'] ?? null)->toBe('undelivered')
+        ->and($workspace['thread']['event_deliveries'][1]['status'] ?? null)->toBe('queued')
+        ->and($workspace['thread']['event_deliveries'][1]['failed'] ?? true)->toBeFalse()
+        ->and($workspace['thread']['identity']['permission']['texting'] ?? null)->toBe('opted_out')
+        ->and($workspace['context']['permission']['texting'] ?? null)->toBe('opted_out');
+
+    $this->actingAs($advisor)
+        ->get(route('operations.communications.inbox', [
+            'filter' => 'needs',
+            'platform_conversation' => 'pc_signal',
+        ]))
+        ->assertOk()
+        ->assertSee('data-comms-delivery="undelivered"', false)
+        ->assertSee('data-comms-delivery="queued"', false)
+        ->assertSee('data-comms-context-texting="opted_out"', false)
+        ->assertSee('Conversation', false)
+        ->assertSee('State', false);
 });

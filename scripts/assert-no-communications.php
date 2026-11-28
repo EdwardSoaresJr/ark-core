@@ -99,7 +99,7 @@ const ALLOWED = [
 // it, each with its reason. Adding a file here needs the project owner's approval.
 const WORKSPACE_EXCEPTION = [
     'app/Ark/Operations/Communications/CommunicationsWorkspaceSignals.php' => 'Extension point: delivery, texting permission, and refresh signals a host application supplies to the shared workspace',
-    'app/Ark/Operations/Communications/CoreCommunicationsWorkspaceSignals.php' => 'Core implementation of the workspace signals, from Core\'s own message and consent records',
+    'app/Ark/Operations/Communications/CoreCommunicationsWorkspaceSignals.php' => 'Core implementation of the workspace signals, from Core\'s own message and consent records, including messagingReady() presentation (authorized Platform send or configured OutboundSmsTransport — not a sender, consent, or credential store)',
     'app/Ark/Operations/Communications/CommunicationsWorkspaceSignalPresenter.php' => 'Words and badge tones for the workspace signals',
     'resources/views/operations/communications/workspace/partials/work-actions.blade.php' => 'The workspace header\'s one set of assign, follow-up, waiting, and resolve controls',
     'tests/Feature/Communications/CommunicationsWorkspaceThreadPagingTest.php' => 'Tests of thread paging, message details and the composer and context lanes',

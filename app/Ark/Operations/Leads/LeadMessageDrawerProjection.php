@@ -47,7 +47,7 @@ final class LeadMessageDrawerProjection
         $messageCount = $messages->count();
         $canSmsReply = $conversation !== null
             && $conversation->contact_surface === ConversationContactSurface::Phone
-            && \App\Ark\Operations\Messaging\OutboundSmsReadiness::ready();
+            && \App\Ark\Operations\Communications\CoreCommunicationsWorkspaceSignals::messagingReady();
 
         $replyPageUrl = $canSmsReply
             ? route('operations.conversations.reply', $conversation)

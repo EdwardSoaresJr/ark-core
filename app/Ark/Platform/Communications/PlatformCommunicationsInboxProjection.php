@@ -5,13 +5,13 @@ namespace App\Ark\Platform\Communications;
 use App\Ark\Operations\Communications\CommunicationsInboxPresentation;
 use App\Ark\Operations\Communications\CommunicationsWorkspaceSignalPresenter;
 use App\Ark\Operations\Communications\CommunicationsWorkspaceSignals;
+use App\Ark\Operations\Communications\CoreCommunicationsWorkspaceSignals;
 use App\Ark\Operations\Communications\OperationalCommunicationChannel;
 use App\Ark\Operations\Communications\OperationalCommunicationDirection;
 use App\Ark\Operations\Conversations\Conversation;
 use App\Ark\Operations\Conversations\ConversationContactSurface;
 use App\Ark\Operations\Conversations\ConversationMessage;
 use App\Ark\Operations\Conversations\ConversationWork;
-use App\Ark\Operations\Messaging\OutboundSmsReadiness;
 use App\Ark\Operations\Conversations\CustomerCallContext;
 use App\Ark\Operations\Conversations\CustomerCallContextResolver;
 use App\Ark\Operations\Customers\Customer;
@@ -359,7 +359,7 @@ final class PlatformCommunicationsInboxProjection
                 'send_url' => route('operations.communications.platform-conversations.messages', [
                     'platformConversation' => $publicId,
                 ]),
-                'sms_unavailable' => OutboundSmsReadiness::ready() ? null : 'Texting is not set up for this shop.',
+                'sms_unavailable' => CoreCommunicationsWorkspaceSignals::messagingReady() ? null : 'Texting is not set up for this shop.',
             ],
         ];
 
@@ -1234,7 +1234,7 @@ final class PlatformCommunicationsInboxProjection
 
             if (is_array($thread['composer'] ?? null)) {
                 $thread['composer']['email_reply_url'] = $this->signals->emailReplyUrl($core);
-                if (($thread['composer']['sms_unavailable'] ?? null) === null && ! OutboundSmsReadiness::ready()) {
+                if (($thread['composer']['sms_unavailable'] ?? null) === null && ! CoreCommunicationsWorkspaceSignals::messagingReady()) {
                     $thread['composer']['sms_unavailable'] = 'Texting is not set up for this shop.';
                 }
             }

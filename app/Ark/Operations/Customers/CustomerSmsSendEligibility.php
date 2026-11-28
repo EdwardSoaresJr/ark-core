@@ -3,7 +3,7 @@
 namespace App\Ark\Operations\Customers;
 
 use App\Ark\Operations\Communications\CommunicationsWorkspaceSignalPresenter;
-use App\Ark\Operations\Messaging\OutboundSmsReadiness;
+use App\Ark\Operations\Communications\CoreCommunicationsWorkspaceSignals;
 use App\Ark\Operations\Messaging\PhoneSmsCapability;
 use App\Ark\Operations\PhoneNumber;
 use App\Ark\Operations\Settings\ShopIntegrationCredentials;
@@ -28,7 +28,7 @@ final class CustomerSmsSendEligibility
 
         return new self(
             $customer,
-            OutboundSmsReadiness::ready(),
+            CoreCommunicationsWorkspaceSignals::messagingReady(),
             PhoneSmsCapability::findByNormalizedPhone($normalized),
             $normalized,
         );

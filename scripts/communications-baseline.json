@@ -1461,7 +1461,6 @@
         "term: app/Ark/Operations/Customers/CustomerHubCommsTimeline.php",
         "term: app/Ark/Operations/Customers/CustomerHubCommsUpdatesController.php",
         "term: app/Ark/Operations/Customers/CustomerShowController.php",
-        "term: app/Ark/Operations/Customers/CustomerSmsSendEligibility.php",
         "term: app/Ark/Operations/Customers/CustomerUpdateController.php",
         "term: app/Ark/Operations/Diagnostics/QueryCompositionCollector.php",
         "term: app/Ark/Operations/Diagnostics/QueryCompositionGetMutation.php",
@@ -1915,8 +1914,6 @@
         "text: app/Ark/Operations/Communications/CommunicationDeviceProvisionConfigBuilder.php contains .auth.password",
         "text: app/Ark/Operations/Communications/CommunicationsMessageQueuePresenter.php contains twilioConfigured(",
         "text: app/Ark/Operations/Communications/ScheduleOutboundSmsReplyAction.php contains twilioConfigured(",
-        "text: app/Ark/Operations/Customers/CustomerSmsSendEligibility.php contains twilioConfigured(",
-        "text: app/Ark/Operations/Leads/LeadMessageDrawerProjection.php contains twilioConfigured(",
         "text: app/Ark/Operations/Leads/SendWebsiteLeadConfirmationAction.php contains twilioConfigured(",
         "text: app/Ark/Operations/Messaging/TwilioOutboundSmsTransport.php contains api.twilio.com",
         "text: app/Ark/Operations/Messaging/TwilioOutboundSmsTransport.php contains twilioConfigured(",
@@ -1947,8 +1944,6 @@
         "text: config/telephony.php contains <Dial",
         "text: config/telephony.php contains env('PJSIP_",
         "text: config/telephony.php contains env('VOICE_SIP_",
-        "text: config/voice-transport.php contains env('VOICE_SIP_",
-        "text: resources/views/components/operations/conversation-contact-quick-reply.blade.php contains twilioConfigured(",
-        "text: resources/views/components/operations/conversation-quick-reply.blade.php contains twilioConfigured("
+        "text: config/voice-transport.php contains env('VOICE_SIP_"
     ]
 }
