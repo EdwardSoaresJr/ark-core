@@ -42,7 +42,8 @@ final class CommunicationsWorkspaceProjection
 {
     public const LIST_PAGE_SIZE = 50;
 
-    public const LIST_MAX = 500;
+    /** Soft page ceiling for incremental "Show more". Not a retention window. */
+    public const LIST_MAX = 10000;
 
     public const THREAD_PAGE = 50;
 
@@ -158,8 +159,9 @@ final class CommunicationsWorkspaceProjection
         $listItems = match ($filter) {
             'waiting' => $this->waitingListItems($viewer, $ownerFilter, $limit),
             'resolved' => $this->resolvedListItems($viewer, $ownerFilter, $limit),
-            'all' => $this->allActiveListItems($viewer, $previousLastSeenAt, $ownerFilter, $limit),
-            default => $this->needsAttentionListItems($viewer, $previousLastSeenAt, $ownerFilter, $limit),
+            'needs' => $this->needsAttentionListItems($viewer, $previousLastSeenAt, $ownerFilter, $limit),
+            // Default All Inbox: open + resolved + live call interrupts, newest activity first.
+            default => $this->allDiscoverableListItems($viewer, $previousLastSeenAt, $ownerFilter, $limit),
         };
 
         $listItems = $this->listDedupe->dedupe($listItems);
@@ -338,33 +340,40 @@ final class CommunicationsWorkspaceProjection
     }
 
     /**
+     * Authoritative All Inbox list: every discoverable conversation (open or resolved)
+     * plus live call interrupts. Status/assignment/channel filters narrow presentation only.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function allDiscoverableListItems(User $viewer, ?Carbon $previousLastSeenAt, string $ownerFilter, int $limit): array
+    {
+        $items = $this->inboxConversationItems('all', $viewer, $ownerFilter, $limit);
+        $liveCalls = array_values(array_filter(
+            $this->inboxCallItems(),
+            fn (array $item): bool => in_array($item['call_status'] ?? '', [
+                CallSessionStatus::Ringing->value,
+                CallSessionStatus::Answered->value,
+            ], true),
+        ));
+
+        $listItems = $this->threadCallRowsIntoConversations(array_merge($liveCalls, $items));
+
+        usort($listItems, fn (array $left, array $right): int => strcmp(
+            (string) ($right['sort_at'] ?? ''),
+            (string) ($left['sort_at'] ?? ''),
+        ));
+
+        return array_slice($listItems, 0, $limit);
+    }
+
+    /**
+     * @deprecated Use allDiscoverableListItems. Kept for call sites that expected needs+waiting only.
+     *
      * @return list<array<string, mixed>>
      */
     private function allActiveListItems(User $viewer, ?Carbon $previousLastSeenAt, string $ownerFilter, int $limit): array
     {
-        $needs = $this->needsAttentionListItems($viewer, $previousLastSeenAt, $ownerFilter, $limit);
-        $waiting = $this->waitingListItems($viewer, $ownerFilter, $limit);
-        $needsKeys = collect($needs)->pluck('key')->filter()->all();
-
-        foreach ($waiting as $item) {
-            if (! in_array($item['key'] ?? null, $needsKeys, true)) {
-                $needs[] = $item;
-            }
-        }
-
-        usort($needs, function (array $left, array $right): int {
-            $leftShop = ($left['turn'] ?? '') === 'shop' || ($left['needs_attention'] ?? false);
-            $rightShop = ($right['turn'] ?? '') === 'shop' || ($right['needs_attention'] ?? false);
-
-            if ($leftShop !== $rightShop) {
-                return $leftShop ? -1 : 1;
-            }
-
-            return ($right['pressure_score'] ?? 0) <=> ($left['pressure_score'] ?? 0)
-                ?: strcmp((string) ($right['sort_at'] ?? ''), (string) ($left['sort_at'] ?? ''));
-        });
-
-        return array_slice($needs, 0, $limit);
+        return $this->allDiscoverableListItems($viewer, $previousLastSeenAt, $ownerFilter, $limit);
     }
 
     /**
@@ -580,12 +589,17 @@ final class CommunicationsWorkspaceProjection
                 $leadsByConversationId = $this->conversationLeadResolver->mapForConversations($conversations);
 
                 return $conversations->map(function (Conversation $conversation) use ($leadsByConversationId, $lane): array {
+                    $resolved = $conversation->status === ConversationStatus::Resolved;
                     $turn = $conversation->waiting_on === ConversationWaitingOn::Shop ? 'shop' : 'customer';
+                    $itemFilter = $lane === 'all'
+                        ? ($resolved ? 'resolved' : ($turn === 'shop' ? 'needs' : 'waiting'))
+                        : ($lane ?? ($turn === 'shop' ? 'needs' : 'waiting'));
 
                     return $this->cheapConversationQueueItem(
                         $conversation,
                         $leadsByConversationId[$conversation->id] ?? null,
-                        filter: $lane ?? ($turn === 'shop' ? 'needs' : 'waiting'),
+                        filter: $itemFilter,
+                        resolved: $resolved,
                     );
                 });
             })
@@ -1451,7 +1465,7 @@ final class CommunicationsWorkspaceProjection
         return match ($turnFilter) {
             'customer' => 'waiting',
             'shop' => 'needs',
-            default => 'needs',
+            default => 'all',
         };
     }
 
@@ -1560,11 +1574,11 @@ final class CommunicationsWorkspaceProjection
      */
     private function ownerCounts(string $filter, array $filterCounts, User $viewer, array $listItems): array
     {
-        $lanes = $filter === 'all' ? ['needs', 'waiting'] : [$filter];
+        $lanes = $filter === 'all' ? ['all'] : [$filter];
         $work = app(ConversationWork::class);
         $laneCount = fn (string $ownerFilter): int => array_sum(array_map(
             fn (string $lane): int => $ownerFilter === 'everyone'
-                ? (int) ($filterCounts[$lane] ?? 0)
+                ? (int) ($filterCounts[$lane === 'all' ? 'all' : $lane] ?? 0)
                 : $work->applyLane($this->scopeToOwner(Conversation::query(), $ownerFilter, $viewer), $lane)->count(),
             $lanes,
         ));
@@ -1580,7 +1594,7 @@ final class CommunicationsWorkspaceProjection
     /**
      * @return array{all: int, needs: int, waiting: int, resolved: int}
      */
-    private function cheapFilterCounts(?User $viewer, ?Carbon $previousLastSeenAt, string $filter = 'needs'): array
+    private function cheapFilterCounts(?User $viewer, ?Carbon $previousLastSeenAt, string $filter = 'all'): array
     {
         return app(ConversationWork::class)->counts();
     }
@@ -1890,7 +1904,7 @@ final class CommunicationsWorkspaceProjection
             'thread' => null,
             'context' => null,
             'poll_signature' => '',
-            'list_filter' => 'needs',
+            'list_filter' => 'all',
             'filter_counts' => ['all' => 0, 'needs' => 0, 'waiting' => 0, 'resolved' => 0],
             'turn_filter' => null,
             'turn_counts' => ['shop' => 0, 'customer' => 0, 'all' => 0],

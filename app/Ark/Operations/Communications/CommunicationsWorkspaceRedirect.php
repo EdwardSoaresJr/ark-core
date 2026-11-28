@@ -11,7 +11,7 @@ final class CommunicationsWorkspaceRedirect
     /**
      * Back to the list with nothing re-selected - a cleared row must visibly leave.
      */
-    public static function toList(?string $status = null, string $filter = 'needs'): RedirectResponse
+    public static function toList(?string $status = null, string $filter = 'all'): RedirectResponse
     {
         $redirect = redirect()->route(CommunicationsNeedsYou::routeName(), ['filter' => $filter]);
 
@@ -32,7 +32,8 @@ final class CommunicationsWorkspaceRedirect
         if ($filter === '') {
             $filter = match (request()->string('turn')->toString()) {
                 'customer' => 'waiting',
-                default => 'needs',
+                'shop' => 'needs',
+                default => 'all',
             };
         }
 
@@ -41,7 +42,7 @@ final class CommunicationsWorkspaceRedirect
         $params = [
             'filter' => in_array($filter, ['all', 'needs', 'waiting', 'resolved'], true)
                 ? $filter
-                : 'needs',
+                : 'all',
         ] + $params;
 
         $redirect = redirect()->route(CommunicationsNeedsYou::routeName(), $params);

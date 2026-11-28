@@ -28,7 +28,11 @@ enum CommunicationsSurfaceChannel: string
     /** Label for the inbox channel filter ("All channels" instead of "All"). */
     public function filterLabel(): string
     {
-        return $this === self::All ? 'All channels' : $this->label();
+        return match ($this) {
+            self::All => 'All',
+            self::Phone => 'Calls & VM',
+            default => $this->label(),
+        };
     }
 
     public function icon(): string
@@ -83,11 +87,10 @@ enum CommunicationsSurfaceChannel: string
     {
         return [
             self::All,
-            self::Phone,
             self::Sms,
-            self::Messenger,
             self::Email,
             self::Portal,
+            self::Phone,
         ];
     }
 

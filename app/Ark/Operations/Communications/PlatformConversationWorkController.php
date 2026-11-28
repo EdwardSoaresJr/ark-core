@@ -57,7 +57,7 @@ final class PlatformConversationWorkController
         } catch (StaleConversationWorkException $exception) {
             return redirect()
                 ->route('operations.communications.inbox', [
-                    'filter' => $data['filter'] ?? 'needs',
+                    'filter' => $data['filter'] ?? 'all',
                     'platform_conversation' => $platformConversation,
                 ])
                 ->with('error', $exception->getMessage());
@@ -106,7 +106,7 @@ final class PlatformConversationWorkController
     {
         return in_array($filter, ['needs', 'waiting', 'resolved', 'all'], true)
             ? $filter
-            : 'needs';
+            : 'all';
     }
 
     /**

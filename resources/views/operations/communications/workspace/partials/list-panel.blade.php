@@ -1,6 +1,6 @@
 @php
     $section = $section ?? null;
-    $listFilter = $listFilter ?? 'needs';
+    $listFilter = $listFilter ?? 'all';
     $ownerFilter = $ownerFilter ?? 'everyone';
     $ownerCounts = is_array($ownerCounts ?? null) ? $ownerCounts : ['everyone' => $count, 'mine' => 0, 'unassigned' => 0];
     $activeChannel = collect(is_array($channelOptions ?? null) ? $channelOptions : [])->firstWhere('active', true);
@@ -21,6 +21,13 @@
 
 <div class="d-flex flex-column flex-fill overflow-hidden" data-comms-list-panel>
     @if ($section === 'inbox')
+        <div class="card-header py-2 d-flex align-items-center gap-2" data-comms-inbox-header>
+            <h3 class="card-title mb-0">Inbox</h3>
+            <span class="badge bg-secondary-lt" data-comms-list-total>{{ number_format($shownTotal) }}</span>
+            @if ($unreadCount > 0)
+                <span class="badge bg-primary-lt ms-auto" data-comms-list-unread>{{ $unreadCount }} unread</span>
+            @endif
+        </div>
         <nav class="p-2 border-bottom" aria-label="Advisor filter">
             <div class="btn-group w-100">
                 @foreach ([
@@ -37,9 +44,6 @@
                         <span class="text-secondary ms-1 d-lg-none d-xxl-inline">{{ $ownerCounts[$ownerLink['key']] ?? 0 }}</span>
                     </a>
                 @endforeach
-            </div>
-            <div class="small text-secondary mt-2 px-1" data-comms-list-summary>
-                <span data-comms-list-total>{{ $shownTotal }} {{ $conversationNoun }}</span>@if ($unreadCount > 0)<span aria-hidden="true"> · </span><span class="text-primary fw-medium" data-comms-list-unread>{{ $unreadCount }} unread</span>@endif
             </div>
         </nav>
     @else

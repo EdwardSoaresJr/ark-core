@@ -4,7 +4,7 @@
     $showComposer = filled($thread['composer'] ?? null)
         && ($section ?? '') !== 'history'
         && in_array($selected['kind'] ?? '', ['conversation', 'call'], true);
-    $listFilter = $listFilter ?? 'needs';
+    $listFilter = $listFilter ?? 'all';
     $ownerFilter = $ownerFilter ?? 'everyone';
     $events = $thread['events'] ?? [];
     $deliveries = is_array($thread['deliveries'] ?? null) ? $thread['deliveries'] : [];
@@ -57,13 +57,9 @@
                 @endif
                 <div class="flex-fill overflow-hidden">
                     @php
-                        // The status, and texting when it is not allowed, follow the name on wide screens and lead
-                        // the second line on narrower ones, where the header's actions share the first line.
+                        // Workflow lane badge only. SMS unavailable copy lives in the composer input.
                         $badges = static fn (string $class): string => (filled($identity['lane_label'] ?? null)
                                 ? '<span class="badge '.$laneBadge($identity['lane'] ?? 'needs').' flex-shrink-0 '.$class.'">'.e($identity['lane_label']).'</span>'
-                                : '')
-                            .(is_array($permission) && $permission['texting'] !== 'allowed'
-                                ? '<span class="badge bg-'.e($permission['tone']).'-lt flex-shrink-0 '.$class.'" title="'.e($permission['detail'] ?? '').'" data-comms-texting="'.e($permission['texting']).'">'.e($permission['label']).'</span>'
                                 : '');
                     @endphp
                     <div class="d-flex align-items-center column-gap-2 overflow-hidden">
@@ -154,19 +150,7 @@
         </button>
     </div>
 
-    @if ($showComposer && ($permission['texting'] ?? null) === 'opted_out')
-        <div class="alert alert-danger m-2 mb-0 py-2 small" role="status" data-comms-texting-notice>
-            <span class="fw-bold">{{ $permission['label'] }}.</span> {{ $permission['detail'] }}
-        </div>
-    @elseif ($showComposer && ($permission['texting'] ?? null) === 'unavailable')
-        <div class="alert alert-warning m-2 mb-0 py-2 small" role="status" data-comms-texting-notice data-comms-texting-unavailable>
-            <span class="fw-bold">{{ $permission['label'] }}.</span> {{ $permission['detail'] }}
-        </div>
-    @elseif ($showComposer && $failedDelivery !== null && ! $failureShownBesideMessage)
-        <div class="alert alert-warning m-2 mb-0 py-2 small" role="status" data-comms-delivery-notice @if (! ($failedDelivery['allows_retry'] ?? true)) data-comms-delivery-no-retry @endif>
-            <span class="fw-bold">Last text not delivered.</span> {{ $failedDelivery['detail'] }}
-        </div>
-    @endif
+    {{-- SMS unavailable / opt-out explanations render ONLY inside the SMS input (composer). --}}
 
     @if ($showComposer)
         @include('operations.communications.workspace.partials.composer-panel', [

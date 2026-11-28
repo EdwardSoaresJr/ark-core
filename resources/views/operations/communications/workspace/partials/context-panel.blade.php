@@ -93,7 +93,8 @@
                         <dt class="col-4 text-secondary fw-normal">Texting</dt>
                         <dd class="col-8 mb-1">
                             <span class="badge bg-{{ $permission['tone'] }}-lt" data-comms-context-texting="{{ $permission['texting'] }}">{{ $permission['label'] }}</span>
-                            @if (filled($permission['detail'] ?? null))
+                            {{-- Unavailable/opt-out detail lives only in the SMS composer input. --}}
+                            @if (filled($permission['detail'] ?? null) && ! in_array($permission['texting'] ?? '', ['unavailable', 'opted_out'], true))
                                 <div class="text-secondary mt-1">{{ $permission['detail'] }}</div>
                             @endif
                             @foreach ($permission['notes'] ?? [] as $note)

@@ -147,16 +147,25 @@
                 default => 'Email replies are not set up for this shop.',
             };
             $smsReason = $composer['sms_unavailable'] ?? null;
+            $permissionTexting = $thread['identity']['permission']['texting'] ?? null;
+            $permissionDetail = trim((string) ($thread['identity']['permission']['detail'] ?? ''));
+            if ($smsReason === null && in_array($permissionTexting, ['unavailable', 'opted_out'], true)) {
+                $smsReason = $permissionDetail !== ''
+                    ? $permissionDetail
+                    : ($permissionTexting === 'opted_out'
+                        ? 'This number has opted out of text messages (STOP). Call the customer or use email.'
+                        : 'Texting unavailable for this number. This appears to be a landline or unsupported number that cannot receive SMS. Call the customer or use another available contact method.');
+            }
+            $smsBlocked = filled($smsReason);
             $tabs = [
-                ['key' => 'reply', 'label' => 'SMS', 'icon' => 'message', 'reason' => $smsReason],
+                ['key' => 'reply', 'label' => 'SMS', 'icon' => 'message', 'reason' => null],
                 ['key' => 'email', 'label' => 'Email', 'icon' => 'mail', 'reason' => $emailReason],
                 ['key' => 'internal', 'label' => 'Internal note', 'icon' => 'file-text', 'reason' => null],
             ];
         @endphp
         @php
             $defaultTab = match (true) {
-                filled($emailUrl) && (($composer['conversation']->contact_surface?->value ?? null) === 'email' || $smsReason !== null) => 'email',
-                $smsReason !== null => 'internal',
+                filled($emailUrl) && (($composer['conversation']->contact_surface?->value ?? null) === 'email') => 'email',
                 default => 'reply',
             };
         @endphp
@@ -201,7 +210,23 @@
                     $textsThisThread = $conversation->contact_surface === \App\Ark\Operations\Conversations\ConversationContactSurface::Phone;
                 @endphp
 
-                @if ($textsThisThread && $composerCustomer)
+                @if ($smsBlocked)
+                    <div class="px-3 py-2" data-comms-sms-unavailable-input id="comms-thread-composer">
+                        <label class="visually-hidden" for="comms-sms-unavailable-body">SMS unavailable</label>
+                        <textarea
+                            id="comms-sms-unavailable-body"
+                            class="form-control bg-dark text-light border-0"
+                            rows="3"
+                            readonly
+                            aria-readonly="true"
+                            data-comms-texting-unavailable
+                        >{{ $smsReason }}</textarea>
+                        <div class="d-flex align-items-center justify-content-between gap-2 mt-2">
+                            <span class="small text-secondary">SMS cannot be sent for this destination.</span>
+                            <button type="button" class="btn btn-primary btn-sm" disabled aria-disabled="true">Send</button>
+                        </div>
+                    </div>
+                @elseif ($textsThisThread && $composerCustomer)
                     <x-operations.conversation-quick-reply
                         :customer="$composerCustomer"
                         :repair-order="$primaryRepairOrder"

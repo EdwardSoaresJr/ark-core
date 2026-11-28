@@ -107,7 +107,7 @@ final class ConversationWorkController
                 'status' => $status,
                 'lane' => $lane,
                 // Whether it still belongs in the list the advisor is working, so the workspace can move on if not.
-                'in_list' => in_array($lane, $listFilter === 'all' ? ['needs', 'waiting'] : [$listFilter], true)
+                'in_list' => in_array($lane, $listFilter === 'all' ? ['needs', 'waiting', 'resolved'] : [$listFilter], true)
                     && match ($data['owner'] ?? 'everyone') {
                         'mine' => (int) $conversation->owned_by_user_id === (int) $actor->id,
                         'unassigned' => $conversation->owned_by_user_id === null,
@@ -130,7 +130,7 @@ final class ConversationWorkController
     {
         return in_array($filter, ['needs', 'waiting', 'resolved', 'all'], true)
             ? $filter
-            : 'needs';
+            : 'all';
     }
 
     /**
