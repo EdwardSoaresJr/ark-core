@@ -13,11 +13,8 @@
     use App\Ark\Operations\Appointments\ScheduleUrl;
     use App\Ark\Operations\OperationsFeatures;
     use App\Ark\Operations\PhoneNumber;
-    use App\Ark\Operations\Settings\ShopIntegrationCredentials;
 
-    $integrations = app(ShopIntegrationCredentials::class);
-    $canSend = \App\Ark\Platform\Communications\ManagedCommunicationsGate::platformSend()
-        || $integrations->twilioConfigured();
+    $canSend = \App\Ark\Operations\Messaging\OutboundSmsReadiness::ready();
     $autoOpen = request()->query('compose') === 'text';
     $canSchedule = OperationsFeatures::appointmentsEnabled();
     $scheduleHref = $canSchedule

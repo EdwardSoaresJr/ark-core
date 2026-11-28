@@ -78,13 +78,10 @@ test('empty communications workspace keeps the three-column landmarks', function
         ->toContain('id="ops-comms-workspace-thread"')
         ->toContain('id="ops-comms-workspace-context"')
         ->toContain('data-comms-thread-identity')
-        ->toContain('data-comms-thread-visit')
         ->toContain('data-comms-composer-idle')
         ->toContain('Select a conversation')
-        ->toContain('Who')
-        ->toContain('Current visit')
-        ->toContain('Turn')
-        ->toContain('Next')
+        ->toContain('Needs attention')
+        ->toContain('Waiting')
         ->not->toContain('id="comms-thread-composer"');
 });
 
@@ -115,7 +112,8 @@ test('explicit open still loads the composer without changing queue architecture
         ->assertSee('Dana Wait', false)
         ->assertSee('id="comms-thread-composer"', false)
         ->assertSee('data-comms-thread-visit', false)
-        ->assertSee('Next', false);
+        ->assertSee('Conversation')
+        ->assertSee('Vehicle & visit');
 });
 
 test('empty fragment still returns the same workspace landmarks', function (): void {
@@ -132,13 +130,9 @@ test('empty fragment still returns the same workspace landmarks', function (): v
 
     expect($payload['thread'] ?? '')
         ->toContain('Select a conversation')
-        ->toContain('data-comms-thread-visit')
         ->toContain('data-comms-composer-idle')
         ->and($payload['context'] ?? '')
-        ->toContain('Who')
-        ->toContain('Current visit')
-        ->toContain('Turn')
-        ->toContain('Next')
+        ->toContain('Select a conversation')
         ->and($payload['list'] ?? '')
         ->toContain('data-comms-row-key');
 });
@@ -160,7 +154,7 @@ test('fragment open returns thread and context without requiring a second queue 
         ->and($payload['thread'] ?? '')->toContain('Dana Wait')
         ->and($payload['thread'] ?? '')->toContain('data-comms-thread-visit')
         ->and($payload['thread'] ?? '')->toContain('id="comms-thread-composer"')
-        ->and($payload['context'] ?? '')->toContain('Who')
-        ->and($payload['context'] ?? '')->toContain('Current visit')
-        ->and($payload['context'] ?? '')->toContain('Turn');
+        ->and($payload['context'] ?? '')->toContain('Customer')
+        ->and($payload['context'] ?? '')->toContain('Conversation')
+        ->and($payload['context'] ?? '')->toContain('Vehicle &amp; visit');
 });

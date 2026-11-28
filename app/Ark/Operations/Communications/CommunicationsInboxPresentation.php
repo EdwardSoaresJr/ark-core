@@ -208,6 +208,7 @@ final class CommunicationsInboxPresentation
                 'posture_changed_at' => $conversation->posture_changed_at?->toIso8601String(),
                 'owned_by_user_id' => $conversation->owned_by_user_id,
                 'owner_name' => $conversation->owner?->name ?? 'Unassigned',
+                'lane_label' => $this->work->laneLabel($conversation),
                 'follow_up_due_label' => $conversation->follow_up_due_at
                     ?->timezone(config('app.display_timezone'))->format('D M j, g:i A'),
             ], array_filter([

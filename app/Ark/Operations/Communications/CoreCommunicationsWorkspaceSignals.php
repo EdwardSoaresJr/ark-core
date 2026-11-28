@@ -6,10 +6,9 @@ use App\Ark\Operations\Conversations\Conversation;
 use App\Ark\Operations\Conversations\ConversationContactSurface;
 use App\Ark\Operations\Customers\Customer;
 use App\Ark\Operations\Customers\CustomerSmsConsentStatus;
-use App\Ark\Operations\Messaging\OutboundSmsTransport;
+use App\Ark\Operations\Messaging\OutboundSmsReadiness;
 use App\Ark\Operations\Messaging\PhoneSmsCapability;
 use App\Ark\Operations\PhoneNumber;
-use App\Ark\Platform\Communications\ManagedCommunicationsGate;
 
 /**
  * Core's own answers: the delivery status a provider reported on the message (metadata delivery_status and
@@ -101,14 +100,6 @@ final class CoreCommunicationsWorkspaceSignals implements CommunicationsWorkspac
 
     private function textingConfigured(): bool
     {
-        if (ManagedCommunicationsGate::platformSend()) {
-            return true;
-        }
-
-        try {
-            return app(OutboundSmsTransport::class)->isConfigured();
-        } catch (\Throwable) {
-            return false;
-        }
+        return OutboundSmsReadiness::ready();
     }
 }

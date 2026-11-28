@@ -113,6 +113,12 @@
                 <section class="p-3 border-bottom" aria-labelledby="comms-context-work" data-comms-work-summary>
                     <div class="subheader mb-1" id="comms-context-work">Conversation</div>
                     <dl class="row g-0 small mb-2">
+                        <dt class="col-4 text-secondary fw-normal">State</dt>
+                        <dd class="col-8 mb-1">{{ $work['lane_label'] ?? match ($work['lane'] ?? null) {
+                            'waiting' => 'Waiting',
+                            'resolved' => 'Resolved',
+                            default => 'Needs attention',
+                        } }}</dd>
                         <dt class="col-4 text-secondary fw-normal">Owner</dt>
                         <dd class="col-8 mb-1 fw-medium">{{ $work['owner_name'] ?? 'Unassigned' }}</dd>
                         <dt class="col-4 text-secondary fw-normal">Follow-up</dt>

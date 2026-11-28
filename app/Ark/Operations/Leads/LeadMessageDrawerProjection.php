@@ -5,14 +5,10 @@ namespace App\Ark\Operations\Leads;
 use App\Ark\Operations\Conversations\Conversation;
 use App\Ark\Operations\Conversations\ConversationContactSurface;
 use App\Ark\Operations\Conversations\ConversationMessage;
-use App\Ark\Operations\Settings\ShopIntegrationCredentials;
 use Illuminate\Support\Collection;
 
 final class LeadMessageDrawerProjection
 {
-    public function __construct(
-        private readonly ShopIntegrationCredentials $integrations,
-    ) {}
 
     /**
      * @param  Collection<int, Lead>  $leads
@@ -51,7 +47,7 @@ final class LeadMessageDrawerProjection
         $messageCount = $messages->count();
         $canSmsReply = $conversation !== null
             && $conversation->contact_surface === ConversationContactSurface::Phone
-            && $this->integrations->twilioConfigured();
+            && \App\Ark\Operations\Messaging\OutboundSmsReadiness::ready();
 
         $replyPageUrl = $canSmsReply
             ? route('operations.conversations.reply', $conversation)

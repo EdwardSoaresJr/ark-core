@@ -193,7 +193,7 @@
     $callHref = PhoneNumber::telUri($customer->phone);
     $showSmsComposer = $canSendSms;
     $showSmsUnavailableNotice = filled($customer->phone)
-        && $integrations->twilioConfigured()
+        && \App\Ark\Operations\Messaging\OutboundSmsReadiness::ready()
         && ! $canSendSms
         && filled($smsBlockedReason);
     $showCommsToolbar = $showSmsComposer

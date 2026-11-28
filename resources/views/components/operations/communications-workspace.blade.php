@@ -50,7 +50,20 @@
         @if ($isInbox)
             <x-slot:actions>
                 <x-tabler.page-action icon="search" label="Search conversations" data-ops-global-search-open />
-                <x-tabler.page-action icon="message" label="Compose" data-ops-global-search-open />
+                <x-tabler.page-action
+                    :href="route('operations.communications.compose.create')"
+                    icon="message"
+                    label="Compose"
+                />
+                @if (\Illuminate\Support\Facades\Route::has('saas.communication-controls.index')
+                    && (bool) config('saas.communication_controls.enabled', false)
+                    && auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::SettingsManage->value))
+                    <x-tabler.page-action
+                        :href="route('saas.communication-controls.index')"
+                        icon="settings"
+                        label="Communication Controls"
+                    />
+                @endif
             </x-slot:actions>
         @endif
 

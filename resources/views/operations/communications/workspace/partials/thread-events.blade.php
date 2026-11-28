@@ -70,6 +70,18 @@
                     @if (filled($event['context_label'] ?? null))
                         <div class="mt-1 small text-secondary">{{ $event['context_label'] }}</div>
                     @endif
+                    @php
+                        $arrayDelivery = $eventDeliveries[$loop->index] ?? null;
+                    @endphp
+                    @if (is_array($arrayDelivery))
+                        <div @class(['small mt-1', 'text-danger' => $arrayDelivery['failed'], 'text-secondary' => ! $arrayDelivery['failed']]) data-comms-delivery="{{ $arrayDelivery['status'] }}">
+                            @if ($arrayDelivery['failed'] && filled($arrayDelivery['guidance'] ?? null))
+                                <span class="fw-medium">{{ $arrayDelivery['label'] }}</span> — {{ $arrayDelivery['guidance'] }}
+                            @else
+                                {{ $arrayDelivery['label'] }}@if (filled($arrayDelivery['at_label'] ?? null)) · {{ $arrayDelivery['at_label'] }}@endif
+                            @endif
+                        </div>
+                    @endif
                 </div>
             </article>
         </div>
