@@ -2,10 +2,14 @@
 
 namespace App\Ark\Operations\Communications;
 
+use App\Ark\Mobile\MobileStaffAccess;
 use App\Ark\Operations\Attention\CommunicationsAttentionNudgeProjection;
 use App\Ark\Operations\Attention\ConversationAttentionCandidateBuilder;
 use App\Ark\Operations\Conversations\Conversation;
+use App\Ark\Operations\Conversations\ConversationCollaborationAccess;
+use App\Ark\Operations\Conversations\ConversationCollaborator;
 use App\Ark\Operations\Conversations\ConversationContactSurface;
+use App\Ark\Operations\Conversations\ConversationLink;
 use App\Ark\Operations\Conversations\ConversationMessage;
 use App\Ark\Operations\Conversations\ConversationStatus;
 use App\Ark\Operations\Conversations\ConversationWaitingOn;
@@ -17,6 +21,7 @@ use App\Ark\Operations\Leads\Lead;
 use App\Ark\Operations\Leads\LeadConfirmationAuditConversation;
 use App\Ark\Operations\Leads\WebsiteLeadRequestPresentation;
 use App\Ark\Operations\PhoneNumber;
+use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Operations\Telephony\CallSession;
 use App\Ark\Operations\Telephony\CallSessionStatus;
 use App\Ark\Operations\Telephony\InboundCallerDisplayPhone;
@@ -24,6 +29,7 @@ use App\Ark\Operations\Telephony\IncomingCallContextPresenter;
 use App\Ark\Operations\Telephony\TelephonyExtensionLegDial;
 use App\Ark\Operations\Timeline\OperationalEventEntry;
 use App\Ark\Operations\Timeline\UnifiedOperationalTimeline;
+use App\Ark\Operations\Work\AdvisorFollowUp;
 use App\Ark\Runtime\Database\SchemaPresence;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -31,6 +37,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
@@ -288,6 +295,188 @@ final class CommunicationsWorkspaceProjection
                 'customer' => $filterCounts['waiting'],
                 'all' => $filterCounts['all'],
             ],
+        ];
+    }
+
+    /**
+     * Involved Inbox: the same list, thread, and composer components as the Inbox, filtered to conversations
+     * the viewer is involved in. Selecting a conversation never bypasses ConversationCollaborationAccess.
+     *
+     * @return array<string, mixed>
+     */
+    public function involved(?User $viewer, ?int $conversationId, ?int $listLimit = null): array
+    {
+        if ($viewer === null || ! SchemaPresence::hasTable('conversations')) {
+            return $this->emptySection('involved');
+        }
+
+        $access = app(ConversationCollaborationAccess::class);
+        $involvedIds = $access->involvedConversationIds($viewer);
+        $limit = self::listLimit($listLimit);
+
+        if ($conversationId !== null) {
+            $conversation = Conversation::query()->find($conversationId);
+            abort_if($conversation === null, 404);
+            abort_unless($access->canViewConversation($viewer, $conversation), 403);
+        }
+
+        $conversations = $involvedIds->isEmpty()
+            ? collect()
+            : Conversation::query()
+                ->whereIn('id', $involvedIds)
+                ->with([
+                    'owner:id,name',
+                    'messages' => fn ($query) => $query->orderByDesc('occurred_at')->orderByDesc('id')->limit(1),
+                    'messages.attachments',
+                ])
+                ->orderByRaw($this->lastCommunicationActivityOrderSql().' DESC')
+                ->orderByDesc('id')
+                ->limit($limit)
+                ->get();
+
+        $leadsByConversationId = $this->conversationLeadResolver->mapForConversations($conversations);
+        $listItems = $conversations->map(function (Conversation $conversation) use ($leadsByConversationId): array {
+            $item = $this->cheapConversationQueueItem(
+                $conversation,
+                $leadsByConversationId[$conversation->id] ?? null,
+                filter: 'all',
+                resolved: $conversation->status === ConversationStatus::Resolved,
+            );
+            $item['select_url'] = route('operations.communications.involved', ['conversation' => $conversation->id]);
+
+            return $item;
+        })->all();
+
+        $presentation = app(CommunicationsInboxPresentation::class);
+        $listItems = $presentation->decorateList($this->enrichListIdentities($listItems), $viewer);
+        $listItems = array_map(fn (array $item): array => $this->withChannelPresentation($item), $listItems);
+
+        $selectedKey = $conversationId !== null ? 'conversation:'.$conversationId : null;
+        $selected = null;
+        foreach ($listItems as $item) {
+            if (($item['key'] ?? '') === $selectedKey) {
+                $selected = $item;
+            }
+        }
+        if ($selected === null && $selectedKey !== null) {
+            $selected = $this->synthesizeConversationListItem((int) $conversationId, 'involved');
+            if ($selected !== null) {
+                $selected['select_url'] = route('operations.communications.involved', ['conversation' => $conversationId]);
+                array_unshift($listItems, $selected);
+            }
+        }
+
+        $thread = null;
+        $context = null;
+        if ($selected !== null) {
+            $thread = $this->conversationThread((int) $conversationId, 'involved');
+            $thread = $presentation->decorateThread($thread, $selected);
+            if (is_array($thread)) {
+                // No shop-turn decision or work controls here: those routes need Operations access.
+                $thread['decision'] = null;
+                unset($thread['identity']['actions'], $thread['identity']['mark_handled_url']);
+            }
+            $context = $this->involvedContext(Conversation::query()->findOrFail((int) $conversationId));
+        }
+
+        return [
+            'section' => 'involved',
+            'list_items' => $listItems,
+            'list_count' => count($listItems),
+            'selected' => $selected,
+            'thread' => $thread,
+            'context' => $context,
+            'poll_signature' => $this->involvedPollSignature($involvedIds, $conversationId),
+            'live_events' => [],
+            'notices' => [],
+            'list_filter' => 'all',
+            'filter_counts' => null,
+            'list_shown' => count($listItems),
+            'list_matched' => count($listItems),
+            'list_matched_incomplete' => false,
+            'list_total' => $involvedIds->count(),
+            'list_truncated' => false,
+            'list_next' => null,
+            'owner_filter' => 'everyone',
+            'owner_counts' => null,
+            'channel_filter' => CommunicationsSurfaceChannel::All->value,
+            'channel_options' => null,
+            'turn_filter' => null,
+            'turn_counts' => null,
+        ];
+    }
+
+    /**
+     * @param  Collection<int, int>  $involvedIds
+     */
+    public function involvedPollSignature($involvedIds, ?int $conversationId = null): string
+    {
+        $messageMax = $involvedIds->isEmpty()
+            ? 0
+            : (ConversationMessage::query()->whereIn('conversation_id', $involvedIds)->max('id') ?? 0);
+        $parts = [
+            'involved',
+            (string) $involvedIds->count(),
+            (string) $involvedIds->sum(),
+            (string) $messageMax,
+            (string) ($conversationId ?? 0),
+        ];
+
+        if ($conversationId !== null) {
+            $parts[] = (string) (Conversation::query()->whereKey($conversationId)->value('updated_at') ?? '');
+        }
+
+        return md5(implode('|', $parts));
+    }
+
+    /**
+     * Collaboration-only context: ownership, the viewer-relevant repair orders, follow-ups, and who is involved.
+     * Customer contact records, balances, and financial controls are not part of it.
+     *
+     * @return array<string, mixed>
+     */
+    private function involvedContext(Conversation $conversation): array
+    {
+        $roMorph = (new RepairOrder)->getMorphClass();
+        $repairOrders = RepairOrder::query()
+            ->whereIn('id', ConversationLink::query()
+                ->where('conversation_id', $conversation->id)
+                ->where('linkable_type', $roMorph)
+                ->select('linkable_id'))
+            ->get();
+        $viewer = request()->user();
+
+        return [
+            'status_label' => $conversation->status->label(),
+            'owner_name' => $conversation->owner?->name,
+            'repair_orders' => $repairOrders
+                ->filter(fn ($repairOrder): bool => $viewer !== null
+                    && app(MobileStaffAccess::class)->canViewRepairOrder($viewer, $repairOrder))
+                ->map(fn ($repairOrder): array => [
+                    'label' => 'RO #'.$repairOrder->repair_order_id,
+                    'url' => route('operations.repair-orders.show', $repairOrder),
+                ])->values()->all(),
+            'follow_ups' => AdvisorFollowUp::query()
+                ->with('assignee:id,name')
+                ->where('conversation_id', $conversation->id)
+                ->where('status', 'pending')
+                ->whereNull('completed_at')
+                ->orderBy('due_at')
+                ->get()
+                ->map(fn ($followUp): array => [
+                    'notes' => (string) $followUp->notes,
+                    'due_label' => $followUp->due_at?->diffForHumans(),
+                    'assignee' => $followUp->assignee?->name,
+                ])->all(),
+            'collaborators' => ConversationCollaborator::query()
+                ->with('user:id,name')
+                ->where('conversation_id', $conversation->id)
+                ->whereNull('revoked_at')
+                ->get()
+                ->map(fn ($collaborator): string => (string) $collaborator->user?->name)
+                ->filter()
+                ->values()
+                ->all(),
         ];
     }
 
@@ -987,7 +1176,7 @@ final class CommunicationsWorkspaceProjection
                 'sms_unavailable' => match (true) {
                     $conversation->contact_surface === ConversationContactSurface::Email => 'This conversation is by email. Text the customer from the Customer panel.',
                     $conversation->contact_surface !== ConversationContactSurface::Phone => 'This conversation is not by phone.',
-                    ! \App\Ark\Operations\Communications\CoreCommunicationsWorkspaceSignals::messagingReady() => 'Texting is not set up for this shop.',
+                    ! CoreCommunicationsWorkspaceSignals::messagingReady() => 'Texting is not set up for this shop.',
                     default => null,
                 },
                 // An email reply goes to the thread's own address, whoever the customer is.
@@ -1846,7 +2035,7 @@ final class CommunicationsWorkspaceProjection
             return $listItems;
         }
 
-        /** @var \Illuminate\Support\Collection<string, CallSession> $latestByPhone */
+        /** @var Collection<string, CallSession> $latestByPhone */
         $latestByPhone = CallSession::query()
             ->excludingFeatureCodeDials()
             ->where(function ($query) use ($phones): void {
@@ -1857,7 +2046,7 @@ final class CommunicationsWorkspaceProjection
             ->orderByDesc('id')
             ->get()
             ->reject(fn (CallSession $session): bool => TelephonyExtensionLegDial::isInboxGhostSession($session))
-            ->reduce(function (\Illuminate\Support\Collection $carry, CallSession $session) use ($phones): \Illuminate\Support\Collection {
+            ->reduce(function (Collection $carry, CallSession $session) use ($phones): Collection {
                 foreach ([$session->normalized_from, $session->normalized_to] as $candidate) {
                     $phone = (string) $candidate;
                     if ($phone !== '' && in_array($phone, $phones, true) && ! $carry->has($phone)) {

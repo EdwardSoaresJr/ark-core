@@ -102,6 +102,13 @@
                 @if (filled($body))
                     <p class="mb-0" style="white-space: pre-wrap">{{ $body }}</p>
                 @endif
+                @if ($direction === 'internal' && ! empty($message?->metadata['mentions']))
+                    <div class="mt-1 small fw-medium" data-comms-note-mentions>
+                        @foreach ($message->metadata['mentions'] as $mention)
+                            <span class="text-azure">{{ '@'.($mention['name'] ?? '') }}</span>
+                        @endforeach
+                    </div>
+                @endif
                 @if ($message !== null)
                     @include('operations.conversations.partials.message-attachments', [
                         'message' => $message,

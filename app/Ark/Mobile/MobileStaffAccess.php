@@ -3,12 +3,14 @@
 namespace App\Ark\Mobile;
 
 use App\Ark\Operations\Conversations\Conversation;
-use App\Ark\Operations\Conversations\ConversationLink;
+use App\Ark\Operations\Conversations\ConversationCollaborationAccess;
 use App\Ark\Operations\Financial\LedgerEntryType;
 use App\Ark\Operations\Financial\RepairOrderLedgerEntry;
+use App\Ark\Operations\Inspections\InspectionCaptureLinks;
+use App\Ark\Operations\OperationsFeatures;
 use App\Ark\Operations\RepairOrders\RepairOrder;
-use App\Ark\Operations\Vehicles\Vehicle;
 use App\Ark\Operations\ShopExcellence\OwnerWorkspaceAccess;
+use App\Ark\Operations\Vehicles\Vehicle;
 use App\Ark\Runtime\Authorization\ArkCapability;
 use App\Ark\Runtime\Authorization\ArkRole;
 use App\Models\User;
@@ -92,7 +94,7 @@ final class MobileStaffAccess
 
     public function canRecordFinding(User $user, RepairOrder $repairOrder): bool
     {
-        return \App\Ark\Operations\Inspections\InspectionCaptureLinks::canRecord($user, $repairOrder);
+        return InspectionCaptureLinks::canRecord($user, $repairOrder);
     }
 
     public function canUpdateConcernProductionStatus(User $user, RepairOrder $repairOrder): bool
@@ -208,7 +210,7 @@ final class MobileStaffAccess
     public function canManageAppointments(User $user): bool
     {
         return $this->canPerformIntake($user)
-            && \App\Ark\Operations\OperationsFeatures::appointmentsEnabled();
+            && OperationsFeatures::appointmentsEnabled();
     }
 
     public function canViewOwnerBookend(User $user): bool
@@ -236,10 +238,15 @@ final class MobileStaffAccess
         return $user->can(ArkCapability::OperationsAccess->value);
     }
 
-    public function canRecordInternalNote(User $user): bool
+    public function canRecordInternalNote(User $user, ?Conversation $conversation = null): bool
     {
+        if ($conversation !== null) {
+            return app(ConversationCollaborationAccess::class)->canRecordInternalNote($user, $conversation);
+        }
+
         return $user->can(ArkCapability::CommunicationsInternalView->value)
-            || $user->can(ArkCapability::OperationsAccess->value);
+            || $user->can(ArkCapability::OperationsAccess->value)
+            || $user->can(ArkCapability::CommunicationsCollaborate->value);
     }
 
     public function canDecodeVin(User $user): bool
@@ -249,26 +256,6 @@ final class MobileStaffAccess
 
     public function canViewConversation(User $user, Conversation $conversation): bool
     {
-        if ($this->canAccessShopCommunications($user)) {
-            return true;
-        }
-
-        if (! $user->hasRole(ArkRole::Technician->value)) {
-            return false;
-        }
-
-        $assignedRepairOrderIds = RepairOrder::query()
-            ->where('assigned_technician_id', $user->id)
-            ->pluck('id');
-
-        if ($assignedRepairOrderIds->isEmpty()) {
-            return false;
-        }
-
-        return ConversationLink::query()
-            ->where('conversation_id', $conversation->id)
-            ->where('linkable_type', (new RepairOrder)->getMorphClass())
-            ->whereIn('linkable_id', $assignedRepairOrderIds)
-            ->exists();
+        return app(ConversationCollaborationAccess::class)->canViewConversation($user, $conversation);
     }
 }

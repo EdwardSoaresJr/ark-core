@@ -43,6 +43,7 @@ use App\Ark\Operations\Communications\CommunicationsShopController;
 use App\Ark\Operations\Communications\CommunicationsWorkspaceController;
 use App\Ark\Operations\Communications\CommunicationsWorkspaceFragmentController;
 use App\Ark\Operations\Communications\CommunicationWorkboardFragmentController;
+use App\Ark\Operations\Communications\ConversationMentionableStaffController;
 use App\Ark\Operations\Communications\ConversationWorkController;
 use App\Ark\Operations\Communications\DestroyCommunicationDeviceController;
 use App\Ark\Operations\Communications\DownloadCommunicationDeviceConfigController;
@@ -53,6 +54,7 @@ use App\Ark\Operations\Communications\OperationalCommunicationStoreController;
 use App\Ark\Operations\Communications\PlatformConversationWorkController;
 use App\Ark\Operations\Communications\ReopenConversationController;
 use App\Ark\Operations\Communications\SendPlatformConversationMessageController;
+use App\Ark\Operations\Communications\StaffNotificationsController;
 use App\Ark\Operations\Communications\StoreCallSessionNoteController;
 use App\Ark\Operations\Communications\StoreCommunicationDeviceController;
 use App\Ark\Operations\Communications\StoreConversationInternalNoteController;
@@ -96,6 +98,16 @@ use App\Ark\Operations\Evidence\RepairOrderEvidenceRetireController;
 use App\Ark\Operations\Evidence\RepairOrderEvidenceShowController;
 use App\Ark\Operations\Evidence\RepairOrderEvidenceStoreController;
 use App\Ark\Operations\Evidence\RepairOrderEvidenceVisibilityController;
+use App\Ark\Operations\Financial\AccountsReceivableBatchDocumentsController;
+use App\Ark\Operations\Financial\AccountsReceivableCardCaptureController;
+use App\Ark\Operations\Financial\AccountsReceivableConfirmRefundController;
+use App\Ark\Operations\Financial\AccountsReceivableCustomerController;
+use App\Ark\Operations\Financial\AccountsReceivableIndexController;
+use App\Ark\Operations\Financial\AccountsReceivableReceivePaymentController;
+use App\Ark\Operations\Financial\AccountsReceivableReconcileCaptureController;
+use App\Ark\Operations\Financial\AccountsReceivableSettleProcessorRefundController;
+use App\Ark\Operations\Financial\AccountsReceivableStatementController;
+use App\Ark\Operations\Financial\AccountsReceivableVoidPaymentController;
 use App\Ark\Operations\Financial\RepairOrderInvoiceGenerateController;
 use App\Ark\Operations\Financial\RepairOrderInvoiceRefreshController;
 use App\Ark\Operations\Inspections\RepairOrderInspectionFindingStoreController;
@@ -110,9 +122,9 @@ use App\Ark\Operations\Inspections\RepairOrderInspectionPhotoStoreController;
 use App\Ark\Operations\Inspections\RepairOrderInspectionPointUpdateController;
 use App\Ark\Operations\Inspections\RepairOrderInspectionRequirementController;
 use App\Ark\Operations\Inspections\RepairOrderInspectionResetController;
-use App\Ark\Operations\Inspections\RepairOrderInspectionWaiverController;
 use App\Ark\Operations\Inspections\RepairOrderInspectionShowController;
 use App\Ark\Operations\Inspections\RepairOrderInspectionTemplateAssignController;
+use App\Ark\Operations\Inspections\RepairOrderInspectionWaiverController;
 use App\Ark\Operations\Inspections\RepairOrderInspectionWalkLinkSendController;
 use App\Ark\Operations\Intake\AdvisorIntakeCreateController;
 use App\Ark\Operations\Intake\AdvisorIntakeCustomerDuplicateController;
@@ -198,7 +210,6 @@ use App\Ark\Operations\RepairOrders\EstimateToolbarDefaultController;
 use App\Ark\Operations\RepairOrders\RepairOrderAuthorizationExceptionController;
 use App\Ark\Operations\RepairOrders\RepairOrderAuthorizationRevokeController;
 use App\Ark\Operations\RepairOrders\RepairOrderAuthorizationStoreController;
-use App\Ark\Operations\RepairOrders\RepairOrderTaxProfileStoreController;
 use App\Ark\Operations\RepairOrders\RepairOrderBillingPostureController;
 use App\Ark\Operations\RepairOrders\RepairOrderConcernBillingPostureController;
 use App\Ark\Operations\RepairOrders\RepairOrderConcernDestroyController;
@@ -211,6 +222,7 @@ use App\Ark\Operations\RepairOrders\RepairOrderConcernRecommendationIntentContro
 use App\Ark\Operations\RepairOrders\RepairOrderConcernStoreController;
 use App\Ark\Operations\RepairOrders\RepairOrderConcernUpdateController;
 use App\Ark\Operations\RepairOrders\RepairOrderConcernVocabularySuggestController;
+use App\Ark\Operations\RepairOrders\RepairOrderConcernWarrantyController;
 use App\Ark\Operations\RepairOrders\RepairOrderCreditDueController;
 use App\Ark\Operations\RepairOrders\RepairOrderCustomerDisplayController;
 use App\Ark\Operations\RepairOrders\RepairOrderDepositController;
@@ -232,6 +244,7 @@ use App\Ark\Operations\RepairOrders\RepairOrderOperationalSheetController;
 use App\Ark\Operations\RepairOrders\RepairOrderPaymentController;
 use App\Ark\Operations\RepairOrders\RepairOrderPostController;
 use App\Ark\Operations\RepairOrders\RepairOrderShowController;
+use App\Ark\Operations\RepairOrders\RepairOrderTaxProfileStoreController;
 use App\Ark\Operations\RepairOrders\RepairOrderTechnicianAssignmentController;
 use App\Ark\Operations\RepairOrders\RepairOrderVehicleUpdateController;
 use App\Ark\Operations\RepairOrders\RepairOrderVisitPostureUpdateController;
@@ -430,6 +443,37 @@ SurfaceRouting::appRoutes(function (): void {
                 ->name('operations.communications.internal.channel');
         });
 
+        // Staff collaboration: Involved Inbox, internal notes, and in-app notices. Every handler
+        // authorizes the specific conversation through ConversationCollaborationAccess.
+        Route::middleware('permission:'.ArkCapability::CommunicationsCollaborate->value.'|'.ArkCapability::OperationsAccess->value)->group(function (): void {
+            Route::get('/app/communications/involved', [CommunicationsWorkspaceController::class, 'involved'])
+                ->name('operations.communications.involved');
+
+            Route::get('/app/communications/involved/fragment', CommunicationsWorkspaceFragmentController::class)
+                ->name('operations.communications.involved.fragment');
+
+            Route::post('/app/communications/conversations/{conversation}/internal-note', StoreConversationInternalNoteController::class)
+                ->name('operations.communications.conversations.internal-note');
+
+            Route::get('/app/communications/conversations/{conversation}/mentionable-staff', ConversationMentionableStaffController::class)
+                ->name('operations.communications.conversations.mentionable-staff');
+
+            Route::post('/app/communications/conversations/{conversation}/mark-read', CommunicationsMarkConversationReadController::class)
+                ->name('operations.communications.conversations.mark-read');
+
+            Route::get('/app/conversations/{conversation}/messages/{message}/attachments/{attachment}', ConversationAttachmentShowController::class)
+                ->name('operations.conversation-attachments.show');
+
+            Route::get('/app/communications/notifications', [StaffNotificationsController::class, 'index'])
+                ->name('operations.staff-notifications.index');
+
+            Route::post('/app/communications/notifications/read-all', [StaffNotificationsController::class, 'markAllRead'])
+                ->name('operations.staff-notifications.read-all');
+
+            Route::post('/app/communications/notifications/{notification}/read', [StaffNotificationsController::class, 'markRead'])
+                ->name('operations.staff-notifications.read');
+        });
+
         Route::middleware('permission:'.ArkCapability::OperationsAccess->value)->group(function (): void {
             Route::post('/app/today/recommendations/snooze', TodayRecommendationSnoozeController::class)
                 ->name('operations.today.snooze');
@@ -521,9 +565,6 @@ SurfaceRouting::appRoutes(function (): void {
             Route::post('/app/communications/conversations/{conversation}/reopen', ReopenConversationController::class)
                 ->name('operations.communications.conversations.reopen');
 
-            Route::post('/app/communications/conversations/{conversation}/internal-note', StoreConversationInternalNoteController::class)
-                ->name('operations.communications.conversations.internal-note');
-
             Route::post('/app/communications/calls/{callSession}/note', StoreCallSessionNoteController::class)
                 ->name('operations.communications.calls.note');
 
@@ -532,9 +573,6 @@ SurfaceRouting::appRoutes(function (): void {
 
             Route::post('/app/communications/inbox/calls/{callSession}/mark-handled', CommunicationsMarkInboxCallHandledController::class)
                 ->name('operations.communications.inbox.calls.mark-handled');
-
-            Route::post('/app/communications/conversations/{conversation}/mark-read', CommunicationsMarkConversationReadController::class)
-                ->name('operations.communications.conversations.mark-read');
 
             Route::post('/app/communications/conversations/{conversation}/mark-handled', CommunicationsMarkConversationHandledController::class)
                 ->name('operations.communications.conversations.mark-handled');
@@ -800,59 +838,59 @@ SurfaceRouting::appRoutes(function (): void {
             ->middleware('permission:'.ArkCapability::RepairOrdersView->value)
             ->name('operations.repair-orders.index');
 
-        Route::get('/app/financials/accounts-receivable', \App\Ark\Operations\Financial\AccountsReceivableIndexController::class)
+        Route::get('/app/financials/accounts-receivable', AccountsReceivableIndexController::class)
             ->middleware('permission:'.ArkCapability::FinancialView->value)
             ->name('operations.financials.accounts-receivable.index');
 
-        Route::get('/app/financials/accounts-receivable/customers/{customer}', \App\Ark\Operations\Financial\AccountsReceivableCustomerController::class)
+        Route::get('/app/financials/accounts-receivable/customers/{customer}', AccountsReceivableCustomerController::class)
             ->middleware('permission:'.ArkCapability::FinancialView->value)
             ->name('operations.financials.accounts-receivable.customer');
 
-        Route::get('/app/financials/accounts-receivable/customers/{customer}/receive-payment', [\App\Ark\Operations\Financial\AccountsReceivableReceivePaymentController::class, 'create'])
+        Route::get('/app/financials/accounts-receivable/customers/{customer}/receive-payment', [AccountsReceivableReceivePaymentController::class, 'create'])
             ->middleware('permission:'.ArkCapability::FinancialView->value)
             ->name('operations.financials.accounts-receivable.receive-payment.create');
 
-        Route::post('/app/financials/accounts-receivable/customers/{customer}/receive-payment', [\App\Ark\Operations\Financial\AccountsReceivableReceivePaymentController::class, 'store'])
+        Route::post('/app/financials/accounts-receivable/customers/{customer}/receive-payment', [AccountsReceivableReceivePaymentController::class, 'store'])
             ->middleware('permission:'.ArkCapability::RepairOrdersCloseout->value)
             ->name('operations.financials.accounts-receivable.receive-payment.store');
 
-        Route::post('/app/financials/accounts-receivable/customers/{customer}/receive-payment/card', \App\Ark\Operations\Financial\AccountsReceivableCardCaptureController::class)
+        Route::post('/app/financials/accounts-receivable/customers/{customer}/receive-payment/card', AccountsReceivableCardCaptureController::class)
             ->middleware('permission:'.ArkCapability::RepairOrdersCloseout->value)
             ->name('operations.financials.accounts-receivable.receive-payment.card');
 
-        Route::post('/app/financials/accounts-receivable/customers/{customer}/captures/{attempt}/reconcile', \App\Ark\Operations\Financial\AccountsReceivableReconcileCaptureController::class)
+        Route::post('/app/financials/accounts-receivable/customers/{customer}/captures/{attempt}/reconcile', AccountsReceivableReconcileCaptureController::class)
             ->middleware('permission:'.ArkCapability::RepairOrdersCloseout->value)
             ->name('operations.financials.accounts-receivable.captures.reconcile');
 
-        Route::post('/app/financials/accounts-receivable/customers/{customer}/payments/{receipt}/void', \App\Ark\Operations\Financial\AccountsReceivableVoidPaymentController::class)
+        Route::post('/app/financials/accounts-receivable/customers/{customer}/payments/{receipt}/void', AccountsReceivableVoidPaymentController::class)
             ->middleware('permission:'.ArkCapability::FinancialManage->value)
             ->name('operations.financials.accounts-receivable.payments.void');
 
-        Route::post('/app/financials/accounts-receivable/customers/{customer}/payments/{receipt}/confirm-refund', \App\Ark\Operations\Financial\AccountsReceivableConfirmRefundController::class)
+        Route::post('/app/financials/accounts-receivable/customers/{customer}/payments/{receipt}/confirm-refund', AccountsReceivableConfirmRefundController::class)
             ->middleware('permission:'.ArkCapability::FinancialManage->value)
             ->name('operations.financials.accounts-receivable.payments.confirm-refund');
 
-        Route::post('/app/financials/accounts-receivable/customers/{customer}/payments/{receipt}/settle-processor-refund', \App\Ark\Operations\Financial\AccountsReceivableSettleProcessorRefundController::class)
+        Route::post('/app/financials/accounts-receivable/customers/{customer}/payments/{receipt}/settle-processor-refund', AccountsReceivableSettleProcessorRefundController::class)
             ->middleware('permission:'.ArkCapability::FinancialManage->value)
             ->name('operations.financials.accounts-receivable.payments.settle-processor-refund');
 
-        Route::get('/app/financials/accounts-receivable/customers/{customer}/statement', [\App\Ark\Operations\Financial\AccountsReceivableStatementController::class, 'show'])
+        Route::get('/app/financials/accounts-receivable/customers/{customer}/statement', [AccountsReceivableStatementController::class, 'show'])
             ->middleware('permission:'.ArkCapability::FinancialView->value)
             ->name('operations.financials.accounts-receivable.statement.show');
 
-        Route::get('/app/financials/accounts-receivable/customers/{customer}/statement.pdf', [\App\Ark\Operations\Financial\AccountsReceivableStatementController::class, 'pdf'])
+        Route::get('/app/financials/accounts-receivable/customers/{customer}/statement.pdf', [AccountsReceivableStatementController::class, 'pdf'])
             ->middleware('permission:'.ArkCapability::FinancialView->value)
             ->name('operations.financials.accounts-receivable.statement.pdf');
 
-        Route::post('/app/financials/accounts-receivable/customers/{customer}/statement/email', [\App\Ark\Operations\Financial\AccountsReceivableStatementController::class, 'email'])
+        Route::post('/app/financials/accounts-receivable/customers/{customer}/statement/email', [AccountsReceivableStatementController::class, 'email'])
             ->middleware('permission:'.ArkCapability::RepairOrdersCloseout->value)
             ->name('operations.financials.accounts-receivable.statement.email');
 
-        Route::get('/app/financials/accounts-receivable/customers/{customer}/address-label', [\App\Ark\Operations\Financial\AccountsReceivableStatementController::class, 'label'])
+        Route::get('/app/financials/accounts-receivable/customers/{customer}/address-label', [AccountsReceivableStatementController::class, 'label'])
             ->middleware('permission:'.ArkCapability::FinancialView->value)
             ->name('operations.financials.accounts-receivable.statement.label');
 
-        Route::post('/app/financials/accounts-receivable/batch', \App\Ark\Operations\Financial\AccountsReceivableBatchDocumentsController::class)
+        Route::post('/app/financials/accounts-receivable/batch', AccountsReceivableBatchDocumentsController::class)
             ->middleware('permission:'.ArkCapability::FinancialView->value)
             ->name('operations.financials.accounts-receivable.batch');
 
@@ -1157,10 +1195,6 @@ SurfaceRouting::appRoutes(function (): void {
         Route::post('/app/repair-orders/{repairOrder}/commitments', OperationalCommitmentStoreController::class)
             ->middleware('permission:'.ArkCapability::OperationsAccess->value)
             ->name('operations.repair-orders.commitments.store');
-
-        Route::get('/app/conversations/{conversation}/messages/{message}/attachments/{attachment}', ConversationAttachmentShowController::class)
-            ->middleware('permission:'.ArkCapability::OperationsAccess->value)
-            ->name('operations.conversation-attachments.show');
 
         Route::get('/app/staff', fn () => redirect()->route('operations.settings.shop.edit', ['section' => 'staff']))
             ->middleware('permission:'.ArkCapability::StaffManage->value)
@@ -1678,7 +1712,7 @@ SurfaceRouting::appRoutes(function (): void {
             ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)
             ->name('operations.repair-orders.concerns.billing-posture');
 
-        Route::patch('/app/repair-orders/{repairOrder}/concerns/{concern}/warranty', \App\Ark\Operations\RepairOrders\RepairOrderConcernWarrantyController::class)
+        Route::patch('/app/repair-orders/{repairOrder}/concerns/{concern}/warranty', RepairOrderConcernWarrantyController::class)
             ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)
             ->name('operations.repair-orders.concerns.warranty');
 

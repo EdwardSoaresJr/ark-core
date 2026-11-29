@@ -731,7 +731,10 @@ test('all inbox keeps resolved waiting needs and unmatched discoverable', functi
         ->assertSee('Filters', false)
         ->assertSee('Any status', false)
         ->assertSee('SMS', false)
-        ->assertSee('Calls &amp; VM', false);
+        ->assertSee('Calls &amp; VM', false)
+        ->assertSee('data-comms-compact-toolbar', false)
+        ->assertSee('Calls library', false)
+        ->assertSee('History', false);
 });
 
 test('empty inbox filter redirects to all not needs', function (): void {

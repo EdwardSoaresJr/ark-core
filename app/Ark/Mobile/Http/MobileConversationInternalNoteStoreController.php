@@ -17,7 +17,7 @@ final class MobileConversationInternalNoteStoreController
         ConversationRecorder $recorder,
     ): JsonResponse {
         abort_unless($access->canViewConversation($request->user(), $conversation), 403);
-        abort_unless($access->canRecordInternalNote($request->user()), 403);
+        abort_unless($access->canRecordInternalNote($request->user(), $conversation), 403);
 
         $data = $request->validate([
             'body' => ['required', 'string', 'max:2000'],

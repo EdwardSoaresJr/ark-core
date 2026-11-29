@@ -160,14 +160,20 @@
                 $smsReason = 'This conversation is by email. Text the customer from the Customer panel.';
             }
             $smsBlocked = filled($smsReason);
+            // Staff who collaborate without Operations access (technicians) write internal notes only.
+            $canReplyToCustomer = auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::OperationsAccess->value) ?? false;
             $tabs = [
                 ['key' => 'reply', 'label' => 'SMS', 'icon' => 'message', 'reason' => null],
                 ['key' => 'email', 'label' => 'Email', 'icon' => 'mail', 'reason' => $emailReason],
                 ['key' => 'internal', 'label' => 'Internal note', 'icon' => 'file-text', 'reason' => null],
             ];
+            if (! $canReplyToCustomer) {
+                $tabs = [['key' => 'internal', 'label' => 'Internal note', 'icon' => 'file-text', 'reason' => null]];
+            }
         @endphp
         @php
             $defaultTab = match (true) {
+                ! $canReplyToCustomer => 'internal',
                 filled($emailUrl) && (($composer['conversation']->contact_surface?->value ?? null) === 'email') => 'email',
                 $smsBlocked => 'internal',
                 default => 'reply',
@@ -200,6 +206,7 @@
                 @endforeach
             </ul>
 
+            @if ($canReplyToCustomer)
             <div
                 id="comms-composer-panel-reply"
                 role="tabpanel"
@@ -285,7 +292,9 @@
                 @endif
             </div>
 
-            @if (filled($emailUrl))
+            @endif
+
+            @if ($canReplyToCustomer && filled($emailUrl))
                 <form
                     id="comms-composer-panel-email"
                     role="tabpanel"
@@ -324,6 +333,32 @@
             >
                 @csrf
                 <input type="hidden" name="section" value="{{ $section }}">
+                <div
+                    class="px-3 pt-2"
+                    data-comms-mention-picker
+                    x-data="{
+                        staff: [],
+                        loaded: false,
+                        async load() {
+                            if (this.loaded) return;
+                            this.loaded = true;
+                            try {
+                                const response = await fetch(@js(route('operations.communications.conversations.mentionable-staff', $conversation)), { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+                                if (response.ok) this.staff = (await response.json()).staff ?? [];
+                            } catch (error) {}
+                        },
+                    }"
+                    x-init="load()"
+                    x-show="staff.length > 0"
+                    x-cloak
+                >
+                    <label class="form-label small mb-1" for="comms-internal-note-mentions">Mention staff (they get an in-app notice)</label>
+                    <select id="comms-internal-note-mentions" name="mentioned_user_ids[]" multiple class="form-select form-select-sm" size="3">
+                        <template x-for="person in staff" :key="person.id">
+                            <option :value="person.id" x-text="'@' + person.name + (person.reason ? ' · ' + person.reason : '')"></option>
+                        </template>
+                    </select>
+                </div>
                 <div class="px-3 py-2">
                     <label class="visually-hidden" for="comms-internal-note-body">Internal note</label>
                     <textarea
