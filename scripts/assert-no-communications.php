@@ -175,6 +175,9 @@ const WORKSPACE_EXCEPTION = [
     'PATCH app/communications/follow-ups/{followUp}' => 'Edit or reassign a follow-up',
     'PATCH app/communications/follow-ups/{followUp}/complete' => 'Complete a follow-up assigned to the user or managed by operations',
     'PATCH app/communications/follow-ups/{followUp}/cancel' => 'Cancel a follow-up',
+    // Owner-approved Slice B UI acceptance (2026-11-29): compact @mention picker for internal notes (no new messaging providers).
+    'resources/js/ark-comms-mention-picker.js' => 'Compact searchable @mention picker for internal notes using Tabler/Alpine',
+    'resources/js/ark-comms-mention-picker.test.js' => 'Unit coverage for compact @mention picker keyboard and selection behavior',
 ];
 
 $namespaces = array_map(
