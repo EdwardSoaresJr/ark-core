@@ -1,8 +1,8 @@
 @php
-    use App\Ark\Operations\Communications\CommunicationsInbox;
     use App\Ark\Runtime\Authorization\ArkCapability;
 
     $listFilter = $listFilter ?? request()->string('filter')->toString() ?: 'all';
+    $allInboxUrl = route('operations.communications.inbox', ['filter' => 'all']);
     $ownerFilter = $ownerFilter ?? 'everyone';
     $filterCounts = is_array($filterCounts ?? null) ? $filterCounts : [];
     $channelOptions = is_array($channelOptions ?? null) ? $channelOptions : [];
@@ -165,7 +165,7 @@
             <ul class="nav nav-pills flex-nowrap">
                 @can(ArkCapability::OperationsAccess->value)
                     <li class="nav-item">
-                        <a href="{{ CommunicationsInbox::url() }}" class="nav-link text-nowrap">
+                        <a href="{{ $allInboxUrl }}" class="nav-link text-nowrap">
                             Inbox
                         </a>
                     </li>

@@ -1,6 +1,4 @@
 @php
-    use App\Ark\Operations\Communications\CommunicationsInbox;
-
     $section = $section ?? null;
     $listFilter = $listFilter ?? 'all';
     $ownerFilter = $ownerFilter ?? 'everyone';
@@ -59,7 +57,8 @@
                 <p class="mb-2" data-comms-empty-filtered>No conversations match your current filters.</p>
                 <p class="small text-secondary mb-3">Communications are still retained. Clear filters to see every discoverable conversation.</p>
                 <a
-                    href="{{ CommunicationsInbox::url(array_filter([
+                    href="{{ route('operations.communications.inbox', array_filter([
+                        'filter' => 'all',
                         'conversation' => request()->integer('conversation') ?: null,
                         'lead' => request()->integer('lead') ?: null,
                         'call' => request()->integer('call') ?: null,

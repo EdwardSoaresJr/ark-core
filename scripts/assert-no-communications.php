@@ -112,6 +112,8 @@ const WORKSPACE_EXCEPTION = [
     'resources/views/operations/communications/compose.blade.php' => 'Compose form for opening a workspace thread from a phone or email without a customer record',
     'tests/Feature/Communications/ComposeWithoutCustomerTest.php' => 'Tests compose-by-phone/email, search entry points, call-to-text deep links, and later linking without creating customers',
     'GET app/communications/compose' => 'Shows the compose form (GET prefills only; opening a thread is POST-only)',
+    // Core #298: conversation-first All Inbox destination helper (owner-approved Unified Inbox, 2026-11-28).
+    'app/Ark/Operations/Communications/CommunicationsInbox.php' => 'Authoritative All Inbox URL helper: primary Communications navigation opens every discoverable conversation',
 ];
 
 $namespaces = array_map(

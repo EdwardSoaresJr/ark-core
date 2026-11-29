@@ -1,5 +1,6 @@
 <?php
 
+use App\Ark\Operations\Communications\CommunicationsInbox;
 use App\Ark\Operations\Communications\CommunicationsNeedsYou;
 use App\Ark\Operations\Communications\OperationalCommunicationChannel;
 use App\Ark\Operations\Communications\OperationalCommunicationDirection;
@@ -63,7 +64,7 @@ test('advisor can assign conversation to self from workspace', function (): void
             'assign_to' => 'me',
             'section' => 'inbox',
         ])
-        ->assertRedirect(CommunicationsNeedsYou::url(['conversation' => $conversation->id]))
+        ->assertRedirect(CommunicationsInbox::url(['conversation' => $conversation->id]))
         ->assertSessionHas('status');
 
     expect($conversation->refresh()->owned_by_user_id)->toBe($advisor->id);

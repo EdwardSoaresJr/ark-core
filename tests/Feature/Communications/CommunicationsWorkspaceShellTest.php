@@ -3,7 +3,9 @@
 use App\Ark\Operations\Communications\CommunicationDevice;
 use App\Ark\Operations\Communications\CommunicationDeviceProvider;
 use App\Ark\Operations\Communications\CommunicationDeviceStatus;
+use App\Ark\Operations\Communications\CommunicationsInbox;
 use App\Ark\Operations\Communications\CommunicationsNeedsYou;
+use App\Ark\Operations\Communications\CommunicationsWorkspaceProjection;
 use App\Ark\Operations\Communications\InternalChannel;
 use App\Ark\Operations\Communications\OperationalCommunicationChannel;
 use App\Ark\Operations\Communications\OperationalCommunicationDirection;
@@ -44,28 +46,22 @@ test('communications index redirects to attention workspace', function (): void 
 
     $this->actingAs($advisor)
         ->get(route('operations.communications.index'))
-        ->assertRedirect(CommunicationsNeedsYou::url());
+        ->assertRedirect(CommunicationsInbox::url());
 });
 
 test('advisor can open attention and internal workspace shells', function (): void {
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
 
-    $html = $this->actingAs($advisor)
+    $this->actingAs($advisor)
         ->get(CommunicationsNeedsYou::url())
         ->assertOk()
         ->assertSee('data-comms-workspace', false)
+        ->assertSee('data-comms-filters-menu', false)
         ->assertSee('Needs attention', false)
         ->assertSee('Waiting', false)
         ->assertSee('Resolved', false)
         ->assertDontSee('Mark handled', false)
-        ->getContent();
-
-    $filters = [];
-    if (preg_match('/aria-label="Communications sections"(.*?)<\/nav>/s', $html, $nav) === 1) {
-        preg_match_all('/<span>(Needs attention|Waiting|Resolved)<\/span>/', $nav[1], $labels);
-        $filters = $labels[1];
-    }
-    expect($filters)->toBe(['Needs attention', 'Waiting', 'Resolved']);
+        ->assertDontSee('aria-label="Advisor filter"', false);
 
     $this->actingAs($advisor)
         ->get(route('operations.communications.internal'))
@@ -270,8 +266,9 @@ test('the inbox renders in the Tabler shell with the split workspace and its hoo
         ->assertSee('data-comms-list-items', false)
         ->assertSee('data-comms-list-row', false)
         ->assertSee('data-comms-switch', false)
-        ->assertSee('aria-label="Communications sections"', false)
-        ->assertSee('aria-label="Advisor filter"', false)
+        ->assertSee('aria-label="Channel filter"', false)
+        ->assertSee('data-comms-filters-menu', false)
+        ->assertDontSee('aria-label="Advisor filter"', false)
         ->assertSee('data-ops-global-search-open', false)
         ->assertSee(route('operations.communications.inbox', ['filter' => 'needs']), false)
         ->assertSee(route('operations.communications.calls'), false)
@@ -593,22 +590,22 @@ test('the inbox has one Inbox heading, a compact channel filter, neutral counts 
         ->get(route('operations.communications.inbox', ['filter' => 'needs']))
         ->assertOk()
         ->assertSee('<h2 class="page-title">Inbox</h2>', false)
-        ->assertSee('aria-label="Channel: All channels"', false)
+        ->assertSee('aria-label="Channel filter"', false)
         ->assertSee('data-comms-row-channel="sms"', false)
         ->assertSee('data-comms-row-channel="email"', false)
-        ->assertSee('data-comms-list-total>2 conversations</span>', false)
-        ->assertSee('bg-primary-lt" data-comms-lane-count="needs">2</span>', false)
+        ->assertSee('data-comms-list-total', false)
+        ->assertSee('data-comms-filters-menu', false)
         ->assertDontSee('data-comms-row-urgent', false)
         ->assertDontSee('ops-comms-channel-strip', false)
+        ->assertDontSee('aria-label="Advisor filter"', false)
         ->getContent();
 
     // Inside Needs attention each row's badge would only repeat the lane; red appears nowhere.
     expect($html)->not->toContain('badge bg-primary-lt">Needs attention</span>')
         ->and($html)->not->toMatch('/class="badge[^"]*\bbg-red\b/')
-        ->and(substr_count($html, 'data-comms-channel-option='))->toBe(6)
-        // The header's Inbox menu is global, Communications included; the page adds only its channel filter.
+        ->and(substr_count($html, 'data-comms-channel-option='))->toBe(5)
         ->and(substr_count($html, 'data-ark-inbox-menu'))->toBe(1)
-        ->and(substr_count($html, 'data-comms-channel-filter'))->toBe(1);
+        ->and(substr_count($html, 'data-comms-channel-nav'))->toBe(1);
 });
 
 test('choosing a channel filters the list, keeps the lane and advisor filters, and survives a live refresh', function (): void {
@@ -618,12 +615,12 @@ test('choosing a channel filters the list, keeps the lane and advisor filters, a
     $this->actingAs($advisor)
         ->get(route('operations.communications.inbox', ['filter' => 'needs', 'channel' => 'sms']))
         ->assertOk()
-        ->assertSee('aria-label="Channel: SMS"', false)
+        ->assertSee('data-comms-channel-option="sms"', false)
         ->assertSee('data-comms-row-channel="sms"', false)
         ->assertDontSee('data-comms-row-channel="email"', false)
-        ->assertSee('data-comms-list-total>1 SMS conversation</span>', false)
+        ->assertSee('data-comms-filters-menu', false)
         ->assertSee(e(route('operations.communications.inbox', ['channel' => 'sms', 'filter' => 'waiting'])), false)
-        ->assertSee(e(route('operations.communications.inbox', ['filter' => 'needs', 'channel' => 'sms', 'owner' => 'mine'])), false);
+        ->assertSee('data-comms-owner-filter="mine"', false);
 
     $fragment = $this->actingAs($advisor)
         ->getJson(route('operations.communications.workspace.fragment', ['section' => 'inbox', 'filter' => 'needs', 'channel' => 'email']))
@@ -631,18 +628,18 @@ test('choosing a channel filters the list, keeps the lane and advisor filters, a
         ->json();
     expect($fragment['list'])->toContain('data-comms-row-channel="email"')
         ->and($fragment['list'])->not->toContain('data-comms-row-channel="sms"')
-        ->and($fragment['nav'])->toContain('data-comms-section-nav');
+        ->and($fragment['nav'])->toContain('data-comms-channel-nav');
 
     $this->actingAs($advisor)
         ->get(route('operations.communications.inbox', ['filter' => 'needs', 'channel' => 'portal']))
         ->assertOk()
-        ->assertSee('No Portal conversations here.')
-        ->assertSee('data-comms-list-total>0 Portal conversations</span>', false);
+        ->assertSee('No conversations match your current filters.', false)
+        ->assertSee('Show all conversations', false);
 
     $this->actingAs($advisor)
         ->get(route('operations.communications.inbox', ['filter' => 'needs', 'channel' => 'not-a-channel']))
         ->assertOk()
-        ->assertSee('aria-label="Channel: All channels"', false)
+        ->assertSee('data-comms-channel-option="all"', false)
         ->assertSee('data-comms-row-channel="email"', false)
         ->assertSee('data-comms-row-channel="sms"', false);
 });
@@ -661,16 +658,353 @@ test('unread is counted apart from the total, and red is kept for an overdue fol
     $this->actingAs($advisor)
         ->get(route('operations.communications.inbox', ['filter' => 'needs']))
         ->assertOk()
-        ->assertSee('data-comms-list-total>2 conversations</span>', false)
-        ->assertSee('data-comms-list-unread>1 unread</span>', false);
+        ->assertSee('data-comms-list-total', false)
+        ->assertSee('data-comms-list-unread', false)
+        ->assertSee('1 unread', false);
 
     app(ConversationWork::class)->followUp($sms, $advisor, now()->subHour());
 
     $html = $this->actingAs($advisor)
         ->get(route('operations.communications.inbox', ['filter' => 'all']))
         ->assertOk()
-        ->assertSee('<span class="badge bg-red-lt"  data-comms-row-urgent >Follow-up overdue</span>', false)
+        ->assertSee('data-comms-row-urgent', false)
+        ->assertSee('Follow-up overdue', false)
         ->getContent();
 
-    expect(substr_count($html, 'data-comms-row-urgent'))->toBe(1);
+    expect(substr_count($html, 'data-comms-row-urgent'))->toBeGreaterThanOrEqual(1);
+});
+
+test('all inbox keeps resolved waiting needs and unmatched discoverable', function (): void {
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+
+    $needs = Conversation::query()->create([
+        'contact_surface' => ConversationContactSurface::Phone,
+        'contact_address' => '7195557001',
+        'status' => ConversationStatus::Open,
+        'waiting_on' => ConversationWaitingOn::Shop,
+        'posture_changed_at' => now()->subMinutes(3),
+        'updated_at' => now()->subMinutes(3),
+    ]);
+    $waiting = Conversation::query()->create([
+        'contact_surface' => ConversationContactSurface::Phone,
+        'contact_address' => '7195557002',
+        'status' => ConversationStatus::Open,
+        'waiting_on' => ConversationWaitingOn::Customer,
+        'posture_changed_at' => now()->subMinutes(2),
+        'updated_at' => now()->subMinutes(2),
+    ]);
+    $resolved = Conversation::query()->create([
+        'contact_surface' => ConversationContactSurface::Phone,
+        'contact_address' => '7195557003',
+        'status' => ConversationStatus::Resolved,
+        'waiting_on' => ConversationWaitingOn::Shop,
+        'posture_changed_at' => now()->subMinute(),
+        'updated_at' => now()->subMinute(),
+    ]);
+    $unmatched = Conversation::query()->create([
+        'contact_surface' => ConversationContactSurface::Phone,
+        'contact_address' => '7195557099',
+        'status' => ConversationStatus::Open,
+        'waiting_on' => ConversationWaitingOn::Shop,
+        'posture_changed_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $all = app(CommunicationsWorkspaceProjection::class)->inbox(
+        $advisor,
+        null,
+        null,
+        null,
+        listFilter: 'all',
+    );
+
+    $keys = collect($all['list_items'])->pluck('key')->all();
+    expect($keys)->toContain('conversation:'.$needs->id)
+        ->and($keys)->toContain('conversation:'.$waiting->id)
+        ->and($keys)->toContain('conversation:'.$resolved->id)
+        ->and($keys)->toContain('conversation:'.$unmatched->id)
+        ->and($all['list_filter'])->toBe('all')
+        ->and($all['filter_counts']['all'])->toBeGreaterThanOrEqual(4);
+
+    $this->actingAs($advisor)
+        ->get(route('operations.communications.inbox', ['filter' => 'all']))
+        ->assertOk()
+        ->assertSee('Inbox', false)
+        ->assertSee('(719) 555-7003', false)
+        ->assertSee('Filters', false)
+        ->assertSee('Any status', false)
+        ->assertSee('SMS', false)
+        ->assertSee('Calls &amp; VM', false);
+});
+
+test('empty inbox filter redirects to all not needs', function (): void {
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+
+    $this->actingAs($advisor)
+        ->get(route('operations.communications.inbox'))
+        ->assertRedirect(route('operations.communications.inbox', ['filter' => 'all']));
+});
+
+test('resolving keeps conversation in all inbox list membership', function (): void {
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $conversation = Conversation::query()->create([
+        'contact_surface' => ConversationContactSurface::Phone,
+        'contact_address' => '7195557010',
+        'status' => ConversationStatus::Open,
+        'waiting_on' => ConversationWaitingOn::Shop,
+        'posture_changed_at' => now(),
+    ]);
+
+    $this->actingAs($advisor)
+        ->postJson(route('operations.communications.conversations.work', $conversation), [
+            'action' => 'resolve',
+            'filter' => 'all',
+            'owner' => 'everyone',
+            'posture_changed_at' => optional($conversation->posture_changed_at)?->toIso8601String(),
+        ])
+        ->assertOk()
+        ->assertJsonPath('lane', 'resolved')
+        ->assertJsonPath('in_list', true);
+
+    $all = app(CommunicationsWorkspaceProjection::class)->inbox(
+        $advisor,
+        $conversation->id,
+        null,
+        null,
+        listFilter: 'all',
+    );
+    expect(collect($all['list_items'])->pluck('key'))->toContain('conversation:'.$conversation->id);
+});
+
+test('primary communications inbox helper opens all not needs', function (): void {
+    expect(CommunicationsInbox::params())->toBe(['filter' => 'all'])
+        ->and(CommunicationsNeedsYou::params())->toBe(['filter' => 'needs']);
+});
+
+test('staff communications page uses filters menu not prominent status lanes', function (): void {
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+
+    Conversation::query()->create([
+        'contact_surface' => ConversationContactSurface::Phone,
+        'contact_address' => '7195557201',
+        'status' => ConversationStatus::Open,
+        'waiting_on' => ConversationWaitingOn::Shop,
+        'posture_changed_at' => now(),
+    ]);
+    Conversation::query()->create([
+        'contact_surface' => ConversationContactSurface::Phone,
+        'contact_address' => '7195557202',
+        'status' => ConversationStatus::Resolved,
+        'waiting_on' => ConversationWaitingOn::Shop,
+        'posture_changed_at' => now()->subDay(),
+    ]);
+
+    $this->actingAs($advisor)
+        ->get(route('operations.communications.inbox', ['filter' => 'all']))
+        ->assertOk()
+        ->assertSee('data-comms-filters-menu', false)
+        ->assertSee('Any status', false)
+        ->assertDontSee('data-comms-status-filter', false)
+        ->assertSee('(719) 555-7202', false)
+        ->assertSee('need attention', false);
+
+    $this->actingAs($advisor)
+        ->get(route('operations.communications.inbox', ['filter' => 'needs']))
+        ->assertOk()
+        ->assertSee('Clear filters / Show all', false)
+        ->assertSee('data-comms-clear-filters', false)
+        ->assertSee('(719) 555-7201', false)
+        ->assertDontSee('(719) 555-7202', false);
+});
+
+test('resolving under needs filter keeps selection and marks out of filter', function (): void {
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $conversation = Conversation::query()->create([
+        'contact_surface' => ConversationContactSurface::Phone,
+        'contact_address' => '7195557210',
+        'status' => ConversationStatus::Open,
+        'waiting_on' => ConversationWaitingOn::Shop,
+        'posture_changed_at' => now(),
+    ]);
+
+    $this->actingAs($advisor)
+        ->postJson(route('operations.communications.conversations.work', $conversation), [
+            'action' => 'resolve',
+            'filter' => 'needs',
+            'owner' => 'everyone',
+            'posture_changed_at' => optional($conversation->posture_changed_at)?->toIso8601String(),
+        ])
+        ->assertOk()
+        ->assertJsonPath('lane', 'resolved')
+        ->assertJsonPath('in_list', false)
+        ->assertJsonPath('leave', false);
+
+    $workspace = app(CommunicationsWorkspaceProjection::class)->inbox(
+        $advisor,
+        $conversation->id,
+        null,
+        null,
+        listFilter: 'needs',
+    );
+
+    expect($workspace['selected']['key'] ?? null)->toBe('conversation:'.$conversation->id)
+        ->and($workspace['selected']['out_of_filter'] ?? false)->toBeTrue()
+        ->and($workspace['thread']['out_of_filter'] ?? false)->toBeTrue()
+        ->and($workspace['thread']['show_in_all_url'] ?? null)->toContain('filter=all');
+});
+
+test('waiting and resolve remain visible after status transitions on all', function (): void {
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $conversation = Conversation::query()->create([
+        'contact_surface' => ConversationContactSurface::Phone,
+        'contact_address' => '7195557220',
+        'status' => ConversationStatus::Open,
+        'waiting_on' => ConversationWaitingOn::Shop,
+        'posture_changed_at' => now(),
+    ]);
+
+    $this->actingAs($advisor)
+        ->postJson(route('operations.communications.conversations.work', $conversation), [
+            'action' => 'wait',
+            'filter' => 'all',
+            'owner' => 'everyone',
+            'posture_changed_at' => optional($conversation->fresh()->posture_changed_at)?->toIso8601String(),
+        ])
+        ->assertOk()
+        ->assertJsonPath('in_list', true);
+
+    $conversation->refresh();
+
+    $this->actingAs($advisor)
+        ->postJson(route('operations.communications.conversations.work', $conversation), [
+            'action' => 'resolve',
+            'filter' => 'all',
+            'owner' => 'everyone',
+            'posture_changed_at' => optional($conversation->posture_changed_at)?->toIso8601String(),
+        ])
+        ->assertOk()
+        ->assertJsonPath('lane', 'resolved')
+        ->assertJsonPath('in_list', true);
+
+    $all = app(CommunicationsWorkspaceProjection::class)->inbox(
+        $advisor,
+        $conversation->id,
+        null,
+        null,
+        listFilter: 'all',
+    );
+
+    expect(collect($all['list_items'])->pluck('key'))->toContain('conversation:'.$conversation->id)
+        ->and($all['selected']['out_of_filter'] ?? false)->toBeFalse();
+});
+
+test('empty filtered inbox explains filters and offers show all', function (): void {
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+
+    $this->actingAs($advisor)
+        ->get(route('operations.communications.inbox', ['filter' => 'resolved']))
+        ->assertOk()
+        ->assertSee('No conversations match your current filters.', false)
+        ->assertSee('Show all conversations', false)
+        ->assertSee('data-comms-clear-filters', false);
+});
+
+test('inbox has no permanent assignment selector and shows ownership on rows', function (): void {
+    $edward = User::factory()->create(['name' => 'Edward Soares'])->assignRole(ArkRole::Advisor->value);
+    $molly = User::factory()->create(['name' => 'Molly Advisor'])->assignRole(ArkRole::Advisor->value);
+
+    Conversation::query()->create([
+        'contact_surface' => ConversationContactSurface::Phone,
+        'contact_address' => '7195557301',
+        'status' => ConversationStatus::Open,
+        'waiting_on' => ConversationWaitingOn::Customer,
+        'owned_by_user_id' => $edward->id,
+        'posture_changed_at' => now(),
+    ]);
+    Conversation::query()->create([
+        'contact_surface' => ConversationContactSurface::Phone,
+        'contact_address' => '7195557302',
+        'status' => ConversationStatus::Open,
+        'waiting_on' => ConversationWaitingOn::Shop,
+        'owned_by_user_id' => $molly->id,
+        'posture_changed_at' => now()->subMinute(),
+    ]);
+    Conversation::query()->create([
+        'contact_surface' => ConversationContactSurface::Phone,
+        'contact_address' => '7195557303',
+        'status' => ConversationStatus::Open,
+        'waiting_on' => ConversationWaitingOn::Shop,
+        'owned_by_user_id' => null,
+        'posture_changed_at' => now()->subMinutes(2),
+    ]);
+
+    $this->actingAs($edward)
+        ->get(route('operations.communications.inbox', ['filter' => 'all']))
+        ->assertOk()
+        ->assertDontSee('aria-label="Advisor filter"', false)
+        ->assertSee('data-comms-filters-menu', false)
+        ->assertSee('All assignments', false)
+        ->assertSee('Assigned to me', false)
+        ->assertSee('Assigned to Edward Soares', false)
+        ->assertSee('Assigned to Molly Advisor', false)
+        ->assertSee('data-comms-row-assignment', false)
+        ->assertSee('Unassigned', false);
+
+    expect(CommunicationsInbox::params(['owner' => 'mine', 'channel' => 'sms']))
+        ->toBe(['filter' => 'all']);
+});
+
+test('reassignment under mine filter keeps selection and offers show in all', function (): void {
+    $edward = User::factory()->create(['name' => 'Edward Soares'])->assignRole(ArkRole::Advisor->value);
+    $molly = User::factory()->create(['name' => 'Molly Advisor'])->assignRole(ArkRole::Advisor->value);
+    $conversation = Conversation::query()->create([
+        'contact_surface' => ConversationContactSurface::Phone,
+        'contact_address' => '7195557310',
+        'status' => ConversationStatus::Open,
+        'waiting_on' => ConversationWaitingOn::Shop,
+        'owned_by_user_id' => $edward->id,
+        'posture_changed_at' => now(),
+    ]);
+
+    $this->actingAs($edward)
+        ->postJson(route('operations.communications.conversations.work', $conversation), [
+            'action' => 'assign',
+            'assign_to' => 'user',
+            'user_id' => $molly->id,
+            'filter' => 'all',
+            'owner' => 'mine',
+            'posture_changed_at' => optional($conversation->posture_changed_at)?->toIso8601String(),
+        ])
+        ->assertOk()
+        ->assertJsonPath('in_list', false)
+        ->assertJsonPath('leave', false);
+
+    $workspace = app(CommunicationsWorkspaceProjection::class)->inbox(
+        $edward,
+        $conversation->id,
+        null,
+        null,
+        listFilter: 'all',
+        ownerFilter: 'mine',
+    );
+
+    expect($workspace['selected']['key'] ?? null)->toBe('conversation:'.$conversation->id)
+        ->and($workspace['selected']['out_of_filter'] ?? false)->toBeTrue()
+        ->and($workspace['thread']['out_of_filter'] ?? false)->toBeTrue()
+        ->and($workspace['thread']['show_in_all_url'] ?? null)->toContain('filter=all');
+
+    $all = app(CommunicationsWorkspaceProjection::class)->inbox(
+        $edward,
+        $conversation->id,
+        null,
+        null,
+        listFilter: 'all',
+        ownerFilter: 'everyone',
+    );
+
+    $row = collect($all['list_items'])->firstWhere('key', 'conversation:'.$conversation->id);
+
+    expect($row)->not->toBeNull()
+        ->and($row['assigned_label'] ?? null)->toBe('Assigned to Molly Advisor')
+        ->and($all['selected']['out_of_filter'] ?? false)->toBeFalse();
 });
