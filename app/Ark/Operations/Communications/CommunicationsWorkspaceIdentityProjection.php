@@ -86,15 +86,19 @@ final class CommunicationsWorkspaceIdentityProjection
         ?CustomerCallContext $callContext = null,
         ?Lead $lead = null,
         ?string $turnReason = null,
+        ?Customer $customer = null,
     ): array {
         $conversation->loadMissing(['owner:id,name']);
 
         $relationship = $this->relationshipContext->forConversation($conversation, $lead);
         $visit = $relationship['current_visit'];
         $primaryRo = $visit['repair_order'] instanceof RepairOrder ? $visit['repair_order'] : null;
-        $customer = null;
-        if (filled($relationship['customer']['id'] ?? null)) {
-            $customer = Customer::query()->find((int) $relationship['customer']['id']);
+        if ($customer === null) {
+            $customer = $relationship['customer_model'] instanceof Customer
+                ? $relationship['customer_model']
+                : (filled($relationship['customer']['id'] ?? null)
+                    ? Customer::query()->find((int) $relationship['customer']['id'])
+                    : null);
         }
 
         $displayPhone = $relationship['thread']['phone'] ?? null;

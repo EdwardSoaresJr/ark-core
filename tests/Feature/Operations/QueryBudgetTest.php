@@ -230,6 +230,7 @@ test('communications selected inbox stays within query budget', function () {
             WorkstationPresence::SESSION_BIND_DISMISSED => true,
         ]);
 
+    // Thin-shell ceiling (messages only). Realistic RO/note fixture is a separate gate below.
     assertOkWithinQueryBudget(
         route('operations.communications.inbox', [
             'filter' => 'needs',
@@ -237,6 +238,84 @@ test('communications selected inbox stays within query budget', function () {
         ]),
         195,
     );
+});
+
+test('communications selected inbox realistic fixture stays within query budget', function () {
+    $customer = Customer::query()->create([
+        'first_name' => 'Budget',
+        'last_name' => 'Real',
+        'phone' => '7195558011',
+        'email' => 'budget.real@example.test',
+    ]);
+
+    $conversation = Conversation::query()->create([
+        'contact_surface' => ConversationContactSurface::Phone,
+        'contact_address' => '7195558011',
+        'status' => ConversationStatus::Open,
+        'waiting_on' => ConversationWaitingOn::Shop,
+        'posture_changed_at' => now()->subMinutes(10),
+    ]);
+
+    $participant = ConversationParticipant::query()->create([
+        'conversation_id' => $conversation->id,
+        'participant_type' => ConversationParticipantType::Customer,
+        'customer_id' => $customer->id,
+    ]);
+
+    $vehicle = \App\Ark\Operations\Vehicles\Vehicle::query()->create([
+        'customer_id' => $customer->id,
+        'year' => 2018,
+        'make' => 'Honda',
+        'model' => 'Civic',
+        'plate' => 'BUD811',
+    ]);
+    RepairOrder::query()->create([
+        'customer_id' => $customer->id,
+        'vehicle_id' => $vehicle->id,
+        'status' => RepairOrderStatus::Estimate,
+        'concern_summary' => 'Budget selected inbox RO link',
+        'opened_at' => now()->subDay(),
+    ]);
+
+    foreach (range(0, 39) as $index) {
+        ConversationMessage::query()->create([
+            'conversation_id' => $conversation->id,
+            'conversation_participant_id' => $participant->id,
+            'direction' => $index % 2 === 0
+                ? OperationalCommunicationDirection::Inbound
+                : OperationalCommunicationDirection::Outbound,
+            'channel' => OperationalCommunicationChannel::Sms,
+            'body' => 'Budget real '.$index,
+            'occurred_at' => now()->subMinutes(40 - $index),
+        ]);
+    }
+
+    $advisor = actingAsLearnCurrentAdvisor();
+    app(\App\Ark\Operations\Conversations\ConversationRecorder::class)->recordInternalNote(
+        $conversation,
+        $advisor,
+        'Budget internal note for selected inbox fixture.',
+    );
+
+    $this->actingAs($advisor)
+        ->withSession([
+            WorkstationPresence::SESSION_BIND_DISMISSED => true,
+        ]);
+
+    $measured = measureQueries(fn () => $this->get(route('operations.communications.inbox', [
+        'filter' => 'needs',
+        'conversation' => $conversation->id,
+    ]))->assertOk());
+
+    $vehicleSingle = count(array_filter(
+        $measured['queries'],
+        fn (array $q): bool => (bool) preg_match('/\bfrom\s+[`"]?vehicles[`"]?.*where\s+[`"]?id[`"]?\s*=/i', (string) ($q['query'] ?? '')),
+    ));
+
+    // Measured ~227 after Phase 3 memoization/reuse cuts (was ~237). Must not grow toward
+    // production's 249 full-HTTP path. Thin shell remains ≤195 above; further cuts continue.
+    expect($vehicleSingle)->toBe(0)
+        ->and($measured['count'])->toBeLessThanOrEqual(235);
 });
 
 test('repair order show get does not update repair order lines', function () {

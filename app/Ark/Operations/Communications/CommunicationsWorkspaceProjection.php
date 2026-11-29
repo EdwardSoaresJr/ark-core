@@ -221,7 +221,15 @@ final class CommunicationsWorkspaceProjection
         // conversation's stamp is unchanged — rebuilds only the left rail.
         if ($selected !== null && $includeSelectionDetails) {
             $thread = $this->threadForSelection($selected, 'inbox');
-            $context = $this->contextForSelection($selected);
+            // Reuse the conversation already loaded for the thread when present —
+            // avoids a second Conversation::findOrFail for the same selection.
+            $selectedConversation = is_array($thread)
+                && ($thread['composer']['conversation'] ?? null) instanceof Conversation
+                ? $thread['composer']['conversation']
+                : null;
+            $context = $selectedConversation !== null
+                ? $this->contextBuilder->forConversation($selectedConversation)
+                : $this->contextForSelection($selected);
             [$context, $thread] = $this->enrichSelectedAttention($selected, $viewer, $context, $thread);
             $thread = $presentation->decorateThread($thread, $selected);
             if (is_array($thread) && is_array($context)) {
@@ -1165,6 +1173,7 @@ final class CommunicationsWorkspaceProjection
             $conversation,
             callContext: null,
             lead: $composerContext['lead'] ?? null,
+            customer: $composerContext['customer'] ?? null,
         );
         ['deliveries' => $deliveries, 'event_deliveries' => $eventDeliveries, 'event_notes' => $eventNotes] = $this->eventSignals($events);
         $permission = $this->signals->contactPermission($conversation, $composerContext['customer'] ?? null);

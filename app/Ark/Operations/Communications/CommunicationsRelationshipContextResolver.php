@@ -22,11 +22,19 @@ use Illuminate\Support\Collection;
  */
 final class CommunicationsRelationshipContextResolver
 {
+    /** @var array<string, array<string, mixed>> */
+    private array $conversationContextCache = [];
+
     /**
      * @return array<string, mixed>
      */
     public function forConversation(Conversation $conversation, ?Lead $lead = null): array
     {
+        $cacheKey = $conversation->id.':'.($lead?->id ?? '0');
+        if (isset($this->conversationContextCache[$cacheKey])) {
+            return $this->conversationContextCache[$cacheKey];
+        }
+
         $conversation->loadMissing(['owner:id,name']);
 
         $mapped = $this->mapForConversations(collect([$conversation]));
@@ -37,7 +45,7 @@ final class CommunicationsRelationshipContextResolver
             $context = $this->overlayLead($context, $lead);
         }
 
-        return $context;
+        return $this->conversationContextCache[$cacheKey] = $context;
     }
 
     /**
@@ -56,6 +64,7 @@ final class CommunicationsRelationshipContextResolver
             ->with(['linkable' => function ($morphTo): void {
                 $morphTo->morphWith([
                     RepairOrder::class => ['vehicle'],
+                    Customer::class => [],
                 ]);
             }])
             ->get()
@@ -171,6 +180,8 @@ final class CommunicationsRelationshipContextResolver
                         'matched' => false,
                         'status' => 'Unmatched',
                     ],
+                // Keep the Eloquent model so workspace layers do not Customer::find again.
+                'customer_model' => $customer instanceof Customer ? $customer : null,
                 'current_visit' => $visit,
                 'open_repair_orders' => $openRepairOrders,
                 'turn' => [
