@@ -54,8 +54,8 @@
 @endphp
 
 @if ($section === 'inbox')
-    {{-- Single compact toolbar: Filters | channels … Calls library | History --}}
-    <div class="d-flex align-items-center gap-2 flex-nowrap flex-shrink-0 mb-2 overflow-auto" data-comms-section-bar data-comms-filter-bar data-comms-compact-toolbar>
+    {{-- Single compact toolbar: Filters | channels … Calls library | History (scrolls as one row on narrow widths) --}}
+    <div class="d-flex align-items-center gap-2 flex-nowrap flex-shrink-0 mb-2 overflow-x-auto" data-comms-section-bar data-comms-filter-bar data-comms-compact-toolbar>
         <div class="dropdown flex-shrink-0" data-comms-filters-menu>
             <button
                 type="button"
@@ -116,10 +116,10 @@
 
         <div class="vr flex-shrink-0 opacity-25" aria-hidden="true"></div>
 
-        <nav class="overflow-auto flex-shrink-1 min-w-0" aria-label="Channel filter" data-comms-channel-nav>
+        <nav class="flex-shrink-0" aria-label="Channel filter" data-comms-channel-nav>
             <ul class="nav nav-pills flex-nowrap gap-1 mb-0">
                 @foreach ($channelOptions as $channelOption)
-                    <li class="nav-item">
+                    <li class="nav-item flex-shrink-0">
                         <a
                             href="{{ route('operations.communications.inbox', array_merge($selection, [
                                 'filter' => $listFilter,
@@ -130,7 +130,8 @@
                             data-comms-channel-option="{{ $channelOption['value'] }}"
                         >
                             <x-tabler.icon :name="$channelOption['icon']" class="me-1" />
-                            {{ $channelOption['label'] }}
+                            <span class="d-none d-sm-inline">{{ $channelOption['label'] }}</span>
+                            <span class="visually-hidden d-sm-none">{{ $channelOption['label'] }}</span>
                         </a>
                     </li>
                 @endforeach
@@ -160,10 +161,12 @@
             >Show all</a>
         @endif
 
+        <div class="flex-grow-1 flex-shrink-0" aria-hidden="true" style="min-width: 0.5rem;"></div>
+
         @can(ArkCapability::OperationsAccess->value)
             <a
                 href="{{ route('operations.communications.calls') }}"
-                class="btn btn-sm btn-ghost-secondary flex-shrink-0 ms-auto"
+                class="btn btn-sm btn-ghost-secondary flex-shrink-0"
                 title="Calls & voicemail library"
             >Calls library</a>
             <a
