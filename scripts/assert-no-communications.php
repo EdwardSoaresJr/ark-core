@@ -182,6 +182,8 @@ const WORKSPACE_EXCEPTION = [
     'tests/Feature/Communications/CommunicationsInboxPerformanceTest.php' => 'Regression coverage for Inbox query budgets, compound poll signatures, and list-only background refresh',
     // Owner-authorized Stabilization Phase 2 regression gates (2026-11-29): permanent presentation protection (no new providers).
     'tests/Feature/Communications/CommunicationsInternalNotePresentationTest.php' => 'Regression coverage for internal-note Staff only header, author attribution, no Details dropdown, and long-name wrapping',
+    // Owner-authorized Phase 3 SMS readability (2026-11-29): outgoing bubble contrast only (no new providers).
+    'tests/Feature/Communications/OutgoingSmsBubbleContrastTest.php' => 'Regression coverage for outgoing SMS bubble theme-aware foreground contrast',
 ];
 
 $namespaces = array_map(

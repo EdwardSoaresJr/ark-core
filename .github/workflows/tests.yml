@@ -136,6 +136,7 @@ jobs:
             tests/Feature/Operations/RepairOrderQueryScalingRegressionTest.php \
             tests/Feature/Communications/CommunicationsInboxPerformanceTest.php \
             tests/Feature/Communications/CommunicationsInternalNotePresentationTest.php \
+            tests/Feature/Communications/OutgoingSmsBubbleContrastTest.php \
             tests/Feature/Platform/PublicNoticeMobileTapTargetTest.php
           attention=(
             tests/Feature/Communications/AdvisorAttentionAcceptanceTest.php
