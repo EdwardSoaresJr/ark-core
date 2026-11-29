@@ -213,8 +213,11 @@ test('mention creates a mention row, notification, audit, and involvement', func
     $this->actingAs($technician)
         ->get(route('operations.communications.involved', ['conversation' => $conversation->id]))
         ->assertOk()
-        ->assertSee('data-comms-note-mentions', false)
-        ->assertSee('@Tom Tech', false);
+        ->assertSee('data-comms-internal-note', false)
+        ->assertSee('data-comms-internal-author', false)
+        ->assertSee('Staff only', false)
+        ->assertDontSee('data-comms-note-mentions', false)
+        ->assertDontSee('data-comms-details', false);
 });
 
 test('mentions only reach active staff who can collaborate', function (): void {
