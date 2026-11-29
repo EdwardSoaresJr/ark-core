@@ -98,6 +98,8 @@ class CommunicationsWorkspaceFragmentController
             ]);
         }
 
+        $includeSelectionDetails = true;
+
         if ($section === 'inbox') {
             $pollSignature = $projection->pollSignature($filter, $conversationId, $leadId, $callSessionId);
 
@@ -106,6 +108,12 @@ class CommunicationsWorkspaceFragmentController
                     'signature' => $pollSignature,
                     'unchanged' => true,
                 ]);
+            }
+
+            // Another conversation changed shop-wide: refresh the list, keep the open thread.
+            if ($incomingSignature !== ''
+                && $projection->threadStampUnchanged($incomingSignature, $pollSignature)) {
+                $includeSelectionDetails = false;
             }
         }
 
@@ -121,6 +129,7 @@ class CommunicationsWorkspaceFragmentController
                 $request->string('owner')->toString() ?: 'everyone',
                 $request->integer('shown') ?: null,
                 $request->string('channel')->toString() ?: null,
+                $includeSelectionDetails,
             ),
             'history' => $projection->history(
                 $request,
@@ -130,7 +139,12 @@ class CommunicationsWorkspaceFragmentController
             default => abort(404),
         };
 
-        return $this->workspacePayload($workspace, $section, (string) ($workspace['list_filter'] ?? $filter));
+        return $this->workspacePayload(
+            $workspace,
+            $section,
+            (string) ($workspace['list_filter'] ?? $filter),
+            includeSelectionPanels: $includeSelectionDetails || $section !== 'inbox',
+        );
     }
 
     private function involvedPayload(
@@ -183,8 +197,12 @@ class CommunicationsWorkspaceFragmentController
     /**
      * @param  array<string, mixed>  $workspace
      */
-    private function workspacePayload(array $workspace, string $section, string $listFilter): JsonResponse
-    {
+    private function workspacePayload(
+        array $workspace,
+        string $section,
+        string $listFilter,
+        bool $includeSelectionPanels = true,
+    ): JsonResponse {
         $listTitle = match (true) {
             $section === 'history' => 'History',
             $section === 'involved' => 'Involved',
@@ -194,7 +212,7 @@ class CommunicationsWorkspaceFragmentController
             default => 'Needs attention',
         };
 
-        return response()->json([
+        $payload = [
             'signature' => (string) ($workspace['poll_signature'] ?? $this->signature($workspace)),
             'unchanged' => false,
             'list_count' => (int) ($workspace['list_count'] ?? 0),
@@ -232,24 +250,31 @@ class CommunicationsWorkspaceFragmentController
                 'platformBacked' => (bool) ($workspace['platform_backed'] ?? false),
                 'channelOptions' => $workspace['channel_options'] ?? null,
             ])->render(),
-            'thread' => view('operations.communications.workspace.partials.thread-panel', [
-                'thread' => $workspace['thread'],
+        ];
+
+        if (! $includeSelectionPanels) {
+            return response()->json($payload);
+        }
+
+        $payload['thread'] = view('operations.communications.workspace.partials.thread-panel', [
+            'thread' => $workspace['thread'],
+            'selected' => $workspace['selected'],
+            'section' => $section,
+            'listFilter' => $workspace['list_filter'] ?? $listFilter,
+            'ownerFilter' => $workspace['owner_filter'] ?? 'everyone',
+        ])->render();
+        $payload['context'] = $section === 'involved'
+            ? view('operations.communications.workspace.partials.involved-context-panel', [
+                'context' => $workspace['context'],
+            ])->render()
+            : view('operations.communications.workspace.partials.context-panel', [
+                'context' => $workspace['context'],
                 'selected' => $workspace['selected'],
                 'section' => $section,
-                'listFilter' => $workspace['list_filter'] ?? $listFilter,
-                'ownerFilter' => $workspace['owner_filter'] ?? 'everyone',
-            ])->render(),
-            'context' => $section === 'involved'
-                ? view('operations.communications.workspace.partials.involved-context-panel', [
-                    'context' => $workspace['context'],
-                ])->render()
-                : view('operations.communications.workspace.partials.context-panel', [
-                    'context' => $workspace['context'],
-                    'selected' => $workspace['selected'],
-                    'section' => $section,
-                    'nextActions' => $workspace['thread']['identity']['actions'] ?? [],
-                ])->render(),
-        ]);
+                'nextActions' => $workspace['thread']['identity']['actions'] ?? [],
+            ])->render();
+
+        return response()->json($payload);
     }
 
     /**

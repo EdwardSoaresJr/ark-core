@@ -150,6 +150,7 @@ final class CommunicationsWorkspaceProjection
         ?string $ownerFilter = null,
         ?int $listLimit = null,
         ?string $channel = null,
+        bool $includeSelectionDetails = true,
     ): array {
         if ($viewer === null || ! SchemaPresence::hasTable('conversations')) {
             return $this->emptySection('inbox');
@@ -216,7 +217,9 @@ final class CommunicationsWorkspaceProjection
 
         $thread = null;
         $context = null;
-        if ($selected !== null) {
+        // Background list sync can skip the selected thread/context when that
+        // conversation's stamp is unchanged — rebuilds only the left rail.
+        if ($selected !== null && $includeSelectionDetails) {
             $thread = $this->threadForSelection($selected, 'inbox');
             $context = $this->contextForSelection($selected);
             [$context, $thread] = $this->enrichSelectedAttention($selected, $viewer, $context, $thread);
@@ -327,8 +330,13 @@ final class CommunicationsWorkspaceProjection
                 ->whereIn('id', $involvedIds)
                 ->with([
                     'owner:id,name',
-                    'messages' => fn ($query) => $query->orderByDesc('occurred_at')->orderByDesc('id')->limit(1),
-                    'messages.attachments',
+                    // Nest attachments inside the constrained messages load. A sibling
+                    // messages.attachments key re-queries once per latest message.
+                    'messages' => fn ($query) => $query
+                        ->orderByDesc('occurred_at')
+                        ->orderByDesc('id')
+                        ->limit(1)
+                        ->with('attachments'),
                 ])
                 ->orderByRaw($this->lastCommunicationActivityOrderSql().' DESC')
                 ->orderByDesc('id')
@@ -619,8 +627,11 @@ final class CommunicationsWorkspaceProjection
             ->where('status', ConversationStatus::Resolved->value)
             ->with([
                 'owner:id,name',
-                'messages' => fn ($query) => $query->orderByDesc('occurred_at')->orderByDesc('id')->limit(1),
-                'messages.attachments',
+                'messages' => fn ($query) => $query
+                    ->orderByDesc('occurred_at')
+                    ->orderByDesc('id')
+                    ->limit(1)
+                    ->with('attachments'),
             ])
             ->orderByRaw($this->lastCommunicationActivityOrderSql().' DESC')
             ->orderByDesc('id')
@@ -810,8 +821,11 @@ final class CommunicationsWorkspaceProjection
         $query = $this->scopeToOwner(Conversation::query(), $ownerFilter, $viewer)
             ->with([
                 'owner:id,name',
-                'messages' => fn ($query) => $query->orderByDesc('occurred_at')->orderByDesc('id')->limit(1),
-                'messages.attachments',
+                'messages' => fn ($query) => $query
+                    ->orderByDesc('occurred_at')
+                    ->orderByDesc('id')
+                    ->limit(1)
+                    ->with('attachments'),
             ])
             // Newest genuine communication first — messages or call sessions, not posture changes.
             ->orderByRaw($this->lastCommunicationActivityOrderSql().' DESC')
@@ -2225,12 +2239,24 @@ final class CommunicationsWorkspaceProjection
     /**
      * Lightweight poll stamp - aggregates only, never list presenters or timelines.
      */
+    /**
+     * Compound poll stamp: listHash.threadHash.
+     * Background sync can refresh the left rail alone when only listHash moves.
+     */
     public function pollSignature(
         string $filter,
         ?int $conversationId = null,
         ?int $leadId = null,
         ?int $callSessionId = null,
     ): string {
+        return $this->listPollStamp($filter).'.'.$this->threadPollStamp($conversationId, $leadId, $callSessionId);
+    }
+
+    /**
+     * Shop-wide inbox list stamp — any new message/call in the tenant moves this.
+     */
+    public function listPollStamp(string $filter): string
+    {
         $parts = [
             $filter,
             (string) Conversation::query()->where('status', ConversationStatus::Open->value)->count(),
@@ -2244,6 +2270,21 @@ final class CommunicationsWorkspaceProjection
             SchemaPresence::hasTable('call_sessions')
                 ? (string) (CallSession::query()->max('updated_at') ?? '')
                 : '',
+            $this->signals->signature(null),
+        ];
+
+        return md5(implode('|', $parts));
+    }
+
+    /**
+     * Selected conversation/call/lead stamp — unchanged means the open thread can stay.
+     */
+    public function threadPollStamp(
+        ?int $conversationId = null,
+        ?int $leadId = null,
+        ?int $callSessionId = null,
+    ): string {
+        $parts = [
             (string) ($conversationId ?? 0),
             (string) ($leadId ?? 0),
             (string) ($callSessionId ?? 0),
@@ -2272,6 +2313,21 @@ final class CommunicationsWorkspaceProjection
         $parts[] = $this->signals->signature($conversationId);
 
         return md5(implode('|', $parts));
+    }
+
+    /**
+     * True when an incoming compound signature's thread half still matches.
+     */
+    public function threadStampUnchanged(string $incomingSignature, string $currentSignature): bool
+    {
+        if ($incomingSignature === '' || ! str_contains($incomingSignature, '.') || ! str_contains($currentSignature, '.')) {
+            return false;
+        }
+
+        $incomingThread = substr($incomingSignature, strrpos($incomingSignature, '.') + 1);
+        $currentThread = substr($currentSignature, strrpos($currentSignature, '.') + 1);
+
+        return $incomingThread !== '' && hash_equals($currentThread, $incomingThread);
     }
 
     /**

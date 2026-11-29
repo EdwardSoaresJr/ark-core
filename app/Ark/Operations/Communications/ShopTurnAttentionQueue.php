@@ -51,8 +51,10 @@ final class ShopTurnAttentionQueue
                 });
             })
             ->with([
-                'messages' => fn ($query) => $query->orderByDesc('occurred_at')->limit(1),
-                'messages.attachments',
+                'messages' => fn ($query) => $query
+                    ->orderByDesc('occurred_at')
+                    ->limit(1)
+                    ->with('attachments'),
                 'messages.participant.customer',
                 'latestInboundMessage',
                 'owner:id,name',

@@ -15,7 +15,7 @@ class CallSessionTimeline
     {
         return CallSession::query()
             ->where('customer_id', $customer->id)
-            ->with(['owner', 'repairOrder'])
+            ->with(['owner:id,name', 'customer:id,first_name,last_name', 'repairOrder.vehicle'])
             ->orderByDesc('started_at')
             ->orderByDesc('id')
             ->limit($limit)
@@ -31,7 +31,7 @@ class CallSessionTimeline
     {
         return CallSession::query()
             ->where('repair_order_id', $repairOrder->id)
-            ->with(['owner', 'repairOrder'])
+            ->with(['owner:id,name', 'customer:id,first_name,last_name', 'repairOrder.vehicle'])
             ->orderByDesc('started_at')
             ->orderByDesc('id')
             ->limit($limit)

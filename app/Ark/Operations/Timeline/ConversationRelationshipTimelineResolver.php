@@ -225,7 +225,7 @@ final class ConversationRelationshipTimelineResolver
         return CallSession::query()
             ->where('normalized_from', $normalizedPhone)
             ->excludingExtensionLegArtifacts()
-            ->with(['owner:id,name', 'repairOrder'])
+            ->with(['owner:id,name', 'customer:id,first_name,last_name', 'repairOrder.vehicle'])
             ->orderByDesc('started_at')
             ->orderByDesc('id')
             ->limit($limit)

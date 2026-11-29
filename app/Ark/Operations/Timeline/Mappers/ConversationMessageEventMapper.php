@@ -18,6 +18,9 @@ final class ConversationMessageEventMapper
     /** @var array<int, string|null> */
     private array $actorNames = [];
 
+    /** @var array<int, int|null> */
+    private array $documentCustomerIds = [];
+
     public function map(ConversationMessage $message): OperationalEventEntry
     {
         $message->loadMissing(['participant.user', 'participant.customer', 'attachments']);
@@ -161,12 +164,14 @@ final class ConversationMessageEventMapper
 
         if (is_numeric($metadata['document_id'] ?? null)
             && ($viewer->can(ArkCapability::CustomersManage->value) || $viewer->can(ArkCapability::RepairOrdersView->value))) {
-            $customerId = Document::query()->whereKey((int) $metadata['document_id'])->value('customer_id');
+            $documentId = (int) $metadata['document_id'];
+            $customerId = $this->documentCustomerIds[$documentId]
+                ??= Document::query()->whereKey($documentId)->value('customer_id');
 
             if ($customerId !== null) {
                 return [$label => route('operations.customers.documents.show', [
                     'customer' => (int) $customerId,
-                    'document' => (int) $metadata['document_id'],
+                    'document' => $documentId,
                 ])];
             }
         }
