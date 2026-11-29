@@ -19,6 +19,8 @@
     'listTotal' => null,
     'listTruncated' => false,
     'listNext' => null,
+    'listMatched' => null,
+    'listMatchedIncomplete' => false,
     'pollSignature' => null,
     'liveEvents' => [],
     'platformBacked' => false,
@@ -77,6 +79,10 @@
             'turnFilter' => $turnFilter,
             'turnCounts' => $turnCounts,
             'channelOptions' => $channelOptions,
+            'listMatched' => $listMatched ?? $listCount,
+            'listMatchedIncomplete' => $listMatchedIncomplete,
+            'listCount' => $listCount,
+            'listShown' => $listShown,
         ])
 
         <div

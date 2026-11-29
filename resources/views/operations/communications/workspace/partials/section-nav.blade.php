@@ -12,11 +12,17 @@
     $ownerActive = $ownerFilter !== 'everyone';
     $channelActive = $channelValue !== null;
     $filtersActive = $statusActive || $ownerActive || $channelActive;
-    $matchingCount = (int) (request()->integer('shown') ?: ($filterCounts[$listFilter] ?? $filterCounts['all'] ?? 0));
-    if ($listFilter === 'all' && ! $channelActive && ! $ownerActive) {
-        $matchingCount = (int) ($filterCounts['all'] ?? $matchingCount);
+    $totalDiscoverable = (int) ($filterCounts['all'] ?? 0);
+    $listMatched = isset($listMatched) ? (int) $listMatched : null;
+    $listMatchedIncomplete = (bool) ($listMatchedIncomplete ?? false);
+    // Prefer projection-matched count so channel filters never claim the unfiltered total.
+    if ($listMatched !== null) {
+        $matchingCount = $listMatched;
+    } elseif ($channelActive) {
+        $matchingCount = (int) ($listCount ?? $listShown ?? 0);
+    } else {
+        $matchingCount = (int) ($filterCounts[$listFilter] ?? $filterCounts['all'] ?? 0);
     }
-    $totalDiscoverable = (int) ($filterCounts['all'] ?? $matchingCount);
     $selection = array_filter([
         'conversation' => request()->integer('conversation') ?: null,
         'lead' => request()->integer('lead') ?: null,
@@ -130,9 +136,11 @@
             </div>
 
             @if ($filtersActive)
-                <span class="small text-secondary" data-comms-filter-summary>
-                    {{ number_format($matchingCount) }} matching
-                    @if ($totalDiscoverable > 0)
+                <span class="small text-secondary" data-comms-filter-summary title="Matched rows in the current view versus all discoverable conversations">
+                    {{ number_format($matchingCount) }}{{ $listMatchedIncomplete ? '+' : '' }} matching
+                    @if ($totalDiscoverable > 0 && $matchingCount !== $totalDiscoverable)
+                        of {{ number_format($totalDiscoverable) }}
+                    @elseif ($totalDiscoverable > 0 && ! $channelActive && ! $ownerActive)
                         of {{ number_format($totalDiscoverable) }}
                     @endif
                     · {{ $activeStatus['label'] }}

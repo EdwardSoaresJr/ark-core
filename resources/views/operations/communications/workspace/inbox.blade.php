@@ -31,6 +31,8 @@
         :list-total="$workspace['list_total'] ?? null"
         :list-truncated="$workspace['list_truncated'] ?? false"
         :list-next="$workspace['list_next'] ?? null"
+        :list-matched="$workspace['list_matched'] ?? $workspace['list_count'] ?? null"
+        :list-matched-incomplete="(bool) ($workspace['list_matched_incomplete'] ?? false)"
         :turn-filter="$workspace['turn_filter'] ?? null"
         :turn-counts="$workspace['turn_counts'] ?? null"
         :poll-signature="$workspace['poll_signature'] ?? ''"
