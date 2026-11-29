@@ -19,9 +19,9 @@ A stock install (Docker Compose and `/setup`) includes the workflows below. No A
 - Estimates with quantity and hours, server-side totals, tax, and customer authorization
 - Digital vehicle inspections, including templates, photos, and prior-visit history
 - Scheduling, including appointment bays
-- Job board, shop display, and the daily production view
+- Job board (Shop Queue), shop display, and the daily production view
 - Technician workflows and a time clock
-- Parts and labor lines, parts pricing matrices, and labor rates
+- Parts and labor lines, parts pricing matrices, labor rates, and Labor Matrix settings
 - Engine-oil service on the repair order, including what was installed
 
 **The business**
@@ -29,12 +29,19 @@ A stock install (Docker Compose and `/setup`) includes the workflows below. No A
 - Dashboard, day review, and technician production
 - Reports: end of day, sales and payments, margin health, owner P&L, operations, and production
 - A ledger for payments the shop already took (cash, check, or a card charged outside ARK)
+- Accounts receivable tracking for amounts the shop is owed
 - Tax, shop fees, deposits, and customer types
 - Documents, estimate and invoice PDFs, and printing settings
 - Label printing (QZ Tray) after the shop supplies its own certificate and private key
 - A customer portal for estimates, approvals, inspections, photos, and documents
 - Staff, roles, workstations, and shop configuration
-- A responsive shop interface, including phone-sized navigation
+- A responsive Tabler shop interface, including phone-sized navigation
+
+**Communications workspace**
+
+- Unified Inbox shell for conversations, history, and customer/RO context
+- Internal staff notes, @mentions, follow-ups, and advisor/technician collaboration
+- Customer-facing text, email, and hosted phone **delivery** require ARK Shop (see below)
 
 The customer portal can show an amount owed. Showing that amount is not card processing. Charging a card inside ARK is ARK Shop.
 
@@ -51,7 +58,7 @@ The shop website editor is not part of Core. Core can keep shop identity and lea
 
 ## You do not need ARK Shop to use ARK Core
 
-A stock Core installation can operate the shop on your own infrastructure. Repair orders, estimates, authorization, inspections, scheduling, the job board, the time clock, reporting, documents, the customer portal, and the ledger all work without an ARK Shop account.
+A stock Core installation can operate the shop on your own infrastructure. Repair orders, estimates, authorization, inspections, scheduling, the job board, the time clock, reporting, documents, the customer portal, the ledger, and in-app staff collaboration all work without an ARK Shop account.
 
 ## ARK Shop
 
@@ -109,7 +116,13 @@ See [docs/PRODUCT_BOUNDARY.md](docs/PRODUCT_BOUNDARY.md).
 
 ## See ARK in action
 
-### Run the shop from one place
+Screenshots below were captured from the public demonstration shop at [demo.arksms.com](https://demo.arksms.com) (synthetic data; texts, calls, email, and card payments switched off).
+
+### Run the day from the dashboard
+
+![ARK Shop Dashboard](docs/images/ark-dashboard.png)
+
+### Shop Queue keeps every open job visible
 
 ![ARK Job Board](docs/images/ark-job-board.png)
 
@@ -127,7 +140,7 @@ See [docs/PRODUCT_BOUNDARY.md](docs/PRODUCT_BOUNDARY.md).
 
 ### Communications workspace
 
-The communications screen is part of Core. Sending texts or email, and hosted phones, are ARK Shop.
+The communications screen is part of Core, including the compact channel toolbar, conversation history, staff-only internal notes, @mentions, and follow-ups. Sending customer texts or email, and hosted phones, are ARK Shop. The live demo runs with delivery switched off so visitors can explore safely.
 
 ![ARK Communications](docs/images/ark-communications.png)
 
@@ -240,4 +253,4 @@ ARK Core is publicly available at:
 
 https://github.com/EdwardSoaresJr/ark-core
 
-There are no versioned releases or tags yet. `main` is the current public line. Build this checkout to self-host, and pin a commit when you need a fixed revision. Pull requests are reviewed by the maintainer. Security reports go through [SECURITY.md](SECURITY.md), not public issues.
+The first public release candidate is **[v1.0.0-rc.1](https://github.com/EdwardSoaresJr/ark-core/releases/tag/v1.0.0-rc.1)** (pre-release). `main` remains the current development line. For self-hosting, clone this repository or pin a tag/commit when you need a fixed revision. Pull requests are reviewed by the maintainer. Security reports go through [SECURITY.md](SECURITY.md), not public issues.
