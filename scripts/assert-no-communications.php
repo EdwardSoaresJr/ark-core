@@ -180,6 +180,8 @@ const WORKSPACE_EXCEPTION = [
     'resources/js/ark-comms-mention-picker.test.js' => 'Unit coverage for compact @mention picker keyboard and selection behavior',
     // Owner-authorized Communications performance campaign (2026-11-29): query-budget and list-only poll regressions (no new providers).
     'tests/Feature/Communications/CommunicationsInboxPerformanceTest.php' => 'Regression coverage for Inbox query budgets, compound poll signatures, and list-only background refresh',
+    // Owner-authorized Stabilization Phase 2 regression gates (2026-11-29): permanent presentation protection (no new providers).
+    'tests/Feature/Communications/CommunicationsInternalNotePresentationTest.php' => 'Regression coverage for internal-note Staff only header, author attribution, no Details dropdown, and long-name wrapping',
 ];
 
 $namespaces = array_map(
