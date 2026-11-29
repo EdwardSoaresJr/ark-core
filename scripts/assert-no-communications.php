@@ -119,6 +119,7 @@ const WORKSPACE_EXCEPTION = [
     'resources/js/ark-comms-list-sync.test.js' => 'Unit coverage for Inbox list live-update policy and removal of the manual New activity control',
     'tests/Feature/Communications/CommunicationsInboxLiveActivityTest.php' => 'Regression coverage for live fragment updates, communication-activity sort, and SMS composer restrictions',
     'tests/Feature/Communications/CommunicationsInboxSelectionUrlTest.php' => 'Regression coverage that conversation select_url preserves All Inbox and never invents filter=needs',
+    'tests/Feature/Communications/CommunicationsInboxCallDiscoverabilityTest.php' => 'Regression coverage that call and voicemail sessions remain discoverable in All Inbox and Calls & VM without requiring an SMS row',
     'resources/js/ark-comms-interrupt-draft-safety.test.js' => 'Unit coverage that live-call interrupts preserve composer drafts without suppressing call dialogs',
 ];
 

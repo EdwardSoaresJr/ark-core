@@ -166,6 +166,13 @@ final class CommunicationsWorkspaceProjection
 
         $listItems = $this->listDedupe->dedupe($listItems);
         $listItems = $this->enrichListIdentities($listItems);
+        // Call sessions are communication events. Apply them before channel filtering so
+        // Calls & VM can see phone-latest rows even when no SMS/email message exists.
+        $listItems = $this->applyLatestCallCommunicationActivity($listItems);
+        usort($listItems, fn (array $left, array $right): int => strcmp(
+            (string) ($right['sort_at'] ?? ''),
+            (string) ($left['sort_at'] ?? ''),
+        ));
         $presentation = app(CommunicationsInboxPresentation::class);
         $listItems = $presentation->decorateList($listItems, $viewer);
         $ownerCounts = $this->ownerCounts($filter, $filterCounts, $viewer, $listItems);
@@ -174,7 +181,7 @@ final class CommunicationsWorkspaceProjection
         if ($channelFilter !== CommunicationsSurfaceChannel::All) {
             $listItems = array_values(array_filter(
                 $listItems,
-                fn (array $item): bool => ($item['channel'] ?? null) === $channelFilter->value,
+                fn (array $item): bool => $this->itemMatchesChannelFilter($item, $channelFilter),
             ));
         }
         $listItems = array_map(fn (array $item): array => $this->withChannelPresentation($item), $listItems);
@@ -275,15 +282,8 @@ final class CommunicationsWorkspaceProjection
     private function needsAttentionListItems(User $viewer, ?Carbon $previousLastSeenAt, string $ownerFilter, int $limit): array
     {
         $items = $this->inboxConversationItems('needs', $viewer, $ownerFilter, $limit);
-        $liveCalls = array_values(array_filter(
-            $this->inboxCallItems(),
-            fn (array $item): bool => in_array($item['call_status'] ?? '', [
-                CallSessionStatus::Ringing->value,
-                CallSessionStatus::Answered->value,
-            ], true),
-        ));
-
-        $listItems = $this->threadCallRowsIntoConversations(array_merge($liveCalls, $items));
+        // Include call/voicemail rows (not only live ringing) so missed/unknown callers stay visible.
+        $listItems = $this->threadCallRowsIntoConversations(array_merge($this->inboxCallItems(), $items));
 
         usort($listItems, fn (array $left, array $right): int => strcmp(
             (string) ($right['sort_at'] ?? ''),
@@ -340,6 +340,11 @@ final class CommunicationsWorkspaceProjection
             $key = 'conversation:'.$conversationId;
             $item['kind'] = 'conversation';
             $item['key'] = $key;
+            $item['channel'] = CommunicationsSurfaceChannel::Phone->value;
+            $item['channel_label'] = 'Phone';
+            if (trim((string) ($item['snippet'] ?? '')) === '' && filled($item['reason'] ?? null)) {
+                $item['snippet'] = (string) $item['reason'];
+            }
             $item['select_url'] = route('operations.communications.inbox', $this->selectionQuery(
                 $key,
                 filter: $this->currentInboxFilter(),
@@ -373,15 +378,8 @@ final class CommunicationsWorkspaceProjection
     private function allDiscoverableListItems(User $viewer, ?Carbon $previousLastSeenAt, string $ownerFilter, int $limit): array
     {
         $items = $this->inboxConversationItems('all', $viewer, $ownerFilter, $limit);
-        $liveCalls = array_values(array_filter(
-            $this->inboxCallItems(),
-            fn (array $item): bool => in_array($item['call_status'] ?? '', [
-                CallSessionStatus::Ringing->value,
-                CallSessionStatus::Answered->value,
-            ], true),
-        ));
-
-        $listItems = $this->threadCallRowsIntoConversations(array_merge($liveCalls, $items));
+        // Historical missed/completed/voicemail call rows fold into conversations; live rows stay call-shaped.
+        $listItems = $this->threadCallRowsIntoConversations(array_merge($this->inboxCallItems(), $items));
 
         usort($listItems, fn (array $left, array $right): int => strcmp(
             (string) ($right['sort_at'] ?? ''),
@@ -413,7 +411,7 @@ final class CommunicationsWorkspaceProjection
                 'messages' => fn ($query) => $query->orderByDesc('occurred_at')->orderByDesc('id')->limit(1),
                 'messages.attachments',
             ])
-            ->orderByRaw('(SELECT MAX(occurred_at) FROM conversation_messages WHERE conversation_messages.conversation_id = conversations.id) DESC')
+            ->orderByRaw($this->lastCommunicationActivityOrderSql().' DESC')
             ->orderByDesc('id')
             ->limit($limit)
             ->get()
@@ -604,8 +602,8 @@ final class CommunicationsWorkspaceProjection
                 'messages' => fn ($query) => $query->orderByDesc('occurred_at')->orderByDesc('id')->limit(1),
                 'messages.attachments',
             ])
-            // Newest actual communication activity first — not workflow posture changes.
-            ->orderByRaw('(SELECT MAX(occurred_at) FROM conversation_messages WHERE conversation_messages.conversation_id = conversations.id) DESC')
+            // Newest genuine communication first — messages or call sessions, not posture changes.
+            ->orderByRaw($this->lastCommunicationActivityOrderSql().' DESC')
             ->orderByDesc('id')
             ->limit($limit);
 
@@ -648,7 +646,8 @@ final class CommunicationsWorkspaceProjection
         return CallSession::query()
             ->with(['customer', 'owner:id,name'])
             ->excludingFeatureCodeDials()
-            ->where('started_at', '>=', now()->subDays(7))
+            // No retention window: conversation pagination covers history; this batch
+            // surfaces recent unmatched/live call rows that still need a list presence.
             ->whereIn('status', [
                 CallSessionStatus::Ringing,
                 CallSessionStatus::Missed,
@@ -657,7 +656,7 @@ final class CommunicationsWorkspaceProjection
                 CallSessionStatus::Unknown,
             ])
             ->orderByDesc('started_at')
-            ->limit(40)
+            ->limit(self::LIST_PAGE_SIZE)
             ->get()
             ->reject(fn (CallSession $session): bool => TelephonyExtensionLegDial::isInboxGhostSession($session))
             ->map(function (CallSession $session): array {
@@ -1777,6 +1776,141 @@ final class CommunicationsWorkspaceProjection
      *
      * @return array<string, mixed>
      */
+    /**
+     * Sort key for inbox lists: latest message or matching call session, whichever is newer.
+     * Call sessions are first-class communication events — they must not fall behind SMS-only activity.
+     */
+    private function lastCommunicationActivityOrderSql(): string
+    {
+        $messageAt = '(SELECT MAX(occurred_at) FROM conversation_messages WHERE conversation_messages.conversation_id = conversations.id)';
+
+        if (! SchemaPresence::hasTable('call_sessions')) {
+            return $messageAt;
+        }
+
+        $callAt = '(SELECT MAX(started_at) FROM call_sessions'
+            .' WHERE conversations.contact_surface = \'phone\''
+            .' AND (call_sessions.normalized_from = conversations.contact_address'
+            .' OR call_sessions.normalized_to = conversations.contact_address))';
+
+        // CASE is portable across MySQL (production) and SQLite (tests). GREATEST is not.
+        return '(CASE'
+            ." WHEN {$messageAt} IS NULL THEN {$callAt}"
+            ." WHEN {$callAt} IS NULL THEN {$messageAt}"
+            ." WHEN {$callAt} > {$messageAt} THEN {$callAt}"
+            ." ELSE {$messageAt}"
+            .' END)';
+    }
+
+    /**
+     * When the newest communication for a conversation is a call/voicemail, surface it as the
+     * row's channel, preview, and sort time so Calls & VM and All stay accurate without an SMS row.
+     *
+     * @param  list<array<string, mixed>>  $listItems
+     * @return list<array<string, mixed>>
+     */
+    private function applyLatestCallCommunicationActivity(array $listItems): array
+    {
+        if ($listItems === [] || ! SchemaPresence::hasTable('call_sessions')) {
+            return $listItems;
+        }
+
+        $phones = [];
+        foreach ($listItems as $item) {
+            if (($item['kind'] ?? '') !== 'conversation') {
+                continue;
+            }
+            $phone = (string) ($item['normalized_phone'] ?? '');
+            if ($phone !== '') {
+                $phones[] = $phone;
+            }
+        }
+
+        $phones = array_values(array_unique($phones));
+        if ($phones === []) {
+            return $listItems;
+        }
+
+        /** @var \Illuminate\Support\Collection<string, CallSession> $latestByPhone */
+        $latestByPhone = CallSession::query()
+            ->excludingFeatureCodeDials()
+            ->where(function ($query) use ($phones): void {
+                $query->whereIn('normalized_from', $phones)
+                    ->orWhereIn('normalized_to', $phones);
+            })
+            ->orderByDesc('started_at')
+            ->orderByDesc('id')
+            ->get()
+            ->reject(fn (CallSession $session): bool => TelephonyExtensionLegDial::isInboxGhostSession($session))
+            ->reduce(function (\Illuminate\Support\Collection $carry, CallSession $session) use ($phones): \Illuminate\Support\Collection {
+                foreach ([$session->normalized_from, $session->normalized_to] as $candidate) {
+                    $phone = (string) $candidate;
+                    if ($phone !== '' && in_array($phone, $phones, true) && ! $carry->has($phone)) {
+                        $carry->put($phone, $session);
+                    }
+                }
+
+                return $carry;
+            }, collect());
+
+        return array_map(function (array $item) use ($latestByPhone): array {
+            if (($item['kind'] ?? '') !== 'conversation') {
+                return $item;
+            }
+
+            $phone = (string) ($item['normalized_phone'] ?? '');
+            $session = $phone !== '' ? $latestByPhone->get($phone) : null;
+            if (! $session instanceof CallSession || $session->started_at === null) {
+                return $item;
+            }
+
+            $callAt = $session->started_at;
+            // Snippet is set only for message-backed rows. Call-only threads and call rows
+            // folded into conversations have an empty snippet and use created_at as sort
+            // fallback — that must not hide newer (or sole) phone activity.
+            $hasMessageActivity = trim((string) ($item['snippet'] ?? '')) !== '';
+            $messageAt = $hasMessageActivity && filled($item['sort_at'] ?? null)
+                ? Carbon::parse((string) $item['sort_at'])
+                : null;
+            $callIsLatest = $messageAt === null || $callAt->greaterThanOrEqualTo($messageAt);
+
+            if (! $callIsLatest) {
+                return $item;
+            }
+
+            $activityLabel = $session->inboxActivityLabel();
+            $item['channel'] = CommunicationsSurfaceChannel::Phone->value;
+            $item['channel_label'] = 'Phone';
+            $item['snippet'] = $activityLabel;
+            $item['sort_at'] = $callAt->toIso8601String();
+            $item['age_label'] = $callAt->diffForHumans(short: true);
+            $item['call_status'] = $session->status->value;
+            if (($item['reason'] ?? '') === '' || in_array((string) $item['reason'], ['Open', 'Needs attention'], true)) {
+                $item['reason'] = $activityLabel;
+            }
+
+            return $item;
+        }, $listItems);
+    }
+
+    /**
+     * @param  array<string, mixed>  $item
+     */
+    private function itemMatchesChannelFilter(array $item, CommunicationsSurfaceChannel $channelFilter): bool
+    {
+        if ($channelFilter === CommunicationsSurfaceChannel::All) {
+            return true;
+        }
+
+        if (($item['channel'] ?? null) === $channelFilter->value) {
+            return true;
+        }
+
+        // Explicit call rows (live interrupt / unmatched) always belong under Calls & VM.
+        return $channelFilter === CommunicationsSurfaceChannel::Phone
+            && ($item['kind'] ?? '') === 'call';
+    }
+
     private function cheapConversationQueueItem(
         Conversation $conversation,
         ?Lead $lead,
