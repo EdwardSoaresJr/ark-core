@@ -184,6 +184,8 @@ const WORKSPACE_EXCEPTION = [
     'tests/Feature/Communications/CommunicationsInternalNotePresentationTest.php' => 'Regression coverage for internal-note Staff only header, author attribution, no Details dropdown, and long-name wrapping',
     // Owner-authorized Phase 3 SMS readability (2026-11-29): outgoing bubble contrast only (no new providers).
     'tests/Feature/Communications/OutgoingSmsBubbleContrastTest.php' => 'Regression coverage for outgoing SMS bubble theme-aware foreground contrast',
+    // Owner-authorized progressive loading rebuild (2026-11-29): first-page Inbox, selection_only panels, overflow CSS (no new providers).
+    'tests/Feature/Communications/CommunicationsProgressiveLoadingTest.php' => 'Regression coverage for progressive Inbox paging, selection_only thread/context split, and delivery-error overflow constraints',
 ];
 
 $namespaces = array_map(
