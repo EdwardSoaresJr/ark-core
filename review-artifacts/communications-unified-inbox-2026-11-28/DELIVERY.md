@@ -64,3 +64,18 @@ Staging: `screenshots/staging-demo-{1920x1080,1366x900,390x844}.png`
 - Core/SaaS PRs open (not merged).
 - Routing #379 still excluded.
 - No production cutover in this session.
+
+## Conversation-first filter UX (follow-up)
+
+**Root cause of status-as-default:** primary Communications nav used `AdvisorCommsPressure.attention_url` → `CommunicationsNeedsYou` (`filter=needs`).
+
+**Fixes:**
+- `CommunicationsInbox` helper (`filter=all`) for primary nav + compose cancel.
+- Status demoted into optional **Filters** menu; Clear filters / Show all; matching vs total counts.
+- Out-of-filter keep-open + Show in All; empty filtered copy.
+- Work redirects preserve active filter (no bounce to status lanes).
+- JS: `in_list=false` keeps selection; only `leave=true` advances away.
+
+**Tests:** UnifiedInboxDiscoverabilityTest + UnifiedInboxFilterUxTest → 8 passed / 52 assertions.
+
+**SHAs:** Core `f2a9af79` · SaaS `9d63f09d` (staging deployed).
