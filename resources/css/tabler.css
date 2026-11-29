@@ -3231,7 +3231,7 @@ body:is(.ops-deposit-modal-open, :has(.ops-review-rail--payment-open)) .ark-topb
 }
 
 /*
- * Timeline width: flex/grid children default to min-width:auto, so long Twilio delivery-error
+ * Timeline width: flex/grid children default to min-width:auto, so long carrier error
  * strings and unbroken URLs expand past the conversation panel. Constrain wraps without
  * clipping readable text (overflow-wrap, not overflow:hidden).
  */
