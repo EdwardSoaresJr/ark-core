@@ -129,9 +129,12 @@ test('context distinguishes assignment, last customer reply, last internal note,
         ->toContain('data-comms-follow-up-owner')
         ->toContain('Owned by Viewer Only')
         ->toContain('data-comms-internal-note')
-        ->toContain('Staff only');
+        ->toContain('Staff only')
+        ->toContain('data-comms-internal-author')
+        ->toContain('by <span data-comms-internal-author>Note Advisor</span>');
 
-    expect($html)->not->toMatch('/data-comms-last-replied[^>]*>\s*Viewer Only/');
+    expect($html)->not->toMatch('/data-comms-last-replied[^>]*>\s*Viewer Only/')
+        ->and($html)->not->toMatch('/data-comms-internal-note[\s\S]*?data-comms-details/');
 });
 
 test('resolved conversation keeps its follow-up due date', function (): void {

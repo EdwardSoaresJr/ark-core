@@ -28,21 +28,24 @@
         $channelLabel !== '' => $channelLabel,
         default => null,
     };
-    $detailLines = array_values(array_filter([
-        $kindLabel !== null && $attachmentCount > 0 ? $kindLabel.' with '.$attachmentCount.' '.str('attachment')->plural($attachmentCount) : $kindLabel,
-        match (true) {
-            in_array($tone, ['internal', 'system'], true) => 'Added '.$occurredLabel.(filled($event->actor) ? ' by '.$event->actor : ''),
-            $tone === 'shop' => 'Sent '.$occurredLabel.(filled($event->actor) ? ' by '.$event->actor : ''),
-            default => 'Received '.$occurredLabel.(filled($event->actor) ? ' from '.$event->actor : ''),
-        },
-        filled($documentLabel) ? 'Document: '.$documentLabel : null,
-        filled($recipient) ? 'To '.$recipient : null,
-        filled($event->metadata['visit_label'] ?? null)
-            ? 'About '.$event->metadata['visit_label'].(filled($event->metadata['visit_vehicle_label'] ?? null) ? ' · '.$event->metadata['visit_vehicle_label'] : '')
-            : null,
-        filled($event->metadata['imported_label'] ?? null) ? 'Imported from earlier records' : null,
-        ($delivery['failed'] ?? false) ? 'Delivery: '.$delivery['label'].(filled($delivery['error_code'] ?? null) ? ' · Carrier error '.$delivery['error_code'] : '') : null,
-    ]));
+    $isInternalNote = in_array($tone, ['internal', 'system'], true);
+    $authorLabel = filled($event->actor) ? (string) $event->actor : 'Former staff';
+    $detailLines = $isInternalNote
+        ? []
+        : array_values(array_filter([
+            $kindLabel !== null && $attachmentCount > 0 ? $kindLabel.' with '.$attachmentCount.' '.str('attachment')->plural($attachmentCount) : $kindLabel,
+            match (true) {
+                $tone === 'shop' => 'Sent '.$occurredLabel.(filled($event->actor) ? ' by '.$event->actor : ''),
+                default => 'Received '.$occurredLabel.(filled($event->actor) ? ' from '.$event->actor : ''),
+            },
+            filled($documentLabel) ? 'Document: '.$documentLabel : null,
+            filled($recipient) ? 'To '.$recipient : null,
+            filled($event->metadata['visit_label'] ?? null)
+                ? 'About '.$event->metadata['visit_label'].(filled($event->metadata['visit_vehicle_label'] ?? null) ? ' · '.$event->metadata['visit_vehicle_label'] : '')
+                : null,
+            filled($event->metadata['imported_label'] ?? null) ? 'Imported from earlier records' : null,
+            ($delivery['failed'] ?? false) ? 'Delivery: '.$delivery['label'].(filled($delivery['error_code'] ?? null) ? ' · Carrier error '.$delivery['error_code'] : '') : null,
+        ]));
 @endphp
 
 @if ($event->subject instanceof CallSession)
@@ -78,24 +81,28 @@
             @if ($direction === 'internal') data-comms-internal-note @endif
             @if ($direction === 'internal') style="--tblr-bg-surface: var(--tblr-yellow-lt, rgba(247, 183, 49, 0.12));" @endif
         >
-            <div class="chat-bubble-title small text-secondary">
+            <div @class(['chat-bubble-title small text-secondary', 'text-wrap' => $direction === 'internal'])>
                 @if ($direction === 'internal')
                     {{-- Match Add internal note (btn-yellow): solid amber + high-contrast fg --}}
                     <span class="badge bg-yellow text-yellow-fg me-1" data-comms-internal-badge>Staff only</span>
-                @endif
-                @if ($channelLabel !== '' && $direction !== 'internal')
-                    <span class="badge bg-secondary-lt me-1" data-comms-channel>{{ $channelLabel }}</span>
-                @endif
-                {{ $event->headline }}
-                @if (filled($event->metadata['visit_label'] ?? null))
-                    · {{ $event->metadata['visit_label'] }}
-                    @if (filled($event->metadata['visit_vehicle_label'] ?? null))
-                        · {{ $event->metadata['visit_vehicle_label'] }}
+                    <span data-comms-internal-kind>{{ $kindLabel ?? 'Internal note' }}</span>
+                    · {{ $occurredLabel }}
+                    · by <span data-comms-internal-author>{{ $authorLabel }}</span>
+                @else
+                    @if ($channelLabel !== '')
+                        <span class="badge bg-secondary-lt me-1" data-comms-channel>{{ $channelLabel }}</span>
                     @endif
-                @endif
-                · {{ $occurredLabel }}
-                @if (filled($event->metadata['imported_label'] ?? null))
-                    · <span class="fw-medium">{{ $event->metadata['imported_label'] }}</span>
+                    {{ $event->headline }}
+                    @if (filled($event->metadata['visit_label'] ?? null))
+                        · {{ $event->metadata['visit_label'] }}
+                        @if (filled($event->metadata['visit_vehicle_label'] ?? null))
+                            · {{ $event->metadata['visit_vehicle_label'] }}
+                        @endif
+                    @endif
+                    · {{ $occurredLabel }}
+                    @if (filled($event->metadata['imported_label'] ?? null))
+                        · <span class="fw-medium">{{ $event->metadata['imported_label'] }}</span>
+                    @endif
                 @endif
             </div>
             <div @class(['chat-bubble-body', 'text-body' => $direction === 'internal'])>
@@ -104,13 +111,6 @@
                 @endif
                 @if (filled($body))
                     <p class="mb-0 text-body" style="white-space: pre-wrap">{{ $body }}</p>
-                @endif
-                @if ($direction === 'internal' && ! empty($message?->metadata['mentions']))
-                    <div class="mt-1 small fw-medium" data-comms-note-mentions>
-                        @foreach ($message->metadata['mentions'] as $mention)
-                            <span class="badge bg-azure-lt text-azure">{{ '@'.($mention['name'] ?? '') }}</span>
-                        @endforeach
-                    </div>
                 @endif
                 @if ($message !== null)
                     @include('operations.conversations.partials.message-attachments', [
@@ -125,7 +125,7 @@
                 @if (filled($event->metadata['context_label'] ?? null))
                     <div class="mt-1 small text-secondary">{{ $event->metadata['context_label'] }}</div>
                 @endif
-                @if ($detailLines !== [] || ($event->links ?? []) !== [])
+                @if ($direction !== 'internal' && ($detailLines !== [] || ($event->links ?? []) !== []))
                     <details class="mt-1 small" data-comms-details>
                         <summary class="text-secondary">Details</summary>
                         <ul class="list-unstyled mb-0 mt-1">

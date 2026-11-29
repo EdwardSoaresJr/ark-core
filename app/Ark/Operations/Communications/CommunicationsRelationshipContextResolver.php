@@ -53,7 +53,11 @@ final class CommunicationsRelationshipContextResolver
         $conversationIds = $conversations->pluck('id')->all();
         $links = ConversationLink::query()
             ->whereIn('conversation_id', $conversationIds)
-            ->with('linkable')
+            ->with(['linkable' => function ($morphTo): void {
+                $morphTo->morphWith([
+                    RepairOrder::class => ['vehicle'],
+                ]);
+            }])
             ->get()
             ->groupBy('conversation_id');
 
@@ -136,10 +140,6 @@ final class CommunicationsRelationshipContextResolver
                 ->filter(fn (mixed $linkable): bool => $linkable instanceof RepairOrder)
                 ->unique(fn (RepairOrder $repairOrder): int => $repairOrder->id)
                 ->values();
-
-            foreach ($linkedRepairOrders as $linked) {
-                $linked->loadMissing('vehicle');
-            }
 
             $openRepairOrders = $customer !== null
                 ? ($openByCustomer->get($customer->id) ?? collect())->values()

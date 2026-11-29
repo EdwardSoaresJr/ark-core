@@ -180,15 +180,30 @@ final class UnifiedOperationalTimeline
     {
         $entries = collect();
 
-        // Visit attribution reads repairOrder.vehicle per call — preload once.
+        // Visit attribution reads repairOrder.vehicle per event — preload once across all stores.
         if ($scope['call_sessions'] instanceof \Illuminate\Support\Collection
             || $scope['call_sessions'] instanceof \Illuminate\Database\Eloquent\Collection) {
             $scope['call_sessions']->loadMissing(['repairOrder.vehicle', 'customer:id,first_name,last_name', 'owner:id,name']);
         }
+        if ($scope['communication_events'] instanceof \Illuminate\Support\Collection
+            || $scope['communication_events'] instanceof \Illuminate\Database\Eloquent\Collection) {
+            $scope['communication_events']->loadMissing(['repairOrder.vehicle', 'repairOrder.customer']);
+        }
+        if ($scope['approval_events'] instanceof \Illuminate\Support\Collection
+            || $scope['approval_events'] instanceof \Illuminate\Database\Eloquent\Collection) {
+            $scope['approval_events']->loadMissing(['visit.vehicle', 'visit.customer', 'revocation']);
+        }
+
+        $eventRepairOrders = $this->repairOrdersForOperationalEvents($scope['operational_events']);
+        $visitByRepairOrderId = $this->visitAttributionIndex($scope, $eventRepairOrders);
 
         foreach ($scope['call_sessions'] as $callSession) {
             foreach ($this->entriesForCallSession($callSession) as $entry) {
-                $entries->push($this->withVisitAttribution($entry, $callSession->repairOrder));
+                $entries->push($this->withVisitAttribution(
+                    $entry,
+                    $callSession->repairOrder,
+                    $visitByRepairOrderId,
+                ));
             }
         }
 
@@ -204,10 +219,9 @@ final class UnifiedOperationalTimeline
             $entries->push($this->withVisitAttribution(
                 $this->communicationEventMapper->map($communicationEvent),
                 $communicationEvent->repairOrder,
+                $visitByRepairOrderId,
             ));
         }
-
-        $eventRepairOrders = $this->repairOrdersForOperationalEvents($scope['operational_events']);
 
         foreach ($scope['operational_events'] as $operationalEvent) {
             $mapped = $this->operationalEventMapper->map($operationalEvent);
@@ -218,13 +232,18 @@ final class UnifiedOperationalTimeline
                     $operationalEvent->aggregate_type === RepairOrder::class
                         ? ($eventRepairOrders[(int) $operationalEvent->aggregate_id] ?? null)
                         : null,
+                    $visitByRepairOrderId,
                 ));
             }
         }
 
         foreach ($scope['approval_events'] as $approvalEvent) {
             foreach ($this->approvalEventMapper->map($approvalEvent) as $approvalEntry) {
-                $entries->push($this->withVisitAttribution($approvalEntry, $approvalEvent->visit));
+                $entries->push($this->withVisitAttribution(
+                    $approvalEntry,
+                    $approvalEvent->visit,
+                    $visitByRepairOrderId,
+                ));
             }
         }
 
@@ -283,10 +302,21 @@ final class UnifiedOperationalTimeline
             ->values();
     }
 
-    private function withVisitAttribution(OperationalEventEntry $entry, mixed $repairOrder): OperationalEventEntry
-    {
+    /**
+     * @param  array<int, array<string, mixed>>  $visitByRepairOrderId
+     */
+    private function withVisitAttribution(
+        OperationalEventEntry $entry,
+        mixed $repairOrder,
+        array $visitByRepairOrderId = [],
+    ): OperationalEventEntry {
         if (! $repairOrder instanceof RepairOrder) {
             return $entry;
+        }
+
+        $cached = $visitByRepairOrderId[$repairOrder->id] ?? null;
+        if (is_array($cached)) {
+            return $entry->withMetadata($cached);
         }
 
         $repairOrder->loadMissing('vehicle');
@@ -302,6 +332,57 @@ final class UnifiedOperationalTimeline
             'visit_vehicle_label' => $vehicleLabel !== '' ? $vehicleLabel : null,
             'visit_lifecycle_label' => $repairOrder->statusDisplayLabel(),
         ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $scope
+     * @param  array<int, RepairOrder>  $eventRepairOrders
+     * @return array<int, array<string, mixed>>
+     */
+    private function visitAttributionIndex(array $scope, array $eventRepairOrders): array
+    {
+        $repairOrders = collect($eventRepairOrders);
+
+        foreach ($scope['call_sessions'] as $callSession) {
+            if ($callSession->repairOrder instanceof RepairOrder) {
+                $repairOrders->put($callSession->repairOrder->id, $callSession->repairOrder);
+            }
+        }
+
+        foreach ($scope['communication_events'] as $communicationEvent) {
+            if ($communicationEvent->repairOrder instanceof RepairOrder) {
+                $repairOrders->put($communicationEvent->repairOrder->id, $communicationEvent->repairOrder);
+            }
+        }
+
+        foreach ($scope['approval_events'] as $approvalEvent) {
+            if ($approvalEvent->visit instanceof RepairOrder) {
+                $repairOrders->put($approvalEvent->visit->id, $approvalEvent->visit);
+            }
+        }
+
+        $unique = $repairOrders->unique(fn (RepairOrder $repairOrder): int => $repairOrder->id)->values();
+        if ($unique->isNotEmpty()) {
+            (new \Illuminate\Database\Eloquent\Collection($unique->all()))->loadMissing('vehicle');
+        }
+
+        $index = [];
+        foreach ($unique as $repairOrder) {
+            $vehicle = $repairOrder->vehicle;
+            $vehicleLabel = $vehicle !== null
+                ? trim("{$vehicle->year} {$vehicle->make} {$vehicle->model}")
+                : null;
+
+            $index[$repairOrder->id] = [
+                'visit_ro_id' => $repairOrder->id,
+                'visit_ro_number' => $repairOrder->repair_order_id,
+                'visit_label' => 'RO #'.$repairOrder->repair_order_id,
+                'visit_vehicle_label' => $vehicleLabel !== '' ? $vehicleLabel : null,
+                'visit_lifecycle_label' => $repairOrder->statusDisplayLabel(),
+            ];
+        }
+
+        return $index;
     }
 
     /**
