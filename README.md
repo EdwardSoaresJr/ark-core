@@ -1,172 +1,78 @@
 # ARK Core
 
-Free, open-source shop management for independent auto repair shops.
+Open-source shop management software for independent auto repair shops.
 
-ARK Core is the shop-management system itself. A shop can run it on its own server: customers, vehicles, repair orders, estimates, inspections, scheduling, production, reporting, documents, and the payment ledger. It is free under the AGPL. It is not a trial, a time limit, or a teaser for a hosted service.
+A repair shop has enough moving parts without its software getting in the way. A vehicle comes in with a concern. Someone needs to document it, inspect the vehicle, build an estimate, get approval, order parts, keep the technician moving, and close out the job. Meanwhile, the phone keeps ringing.
 
-**Copyright (C) 2026 Edward Soares Jr.** · Licensed under **AGPL-3.0-only** (see `LICENSE`).
+ARK brings that work together. Customers, vehicles, repair orders, inspections, estimates, scheduling, production, and reporting live in one system, with the history of each job close at hand.
 
-[Try the live demo](https://demo.arksms.com)
+ARK Core is free, open source, and self-hostable. You can run it on your own server. It's licensed under the GNU AGPL v3.
 
-## What you get
+[Try the live demo](https://demo.arksms.com) · [Install ARK Core](#get-started) · [Documentation](docs/knowledge-base/README.md)
 
-A stock install (Docker Compose and `/setup`) includes the workflows below. No ARK Shop account is required.
+## See ARK at work
 
-**The work**
+These are real screenshots from our public demo using fictional shop data. The demo runs on ARK Shop, so some hosted services shown in its interface are not available in a standalone Core installation. Customer messages, calls, and payments are disabled in the demo.
 
-- Customer and vehicle records, with search, CSV import, and NHTSA VIN decode
-- Repair orders with concerns, labor, parts, fees, and notes
-- Estimates with quantity and hours, server-side totals, tax, and customer authorization
-- Digital vehicle inspections, including templates, photos, and prior-visit history
-- Scheduling, including appointment bays
-- Job board (Shop Queue), shop display, and the daily production view
-- Technician workflows and a time clock
-- Parts and labor lines, parts pricing matrices, labor rates, and Labor Matrix settings
-- Engine-oil service on the repair order, including what was installed
+### Start with the whole shop
 
-**The business**
+See what's happening today, then go straight to the work that needs attention.
 
-- Dashboard, day review, and technician production
-- Reports: end of day, sales and payments, margin health, owner P&L, operations, and production
-- A ledger for payments the shop already took (cash, check, or a card charged outside ARK)
-- Accounts receivable tracking for amounts the shop is owed
-- Tax, shop fees, deposits, and customer types
-- Documents, estimate and invoice PDFs, and printing settings
-- Label printing (QZ Tray) after the shop supplies its own certificate and private key
-- A customer portal for estimates, approvals, inspections, photos, and documents
-- Staff, roles, workstations, and shop configuration
-- A responsive Tabler shop interface, including phone-sized navigation
+![Shop dashboard](docs/images/ark-dashboard.png)
 
-**Communications workspace**
+### Keep jobs moving
 
-- Unified Inbox shell for conversations, history, and customer/RO context
-- Internal staff notes, @mentions, follow-ups, and advisor/technician collaboration
-- Customer-facing text, email, and hosted phone **delivery** require ARK Shop (see below)
+The Shop Queue shows the vehicles in progress and helps the team keep track of what needs to happen next.
 
-The customer portal can show an amount owed. Showing that amount is not card processing. Charging a card inside ARK is ARK Shop.
+![Shop Queue](docs/images/ark-job-board.png)
 
-AllData and ProDemand buttons open the vendor site and copy the VIN. The shop uses its own login. Core also includes a labor-guide import interface. Licensed labor-guide datasets are not in this repository.
+### Keep the job together
 
-**For developers**
+Document the concern, build the work, track labor and parts, and keep notes and approvals with the repair order.
 
-- First-run installer
-- Database migrations, tests, and configuration examples
-- Optional demo shop seed data
-- API contracts for separate client apps (`/api/mobile`, `/api/desk`, `/api/tech`, `/api/station`). The apps themselves are not in this repository.
+![Repair order](docs/images/ark-repair-order.png)
 
-The shop website editor is not part of Core. Core can keep shop identity and lead records. See [docs/platform/ark-core-website-boundary.md](docs/platform/ark-core-website-boundary.md).
+### Show what you found
 
-## You do not need ARK Shop to use ARK Core
+Use digital inspections to record findings and photos, with prior visit history available when you need it.
 
-A stock Core installation can operate the shop on your own infrastructure. Repair orders, estimates, authorization, inspections, scheduling, the job board, the time clock, reporting, documents, the customer portal, the ledger, and in-app staff collaboration all work without an ARK Shop account.
+![Digital vehicle inspection](docs/images/ark-inspection.png)
 
-## ARK Shop
+### Turn findings into an estimate
 
-ARK Shop is a private commercial product. It is built from a pinned ARK Core release, plus services ARK operates, commercial integrations, and managed infrastructure.
+Build estimates, present the work clearly, and record the customer's authorization before moving forward.
 
-Revenue from ARK Shop helps fund continued development and maintenance of free, open-source ARK Core.
+![Customer estimate](docs/images/ark-estimate-customer.png)
 
-ARK Shop is being built as the fully managed way to run ARK, including infrastructure, deployment, updates, backups, monitoring, communications, payments, and commercial integrations. It is not open for general customer signup or provisioning today.
+### Keep the conversation connected
 
-**Commercial capabilities already implemented**
+The Communications workspace brings conversation history, internal staff notes, follow-ups, and customer and repair-order context into one place. In-app team collaboration is part of Core; sending customer texts and emails or operating hosted phone service requires ARK Shop.
 
-These ARK-operated services already exist in the ARK ecosystem. They belong to ARK Shop, not to a stock Core install. Listing them is not a statement that a new shop can sign up for ARK Shop today.
+![Communications workspace](docs/images/ark-communications.png)
 
-- Customer email
-- Customer texting
-- Hosted phone service
-- In-app card capture
-- PartsTech shop catalog access
+## What you can run with Core
 
-**Managed infrastructure, in development**
+ARK Core includes the day-to-day shop tools: customer and vehicle records, VIN decoding, repair orders, parts and labor pricing, digital inspections, estimates and approvals, appointments, Shop Queue, technician workflows, time clock, documents, reporting, and a ledger for payments you've already collected.
 
-The fully managed ARK Shop product is still being built. Managed infrastructure, deployment, updates, backups, and operational monitoring are not available today.
+It also includes customer portal workflows, staff roles and permissions, internal notes and collaboration, follow-ups, and shop settings. You can track accounts receivable and use the Labor Matrix to set up labor pricing. The interface works on desktop and smaller screens.
 
-Also not available today: ARK Backup, ARK Storage, ARK Data, moving a shop between self-hosted Core and ARK Shop, and ARK Connect.
+Core does not include licensed labor-guide datasets. The AllData and ProDemand shortcuts use your own subscriptions; they don't provide licensed access through ARK.
 
-Dragon, customer messaging delivery, hosted phone, and in-app card capture are ARK Shop capabilities, not standalone Core features.
+## ARK Core and ARK Shop
 
-This page does not publish prices or packaging.
+ARK Core is the open-source application you can install and operate yourself. There is no required ARK Shop subscription.
 
-## Why some Hosted work is not in this repository
+ARK Shop is the commercial, managed offering built around Core. It provides hosted services and integrations such as customer texting and email delivery, hosted calling, in-app card capture, and parts-catalog access. Some managed services are still being developed, and ARK Shop is not yet open for general signup.
 
-ARK Core is intentionally open source. ARK Shop adds paid services and integrations around it.
+The public demo runs on ARK Shop with external communications and payments disabled. It is a way to explore the software, not a promise that every hosted feature is included in a standalone installation.
 
-Some commercial integrations use partner APIs, documentation, or implementation details that we are not permitted to redistribute publicly. Those integrations are available only as part of ARK Shop.
+For the complete breakdown, see [Core versus Shop product boundaries](docs/PRODUCT_BOUNDARY.md).
 
-PartsTech is one example. Shop catalog access is part of ARK Shop. This repository does not publish the partner API materials for that integration.
+## Get started
 
-## A screen is not the service
+### Docker Compose
 
-Core keeps provider-neutral shop workflow: the Communications workspace shell, payment recording, and catalog button presentation. Those screens are not the ARK-operated service.
-
-Sending customer texts or email, operating hosted phones, capturing a card inside ARK, Dragon, and shop parts-catalog provider accounts require ARK Shop. Standalone Core does not advertise or expose SaaS provider configuration. When those services are not connected, Core says so and the rest of the shop keeps running.
-
-See [docs/PRODUCT_BOUNDARY.md](docs/PRODUCT_BOUNDARY.md).
-
-## What is not included
-
-- The ARK Shop services above, including services still in development
-- Licensed automotive datasets, including labor-guide data
-- Desk, Tech, Companion, and similar client applications
-- The shop website editor
-- Production credentials or live shop data
-- Private Dragon knowledge or training imports
-- An ARK-hosted model
-
-## See ARK in action
-
-Screenshots below were captured from the public demonstration shop at [demo.arksms.com](https://demo.arksms.com) (synthetic data; texts, calls, email, and card payments switched off).
-
-### Run the day from the dashboard
-
-![ARK Shop Dashboard](docs/images/ark-dashboard.png)
-
-### Shop Queue keeps every open job visible
-
-![ARK Job Board](docs/images/ark-job-board.png)
-
-### Repair orders that keep the full story of the job together
-
-![ARK Repair Order](docs/images/ark-repair-order.png)
-
-### Digital vehicle inspections
-
-![ARK Digital Vehicle Inspection](docs/images/ark-inspection.png)
-
-### Customer estimates and approvals
-
-![ARK Customer Estimate](docs/images/ark-estimate-customer.png)
-
-### Communications workspace
-
-The communications screen is part of Core, including the compact channel toolbar, conversation history, staff-only internal notes, @mentions, and follow-ups. Sending customer texts or email, and hosted phones, are ARK Shop. The live demo runs with delivery switched off so visitors can explore safely.
-
-![ARK Communications](docs/images/ark-communications.png)
-
-## Requirements
-
-ARK can be run with Docker Compose or directly on a compatible PHP environment.
-
-* PHP 8.4.1+ - match the version requirements in `composer.json`
-* Composer when running directly on the host
-* Node.js and npm for Vite assets
-* MySQL 8 for the application database
-* Redis - required for the Docker Compose runtime (cache, sessions, queues, Horizon)
-
-Automated tests use isolated SQLite (`:memory:` per process) through Pest/PHPUnit. Tests do not use your application MySQL database.
-
-```bash
-composer test:parallel   # fast full suite (8 workers)
-composer test:serial     # single-process diagnostic
-./scripts/test-fast.sh   # same as test:parallel; TEST_PROCESSES=8
-```
-
-## Quick start with Docker Compose
-
-This builds from the local tree and is the normal way to try Core on your own machine.
-
-Compose boots MySQL, Redis, and the app (nginx, PHP-FPM, Horizon, Reverb, scheduler), with persistent storage.
+The easiest way to run ARK Core locally is with Docker Compose:
 
 ```bash
 git clone https://github.com/EdwardSoaresJr/ark-core.git
@@ -174,83 +80,44 @@ cd ark-core
 docker compose up -d --build
 ```
 
-Then open:
+Then open http://localhost:8088/setup and follow the installer.
 
-**http://localhost:8088/setup**
+The Compose setup includes MySQL, Redis, the web application, queues, and the services the application needs. Persistent shop data includes the database, application storage, and installation secrets. Back up all three before moving hosts or upgrading.
 
-The setup wizard uses the database Compose already created. You should not need to type database credentials.
+For other installation options, see the [installation guide](docs/installation/README.md), [VPS instructions](docs/installation/vultr.md), and [portable state guide](docs/installation/portable-state.md).
 
-Cloud VPS with HTTPS: [`docs/installation/vultr.md`](docs/installation/vultr.md).
+### Run without Docker
 
-**Moving hosts:** durable shop state is MySQL + persistent `storage/` + installation secrets. See [`docs/installation/portable-state.md`](docs/installation/portable-state.md).
-
-See `docs/installation/README.md` for what the stack includes and for advanced (non-Docker) installation.
-
-## Quick start with local PHP
+ARK Core requires PHP 8.4.1+, Composer, Node.js/npm for frontend assets, and MySQL 8. Redis is required by the supplied Docker runtime. Check `composer.json` and the installation documentation for current requirements.
 
 ```bash
 composer install
 cp .env.example .env
-# .env stays on this machine. Do not commit it.
-
-# You may configure APP_KEY and DB_* manually,
-# or allow /setup to guide configuration on writable installs.
 php artisan key:generate
-
-# Point DB_* at an empty MySQL database, then:
+# Configure DB_* for an empty MySQL database, then:
 php artisan serve
 ```
 
-Open the application URL in your browser. If ARK has not been installed yet, it will direct you to **`/setup`**.
+Open the application URL and complete `/setup`. Never commit your `.env` or real credentials.
 
-Environment-based bootstrap configuration is also available for advanced deployments, but the setup wizard is the normal installation path.
+## For developers
 
-Development seeders may create example staff accounts such as `admin@ark.test`. These accounts are for development and demonstration use only. A normal production installation creates its own administrator during setup.
+ARK Core uses a separate database for each shop; workstations and stations are part of a shop, not separate tenants. Financial totals are calculated on the server. API contracts for companion clients live in this repository, but the separate client applications are not included.
 
-## Dragon
-
-Dragon is an ARK Shop capability. Standalone Core does not provide Dragon settings or a model-provider integration. Private shop knowledge and training imports are not included.
-
-## Architecture
-
-A few rules matter when working on Core:
-
-* **One database per shop.** Core does not use a shared-database `shop_id` tenancy model.
-* **Workstations and stations** are places in one shop, not separate tenants.
-* **Financial totals stay on the server.** The repair-order screen shows those totals. It does not calculate them again in the browser.
-
-See `docs/engineering/` for internal engineering notes. See `docs/PRODUCT_BOUNDARY.md` for what belongs in Core and what belongs in ARK Shop.
-
-## Knowledge base
-
-Publishable install, architecture, extension, and integration documentation lives in [`docs/knowledge-base`](docs/knowledge-base/README.md). It is a static VitePress site and is not part of the shop application's runtime.
+The repository includes migrations, tests, optional demonstration seed data, and configuration examples. Automated tests use isolated SQLite databases, not your application MySQL database.
 
 ```bash
-cd docs/knowledge-base
-npm install
-npm run dev
+composer test:parallel
+composer test:serial
+./scripts/test-fast.sh
 ```
 
-## License
+See the [knowledge base](docs/knowledge-base/README.md), [engineering documentation](docs/engineering/), and [security reporting instructions](SECURITY.md).
 
-**Copyright (C) 2026 Edward Soares Jr.**
+## License and releases
 
-ARK Core is open-source software licensed under the **GNU Affero General Public License v3.0 only** (`AGPL-3.0-only`).
+ARK Core is licensed under AGPL-3.0-only. See `LICENSE`, `NOTICE`, and [TRADEMARKS.md](TRADEMARKS.md). ARK Shop is a separate commercial offering and is not licensed by the Core repository.
 
-See:
+The first public release candidate is [v1.0.0-rc.1](https://github.com/EdwardSoaresJr/ark-core/releases/tag/v1.0.0-rc.1). The `main` branch continues to evolve; pin a tag or commit when you need a fixed version.
 
-* `LICENSE`
-* `NOTICE`
-* `TRADEMARKS.md`
-
-You may modify and fork Core under the AGPL. Modified distributions should not be presented as the official ARK distribution without permission.
-
-ARK Shop is not licensed by this file. The note above is not legal advice.
-
-## Status
-
-ARK Core is publicly available at:
-
-https://github.com/EdwardSoaresJr/ark-core
-
-The first public release candidate is **[v1.0.0-rc.1](https://github.com/EdwardSoaresJr/ark-core/releases/tag/v1.0.0-rc.1)** (pre-release). `main` remains the current development line. For self-hosting, clone this repository or pin a tag/commit when you need a fixed revision. Pull requests are reviewed by the maintainer. Security reports go through [SECURITY.md](SECURITY.md), not public issues.
+Copyright © 2026 Edward Soares Jr.
