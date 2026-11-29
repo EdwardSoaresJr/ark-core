@@ -26216,28 +26216,49 @@ html.dark .ops-printing-cmd,
         background: color-mix(in srgb, var(--public-ink) 92%, white);
         color: rgb(248 250 252 / 0.92);
         padding: 0.375rem 1rem;
-        text-align: center;
+    }
+
+    .ark-public-notice__inner {
+        margin: 0 auto;
+        max-width: 72rem;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 0.35rem 0.75rem;
     }
 
     .ark-public-notice__text {
-        margin: 0 auto;
-        max-width: 72rem;
+        margin: 0;
+        flex: 1 1 12rem;
+        min-width: 0;
         font-size: 0.75rem;
         font-weight: 500;
         line-height: 1.4;
         letter-spacing: 0.01em;
+        text-align: center;
     }
 
     .ark-public-notice__link {
-        margin-left: 0.35rem;
-        color: #bae6fd;
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        min-height: 2rem;
+        padding: 0.2rem 0.55rem;
+        border-radius: var(--tblr-border-radius, 0.25rem);
+        background: rgb(14 165 233 / 0.18);
+        color: #e0f2fe;
+        font-size: 0.75rem;
         font-weight: 650;
+        line-height: 1.2;
         text-decoration: underline;
         text-underline-offset: 2px;
+        white-space: nowrap;
     }
 
     .ark-public-notice__link:hover {
-        color: #e0f2fe;
+        color: #f8fafc;
+        background: rgb(14 165 233 / 0.28);
     }
 
     html.dark .ark-public-notice {
