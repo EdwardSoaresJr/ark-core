@@ -41,40 +41,39 @@
             $direction = $event['direction'] ?? 'inbound';
         @endphp
         <div @class([
-            'd-flex',
+            'ark-comms-event-row d-flex min-w-0 w-100',
             'justify-content-end' => $direction === 'outbound',
             'justify-content-center' => in_array($direction, ['internal', 'system'], true),
         ])>
             <article
                 @class([
-                    'chat-bubble px-3 py-2',
+                    'ark-comms-bubble-wrap chat-bubble px-3 py-2 min-w-0',
                     'chat-bubble-me' => $direction === 'outbound',
                     'bg-yellow-lt' => in_array($direction, ['internal', 'system'], true),
                 ])
-                style="max-width: 88%"
                 data-comms-bubble="{{ $direction }}"
             >
-                <div class="chat-bubble-title small text-secondary">
+                <div class="chat-bubble-title small text-secondary text-break">
                     {{ $event['direction_label'] ?? 'Message' }}
                     @if (filled($event['channel_label'] ?? null)) · {{ $event['channel_label'] }} @endif
                     @if (filled($event['occurred_at_label'] ?? null)) · {{ $event['occurred_at_label'] }} @endif
                 </div>
                 <div class="chat-bubble-body">
                     @if (filled($event['body'] ?? null) && ($event['body'] ?? '') !== '(attachment)')
-                        <p class="mb-0" style="white-space: pre-wrap">{{ $event['body'] }}</p>
+                        <p class="mb-0 text-break" style="white-space: pre-wrap; overflow-wrap: anywhere;">{{ $event['body'] }}</p>
                     @endif
                     @include('operations.communications.workspace.partials.message-media', [
                         'attachments' => $event['attachments'] ?? [],
                         'mediaUi' => 'tabler',
                     ])
                     @if (filled($event['context_label'] ?? null))
-                        <div class="mt-1 small text-secondary">{{ $event['context_label'] }}</div>
+                        <div class="mt-1 small text-secondary text-break">{{ $event['context_label'] }}</div>
                     @endif
                     @php
                         $arrayDelivery = $eventDeliveries[$loop->index] ?? null;
                     @endphp
                     @if (is_array($arrayDelivery))
-                        <div @class(['small mt-1', 'text-danger' => $arrayDelivery['failed'], 'text-secondary' => ! $arrayDelivery['failed']]) data-comms-delivery="{{ $arrayDelivery['status'] }}">
+                        <div @class(['ark-comms-delivery small mt-1 text-break', 'text-danger' => $arrayDelivery['failed'], 'text-secondary' => ! $arrayDelivery['failed']]) data-comms-delivery="{{ $arrayDelivery['status'] }}">
                             @if ($arrayDelivery['failed'] && filled($arrayDelivery['guidance'] ?? null))
                                 <span class="fw-medium">{{ $arrayDelivery['label'] }}</span> — {{ $arrayDelivery['guidance'] }}
                             @else

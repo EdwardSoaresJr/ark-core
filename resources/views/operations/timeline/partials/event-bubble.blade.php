@@ -61,7 +61,7 @@
 
     <div
         @class([
-            'd-flex',
+            'ark-comms-event-row d-flex min-w-0 w-100',
             'justify-content-end' => $direction === 'outbound',
             'justify-content-center' => $direction === 'internal',
         ])
@@ -69,10 +69,10 @@
             data-platform-message-id="{{ $event->metadata['platform_message_public_id'] }}"
         @endif
     >
-        <div @class(['d-flex flex-column', 'align-items-end' => $direction === 'outbound']) style="max-width: 88%">
+        <div @class(['ark-comms-bubble-wrap d-flex flex-column min-w-0', 'align-items-end' => $direction === 'outbound'])>
         <article
             @class([
-                'chat-bubble px-3 py-2',
+                'chat-bubble px-3 py-2 min-w-0',
                 'chat-bubble-me' => $direction === 'outbound',
                 'border border-yellow' => $direction === 'internal',
                 'bg-yellow-lt' => $direction === 'internal',
@@ -110,7 +110,7 @@
                     <div class="fw-bold mb-1" data-comms-email-subject>{{ $subject }}</div>
                 @endif
                 @if (filled($body))
-                    <p class="mb-0 text-body" style="white-space: pre-wrap">{{ $body }}</p>
+                    <p class="mb-0 text-body text-break" style="white-space: pre-wrap; overflow-wrap: anywhere;">{{ $body }}</p>
                 @endif
                 @if ($message !== null)
                     @include('operations.conversations.partials.message-attachments', [
@@ -143,7 +143,7 @@
             </div>
         </article>
         @if ($delivery !== null)
-            <div @class(['small mt-1 px-1', 'text-danger' => $delivery['failed'], 'text-secondary' => ! $delivery['failed']]) data-comms-delivery="{{ $delivery['status'] }}">
+            <div @class(['ark-comms-delivery small mt-1 px-1 text-break', 'text-danger' => $delivery['failed'], 'text-secondary' => ! $delivery['failed']]) data-comms-delivery="{{ $delivery['status'] }}">
                 <x-tabler.icon :name="match (true) { $delivery['failed'] => 'circle-x', in_array($delivery['status'], ['delivered', 'read'], true) => 'circle-check', $delivery['status'] === 'sent' => 'check', default => 'clock' }" />
                 @if ($delivery['failed'] && filled($delivery['guidance'] ?? null))
                     <span class="fw-medium">{{ $delivery['label'] }}</span> — {{ $delivery['guidance'] }}

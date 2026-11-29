@@ -854,7 +854,8 @@ export function initCommsWorkspace() {
         if (! holdComposer && typeof payload.context === 'string' && payload.context !== '') {
             replaceSection('ops-comms-workspace-context', payload.context);
         }
-        if (payload.list_count !== undefined) {
+        // selection_only responses omit the list; do not zero the Inbox count from that path.
+        if (payload.list_count !== undefined && typeof payload.list === 'string') {
             syncListCount(payload.list_count);
         }
 
@@ -924,6 +925,16 @@ export function initCommsWorkspace() {
         const selectedHref = `${nextUrl.pathname}${nextUrl.search}`;
         const currentHref = activeListRowHref() ?? '';
         const changing = hrefKey(currentHref) !== hrefKey(selectedHref);
+
+        // Row click: fetch only the selected thread/context. Do not rebuild the Inbox list.
+        if (! refreshList && (fragment.searchParams.has('conversation')
+            || fragment.searchParams.has('lead')
+            || fragment.searchParams.has('call')
+            || fragment.searchParams.has('platform_conversation'))) {
+            fragment.searchParams.set('selection_only', '1');
+        } else {
+            fragment.searchParams.delete('selection_only');
+        }
 
         markSelectedRow(selectedHref);
 

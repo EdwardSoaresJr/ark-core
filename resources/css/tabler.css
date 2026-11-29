@@ -3231,6 +3231,37 @@ body:is(.ops-deposit-modal-open, :has(.ops-review-rail--payment-open)) .ark-topb
 }
 
 /*
+ * Timeline width: flex/grid children default to min-width:auto, so long Twilio delivery-error
+ * strings and unbroken URLs expand past the conversation panel. Constrain wraps without
+ * clipping readable text (overflow-wrap, not overflow:hidden).
+ */
+.ark-comms-thread .ark-comms-event-row {
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+}
+
+.ark-comms-thread .ark-comms-bubble-wrap {
+    max-width: 88%;
+    min-width: 0;
+    width: auto;
+}
+
+.ark-comms-thread .chat-bubble,
+.ark-comms-thread .chat-bubble-body,
+.ark-comms-thread .ark-comms-delivery,
+.ark-comms-thread [data-comms-delivery] {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.ark-comms-thread .ark-comms-delivery {
+    width: 100%;
+}
+
+/*
  * The inbox lanes scroll sideways on phones next to the channel filter. There they fade at the right edge instead of
  * being cut off against the button, and the scrollbar line under the pills is hidden (touch scrolling needs none).
  */

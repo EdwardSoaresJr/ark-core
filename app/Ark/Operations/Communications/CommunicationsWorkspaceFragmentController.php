@@ -98,6 +98,26 @@ class CommunicationsWorkspaceFragmentController
             ]);
         }
 
+        // Conversation click: thread + context only. Never rebuild the Inbox list.
+        if ($section === 'inbox' && $request->boolean('selection_only')) {
+            $workspace = $projection->selectionPanels(
+                $request->user(),
+                $conversationId,
+                $leadId,
+                $callSessionId,
+                $filter,
+                $request->string('owner')->toString() ?: 'everyone',
+            );
+
+            return $this->workspacePayload(
+                $workspace,
+                $section,
+                (string) ($workspace['list_filter'] ?? $filter),
+                includeSelectionPanels: true,
+                includeListPanels: false,
+            );
+        }
+
         $includeSelectionDetails = true;
 
         if ($section === 'inbox') {
@@ -202,6 +222,7 @@ class CommunicationsWorkspaceFragmentController
         string $section,
         string $listFilter,
         bool $includeSelectionPanels = true,
+        bool $includeListPanels = true,
     ): JsonResponse {
         $listTitle = match (true) {
             $section === 'history' => 'History',
@@ -216,7 +237,10 @@ class CommunicationsWorkspaceFragmentController
             'signature' => (string) ($workspace['poll_signature'] ?? $this->signature($workspace)),
             'unchanged' => false,
             'list_count' => (int) ($workspace['list_count'] ?? 0),
-            'nav' => view('operations.communications.workspace.partials.section-nav', [
+        ];
+
+        if ($includeListPanels) {
+            $payload['nav'] = view('operations.communications.workspace.partials.section-nav', [
                 'section' => $section,
                 'listFilter' => $listFilter,
                 'filterCounts' => $workspace['filter_counts'] ?? null,
@@ -228,8 +252,8 @@ class CommunicationsWorkspaceFragmentController
                 'listMatchedIncomplete' => (bool) ($workspace['list_matched_incomplete'] ?? false),
                 'listCount' => $workspace['list_count'] ?? null,
                 'listShown' => $workspace['list_shown'] ?? null,
-            ])->render(),
-            'list' => view('operations.communications.workspace.partials.list-panel', [
+            ])->render();
+            $payload['list'] = view('operations.communications.workspace.partials.list-panel', [
                 'title' => $listTitle,
                 'count' => $workspace['list_count'],
                 'items' => $workspace['list_items'],
@@ -249,8 +273,8 @@ class CommunicationsWorkspaceFragmentController
                 'section' => $section,
                 'platformBacked' => (bool) ($workspace['platform_backed'] ?? false),
                 'channelOptions' => $workspace['channel_options'] ?? null,
-            ])->render(),
-        ];
+            ])->render();
+        }
 
         if (! $includeSelectionPanels) {
             return response()->json($payload);
