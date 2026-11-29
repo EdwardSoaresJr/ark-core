@@ -46,7 +46,7 @@ final class UnifiedOperationalTimeline
     {
         $messages = ConversationMessage::query()
             ->where('conversation_id', $conversation->id)
-            ->with(['participant.user', 'participant.customer'])
+            ->with(['participant.user', 'participant.customer', 'attachments'])
             ->orderByDesc('occurred_at')
             ->orderByDesc('id')
             ->limit($limit)
@@ -179,6 +179,12 @@ final class UnifiedOperationalTimeline
     private function composeRelationshipTimeline(array $scope, int $limit): Collection
     {
         $entries = collect();
+
+        // Visit attribution reads repairOrder.vehicle per call — preload once.
+        if ($scope['call_sessions'] instanceof \Illuminate\Support\Collection
+            || $scope['call_sessions'] instanceof \Illuminate\Database\Eloquent\Collection) {
+            $scope['call_sessions']->loadMissing(['repairOrder.vehicle', 'customer:id,first_name,last_name', 'owner:id,name']);
+        }
 
         foreach ($scope['call_sessions'] as $callSession) {
             foreach ($this->entriesForCallSession($callSession) as $entry) {

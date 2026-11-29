@@ -31,7 +31,13 @@ final class ShopTurnAttentionPresenter
         ?CustomerCallContext $context = null,
         ?bool $hasAdvisorOutbound = null,
     ): array {
-        $conversation->loadMissing(['owner:id,name', 'messages' => fn ($query) => $query->orderByDesc('occurred_at')->limit(1)]);
+        $conversation->loadMissing([
+            'owner:id,name',
+            'messages' => fn ($query) => $query
+                ->orderByDesc('occurred_at')
+                ->limit(1)
+                ->with('attachments'),
+        ]);
 
         /** @var ConversationMessage|null $latest */
         $latest = $conversation->messages->first();

@@ -163,7 +163,9 @@ test('new inbound communication changes the poll signature and appears in the fr
         ->and($payload['signature'])->not->toBe($signature)
         ->and($payload['list'])->toContain('(719) 555-8121')
         ->and($payload['list'])->toContain('conversation:'.$incoming->id)
-        ->and($payload['thread'])->toContain('Customer message 7195558120');
+        // Shop-wide list activity must not rebuild the unchanged open thread.
+        ->and($payload['thread'] ?? null)->toBeNull()
+        ->and($payload['context'] ?? null)->toBeNull();
 });
 
 test('selected conversation stays selected in fragments while counts refresh', function (): void {

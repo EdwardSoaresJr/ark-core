@@ -178,6 +178,8 @@ const WORKSPACE_EXCEPTION = [
     // Owner-approved Slice B UI acceptance (2026-11-29): compact @mention picker for internal notes (no new messaging providers).
     'resources/js/ark-comms-mention-picker.js' => 'Compact searchable @mention picker for internal notes using Tabler/Alpine',
     'resources/js/ark-comms-mention-picker.test.js' => 'Unit coverage for compact @mention picker keyboard and selection behavior',
+    // Owner-authorized Communications performance campaign (2026-11-29): query-budget and list-only poll regressions (no new providers).
+    'tests/Feature/Communications/CommunicationsInboxPerformanceTest.php' => 'Regression coverage for Inbox query budgets, compound poll signatures, and list-only background refresh',
 ];
 
 $namespaces = array_map(
