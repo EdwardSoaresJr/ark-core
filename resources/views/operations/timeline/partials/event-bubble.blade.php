@@ -71,14 +71,17 @@
             @class([
                 'chat-bubble px-3 py-2',
                 'chat-bubble-me' => $direction === 'outbound',
+                'border border-yellow' => $direction === 'internal',
                 'bg-yellow-lt' => $direction === 'internal',
             ])
             data-comms-bubble="{{ $direction }}"
             @if ($direction === 'internal') data-comms-internal-note @endif
+            @if ($direction === 'internal') style="--tblr-bg-surface: var(--tblr-yellow-lt, rgba(247, 183, 49, 0.12));" @endif
         >
             <div class="chat-bubble-title small text-secondary">
                 @if ($direction === 'internal')
-                    <span class="badge bg-yellow me-1" data-comms-internal-badge>Staff only</span>
+                    {{-- Match Add internal note (btn-yellow): solid amber + high-contrast fg --}}
+                    <span class="badge bg-yellow text-yellow-fg me-1" data-comms-internal-badge>Staff only</span>
                 @endif
                 @if ($channelLabel !== '' && $direction !== 'internal')
                     <span class="badge bg-secondary-lt me-1" data-comms-channel>{{ $channelLabel }}</span>
@@ -95,17 +98,17 @@
                     · <span class="fw-medium">{{ $event->metadata['imported_label'] }}</span>
                 @endif
             </div>
-            <div class="chat-bubble-body">
+            <div @class(['chat-bubble-body', 'text-body' => $direction === 'internal'])>
                 @if ($subject !== '')
                     <div class="fw-bold mb-1" data-comms-email-subject>{{ $subject }}</div>
                 @endif
                 @if (filled($body))
-                    <p class="mb-0" style="white-space: pre-wrap">{{ $body }}</p>
+                    <p class="mb-0 text-body" style="white-space: pre-wrap">{{ $body }}</p>
                 @endif
                 @if ($direction === 'internal' && ! empty($message?->metadata['mentions']))
                     <div class="mt-1 small fw-medium" data-comms-note-mentions>
                         @foreach ($message->metadata['mentions'] as $mention)
-                            <span class="text-azure">{{ '@'.($mention['name'] ?? '') }}</span>
+                            <span class="badge bg-azure-lt text-azure">{{ '@'.($mention['name'] ?? '') }}</span>
                         @endforeach
                     </div>
                 @endif

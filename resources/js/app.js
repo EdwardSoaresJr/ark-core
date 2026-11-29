@@ -36,6 +36,7 @@ import { initWorkspaceDirtyBindings } from './ark-workspace-dirty-bindings';
 import { initRoWorkspaceMemory } from './ark-ro-workspace-memory';
 import { initIntakeWorkspaceMemory } from './ark-intake-workspace-memory';
 import { arkCommsInterrupt } from './ark-comms-interrupt';
+import { arkCommsMentionPicker } from './ark-comms-mention-picker';
 import { initStaffPresenceHeartbeat } from './ark-staff-presence';
 import { initWorkstationPresence } from './ark-workstation-presence';
 import { arkCallQueue } from './ark-call-queue';
@@ -123,6 +124,7 @@ Alpine.data('shopOverheadCalculator', (config = {}) => shopOverheadCalculator(co
 Alpine.data('arkPortalSignature', (config = {}) => arkPortalSignature(config));
 Alpine.data('arkPortalEstimateForm', (config = {}) => arkPortalEstimateForm(config));
 Alpine.data('arkCommsInterrupt', arkCommsInterrupt);
+Alpine.data('arkCommsMentionPicker', (staffUrl = '') => arkCommsMentionPicker(staffUrl));
 Alpine.data('arkCallQueue', () => arkCallQueue());
 Alpine.data('arkTelephonyCallback', arkTelephonyCallback);
 Alpine.data('arkConversationQuickReply', (config = {}) => arkConversationQuickReply(config));
