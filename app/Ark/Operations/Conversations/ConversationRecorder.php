@@ -19,6 +19,8 @@ class ConversationRecorder
         private readonly ConversationLinker $linker,
         private readonly ConversationParticipantResolver $participants,
         private readonly ConversationPosture $posture,
+        private readonly ConversationCollaborationAudit $audit,
+        private readonly ConversationMentionService $mentions,
     ) {}
 
     public function record(
@@ -551,21 +553,38 @@ class ConversationRecorder
         return $message;
     }
 
-    public function recordInternalNote(Conversation $conversation, User $actor, string $body): ConversationMessage
-    {
+    /**
+     * @param  array<int, mixed>  $mentionedUserIds  Staff to @mention; narrowed to active staff who can collaborate.
+     */
+    public function recordInternalNote(
+        Conversation $conversation,
+        User $actor,
+        string $body,
+        array $mentionedUserIds = [],
+    ): ConversationMessage {
         $participant = $this->participants->advisor($conversation, $actor);
+        $mentioned = $this->mentions->resolveMentionedUsers($actor, $mentionedUserIds);
 
-        return $this->record(
+        $message = $this->record(
             $conversation,
             $participant,
             OperationalCommunicationChannel::Internal,
             OperationalCommunicationDirection::Internal,
             trim($body),
-            metadata: [
+            metadata: array_filter([
                 'actor_user_id' => $actor->id,
                 'advisor_note' => true,
-            ],
+                'mentions' => $mentioned->map(fn (User $user): array => [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                ])->all(),
+            ]),
         );
+
+        $this->audit->record($conversation, 'internal_note', $actor, $message);
+        $this->mentions->recordForNote($conversation, $message, $actor, $mentioned);
+
+        return $message;
     }
 
     public function recordCallNote(Conversation $conversation, User $actor, string $body, int $callSessionId): ConversationMessage

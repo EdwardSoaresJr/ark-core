@@ -51,9 +51,9 @@ final class ConversationWork
         return $this->posture->resolve($conversation, $actor);
     }
 
-    public function assign(Conversation $conversation, ?User $owner): Conversation
+    public function assign(Conversation $conversation, ?User $owner, ?User $actor = null): Conversation
     {
-        return $this->posture->assign($conversation, $owner);
+        return $this->posture->assign($conversation, $owner, $actor);
     }
 
     public function assertCurrent(Conversation $conversation, ?string $expectedPostureChangedAt): void

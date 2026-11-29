@@ -25,6 +25,7 @@ return [
             ArkCapability::StaffManage->value,
             ArkCapability::CommunicationsInternalView->value,
             ArkCapability::CommunicationsInternalManage->value,
+            ArkCapability::CommunicationsCollaborate->value,
             ArkCapability::AttentionView->value,
             ArkCapability::AttentionManage->value,
             ArkCapability::ScoreboardOperationalView->value,
@@ -51,6 +52,7 @@ return [
             ArkCapability::FinancialView->value,
             ArkCapability::CommunicationsInternalView->value,
             ArkCapability::CommunicationsInternalManage->value,
+            ArkCapability::CommunicationsCollaborate->value,
             ArkCapability::AttentionView->value,
             ArkCapability::AttentionManage->value,
             ArkCapability::ScoreboardOperationalView->value,
@@ -65,6 +67,7 @@ return [
             ArkCapability::RepairOrdersView->value,
             ArkCapability::RepairOrdersLifecycle->value,
             ArkCapability::CommunicationsInternalView->value,
+            ArkCapability::CommunicationsCollaborate->value,
         ],
 
         ArkRole::Customer->value => [
