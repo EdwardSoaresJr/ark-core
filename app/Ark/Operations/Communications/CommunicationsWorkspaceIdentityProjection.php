@@ -263,7 +263,9 @@ final class CommunicationsWorkspaceIdentityProjection
         $textUrl = $conversation !== null
             ? route('operations.communications.inbox', array_filter([
                 'conversation' => $conversation->id,
-                'filter' => 'needs',
+                'filter' => in_array(request()->string('filter')->toString(), ['all', 'needs', 'waiting', 'resolved'], true)
+                    ? request()->string('filter')->toString()
+                    : 'all',
                 'compose' => 'text',
             ]))
             : null;

@@ -489,10 +489,36 @@ function restoreThreadScroll(state) {
     el.scrollTop = el.scrollHeight - el.clientHeight - state.distanceFromBottom;
 }
 
+function composerFieldKey(field) {
+    return field?.name || field?.id || '';
+}
+
+function interruptDialogOpen() {
+    const root = document.querySelector('[data-ark-comms-interrupt]');
+
+    if (! root) {
+        return false;
+    }
+
+    try {
+        const data = window.Alpine?.$data?.(root);
+
+        if (data) {
+            return data.activeCall != null || data.activeMessage != null;
+        }
+    } catch {
+        // Fall through to DOM visibility.
+    }
+
+    return [...root.querySelectorAll('[role="alertdialog"], [role="dialog"]')]
+        .some((dialog) => dialog.getClientRects().length > 0);
+}
+
 function captureComposerState() {
     const active = document.activeElement;
     const composerRoot = document.getElementById('comms-thread-composer')
         || document.getElementById('comms-call-note-composer');
+    const tabsRoot = document.querySelector('[data-comms-composer-tabs]');
 
     if (! composerRoot) {
         return null;
@@ -500,51 +526,79 @@ function captureComposerState() {
 
     const fields = {};
     composerRoot.querySelectorAll('textarea, input:not([type="hidden"])').forEach((field) => {
-        if (! field.name) {
+        const key = composerFieldKey(field);
+
+        if (! key || field.readOnly || field.disabled) {
             return;
         }
 
-        fields[field.name] = field.value;
+        fields[key] = field.value;
     });
 
-    const activeField = active && composerRoot.contains(active) && active.name
+    let tab = null;
+    try {
+        tab = window.Alpine?.$data?.(tabsRoot)?.tab ?? null;
+    } catch {
+        tab = null;
+    }
+
+    const activeKey = active && composerRoot.contains(active) ? composerFieldKey(active) : '';
+    const activeField = activeKey
         ? {
-            name: active.name,
+            name: activeKey,
             selectionStart: typeof active.selectionStart === 'number' ? active.selectionStart : null,
             selectionEnd: typeof active.selectionEnd === 'number' ? active.selectionEnd : null,
         }
         : null;
 
-    return { fields, activeField };
+    return { fields, activeField, tab };
 }
 
-function restoreComposerState(state) {
+function restoreComposerState(state, { restoreFocus = true } = {}) {
     if (! state) {
         return;
     }
 
     const composerRoot = document.getElementById('comms-thread-composer')
         || document.getElementById('comms-call-note-composer');
+    const tabsRoot = document.querySelector('[data-comms-composer-tabs]');
 
     if (! composerRoot) {
         return;
     }
 
-    Object.entries(state.fields || {}).forEach(([name, value]) => {
-        const field = composerRoot.querySelector(`[name="${CSS.escape(name)}"]`);
+    if (state.tab && tabsRoot) {
+        try {
+            const tabs = window.Alpine?.$data?.(tabsRoot);
 
-        if (field && (field.tagName === 'TEXTAREA' || field.tagName === 'INPUT') && ! field.value) {
+            if (tabs && typeof tabs.tab !== 'undefined') {
+                tabs.tab = state.tab;
+            }
+        } catch {
+            // Tab restore is best-effort under Alpine remounts.
+        }
+    }
+
+    Object.entries(state.fields || {}).forEach(([name, value]) => {
+        const field = composerRoot.querySelector(`[name="${CSS.escape(name)}"], #${CSS.escape(name)}`);
+
+        if (! field || (field.tagName !== 'TEXTAREA' && field.tagName !== 'INPUT') || field.readOnly || field.disabled) {
+            return;
+        }
+
+        if (typeof value === 'string') {
             field.value = value;
-        } else if (field && (field.tagName === 'TEXTAREA' || field.tagName === 'INPUT') && value) {
-            field.value = value;
+            field.dispatchEvent(new Event('input', { bubbles: true }));
         }
     });
 
-    if (! state.activeField?.name) {
+    if (! restoreFocus || interruptDialogOpen() || ! state.activeField?.name) {
         return;
     }
 
-    const focusField = composerRoot.querySelector(`[name="${CSS.escape(state.activeField.name)}"]`);
+    const focusField = composerRoot.querySelector(
+        `[name="${CSS.escape(state.activeField.name)}"], #${CSS.escape(state.activeField.name)}`,
+    );
 
     if (! focusField) {
         return;
@@ -765,6 +819,7 @@ export function initCommsWorkspace() {
             return;
         }
 
+        saveDraft();
         const threadScroll = captureThreadScroll();
         const composerState = captureComposerState();
         const listScroll = captureListScroll();
@@ -773,10 +828,12 @@ export function initCommsWorkspace() {
         const keyBefore = threadKey();
         const newestBefore = lastEntryKey();
         const thread = threadMessagesEl();
+        const holdComposer = interruptDialogOpen();
         // A reader who loaded earlier messages and is reading them keeps them: the refresh would cut the thread back
         // to its latest page. New messages still arrive live, with the indicator.
-        const keepThread = selectedHref === null && thread?.dataset.extended === '1'
-            && threadScroll !== null && threadScroll.distanceFromBottom >= NEAR_BOTTOM;
+        const keepThread = holdComposer
+            || (selectedHref === null && thread?.dataset.extended === '1'
+                && threadScroll !== null && threadScroll.distanceFromBottom >= NEAR_BOTTOM);
 
         if (mergeList && typeof payload.list === 'string' && payload.list !== '') {
             // After the advisor's own action the next row takes the departed one's place; a live update keeps the
@@ -787,13 +844,13 @@ export function initCommsWorkspace() {
         }
         replaceSectionNav(payload.nav);
         let appended = 0;
-        if (typeof payload.thread === 'string' && payload.thread !== '' && ! keepThread) {
+        if (! holdComposer && typeof payload.thread === 'string' && payload.thread !== '' && ! keepThread) {
             replaceSection('ops-comms-workspace-thread', payload.thread);
-        } else if (keepThread && typeof payload.thread === 'string' && payload.thread !== '') {
+        } else if (! holdComposer && keepThread && typeof payload.thread === 'string' && payload.thread !== '') {
             appended = appendNewEntries(payload.thread, newestBefore);
         }
         const sameConversation = keyBefore !== '' && keyBefore === threadKey();
-        if (typeof payload.context === 'string' && payload.context !== '') {
+        if (! holdComposer && typeof payload.context === 'string' && payload.context !== '') {
             replaceSection('ops-comms-workspace-context', payload.context);
         }
         if (payload.list_count !== undefined) {
@@ -801,18 +858,21 @@ export function initCommsWorkspace() {
         }
 
         requestAnimationFrame(() => {
-            if (! keepThread) {
+            if (! keepThread && ! holdComposer) {
                 restoreThreadScroll(sameConversation ? threadScroll : null);
             }
-            if (sameConversation) {
-                restoreComposerState(composerState);
+            if (sameConversation || holdComposer) {
+                restoreComposerState(composerState, { restoreFocus: ! holdComposer });
+                restoreDraft();
             } else {
                 restoreDraft();
             }
             if (! (mergeList && selectedHref === null)) {
                 restoreListScroll(listScroll);
             }
-            markOpenConversationRead();
+            if (! holdComposer) {
+                markOpenConversationRead();
+            }
 
             const newArrived = keepThread ? appended > 0 : (newestBefore !== '' && lastEntryKey() !== newestBefore);
             if (sameConversation && newArrived && threadScroll !== null && threadScroll.distanceFromBottom >= NEAR_BOTTOM) {
@@ -1040,6 +1100,20 @@ export function initCommsWorkspace() {
         }
 
         setActionBusy(Boolean(event.detail?.active));
+    });
+
+    document.addEventListener('ark:comms-interrupt-active', () => {
+        saveDraft();
+        captureComposerState();
+    });
+
+    document.addEventListener('ark:comms-interrupt-idle', () => {
+        restoreDraft();
+        const composer = document.querySelector('#ops-comms-workspace-thread [data-comms-composer] textarea:not([readonly])');
+
+        if (composer && ! interruptDialogOpen()) {
+            composer.focus({ preventScroll: true });
+        }
     });
 
     const SELECTION_KEYS = ['conversation', 'lead', 'call', 'platform_conversation'];

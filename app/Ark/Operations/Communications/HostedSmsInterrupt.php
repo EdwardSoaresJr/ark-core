@@ -139,7 +139,7 @@ final class HostedSmsInterrupt
 
         if ($platformConversationId !== null && Route::has('operations.communications.inbox')) {
             return route('operations.communications.inbox', [
-                'filter' => 'needs',
+                'filter' => 'all',
                 'platform_conversation' => $platformConversationId,
             ]);
         }

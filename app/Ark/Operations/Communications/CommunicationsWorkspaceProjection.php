@@ -340,7 +340,10 @@ final class CommunicationsWorkspaceProjection
             $key = 'conversation:'.$conversationId;
             $item['kind'] = 'conversation';
             $item['key'] = $key;
-            $item['select_url'] = route('operations.communications.inbox', $this->selectionQuery($key, filter: 'needs'));
+            $item['select_url'] = route('operations.communications.inbox', $this->selectionQuery(
+                $key,
+                filter: $this->currentInboxFilter(),
+            ));
 
             return $item;
         }, $listItems);
@@ -582,7 +585,10 @@ final class CommunicationsWorkspaceProjection
                 : null,
             'customer_id' => $row['customer_id'] ?? null,
             'normalized_phone' => $row['normalized_phone'] ?? PhoneNumber::normalize($phone),
-            'select_url' => route('operations.communications.inbox', $this->selectionQuery($key, filter: 'needs')),
+            'select_url' => route('operations.communications.inbox', $this->selectionQuery(
+                $key,
+                filter: $this->currentInboxFilter('needs'),
+            )),
             'sort_at' => (string) ($row['occurred_at'] ?? now()->toIso8601String()),
         ];
     }
@@ -613,10 +619,11 @@ final class CommunicationsWorkspaceProjection
 
                 return $conversations->map(function (Conversation $conversation) use ($leadsByConversationId, $lane): array {
                     $resolved = $conversation->status === ConversationStatus::Resolved;
-                    $turn = $conversation->waiting_on === ConversationWaitingOn::Shop ? 'shop' : 'customer';
+                    // All Inbox rows must keep filter=all in select_url. Workflow status is metadata
+                    // on the row — selecting a Waiting/Resolved conversation must not invent Needs.
                     $itemFilter = $lane === 'all'
-                        ? ($resolved ? 'resolved' : ($turn === 'shop' ? 'needs' : 'waiting'))
-                        : ($lane ?? ($turn === 'shop' ? 'needs' : 'waiting'));
+                        ? 'all'
+                        : ($lane ?? 'all');
 
                     return $this->cheapConversationQueueItem(
                         $conversation,
@@ -1439,14 +1446,25 @@ final class CommunicationsWorkspaceProjection
             default => [],
         };
 
-        $resolvedFilter = $filter ?? match ($turn) {
-            'shop' => 'needs',
-            'customer' => 'waiting',
-            default => request()->string('filter')->toString() ?: null,
-        };
+        // Prefer an explicit filter, then the advisor's current Inbox context, then turn mapping.
+        // Never invent filter=needs when the advisor is already in All / Waiting / Resolved.
+        $resolvedFilter = $filter
+            ?? $this->currentInboxFilterOrNull()
+            ?? match ($turn) {
+                'shop' => 'needs',
+                'customer' => 'waiting',
+                default => null,
+            };
 
         if ($resolvedFilter !== null && $resolvedFilter !== '') {
             $params['filter'] = $this->normalizeListFilter($resolvedFilter, $turn);
+        }
+
+        foreach (['owner', 'channel', 'shown'] as $contextKey) {
+            $value = request()->string($contextKey)->toString();
+            if ($value !== '') {
+                $params[$contextKey] = $contextKey === 'shown' ? (int) $value : $value;
+            }
         }
 
         return $params;
@@ -1464,12 +1482,7 @@ final class CommunicationsWorkspaceProjection
     private function selectionUrl(string $section, string $key): string
     {
         $filter = $section === 'inbox'
-            ? (request()->string('filter')->toString()
-                ?: match (request()->string('turn')->toString()) {
-                    'customer' => 'waiting',
-                    'shop' => 'needs',
-                    default => 'needs',
-                })
+            ? $this->currentInboxFilter()
             : ($section === 'attention' ? 'needs' : null);
 
         $params = $this->selectionQuery($key, filter: $filter);
@@ -1479,6 +1492,25 @@ final class CommunicationsWorkspaceProjection
         }
 
         return route($this->sectionRoute($section), $params);
+    }
+
+    /**
+     * The filter the advisor is currently working under. Defaults to All Inbox.
+     */
+    private function currentInboxFilter(string $default = 'all'): string
+    {
+        return $this->currentInboxFilterOrNull() ?? match (request()->string('turn')->toString()) {
+            'customer' => 'waiting',
+            'shop' => 'needs',
+            default => $default,
+        };
+    }
+
+    private function currentInboxFilterOrNull(): ?string
+    {
+        $filter = request()->string('filter')->toString();
+
+        return in_array($filter, ['all', 'needs', 'waiting', 'resolved'], true) ? $filter : null;
     }
 
     private function normalizeListFilter(?string $listFilter, ?string $turnFilter): string
