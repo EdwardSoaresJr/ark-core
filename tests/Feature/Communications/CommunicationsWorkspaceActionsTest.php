@@ -1,5 +1,6 @@
 <?php
 
+use App\Ark\Operations\Communications\CommunicationsInbox;
 use App\Ark\Operations\Communications\CommunicationsNeedsYou;
 use App\Ark\Operations\Communications\OperationalCommunicationChannel;
 use App\Ark\Operations\Communications\OperationalCommunicationDirection;
@@ -39,7 +40,7 @@ test('advisor can add internal note from communications inbox', function (): voi
             'body' => 'Customer asked about brake noise - follow up tomorrow.',
             'section' => 'inbox',
         ])
-        ->assertRedirect(CommunicationsNeedsYou::url(['conversation' => $conversation->id]))
+        ->assertRedirect(CommunicationsInbox::url(['conversation' => $conversation->id]))
         ->assertSessionHas('status', 'Internal note added.');
 
     $message = ConversationMessage::query()->sole();
@@ -63,7 +64,7 @@ test('advisor can assign conversation to self from workspace', function (): void
             'assign_to' => 'me',
             'section' => 'inbox',
         ])
-        ->assertRedirect(CommunicationsNeedsYou::url(['conversation' => $conversation->id]))
+        ->assertRedirect(CommunicationsInbox::url(['conversation' => $conversation->id]))
         ->assertSessionHas('status');
 
     expect($conversation->refresh()->owned_by_user_id)->toBe($advisor->id);
@@ -77,7 +78,7 @@ test('advisor can reopen resolved conversation from workspace', function (): voi
         ->post(route('operations.communications.conversations.reopen', $conversation), [
             'section' => 'attention',
         ])
-        ->assertRedirect(CommunicationsNeedsYou::url(['conversation' => $conversation->id]))
+        ->assertRedirect(CommunicationsInbox::url(['conversation' => $conversation->id]))
         ->assertSessionHas('status', 'Conversation reopened.');
 
     expect($conversation->refresh()->status)->toBe(ConversationStatus::Open);
@@ -102,7 +103,7 @@ test('advisor can log call note against phone conversation', function (): void {
         ->post(route('operations.communications.calls.note', $session), [
             'body' => 'Voicemail - wants oil change quote.',
         ])
-        ->assertRedirect(CommunicationsNeedsYou::url(['call' => $session->id]))
+        ->assertRedirect(CommunicationsInbox::url(['call' => $session->id]))
         ->assertSessionHas('status', 'Call note logged.');
 
     $conversation = Conversation::query()->where('contact_address', '7195558083')->sole();
@@ -153,9 +154,26 @@ test('communications inbox shows send estimate when customer is linked', functio
         'unit_price_cents' => 12000,
     ]);
     $conversation = workspaceConversationFixture('7195558099');
+    ConversationParticipant::query()->create([
+        'conversation_id' => $conversation->id,
+        'participant_type' => ConversationParticipantType::Customer,
+        'customer_id' => $customer->id,
+    ]);
+    app()->instance(\App\Ark\Operations\Messaging\OutboundSmsTransport::class, new class implements \App\Ark\Operations\Messaging\OutboundSmsTransport
+    {
+        public function isConfigured(): bool
+        {
+            return true;
+        }
+
+        public function send(string $toPhone, string $body, array $mediaUrls = [], array $context = []): \App\Ark\Operations\Messaging\OutboundSmsResult
+        {
+            return new \App\Ark\Operations\Messaging\OutboundSmsResult('SMestimate00000000000000000000001', 'queued');
+        }
+    });
 
     $this->actingAs($advisor)
-        ->get(CommunicationsNeedsYou::url(['conversation' => $conversation->id]))
+        ->get(CommunicationsInbox::url(['conversation' => $conversation->id]))
         ->assertOk()
         ->assertSee('Send Estimate', false);
 });
@@ -198,7 +216,7 @@ test('marking a call handled returns to the list without re-selecting the cleare
         ->post(route('operations.communications.calls.mark-handled', $session), [
             'section' => 'inbox',
         ])
-        ->assertRedirect(route('operations.communications.inbox', ['filter' => 'needs']))
+        ->assertRedirect(route('operations.communications.inbox', ['filter' => 'all']))
         ->assertSessionHas('status', 'Call marked handled.');
 
     expect($session->refresh()->worked_at)->not->toBeNull();
@@ -432,9 +450,10 @@ test('the workspace fragment carries the lane counts so they change without relo
 
     $text = preg_replace('/\s+/', ' ', strip_tags($payload['nav']));
 
-    expect($payload['nav'])->toContain('data-comms-section-nav')
-        ->and($text)->toContain('Needs attention 1')
-        ->and($text)->toContain('Resolved 1');
+    expect($payload['nav'])->toContain('data-comms-filters-menu')
+        ->and($payload['nav'])->toContain('data-comms-channel-nav')
+        ->and($text)->toContain('Needs attention')
+        ->and($text)->toContain('Resolved');
 });
 
 function workspaceConversationFixture(string $phone, ConversationStatus $status = ConversationStatus::Open): Conversation

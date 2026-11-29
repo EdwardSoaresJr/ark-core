@@ -104,6 +104,12 @@ final class ConversationWork
         $now = now();
 
         return match ($lane) {
+            // Authoritative All Inbox: every conversation remains discoverable.
+            // Workflow status is metadata for filters/badges, not a retention boundary.
+            'all' => $query->whereIn('status', [
+                ConversationStatus::Open->value,
+                ConversationStatus::Resolved->value,
+            ]),
             'resolved' => $query->where('status', ConversationStatus::Resolved->value),
             'waiting' => $query
                 ->where('status', $open)

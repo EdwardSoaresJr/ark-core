@@ -42,7 +42,8 @@ final class CommunicationsWorkspaceProjection
 {
     public const LIST_PAGE_SIZE = 50;
 
-    public const LIST_MAX = 500;
+    /** Soft page ceiling for incremental "Show more". Not a retention window. */
+    public const LIST_MAX = 10000;
 
     public const THREAD_PAGE = 50;
 
@@ -158,8 +159,9 @@ final class CommunicationsWorkspaceProjection
         $listItems = match ($filter) {
             'waiting' => $this->waitingListItems($viewer, $ownerFilter, $limit),
             'resolved' => $this->resolvedListItems($viewer, $ownerFilter, $limit),
-            'all' => $this->allActiveListItems($viewer, $previousLastSeenAt, $ownerFilter, $limit),
-            default => $this->needsAttentionListItems($viewer, $previousLastSeenAt, $ownerFilter, $limit),
+            'needs' => $this->needsAttentionListItems($viewer, $previousLastSeenAt, $ownerFilter, $limit),
+            // Default All Inbox: open + resolved + live call interrupts, newest activity first.
+            default => $this->allDiscoverableListItems($viewer, $previousLastSeenAt, $ownerFilter, $limit),
         };
 
         $listItems = $this->listDedupe->dedupe($listItems);
@@ -184,7 +186,14 @@ final class CommunicationsWorkspaceProjection
             default => null,
         };
 
+        $matchedKeys = array_flip(array_map(
+            static fn (array $item): string => (string) ($item['key'] ?? ''),
+            $listItems,
+        ));
         [$listItems, $selected] = $this->resolveSelectionWithList($listItems, $selectedKey, 'inbox', autoSelect: false);
+        if (is_array($selected) && $selectedKey !== null && ! isset($matchedKeys[$selectedKey])) {
+            $selected['out_of_filter'] = true;
+        }
 
         $thread = null;
         $context = null;
@@ -193,12 +202,27 @@ final class CommunicationsWorkspaceProjection
             $context = $this->contextForSelection($selected);
             [$context, $thread] = $this->enrichSelectedAttention($selected, $viewer, $context, $thread);
             $thread = $presentation->decorateThread($thread, $selected);
+            if (is_array($thread) && filled($thread['last_handled_by'] ?? null) && is_array($context)) {
+                $context['last_handled_by'] = $thread['last_handled_by'];
+            }
             $context = $presentation->decorateContext($context, $selected, $filter, $ownerFilter);
             if (is_array($thread) && is_array($context['work'] ?? null)) {
                 $thread['decision']['work'] = $context['work'];
             }
             if (is_array($context) && is_array($thread['identity']['permission'] ?? null)) {
                 $context['permission'] = $thread['identity']['permission'];
+            }
+            if (is_array($thread) && filled($thread['last_handled_by'] ?? null) && is_array($context['work'] ?? null)) {
+                $context['work']['last_handled_by'] = $thread['last_handled_by'];
+            }
+            if (! empty($selected['out_of_filter']) && is_array($thread)) {
+                $thread['out_of_filter'] = true;
+                $thread['show_in_all_url'] = CommunicationsInbox::url(array_filter([
+                    'conversation' => $conversationId,
+                    'lead' => $leadId,
+                    'call' => $callSessionId,
+                    'platform_conversation' => request()->string('platform_conversation')->toString() ?: null,
+                ]));
             }
         }
 
@@ -338,33 +362,40 @@ final class CommunicationsWorkspaceProjection
     }
 
     /**
+     * Authoritative All Inbox list: every discoverable conversation (open or resolved)
+     * plus live call interrupts. Status/assignment/channel filters narrow presentation only.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function allDiscoverableListItems(User $viewer, ?Carbon $previousLastSeenAt, string $ownerFilter, int $limit): array
+    {
+        $items = $this->inboxConversationItems('all', $viewer, $ownerFilter, $limit);
+        $liveCalls = array_values(array_filter(
+            $this->inboxCallItems(),
+            fn (array $item): bool => in_array($item['call_status'] ?? '', [
+                CallSessionStatus::Ringing->value,
+                CallSessionStatus::Answered->value,
+            ], true),
+        ));
+
+        $listItems = $this->threadCallRowsIntoConversations(array_merge($liveCalls, $items));
+
+        usort($listItems, fn (array $left, array $right): int => strcmp(
+            (string) ($right['sort_at'] ?? ''),
+            (string) ($left['sort_at'] ?? ''),
+        ));
+
+        return array_slice($listItems, 0, $limit);
+    }
+
+    /**
+     * @deprecated Use allDiscoverableListItems. Kept for call sites that expected needs+waiting only.
+     *
      * @return list<array<string, mixed>>
      */
     private function allActiveListItems(User $viewer, ?Carbon $previousLastSeenAt, string $ownerFilter, int $limit): array
     {
-        $needs = $this->needsAttentionListItems($viewer, $previousLastSeenAt, $ownerFilter, $limit);
-        $waiting = $this->waitingListItems($viewer, $ownerFilter, $limit);
-        $needsKeys = collect($needs)->pluck('key')->filter()->all();
-
-        foreach ($waiting as $item) {
-            if (! in_array($item['key'] ?? null, $needsKeys, true)) {
-                $needs[] = $item;
-            }
-        }
-
-        usort($needs, function (array $left, array $right): int {
-            $leftShop = ($left['turn'] ?? '') === 'shop' || ($left['needs_attention'] ?? false);
-            $rightShop = ($right['turn'] ?? '') === 'shop' || ($right['needs_attention'] ?? false);
-
-            if ($leftShop !== $rightShop) {
-                return $leftShop ? -1 : 1;
-            }
-
-            return ($right['pressure_score'] ?? 0) <=> ($left['pressure_score'] ?? 0)
-                ?: strcmp((string) ($right['sort_at'] ?? ''), (string) ($left['sort_at'] ?? ''));
-        });
-
-        return array_slice($needs, 0, $limit);
+        return $this->allDiscoverableListItems($viewer, $previousLastSeenAt, $ownerFilter, $limit);
     }
 
     /**
@@ -379,7 +410,8 @@ final class CommunicationsWorkspaceProjection
                 'messages' => fn ($query) => $query->orderByDesc('occurred_at')->orderByDesc('id')->limit(1),
                 'messages.attachments',
             ])
-            ->orderByDesc('updated_at')
+            ->orderByRaw('(SELECT MAX(occurred_at) FROM conversation_messages WHERE conversation_messages.conversation_id = conversations.id) DESC')
+            ->orderByDesc('id')
             ->limit($limit)
             ->get()
             ->map(fn (Conversation $conversation): array => $this->cheapConversationQueueItem(
@@ -566,8 +598,8 @@ final class CommunicationsWorkspaceProjection
                 'messages' => fn ($query) => $query->orderByDesc('occurred_at')->orderByDesc('id')->limit(1),
                 'messages.attachments',
             ])
-            // Matches the list's sort_at so the newest page is the page shown.
-            ->orderByRaw('COALESCE(posture_changed_at, updated_at) DESC')
+            // Newest actual communication activity first — not workflow posture changes.
+            ->orderByRaw('(SELECT MAX(occurred_at) FROM conversation_messages WHERE conversation_messages.conversation_id = conversations.id) DESC')
             ->orderByDesc('id')
             ->limit($limit);
 
@@ -580,12 +612,17 @@ final class CommunicationsWorkspaceProjection
                 $leadsByConversationId = $this->conversationLeadResolver->mapForConversations($conversations);
 
                 return $conversations->map(function (Conversation $conversation) use ($leadsByConversationId, $lane): array {
+                    $resolved = $conversation->status === ConversationStatus::Resolved;
                     $turn = $conversation->waiting_on === ConversationWaitingOn::Shop ? 'shop' : 'customer';
+                    $itemFilter = $lane === 'all'
+                        ? ($resolved ? 'resolved' : ($turn === 'shop' ? 'needs' : 'waiting'))
+                        : ($lane ?? ($turn === 'shop' ? 'needs' : 'waiting'));
 
                     return $this->cheapConversationQueueItem(
                         $conversation,
                         $leadsByConversationId[$conversation->id] ?? null,
-                        filter: $lane ?? ($turn === 'shop' ? 'needs' : 'waiting'),
+                        filter: $itemFilter,
+                        resolved: $resolved,
                     );
                 });
             })
@@ -788,7 +825,9 @@ final class CommunicationsWorkspaceProjection
             'pressure_score' => null,
             'assigned_label' => filled($conversation->owner?->name) ? (string) $conversation->owner->name : null,
             'select_url' => $this->selectionUrl($section, $key),
-            'sort_at' => ($conversation->posture_changed_at ?? $conversation->updated_at)?->toIso8601String() ?? '',
+            'sort_at' => (($lastAt = $conversation->messages()->max('occurred_at')) !== null
+                ? Carbon::parse((string) $lastAt)
+                : $conversation->created_at)?->toIso8601String() ?? '',
         ];
     }
 
@@ -1451,7 +1490,7 @@ final class CommunicationsWorkspaceProjection
         return match ($turnFilter) {
             'customer' => 'waiting',
             'shop' => 'needs',
-            default => 'needs',
+            default => 'all',
         };
     }
 
@@ -1560,11 +1599,11 @@ final class CommunicationsWorkspaceProjection
      */
     private function ownerCounts(string $filter, array $filterCounts, User $viewer, array $listItems): array
     {
-        $lanes = $filter === 'all' ? ['needs', 'waiting'] : [$filter];
+        $lanes = $filter === 'all' ? ['all'] : [$filter];
         $work = app(ConversationWork::class);
         $laneCount = fn (string $ownerFilter): int => array_sum(array_map(
             fn (string $lane): int => $ownerFilter === 'everyone'
-                ? (int) ($filterCounts[$lane] ?? 0)
+                ? (int) ($filterCounts[$lane === 'all' ? 'all' : $lane] ?? 0)
                 : $work->applyLane($this->scopeToOwner(Conversation::query(), $ownerFilter, $viewer), $lane)->count(),
             $lanes,
         ));
@@ -1580,7 +1619,7 @@ final class CommunicationsWorkspaceProjection
     /**
      * @return array{all: int, needs: int, waiting: int, resolved: int}
      */
-    private function cheapFilterCounts(?User $viewer, ?Carbon $previousLastSeenAt, string $filter = 'needs'): array
+    private function cheapFilterCounts(?User $viewer, ?Carbon $previousLastSeenAt, string $filter = 'all'): array
     {
         return app(ConversationWork::class)->counts();
     }
@@ -1724,9 +1763,8 @@ final class CommunicationsWorkspaceProjection
             : null;
         $headline = $phone ?: ((string) $conversation->contact_address !== '' ? (string) $conversation->contact_address : 'Unmatched');
         $originLabel = $lead instanceof Lead ? $lead->source->opportunityLabel() : null;
-        $ageAt = $resolved
-            ? $conversation->updated_at
-            : ($conversation->posture_changed_at ?? $conversation->updated_at);
+        // Inbox age/sort track last communication activity, not assignment/status posture.
+        $activityAt = $latest?->occurred_at ?? $conversation->created_at;
 
         return [
             'key' => $key,
@@ -1742,7 +1780,7 @@ final class CommunicationsWorkspaceProjection
             'reason' => $resolved ? 'Resolved' : ($conversation->waiting_on?->label() ?? 'Open'),
             'turn' => $turn,
             'needs_attention' => ! $resolved && $turn === 'shop',
-            'age_label' => $ageAt?->diffForHumans(short: true) ?? '',
+            'age_label' => $activityAt?->diffForHumans(short: true) ?? '',
             'pressure_score' => null,
             'assigned_label' => filled($ownerName) ? (string) $ownerName : null,
             'customer_id' => null,
@@ -1750,7 +1788,7 @@ final class CommunicationsWorkspaceProjection
                 ? (string) $conversation->contact_address
                 : null,
             'select_url' => route('operations.communications.inbox', $this->selectionQuery($key, filter: $filter)),
-            'sort_at' => $ageAt?->toIso8601String() ?? '',
+            'sort_at' => $activityAt?->toIso8601String() ?? '',
         ];
     }
 
@@ -1890,7 +1928,7 @@ final class CommunicationsWorkspaceProjection
             'thread' => null,
             'context' => null,
             'poll_signature' => '',
-            'list_filter' => 'needs',
+            'list_filter' => 'all',
             'filter_counts' => ['all' => 0, 'needs' => 0, 'waiting' => 0, 'resolved' => 0],
             'turn_filter' => null,
             'turn_counts' => ['shop' => 0, 'customer' => 0, 'all' => 0],

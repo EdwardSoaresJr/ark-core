@@ -59,7 +59,18 @@ final class CommunicationsInboxPresentation
                 ? $this->work->badgeLabel($conversation)
                 : (string) ($item['lane_label'] ?? $this->laneTitle($lane));
             $name = (string) ($item['headline'] ?? $item['name'] ?? 'Unknown');
-            $ownerName = (string) ($conversation?->owner?->name ?? $item['assigned_label'] ?? '');
+            $rawAssigned = trim((string) ($conversation?->owner?->name
+                ?? $item['assigned_name']
+                ?? $item['assigned_label']
+                ?? ''));
+            // Treat presentation already-normalized labels as unassigned when empty/placeholder.
+            if (in_array(strtolower($rawAssigned), ['', 'unassigned', 'unowned'], true)) {
+                $rawAssigned = '';
+            } elseif (str_starts_with(strtolower($rawAssigned), 'assigned to ')) {
+                $rawAssigned = trim(substr($rawAssigned, strlen('Assigned to ')));
+            } elseif (strtolower($rawAssigned) === 'assigned') {
+                $rawAssigned = '';
+            }
             $preview = trim((string) ($item['snippet'] ?? ''));
             if ($preview === '') {
                 $preview = trim((string) ($item['preview'] ?? ''));
@@ -76,7 +87,9 @@ final class CommunicationsInboxPresentation
             };
             $item['initials'] = $this->initials($name);
             $item['owner_id'] = $conversation?->owned_by_user_id ?? ($item['owner_id'] ?? null);
-            $item['owner_initials'] = $this->initials($ownerName);
+            $item['assigned_name'] = $rawAssigned !== '' ? $rawAssigned : null;
+            $item['assigned_label'] = $rawAssigned !== '' ? 'Assigned to '.$rawAssigned : 'Unassigned';
+            $item['owner_initials'] = $this->initials($rawAssigned);
             $item['preview'] = $preview;
             if ($conversation instanceof Conversation && ! array_key_exists('unread', $item)) {
                 $item['unread'] = isset($unread[(int) $conversation->id]);
@@ -156,8 +169,15 @@ final class CommunicationsInboxPresentation
         $identity['last_interaction_label'] = filled($last['age'])
             ? trim($last['activity'].' '.$last['age'])
             : '';
+        $lastHandled = $this->lastHandledBy($thread['events'] ?? []);
+        if ($lastHandled !== null) {
+            $identity['last_handled_by'] = $lastHandled;
+        }
         $thread['identity'] = $identity;
         $thread['decision'] = $this->decision($conversation, $lane, $last, is_array($thread['decision']['work'] ?? null) ? $thread['decision']['work'] : null);
+        if ($lastHandled !== null) {
+            $thread['last_handled_by'] = $lastHandled;
+        }
 
         return $thread;
     }
@@ -214,6 +234,7 @@ final class CommunicationsInboxPresentation
             ], array_filter([
                 'url' => $existingWork['url'] ?? null,
                 'advisors' => $existingWork['advisors'] ?? null,
+                'last_handled_by' => $existingWork['last_handled_by'] ?? ($context['last_handled_by'] ?? null),
             ]));
         }
 
@@ -292,6 +313,48 @@ final class CommunicationsInboxPresentation
             'lane' => $lane,
             'work' => $work,
         ];
+    }
+
+    /**
+     * Staff member who most recently performed a meaningful shop-side action.
+     * Distinct from the assigned advisor. Only returns a name when audit data exists.
+     *
+     * @param  list<mixed>  $events
+     */
+    private function lastHandledBy(array $events): ?string
+    {
+        $skipActors = ['customer', 'system', 'inbound', 'outbound', 'shop', 'unknown'];
+
+        for ($i = count($events) - 1; $i >= 0; $i--) {
+            $event = $events[$i];
+            $actor = null;
+            $shopSide = false;
+
+            if ($event instanceof OperationalEventEntry) {
+                $shopSide = $event->tone === OperationalEventTone::Shop
+                    || $event->kind === OperationalEventKind::InternalNote;
+                $actor = trim((string) ($event->actor ?? ''));
+            } elseif (is_array($event)) {
+                $direction = strtolower((string) ($event['direction'] ?? ''));
+                $tone = strtolower((string) ($event['tone'] ?? ''));
+                $shopSide = in_array($direction, ['outbound', 'shop'], true)
+                    || $tone === 'shop'
+                    || (string) ($event['kind'] ?? '') === OperationalEventKind::InternalNote->value;
+                $actor = trim((string) ($event['actor'] ?? $event['actor_name'] ?? ''));
+            }
+
+            if (! $shopSide || $actor === '') {
+                continue;
+            }
+
+            if (in_array(strtolower($actor), $skipActors, true)) {
+                continue;
+            }
+
+            return $actor;
+        }
+
+        return null;
     }
 
     /**

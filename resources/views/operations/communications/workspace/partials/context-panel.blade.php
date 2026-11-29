@@ -93,7 +93,8 @@
                         <dt class="col-4 text-secondary fw-normal">Texting</dt>
                         <dd class="col-8 mb-1">
                             <span class="badge bg-{{ $permission['tone'] }}-lt" data-comms-context-texting="{{ $permission['texting'] }}">{{ $permission['label'] }}</span>
-                            @if (filled($permission['detail'] ?? null))
+                            {{-- Unavailable/opt-out detail lives only in the SMS composer input. --}}
+                            @if (filled($permission['detail'] ?? null) && ! in_array($permission['texting'] ?? '', ['unavailable', 'opted_out'], true))
                                 <div class="text-secondary mt-1">{{ $permission['detail'] }}</div>
                             @endif
                             @foreach ($permission['notes'] ?? [] as $note)
@@ -119,8 +120,12 @@
                             'resolved' => 'Resolved',
                             default => 'Needs attention',
                         } }}</dd>
-                        <dt class="col-4 text-secondary fw-normal">Owner</dt>
-                        <dd class="col-8 mb-1 fw-medium">{{ $work['owner_name'] ?? 'Unassigned' }}</dd>
+                        <dt class="col-4 text-secondary fw-normal">Assigned</dt>
+                        <dd class="col-8 mb-1 fw-medium" data-comms-assigned-advisor>{{ $work['owner_name'] ?? 'Unassigned' }}</dd>
+                        @if (filled($work['last_handled_by'] ?? null))
+                            <dt class="col-4 text-secondary fw-normal">Last handled</dt>
+                            <dd class="col-8 mb-1" data-comms-last-handled title="Staff who most recently acted — may differ from the assigned advisor">{{ $work['last_handled_by'] }}</dd>
+                        @endif
                         <dt class="col-4 text-secondary fw-normal">Follow-up</dt>
                         <dd class="col-8 mb-1">{{ $work['follow_up_due_label'] ?? 'None' }}</dd>
                     </dl>

@@ -456,7 +456,7 @@ SurfaceRouting::appRoutes(function (): void {
             Route::get('/app/display/fragment', [OperationsShopDisplayController::class, 'fragment'])
                 ->name('operations.display.fragment');
 
-            Route::redirect('/app/communications', '/app/communications/inbox?filter=needs')
+            Route::redirect('/app/communications', '/app/communications/inbox?filter=all')
                 ->middleware('front_door:attention')
                 ->name('operations.communications.index');
 

@@ -1,6 +1,6 @@
 @php
     /** @var array<string, mixed> $workspace */
-    $listFilter = $workspace['list_filter'] ?? 'needs';
+    $listFilter = $workspace['list_filter'] ?? 'all';
     $listTitle = match ($listFilter) {
         'waiting' => 'Waiting',
         'resolved' => 'Resolved',

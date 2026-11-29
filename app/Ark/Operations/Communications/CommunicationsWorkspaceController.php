@@ -32,7 +32,7 @@ class CommunicationsWorkspaceController
             $filter = $request->string('filter')->toString();
 
             if ($filter === '') {
-                return redirect()->to(CommunicationsNeedsYou::url($request->query()));
+                return redirect()->route('operations.communications.inbox', ['filter' => 'all'] + $request->query());
             }
 
             $workspace = app(PlatformCommunicationsInboxProjection::class)
@@ -72,7 +72,9 @@ class CommunicationsWorkspaceController
         }
 
         if ($filter === '') {
-            return redirect()->to(CommunicationsNeedsYou::url($request->query()));
+            // Unified Inbox opens on All discoverable conversations by default.
+            // Needs attention remains available as filter=needs (CommunicationsNeedsYou).
+            return redirect()->route('operations.communications.inbox', ['filter' => 'all'] + $request->query());
         }
 
         return view('operations.communications.workspace.inbox', [

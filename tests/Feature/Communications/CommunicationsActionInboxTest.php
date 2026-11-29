@@ -150,10 +150,9 @@ test('action inbox classifies platform threads from durable conversation work', 
     $this->actingAs($advisor)
         ->get(route('operations.communications.inbox', ['filter' => 'waiting']))
         ->assertOk()
-        ->assertSee('Nothing here yet.')
+        ->assertSee('No conversations match your current filters.', false)
         ->assertSee('Waiting');
 });
-
 test('follow-up moves a platform thread to Waiting', function () {
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
     $customer = repairOrderForCommunication(RepairOrderStatus::InProgress, 'Jack Richards')->customer;
@@ -209,24 +208,27 @@ test('resolving a platform thread stays on the queue being worked', function () 
         ], 200),
     ]);
 
-    $this->actingAs($advisor)
+    $response = $this->actingAs($advisor)
         ->post(route('operations.communications.platform-conversations.work', [
             'platformConversation' => 'pc_nora',
         ]), [
             'action' => 'resolve',
             'filter' => 'needs',
-        ])
-        ->assertRedirect(route('operations.communications.inbox', [
-            'filter' => 'needs',
-            'platform_conversation' => 'pc_nora',
-        ]))
-        ->assertSessionHas('status', 'Conversation resolved.');
+        ]);
 
     $phone = PhoneNumber::normalize((string) $customer->phone);
     $conversation = Conversation::query()
         ->where('contact_surface', ConversationContactSurface::Phone)
         ->where('contact_address', $phone)
         ->sole();
+
+    $response
+        ->assertRedirect(route('operations.communications.inbox', [
+            'filter' => 'needs',
+            'platform_conversation' => 'pc_nora',
+            'conversation' => $conversation->id,
+        ]))
+        ->assertSessionHas('status', 'Conversation resolved.');
 
     expect($conversation->status)->toBe(ConversationStatus::Resolved)
         ->and(app(ConversationWork::class)->lane($conversation))->toBe('resolved');

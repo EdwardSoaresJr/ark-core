@@ -82,13 +82,8 @@ final class ConversationWorkController
         };
 
         $conversation = $conversation->fresh();
-        $filter = $data['action'] === 'resolve'
-            ? $this->workingFilter($data['filter'] ?? null)
-            : match ($work->lane($conversation)) {
-                'waiting' => 'waiting',
-                'resolved' => 'resolved',
-                default => 'needs',
-            };
+        // Preserve the advisor's active list filter. Status is row metadata, not a redirect destination.
+        $filter = $this->workingFilter($data['filter'] ?? null);
         $status = match ($data['action']) {
             'assign' => $conversation->owned_by_user_id === null ? 'Unassigned.' : 'Assigned.',
             'follow_up' => 'Follow-up scheduled.',
@@ -107,7 +102,7 @@ final class ConversationWorkController
                 'status' => $status,
                 'lane' => $lane,
                 // Whether it still belongs in the list the advisor is working, so the workspace can move on if not.
-                'in_list' => in_array($lane, $listFilter === 'all' ? ['needs', 'waiting'] : [$listFilter], true)
+                'in_list' => in_array($lane, $listFilter === 'all' ? ['needs', 'waiting', 'resolved'] : [$listFilter], true)
                     && match ($data['owner'] ?? 'everyone') {
                         'mine' => (int) $conversation->owned_by_user_id === (int) $actor->id,
                         'unassigned' => $conversation->owned_by_user_id === null,
@@ -130,7 +125,7 @@ final class ConversationWorkController
     {
         return in_array($filter, ['needs', 'waiting', 'resolved', 'all'], true)
             ? $filter
-            : 'needs';
+            : 'all';
     }
 
     /**

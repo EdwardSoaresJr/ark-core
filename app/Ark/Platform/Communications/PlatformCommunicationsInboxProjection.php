@@ -2,7 +2,9 @@
 
 namespace App\Ark\Platform\Communications;
 
+use App\Ark\Operations\Communications\CommunicationsInbox;
 use App\Ark\Operations\Communications\CommunicationsInboxPresentation;
+use App\Ark\Operations\Communications\CommunicationsSurfaceChannel;
 use App\Ark\Operations\Communications\CommunicationsWorkspaceSignalPresenter;
 use App\Ark\Operations\Communications\CommunicationsWorkspaceSignals;
 use App\Ark\Operations\Communications\CoreCommunicationsWorkspaceSignals;
@@ -53,7 +55,7 @@ final class PlatformCommunicationsInboxProjection
     public function inbox(
         ?User $viewer,
         ?string $selectedPublicId = null,
-        string $filter = 'needs',
+        string $filter = 'all',
         string $ownerFilter = 'everyone',
         ?int $selectedConversationId = null,
         ?int $selectedLeadId = null,
@@ -62,9 +64,10 @@ final class PlatformCommunicationsInboxProjection
             return $this->empty($filter);
         }
 
-        $filter = in_array($filter, ['needs', 'waiting', 'resolved', 'all'], true) ? $filter : 'needs';
+        $filter = in_array($filter, ['needs', 'waiting', 'resolved', 'all'], true) ? $filter : 'all';
 
-        $listed = $this->client->listConversations((int) $viewer->id, 80);
+        // Raise the page size so All Inbox is not silently capped at a recent window of 80.
+        $listed = $this->client->listConversations((int) $viewer->id, 500);
         if (! ($listed['ok'] ?? false)) {
             return $this->coreFallbackInbox(
                 $viewer,
@@ -189,6 +192,24 @@ final class PlatformCommunicationsInboxProjection
         ];
         $listItems = $presentation->applyOwnerFilter($listItems, $ownerFilter, $viewer);
 
+        $channelFilter = CommunicationsSurfaceChannel::fromQuery(request()->string('channel')->toString() ?: null);
+        if ($channelFilter !== CommunicationsSurfaceChannel::All) {
+            $listItems = array_values(array_filter(
+                $listItems,
+                function (array $item) use ($channelFilter): bool {
+                    $hint = strtolower((string) ($item['channel'] ?? $item['source_label'] ?? $item['channel_label'] ?? ''));
+
+                    return $hint === $channelFilter->value
+                        || ($channelFilter === CommunicationsSurfaceChannel::Phone && in_array($hint, ['phone', 'call', 'calls', 'voicemail'], true))
+                        || ($channelFilter === CommunicationsSurfaceChannel::Portal && in_array($hint, ['portal', 'website'], true));
+                },
+            ));
+        }
+
+        $matchedKeys = array_flip(array_map(
+            static fn (array $item): string => (string) ($item['key'] ?? ''),
+            $listItems,
+        ));
         $selected = $this->selectItem(
             $allItems,
             $listItems,
@@ -196,6 +217,9 @@ final class PlatformCommunicationsInboxProjection
             $selectedConversationId,
             $selectedLeadId,
         );
+        if (is_array($selected) && filled($selected['key'] ?? null) && ! isset($matchedKeys[(string) $selected['key']])) {
+            $selected['out_of_filter'] = true;
+        }
 
         $thread = null;
         $context = null;
@@ -210,6 +234,14 @@ final class PlatformCommunicationsInboxProjection
             }
             $thread = $this->applyLeadThreadHints($thread, $selected);
             [$thread, $context] = $this->applyWorkspaceSignals($thread, $context);
+            if (! empty($selected['out_of_filter']) && is_array($thread)) {
+                $thread['out_of_filter'] = true;
+                $thread['show_in_all_url'] = CommunicationsInbox::url(array_filter([
+                    'platform_conversation' => $selectedPublicId,
+                    'conversation' => $selectedConversationId,
+                    'lead' => $selectedLeadId,
+                ]));
+            }
         }
 
         $workspace = [
@@ -224,13 +256,21 @@ final class PlatformCommunicationsInboxProjection
             'owner_filter' => $ownerFilter,
             'owner_counts' => $ownerCounts,
             'list_filter' => $filter,
+            'channel_filter' => $channelFilter->value,
+            'channel_options' => array_map(fn (CommunicationsSurfaceChannel $option): array => [
+                'value' => $option->value,
+                'label' => $option->filterLabel(),
+                'noun' => $option === CommunicationsSurfaceChannel::All ? null : $option->label(),
+                'icon' => $option->icon(),
+                'active' => $option === $channelFilter,
+            ], CommunicationsSurfaceChannel::filterTabs()),
             'list_title' => match ($filter) {
                 'waiting' => 'Waiting',
                 'resolved' => 'Resolved',
                 'all' => 'Inbox',
                 default => 'Needs attention',
             },
-            'list_description' => 'Needs attention: shop action is due. Waiting: open, awaiting a customer reply or a future follow-up.',
+            'list_description' => 'All discoverable conversations. Status and channel filters narrow the view only.',
             'notices' => $this->signals->notices(),
             'live_events' => $this->signals->liveEvents(),
         ];

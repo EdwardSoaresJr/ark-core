@@ -9,7 +9,14 @@
     $initials = (string) ($item['initials'] ?? '');
     $ownerInitials = (string) ($item['owner_initials'] ?? '');
     $sourceLabel = trim((string) ($item['source_label'] ?? ''));
+    $assignedName = trim((string) ($item['assigned_name'] ?? ''));
     $assignedLabel = trim((string) ($item['assigned_label'] ?? ''));
+    if ($assignedLabel === '') {
+        $assignedLabel = $assignedName !== '' ? 'Assigned to '.$assignedName : 'Unassigned';
+    } elseif ($assignedName === '' && ! str_starts_with(strtolower($assignedLabel), 'assigned') && strtolower($assignedLabel) !== 'unassigned') {
+        $assignedName = $assignedLabel;
+        $assignedLabel = 'Assigned to '.$assignedName;
+    }
     $unread = ! empty($item['unread']);
     $roHint = trim(implode(' · ', array_filter([
         $item['ro_label'] ?? null,
@@ -24,8 +31,11 @@
         'resolved' => 'bg-green-lt',
         default => 'bg-primary-lt',
     };
-    // Inside a lane the lane itself says "Needs attention" or "Waiting"; the badge only adds what differs.
+    // Always show compact workflow status on All. Under a restrictive filter, skip repeating that filter's own label.
     $showBadge = $badge !== '' && (($listFilter ?? null) === null || $listFilter === 'all' || $badgeTone !== $listFilter);
+    if (! empty($item['out_of_filter'])) {
+        $showBadge = $badge !== '';
+    }
     $channelIcon = (string) ($item['channel_icon'] ?? '');
     $channelText = (string) ($item['channel_text'] ?? '');
 @endphp
@@ -67,17 +77,19 @@
                 @if ($showBadge)
                     <span class="badge {{ $badgeClass }}" @if ($badgeTone === 'urgent') data-comms-row-urgent @endif>{{ $badge }}</span>
                 @endif
-                @if ($sourceLabel !== '' && $assignedLabel !== '')
-                    <span class="text-secondary">{{ $assignedLabel }}</span>
-                @endif
+                <span
+                    class="text-secondary text-truncate"
+                    data-comms-row-assignment
+                    title="{{ $assignedName !== '' ? 'Assigned advisor: '.$assignedName : 'Unassigned' }}"
+                >{{ $assignedLabel }}</span>
                 @php
                     $meta = implode(' · ', array_filter([$roHint, $phone !== $headline && $preview !== '' ? $phone : '']));
                 @endphp
                 @if ($meta !== '')
                     <span class="text-secondary text-truncate">{{ $meta }}</span>
                 @endif
-                @if ($ownerInitials !== '')
-                    <span class="avatar avatar-xs ms-auto" title="Owner">{{ $ownerInitials }}</span>
+                @if ($ownerInitials !== '' && $assignedName !== '')
+                    <span class="avatar avatar-xs ms-auto" title="Assigned to {{ $assignedName }}">{{ $ownerInitials }}</span>
                 @endif
             </div>
         </div>

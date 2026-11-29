@@ -1,5 +1,6 @@
 <?php
 
+use App\Ark\Operations\Communications\CommunicationsInbox;
 use App\Ark\Operations\Communications\CommunicationsNeedsYou;
 use App\Ark\Operations\Attention\AdvisorNudgeResponse;
 use App\Ark\Operations\Attention\AdvisorNudgeResponseKind;
@@ -41,7 +42,7 @@ test('attention workspace shows mark handled nudge for unhandled completed call'
     ]);
 
     $this->actingAs($advisor)
-        ->get(CommunicationsNeedsYou::url(['call' => $session->id]))
+        ->get(CommunicationsInbox::url(['call' => $session->id]))
         ->assertOk()
         ->assertSee('Suggested next step', false)
         ->assertSee('Mark call handled', false)
@@ -71,7 +72,7 @@ test('advisor can dismiss attention nudge', function (): void {
             'nudge_key' => 'call.mark_handled',
             'section' => 'attention',
         ])
-        ->assertRedirect(CommunicationsNeedsYou::url(['call' => $session->id]))
+        ->assertRedirect(CommunicationsInbox::url(['call' => $session->id]))
         ->assertSessionHas('status', 'Nudge dismissed.');
 
     expect(AdvisorNudgeResponse::query()->sole())
@@ -79,7 +80,7 @@ test('advisor can dismiss attention nudge', function (): void {
         ->and(AdvisorNudgeResponse::query()->sole()->nudge_key)->toBe('call.mark_handled');
 
     $this->actingAs($advisor)
-        ->get(CommunicationsNeedsYou::url(['call' => $session->id]))
+        ->get(CommunicationsInbox::url(['call' => $session->id]))
         ->assertOk()
         ->assertDontSee('Mark call handled', false);
 });
@@ -106,7 +107,7 @@ test('advisor can mark call handled from nudge action and log response', functio
             'entity_key' => $entityKey,
             'section' => 'attention',
         ])
-        ->assertRedirect(CommunicationsNeedsYou::url())
+        ->assertRedirect(CommunicationsInbox::url())
         ->assertSessionHas('status', 'Call marked handled.');
 
     expect($session->refresh()->worked_at)->not->toBeNull();
@@ -153,7 +154,7 @@ test('logging call note from analysis nudge records call analysis follow up resp
             'entity_key' => $entityKey,
             'nudge_key' => 'call.analysis_follow_up',
         ])
-        ->assertRedirect(CommunicationsNeedsYou::url(['call' => $session->id]))
+        ->assertRedirect(CommunicationsInbox::url(['call' => $session->id]))
         ->assertSessionHas('status', 'Call note logged.');
 
     expect(AdvisorNudgeResponse::query()->sole())
@@ -184,7 +185,7 @@ test('logging call note marks call handled and records nudge response', function
             'entity_key' => $entityKey,
             'nudge_key' => 'call.log_note',
         ])
-        ->assertRedirect(CommunicationsNeedsYou::url(['call' => $session->id]))
+        ->assertRedirect(CommunicationsInbox::url(['call' => $session->id]))
         ->assertSessionHas('status', 'Call note logged.');
 
     expect($session->refresh()->worked_at)->not->toBeNull();
@@ -241,7 +242,7 @@ test('dismissed nudge stays hidden for eight hours then reappears', function ():
         ->assertRedirect();
 
     $this->actingAs($advisor)
-        ->get(CommunicationsNeedsYou::url(['call' => $session->id]))
+        ->get(CommunicationsInbox::url(['call' => $session->id]))
         ->assertOk()
         ->assertDontSee('Mark call handled', false);
 
@@ -249,7 +250,7 @@ test('dismissed nudge stays hidden for eight hours then reappears', function ():
     $session->update(['started_at' => now()->subMinutes(10)]);
 
     $this->actingAs($advisor)
-        ->get(CommunicationsNeedsYou::url(['call' => $session->id]))
+        ->get(CommunicationsInbox::url(['call' => $session->id]))
         ->assertOk()
         ->assertDontSee('Mark call handled', false);
 
@@ -257,7 +258,7 @@ test('dismissed nudge stays hidden for eight hours then reappears', function ():
     $session->update(['started_at' => now()->subMinutes(10)]);
 
     $this->actingAs($advisor)
-        ->get(CommunicationsNeedsYou::url(['call' => $session->id]))
+        ->get(CommunicationsInbox::url(['call' => $session->id]))
         ->assertOk()
         ->assertSee('Mark call handled', false);
 
@@ -286,7 +287,7 @@ test('missed call shows mark handled nudge with higher priority than completed c
     ]);
 
     $this->actingAs($advisor)
-        ->get(CommunicationsNeedsYou::url(['call' => $session->id]))
+        ->get(CommunicationsInbox::url(['call' => $session->id]))
         ->assertOk()
         ->assertSee('Mark call handled', false)
         ->assertSee('Missed', false)
