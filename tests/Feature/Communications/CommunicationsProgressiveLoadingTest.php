@@ -154,6 +154,41 @@ test('inbox conversation order follows latest message activity without correlate
         ->toBeLessThan(array_search('conversation:'.$older->id, $keys, true));
 });
 
+test('call-latest activity keeps a conversation discoverable ahead of older SMS peers', function (): void {
+    $advisor = progressiveAdvisor();
+
+    $oldSms = progressiveConversation('7195554601', 120);
+    $callLatest = progressiveConversation('7195554602', 90);
+
+    \App\Ark\Operations\Telephony\CallSession::query()->create([
+        'provider' => \App\Ark\Operations\Telephony\TelephonyProviderType::Twilio,
+        'provider_call_sid' => 'CA-progressive-call-latest',
+        'direction' => \App\Ark\Operations\Telephony\CallSessionDirection::Inbound,
+        'from_number' => '+17195554602',
+        'to_number' => '+17195550100',
+        'normalized_from' => '7195554602',
+        'normalized_to' => '7195550100',
+        'status' => \App\Ark\Operations\Telephony\CallSessionStatus::Completed,
+        'started_at' => now()->subMinutes(2),
+        'ended_at' => now()->subMinute(),
+    ]);
+
+    $workspace = app(CommunicationsWorkspaceProjection::class)->inbox(
+        $advisor,
+        null,
+        null,
+        null,
+        null,
+        null,
+        'all',
+    );
+
+    $keys = array_map(fn (array $item): string => (string) ($item['key'] ?? ''), $workspace['list_items']);
+
+    expect(array_search('conversation:'.$callLatest->id, $keys, true))
+        ->toBeLessThan(array_search('conversation:'.$oldSms->id, $keys, true));
+});
+
 test('failed sms delivery markup and css constrain long carrier guidance', function (): void {
     $css = (string) file_get_contents(resource_path('css/tabler.css'));
     $bubble = (string) file_get_contents(resource_path('views/operations/timeline/partials/event-bubble.blade.php'));

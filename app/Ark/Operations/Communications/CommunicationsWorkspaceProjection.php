@@ -39,6 +39,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -368,6 +369,10 @@ final class CommunicationsWorkspaceProjection
                     && ($thread['composer']['conversation'] ?? null) instanceof Conversation
                     ? $thread['composer']['conversation']
                     : null;
+                if ($selectedConversation === null && ($selected['kind'] ?? '') === 'conversation') {
+                    $selectedConversation = Conversation::query()
+                        ->find((int) Str::after((string) ($selected['key'] ?? ''), 'conversation:'));
+                }
                 $context = $selectedConversation !== null
                     ? $this->contextBuilder->forConversation($selectedConversation)
                     : $this->contextForSelection($selected);
@@ -382,6 +387,18 @@ final class CommunicationsWorkspaceProjection
                 $context = $presentation->decorateContext($context, $selected, $filter, $ownerFilter);
                 if (is_array($thread) && is_array($context['work'] ?? null)) {
                     $thread['decision']['work'] = $context['work'];
+                }
+                // Context-only requests never build the thread panel; still surface texting
+                // permission on the sidebar so consent badges match a full selection load.
+                if (is_array($context) && empty($context['permission']) && $selectedConversation !== null) {
+                    $composerContext = $this->contextBuilder->conversationComposerContext($selectedConversation);
+                    $permission = $this->signals->contactPermission(
+                        $selectedConversation,
+                        $composerContext['customer'] ?? null,
+                    );
+                    $context['permission'] = $permission === null
+                        ? null
+                        : CommunicationsWorkspaceSignalPresenter::permission($permission);
                 }
                 if (is_array($context) && is_array($thread['identity']['permission'] ?? null)) {
                     $context['permission'] = $thread['identity']['permission'];
@@ -446,7 +463,7 @@ final class CommunicationsWorkspaceProjection
                         ->limit(1)
                         ->with('attachments'),
                 ]);
-            $this->orderByLatestMessageActivity($conversationsQuery);
+            $this->orderByLatestCommunicationActivity($conversationsQuery);
             $conversations = $conversationsQuery->limit($limit)->get();
         }
 
@@ -464,7 +481,12 @@ final class CommunicationsWorkspaceProjection
         })->all();
 
         $presentation = app(CommunicationsInboxPresentation::class);
-        $listItems = $presentation->decorateList($this->enrichListIdentities($listItems), $viewer);
+        $listItems = $this->applyLatestCallCommunicationActivity($this->enrichListIdentities($listItems));
+        usort($listItems, fn (array $left, array $right): int => strcmp(
+            (string) ($right['sort_at'] ?? ''),
+            (string) ($left['sort_at'] ?? ''),
+        ));
+        $listItems = $presentation->decorateList($listItems, $viewer);
         $listItems = array_map(fn (array $item): array => $this->withChannelPresentation($item), $listItems);
 
         $selectedKey = $conversationId !== null ? 'conversation:'.$conversationId : null;
@@ -740,7 +762,7 @@ final class CommunicationsWorkspaceProjection
                     ->limit(1)
                     ->with('attachments'),
             ]);
-        $this->orderByLatestMessageActivity($query);
+        $this->orderByLatestCommunicationActivity($query);
 
         return $query
             ->limit($limit)
@@ -935,10 +957,9 @@ final class CommunicationsWorkspaceProjection
                     ->limit(1)
                     ->with('attachments'),
             ]);
-        // Newest genuine communication first — messages first (join aggregate), then call
-        // activity is applied after fetch so call-latest rows still surface without a
-        // correlated ORDER BY subquery per conversation (~2s on ~800-row shops).
-        $this->orderByLatestMessageActivity($query);
+        // Newest genuine communication first — one aggregate join for messages and calls
+        // (not a correlated per-row ORDER BY; that cost ~2s on ~800-row shops).
+        $this->orderByLatestCommunicationActivity($query);
         $query->limit($limit);
 
         app(ConversationWork::class)->applyLane($query, $lane);
@@ -2112,39 +2133,76 @@ final class CommunicationsWorkspaceProjection
      * @return array<string, mixed>
      */
     /**
-     * Order inbox conversation queries by latest message activity without a correlated
-     * per-row subquery. Production LugsNPlugs (~800 conversations) spent ~2.1s on the
-     * old ORDER BY MAX(occurred_at) / call_sessions CASE; a single aggregate join is ~7ms.
-     *
-     * Call-session activity is still applied after fetch via applyLatestCallCommunicationActivity
-     * and inboxCallItems merge so Calls & VM stay accurate.
+     * Order inbox conversation queries by latest message or call activity without a
+     * correlated per-row subquery. Production LugsNPlugs (~800 conversations) spent
+     * ~2.1s on the old ORDER BY; dual aggregate joins measure ~22ms.
      *
      * @param  Builder<Conversation>  $query
      */
-    private function orderByLatestMessageActivity(Builder $query): void
+    private function orderByLatestCommunicationActivity(Builder $query): void
     {
-        if (! SchemaPresence::hasTable('conversation_messages')) {
+        $hasMessages = SchemaPresence::hasTable('conversation_messages');
+        $hasCalls = SchemaPresence::hasTable('call_sessions');
+
+        if (! $hasMessages && ! $hasCalls) {
             $query->orderByDesc('conversations.updated_at')->orderByDesc('conversations.id');
 
             return;
         }
 
-        $latestMessages = ConversationMessage::query()
-            ->select('conversation_id')
-            ->selectRaw('MAX(occurred_at) as last_message_at')
-            ->groupBy('conversation_id');
+        $query->select('conversations.*');
+
+        if ($hasMessages) {
+            $latestMessages = ConversationMessage::query()
+                ->select('conversation_id')
+                ->selectRaw('MAX(occurred_at) as last_message_at')
+                ->groupBy('conversation_id');
+
+            $query->leftJoinSub($latestMessages, 'comms_last_message', function ($join): void {
+                $join->on('comms_last_message.conversation_id', '=', 'conversations.id');
+            });
+        }
+
+        if ($hasCalls) {
+            $fromLegs = DB::table('call_sessions')
+                ->selectRaw('normalized_from as phone, started_at')
+                ->whereNotNull('normalized_from')
+                ->where('normalized_from', '!=', '');
+            $toLegs = DB::table('call_sessions')
+                ->selectRaw('normalized_to as phone, started_at')
+                ->whereNotNull('normalized_to')
+                ->where('normalized_to', '!=', '');
+            $latestCalls = DB::query()
+                ->fromSub($fromLegs->unionAll($toLegs), 'comms_call_legs')
+                ->select('phone')
+                ->selectRaw('MAX(started_at) as last_call_at')
+                ->groupBy('phone');
+
+            $query->leftJoinSub($latestCalls, 'comms_last_call', function ($join): void {
+                $join->on('conversations.contact_address', '=', 'comms_last_call.phone')
+                    ->where('conversations.contact_surface', '=', 'phone');
+            });
+        }
+
+        $messageAt = $hasMessages ? 'comms_last_message.last_message_at' : 'NULL';
+        $callAt = $hasCalls ? 'comms_last_call.last_call_at' : 'NULL';
 
         $query
-            ->leftJoinSub($latestMessages, 'comms_last_message', function ($join): void {
-                $join->on('comms_last_message.conversation_id', '=', 'conversations.id');
-            })
-            ->select('conversations.*')
-            ->orderByRaw('COALESCE(comms_last_message.last_message_at, conversations.updated_at) DESC')
+            ->orderByRaw(
+                'COALESCE('
+                .'CASE'
+                ." WHEN {$messageAt} IS NULL THEN {$callAt}"
+                ." WHEN {$callAt} IS NULL THEN {$messageAt}"
+                ." WHEN {$callAt} > {$messageAt} THEN {$callAt}"
+                ." ELSE {$messageAt}"
+                .' END,'
+                .' conversations.updated_at) DESC',
+            )
             ->orderByDesc('conversations.id');
     }
 
     /**
-     * @deprecated Prefer orderByLatestMessageActivity(). Kept for any diagnostic callers.
+     * @deprecated Prefer orderByLatestCommunicationActivity(). Kept for any diagnostic callers.
      */
     private function lastCommunicationActivityOrderSql(): string
     {

@@ -986,6 +986,13 @@ export function initCommsWorkspace() {
             syncFragmentUrl(nextUrl);
 
             if (selectionOnly && stillCurrent()) {
+                // Drop the previous conversation's actions immediately so Resolve/Assign/RO
+                // cannot target the wrong customer while the sidebar request is in flight.
+                const contextMount = document.getElementById('ops-comms-workspace-context');
+                if (contextMount) {
+                    contextMount.innerHTML = '<div class="card flex-fill overflow-hidden" data-comms-context-card data-comms-context-loading aria-busy="true"><div class="card-body text-secondary small p-3">Loading customer context…</div></div>';
+                }
+
                 const contextUrl = new URL(fragment.href);
                 contextUrl.searchParams.set('panels', 'context');
                 fetchWorkspace(`${contextUrl.pathname}${contextUrl.search}`).then((contextPayload) => {
