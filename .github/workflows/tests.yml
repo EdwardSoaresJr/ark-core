@@ -137,7 +137,8 @@ jobs:
             tests/Feature/Communications/CommunicationsInboxPerformanceTest.php \
             tests/Feature/Communications/CommunicationsInternalNotePresentationTest.php \
             tests/Feature/Communications/OutgoingSmsBubbleContrastTest.php \
-            tests/Feature/Platform/PublicNoticeMobileTapTargetTest.php
+            tests/Feature/Platform/PublicNoticeMobileTapTargetTest.php \
+            tests/Feature/Platform/MobileChromeTapTargetTest.php
           # Selected HTTP inbox budgets must run on every PR (not only path-focused).
           php vendor/bin/pest --no-coverage \
             tests/Feature/Operations/QueryBudgetTest.php \
