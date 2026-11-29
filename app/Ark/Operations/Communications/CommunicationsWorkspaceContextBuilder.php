@@ -54,9 +54,11 @@ final class CommunicationsWorkspaceContextBuilder
         $relationship = $this->relationshipContext->forConversation($conversation, $lead);
         $visit = $relationship['current_visit'];
         $primaryRo = $visit['repair_order'] instanceof RepairOrder ? $visit['repair_order'] : null;
-        $customer = filled($relationship['customer']['id'] ?? null)
-            ? Customer::query()->find((int) $relationship['customer']['id'])
-            : null;
+        $customer = $relationship['customer_model'] instanceof Customer
+            ? $relationship['customer_model']
+            : (filled($relationship['customer']['id'] ?? null)
+                ? Customer::query()->find((int) $relationship['customer']['id'])
+                : null);
         $phone = $relationship['thread']['phone'] ?? null;
         $displayHeadline = filled($relationship['customer']['name'] ?? null)
             ? (string) $relationship['customer']['name']
@@ -454,9 +456,11 @@ final class CommunicationsWorkspaceContextBuilder
         $relationship = $this->relationshipContext->forConversation($conversation, $lead);
         $visit = $relationship['current_visit'];
         $repairOrder = $visit['repair_order'] instanceof RepairOrder ? $visit['repair_order'] : null;
-        $customer = filled($relationship['customer']['id'] ?? null)
-            ? Customer::query()->find((int) $relationship['customer']['id'])
-            : ($lead?->customer);
+        $customer = $relationship['customer_model'] instanceof Customer
+            ? $relationship['customer_model']
+            : (filled($relationship['customer']['id'] ?? null)
+                ? Customer::query()->find((int) $relationship['customer']['id'])
+                : ($lead?->customer));
 
         $displayName = filled($relationship['customer']['name'] ?? null)
             ? (string) $relationship['customer']['name']

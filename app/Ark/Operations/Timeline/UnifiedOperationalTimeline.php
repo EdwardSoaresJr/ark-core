@@ -207,7 +207,14 @@ final class UnifiedOperationalTimeline
             }
         }
 
-        foreach ($this->filterMessagesForTimeline($scope['messages']) as $message) {
+        $timelineMessages = $this->filterMessagesForTimeline($scope['messages']);
+        if ($timelineMessages instanceof \Illuminate\Support\Collection
+            || $timelineMessages instanceof \Illuminate\Database\Eloquent\Collection) {
+            // One batch before mapping — avoids per-message participant/customer/attachment reloads.
+            (new \Illuminate\Database\Eloquent\Collection($timelineMessages->all()))
+                ->loadMissing(['participant.user', 'participant.customer', 'attachments']);
+        }
+        foreach ($timelineMessages as $message) {
             $entries->push($this->messageMapper->map($message));
         }
 
