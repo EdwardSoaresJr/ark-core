@@ -410,7 +410,8 @@ final class CommunicationsWorkspaceProjection
                 'messages' => fn ($query) => $query->orderByDesc('occurred_at')->orderByDesc('id')->limit(1),
                 'messages.attachments',
             ])
-            ->orderByDesc('updated_at')
+            ->orderByRaw('(SELECT MAX(occurred_at) FROM conversation_messages WHERE conversation_messages.conversation_id = conversations.id) DESC')
+            ->orderByDesc('id')
             ->limit($limit)
             ->get()
             ->map(fn (Conversation $conversation): array => $this->cheapConversationQueueItem(
@@ -597,8 +598,8 @@ final class CommunicationsWorkspaceProjection
                 'messages' => fn ($query) => $query->orderByDesc('occurred_at')->orderByDesc('id')->limit(1),
                 'messages.attachments',
             ])
-            // Matches the list's sort_at so the newest page is the page shown.
-            ->orderByRaw('COALESCE(posture_changed_at, updated_at) DESC')
+            // Newest actual communication activity first — not workflow posture changes.
+            ->orderByRaw('(SELECT MAX(occurred_at) FROM conversation_messages WHERE conversation_messages.conversation_id = conversations.id) DESC')
             ->orderByDesc('id')
             ->limit($limit);
 
@@ -824,7 +825,9 @@ final class CommunicationsWorkspaceProjection
             'pressure_score' => null,
             'assigned_label' => filled($conversation->owner?->name) ? (string) $conversation->owner->name : null,
             'select_url' => $this->selectionUrl($section, $key),
-            'sort_at' => ($conversation->posture_changed_at ?? $conversation->updated_at)?->toIso8601String() ?? '',
+            'sort_at' => (($lastAt = $conversation->messages()->max('occurred_at')) !== null
+                ? Carbon::parse((string) $lastAt)
+                : $conversation->created_at)?->toIso8601String() ?? '',
         ];
     }
 
@@ -1760,9 +1763,8 @@ final class CommunicationsWorkspaceProjection
             : null;
         $headline = $phone ?: ((string) $conversation->contact_address !== '' ? (string) $conversation->contact_address : 'Unmatched');
         $originLabel = $lead instanceof Lead ? $lead->source->opportunityLabel() : null;
-        $ageAt = $resolved
-            ? $conversation->updated_at
-            : ($conversation->posture_changed_at ?? $conversation->updated_at);
+        // Inbox age/sort track last communication activity, not assignment/status posture.
+        $activityAt = $latest?->occurred_at ?? $conversation->created_at;
 
         return [
             'key' => $key,
@@ -1778,7 +1780,7 @@ final class CommunicationsWorkspaceProjection
             'reason' => $resolved ? 'Resolved' : ($conversation->waiting_on?->label() ?? 'Open'),
             'turn' => $turn,
             'needs_attention' => ! $resolved && $turn === 'shop',
-            'age_label' => $ageAt?->diffForHumans(short: true) ?? '',
+            'age_label' => $activityAt?->diffForHumans(short: true) ?? '',
             'pressure_score' => null,
             'assigned_label' => filled($ownerName) ? (string) $ownerName : null,
             'customer_id' => null,
@@ -1786,7 +1788,7 @@ final class CommunicationsWorkspaceProjection
                 ? (string) $conversation->contact_address
                 : null,
             'select_url' => route('operations.communications.inbox', $this->selectionQuery($key, filter: $filter)),
-            'sort_at' => $ageAt?->toIso8601String() ?? '',
+            'sort_at' => $activityAt?->toIso8601String() ?? '',
         ];
     }
 

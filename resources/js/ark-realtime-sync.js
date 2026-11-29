@@ -8,15 +8,37 @@ const LIVE = 'connected';
  * while it is down the original fast poll runs. Reconnecting, coming back online, and showing the
  * tab again resync at once. Hidden tabs do not poll.
  *
- * @param {{ refresh: () => (Promise<unknown>|unknown), fastMs: number, slowMs: number, coalesceMs?: number, pauseWhenHidden?: boolean }} options
+ * @param {{
+ *   refresh: () => (Promise<unknown>|unknown),
+ *   fastMs: number,
+ *   slowMs: number,
+ *   coalesceMs?: number,
+ *   pauseWhenHidden?: boolean,
+ *   onStatus?: (status: 'live'|'polling'|null) => void,
+ * }} options
  */
-export function arkRealtimeSync({ refresh, fastMs, slowMs, coalesceMs = 300, pauseWhenHidden = true }) {
+export function arkRealtimeSync({ refresh, fastMs, slowMs, coalesceMs = 300, pauseWhenHidden = true, onStatus = null } = {}) {
     let timer = null;
     let coalesceTimer = null;
     let running = false;
     let rerun = false;
     let socketLive = false;
     let wasLive = false;
+    const echoEnabled = arkEchoEnabled();
+
+    const publishStatus = () => {
+        if (typeof onStatus !== 'function') {
+            return;
+        }
+
+        if (! echoEnabled) {
+            onStatus(null);
+
+            return;
+        }
+
+        onStatus(socketLive ? 'live' : 'polling');
+    };
 
     const run = async () => {
         if (pauseWhenHidden && document.hidden) {
@@ -69,7 +91,7 @@ export function arkRealtimeSync({ refresh, fastMs, slowMs, coalesceMs = 300, pau
         timer = window.setInterval(run, socketLive ? slowMs : fastMs);
     };
 
-    if (arkEchoEnabled()) {
+    if (echoEnabled) {
         const connection = getArkEcho()?.connector?.pusher?.connection;
 
         if (connection) {
@@ -84,6 +106,7 @@ export function arkRealtimeSync({ refresh, fastMs, slowMs, coalesceMs = 300, pau
 
                 socketLive = live;
                 schedule();
+                publishStatus();
 
                 if (live && wasLive) {
                     trigger();
@@ -105,9 +128,11 @@ export function arkRealtimeSync({ refresh, fastMs, slowMs, coalesceMs = 300, pau
     window.addEventListener('online', trigger);
 
     schedule();
+    publishStatus();
 
     return {
         trigger,
         refreshNow: run,
+        status: () => (echoEnabled ? (socketLive ? 'live' : 'polling') : null),
     };
 }

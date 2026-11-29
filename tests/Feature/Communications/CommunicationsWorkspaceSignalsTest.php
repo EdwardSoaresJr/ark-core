@@ -152,6 +152,7 @@ test('a customer who replied STOP shows texting off in the header, the context l
 
     expect($page)->toContain('data-comms-texting="opted_out"')
         ->and($page)->toContain('data-comms-context-texting="opted_out"')
+        ->and($page)->toContain('data-comms-sms-unavailable-input')
         ->and($page)->toContain('Texting off');
 });
 
@@ -159,6 +160,7 @@ test('with Core alone and no texting provider the composer keeps internal notes 
     $page = signalsPage($this->advisor, signalsConversation($this->advisor, []));
 
     expect($page)->toContain('id="comms-composer-tab-reply"')
+        ->and($page)->toContain('data-comms-sms-unavailable-input')
         ->and($page)->toContain('data-comms-composer-unavailable="Texting is not set up for this shop."')
         ->and($page)->toContain('data-comms-composer-unavailable="This conversation is by text. Email the customer from the Customer panel."')
         ->and($page)->toContain('id="comms-composer-tab-internal"')

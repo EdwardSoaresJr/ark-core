@@ -154,9 +154,26 @@ test('communications inbox shows send estimate when customer is linked', functio
         'unit_price_cents' => 12000,
     ]);
     $conversation = workspaceConversationFixture('7195558099');
+    ConversationParticipant::query()->create([
+        'conversation_id' => $conversation->id,
+        'participant_type' => ConversationParticipantType::Customer,
+        'customer_id' => $customer->id,
+    ]);
+    app()->instance(\App\Ark\Operations\Messaging\OutboundSmsTransport::class, new class implements \App\Ark\Operations\Messaging\OutboundSmsTransport
+    {
+        public function isConfigured(): bool
+        {
+            return true;
+        }
+
+        public function send(string $toPhone, string $body, array $mediaUrls = [], array $context = []): \App\Ark\Operations\Messaging\OutboundSmsResult
+        {
+            return new \App\Ark\Operations\Messaging\OutboundSmsResult('SMestimate00000000000000000000001', 'queued');
+        }
+    });
 
     $this->actingAs($advisor)
-        ->get(CommunicationsNeedsYou::url(['conversation' => $conversation->id]))
+        ->get(CommunicationsInbox::url(['conversation' => $conversation->id]))
         ->assertOk()
         ->assertSee('Send Estimate', false);
 });
@@ -199,7 +216,7 @@ test('marking a call handled returns to the list without re-selecting the cleare
         ->post(route('operations.communications.calls.mark-handled', $session), [
             'section' => 'inbox',
         ])
-        ->assertRedirect(route('operations.communications.inbox', ['filter' => 'needs']))
+        ->assertRedirect(route('operations.communications.inbox', ['filter' => 'all']))
         ->assertSessionHas('status', 'Call marked handled.');
 
     expect($session->refresh()->worked_at)->not->toBeNull();

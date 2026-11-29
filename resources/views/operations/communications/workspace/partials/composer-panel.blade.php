@@ -156,6 +156,9 @@
                         ? 'This number has opted out of text messages (STOP). Call the customer or use email.'
                         : 'Texting unavailable for this number. This appears to be a landline or unsupported number that cannot receive SMS. Call the customer or use another available contact method.');
             }
+            if ($smsReason === null && $conversation->contact_surface === \App\Ark\Operations\Conversations\ConversationContactSurface::Email) {
+                $smsReason = 'This conversation is by email. Text the customer from the Customer panel.';
+            }
             $smsBlocked = filled($smsReason);
             $tabs = [
                 ['key' => 'reply', 'label' => 'SMS', 'icon' => 'message', 'reason' => null],
@@ -166,6 +169,7 @@
         @php
             $defaultTab = match (true) {
                 filled($emailUrl) && (($composer['conversation']->contact_surface?->value ?? null) === 'email') => 'email',
+                $smsBlocked => 'internal',
                 default => 'reply',
             };
         @endphp
@@ -211,6 +215,13 @@
                 @endphp
 
                 @if ($smsBlocked)
+                    @php
+                        $blockedPhone = (string) ($composer['display_phone'] ?? $conversation->contact_address ?? '');
+                        $blockedTel = \App\Ark\Operations\PhoneNumber::telUri($blockedPhone);
+                        $blockedSchedule = filled($blockedPhone)
+                            ? \App\Ark\Operations\Appointments\ScheduleUrl::to(['q' => $blockedPhone, 'conversation' => $conversation->id])
+                            : null;
+                    @endphp
                     <div class="px-3 py-2" data-comms-sms-unavailable-input id="comms-thread-composer">
                         <label class="visually-hidden" for="comms-sms-unavailable-body">SMS unavailable</label>
                         <textarea
@@ -220,11 +231,23 @@
                             readonly
                             aria-readonly="true"
                             data-comms-texting-unavailable
+                            @if (in_array($permissionTexting, ['unavailable', 'opted_out'], true))
+                                data-comms-texting="{{ $permissionTexting }}"
+                            @endif
+                            data-comms-composer-unavailable="{{ $smsReason }}"
                         >{{ $smsReason }}</textarea>
-                        <div class="d-flex align-items-center justify-content-between gap-2 mt-2">
-                            <span class="small text-secondary">SMS cannot be sent for this destination.</span>
+                        <div class="d-flex align-items-center justify-content-between gap-2 mt-2 flex-wrap">
+                            <div class="btn-list">
+                                @if (filled($blockedTel))
+                                    <a href="{{ $blockedTel }}" class="btn btn-sm btn-ghost-secondary">Call</a>
+                                @endif
+                                @if (filled($blockedSchedule))
+                                    <a href="{{ $blockedSchedule }}" class="btn btn-sm btn-ghost-secondary">Schedule</a>
+                                @endif
+                            </div>
                             <button type="button" class="btn btn-primary btn-sm" disabled aria-disabled="true">Send</button>
                         </div>
+                        <div class="small text-secondary mt-1">SMS cannot be sent for this destination.</div>
                     </div>
                 @elseif ($textsThisThread && $composerCustomer)
                     <x-operations.conversation-quick-reply

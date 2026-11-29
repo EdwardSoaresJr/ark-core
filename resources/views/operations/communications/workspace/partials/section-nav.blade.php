@@ -156,6 +156,11 @@
                     class="btn btn-sm btn-ghost-secondary ms-auto"
                     title="Calls & voicemail library"
                 >Calls library</a>
+                <a
+                    href="{{ route('operations.communications.history') }}"
+                    class="btn btn-sm btn-ghost-secondary"
+                    title="Communications history"
+                >History</a>
             @endcan
         </div>
     </div>

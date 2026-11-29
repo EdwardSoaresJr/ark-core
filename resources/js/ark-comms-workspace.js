@@ -1,5 +1,10 @@
 import { arkEchoEnabled, getArkEcho } from './ark-echo';
 import { arkRealtimeSync } from './ark-realtime-sync';
+import {
+    inboxSyncStatusLabel,
+    listNearTop as listScrollNearTop,
+    shouldAutoApplyList,
+} from './ark-comms-list-sync';
 
 const POLL_MS = 4000;
 const LIST_ROW = '[data-comms-list-row], .ops-comms-workspace__list-row';
@@ -84,10 +89,43 @@ function replaceSectionNav(html) {
 
 const rowKey = (row) => row.getAttribute('data-comms-row-key') || '';
 
+let pendingListHtml = null;
+
+function listNearTop(list = listItemsEl()) {
+    return ! list || listScrollNearTop(list.scrollTop);
+}
+
+function showSyncStatus(status) {
+    const panel = document.querySelector('[data-comms-list-panel]');
+    let note = panel?.querySelector('[data-comms-sync-status]');
+    const label = inboxSyncStatusLabel(status);
+
+    if (! label) {
+        note?.remove();
+
+        return;
+    }
+
+    if (! panel) {
+        return;
+    }
+
+    if (! note) {
+        note = document.createElement('span');
+        note.className = 'badge bg-secondary-lt text-secondary';
+        note.dataset.commsSyncStatus = '';
+        note.setAttribute('role', 'status');
+        const header = panel.querySelector('[data-comms-inbox-header]');
+        (header ?? panel).append(note);
+    }
+
+    note.textContent = label;
+}
+
 /**
- * A live update keeps the rows where the advisor left them: rows still in the lane refresh in place, rows that left
- * it go (the open conversation stays until the advisor moves on), and new or reordered activity waits behind a
- * "New activity" button instead of rearranging the list under the advisor.
+ * Apply list updates automatically. Near the top, replace with the fresh order.
+ * When scrolled down, refresh visible rows in place, preserve scroll, and apply
+ * the pending full order once the advisor returns to the top — no manual Show click.
  */
 function mergeListSection(html, { anchor: keepAnchor = true } = {}) {
     const body = document.getElementById('ops-comms-workspace-list-body');
@@ -100,15 +138,24 @@ function mergeListSection(html, { anchor: keepAnchor = true } = {}) {
         return;
     }
 
-    if (! current || ! current.querySelector(ACTIVE_LIST_ROW)) {
+    if (shouldAutoApplyList({
+        hasActiveRow: Boolean(current?.querySelector(ACTIVE_LIST_ROW)),
+        scrollTop: current?.scrollTop ?? 0,
+    })) {
+        const selected = activeListRowHref();
         const top = current?.scrollTop ?? 0;
-        const pending = Boolean(body.querySelector('[data-comms-list-pending]'));
         replaceSection('ops-comms-workspace-list-body', html);
         restoreListScroll(top);
-        showListPending(pending);
+        if (selected) {
+            markSelectedRow(selected);
+        }
+        pendingListHtml = null;
+        showNewerAbove(false);
 
         return;
     }
+
+    pendingListHtml = html;
 
     if (! freshItems) {
         current.querySelectorAll('[data-comms-row-key]').forEach((row) => {
@@ -116,6 +163,7 @@ function mergeListSection(html, { anchor: keepAnchor = true } = {}) {
                 row.remove();
             }
         });
+        showNewerAbove(true);
 
         return;
     }
@@ -128,9 +176,15 @@ function mergeListSection(html, { anchor: keepAnchor = true } = {}) {
     const freshKeys = [...freshRows.keys()];
 
     if (freshKeys.length === currentKeys.length && freshKeys.every((key, index) => key === currentKeys[index])) {
+        const selected = activeListRowHref();
         const top = current.scrollTop;
         replaceSection('ops-comms-workspace-list-body', html);
         restoreListScroll(top);
+        if (selected) {
+            markSelectedRow(selected);
+        }
+        pendingListHtml = null;
+        showNewerAbove(false);
 
         return;
     }
@@ -154,16 +208,11 @@ function mergeListSection(html, { anchor: keepAnchor = true } = {}) {
 
     const kept = currentKeys.filter((key) => freshRows.has(key));
     const lastKept = Math.max(-1, ...kept.map((key) => freshKeys.indexOf(key)));
-    // Rows that only fill the page in below the last row shown join quietly at the end; anything new above that is
-    // new activity.
     const more = current.querySelector('[data-comms-list-more]');
     freshKeys.slice(lastKept + 1).filter((key) => ! currentKeys.includes(key)).forEach((key) => {
         current.insertBefore(freshRows.get(key).cloneNode(true), more);
     });
     const added = freshKeys.slice(0, lastKept + 1).filter((key) => ! currentKeys.includes(key)).length;
-    // What matters is the advisor's place: a conversation that now sorts above the open one is new activity. The
-    // open one moving (assigning it re-sorts it) is the advisor's own doing, and rows trading places elsewhere
-    // (equal times) change nothing they are looking at.
     const activeKey = rowKey(current.querySelector(ACTIVE_LIST_ROW) ?? document.createElement('a'));
     const wasAbove = new Set(currentKeys.slice(0, Math.max(0, currentKeys.indexOf(activeKey))));
     const moved = freshKeys.slice(0, Math.max(0, freshKeys.indexOf(activeKey)))
@@ -177,42 +226,52 @@ function mergeListSection(html, { anchor: keepAnchor = true } = {}) {
         current.append(freshMore.cloneNode(true));
     }
 
-    // Rows leaving above the open conversation would slide it up; keep it where the advisor left it.
     const anchor = keepAnchor ? current.querySelector(`[data-comms-row-key="${CSS.escape(anchorKey)}"]`) : null;
     if (anchor) {
         current.scrollTop += anchor.getBoundingClientRect().top - anchorTop;
     }
 
-    if (added > 0 || moved) {
-        showListPending(true);
-    }
+    showNewerAbove(added > 0 || moved);
 }
 
-function showListPending(show) {
+function showNewerAbove(show) {
     const list = listItemsEl();
     const panel = list?.closest('[data-comms-list-panel]');
-    let button = panel?.querySelector('[data-comms-list-pending]');
+    let note = panel?.querySelector('[data-comms-newer-above]');
 
     if (! show) {
-        button?.remove();
+        note?.remove();
 
         return;
     }
 
-    if (! list || ! panel || button) {
+    if (! list || ! panel || note) {
         return;
     }
 
-    // Floats over the top of the list so the rows do not move.
     panel.classList.add('position-relative');
-    button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'btn btn-sm btn-primary position-absolute start-50 translate-middle-x shadow';
-    button.style.top = `${list.offsetTop + 8}px`;
-    button.style.zIndex = '5';
-    button.dataset.commsListPending = '';
-    button.textContent = 'New activity · Show';
-    panel.append(button);
+    note = document.createElement('div');
+    note.className = 'badge bg-azure-lt position-absolute start-50 translate-middle-x shadow-sm';
+    note.style.top = `${list.offsetTop + 8}px`;
+    note.style.zIndex = '5';
+    note.dataset.commsNewerAbove = '';
+    note.setAttribute('role', 'status');
+    note.textContent = 'Newer conversations above';
+    panel.append(note);
+}
+
+function applyPendingListIfAtTop() {
+    if (! pendingListHtml || ! listNearTop()) {
+        return;
+    }
+
+    const selected = activeListRowHref();
+    replaceSection('ops-comms-workspace-list-body', pendingListHtml);
+    pendingListHtml = null;
+    showNewerAbove(false);
+    if (selected) {
+        markSelectedRow(selected);
+    }
 }
 
 function showActionError(message) {
@@ -935,7 +994,12 @@ export function initCommsWorkspace() {
         }
     };
 
-    const sync = arkRealtimeSync({ refresh, fastMs: POLL_MS, slowMs: 30000 });
+    const sync = arkRealtimeSync({
+        refresh,
+        fastMs: POLL_MS,
+        slowMs: 30000,
+        onStatus: showSyncStatus,
+    });
 
     const bindRealtime = () => {
         if (! arkEchoEnabled()) {
@@ -1028,7 +1092,8 @@ export function initCommsWorkspace() {
                 next = here;
             }
 
-            showListPending(false);
+            pendingListHtml = null;
+            showNewerAbove(false);
             document.dispatchEvent(new CustomEvent('ark:call-queue-refresh', { bubbles: true }));
             const opened = await openSelection(next, { push: false, replace: true, mergeList: true });
 
@@ -1215,6 +1280,8 @@ export function initCommsWorkspace() {
             return;
         }
 
+        applyPendingListIfAtTop();
+
         if (list.scrollHeight - list.scrollTop - list.clientHeight < 240) {
             loadMore(list.querySelector('[data-comms-list-more]'));
         }
@@ -1224,13 +1291,6 @@ export function initCommsWorkspace() {
         if (event.target instanceof Element && event.target.closest('[data-comms-older-load]')) {
             event.preventDefault();
             loadOlder();
-
-            return;
-        }
-
-        if (event.target instanceof Element && event.target.closest('[data-comms-list-pending]')) {
-            showListPending(false);
-            openSelection(new URL(window.location.href), { push: false, refreshList: true });
 
             return;
         }

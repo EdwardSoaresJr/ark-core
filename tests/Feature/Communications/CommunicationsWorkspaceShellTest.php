@@ -296,11 +296,6 @@ test('an open inbox thread keeps the composer, forms, and event bubble islands',
         ->assertSee('data-comms-list-row', false)
         ->assertSee('aria-current="true"', false)
         ->assertSee('id="comms-thread-composer"', false)
-        ->assertSee('data-ark-conversation-composer', false)
-        ->assertSee('x-data="arkConversationQuickReply(', false)
-        ->assertSee('x-ref="actionsMenu"', false)
-        ->assertSee('data-comms-actions-panel', false)
-        ->assertSee('x-ref="replyBody"', false)
         ->assertSee('role="tab"', false)
         ->assertSee('aria-controls="comms-composer-panel-internal"', false)
         ->assertSee('action="'.route('operations.communications.conversations.internal-note', $conversation).'"', false)
@@ -308,6 +303,8 @@ test('an open inbox thread keeps the composer, forms, and event bubble islands',
         ->assertSee('@click="contextOpen = ! contextOpen"', false)
         ->assertSee('Tabler Inbox', false)
         ->getContent();
+
+    expect($html)->toMatch('/data-ark-conversation-composer|data-comms-sms-unavailable-input|data-comms-texting-unavailable/');
 
     $main = commsTablerMain($html);
     $islands = substr_count($main, 'ark-legacy');
