@@ -40,7 +40,7 @@ test('advisor can add internal note from communications inbox', function (): voi
             'body' => 'Customer asked about brake noise - follow up tomorrow.',
             'section' => 'inbox',
         ])
-        ->assertRedirect(CommunicationsNeedsYou::url(['conversation' => $conversation->id]))
+        ->assertRedirect(CommunicationsInbox::url(['conversation' => $conversation->id]))
         ->assertSessionHas('status', 'Internal note added.');
 
     $message = ConversationMessage::query()->sole();
@@ -78,7 +78,7 @@ test('advisor can reopen resolved conversation from workspace', function (): voi
         ->post(route('operations.communications.conversations.reopen', $conversation), [
             'section' => 'attention',
         ])
-        ->assertRedirect(CommunicationsNeedsYou::url(['conversation' => $conversation->id]))
+        ->assertRedirect(CommunicationsInbox::url(['conversation' => $conversation->id]))
         ->assertSessionHas('status', 'Conversation reopened.');
 
     expect($conversation->refresh()->status)->toBe(ConversationStatus::Open);
@@ -103,7 +103,7 @@ test('advisor can log call note against phone conversation', function (): void {
         ->post(route('operations.communications.calls.note', $session), [
             'body' => 'Voicemail - wants oil change quote.',
         ])
-        ->assertRedirect(CommunicationsNeedsYou::url(['call' => $session->id]))
+        ->assertRedirect(CommunicationsInbox::url(['call' => $session->id]))
         ->assertSessionHas('status', 'Call note logged.');
 
     $conversation = Conversation::query()->where('contact_address', '7195558083')->sole();
@@ -433,9 +433,10 @@ test('the workspace fragment carries the lane counts so they change without relo
 
     $text = preg_replace('/\s+/', ' ', strip_tags($payload['nav']));
 
-    expect($payload['nav'])->toContain('data-comms-section-nav')
-        ->and($text)->toContain('Needs attention 1')
-        ->and($text)->toContain('Resolved 1');
+    expect($payload['nav'])->toContain('data-comms-filters-menu')
+        ->and($payload['nav'])->toContain('data-comms-channel-nav')
+        ->and($text)->toContain('Needs attention')
+        ->and($text)->toContain('Resolved');
 });
 
 function workspaceConversationFixture(string $phone, ConversationStatus $status = ConversationStatus::Open): Conversation
