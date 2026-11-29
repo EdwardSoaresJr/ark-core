@@ -205,10 +205,13 @@ test('filter=all remains a deep link without a redundant lane pill', function ()
         ->assertOk()
         ->getContent();
 
+    // The channel scope nav legitimately has an "All" channel pill; only the workflow lane must not.
+    $withoutChannelNav = preg_replace('#<nav[^>]*data-comms-channel-nav.*?</nav>#s', '', $html);
+
     expect($html)
         ->toContain('Needs attention')
         ->toContain('Waiting')
         ->toContain('Resolved')
-        ->not->toContain('>All</span>')
+        ->and($withoutChannelNav)->not->toContain('>All</span>')
         ->and(substr_count($html, 'filter=all'))->toBeGreaterThan(0);
 });
