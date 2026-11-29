@@ -11,14 +11,19 @@ use App\Ark\Operations\Conversations\ConversationParticipantType;
 use App\Ark\Operations\Conversations\ConversationStatus;
 use App\Ark\Operations\Conversations\ConversationWaitingOn;
 use App\Ark\Operations\Customers\Customer;
+use App\Ark\Operations\RepairOrders\RepairOrder;
+use App\Ark\Operations\RepairOrders\RepairOrderStatus;
+use App\Ark\Operations\Vehicles\Vehicle;
 use App\Ark\Operations\Workstations\WorkstationPresence;
 use App\Ark\Runtime\Authorization\ArkRole;
 use App\Models\User;
 use Database\Seeders\ArkAuthorizationSeeder;
+use Database\Seeders\RepairOrderStatusCatalogSeeder;
 use Illuminate\Support\Facades\Http;
 
 beforeEach(function (): void {
     $this->seed(ArkAuthorizationSeeder::class);
+    $this->seed(RepairOrderStatusCatalogSeeder::class);
     session([WorkstationPresence::SESSION_BIND_DISMISSED => true]);
     Http::fake();
 });
@@ -65,6 +70,51 @@ function perfConversation(string $phone, int $messageCount = 12): Conversation
     }
 
     return $conversation;
+}
+
+function perfRoConversation(string $phone, int $messageCount, int $index): Conversation
+{
+    $customer = Customer::query()->create([
+        'first_name' => 'Ro',
+        'last_name' => 'Perf '.$index,
+        'phone' => $phone,
+        'email' => $phone.'@example.test',
+    ]);
+
+    $vehicle = Vehicle::query()->create([
+        'customer_id' => $customer->id,
+        'plate' => 'PF'.$index,
+        'year' => 2015 + ($index % 6),
+        'make' => 'Honda',
+        'model' => 'Civic',
+        'vin' => '1HGCM82633A'.str_pad((string) $index, 5, '0', STR_PAD_LEFT),
+        'normalized_vin' => '1HGCM82633A'.str_pad((string) $index, 5, '0', STR_PAD_LEFT),
+    ]);
+
+    RepairOrder::query()->create([
+        'customer_id' => $customer->id,
+        'vehicle_id' => $vehicle->id,
+        'status' => RepairOrderStatus::Estimate,
+        'concern_summary' => 'Perf inbox vehicle guard '.$index,
+        'opened_at' => now()->subDays(1),
+    ]);
+
+    return perfConversation($phone, $messageCount);
+}
+
+function measureInboxNeeds(User $advisor, ?int $conversationId = null): array
+{
+    return measureQueries(function () use ($advisor, $conversationId) {
+        return app(CommunicationsWorkspaceProjection::class)->inbox(
+            $advisor,
+            $conversationId,
+            null,
+            null,
+            null,
+            null,
+            'needs',
+        );
+    });
 }
 
 test('inbox list load does not issue per-row attachment queries', function (): void {
@@ -120,8 +170,64 @@ test('selected inbox thread stays under a stable query budget', function (): voi
         ->and(count($measured['result']['thread']['events'] ?? []))->toBeGreaterThan(0)
         // List + relationship timeline may batch attachments a few times; never once-per-message.
         ->and(count($attachmentQueries))->toBeLessThan(15)
-        // Context/permission/signal work still dominates; guard against the old 300+ path.
-        ->and($measured['count'])->toBeLessThan(180);
+        // Verified baseline ~146 queries; ceiling ~146 + margin (not the old 300+ path).
+        ->and($measured['count'])->toBeLessThanOrEqual(160);
+});
+
+test('inbox list does not grow per-row vehicle reloads when more ro-linked conversations appear', function (): void {
+    $advisor = perfAdvisor();
+    $projection = app(CommunicationsWorkspaceProjection::class);
+
+    perfRoConversation('5551100001', 2, 1);
+    $measuredSmall = measureQueries(fn () => $projection->inbox(
+        $advisor,
+        null,
+        null,
+        null,
+        null,
+        null,
+        'needs',
+    ));
+
+    for ($i = 2; $i <= 20; $i++) {
+        perfRoConversation('555110'.str_pad((string) $i, 4, '0', STR_PAD_LEFT), 2, $i);
+    }
+
+    $measuredLarge = measureQueries(fn () => $projection->inbox(
+        $advisor,
+        null,
+        null,
+        null,
+        null,
+        null,
+        'needs',
+    ));
+
+    $smallVehicleReloads = count(singleIdReloads($measuredSmall['queries'], 'vehicles'));
+    $largeVehicleReloads = count(singleIdReloads($measuredLarge['queries'], 'vehicles'));
+
+    expect($measuredLarge['result']['list_count'])->toBeGreaterThan($measuredSmall['result']['list_count'])
+        ->and($largeVehicleReloads)->toBeLessThanOrEqual($smallVehicleReloads)
+        ->and($largeVehicleReloads)->toBe(0);
+});
+
+test('selected inbox thread does not grow vehicle reloads with a longer message timeline', function (): void {
+    $advisor = perfAdvisor();
+    $smallConversation = perfRoConversation('5551201111', 8, 101);
+    $largeConversation = perfRoConversation('5551202222', 40, 102);
+
+    $smallMeasured = measureInboxNeeds($advisor, $smallConversation->id);
+    $largeMeasured = measureInboxNeeds($advisor, $largeConversation->id);
+
+    expect(count($smallMeasured['result']['thread']['events'] ?? []))->toBeLessThan(
+        count($largeMeasured['result']['thread']['events'] ?? []),
+    );
+
+    $smallVehicleReloads = count(singleIdReloads($smallMeasured['queries'], 'vehicles'));
+    $largeVehicleReloads = count(singleIdReloads($largeMeasured['queries'], 'vehicles'));
+
+    expect($largeVehicleReloads)->toBeLessThanOrEqual($smallVehicleReloads)
+        ->and($largeVehicleReloads)->toBe(0);
 });
 
 test('compound poll signature unchanged path stays cheap', function (): void {

@@ -1,5 +1,14 @@
 <?php
 
+use App\Ark\Operations\Communications\OperationalCommunicationChannel;
+use App\Ark\Operations\Communications\OperationalCommunicationDirection;
+use App\Ark\Operations\Conversations\Conversation;
+use App\Ark\Operations\Conversations\ConversationContactSurface;
+use App\Ark\Operations\Conversations\ConversationMessage;
+use App\Ark\Operations\Conversations\ConversationParticipant;
+use App\Ark\Operations\Conversations\ConversationParticipantType;
+use App\Ark\Operations\Conversations\ConversationStatus;
+use App\Ark\Operations\Conversations\ConversationWaitingOn;
 use App\Ark\Operations\Customers\Customer;
 use App\Ark\Operations\Inspections\ApplyInspectionTemplateAction;
 use App\Ark\Operations\Inspections\DefaultInspectionTemplateCatalog;
@@ -18,6 +27,8 @@ use Illuminate\Support\Facades\Mail;
 | Advisor home (/app)  | 75     | 200 (brief + full board totals)
 | Workboard (tech)     | 50     | 75 (layout/comms shell; triage projection ~6 RO queries)
 | Comms inbox          | 60     | 120 (identity-first list; batch call context)
+| Comms selected inbox (projection) | ~146 | 160 (`CommunicationsInboxPerformanceTest`)
+| Comms selected inbox (HTTP)       | ~180 | 195 (full inbox shell + thread)
 | RO show              | 35     | 110
 | Estimate review      | 35     | 110
 | Portal vehicle       | -      | 75
@@ -176,6 +187,55 @@ test('communications inbox stays within query budget', function () {
     assertOkWithinQueryBudget(
         route('operations.communications.inbox', ['filter' => 'needs']),
         120,
+    );
+});
+
+test('communications selected inbox stays within query budget', function () {
+    $customer = Customer::query()->create([
+        'first_name' => 'Budget',
+        'last_name' => 'Thread',
+        'phone' => '7195558010',
+        'email' => 'budget.thread@example.test',
+    ]);
+
+    $conversation = Conversation::query()->create([
+        'contact_surface' => ConversationContactSurface::Phone,
+        'contact_address' => '7195558010',
+        'status' => ConversationStatus::Open,
+        'waiting_on' => ConversationWaitingOn::Shop,
+        'posture_changed_at' => now()->subMinutes(10),
+    ]);
+
+    $participant = ConversationParticipant::query()->create([
+        'conversation_id' => $conversation->id,
+        'participant_type' => ConversationParticipantType::Customer,
+        'customer_id' => $customer->id,
+    ]);
+
+    foreach (range(0, 39) as $index) {
+        ConversationMessage::query()->create([
+            'conversation_id' => $conversation->id,
+            'conversation_participant_id' => $participant->id,
+            'direction' => $index % 2 === 0
+                ? OperationalCommunicationDirection::Inbound
+                : OperationalCommunicationDirection::Outbound,
+            'channel' => OperationalCommunicationChannel::Sms,
+            'body' => 'Budget thread '.$index,
+            'occurred_at' => now()->subMinutes(40 - $index),
+        ]);
+    }
+
+    $this->actingAs(actingAsLearnCurrentAdvisor())
+        ->withSession([
+            WorkstationPresence::SESSION_BIND_DISMISSED => true,
+        ]);
+
+    assertOkWithinQueryBudget(
+        route('operations.communications.inbox', [
+            'filter' => 'needs',
+            'conversation' => $conversation->id,
+        ]),
+        195,
     );
 });
 
