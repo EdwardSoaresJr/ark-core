@@ -160,14 +160,20 @@
                 $smsReason = 'This conversation is by email. Text the customer from the Customer panel.';
             }
             $smsBlocked = filled($smsReason);
+            // Staff who collaborate without Operations access (technicians) write internal notes only.
+            $canReplyToCustomer = auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::OperationsAccess->value) ?? false;
             $tabs = [
                 ['key' => 'reply', 'label' => 'SMS', 'icon' => 'message', 'reason' => null],
                 ['key' => 'email', 'label' => 'Email', 'icon' => 'mail', 'reason' => $emailReason],
                 ['key' => 'internal', 'label' => 'Internal note', 'icon' => 'file-text', 'reason' => null],
             ];
+            if (! $canReplyToCustomer) {
+                $tabs = [['key' => 'internal', 'label' => 'Internal note', 'icon' => 'file-text', 'reason' => null]];
+            }
         @endphp
         @php
             $defaultTab = match (true) {
+                ! $canReplyToCustomer => 'internal',
                 filled($emailUrl) && (($composer['conversation']->contact_surface?->value ?? null) === 'email') => 'email',
                 $smsBlocked => 'internal',
                 default => 'reply',
@@ -200,6 +206,7 @@
                 @endforeach
             </ul>
 
+            @if ($canReplyToCustomer)
             <div
                 id="comms-composer-panel-reply"
                 role="tabpanel"
@@ -285,7 +292,9 @@
                 @endif
             </div>
 
-            @if (filled($emailUrl))
+            @endif
+
+            @if ($canReplyToCustomer && filled($emailUrl))
                 <form
                     id="comms-composer-panel-email"
                     role="tabpanel"
@@ -324,17 +333,69 @@
             >
                 @csrf
                 <input type="hidden" name="section" value="{{ $section }}">
-                <div class="px-3 py-2">
+                <div
+                    class="px-3 py-2"
+                    data-comms-mention-picker
+                    x-data="arkCommsMentionPicker(@js(route('operations.communications.conversations.mentionable-staff', $conversation)))"
+                    x-init="load()"
+                >
+                    <template x-for="person in selected" :key="person.id">
+                        <input type="hidden" name="mentioned_user_ids[]" :value="person.id">
+                    </template>
+                    <div class="d-flex flex-wrap gap-1 mb-1" x-show="selected.length > 0" x-cloak data-comms-mention-chips>
+                        <template x-for="person in selected" :key="'chip-'+person.id">
+                            <span class="badge bg-azure-lt text-azure d-inline-flex align-items-center gap-1">
+                                <span x-text="'@' + person.name"></span>
+                                <button type="button" class="btn-close btn-close-sm" style="font-size: 0.55rem;" :aria-label="'Remove @' + person.name" @click="remove(person.id)"></button>
+                            </span>
+                        </template>
+                    </div>
                     <label class="visually-hidden" for="comms-internal-note-body">Internal note</label>
-                    <textarea
-                        id="comms-internal-note-body"
-                        name="body"
-                        rows="3"
-                        required
-                        maxlength="2000"
-                        placeholder="Internal note - never sent to customer"
-                        class="form-control"
-                    ></textarea>
+                    <div class="position-relative">
+                        <textarea
+                            id="comms-internal-note-body"
+                            name="body"
+                            rows="3"
+                            required
+                            maxlength="2000"
+                            placeholder="Internal note — type @ to mention staff"
+                            class="form-control"
+                            x-ref="body"
+                            x-model="body"
+                            @keydown="onKeydown($event)"
+                            @input="onInput()"
+                            data-comms-internal-note-body
+                        ></textarea>
+                        <div
+                            class="dropdown-menu show w-100 mt-1"
+                            x-show="open && filtered.length > 0"
+                            x-cloak
+                            style="max-height: 12rem; overflow-y: auto;"
+                            role="listbox"
+                            data-comms-mention-results
+                        >
+                            <template x-for="(person, index) in filtered" :key="person.id">
+                                <button
+                                    type="button"
+                                    class="dropdown-item d-flex justify-content-between"
+                                    :class="{ active: index === activeIndex }"
+                                    role="option"
+                                    :aria-selected="index === activeIndex"
+                                    @mousedown.prevent="choose(person)"
+                                >
+                                    <span x-text="'@' + person.name"></span>
+                                    <span class="small text-secondary" x-text="person.reason || ''"></span>
+                                </button>
+                            </template>
+                        </div>
+                        <div
+                            class="dropdown-menu show w-100 mt-1 px-3 py-2 small text-secondary"
+                            x-show="open && filtered.length === 0 && query.length > 0"
+                            x-cloak
+                            data-comms-mention-empty
+                        >No matching staff</div>
+                    </div>
+                    <div class="form-hint mt-1 mb-0">Type <kbd>@</kbd> to mention authorized staff. Mentions stay staff-only.</div>
                 </div>
                 <div class="d-flex justify-content-end px-3 py-2 border-top">
                     <button type="submit" class="btn btn-yellow">

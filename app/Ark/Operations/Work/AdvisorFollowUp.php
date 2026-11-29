@@ -2,6 +2,7 @@
 
 namespace App\Ark\Operations\Work;
 
+use App\Ark\Operations\Conversations\Conversation;
 use App\Ark\Operations\Customers\Customer;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Operations\Vehicles\Vehicle;
@@ -18,6 +19,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'notes',
     'due_at',
     'completed_at',
+    'assigned_to_user_id',
+    'conversation_id',
+    'status',
+    'completed_by_user_id',
+    'cancelled_at',
+    'cancelled_by_user_id',
 ])]
 class AdvisorFollowUp extends Model
 {
@@ -26,6 +33,7 @@ class AdvisorFollowUp extends Model
         return [
             'due_at' => 'datetime',
             'completed_at' => 'datetime',
+            'cancelled_at' => 'datetime',
         ];
     }
 
@@ -49,8 +57,64 @@ class AdvisorFollowUp extends Model
         return $this->belongsTo(Vehicle::class);
     }
 
+    public function assignee(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assigned_to_user_id');
+    }
+
+    public function conversation(): BelongsTo
+    {
+        return $this->belongsTo(Conversation::class);
+    }
+
+    public function completedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'completed_by_user_id');
+    }
+
+    public function cancelledBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cancelled_by_user_id');
+    }
+
     public function isComplete(): bool
     {
         return $this->completed_at !== null;
+    }
+
+    public function isPending(): bool
+    {
+        return $this->status === 'pending' && $this->completed_at === null;
+    }
+
+    public function isCancelled(): bool
+    {
+        return $this->status === 'cancelled';
+    }
+
+    public function markCompleted(User $actor): void
+    {
+        if (! $this->isPending()) {
+            return;
+        }
+
+        $this->forceFill([
+            'status' => 'completed',
+            'completed_at' => now(),
+            'completed_by_user_id' => $actor->id,
+        ])->save();
+    }
+
+    public function markCancelled(User $actor): void
+    {
+        if (! $this->isPending()) {
+            return;
+        }
+
+        $this->forceFill([
+            'status' => 'cancelled',
+            'cancelled_at' => now(),
+            'cancelled_by_user_id' => $actor->id,
+        ])->save();
     }
 }

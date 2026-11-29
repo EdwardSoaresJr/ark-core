@@ -121,7 +121,63 @@ const WORKSPACE_EXCEPTION = [
     'tests/Feature/Communications/CommunicationsInboxSelectionUrlTest.php' => 'Regression coverage that conversation select_url preserves All Inbox and never invents filter=needs',
     'tests/Feature/Communications/CommunicationsInboxCallDiscoverabilityTest.php' => 'Regression coverage that call and voicemail sessions remain discoverable in All Inbox and Calls & VM without requiring an SMS row',
     'tests/Feature/Communications/CommunicationsCollaborationSliceATest.php' => 'Regression coverage for collaboration Slice A: channel filter match counts, staff reply/note attribution, and follow-up ownership presentation',
+    'tests/Feature/Communications/CommunicationsCollaborationSliceB1Test.php' => 'Regression coverage for collaboration Slice B1: collaborate capability, resolve keeping follow-up due, follow-up status transitions, and append-only collaboration audit',
+    'tests/Feature/Communications/CommunicationsCollaborationSliceB2Test.php' => 'Regression coverage for collaboration Slice B2: Involved Inbox scoping, internal-note mentions, in-app staff notifications, and customer-facing exclusion of internal notes',
     'resources/js/ark-comms-interrupt-draft-safety.test.js' => 'Unit coverage that live-call interrupts preserve composer drafts without suppressing call dialogs',
+    // Owner-approved Slice B shop collaboration (2026-11-28): Involved Inbox, mentions, in-app notifications, audit, follow-up extend.
+    // Staff-only coordination on existing conversations — not SMS/MMS/voice providers or ARK Shop messaging.
+    'app/Ark/Operations/Conversations/ConversationCollaborationAccess.php' => 'Server-side involvement gate for technician/advisor collaboration without OperationsAccess',
+    'app/Ark/Operations/Conversations/ConversationCollaborationAudit.php' => 'Append-only collaboration audit writer (assign, mention, follow-up, resolve)',
+    'app/Ark/Operations/Conversations/ConversationCollaborationEvent.php' => 'Eloquent model for conversation_collaboration_events',
+    'app/Ark/Operations/Conversations/ConversationCollaborator.php' => 'Explicit staff inclusion on a conversation for Involved Inbox',
+    'app/Ark/Operations/Conversations/ConversationMentionService.php' => 'Resolves staff mentions on internal notes and fans in-app notifications only',
+    'app/Ark/Operations/Conversations/ConversationNoteMention.php' => 'Eloquent model for conversation_note_mentions',
+    'app/Ark/Operations/Conversations/StaffNotification.php' => 'Eloquent model for in-app staff_notifications (no external push/SMS/email)',
+    'app/Ark/Operations/Conversations/StaffNotifier.php' => 'Idempotent in-app staff notification delivery',
+    'app/Ark/Operations/Communications/ConversationMentionableStaffController.php' => 'JSON picker of mentionable shop staff for internal notes',
+    'app/Ark/Operations/Communications/StaffNotificationsController.php' => 'In-app staff notification list and acknowledgement',
+    'app/Ark/Operations/Work/AdvisorFollowUp.php' => 'Extended follow-up model linked to conversations for collaboration tasks',
+    'app/Ark/Operations/Work/AdvisorFollowUpStoreController.php' => 'Creates conversation-linked follow-ups with assignee notifications',
+    'app/Ark/Operations/Work/AdvisorFollowUpCompleteController.php' => 'Completes follow-ups and records collaboration audit',
+    'database/migrations/2026_11_29_100000_extend_advisor_follow_ups_for_conversation_collaboration.php' => 'Adds assignee/status/conversation columns to advisor_follow_ups',
+    'database/migrations/2026_11_29_100100_create_conversation_collaboration_events_table.php' => 'Creates append-only collaboration audit table',
+    'database/migrations/2026_11_29_100150_backfill_advisor_follow_up_status.php' => 'Backfills completed status from completed_at without marking open work done',
+    'database/migrations/2026_11_29_100200_create_conversation_note_mentions_table.php' => 'Creates staff mention rows for internal notes',
+    'database/migrations/2026_11_29_100300_create_staff_notifications_table.php' => 'Creates in-app staff notification store',
+    'database/migrations/2026_11_29_100400_create_conversation_collaborators_table.php' => 'Creates explicit conversation collaborator inclusion table',
+    'resources/views/operations/communications/notifications.blade.php' => 'In-app staff notifications screen',
+    'resources/views/operations/communications/workspace/partials/involved-context-panel.blade.php' => 'Scoped context lane for Involved Inbox (no financial controls)',
+    'resources/views/operations/repair-orders/partials/repair-order-rail-tab-comms.blade.php' => 'RO rail link into Inbox or Involved Inbox for authorized staff',
+    'resources/views/components/operations/communications-workspace.blade.php' => 'Workspace shell: Involved section, notifications bell, compact toolbar host',
+    'communications.collaborate' => 'Narrow collaborate capability for Involved Inbox and internal notes without OperationsAccess',
+    'conversation_collaboration_events' => 'Audit table for collaboration actions',
+    'conversation_collaborators' => 'Explicit staff inclusion table for Involved Inbox',
+    'conversation_note_mentions' => 'Staff mention rows on internal notes',
+    'staff_notifications' => 'In-app staff notification table (no external delivery)',
+    'GET app/communications/involved' => 'Technician Involved Inbox (scoped conversation list)',
+    'GET app/communications/involved/fragment' => 'Live poll fragment for Involved Inbox',
+    'GET app/communications/conversations/{conversation}/mentionable-staff' => 'Mentionable staff picker for internal notes',
+    'GET app/communications/notifications' => 'In-app staff notifications index',
+    'POST app/communications/notifications/read-all' => 'Acknowledge all staff notifications',
+    'POST app/communications/notifications/{notification}/read' => 'Acknowledge one staff notification',
+    // Owner-approved Slice B final workflow hardening (2026-11-29): follow-up and collaborator management, live unread count, due reminders (in-app only).
+    'app/Ark/Operations/Communications/ConversationCollaboratorController.php' => 'Include and remove staff on a conversation for Involved Inbox (managers only, audited)',
+    'app/Ark/Operations/Conversations/ConversationCollaborationPanel.php' => 'View data for follow-up and included-staff cards in the Inbox and Involved context rails',
+    'app/Ark/Operations/Work/ConversationFollowUpController.php' => 'Edit, reassign, and cancel conversation follow-ups with audit and in-app notices',
+    'app/Ark/Operations/Work/RedirectsAdvisorWorkActions.php' => 'Redirects after follow-up actions; sends users who lost conversation access to the Involved Inbox',
+    'app/Console/Commands/NotifyDueFollowUpsCommand.php' => 'In-app reminders for due and overdue follow-ups, once per follow-up per day (no SMS, email, or push)',
+    'resources/views/operations/communications/workspace/partials/collaboration-panel.blade.php' => 'Shared follow-up and included-staff cards for the Inbox and Involved context rails',
+    'tests/Feature/Communications/CommunicationsCollaborationSliceB3Test.php' => 'Regression coverage for collaboration Slice B3: mention/revoke access policy, follow-up and collaborator management, unread count, and due reminders',
+    'GET app/communications/notifications/unread-count' => 'Live unread count for the in-app notifications link',
+    'POST app/communications/conversations/{conversation}/collaborators' => 'Include staff on a conversation',
+    'DELETE app/communications/conversations/{conversation}/collaborators/{user}' => 'Remove staff from a conversation',
+    'POST app/communications/follow-ups' => 'Create a conversation follow-up from the Inbox or Involved context rail',
+    'PATCH app/communications/follow-ups/{followUp}' => 'Edit or reassign a follow-up',
+    'PATCH app/communications/follow-ups/{followUp}/complete' => 'Complete a follow-up assigned to the user or managed by operations',
+    'PATCH app/communications/follow-ups/{followUp}/cancel' => 'Cancel a follow-up',
+    // Owner-approved Slice B UI acceptance (2026-11-29): compact @mention picker for internal notes (no new messaging providers).
+    'resources/js/ark-comms-mention-picker.js' => 'Compact searchable @mention picker for internal notes using Tabler/Alpine',
+    'resources/js/ark-comms-mention-picker.test.js' => 'Unit coverage for compact @mention picker keyboard and selection behavior',
 ];
 
 $namespaces = array_map(
@@ -341,9 +397,13 @@ foreach (['composer.json' => ['require', 'require-dev'], 'package.json' => ['dep
     }
 }
 
-// The workspace exception covers exactly its listed files (or route subjects); a missing file entry is stale and fails.
+// The workspace exception covers exactly its listed files (or route / permission / table subjects); a missing file entry is stale and fails.
 foreach (array_keys(WORKSPACE_EXCEPTION) as $path) {
     if (preg_match('/^(GET|POST|PUT|PATCH|DELETE|OPTIONS)(\|[A-Z]+)* /', $path) === 1) {
+        continue;
+    }
+    // Non-path subjects (permissions, table names) are not files.
+    if (! str_contains($path, '/')) {
         continue;
     }
     if ($root === dirname(__DIR__) && ! is_file($root.'/'.$path)) {

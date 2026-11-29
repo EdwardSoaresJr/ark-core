@@ -25,6 +25,7 @@ enum ArkCapability: string
     case PortalAccess = 'portal.access';
     case CommunicationsInternalView = 'communications.internal.view';
     case CommunicationsInternalManage = 'communications.internal.manage';
+    case CommunicationsCollaborate = 'communications.collaborate';
     case AttentionView = 'attention.view';
     case AttentionManage = 'attention.manage';
     case ScoreboardOperationalView = 'scoreboard.operational.view';

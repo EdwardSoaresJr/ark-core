@@ -2,6 +2,11 @@
     /** @var \Illuminate\Support\Collection<int, \App\Ark\Operations\Timeline\OperationalEventEntry> $timelineEvents */
     $timelineEvents = collect($timelineEvents ?? []);
     $hasConversationHistory = (bool) ($hasConversationHistory ?? false);
+    $collaborationAccess = app(\App\Ark\Operations\Conversations\ConversationCollaborationAccess::class);
+    $linkedConversation = auth()->user() ? $collaborationAccess->viewableConversationsForRepairOrder(auth()->user(), $repairOrder)->first() : null;
+    $linkedConversationUrl = $linkedConversation === null ? null : ($collaborationAccess->hasFullInbox(auth()->user())
+        ? \App\Ark\Operations\Communications\CommunicationsInbox::url(['conversation' => $linkedConversation->id])
+        : route('operations.communications.involved', ['conversation' => $linkedConversation->id]));
 @endphp
 
 <div id="communication-rail" class="d-flex flex-column gap-3" data-comms-panel>
@@ -9,6 +14,12 @@
         <h3 class="card-title mb-1">Communications</h3>
         <p class="small text-secondary mb-0">Text the customer from here - <span class="fw-bold">Send Estimate</span> for the portal link, pay links when invoiced. Calls and messages stay on this conversation.</p>
     </div>
+
+    @if ($linkedConversationUrl !== null)
+        <a href="{{ $linkedConversationUrl }}" class="btn btn-sm btn-outline-primary align-self-start" data-comms-open-in-inbox>
+            {{ $collaborationAccess->hasFullInbox(auth()->user()) ? 'Open in Inbox' : 'Open in Involved Inbox' }}
+        </a>
+    @endif
 
     @if ($repairOrder->customer)
         <div class="border rounded overflow-hidden" data-comms-composer>

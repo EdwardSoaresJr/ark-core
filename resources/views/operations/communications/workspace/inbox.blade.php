@@ -1,13 +1,14 @@
 @php
     /** @var array<string, mixed> $workspace */
     $listFilter = $workspace['list_filter'] ?? 'all';
-    $listTitle = match ($listFilter) {
+    $isInvolved = ($workspace['section'] ?? '') === 'involved';
+    $listTitle = $isInvolved ? 'Involved' : match ($listFilter) {
         'waiting' => 'Waiting',
         'resolved' => 'Resolved',
         'all' => 'Inbox',
         default => 'Needs attention',
     };
-    $listDescription = match ($listFilter) {
+    $listDescription = $isInvolved ? 'Conversations you are mentioned in, assigned to, or working on' : match ($listFilter) {
         'waiting' => 'Waiting on the customer - still owned work',
         'resolved' => 'Closed - reopen when they come back',
         'all' => 'Every relationship thread',
@@ -15,7 +16,7 @@
     };
 @endphp
 
-<x-operations.app title="Inbox" ui="tabler">
+<x-operations.app :title="$isInvolved ? 'Involved' : 'Inbox'" ui="tabler">
     <x-operations.communications-workspace
         :section="$workspace['section']"
         :list-items="$workspace['list_items']"

@@ -134,7 +134,7 @@ test('context distinguishes assignment, last customer reply, last internal note,
     expect($html)->not->toMatch('/data-comms-last-replied[^>]*>\s*Viewer Only/');
 });
 
-test('resolved conversation clears conversation follow-up in the current posture model', function (): void {
+test('resolved conversation keeps its follow-up due date', function (): void {
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
     $conversation = collaborationConversation('7195556301');
     app(ConversationWork::class)->followUp($conversation, $advisor, now()->addDay());
@@ -142,6 +142,6 @@ test('resolved conversation clears conversation follow-up in the current posture
 
     app(ConversationWork::class)->resolve($conversation, $advisor);
 
-    expect($conversation->fresh()->follow_up_due_at)->toBeNull()
+    expect($conversation->fresh()->follow_up_due_at)->not->toBeNull()
         ->and($conversation->fresh()->status)->toBe(ConversationStatus::Resolved);
 });

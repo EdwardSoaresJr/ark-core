@@ -93,6 +93,17 @@ class CommunicationsWorkspaceController
         ]);
     }
 
+    public function involved(Request $request, CommunicationsWorkspaceProjection $projection): View
+    {
+        return view('operations.communications.workspace.inbox', [
+            'workspace' => $projection->involved(
+                $request->user(),
+                $request->integer('conversation') ?: null,
+                $request->integer('shown') ?: null,
+            ),
+        ]);
+    }
+
     public function history(Request $request, CommunicationsWorkspaceProjection $projection): View
     {
         return view('operations.communications.workspace.history', [

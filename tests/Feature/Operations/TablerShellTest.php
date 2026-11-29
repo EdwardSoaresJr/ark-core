@@ -103,7 +103,7 @@ test('the top bar has one Inbox menu with every channel destination instead of a
     $menuHrefs = primaryNavHrefs($html, 'data-ark-channel-strip', '</nav>');
     $expected = array_map(
         fn (string $channel): string => url('/app/communications/inbox').'?filter=needs'.($channel === '' ? '' : '&amp;channel='.$channel),
-        ['', 'phone', 'sms', 'messenger', 'email', 'portal'],
+        ['', 'sms', 'email', 'portal', 'phone'],
     );
 
     expect($menuHrefs)->toBe($expected);

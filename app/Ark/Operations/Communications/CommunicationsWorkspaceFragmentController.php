@@ -2,6 +2,8 @@
 
 namespace App\Ark\Operations\Communications;
 
+use App\Ark\Operations\Conversations\Conversation;
+use App\Ark\Operations\Conversations\ConversationCollaborationAccess;
 use App\Ark\Platform\Communications\ManagedCommunicationsGate;
 use App\Ark\Platform\Communications\PlatformCommunicationsInboxProjection;
 use Illuminate\Http\JsonResponse;
@@ -17,6 +19,17 @@ class CommunicationsWorkspaceFragmentController
         $section = $request->string('section', 'inbox')->toString();
         if ($section === 'attention') {
             $section = 'inbox';
+        }
+
+        $access = app(ConversationCollaborationAccess::class);
+
+        if (! $access->hasFullInbox($request->user())) {
+            // Collaboration-only staff poll the Involved Inbox and nothing else.
+            abort_unless($section === 'involved', 403);
+        }
+
+        if ($section === 'involved') {
+            return $this->involvedPayload($request, $projection, $access);
         }
 
         $incomingSignature = $request->string('signature')->toString();
@@ -120,6 +133,53 @@ class CommunicationsWorkspaceFragmentController
         return $this->workspacePayload($workspace, $section, (string) ($workspace['list_filter'] ?? $filter));
     }
 
+    private function involvedPayload(
+        Request $request,
+        CommunicationsWorkspaceProjection $projection,
+        ConversationCollaborationAccess $access,
+    ): JsonResponse {
+        $conversationId = $request->integer('conversation') ?: null;
+
+        if ($conversationId !== null && $request->filled('older_before')) {
+            $conversation = Conversation::query()->find($conversationId);
+            abort_if($conversation === null, 404);
+            abort_unless($access->canViewConversation($request->user(), $conversation), 403);
+        }
+
+        $incomingSignature = $request->string('signature')->toString();
+        $pollSignature = $projection->involvedPollSignature(
+            $access->involvedConversationIds($request->user()),
+            $conversationId,
+        );
+
+        if ($incomingSignature !== '' && ! $request->filled('older_before') && hash_equals($pollSignature, $incomingSignature)) {
+            return response()->json(['signature' => $pollSignature, 'unchanged' => true]);
+        }
+
+        if ($request->filled('older_before')) {
+            $older = $projection->olderConversationEvents($conversationId, [
+                'before' => $request->string('older_before')->limit(40, '')->toString(),
+                'key' => $request->string('older_key')->limit(120, '')->toString(),
+            ], max(0, $request->integer('loaded')));
+            abort_if($older === null, 404);
+
+            return response()->json([
+                'older_html' => view('operations.communications.workspace.partials.thread-events', [
+                    'events' => $older['events'],
+                    'eventDeliveries' => $older['event_deliveries'],
+                    'eventNotes' => $older['event_notes'],
+                    'eventKeys' => $older['event_keys'],
+                ])->render(),
+                'older' => $older['older'],
+                'count' => count($older['events']),
+            ]);
+        }
+
+        $workspace = $projection->involved($request->user(), $conversationId, $request->integer('shown') ?: null);
+
+        return $this->workspacePayload($workspace, 'involved', 'all');
+    }
+
     /**
      * @param  array<string, mixed>  $workspace
      */
@@ -127,6 +187,7 @@ class CommunicationsWorkspaceFragmentController
     {
         $listTitle = match (true) {
             $section === 'history' => 'History',
+            $section === 'involved' => 'Involved',
             $listFilter === 'waiting' => 'Waiting',
             $listFilter === 'resolved' => 'Resolved',
             $listFilter === 'all' => 'Inbox',
@@ -178,12 +239,16 @@ class CommunicationsWorkspaceFragmentController
                 'listFilter' => $workspace['list_filter'] ?? $listFilter,
                 'ownerFilter' => $workspace['owner_filter'] ?? 'everyone',
             ])->render(),
-            'context' => view('operations.communications.workspace.partials.context-panel', [
-                'context' => $workspace['context'],
-                'selected' => $workspace['selected'],
-                'section' => $section,
-                'nextActions' => $workspace['thread']['identity']['actions'] ?? [],
-            ])->render(),
+            'context' => $section === 'involved'
+                ? view('operations.communications.workspace.partials.involved-context-panel', [
+                    'context' => $workspace['context'],
+                ])->render()
+                : view('operations.communications.workspace.partials.context-panel', [
+                    'context' => $workspace['context'],
+                    'selected' => $workspace['selected'],
+                    'section' => $section,
+                    'nextActions' => $workspace['thread']['identity']['actions'] ?? [],
+                ])->render(),
         ]);
     }
 

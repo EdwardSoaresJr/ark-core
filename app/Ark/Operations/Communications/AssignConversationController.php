@@ -38,7 +38,7 @@ class AssignConversationController
             return back()->with('error', 'Choose an active advisor to assign.');
         }
 
-        $posture->assign($conversation, $owner);
+        $posture->assign($conversation, $owner, $request->user());
 
         if (filled($data['nudge_key'] ?? null) && filled($data['entity_key'] ?? null)) {
             $recordNudge->execute(

@@ -236,6 +236,8 @@
                 @endif
             </section>
 
+            @include('operations.communications.workspace.partials.collaboration-panel', ['panel' => $context['collaboration'] ?? null])
+
             <section class="p-3 border-bottom" aria-labelledby="comms-context-visits">
                 <div class="subheader mb-1" id="comms-context-visits">Recent visits</div>
                 @forelse ($visits as $visit)

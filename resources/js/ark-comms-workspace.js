@@ -72,7 +72,8 @@ function replaceSection(sectionId, html) {
 }
 
 function replaceSectionNav(html) {
-    const nav = document.querySelector('[data-comms-section-nav]');
+    // Inbox uses data-comms-section-bar (compact toolbar); other sections use data-comms-section-nav.
+    const nav = document.querySelector('[data-comms-section-bar], [data-comms-section-nav]');
 
     if (! nav || typeof html !== 'string' || html === '') {
         return;
@@ -80,7 +81,7 @@ function replaceSectionNav(html) {
 
     const template = document.createElement('template');
     template.innerHTML = html.trim();
-    const fresh = template.content.querySelector('[data-comms-section-nav]');
+    const fresh = template.content.querySelector('[data-comms-section-bar], [data-comms-section-nav]');
 
     if (fresh) {
         nav.replaceWith(fresh);

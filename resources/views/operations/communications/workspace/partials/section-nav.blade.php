@@ -54,89 +54,96 @@
 @endphp
 
 @if ($section === 'inbox')
-    <div class="d-flex flex-column gap-2 flex-shrink-0 mb-2" data-comms-section-bar>
-        <nav class="overflow-auto" aria-label="Channel filter" data-comms-channel-nav>
-            <ul class="nav nav-pills flex-nowrap gap-1">
-                @foreach ($channelOptions as $channelOption)
-                    <li class="nav-item">
-                        <a
-                            href="{{ route('operations.communications.inbox', array_merge($selection, [
-                                'filter' => $listFilter,
-                                'channel' => $channelOption['value'] === 'all' ? null : $channelOption['value'],
-                            ])) }}"
-                            @class(['nav-link text-nowrap py-1 px-2', 'active' => $channelOption['active']])
-                            @if ($channelOption['active']) aria-current="page" @endif
-                            data-comms-channel-option="{{ $channelOption['value'] }}"
-                        >
-                            <x-tabler.icon :name="$channelOption['icon']" class="me-1" />
-                            {{ $channelOption['label'] }}
-                        </a>
-                    </li>
+    {{-- Filters stays outside overflow so the dropdown is not clipped. Channels/actions may scroll. --}}
+    <div class="d-flex align-items-center gap-2 flex-nowrap flex-shrink-0 mb-2" data-comms-section-bar data-comms-filter-bar data-comms-compact-toolbar data-comms-section-nav>
+        <div class="dropdown flex-shrink-0" data-comms-filters-menu>
+            <button
+                type="button"
+                @class(['btn btn-sm dropdown-toggle', 'btn-outline-primary' => $filtersActive, 'btn-ghost-secondary' => ! $filtersActive])
+                data-bs-toggle="dropdown"
+                data-bs-auto-close="outside"
+                data-bs-popper-config='{"strategy":"fixed"}'
+                aria-expanded="false"
+                aria-haspopup="true"
+                aria-label="{{ $filtersActive ? 'Filters active' : 'Filters' }}"
+                data-comms-filters-toggle
+            >
+                <x-tabler.icon name="adjustments-horizontal" class="me-1" />
+                Filters
+                @if ($filtersActive)
+                    <span class="badge bg-primary-lt ms-1">On</span>
+                @endif
+            </button>
+            <div class="dropdown-menu dropdown-menu-card" style="min-width: 16rem;" data-comms-filters-menu-panel>
+                <span class="dropdown-header">Workflow status</span>
+                @foreach ($statusOptions as $statusOption)
+                    <a
+                        href="{{ route('operations.communications.inbox', array_merge($selection, ['filter' => $statusOption['key']])) }}"
+                        @class(['dropdown-item', 'active' => $listFilter === $statusOption['key']])
+                        @if ($listFilter === $statusOption['key']) aria-current="page" @endif
+                    >
+                        {{ $statusOption['label'] }}
+                        @if (($statusOption['count'] ?? null) !== null)
+                            <span class="float-end text-secondary">{{ $statusOption['count'] }}</span>
+                        @endif
+                    </a>
                 @endforeach
-            </ul>
-        </nav>
-
-        <div class="d-flex align-items-center gap-2 flex-wrap" data-comms-filter-bar>
-            <div class="dropdown flex-shrink-0" data-comms-filters-menu>
-                <button
-                    type="button"
-                    @class(['btn btn-sm dropdown-toggle', 'btn-outline-primary' => $filtersActive, 'btn-ghost-secondary' => ! $filtersActive])
-                    data-bs-toggle="dropdown"
-                    aria-expanded="false"
-                    aria-label="{{ $filtersActive ? 'Filters active' : 'Filters' }}"
-                    data-comms-filters-toggle
-                >
-                    <x-tabler.icon name="adjustments-horizontal" class="me-1" />
-                    Filters
-                    @if ($filtersActive)
-                        <span class="badge bg-primary-lt ms-1">On</span>
-                    @endif
-                </button>
-                <div class="dropdown-menu dropdown-menu-card" style="min-width: 16rem;">
-                    <span class="dropdown-header">Workflow status</span>
-                    @foreach ($statusOptions as $statusOption)
-                        <a
-                            href="{{ route('operations.communications.inbox', array_merge($selection, ['filter' => $statusOption['key']])) }}"
-                            @class(['dropdown-item', 'active' => $listFilter === $statusOption['key']])
-                            @if ($listFilter === $statusOption['key']) aria-current="page" @endif
-                        >
-                            {{ $statusOption['label'] }}
-                            @if (($statusOption['count'] ?? null) !== null)
-                                <span class="float-end text-secondary">{{ $statusOption['count'] }}</span>
-                            @endif
-                        </a>
-                    @endforeach
+                <div class="dropdown-divider"></div>
+                <span class="dropdown-header">Assignment</span>
+                @foreach ([
+                    ['key' => 'everyone', 'label' => 'All assignments'],
+                    ['key' => 'mine', 'label' => 'Assigned to me'],
+                    ['key' => 'unassigned', 'label' => 'Unassigned'],
+                ] as $ownerOption)
+                    <a
+                        href="{{ route('operations.communications.inbox', array_merge($selection, [
+                            'owner' => $ownerOption['key'] === 'everyone' ? null : $ownerOption['key'],
+                        ])) }}"
+                        @class(['dropdown-item', 'active' => $ownerFilter === $ownerOption['key']])
+                        @if ($ownerFilter === $ownerOption['key']) aria-current="page" @endif
+                        data-comms-owner-filter="{{ $ownerOption['key'] }}"
+                    >
+                        {{ $ownerOption['label'] }}
+                    </a>
+                @endforeach
+                @if ($filtersActive)
                     <div class="dropdown-divider"></div>
-                    <span class="dropdown-header">Assignment</span>
-                    @foreach ([
-                        ['key' => 'everyone', 'label' => 'All assignments'],
-                        ['key' => 'mine', 'label' => 'Assigned to me'],
-                        ['key' => 'unassigned', 'label' => 'Unassigned'],
-                    ] as $ownerOption)
-                        <a
-                            href="{{ route('operations.communications.inbox', array_merge($selection, [
-                                'owner' => $ownerOption['key'] === 'everyone' ? null : $ownerOption['key'],
-                            ])) }}"
-                            @class(['dropdown-item', 'active' => $ownerFilter === $ownerOption['key']])
-                            @if ($ownerFilter === $ownerOption['key']) aria-current="page" @endif
-                            data-comms-owner-filter="{{ $ownerOption['key'] }}"
-                        >
-                            {{ $ownerOption['label'] }}
-                        </a>
-                    @endforeach
-                    @if ($filtersActive)
-                        <div class="dropdown-divider"></div>
-                        <a
-                            href="{{ route('operations.communications.inbox', $clearSelection) }}"
-                            class="dropdown-item"
-                            data-comms-clear-filters
-                        >Clear filters / Show all</a>
-                    @endif
-                </div>
+                    <a
+                        href="{{ route('operations.communications.inbox', $clearSelection) }}"
+                        class="dropdown-item"
+                        data-comms-clear-filters
+                    >Clear filters / Show all</a>
+                @endif
             </div>
+        </div>
+
+        <div class="vr flex-shrink-0 opacity-25" aria-hidden="true"></div>
+
+        <div class="d-flex align-items-center gap-2 flex-nowrap flex-grow-1 min-w-0 overflow-x-auto">
+            <nav class="flex-shrink-0" aria-label="Channel filter" data-comms-channel-nav>
+                <ul class="nav nav-pills flex-nowrap gap-1 mb-0">
+                    @foreach ($channelOptions as $channelOption)
+                        <li class="nav-item flex-shrink-0">
+                            <a
+                                href="{{ route('operations.communications.inbox', array_merge($selection, [
+                                    'filter' => $listFilter,
+                                    'channel' => $channelOption['value'] === 'all' ? null : $channelOption['value'],
+                                ])) }}"
+                                @class(['nav-link text-nowrap py-1 px-2', 'active' => $channelOption['active']])
+                                @if ($channelOption['active']) aria-current="page" @endif
+                                data-comms-channel-option="{{ $channelOption['value'] }}"
+                            >
+                                <x-tabler.icon :name="$channelOption['icon']" class="me-1" />
+                                <span class="d-none d-sm-inline">{{ $channelOption['label'] }}</span>
+                                <span class="visually-hidden d-sm-none">{{ $channelOption['label'] }}</span>
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
+            </nav>
 
             @if ($filtersActive)
-                <span class="small text-secondary" data-comms-filter-summary title="Matched rows in the current view versus all discoverable conversations">
+                <span class="small text-secondary text-nowrap flex-shrink-0 d-none d-md-inline" data-comms-filter-summary title="Matched rows in the current view versus all discoverable conversations">
                     {{ number_format($matchingCount) }}{{ $listMatchedIncomplete ? '+' : '' }} matching
                     @if ($totalDiscoverable > 0 && $matchingCount !== $totalDiscoverable)
                         of {{ number_format($totalDiscoverable) }}
@@ -153,20 +160,22 @@
                 </span>
                 <a
                     href="{{ route('operations.communications.inbox', $clearSelection) }}"
-                    class="btn btn-sm btn-ghost-primary"
+                    class="btn btn-sm btn-ghost-primary flex-shrink-0"
                     data-comms-clear-filters
                 >Show all</a>
             @endif
 
+            <div class="flex-grow-1 flex-shrink-0" aria-hidden="true" style="min-width: 0.5rem;"></div>
+
             @can(ArkCapability::OperationsAccess->value)
                 <a
                     href="{{ route('operations.communications.calls') }}"
-                    class="btn btn-sm btn-ghost-secondary ms-auto"
+                    class="btn btn-sm btn-ghost-secondary flex-shrink-0"
                     title="Calls & voicemail library"
                 >Calls library</a>
                 <a
                     href="{{ route('operations.communications.history') }}"
-                    class="btn btn-sm btn-ghost-secondary"
+                    class="btn btn-sm btn-ghost-secondary flex-shrink-0"
                     title="Communications history"
                 >History</a>
             @endcan
@@ -196,6 +205,17 @@
                             @if ($section === 'history') aria-current="page" @endif
                         >History</a>
                     </li>
+                @endcan
+                @can(ArkCapability::CommunicationsCollaborate->value)
+                    @cannot(ArkCapability::OperationsAccess->value)
+                        <li class="nav-item">
+                            <a
+                                href="{{ route('operations.communications.involved') }}"
+                                @class(['nav-link text-nowrap', 'active' => $section === 'involved'])
+                                @if ($section === 'involved') aria-current="page" @endif
+                            >Involved</a>
+                        </li>
+                    @endcannot
                 @endcan
             </ul>
         </nav>
