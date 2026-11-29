@@ -2981,8 +2981,11 @@ span.ark-legacy {
 }
 
 .ark-topbar-hamburger.navbar-toggler {
-    width: 2.25rem;
-    height: 2.25rem;
+    /* ≥44 CSS px tap target on physical phones (was 2.25rem / 36px). */
+    width: 2.75rem;
+    height: 2.75rem;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
     padding: 0;
     display: inline-flex;
     align-items: center;
@@ -3108,6 +3111,8 @@ body:is(.ops-deposit-modal-open, :has(.ops-review-rail--payment-open)) .ark-topb
     .ark-page-context,
     .ark-page-context__heading {
         gap: 0.5rem;
+        min-width: 0;
+        max-width: 100%;
     }
 
     .ark-page-context__crumbs {
@@ -3116,6 +3121,15 @@ body:is(.ops-deposit-modal-open, :has(.ops-review-rail--payment-open)) .ark-topb
 
     .ark-page-context .page-title {
         font-size: 1rem;
+    }
+
+    /* Dense action clusters (Schedule Day/Week/Month + nav) must not widen the page. */
+    .ark-page-context__actions {
+        min-width: 0;
+        max-width: 100%;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        -webkit-overflow-scrolling: touch;
     }
 
     .ark-page-context + .navbar-nav {
