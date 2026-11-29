@@ -20,6 +20,35 @@
                 @endif
             </div>
 
+            <section class="card" data-staff-my-follow-ups>
+                <div class="card-header py-2"><h3 class="card-title mb-0">My follow-ups</h3></div>
+                <div class="list-group list-group-flush">
+                    @forelse ($myFollowUps ?? [] as $row)
+                        <div class="list-group-item d-flex align-items-start gap-2 py-2" data-staff-my-follow-up>
+                            <div class="flex-fill" style="min-width: 0">
+                                <div class="fw-medium">{{ $row['notes'] }}</div>
+                                <div class="small text-secondary">
+                                    @if (filled($row['due_label']))
+                                        <span @class(['text-danger' => $row['overdue']])>due {{ $row['due_label'] }}</span>
+                                    @endif
+                                    @if ($row['open_url'])
+                                        · <a href="{{ $row['open_url'] }}">Open conversation</a>
+                                    @endif
+                                </div>
+                            </div>
+                            <form method="POST" action="{{ $row['complete_url'] }}" class="flex-shrink-0">
+                                @csrf
+                                @method('PATCH')
+                                <input type="hidden" name="redirect" value="{{ route('operations.staff-notifications.index') }}">
+                                <button type="submit" class="btn btn-sm btn-outline-secondary">Done</button>
+                            </form>
+                        </div>
+                    @empty
+                        <div class="list-group-item text-secondary small">Nothing assigned to you.</div>
+                    @endforelse
+                </div>
+            </section>
+
             <div class="list-group list-group-flush card">
                 @forelse ($notifications as $notification)
                     <form

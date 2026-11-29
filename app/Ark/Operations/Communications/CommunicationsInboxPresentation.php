@@ -4,6 +4,8 @@ namespace App\Ark\Operations\Communications;
 
 use App\Ark\Operations\Appointments\Appointment;
 use App\Ark\Operations\Conversations\Conversation;
+use App\Ark\Operations\Conversations\ConversationCollaborationAccess;
+use App\Ark\Operations\Conversations\ConversationCollaborationPanel;
 use App\Ark\Operations\Conversations\ConversationWork;
 use App\Ark\Operations\Customers\Customer;
 use App\Ark\Operations\Intake\VisitCheckInAction;
@@ -227,6 +229,11 @@ final class CommunicationsInboxPresentation
         $context['check_in'] = $this->checkInAction->forContext($context, auth()->user());
 
         if ($conversation instanceof Conversation) {
+            $viewer = auth()->user();
+            $context['collaboration'] = $viewer !== null && app(ConversationCollaborationAccess::class)->canCollaborate($viewer)
+                ? app(ConversationCollaborationPanel::class)->forViewer($viewer, $conversation, CommunicationsInbox::url(['conversation' => $conversation->id]))
+                : null;
+
             $ownerName = $conversation->owner?->name ?? 'Unassigned';
             $followUpDue = $conversation->follow_up_due_at
                 ?->timezone(config('app.display_timezone'))->format('D M j, g:i A');

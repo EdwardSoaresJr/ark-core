@@ -160,6 +160,21 @@ const WORKSPACE_EXCEPTION = [
     'GET app/communications/notifications' => 'In-app staff notifications index',
     'POST app/communications/notifications/read-all' => 'Acknowledge all staff notifications',
     'POST app/communications/notifications/{notification}/read' => 'Acknowledge one staff notification',
+    // Owner-approved Slice B final workflow hardening (2026-11-29): follow-up and collaborator management, live unread count, due reminders (in-app only).
+    'app/Ark/Operations/Communications/ConversationCollaboratorController.php' => 'Include and remove staff on a conversation for Involved Inbox (managers only, audited)',
+    'app/Ark/Operations/Conversations/ConversationCollaborationPanel.php' => 'View data for follow-up and included-staff cards in the Inbox and Involved context rails',
+    'app/Ark/Operations/Work/ConversationFollowUpController.php' => 'Edit, reassign, and cancel conversation follow-ups with audit and in-app notices',
+    'app/Ark/Operations/Work/RedirectsAdvisorWorkActions.php' => 'Redirects after follow-up actions; sends users who lost conversation access to the Involved Inbox',
+    'app/Console/Commands/NotifyDueFollowUpsCommand.php' => 'In-app reminders for due and overdue follow-ups, once per follow-up per day (no SMS, email, or push)',
+    'resources/views/operations/communications/workspace/partials/collaboration-panel.blade.php' => 'Shared follow-up and included-staff cards for the Inbox and Involved context rails',
+    'tests/Feature/Communications/CommunicationsCollaborationSliceB3Test.php' => 'Regression coverage for collaboration Slice B3: mention/revoke access policy, follow-up and collaborator management, unread count, and due reminders',
+    'GET app/communications/notifications/unread-count' => 'Live unread count for the in-app notifications link',
+    'POST app/communications/conversations/{conversation}/collaborators' => 'Include staff on a conversation',
+    'DELETE app/communications/conversations/{conversation}/collaborators/{user}' => 'Remove staff from a conversation',
+    'POST app/communications/follow-ups' => 'Create a conversation follow-up from the Inbox or Involved context rail',
+    'PATCH app/communications/follow-ups/{followUp}' => 'Edit or reassign a follow-up',
+    'PATCH app/communications/follow-ups/{followUp}/complete' => 'Complete a follow-up assigned to the user or managed by operations',
+    'PATCH app/communications/follow-ups/{followUp}/cancel' => 'Cancel a follow-up',
 ];
 
 $namespaces = array_map(

@@ -185,3 +185,34 @@
         </div>
     </x-tabler.page>
 </div>
+
+@if ($unreadStaffNotices !== null)
+    <script>
+        (() => {
+            const url = @json(route('operations.staff-notifications.unread-count'));
+            let inflight = false;
+            const apply = (count) => {
+                const label = count > 0 ? `Notifications (${count})` : 'Notifications';
+                document.querySelectorAll('[data-staff-notifications-link]').forEach((link) => {
+                    link.setAttribute('aria-label', label);
+                    const text = link.querySelector('.ark-page-action__label');
+                    if (text) text.textContent = label;
+                });
+            };
+            const poll = async () => {
+                if (inflight || document.hidden) return;
+                inflight = true;
+                try {
+                    const response = await fetch(url, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' });
+                    if (response.ok) apply(Number((await response.json()).count ?? 0));
+                } catch (error) {
+                    // Quiet: the next tick retries.
+                } finally {
+                    inflight = false;
+                }
+            };
+            window.setInterval(poll, 25000);
+        })();
+    </script>
+@endif
+

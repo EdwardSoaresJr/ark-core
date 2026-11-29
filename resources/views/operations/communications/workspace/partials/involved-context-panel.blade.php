@@ -30,27 +30,9 @@
                 </section>
             @endif
 
-            <section class="p-3 border-bottom" data-comms-involved-follow-ups>
-                <h4 class="card-title mb-2">Follow-ups</h4>
-                @forelse ($context['follow_ups'] ?? [] as $followUp)
-                    <div class="small mb-1">
-                        {{ $followUp['notes'] }}
-                        <span class="text-secondary">
-                            @if (filled($followUp['assignee'])) · {{ $followUp['assignee'] }} @endif
-                            @if (filled($followUp['due_label'])) · due {{ $followUp['due_label'] }} @endif
-                        </span>
-                    </div>
-                @empty
-                    <div class="small text-secondary">No pending follow-ups.</div>
-                @endforelse
-            </section>
-
-            @if (($context['collaborators'] ?? []) !== [])
-                <section class="p-3">
-                    <h4 class="card-title mb-2">Included staff</h4>
-                    <div class="small text-secondary">{{ implode(', ', $context['collaborators']) }}</div>
-                </section>
-            @endif
+            <div data-comms-involved-follow-ups>
+                @include('operations.communications.workspace.partials.collaboration-panel', ['panel' => $context['collaboration'] ?? null])
+            </div>
         </div>
     @endif
 </div>

@@ -26,6 +26,8 @@ class StaffNotification extends Model
         'follow_up_reassigned',
         'internal_reply',
         'follow_up_due',
+        'follow_up_cancelled',
+        'staff_included',
     ];
 
     protected function casts(): array

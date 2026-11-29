@@ -111,6 +111,29 @@ final class ConversationMentionService
     }
 
     /**
+     * Revokes a staff inclusion. Returns false when the user had no active inclusion.
+     */
+    public function revokeStaff(Conversation $conversation, User $user, ?User $actor): bool
+    {
+        $collaborator = ConversationCollaborator::query()
+            ->where('conversation_id', $conversation->id)
+            ->where('user_id', $user->id)
+            ->whereNull('revoked_at')
+            ->first();
+
+        if ($collaborator === null) {
+            return false;
+        }
+
+        $collaborator->forceFill(['revoked_at' => now()])->save();
+        $this->audit->record($conversation, 'staff_removed', $actor, $collaborator, [
+            'user_id' => $user->id,
+        ]);
+
+        return true;
+    }
+
+    /**
      * Owner and earlier note authors hear about a new internal note once. A reader with an unread
      * reply notice for this conversation is not notified again until they open it.
      *

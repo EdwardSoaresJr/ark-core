@@ -43,6 +43,10 @@ final class ShopSchedule
             ->everyMinute()
             ->withoutOverlapping();
 
+        self::command($schedule, 'follow-ups:notify-due')
+            ->everyFiveMinutes()
+            ->withoutOverlapping();
+
         self::command($schedule, 'time-clock:sync-auto')
             ->everyFiveMinutes()
             ->withoutOverlapping();

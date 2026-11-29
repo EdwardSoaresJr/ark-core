@@ -7,6 +7,7 @@ use App\Ark\Operations\Attention\CommunicationsAttentionNudgeProjection;
 use App\Ark\Operations\Attention\ConversationAttentionCandidateBuilder;
 use App\Ark\Operations\Conversations\Conversation;
 use App\Ark\Operations\Conversations\ConversationCollaborationAccess;
+use App\Ark\Operations\Conversations\ConversationCollaborationPanel;
 use App\Ark\Operations\Conversations\ConversationCollaborator;
 use App\Ark\Operations\Conversations\ConversationContactSurface;
 use App\Ark\Operations\Conversations\ConversationLink;
@@ -424,9 +425,29 @@ final class CommunicationsWorkspaceProjection
 
         if ($conversationId !== null) {
             $parts[] = (string) (Conversation::query()->whereKey($conversationId)->value('updated_at') ?? '');
+            $parts[] = $this->collaborationSignature($conversationId);
         }
 
         return md5(implode('|', $parts));
+    }
+
+    /**
+     * Changes when a follow-up or an included-staff row on the conversation changes, so the context rail refreshes.
+     */
+    private function collaborationSignature(int $conversationId): string
+    {
+        $followUps = AdvisorFollowUp::query()
+            ->where('conversation_id', $conversationId)
+            ->get(['id', 'status', 'assigned_to_user_id', 'updated_at'])
+            ->map(fn ($row): string => $row->id.'/'.$row->status.'/'.$row->assigned_to_user_id.'/'.$row->updated_at)
+            ->implode(',');
+        $collaborators = ConversationCollaborator::query()
+            ->where('conversation_id', $conversationId)
+            ->get(['id', 'user_id', 'revoked_at', 'updated_at'])
+            ->map(fn ($row): string => $row->id.'/'.$row->user_id.'/'.$row->revoked_at.'/'.$row->updated_at)
+            ->implode(',');
+
+        return md5($followUps.'|'.$collaborators);
     }
 
     /**
@@ -456,27 +477,13 @@ final class CommunicationsWorkspaceProjection
                     'label' => 'RO #'.$repairOrder->repair_order_id,
                     'url' => route('operations.repair-orders.show', $repairOrder),
                 ])->values()->all(),
-            'follow_ups' => AdvisorFollowUp::query()
-                ->with('assignee:id,name')
-                ->where('conversation_id', $conversation->id)
-                ->where('status', 'pending')
-                ->whereNull('completed_at')
-                ->orderBy('due_at')
-                ->get()
-                ->map(fn ($followUp): array => [
-                    'notes' => (string) $followUp->notes,
-                    'due_label' => $followUp->due_at?->diffForHumans(),
-                    'assignee' => $followUp->assignee?->name,
-                ])->all(),
-            'collaborators' => ConversationCollaborator::query()
-                ->with('user:id,name')
-                ->where('conversation_id', $conversation->id)
-                ->whereNull('revoked_at')
-                ->get()
-                ->map(fn ($collaborator): string => (string) $collaborator->user?->name)
-                ->filter()
-                ->values()
-                ->all(),
+            'collaboration' => $viewer !== null
+                ? app(ConversationCollaborationPanel::class)->forViewer(
+                    $viewer,
+                    $conversation,
+                    route('operations.communications.involved', ['conversation' => $conversation->id]),
+                )
+                : null,
         ];
     }
 
@@ -2247,6 +2254,7 @@ final class CommunicationsWorkspaceProjection
             $parts[] = SchemaPresence::hasTable('conversation_messages')
                 ? (string) (ConversationMessage::query()->where('conversation_id', $conversationId)->max('id') ?? 0)
                 : '0';
+            $parts[] = $this->collaborationSignature($conversationId);
         }
 
         if ($callSessionId !== null && $callSessionId > 0) {

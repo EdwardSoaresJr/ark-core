@@ -2,6 +2,7 @@
 
 namespace App\Ark\Operations\Work;
 
+use App\Ark\Operations\Conversations\ConversationCollaborationAccess;
 use App\Ark\Operations\Conversations\ConversationCollaborationAudit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -10,8 +11,10 @@ class AdvisorFollowUpCompleteController
 {
     use RedirectsAdvisorWorkActions;
 
-    public function __invoke(Request $request, AdvisorFollowUp $followUp): RedirectResponse
+    public function __invoke(Request $request, AdvisorFollowUp $followUp, ConversationCollaborationAccess $access): RedirectResponse
     {
+        abort_unless($access->canActOnFollowUp($request->user(), $followUp), 403);
+
         if ($followUp->isPending()) {
             $followUp->markCompleted($request->user());
 
@@ -20,6 +23,6 @@ class AdvisorFollowUpCompleteController
             }
         }
 
-        return $this->redirectAfterWorkAction($request, 'Follow-up marked complete.');
+        return $this->redirectAfterFollowUpAction($request, $followUp, 'Follow-up marked complete.', $access);
     }
 }

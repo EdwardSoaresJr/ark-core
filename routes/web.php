@@ -43,6 +43,7 @@ use App\Ark\Operations\Communications\CommunicationsShopController;
 use App\Ark\Operations\Communications\CommunicationsWorkspaceController;
 use App\Ark\Operations\Communications\CommunicationsWorkspaceFragmentController;
 use App\Ark\Operations\Communications\CommunicationWorkboardFragmentController;
+use App\Ark\Operations\Communications\ConversationCollaboratorController;
 use App\Ark\Operations\Communications\ConversationMentionableStaffController;
 use App\Ark\Operations\Communications\ConversationWorkController;
 use App\Ark\Operations\Communications\DestroyCommunicationDeviceController;
@@ -295,6 +296,7 @@ use App\Ark\Operations\Work\AdvisorFollowUpCompleteController;
 use App\Ark\Operations\Work\AdvisorFollowUpStoreController;
 use App\Ark\Operations\Work\AdvisorTaskCompleteController;
 use App\Ark\Operations\Work\AdvisorTaskStoreController;
+use App\Ark\Operations\Work\ConversationFollowUpController;
 use App\Ark\Operations\Work\CustomerDecisionScheduleClearController;
 use App\Ark\Operations\Work\CustomerDecisionScheduleStoreController;
 use App\Ark\Operations\Work\WorkQueueController;
@@ -466,6 +468,27 @@ SurfaceRouting::appRoutes(function (): void {
 
             Route::get('/app/communications/notifications', [StaffNotificationsController::class, 'index'])
                 ->name('operations.staff-notifications.index');
+
+            Route::get('/app/communications/notifications/unread-count', [StaffNotificationsController::class, 'unreadCount'])
+                ->name('operations.staff-notifications.unread-count');
+
+            Route::post('/app/communications/conversations/{conversation}/collaborators', [ConversationCollaboratorController::class, 'store'])
+                ->name('operations.communications.conversations.collaborators.store');
+
+            Route::delete('/app/communications/conversations/{conversation}/collaborators/{user}', [ConversationCollaboratorController::class, 'destroy'])
+                ->name('operations.communications.conversations.collaborators.destroy');
+
+            Route::post('/app/communications/follow-ups', AdvisorFollowUpStoreController::class)
+                ->name('operations.communications.follow-ups.store');
+
+            Route::patch('/app/communications/follow-ups/{followUp}', [ConversationFollowUpController::class, 'update'])
+                ->name('operations.communications.follow-ups.update');
+
+            Route::patch('/app/communications/follow-ups/{followUp}/complete', AdvisorFollowUpCompleteController::class)
+                ->name('operations.communications.follow-ups.complete');
+
+            Route::patch('/app/communications/follow-ups/{followUp}/cancel', [ConversationFollowUpController::class, 'cancel'])
+                ->name('operations.communications.follow-ups.cancel');
 
             Route::post('/app/communications/notifications/read-all', [StaffNotificationsController::class, 'markAllRead'])
                 ->name('operations.staff-notifications.read-all');

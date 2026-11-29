@@ -12,6 +12,17 @@ use Illuminate\Support\Collection;
  * Who may see and annotate a conversation as staff collaboration.
  *
  * Knowing a conversation id is never authorization: every read and write path asks this service.
+ *
+ * Durable involvement sources (a user without OperationsAccess sees the conversation while ANY holds):
+ *  - they own the conversation;
+ *  - they are the assignee of a pending follow-up on it;
+ *  - they are a non-revoked ConversationCollaborator;
+ *  - they are the technician currently assigned to a linked repair order.
+ *
+ * A historical @mention does NOT grant access by itself. Mentioning someone goes through
+ * ConversationMentionService, which includes the user as a collaborator; that inclusion is the durable
+ * path and lasts until a manager explicitly revokes it. Revoking removes access unless another source
+ * above still applies. ConversationNoteMention rows are history only.
  */
 final class ConversationCollaborationAccess
 {
@@ -43,22 +54,72 @@ final class ConversationCollaborationAccess
         return $this->canCollaborate($user) && $this->canViewConversation($user, $conversation);
     }
 
+    /**
+     * Include or revoke staff: operations staff, or the conversation owner holding the collaborate capability.
+     */
+    public function canManageCollaborators(User $user, Conversation $conversation): bool
+    {
+        if ($this->hasFullInbox($user)) {
+            return true;
+        }
+
+        return $user->isActive()
+            && $user->can(ArkCapability::CommunicationsCollaborate->value)
+            && $this->isOwner($user, $conversation);
+    }
+
+    /**
+     * Create follow-ups on a conversation: anyone who can collaborate and can view it.
+     */
+    public function canManageFollowUps(User $user, Conversation $conversation): bool
+    {
+        return $this->canCollaborate($user) && $this->canViewConversation($user, $conversation);
+    }
+
+    /**
+     * Assign a follow-up to someone other than yourself, or reassign one: operations staff or the owner.
+     */
+    public function canAssignFollowUps(User $user, Conversation $conversation): bool
+    {
+        return $this->canManageFollowUps($user, $conversation)
+            && ($this->hasFullInbox($user) || $this->isOwner($user, $conversation));
+    }
+
+    /**
+     * Complete, cancel, or edit one follow-up: operations staff, the conversation owner, or its assignee.
+     */
+    public function canActOnFollowUp(User $user, AdvisorFollowUp $followUp): bool
+    {
+        $conversation = $followUp->conversation;
+        $isAssignee = $followUp->assigned_to_user_id !== null
+            && (int) $followUp->assigned_to_user_id === (int) $user->id;
+
+        if ($conversation === null) {
+            return $this->hasFullInbox($user) || ($this->canCollaborate($user) && $isAssignee);
+        }
+
+        return $this->canManageFollowUps($user, $conversation)
+            && ($this->hasFullInbox($user) || $this->isOwner($user, $conversation) || $isAssignee);
+    }
+
+    private function isOwner(User $user, Conversation $conversation): bool
+    {
+        return $conversation->owned_by_user_id !== null
+            && (int) $conversation->owned_by_user_id === (int) $user->id;
+    }
+
     public function isInvolved(User $user, Conversation $conversation): bool
     {
         if ((int) $conversation->owned_by_user_id === (int) $user->id) {
             return true;
         }
 
-        return ConversationNoteMention::query()
-            ->where('mentioned_user_id', $user->id)
-            ->whereHas('message', fn ($query) => $query->where('conversation_id', $conversation->id))
+        return AdvisorFollowUp::query()
+            ->where('conversation_id', $conversation->id)
+            ->where('assigned_to_user_id', $user->id)
+            ->where('status', 'pending')
+            ->whereNull('completed_at')
             ->exists()
-            || AdvisorFollowUp::query()
-                ->where('conversation_id', $conversation->id)
-                ->where('assigned_to_user_id', $user->id)
-                ->where('status', 'pending')
-                ->whereNull('completed_at')
-                ->exists()
             || ConversationCollaborator::query()
                 ->where('conversation_id', $conversation->id)
                 ->where('user_id', $user->id)
@@ -80,12 +141,6 @@ final class ConversationCollaborationAccess
 
         return collect()
             ->merge(Conversation::query()->where('owned_by_user_id', $user->id)->pluck('id'))
-            ->merge(
-                ConversationNoteMention::query()
-                    ->where('conversation_note_mentions.mentioned_user_id', $user->id)
-                    ->join('conversation_messages', 'conversation_messages.id', '=', 'conversation_note_mentions.conversation_message_id')
-                    ->pluck('conversation_messages.conversation_id'),
-            )
             ->merge(
                 AdvisorFollowUp::query()
                     ->where('assigned_to_user_id', $user->id)
