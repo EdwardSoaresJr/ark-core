@@ -118,6 +118,8 @@ const WORKSPACE_EXCEPTION = [
     'resources/js/ark-comms-list-sync.js' => 'Inbox list live-update policy: auto-apply near top, preserve scroll, restrained reconnect status',
     'resources/js/ark-comms-list-sync.test.js' => 'Unit coverage for Inbox list live-update policy and removal of the manual New activity control',
     'tests/Feature/Communications/CommunicationsInboxLiveActivityTest.php' => 'Regression coverage for live fragment updates, communication-activity sort, and SMS composer restrictions',
+    'tests/Feature/Communications/CommunicationsInboxSelectionUrlTest.php' => 'Regression coverage that conversation select_url preserves All Inbox and never invents filter=needs',
+    'resources/js/ark-comms-interrupt-draft-safety.test.js' => 'Unit coverage that live-call interrupts preserve composer drafts without suppressing call dialogs',
 ];
 
 $namespaces = array_map(

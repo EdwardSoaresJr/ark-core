@@ -24,7 +24,7 @@ class CommunicationsWorkspaceFragmentController
         if ($section === 'inbox' && ManagedCommunicationsGate::platformInbox()) {
             $filter = $request->string('filter')->toString();
             if ($filter === '') {
-                $filter = 'needs';
+                $filter = 'all';
             }
 
             $workspace = app(PlatformCommunicationsInboxProjection::class)->inbox(
@@ -54,12 +54,12 @@ class CommunicationsWorkspaceFragmentController
             $filter = match ($turn) {
                 'shop' => 'needs',
                 'customer' => 'waiting',
-                default => 'needs',
+                default => 'all',
             };
         }
 
         if ($filter === '') {
-            $filter = 'needs';
+            $filter = 'all';
         }
 
         $conversationId = $request->integer('conversation') ?: null;

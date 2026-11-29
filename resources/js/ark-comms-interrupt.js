@@ -281,11 +281,25 @@ export function arkCommsInterrupt() {
             this.bindWorkstationPresenceGate();
             this.startPolling();
 
-            this.$watch('activeCall', () => this.scheduleInterruptFocus());
-            this.$watch('activeMessage', () => this.scheduleInterruptFocus());
+            this.$watch('activeCall', (value, previous) => {
+                this.scheduleInterruptFocus();
+                this.emitInterruptLifecycle(value != null || this.activeMessage != null, previous != null || this.activeMessage != null);
+            });
+            this.$watch('activeMessage', (value, previous) => {
+                this.scheduleInterruptFocus();
+                this.emitInterruptLifecycle(this.activeCall != null || value != null, this.activeCall != null || previous != null);
+            });
 
             this.bootstrapPendingInterrupts();
             this.scheduleInterruptFocus();
+        },
+
+        emitInterruptLifecycle(open, wasOpen) {
+            if (open && ! wasOpen) {
+                document.dispatchEvent(new CustomEvent('ark:comms-interrupt-active', { bubbles: true }));
+            } else if (! open && wasOpen) {
+                document.dispatchEvent(new CustomEvent('ark:comms-interrupt-idle', { bubbles: true }));
+            }
         },
 
         bindDismissalSync() {

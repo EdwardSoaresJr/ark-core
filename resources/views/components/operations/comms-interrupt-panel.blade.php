@@ -3,7 +3,7 @@
 @can(App\Ark\Runtime\Authorization\ArkCapability::OperationsAccess->value)
 @if ($ui === 'tabler')
     {{-- x-show sits on a wrapper because .d-block (!important) would override Alpine's inline display: none. --}}
-    <div x-data="arkCommsInterrupt()" data-ark-comms-interrupt data-conversation-url-template="{{ Route::has('operations.communications.inbox') ? route('operations.communications.inbox', ['conversation' => '__CONVERSATION__']) : '' }}" data-waiting-url="{{ Route::has('operations.communications.inbox') ? route('operations.communications.inbox', ['filter' => 'needs']) : '' }}">
+    <div x-data="arkCommsInterrupt()" data-ark-comms-interrupt data-conversation-url-template="{{ Route::has('operations.communications.inbox') ? route('operations.communications.inbox', ['conversation' => '__CONVERSATION__', 'filter' => 'all']) : '' }}" data-waiting-url="{{ Route::has('operations.communications.inbox') ? route('operations.communications.inbox', ['filter' => 'all']) : '' }}">
         <div x-show="activeCall !== null" x-cloak>
             <div
                 x-ref="callInterruptDialog"
@@ -315,7 +315,7 @@
         </div>
     </div>
 @else
-    <div x-data="arkCommsInterrupt()" data-ark-comms-interrupt data-conversation-url-template="{{ Route::has('operations.communications.inbox') ? route('operations.communications.inbox', ['conversation' => '__CONVERSATION__']) : '' }}" data-waiting-url="{{ Route::has('operations.communications.inbox') ? route('operations.communications.inbox', ['filter' => 'needs']) : '' }}">
+    <div x-data="arkCommsInterrupt()" data-ark-comms-interrupt data-conversation-url-template="{{ Route::has('operations.communications.inbox') ? route('operations.communications.inbox', ['conversation' => '__CONVERSATION__', 'filter' => 'all']) : '' }}" data-waiting-url="{{ Route::has('operations.communications.inbox') ? route('operations.communications.inbox', ['filter' => 'all']) : '' }}">
         <div
             x-show="(activeCall !== null || activeMessage !== null) && attentionGateEnabled()"
             x-cloak
