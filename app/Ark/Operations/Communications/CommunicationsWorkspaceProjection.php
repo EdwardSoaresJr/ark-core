@@ -333,6 +333,8 @@ final class CommunicationsWorkspaceProjection
         ?int $callSessionId,
         ?string $listFilter = null,
         ?string $ownerFilter = null,
+        bool $includeThread = true,
+        bool $includeContext = true,
     ): array {
         if ($viewer === null || ! SchemaPresence::hasTable('conversations')) {
             return $this->emptySection('inbox');
@@ -355,35 +357,40 @@ final class CommunicationsWorkspaceProjection
 
         $thread = null;
         $context = null;
-        if ($selected !== null) {
-            $thread = $this->threadForSelection($selected, 'inbox');
-            $selectedConversation = is_array($thread)
-                && ($thread['composer']['conversation'] ?? null) instanceof Conversation
-                ? $thread['composer']['conversation']
-                : null;
-            $context = $selectedConversation !== null
-                ? $this->contextBuilder->forConversation($selectedConversation)
-                : $this->contextForSelection($selected);
-            [$context, $thread] = $this->enrichSelectedAttention($selected, $viewer, $context, $thread);
-            $thread = $presentation->decorateThread($thread, $selected);
-            if (is_array($thread) && is_array($context)) {
-                foreach (['last_handled_by', 'last_replied_by', 'last_noted_by'] as $attributionKey) {
-                    if (filled($thread[$attributionKey] ?? null)) {
-                        $context[$attributionKey] = $thread[$attributionKey];
+        if ($selected !== null && ($includeThread || $includeContext)) {
+            if ($includeThread) {
+                $thread = $this->threadForSelection($selected, 'inbox');
+                $thread = $presentation->decorateThread($thread, $selected);
+            }
+
+            if ($includeContext) {
+                $selectedConversation = is_array($thread)
+                    && ($thread['composer']['conversation'] ?? null) instanceof Conversation
+                    ? $thread['composer']['conversation']
+                    : null;
+                $context = $selectedConversation !== null
+                    ? $this->contextBuilder->forConversation($selectedConversation)
+                    : $this->contextForSelection($selected);
+                [$context, $thread] = $this->enrichSelectedAttention($selected, $viewer, $context, $thread);
+                if (is_array($thread) && is_array($context)) {
+                    foreach (['last_handled_by', 'last_replied_by', 'last_noted_by'] as $attributionKey) {
+                        if (filled($thread[$attributionKey] ?? null)) {
+                            $context[$attributionKey] = $thread[$attributionKey];
+                        }
                     }
                 }
-            }
-            $context = $presentation->decorateContext($context, $selected, $filter, $ownerFilter);
-            if (is_array($thread) && is_array($context['work'] ?? null)) {
-                $thread['decision']['work'] = $context['work'];
-            }
-            if (is_array($context) && is_array($thread['identity']['permission'] ?? null)) {
-                $context['permission'] = $thread['identity']['permission'];
-            }
-            if (is_array($thread) && is_array($context['work'] ?? null)) {
-                foreach (['last_handled_by', 'last_replied_by', 'last_noted_by'] as $attributionKey) {
-                    if (filled($thread[$attributionKey] ?? null)) {
-                        $context['work'][$attributionKey] = $thread[$attributionKey];
+                $context = $presentation->decorateContext($context, $selected, $filter, $ownerFilter);
+                if (is_array($thread) && is_array($context['work'] ?? null)) {
+                    $thread['decision']['work'] = $context['work'];
+                }
+                if (is_array($context) && is_array($thread['identity']['permission'] ?? null)) {
+                    $context['permission'] = $thread['identity']['permission'];
+                }
+                if (is_array($thread) && is_array($context['work'] ?? null)) {
+                    foreach (['last_handled_by', 'last_replied_by', 'last_noted_by'] as $attributionKey) {
+                        if (filled($thread[$attributionKey] ?? null)) {
+                            $context['work'][$attributionKey] = $thread[$attributionKey];
+                        }
                     }
                 }
             }

@@ -102,15 +102,33 @@ test('selection_only fragment returns thread without rebuilding the inbox list',
             'filter' => 'all',
             'conversation' => $conversation->id,
             'selection_only' => 1,
+            'panels' => 'thread',
         ]))
         ->assertOk()
         ->json();
 
-    expect($payload)->toHaveKeys(['thread', 'context', 'signature'])
+    expect($payload)->toHaveKeys(['thread', 'signature'])
         ->and($payload)->not->toHaveKey('list')
         ->and($payload)->not->toHaveKey('nav')
+        ->and($payload)->not->toHaveKey('context')
         ->and($payload['thread'])->toContain('Hello from 7195554400')
         ->and($payload['thread'])->toContain('data-comms-composer');
+
+    $contextPayload = $this->actingAs($advisor)
+        ->getJson(route('operations.communications.workspace.fragment', [
+            'section' => 'inbox',
+            'filter' => 'all',
+            'conversation' => $conversation->id,
+            'selection_only' => 1,
+            'panels' => 'context',
+        ]))
+        ->assertOk()
+        ->json();
+
+    expect($contextPayload)->toHaveKey('context')
+        ->and($contextPayload)->not->toHaveKey('thread')
+        ->and($contextPayload)->not->toHaveKey('list')
+        ->and($contextPayload['context'])->toContain('data-comms-context');
 });
 
 test('inbox conversation order follows latest message activity without correlated subquery blowup', function (): void {

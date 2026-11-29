@@ -98,8 +98,14 @@ class CommunicationsWorkspaceFragmentController
             ]);
         }
 
-        // Conversation click: thread + context only. Never rebuild the Inbox list.
+        // Conversation click: selected panels only. Never rebuild the Inbox list.
+        // panels=thread|context|thread,context (default both) so the composer can paint
+        // before the customer sidebar finishes.
         if ($section === 'inbox' && $request->boolean('selection_only')) {
+            $panels = strtolower($request->string('panels')->toString());
+            $includeThread = $panels === '' || str_contains($panels, 'thread');
+            $includeContext = $panels === '' || str_contains($panels, 'context');
+
             $workspace = $projection->selectionPanels(
                 $request->user(),
                 $conversationId,
@@ -107,6 +113,8 @@ class CommunicationsWorkspaceFragmentController
                 $callSessionId,
                 $filter,
                 $request->string('owner')->toString() ?: 'everyone',
+                $includeThread,
+                $includeContext,
             );
 
             return $this->workspacePayload(
@@ -115,6 +123,8 @@ class CommunicationsWorkspaceFragmentController
                 (string) ($workspace['list_filter'] ?? $filter),
                 includeSelectionPanels: true,
                 includeListPanels: false,
+                includeThread: $includeThread,
+                includeContext: $includeContext,
             );
         }
 
@@ -223,6 +233,8 @@ class CommunicationsWorkspaceFragmentController
         string $listFilter,
         bool $includeSelectionPanels = true,
         bool $includeListPanels = true,
+        bool $includeThread = true,
+        bool $includeContext = true,
     ): JsonResponse {
         $listTitle = match (true) {
             $section === 'history' => 'History',
@@ -280,23 +292,30 @@ class CommunicationsWorkspaceFragmentController
             return response()->json($payload);
         }
 
-        $payload['thread'] = view('operations.communications.workspace.partials.thread-panel', [
-            'thread' => $workspace['thread'],
-            'selected' => $workspace['selected'],
-            'section' => $section,
-            'listFilter' => $workspace['list_filter'] ?? $listFilter,
-            'ownerFilter' => $workspace['owner_filter'] ?? 'everyone',
-        ])->render();
-        $payload['context'] = $section === 'involved'
-            ? view('operations.communications.workspace.partials.involved-context-panel', [
-                'context' => $workspace['context'],
-            ])->render()
-            : view('operations.communications.workspace.partials.context-panel', [
-                'context' => $workspace['context'],
+        if ($includeThread) {
+            $payload['thread'] = view('operations.communications.workspace.partials.thread-panel', [
+                'thread' => $workspace['thread'],
                 'selected' => $workspace['selected'],
                 'section' => $section,
-                'nextActions' => $workspace['thread']['identity']['actions'] ?? [],
+                'listFilter' => $workspace['list_filter'] ?? $listFilter,
+                'ownerFilter' => $workspace['owner_filter'] ?? 'everyone',
             ])->render();
+        }
+
+        if ($includeContext) {
+            $payload['context'] = $section === 'involved'
+                ? view('operations.communications.workspace.partials.involved-context-panel', [
+                    'context' => $workspace['context'],
+                ])->render()
+                : view('operations.communications.workspace.partials.context-panel', [
+                    'context' => $workspace['context'],
+                    'selected' => $workspace['selected'],
+                    'section' => $section,
+                    'nextActions' => $workspace['thread']['identity']['actions']
+                        ?? $workspace['selected']['actions']
+                        ?? [],
+                ])->render();
+        }
 
         return response()->json($payload);
     }

@@ -926,14 +926,19 @@ export function initCommsWorkspace() {
         const currentHref = activeListRowHref() ?? '';
         const changing = hrefKey(currentHref) !== hrefKey(selectedHref);
 
-        // Row click: fetch only the selected thread/context. Do not rebuild the Inbox list.
-        if (! refreshList && (fragment.searchParams.has('conversation')
+        // Row click: fetch selected panels only. Thread first so the composer is usable;
+        // customer sidebar follows in a second request. Never rebuild the Inbox list.
+        const selectionOnly = ! refreshList && (fragment.searchParams.has('conversation')
             || fragment.searchParams.has('lead')
             || fragment.searchParams.has('call')
-            || fragment.searchParams.has('platform_conversation'))) {
+            || fragment.searchParams.has('platform_conversation'));
+
+        if (selectionOnly) {
             fragment.searchParams.set('selection_only', '1');
+            fragment.searchParams.set('panels', 'thread');
         } else {
             fragment.searchParams.delete('selection_only');
+            fragment.searchParams.delete('panels');
         }
 
         markSelectedRow(selectedHref);
@@ -979,6 +984,20 @@ export function initCommsWorkspace() {
             setSelectionSwitching(false);
             applyPayload(payload, { replaceList: refreshList, mergeList, selectedHref });
             syncFragmentUrl(nextUrl);
+
+            if (selectionOnly && stillCurrent()) {
+                const contextUrl = new URL(fragment.href);
+                contextUrl.searchParams.set('panels', 'context');
+                fetchWorkspace(`${contextUrl.pathname}${contextUrl.search}`).then((contextPayload) => {
+                    if (! stillCurrent() || ! contextPayload || typeof contextPayload.context !== 'string') {
+                        return;
+                    }
+
+                    replaceSection('ops-comms-workspace-context', contextPayload.context);
+                }).catch(() => {
+                    // Sidebar catches up on the next poll or re-open.
+                });
+            }
 
             // Row links name only the conversation and lane; the address keeps the advisor and channel filters and
             // how many rows are loaded, so Back, Forward and reload return to the same list.
