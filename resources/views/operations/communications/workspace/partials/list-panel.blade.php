@@ -31,7 +31,11 @@
             <h3 class="card-title mb-0">Inbox</h3>
             <span class="badge bg-secondary-lt" data-comms-list-total title="Total discoverable conversations">{{ number_format($filtersActive ? $totalDiscoverable : $shownTotal) }}</span>
             @if ($filtersActive)
-                <span class="badge bg-azure-lt" data-comms-list-matching>{{ number_format(count($items)) }} matching</span>
+                @php
+                    $matchedBadge = isset($listMatched) ? (int) $listMatched : count($items);
+                    $matchedIncomplete = (bool) ($listMatchedIncomplete ?? false);
+                @endphp
+                <span class="badge bg-azure-lt" data-comms-list-matching title="Conversations matching the active filters">{{ number_format($matchedBadge) }}{{ $matchedIncomplete ? '+' : '' }} matching</span>
             @endif
             @if ($unreadCount > 0)
                 <span class="badge bg-primary-lt" data-comms-list-unread>{{ $unreadCount }} unread</span>

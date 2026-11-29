@@ -74,8 +74,12 @@
                 'bg-yellow-lt' => $direction === 'internal',
             ])
             data-comms-bubble="{{ $direction }}"
+            @if ($direction === 'internal') data-comms-internal-note @endif
         >
             <div class="chat-bubble-title small text-secondary">
+                @if ($direction === 'internal')
+                    <span class="badge bg-yellow me-1" data-comms-internal-badge>Staff only</span>
+                @endif
                 @if ($channelLabel !== '' && $direction !== 'internal')
                     <span class="badge bg-secondary-lt me-1" data-comms-channel>{{ $channelLabel }}</span>
                 @endif

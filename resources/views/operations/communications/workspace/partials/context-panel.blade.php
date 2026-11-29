@@ -122,12 +122,28 @@
                         } }}</dd>
                         <dt class="col-4 text-secondary fw-normal">Assigned</dt>
                         <dd class="col-8 mb-1 fw-medium" data-comms-assigned-advisor>{{ $work['owner_name'] ?? 'Unassigned' }}</dd>
-                        @if (filled($work['last_handled_by'] ?? null))
+                        @if (filled($work['last_replied_by'] ?? null))
+                            <dt class="col-4 text-secondary fw-normal">Last reply</dt>
+                            <dd class="col-8 mb-1" data-comms-last-replied title="Staff who last sent a customer-facing message — viewing does not count">{{ $work['last_replied_by'] }}</dd>
+                        @endif
+                        @if (filled($work['last_noted_by'] ?? null))
+                            <dt class="col-4 text-secondary fw-normal">Last note</dt>
+                            <dd class="col-8 mb-1" data-comms-last-noted title="Staff who last added an internal note — not sent to the customer">{{ $work['last_noted_by'] }}</dd>
+                        @elseif (filled($work['last_handled_by'] ?? null) && ($work['last_handled_by'] ?? null) !== ($work['last_replied_by'] ?? null))
                             <dt class="col-4 text-secondary fw-normal">Last handled</dt>
                             <dd class="col-8 mb-1" data-comms-last-handled title="Staff who most recently acted — may differ from the assigned advisor">{{ $work['last_handled_by'] }}</dd>
                         @endif
                         <dt class="col-4 text-secondary fw-normal">Follow-up</dt>
-                        <dd class="col-8 mb-1">{{ $work['follow_up_due_label'] ?? 'None' }}</dd>
+                        <dd class="col-8 mb-1" data-comms-follow-up>
+                            @if (filled($work['follow_up_due_label'] ?? null))
+                                <span data-comms-follow-up-due>{{ $work['follow_up_due_label'] }}</span>
+                                @if (filled($work['follow_up_owner_name'] ?? null))
+                                    <div class="text-secondary" data-comms-follow-up-owner>Owned by {{ $work['follow_up_owner_name'] }}</div>
+                                @endif
+                            @else
+                                None
+                            @endif
+                        </dd>
                     </dl>
                     @include('operations.communications.workspace.partials.work-actions', [
                         'work' => $work,

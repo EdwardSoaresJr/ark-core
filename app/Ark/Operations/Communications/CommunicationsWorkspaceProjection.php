@@ -178,12 +178,16 @@ final class CommunicationsWorkspaceProjection
         $ownerCounts = $this->ownerCounts($filter, $filterCounts, $viewer, $listItems);
         $listItems = $presentation->applyOwnerFilter($listItems, $ownerFilter, $viewer);
         $loadedCount = count($listItems);
+        $listTruncatedBeforeChannel = (int) $ownerCounts[$ownerFilter] > $loadedCount;
         if ($channelFilter !== CommunicationsSurfaceChannel::All) {
             $listItems = array_values(array_filter(
                 $listItems,
                 fn (array $item): bool => $this->itemMatchesChannelFilter($item, $channelFilter),
             ));
         }
+        // Matched rows after lane/owner/channel filters on the loaded page — never the unfiltered total.
+        $listMatched = count($listItems);
+        $listMatchedIncomplete = $channelFilter !== CommunicationsSurfaceChannel::All && $listTruncatedBeforeChannel;
         $listItems = array_map(fn (array $item): array => $this->withChannelPresentation($item), $listItems);
 
         $selectedKey = match (true) {
@@ -209,8 +213,12 @@ final class CommunicationsWorkspaceProjection
             $context = $this->contextForSelection($selected);
             [$context, $thread] = $this->enrichSelectedAttention($selected, $viewer, $context, $thread);
             $thread = $presentation->decorateThread($thread, $selected);
-            if (is_array($thread) && filled($thread['last_handled_by'] ?? null) && is_array($context)) {
-                $context['last_handled_by'] = $thread['last_handled_by'];
+            if (is_array($thread) && is_array($context)) {
+                foreach (['last_handled_by', 'last_replied_by', 'last_noted_by'] as $attributionKey) {
+                    if (filled($thread[$attributionKey] ?? null)) {
+                        $context[$attributionKey] = $thread[$attributionKey];
+                    }
+                }
             }
             $context = $presentation->decorateContext($context, $selected, $filter, $ownerFilter);
             if (is_array($thread) && is_array($context['work'] ?? null)) {
@@ -219,8 +227,12 @@ final class CommunicationsWorkspaceProjection
             if (is_array($context) && is_array($thread['identity']['permission'] ?? null)) {
                 $context['permission'] = $thread['identity']['permission'];
             }
-            if (is_array($thread) && filled($thread['last_handled_by'] ?? null) && is_array($context['work'] ?? null)) {
-                $context['work']['last_handled_by'] = $thread['last_handled_by'];
+            if (is_array($thread) && is_array($context['work'] ?? null)) {
+                foreach (['last_handled_by', 'last_replied_by', 'last_noted_by'] as $attributionKey) {
+                    if (filled($thread[$attributionKey] ?? null)) {
+                        $context['work'][$attributionKey] = $thread[$attributionKey];
+                    }
+                }
             }
             if (! empty($selected['out_of_filter']) && is_array($thread)) {
                 $thread['out_of_filter'] = true;
@@ -246,11 +258,14 @@ final class CommunicationsWorkspaceProjection
             'list_filter' => $filter,
             'filter_counts' => $filterCounts,
             'list_shown' => count($listItems),
-            // With a channel chosen only the loaded page is filtered, so there is no channel total to show.
+            'list_matched' => $listMatched,
+            'list_matched_incomplete' => $listMatchedIncomplete,
+            // Lane/owner totals when channel is All. Channel filters report matched loaded rows instead.
             'list_total' => $channelFilter === CommunicationsSurfaceChannel::All
                 ? max(count($listItems), (int) $ownerCounts[$ownerFilter])
-                : null,
-            'list_truncated' => (int) $ownerCounts[$ownerFilter] > $loadedCount,
+                : ($listMatchedIncomplete ? null : $listMatched),
+            'list_truncated' => $listTruncatedBeforeChannel
+                || ($channelFilter !== CommunicationsSurfaceChannel::All && $listMatchedIncomplete),
             'list_next' => min(self::LIST_MAX, $limit + self::LIST_PAGE_SIZE),
             'owner_filter' => $ownerFilter,
             'owner_counts' => $ownerCounts,

@@ -169,14 +169,23 @@ final class CommunicationsInboxPresentation
         $identity['last_interaction_label'] = filled($last['age'])
             ? trim($last['activity'].' '.$last['age'])
             : '';
-        $lastHandled = $this->lastHandledBy($thread['events'] ?? []);
-        if ($lastHandled !== null) {
-            $identity['last_handled_by'] = $lastHandled;
+        $attribution = $this->staffAttribution($thread['events'] ?? []);
+        if ($attribution['last_replied_by'] !== null) {
+            $identity['last_replied_by'] = $attribution['last_replied_by'];
+        }
+        if ($attribution['last_noted_by'] !== null) {
+            $identity['last_noted_by'] = $attribution['last_noted_by'];
+        }
+        // last_handled_by = most recent customer-facing reply or internal note (not a page view).
+        if ($attribution['last_handled_by'] !== null) {
+            $identity['last_handled_by'] = $attribution['last_handled_by'];
         }
         $thread['identity'] = $identity;
         $thread['decision'] = $this->decision($conversation, $lane, $last, is_array($thread['decision']['work'] ?? null) ? $thread['decision']['work'] : null);
-        if ($lastHandled !== null) {
-            $thread['last_handled_by'] = $lastHandled;
+        foreach (['last_handled_by', 'last_replied_by', 'last_noted_by'] as $key) {
+            if ($attribution[$key] !== null) {
+                $thread[$key] = $attribution[$key];
+            }
         }
 
         return $thread;
@@ -218,6 +227,9 @@ final class CommunicationsInboxPresentation
         $context['check_in'] = $this->checkInAction->forContext($context, auth()->user());
 
         if ($conversation instanceof Conversation) {
+            $ownerName = $conversation->owner?->name ?? 'Unassigned';
+            $followUpDue = $conversation->follow_up_due_at
+                ?->timezone(config('app.display_timezone'))->format('D M j, g:i A');
             $context['work'] = array_merge([
                 'url' => route('operations.communications.conversations.work', $conversation),
                 'lane' => $this->work->lane($conversation),
@@ -227,14 +239,20 @@ final class CommunicationsInboxPresentation
                 'default_due_at' => ShopDisplayTimezone::now()->addDay()->setTime(8, 0)->format('Y-m-d\TH:i'),
                 'posture_changed_at' => $conversation->posture_changed_at?->toIso8601String(),
                 'owned_by_user_id' => $conversation->owned_by_user_id,
-                'owner_name' => $conversation->owner?->name ?? 'Unassigned',
+                'owner_name' => $ownerName,
                 'lane_label' => $this->work->laneLabel($conversation),
-                'follow_up_due_label' => $conversation->follow_up_due_at
-                    ?->timezone(config('app.display_timezone'))->format('D M j, g:i A'),
+                'follow_up_due_label' => $followUpDue,
+                // Conversation follow-ups share the assignee until a dedicated follow-up owner exists.
+                'follow_up_owner_name' => $followUpDue !== null && $conversation->owned_by_user_id !== null
+                    ? $ownerName
+                    : null,
+                'follow_up_pending' => $followUpDue !== null,
             ], array_filter([
                 'url' => $existingWork['url'] ?? null,
                 'advisors' => $existingWork['advisors'] ?? null,
                 'last_handled_by' => $existingWork['last_handled_by'] ?? ($context['last_handled_by'] ?? null),
+                'last_replied_by' => $existingWork['last_replied_by'] ?? ($context['last_replied_by'] ?? null),
+                'last_noted_by' => $existingWork['last_noted_by'] ?? ($context['last_noted_by'] ?? null),
             ]));
         }
 
@@ -316,45 +334,65 @@ final class CommunicationsInboxPresentation
     }
 
     /**
-     * Staff member who most recently performed a meaningful shop-side action.
-     * Distinct from the assigned advisor. Only returns a name when audit data exists.
+     * Staff attribution from timeline evidence only (never from viewing the thread).
+     *
+     * - last_replied_by: last customer-facing shop outbound (SMS/email/call/etc.)
+     * - last_noted_by: last internal note author
+     * - last_handled_by: most recent of those two
      *
      * @param  list<mixed>  $events
+     * @return array{last_replied_by: ?string, last_noted_by: ?string, last_handled_by: ?string}
      */
-    private function lastHandledBy(array $events): ?string
+    private function staffAttribution(array $events): array
     {
         $skipActors = ['customer', 'system', 'inbound', 'outbound', 'shop', 'unknown'];
+        $lastReplied = null;
+        $lastNoted = null;
 
         for ($i = count($events) - 1; $i >= 0; $i--) {
             $event = $events[$i];
             $actor = null;
-            $shopSide = false;
+            $isNote = false;
+            $isCustomerFacingShop = false;
 
             if ($event instanceof OperationalEventEntry) {
-                $shopSide = $event->tone === OperationalEventTone::Shop
-                    || $event->kind === OperationalEventKind::InternalNote;
                 $actor = trim((string) ($event->actor ?? ''));
+                $isNote = $event->kind === OperationalEventKind::InternalNote
+                    || $event->tone === OperationalEventTone::Internal;
+                $isCustomerFacingShop = ! $isNote && $event->tone === OperationalEventTone::Shop;
             } elseif (is_array($event)) {
                 $direction = strtolower((string) ($event['direction'] ?? ''));
                 $tone = strtolower((string) ($event['tone'] ?? ''));
-                $shopSide = in_array($direction, ['outbound', 'shop'], true)
-                    || $tone === 'shop'
-                    || (string) ($event['kind'] ?? '') === OperationalEventKind::InternalNote->value;
+                $kind = (string) ($event['kind'] ?? '');
                 $actor = trim((string) ($event['actor'] ?? $event['actor_name'] ?? ''));
+                $isNote = $kind === OperationalEventKind::InternalNote->value
+                    || $tone === 'internal'
+                    || $direction === 'internal';
+                $isCustomerFacingShop = ! $isNote && (
+                    in_array($direction, ['outbound', 'shop'], true) || $tone === 'shop'
+                );
             }
 
-            if (! $shopSide || $actor === '') {
+            if ($actor === '' || in_array(strtolower($actor), $skipActors, true)) {
                 continue;
             }
 
-            if (in_array(strtolower($actor), $skipActors, true)) {
-                continue;
+            if ($isNote && $lastNoted === null) {
+                $lastNoted = $actor;
             }
-
-            return $actor;
+            if ($isCustomerFacingShop && $lastReplied === null) {
+                $lastReplied = $actor;
+            }
+            if ($lastNoted !== null && $lastReplied !== null) {
+                break;
+            }
         }
 
-        return null;
+        return [
+            'last_replied_by' => $lastReplied,
+            'last_noted_by' => $lastNoted,
+            'last_handled_by' => $lastReplied ?? $lastNoted,
+        ];
     }
 
     /**

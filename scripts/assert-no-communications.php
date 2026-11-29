@@ -120,6 +120,7 @@ const WORKSPACE_EXCEPTION = [
     'tests/Feature/Communications/CommunicationsInboxLiveActivityTest.php' => 'Regression coverage for live fragment updates, communication-activity sort, and SMS composer restrictions',
     'tests/Feature/Communications/CommunicationsInboxSelectionUrlTest.php' => 'Regression coverage that conversation select_url preserves All Inbox and never invents filter=needs',
     'tests/Feature/Communications/CommunicationsInboxCallDiscoverabilityTest.php' => 'Regression coverage that call and voicemail sessions remain discoverable in All Inbox and Calls & VM without requiring an SMS row',
+    'tests/Feature/Communications/CommunicationsCollaborationSliceATest.php' => 'Regression coverage for collaboration Slice A: channel filter match counts, staff reply/note attribution, and follow-up ownership presentation',
     'resources/js/ark-comms-interrupt-draft-safety.test.js' => 'Unit coverage that live-call interrupts preserve composer drafts without suppressing call dialogs',
 ];
 
