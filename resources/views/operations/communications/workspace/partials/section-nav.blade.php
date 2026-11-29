@@ -40,6 +40,11 @@
         ['key' => 'resolved', 'label' => 'Resolved', 'count' => $filterCounts['resolved'] ?? null],
     ];
     $activeStatus = collect($statusOptions)->firstWhere('key', $listFilter) ?? $statusOptions[0];
+    $ownerLabel = match ($ownerFilter) {
+        'mine' => 'Assigned to me',
+        'unassigned' => 'Unassigned',
+        default => 'All assignments',
+    };
 @endphp
 
 @if ($section === 'inbox')
@@ -98,14 +103,17 @@
                     <div class="dropdown-divider"></div>
                     <span class="dropdown-header">Assignment</span>
                     @foreach ([
-                        ['key' => 'everyone', 'label' => 'Everyone'],
-                        ['key' => 'mine', 'label' => 'Mine'],
+                        ['key' => 'everyone', 'label' => 'All assignments'],
+                        ['key' => 'mine', 'label' => 'Assigned to me'],
                         ['key' => 'unassigned', 'label' => 'Unassigned'],
                     ] as $ownerOption)
                         <a
-                            href="{{ route('operations.communications.inbox', array_merge($selection, ['owner' => $ownerOption['key']])) }}"
+                            href="{{ route('operations.communications.inbox', array_merge($selection, [
+                                'owner' => $ownerOption['key'] === 'everyone' ? null : $ownerOption['key'],
+                            ])) }}"
                             @class(['dropdown-item', 'active' => $ownerFilter === $ownerOption['key']])
                             @if ($ownerFilter === $ownerOption['key']) aria-current="page" @endif
+                            data-comms-owner-filter="{{ $ownerOption['key'] }}"
                         >
                             {{ $ownerOption['label'] }}
                         </a>
@@ -129,7 +137,7 @@
                     @endif
                     · {{ $activeStatus['label'] }}
                     @if ($ownerActive)
-                        · {{ ucfirst($ownerFilter) }}
+                        · {{ $ownerLabel }}
                     @endif
                     @if ($channelActive)
                         · {{ $activeChannel['label'] ?? $channelValue }}

@@ -21,7 +21,8 @@ final class CommunicationsInbox
      */
     public static function params(array $params = []): array
     {
-        unset($params['filter'], $params['turn']);
+        // Primary Inbox navigation always opens All assignments / Any status.
+        unset($params['filter'], $params['turn'], $params['owner'], $params['channel']);
 
         return ['filter' => 'all'] + $params;
     }

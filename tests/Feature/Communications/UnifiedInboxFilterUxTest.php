@@ -147,3 +147,103 @@ test('empty filtered inbox explains filters and offers show all', function (): v
         ->assertSee('Show all conversations', false)
         ->assertSee('data-comms-clear-filters', false);
 });
+
+test('inbox has no permanent assignment selector and shows ownership on rows', function (): void {
+    $edward = User::factory()->create(['name' => 'Edward Soares'])->assignRole(ArkRole::Advisor->value);
+    $molly = User::factory()->create(['name' => 'Molly Advisor'])->assignRole(ArkRole::Advisor->value);
+
+    Conversation::query()->create([
+        'contact_surface' => ConversationContactSurface::Phone,
+        'contact_address' => '7195557301',
+        'status' => ConversationStatus::Open,
+        'waiting_on' => ConversationWaitingOn::Customer,
+        'owned_by_user_id' => $edward->id,
+        'posture_changed_at' => now(),
+    ]);
+    Conversation::query()->create([
+        'contact_surface' => ConversationContactSurface::Phone,
+        'contact_address' => '7195557302',
+        'status' => ConversationStatus::Open,
+        'waiting_on' => ConversationWaitingOn::Shop,
+        'owned_by_user_id' => $molly->id,
+        'posture_changed_at' => now()->subMinute(),
+    ]);
+    Conversation::query()->create([
+        'contact_surface' => ConversationContactSurface::Phone,
+        'contact_address' => '7195557303',
+        'status' => ConversationStatus::Open,
+        'waiting_on' => ConversationWaitingOn::Shop,
+        'owned_by_user_id' => null,
+        'posture_changed_at' => now()->subMinutes(2),
+    ]);
+
+    $this->actingAs($edward)
+        ->get(route('operations.communications.inbox', ['filter' => 'all']))
+        ->assertOk()
+        ->assertDontSee('aria-label="Advisor filter"', false)
+        ->assertSee('data-comms-filters-menu', false)
+        ->assertSee('All assignments', false)
+        ->assertSee('Assigned to me', false)
+        ->assertSee('Assigned to Edward Soares', false)
+        ->assertSee('Assigned to Molly Advisor', false)
+        ->assertSee('data-comms-row-assignment', false)
+        ->assertSee('Unassigned', false);
+
+    expect(CommunicationsInbox::params(['owner' => 'mine', 'channel' => 'sms']))
+        ->toBe(['filter' => 'all']);
+});
+
+test('reassignment under mine filter keeps selection and offers show in all', function (): void {
+    $edward = User::factory()->create(['name' => 'Edward Soares'])->assignRole(ArkRole::Advisor->value);
+    $molly = User::factory()->create(['name' => 'Molly Advisor'])->assignRole(ArkRole::Advisor->value);
+    $conversation = Conversation::query()->create([
+        'contact_surface' => ConversationContactSurface::Phone,
+        'contact_address' => '7195557310',
+        'status' => ConversationStatus::Open,
+        'waiting_on' => ConversationWaitingOn::Shop,
+        'owned_by_user_id' => $edward->id,
+        'posture_changed_at' => now(),
+    ]);
+
+    $this->actingAs($edward)
+        ->postJson(route('operations.communications.conversations.work', $conversation), [
+            'action' => 'assign',
+            'assign_to' => 'user',
+            'user_id' => $molly->id,
+            'filter' => 'all',
+            'owner' => 'mine',
+            'posture_changed_at' => optional($conversation->posture_changed_at)?->toIso8601String(),
+        ])
+        ->assertOk()
+        ->assertJsonPath('in_list', false)
+        ->assertJsonPath('leave', false);
+
+    $workspace = app(CommunicationsWorkspaceProjection::class)->inbox(
+        $edward,
+        $conversation->id,
+        null,
+        null,
+        listFilter: 'all',
+        ownerFilter: 'mine',
+    );
+
+    expect($workspace['selected']['key'] ?? null)->toBe('conversation:'.$conversation->id)
+        ->and($workspace['selected']['out_of_filter'] ?? false)->toBeTrue()
+        ->and($workspace['thread']['out_of_filter'] ?? false)->toBeTrue()
+        ->and($workspace['thread']['show_in_all_url'] ?? null)->toContain('filter=all');
+
+    $all = app(CommunicationsWorkspaceProjection::class)->inbox(
+        $edward,
+        $conversation->id,
+        null,
+        null,
+        listFilter: 'all',
+        ownerFilter: 'everyone',
+    );
+
+    $row = collect($all['list_items'])->firstWhere('key', 'conversation:'.$conversation->id);
+
+    expect($row)->not->toBeNull()
+        ->and($row['assigned_label'] ?? null)->toBe('Assigned to Molly Advisor')
+        ->and($all['selected']['out_of_filter'] ?? false)->toBeFalse();
+});

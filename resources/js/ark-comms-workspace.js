@@ -177,12 +177,6 @@ function mergeListSection(html, { anchor: keepAnchor = true } = {}) {
         current.append(freshMore.cloneNode(true));
     }
 
-    const freshFilter = template.content.querySelector('nav[aria-label="Advisor filter"]');
-    const currentFilter = body.querySelector('nav[aria-label="Advisor filter"]');
-    if (freshFilter && currentFilter) {
-        currentFilter.replaceWith(freshFilter);
-    }
-
     // Rows leaving above the open conversation would slide it up; keep it where the advisor left it.
     const anchor = keepAnchor ? current.querySelector(`[data-comms-row-key="${CSS.escape(anchorKey)}"]`) : null;
     if (anchor) {

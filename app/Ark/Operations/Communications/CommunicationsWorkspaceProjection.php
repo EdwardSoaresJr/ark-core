@@ -202,12 +202,18 @@ final class CommunicationsWorkspaceProjection
             $context = $this->contextForSelection($selected);
             [$context, $thread] = $this->enrichSelectedAttention($selected, $viewer, $context, $thread);
             $thread = $presentation->decorateThread($thread, $selected);
+            if (is_array($thread) && filled($thread['last_handled_by'] ?? null) && is_array($context)) {
+                $context['last_handled_by'] = $thread['last_handled_by'];
+            }
             $context = $presentation->decorateContext($context, $selected, $filter, $ownerFilter);
             if (is_array($thread) && is_array($context['work'] ?? null)) {
                 $thread['decision']['work'] = $context['work'];
             }
             if (is_array($context) && is_array($thread['identity']['permission'] ?? null)) {
                 $context['permission'] = $thread['identity']['permission'];
+            }
+            if (is_array($thread) && filled($thread['last_handled_by'] ?? null) && is_array($context['work'] ?? null)) {
+                $context['work']['last_handled_by'] = $thread['last_handled_by'];
             }
             if (! empty($selected['out_of_filter']) && is_array($thread)) {
                 $thread['out_of_filter'] = true;

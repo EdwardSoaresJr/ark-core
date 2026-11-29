@@ -4,7 +4,6 @@
     $section = $section ?? null;
     $listFilter = $listFilter ?? 'all';
     $ownerFilter = $ownerFilter ?? 'everyone';
-    $ownerCounts = is_array($ownerCounts ?? null) ? $ownerCounts : ['everyone' => $count, 'mine' => 0, 'unassigned' => 0];
     $filterCounts = is_array($filterCounts ?? null) ? $filterCounts : [];
     $activeChannel = collect(is_array($channelOptions ?? null) ? $channelOptions : [])->firstWhere('active', true);
     $channelNoun = $activeChannel['noun'] ?? null;
@@ -45,24 +44,6 @@
                 <span class="ms-auto"></span>
             @endif
         </div>
-        <nav class="p-2 border-bottom" aria-label="Advisor filter">
-            <div class="btn-group w-100">
-                @foreach ([
-                    ['key' => 'everyone', 'label' => 'Everyone'],
-                    ['key' => 'mine', 'label' => 'Mine'],
-                    ['key' => 'unassigned', 'label' => 'Unassigned'],
-                ] as $ownerLink)
-                    <a
-                        href="{{ route('operations.communications.inbox', array_merge($selection, ['owner' => $ownerLink['key']])) }}"
-                        @class(['btn btn-sm', 'active' => $ownerFilter === $ownerLink['key']])
-                        @if ($ownerFilter === $ownerLink['key']) aria-current="page" @endif
-                    >
-                        {{ $ownerLink['label'] }}
-                        <span class="text-secondary ms-1 d-lg-none d-xxl-inline">{{ $ownerCounts[$ownerLink['key']] ?? 0 }}</span>
-                    </a>
-                @endforeach
-            </div>
-        </nav>
     @else
         <div class="card-header py-2">
             <h3 class="card-title">{{ $title }}</h3>
