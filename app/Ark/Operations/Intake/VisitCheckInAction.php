@@ -5,6 +5,8 @@ namespace App\Ark\Operations\Intake;
 use App\Ark\Operations\Appointments\Appointment;
 use App\Ark\Operations\Appointments\AppointmentStatus;
 use App\Ark\Operations\Customers\Customer;
+use App\Ark\Operations\Conversations\Conversation;
+use App\Ark\Operations\Leads\ConversationLeadResolver;
 use App\Ark\Operations\Leads\Lead;
 use App\Ark\Operations\PhoneNumber;
 use App\Ark\Operations\RepairOrders\RepairOrder;
@@ -22,6 +24,10 @@ use Illuminate\Support\Facades\Route;
  */
 final class VisitCheckInAction
 {
+    public function __construct(
+        private readonly ConversationLeadResolver $leads,
+    ) {}
+
     /**
      * @param  array<string, mixed>  $context
      * @return array{
@@ -99,7 +105,31 @@ final class VisitCheckInAction
     {
         $leadId = (int) ($context['lead_id'] ?? 0);
 
-        return $leadId > 0 ? Lead::query()->find($leadId) : null;
+        if ($leadId > 0) {
+            $lead = Lead::query()->find($leadId);
+            if ($lead instanceof Lead) {
+                return $lead;
+            }
+        }
+
+        // Work-rail Check In often has conversation_id without lead_id. Resolve the
+        // open website lead so intake still gets first/last name via fromLead().
+        $conversationId = (int) (
+            data_get($context, 'conversation.id')
+            ?: data_get($context, 'conversation_id')
+            ?: data_get($context, 'thread.conversation_id')
+            ?: 0
+        );
+
+        if ($conversationId <= 0) {
+            return null;
+        }
+
+        $conversation = Conversation::query()->find($conversationId);
+
+        return $conversation instanceof Conversation
+            ? $this->leads->forTurn($conversation)
+            : null;
     }
 
     /**

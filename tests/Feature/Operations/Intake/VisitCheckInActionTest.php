@@ -275,6 +275,41 @@ test('unknown contact shows Check In prefilling the conversation phone', functio
         ->and($action['url'])->toContain('phone=7195556102');
 });
 
+test('website lead Check In resolves lead_id from conversation when context omits it', function (): void {
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+
+    $conversation = \App\Ark\Operations\Conversations\Conversation::query()->create([
+        'contact_surface' => \App\Ark\Operations\Conversations\ConversationContactSurface::Phone,
+        'contact_address' => '7195550142',
+        'status' => \App\Ark\Operations\Conversations\ConversationStatus::Open,
+    ]);
+
+    $lead = Lead::query()->create([
+        'source' => LeadSource::Website,
+        'state' => LeadState::Received,
+        'contact_name' => 'Maria Hernandez',
+        'contact_phone' => '7195550142',
+        'concern' => 'Alignment quote',
+        'conversation_id' => $conversation->id,
+    ]);
+
+    $action = app(VisitCheckInAction::class)->forContext([
+        'conversation_id' => $conversation->id,
+        'thread' => [
+            'normalized_phone' => '7195550142',
+            'phone' => '7195550142',
+            'conversation_id' => $conversation->id,
+        ],
+    ], $advisor);
+
+    expect($action)->not->toBeNull()
+        ->and($action['key'])->toBe('check_in')
+        ->and($action['url'])->toContain('lead_id='.$lead->id)
+        ->and($action['url'])->toContain('first_name=Maria')
+        ->and($action['url'])->toContain('last_name=Hernandez')
+        ->and($action['url'])->toContain('phone=7195550142');
+});
+
 test('open repair order is recognized and Check In becomes New visit', function (): void {
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
     $customer = Customer::query()->create([
