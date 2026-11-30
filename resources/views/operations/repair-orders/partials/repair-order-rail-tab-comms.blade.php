@@ -78,12 +78,8 @@
                     method="POST"
                     action="{{ route('operations.repair-orders.communications.internal-note', $repairOrder) }}"
                     data-comms-mention-picker
-                    @if ($primaryConversation !== null)
-                        x-data="arkCommsMentionPicker(@js(route('operations.communications.conversations.mentionable-staff', $primaryConversation)))"
-                        x-init="load()"
-                    @else
-                        x-data="arkCommsMentionPicker('')"
-                    @endif
+                    x-data="arkCommsMentionPicker(@js(route('operations.repair-orders.communications.mentionable-staff', $repairOrder)))"
+                    x-init="load()"
                 >
                     @csrf
                     @if ($primaryConversation !== null)
@@ -148,7 +144,7 @@
                 </form>
             </div>
         @else
-            <div class="alert alert-secondary mb-0">You can review staff notes here, but posting requires collaborate access on a linked conversation.</div>
+            <div class="alert alert-secondary mb-0">You can review staff notes here, but posting requires collaborate access.</div>
         @endif
     </div>
 

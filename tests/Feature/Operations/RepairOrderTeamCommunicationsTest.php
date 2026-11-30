@@ -69,6 +69,54 @@ function teamCommsFixture(): array
     return compact('advisor', 'technician', 'customer', 'repairOrder', 'sibling', 'conversation');
 }
 
+test('first RO team note can mention staff before any conversation exists', function (): void {
+    $advisor = User::factory()->create(['name' => 'Ada Advisor'])->assignRole(ArkRole::Advisor->value);
+    $technician = User::factory()->create(['name' => 'Ty Tech'])->assignRole(ArkRole::Technician->value);
+    $customer = Customer::query()->create([
+        'first_name' => 'Pat',
+        'last_name' => 'Customer',
+        'phone' => '7195550199',
+    ]);
+    $vehicle = Vehicle::query()->create([
+        'customer_id' => $customer->id,
+        'year' => 2020,
+        'make' => 'Toyota',
+        'model' => 'Corolla',
+    ]);
+    $repairOrder = RepairOrder::query()->create([
+        'customer_id' => $customer->id,
+        'vehicle_id' => $vehicle->id,
+        'status' => RepairOrderStatus::Estimate,
+        'concern_summary' => 'Rattle',
+        'opened_at' => now()->subHour(),
+        'assigned_technician_id' => $technician->id,
+    ]);
+
+    expect(Conversation::query()->count())->toBe(0);
+
+    $picker = $this->actingAs($advisor)
+        ->getJson(route('operations.repair-orders.communications.mentionable-staff', $repairOrder))
+        ->assertOk()
+        ->json('staff');
+
+    expect(collect($picker)->pluck('id'))->toContain($technician->id);
+
+    $this->actingAs($advisor)
+        ->post(route('operations.repair-orders.communications.internal-note', $repairOrder), [
+            'body' => 'Ty, first note on a brand-new RO.',
+            'mentioned_user_ids' => [$technician->id],
+        ])
+        ->assertRedirect();
+
+    $message = ConversationMessage::query()->latest('id')->first();
+    expect(Conversation::query()->count())->toBe(1)
+        ->and($message)->not->toBeNull()
+        ->and($message->channel)->toBe(OperationalCommunicationChannel::Internal)
+        ->and((int) ($message->metadata['repair_order_id'] ?? 0))->toBe($repairOrder->id)
+        ->and(ConversationNoteMention::query()->where('mentioned_user_id', $technician->id)->exists())->toBeTrue()
+        ->and(StaffNotification::query()->where('user_id', $technician->id)->where('kind', 'mention')->exists())->toBeTrue();
+});
+
 test('advisor posts RO team note with mention without sending SMS', function (): void {
     extract(teamCommsFixture());
 
