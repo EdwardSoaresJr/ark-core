@@ -23,6 +23,23 @@ class CallSessionTimeline
     }
 
     /**
+     * Calls strictly older than $before (SQL keyset page for older-thread scroll).
+     *
+     * @return EloquentCollection<int, CallSession>
+     */
+    public function forCustomerBefore(Customer $customer, \Illuminate\Support\Carbon $before, int $limit = 12): EloquentCollection
+    {
+        return CallSession::query()
+            ->where('customer_id', $customer->id)
+            ->where('started_at', '<', $before)
+            ->with(['owner:id,name', 'customer:id,first_name,last_name', 'repairOrder.vehicle'])
+            ->orderByDesc('started_at')
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get();
+    }
+
+    /**
      * Calls explicitly linked to this repair order - no customer time-window inference.
      *
      * @return EloquentCollection<int, CallSession>

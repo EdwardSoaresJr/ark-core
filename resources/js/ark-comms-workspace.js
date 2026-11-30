@@ -829,7 +829,9 @@ export function initCommsWorkspace() {
         const keyBefore = threadKey();
         const newestBefore = lastEntryKey();
         const thread = threadMessagesEl();
-        const holdComposer = interruptDialogOpen();
+        // Explicit conversation selection must always paint. Interrupt overlays only hold the
+        // composer during background poll/realtime refresh — never block click-to-open.
+        const holdComposer = interruptDialogOpen() && selectedHref === null;
         // A reader who loaded earlier messages and is reading them keeps them: the refresh would cut the thread back
         // to its latest page. New messages still arrive live, with the indicator.
         const keepThread = holdComposer

@@ -174,15 +174,14 @@ final class CommunicationsWorkspaceProjection
             default => $this->allDiscoverableListItems($viewer, $previousLastSeenAt, $ownerFilter, $limit),
         };
 
+        $listItems = $this->dedupeByListKey($listItems);
         $listItems = $this->listDedupe->dedupe($listItems);
         $listItems = $this->enrichListIdentities($listItems);
         // Call sessions are communication events. Apply them before channel filtering so
         // Calls & VM can see phone-latest rows even when no SMS/email message exists.
         $listItems = $this->applyLatestCallCommunicationActivity($listItems);
-        usort($listItems, fn (array $left, array $right): int => strcmp(
-            (string) ($right['sort_at'] ?? ''),
-            (string) ($left['sort_at'] ?? ''),
-        ));
+        $listItems = $this->applyCanonicalConversationSortAt($listItems);
+        usort($listItems, $this->listItemSortDescending(...));
         $presentation = app(CommunicationsInboxPresentation::class);
         $listItems = $presentation->decorateList($listItems, $viewer);
         $ownerCounts = $this->ownerCounts($filter, $filterCounts, $viewer, $listItems);
@@ -1351,15 +1350,33 @@ final class CommunicationsWorkspaceProjection
             return null;
         }
 
-        $window = min(max($loaded, self::THREAD_PAGE) + self::OLDER_PAGE + 25, 20_000);
-        $events = $this->conversationEvents($conversation, $window);
-        $keys = array_map(fn (mixed $event): string => $this->eventCursor($event)['key'], $events);
-        $at = array_search($cursor['key'], $keys, true);
-        $before = $at !== false
-            ? array_slice($events, 0, $at)
-            : array_values(array_filter($events, fn (mixed $event): bool => $this->eventCursor($event)['before'] < $cursor['before']));
+        try {
+            $beforeAt = Carbon::parse($cursor['before']);
+        } catch (\Throwable) {
+            return null;
+        }
+
+        // SQL-bounded page: each source is filtered before $beforeAt. Fixed size — does not
+        // grow with $loaded (previous growing-window rebuild).
+        $fetch = self::OLDER_PAGE + 1;
+        $events = $this->conversationEventsBefore($conversation, $beforeAt, $fetch);
+        $before = array_values(array_filter(
+            $events,
+            function (mixed $event) use ($cursor): bool {
+                $mark = $this->eventCursor($event);
+                if ($mark['before'] < $cursor['before']) {
+                    return true;
+                }
+                if ($mark['before'] > $cursor['before']) {
+                    return false;
+                }
+
+                // Same timestamp: keep events that sort before the cursor key.
+                return strcmp($mark['key'], $cursor['key']) < 0;
+            },
+        ));
         $page = array_slice($before, -self::OLDER_PAGE);
-        $more = count($before) > self::OLDER_PAGE || (count($events) >= $window && $page !== []);
+        $more = count($before) > self::OLDER_PAGE;
         ['event_deliveries' => $eventDeliveries, 'event_notes' => $eventNotes] = $this->eventSignals($page);
 
         return [
@@ -1367,7 +1384,7 @@ final class CommunicationsWorkspaceProjection
             'event_deliveries' => $eventDeliveries,
             'event_notes' => $eventNotes,
             'event_keys' => array_map(fn (mixed $event): string => $this->eventCursor($event)['key'], $page),
-            'older' => $more ? $this->eventCursor($page[0]) : null,
+            'older' => $more && $page !== [] ? $this->eventCursor($page[0]) : null,
         ];
     }
 
@@ -1384,6 +1401,44 @@ final class CommunicationsWorkspaceProjection
             ? trim((string) $conversation->contact_address)
             : null;
         $requestCards = $this->websiteRequests->cardsFor($conversation->id, $phone);
+
+        if ($requestCards === []) {
+            return $events;
+        }
+
+        $events = array_values(array_filter(
+            $events,
+            fn (mixed $event): bool => ! ($event instanceof OperationalEventEntry
+                && $event->subject instanceof ConversationMessage
+                && ($event->subject->metadata['website_lead'] ?? false) === true),
+        ));
+
+        return $this->websiteRequests->merge($events, $requestCards);
+    }
+
+    /**
+     * Older timeline page, oldest first: SQL-bounded to events before $before.
+     *
+     * @return list<mixed>
+     */
+    private function conversationEventsBefore(Conversation $conversation, Carbon $before, int $limit): array
+    {
+        $events = array_reverse(
+            $this->timeline->forConversationRelationshipBefore($conversation, $before, $limit)->all()
+        );
+        $phone = $conversation->contact_surface === ConversationContactSurface::Phone
+            ? trim((string) $conversation->contact_address)
+            : null;
+        $requestCards = array_values(array_filter(
+            $this->websiteRequests->cardsFor($conversation->id, $phone),
+            function (mixed $card) use ($before): bool {
+                $at = is_array($card) && filled($card['occurred_at'] ?? null)
+                    ? Carbon::parse($card['occurred_at'])
+                    : null;
+
+                return $at !== null && $at->lt($before);
+            },
+        ));
 
         if ($requestCards === []) {
             return $events;
@@ -1984,6 +2039,145 @@ final class CommunicationsWorkspaceProjection
     }
 
     /**
+     * One row per list key; keep the newer activity. Prevents call→conversation remaps from
+     * emitting a second conversation:X with an older call timestamp.
+     *
+     * @param  list<array<string, mixed>>  $items
+     * @return list<array<string, mixed>>
+     */
+    private function dedupeByListKey(array $items): array
+    {
+        $winners = [];
+
+        foreach ($items as $item) {
+            $key = (string) ($item['key'] ?? '');
+            if ($key === '') {
+                $winners[] = $item;
+
+                continue;
+            }
+
+            if (! isset($winners[$key])) {
+                $winners[$key] = $item;
+
+                continue;
+            }
+
+            $winners[$key] = $this->listItemSortDescending($winners[$key], $item) <= 0
+                ? $winners[$key]
+                : $item;
+        }
+
+        return array_values($winners);
+    }
+
+    /**
+     * Align conversation sort_at with the SQL activity clock (max message/call/updated_at).
+     * Remapped call rows otherwise keep an older call timestamp and reappear on later pages.
+     *
+     * @param  list<array<string, mixed>>  $items
+     * @return list<array<string, mixed>>
+     */
+    private function applyCanonicalConversationSortAt(array $items): array
+    {
+        $ids = [];
+        foreach ($items as $item) {
+            $key = (string) ($item['key'] ?? '');
+            if (str_starts_with($key, 'conversation:')) {
+                $ids[] = (int) substr($key, strlen('conversation:'));
+            }
+        }
+        $ids = array_values(array_unique(array_filter($ids)));
+        if ($ids === []) {
+            return $items;
+        }
+
+        $canonical = $this->canonicalActivityByConversationId($ids);
+
+        return array_map(function (array $item) use ($canonical): array {
+            $key = (string) ($item['key'] ?? '');
+            if (! str_starts_with($key, 'conversation:')) {
+                return $item;
+            }
+            $id = (int) substr($key, strlen('conversation:'));
+            $at = $canonical[$id] ?? null;
+            if ($at === null || $at === '') {
+                return $item;
+            }
+            $current = (string) ($item['sort_at'] ?? '');
+            if ($current === '' || $at > $current) {
+                $item['sort_at'] = $at;
+            }
+
+            return $item;
+        }, $items);
+    }
+
+    /**
+     * @param  list<int>  $conversationIds
+     * @return array<int, string> ISO-8601 activity times keyed by conversation id
+     */
+    private function canonicalActivityByConversationId(array $conversationIds): array
+    {
+        if ($conversationIds === [] || ! SchemaPresence::hasTable('conversations')) {
+            return [];
+        }
+
+        $query = Conversation::query()->whereIn('conversations.id', $conversationIds);
+        $this->orderByLatestCommunicationActivity($query);
+        $activity = $this->latestCommunicationActivitySql();
+        $rows = $query
+            ->select('conversations.id')
+            ->selectRaw("({$activity}) as canonical_activity_at")
+            ->get();
+
+        $out = [];
+        foreach ($rows as $row) {
+            $raw = $row->canonical_activity_at ?? null;
+            if ($raw === null || $raw === '') {
+                continue;
+            }
+            try {
+                $out[(int) $row->id] = Carbon::parse((string) $raw)->toIso8601String();
+            } catch (\Throwable) {
+                $out[(int) $row->id] = (string) $raw;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Remapped call→conversation rows carry the call's older sort_at. After canonicalization,
+     * any conversation whose activity is still before the cursor belongs on an earlier page.
+     *
+     * @param  list<array<string, mixed>>  $items
+     * @return list<array<string, mixed>>
+     */
+    private function excludeRowsDeliveredBeforeCursor(array $items, string $afterSortAt, string $afterKey): array
+    {
+        return array_values(array_filter(
+            $items,
+            function (array $item) use ($afterSortAt, $afterKey): bool {
+                $sortAt = (string) ($item['sort_at'] ?? '');
+                $key = (string) ($item['key'] ?? '');
+                if ($sortAt === '' || $key === '') {
+                    return false;
+                }
+                // Newer than cursor → already on a prior page.
+                if ($sortAt > $afterSortAt) {
+                    return false;
+                }
+                if ($sortAt === $afterSortAt && strcmp($key, $afterKey) >= 0) {
+                    return false;
+                }
+
+                return true;
+            },
+        ));
+    }
+
+    /**
      * Next Inbox page after a stable (sort_at, key) cursor. Fetches and enriches only the new page —
      * never reloads previously delivered rows. Pins/archive/internal staff lanes stay chronological
      * overlays on this same activity order later; they must not rewrite this keyset.
@@ -2014,9 +2208,16 @@ final class CommunicationsWorkspaceProjection
         $filterCounts = $this->cheapFilterCounts($viewer, null, $filter);
 
         $cursorSort = $this->normalizeListCursorSortAt($afterSortAt);
-        $items = $this->discoverableListItemsAfter($viewer, $filter, $ownerFilter, $cursorSort, $afterKey, $pageSize + 1);
+        // Over-fetch: remapped call→conversation rows that already belonged on earlier pages
+        // are dropped after canonical activity is applied (see excludeRowsDeliveredBeforeCursor).
+        $items = $this->discoverableListItemsAfter($viewer, $filter, $ownerFilter, $cursorSort, $afterKey, ($pageSize + 1) * 2);
+        $items = $this->dedupeByListKey($items);
         $items = $this->listDedupe->dedupe($items);
         $items = $this->enrichListIdentities($items);
+        // Must match first-page inbox(): SQL keyset and PHP sort_at use the same activity clock.
+        $items = $this->applyLatestCallCommunicationActivity($items);
+        $items = $this->applyCanonicalConversationSortAt($items);
+        usort($items, $this->listItemSortDescending(...));
         $presentation = app(CommunicationsInboxPresentation::class);
         $items = $presentation->decorateList($items, $viewer);
         $items = $presentation->applyOwnerFilter($items, $ownerFilter, $viewer);
@@ -2029,6 +2230,8 @@ final class CommunicationsWorkspaceProjection
         }
 
         $items = array_map(fn (array $item): array => $this->withChannelPresentation($item), $items);
+        // Drop remapped call rows whose conversation already appeared earlier (newer activity).
+        $items = $this->excludeRowsDeliveredBeforeCursor($items, $cursorSort, $afterKey);
         $items = $this->listItemsAfterCursor($items, $cursorSort, $afterKey);
         $hasMore = count($items) > $pageSize;
         $items = array_slice($items, 0, $pageSize);

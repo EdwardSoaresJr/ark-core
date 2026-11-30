@@ -144,6 +144,28 @@ final class UnifiedOperationalTimeline
     }
 
     /**
+     * Cross-channel timeline page strictly older than $before (SQL-bounded per source).
+     * Does not grow with how many events the advisor has already loaded.
+     *
+     * @return Collection<int, OperationalEventEntry>
+     */
+    public function forConversationRelationshipBefore(
+        Conversation $conversation,
+        \Illuminate\Support\Carbon $before,
+        int $limit = 100,
+    ): Collection {
+        $scope = $this->relationshipTimelineResolver->resolveBefore($conversation, $before, $limit);
+
+        if ($this->scopeIsEmpty($scope)) {
+            return $this->forConversation($conversation, $limit)
+                ->filter(fn (OperationalEventEntry $entry) => $entry->occurredAt->lt($before))
+                ->values();
+        }
+
+        return $this->composeRelationshipTimeline($scope, $limit);
+    }
+
+    /**
      * RO-scoped customer conversation - same composer as relationship timelines.
      *
      * Returns canonical surface order for event-bubble: oldest → newest.

@@ -43,6 +43,25 @@ class ConversationTimeline
     }
 
     /**
+     * Messages strictly older than $before (SQL keyset page for older-thread scroll).
+     *
+     * @return Collection<int, ConversationMessage>
+     */
+    public function forCustomerRelationshipBefore(
+        Customer $customer,
+        \Illuminate\Support\Carbon $before,
+        ?string $normalizedPhone = null,
+        int $limit = 8,
+    ): Collection {
+        return $this->customerRelationshipMessages($customer, $normalizedPhone)
+            ?->where('occurred_at', '<', $before)
+            ->orderByDesc('occurred_at')
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get() ?? collect();
+    }
+
+    /**
      * @return Collection<int, ConversationMessage>
      */
     public function forCustomerRelationshipSince(

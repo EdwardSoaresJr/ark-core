@@ -50,4 +50,9 @@ test('workspace script uses Inbox keyset append and preserves older-thread scrol
     assert.equal(source.includes('body.scrollTop = topBefore + (body.scrollHeight - heightBefore)'), true);
     assert.equal(source.includes("searchParams.set('older_before'"), true);
     assert.equal(source.includes("searchParams.set('selection_only', '1')"), true);
+    assert.equal(
+        source.includes('interruptDialogOpen() && selectedHref === null'),
+        true,
+        'selection must paint even when an interrupt overlay is open',
+    );
 });
