@@ -4,6 +4,7 @@ namespace App\Ark\Website\Http;
 
 use App\Ark\Operations\Customers\Customer;
 use App\Ark\Operations\Customers\Recognition\CustomerRecognitionProjection;
+use App\Ark\Operations\Leads\LeadContactNameParser;
 use App\Ark\Operations\Leads\LeadContactPreference;
 use App\Ark\Operations\Leads\LeadFormRenderStamp;
 use App\Ark\Operations\Leads\LeadIngressContext;
@@ -277,6 +278,8 @@ final class PublicWebsiteController
             return app(PublicBookSubmission::class)->store($request, $website);
         }
 
+        $this->normalizePublicLeadAliases($request);
+
         $data = $request->validate([
             'contact_name' => ['nullable', 'string', 'max:120'],
             'contact_phone' => ['required', 'string', 'max:32'],
@@ -286,6 +289,8 @@ final class PublicWebsiteController
             'vehicle_make' => ['nullable', 'string', 'max:80'],
             'vehicle_model' => ['nullable', 'string', 'max:80'],
             'page' => ['nullable', 'string', 'max:40'],
+            'first_name' => ['nullable', 'string', 'max:80'],
+            'last_name' => ['nullable', 'string', 'max:80'],
         ]);
 
         $phone = PhoneNumber::normalize($data['contact_phone']);
@@ -308,23 +313,68 @@ final class PublicWebsiteController
                 ->withInput();
         }
 
+        $contactName = trim((string) ($data['contact_name'] ?? ''));
+        $firstName = trim((string) ($data['first_name'] ?? ''));
+        $lastName = trim((string) ($data['last_name'] ?? ''));
+        if ($contactName === '' && ($firstName !== '' || $lastName !== '')) {
+            $contactName = LeadContactNameParser::contactNameFromParts($firstName, $lastName);
+        }
+
+        $metadata = [
+            'public_page' => $data['page'] ?? 'contact',
+            'public_host' => $request->getHost(),
+            'canonical_host' => $website->canonicalHost(),
+        ];
+        if ($firstName !== '') {
+            $metadata['first_name'] = $firstName;
+        }
+        if ($lastName !== '') {
+            $metadata['last_name'] = $lastName;
+        }
+
         $this->leads->recordWebsiteSubmission([
             'source' => LeadSource::Website,
             'concern' => $data['concern'],
             'contact_phone' => $phone,
-            'contact_name' => $data['contact_name'] ?? null,
+            'contact_name' => $contactName !== '' ? $contactName : null,
             'contact_email' => $data['contact_email'] ?? null,
             'vehicle_year' => $data['vehicle_year'] ?? null,
             'vehicle_make' => $data['vehicle_make'] ?? null,
             'vehicle_model' => $data['vehicle_model'] ?? null,
-            'metadata' => [
-                'public_page' => $data['page'] ?? 'contact',
-                'public_host' => $request->getHost(),
-                'canonical_host' => $website->canonicalHost(),
-            ],
+            'metadata' => $metadata,
         ], ingress: $ingress, forcedState: $this->hygiene->autoSpamState($signals), spamSignals: $signals);
 
         return redirect()->route('public.leads.thanks');
+    }
+
+    /**
+     * Accept first_name/last_name/phone/email aliases used by hosted and legacy lead posts.
+     */
+    private function normalizePublicLeadAliases(Request $request): void
+    {
+        $merge = [];
+
+        if (! $request->filled('contact_phone') && $request->filled('phone')) {
+            $merge['contact_phone'] = $request->input('phone');
+        }
+
+        if (! $request->filled('contact_email') && $request->filled('email')) {
+            $merge['contact_email'] = $request->input('email');
+        }
+
+        if (! $request->filled('contact_name')) {
+            $composed = LeadContactNameParser::contactNameFromParts(
+                $request->input('first_name'),
+                $request->input('last_name'),
+            );
+            if ($composed !== '') {
+                $merge['contact_name'] = $composed;
+            }
+        }
+
+        if ($merge !== []) {
+            $request->merge($merge);
+        }
     }
 
     public function llms(Request $request): Response|RedirectResponse

@@ -129,17 +129,29 @@ test('website lead with full name prefills intake customer step', function (): v
 
     $user = actingAsLearnCurrentAdvisor();
 
-    $this->actingAs($user)
+    $redirect = $this->actingAs($user)
         ->get(route('operations.leads.intake', $lead))
         ->assertRedirect();
 
-    $this->actingAs($user)
+    $location = (string) $redirect->headers->get('Location');
+    expect($location)->toContain('lead_id='.$lead->id)
+        ->and($location)->toContain('first_name=Casey')
+        ->and($location)->toContain('last_name=Nguyen')
+        ->and($location)->toContain('phone=');
+
+    $response = $this->actingAs($user)
         ->followingRedirects()
-        ->get(route('operations.intake.create', ['lead_id' => $lead->id]))
+        ->get($location)
         ->assertOk()
         ->assertSee('Casey', false)
         ->assertSee('value="Casey"', false)
         ->assertSee('value="Nguyen"', false);
+
+    $html = $response->getContent();
+    expect($html)->toContain('initialPhoneFromCall: false')
+        ->and($html)->toMatch('/initialFirstName:\s*[\'\"]Casey[\'\"]/')
+        ->and($html)->toMatch('/initialLastName:\s*[\'\"]Nguyen[\'\"]/')
+        ->and($html)->toContain('leadId: '.$lead->id);
 
     $this->actingAs($user)
         ->post(route('operations.customers.store'), [
@@ -195,6 +207,61 @@ test('website lead with full name prefills intake customer step', function (): v
 
     expect($lead->state)->toBe(LeadState::Converted)
         ->and($lead->repair_order_id)->not->toBeNull();
+});
+
+test('web lead check-in prefills names when opening with phone and lead_id query', function (): void {
+    $lead = Lead::query()->create([
+        'source' => LeadSource::Website,
+        'state' => LeadState::Received,
+        'concern' => 'Need an alignment quote.',
+        'contact_phone' => '7195550142',
+        'contact_name' => 'Maria Hernandez',
+        'contact_email' => 'maria@example.test',
+    ]);
+
+    $user = actingAsLearnCurrentAdvisor();
+    $params = \App\Ark\Operations\Intake\IntakeEntryQuery::fromLead($lead);
+
+    $html = $this->actingAs($user)
+        ->get(route('operations.intake.create', array_merge($params, ['ws' => 'leadname01'])))
+        ->assertOk()
+        ->getContent();
+
+    expect($html)->toContain('initialPhoneFromCall: false')
+        ->and($html)->toMatch('/initialFirstName:\s*[\'\"]Maria[\'\"]/')
+        ->and($html)->toMatch('/initialLastName:\s*[\'\"]Hernandez[\'\"]/')
+        ->and($html)->toContain('value="Maria"')
+        ->and($html)->toContain('value="Hernandez"')
+        ->and($html)->toContain('maria@example.test');
+});
+
+test('web lead check-in does not overwrite an existing matched customer name', function (): void {
+    $customer = \App\Ark\Operations\Customers\Customer::query()->create([
+        'first_name' => 'Canonical',
+        'last_name' => 'Customer',
+        'phone' => '7195550142',
+    ]);
+
+    $lead = Lead::query()->create([
+        'source' => LeadSource::Website,
+        'state' => LeadState::Received,
+        'concern' => 'Noise when turning.',
+        'contact_phone' => '7195550142',
+        'contact_name' => 'Maria Hernandez',
+        'customer_id' => $customer->id,
+    ]);
+
+    $user = actingAsLearnCurrentAdvisor();
+
+    $this->actingAs($user)
+        ->get(route('operations.intake.create', [
+            'ws' => 'leadmatch01',
+            'lead_id' => $lead->id,
+            'customer_id' => $customer->id,
+        ]))
+        ->assertOk()
+        ->assertSee('Canonical Customer', false)
+        ->assertDontSee('id="intake-customer-first-name"', false);
 });
 
 test('create contact from website lead accepts first name only', function (): void {

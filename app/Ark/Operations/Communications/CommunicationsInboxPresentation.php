@@ -228,6 +228,11 @@ final class CommunicationsInboxPresentation
             'url' => $primary['url'] ?? null,
         ];
         $context['open_repair_orders'] = $this->openRepairOrderSummaries($customer, $context);
+        // Relationship overlays already set lead_id; copy from the selected inbox row when absent
+        // so Check In can prefill website-lead names without resolving Conversations here.
+        if ((int) ($context['lead_id'] ?? 0) <= 0 && (int) ($selected['lead_id'] ?? 0) > 0) {
+            $context['lead_id'] = (int) $selected['lead_id'];
+        }
         $context['check_in'] = $this->checkInAction->forContext($context, auth()->user());
 
         if ($conversation instanceof Conversation) {

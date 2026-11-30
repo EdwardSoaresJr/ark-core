@@ -22,12 +22,19 @@
                 @php
                     $intakeCustomerShowUrl = str_replace('0', '__CUSTOMER__', route('operations.intake.customers.show', ['customer' => 0]));
                     $intakeCustomerUpdateUrl = str_replace('0', '__CUSTOMER__', route('operations.customers.update', ['customer' => 0]));
-                    $incomingCallCapture = request()->has('phone') && ! request()->has('customer_id');
+                    // Phone-only capture is for inbound calls. Web lead Check-In also carries ?phone=
+                    // but must not use the call-capture path (that path skips lead name prefill recovery).
+                    $incomingCallCapture = request()->has('phone')
+                        && ! request()->has('customer_id')
+                        && ! request()->has('lead_id');
                     $initialIntakePhone = filled(old('phone')) ? old('phone') : ($prefillPhone ?? '');
                     $leadContactNames = $leadContactNames ?? ['first_name' => '', 'last_name' => ''];
                     $leadPrefillFirstName = filled(old('first_name')) ? old('first_name') : ($leadContactNames['first_name'] ?? '');
                     $leadPrefillLastName = filled(old('last_name')) ? old('last_name') : ($leadContactNames['last_name'] ?? '');
                     $leadPrefillReferral = filled(old('referral_source')) ? old('referral_source') : ($leadReferralSource ?? '');
+                    $leadPrefillEmail = filled(old('email'))
+                        ? old('email')
+                        : ($lead?->contact_email ?? request()->query('email', ''));
                 @endphp
                 <div
                     class="row g-3 align-items-start"
@@ -46,14 +53,14 @@
                             'firstName' => $leadPrefillFirstName,
                             'lastName' => $leadPrefillLastName,
                             'phone' => $initialIntakePhone,
-                            'email' => old('email', $lead?->contact_email ?? ''),
+                            'email' => $leadPrefillEmail,
                             'contactPreference' => old('contact_preference', $lead?->contact_preference?->value ?? ''),
                             'referralSource' => $leadPrefillReferral,
                         ]),
                         leadId: @js($lead?->id),
                         initialPhone: @js($initialIntakePhone),
                         initialPhoneFromCall: @js($incomingCallCapture),
-                        initialEmail: @js(old('email', $lead?->contact_email ?? '')),
+                        initialEmail: @js($leadPrefillEmail),
                         initialContactPreference: @js(old('contact_preference', $lead?->contact_preference?->value ?? '')),
                         initialAddressLine1: @js(old('address_line_1', '')),
                         initialAddressLine2: @js(old('address_line_2', '')),

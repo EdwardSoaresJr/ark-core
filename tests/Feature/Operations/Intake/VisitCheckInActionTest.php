@@ -275,6 +275,34 @@ test('unknown contact shows Check In prefilling the conversation phone', functio
         ->and($action['url'])->toContain('phone=7195556102');
 });
 
+test('website lead Check In prefills names when lead_id is present in context', function (): void {
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+
+    $lead = Lead::query()->create([
+        'source' => LeadSource::Website,
+        'state' => LeadState::Received,
+        'contact_name' => 'Maria Hernandez',
+        'contact_phone' => '7195550142',
+        'contact_email' => 'maria@example.test',
+        'concern' => 'Alignment quote',
+    ]);
+
+    $action = app(VisitCheckInAction::class)->forContext([
+        'lead_id' => $lead->id,
+        'thread' => [
+            'normalized_phone' => '7195550142',
+            'phone' => '7195550142',
+        ],
+    ], $advisor);
+
+    expect($action)->not->toBeNull()
+        ->and($action['key'])->toBe('check_in')
+        ->and($action['url'])->toContain('lead_id='.$lead->id)
+        ->and($action['url'])->toContain('first_name=Maria')
+        ->and($action['url'])->toContain('last_name=Hernandez')
+        ->and($action['url'])->toContain('phone=7195550142');
+});
+
 test('open repair order is recognized and Check In becomes New visit', function (): void {
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
     $customer = Customer::query()->create([

@@ -2073,7 +2073,9 @@ function registerCurrentFromPage({ opensTab = arrivalOpensTab(pageNavigationType
     if (isIntakeKey(key)) {
         const hasIncomingCallPhone = (() => {
             try {
-                return new URLSearchParams(window.location.search).has('phone');
+                const params = new URLSearchParams(window.location.search);
+
+                return params.has('phone') && ! params.has('lead_id');
             } catch {
                 return false;
             }

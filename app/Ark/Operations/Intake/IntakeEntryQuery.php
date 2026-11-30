@@ -12,6 +12,9 @@ final class IntakeEntryQuery
      *     concern?: string|null,
      *     callback_name?: string|null,
      *     callback_phone?: string|null,
+     *     callback_email?: string|null,
+     *     first_name?: string|null,
+     *     last_name?: string|null,
      * }  $data
      * @return array<string, int|string>
      */
@@ -29,9 +32,36 @@ final class IntakeEntryQuery
             $params['concern'] = $concern;
         }
 
+        $firstName = trim((string) ($data['first_name'] ?? ''));
+        $lastName = trim((string) ($data['last_name'] ?? ''));
         $name = trim((string) ($data['callback_name'] ?? ''));
+
+        if ($firstName === '' && $lastName === '' && $name !== '') {
+            $parts = \App\Ark\Operations\Leads\LeadContactNameParser::split($name);
+            $firstName = $parts['first_name'];
+            $lastName = $parts['last_name'];
+        }
+
+        if ($name === '') {
+            $name = \App\Ark\Operations\Leads\LeadContactNameParser::contactNameFromParts($firstName, $lastName);
+        }
+
         if ($name !== '' && ! isset($params['customer_id'])) {
             $params['q'] = $name;
+        }
+
+        // Explicit name parts survive the same way phone does: query-string fallback for Alpine.
+        if ($firstName !== '') {
+            $params['first_name'] = $firstName;
+        }
+
+        if ($lastName !== '') {
+            $params['last_name'] = $lastName;
+        }
+
+        $email = trim((string) ($data['callback_email'] ?? ''));
+        if ($email !== '') {
+            $params['email'] = $email;
         }
 
         return $params;
@@ -42,10 +72,18 @@ final class IntakeEntryQuery
      */
     public static function fromLead(Lead $lead): array
     {
+        $parts = \App\Ark\Operations\Leads\LeadContactNameParser::split($lead->contact_name);
+        $metadata = is_array($lead->metadata) ? $lead->metadata : [];
+        $metaFirst = trim((string) ($metadata['first_name'] ?? $metadata['contact_first_name'] ?? ''));
+        $metaLast = trim((string) ($metadata['last_name'] ?? $metadata['contact_last_name'] ?? ''));
+
         $params = self::fromWebsiteLead([
             'concern' => $lead->concern,
             'callback_name' => $lead->contact_name,
             'callback_phone' => $lead->contact_phone,
+            'callback_email' => $lead->contact_email,
+            'first_name' => $parts['first_name'] !== '' ? $parts['first_name'] : $metaFirst,
+            'last_name' => $parts['last_name'] !== '' ? $parts['last_name'] : $metaLast,
         ]);
 
         $params['lead_id'] = $lead->id;
