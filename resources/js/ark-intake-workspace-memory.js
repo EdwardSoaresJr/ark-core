@@ -171,7 +171,8 @@ export function isExplicitIntakeResetRoute(route) {
             return false;
         }
 
-        if (hasIncomingCallPhoneParam(url.search)) {
+        // Inbound-call links are phone-only. Lead Check-In also has ?phone= with lead_id.
+        if (hasIncomingCallPhoneParam(url.search) && ! url.searchParams.has('lead_id')) {
             return true;
         }
 
@@ -188,7 +189,7 @@ export function prepareIntakeNavigation(targetRoute) {
             return;
         }
 
-        if (targetUrl.searchParams.has('phone')) {
+        if (targetUrl.searchParams.has('phone') && ! targetUrl.searchParams.has('lead_id')) {
             skipNextIntakePersist = true;
             clearIntakeIncomingCallCapture();
 
@@ -343,13 +344,14 @@ export function restoreIntakeWorkspaceMemory() {
 
     const params = new URLSearchParams(window.location.search);
 
-    if (params.has('phone')) {
-        clearIntakeIncomingCallCapture();
-
+    // Web lead Check-In carries ?phone= alongside lead_id — that is not an inbound-call capture.
+    if (params.has('lead_id')) {
         return;
     }
 
-    if (params.has('lead_id')) {
+    if (params.has('phone')) {
+        clearIntakeIncomingCallCapture();
+
         return;
     }
 

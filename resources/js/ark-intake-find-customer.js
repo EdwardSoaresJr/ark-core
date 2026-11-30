@@ -22,6 +22,14 @@ function formatPhoneFromUrl(search = window.location.search) {
     }
 }
 
+function namePartFromUrl(part, search = window.location.search) {
+    try {
+        return new URLSearchParams(search).get(part)?.trim() || '';
+    } catch {
+        return '';
+    }
+}
+
 function hasIncomingCallPhoneParam(search = window.location.search) {
     try {
         return new URLSearchParams(search).has('phone');
@@ -64,24 +72,42 @@ function intakeRecognizeTabSubtitle({ query, selectedCustomerId, selectedCustome
 }
 
 export function arkIntakeFindCustomer(config = {}) {
-    const incomingCallCapture = config.initialPhoneFromCall
-        || hasIncomingCallPhoneParam();
-    const resolvedInitialPhone = String(config.initialPhone ?? '').trim()
-        || (incomingCallCapture ? formatPhoneFromUrl() : '');
-    const leadPrefill = config.leadPrefill ?? {};
     const leadId = Number(config.leadId ?? 0) || null;
+    // Inbound-call capture is phone-without-lead. Web lead Check-In also has ?phone= but
+    // must keep lead name recovery (draft restore + URL first_name/last_name fallbacks).
+    const incomingCallCapture = leadId === null && (
+        config.initialPhoneFromCall
+        || hasIncomingCallPhoneParam()
+    );
+    const resolvedInitialPhone = String(config.initialPhone ?? '').trim()
+        || (hasIncomingCallPhoneParam() ? formatPhoneFromUrl() : '');
+    const leadPrefill = config.leadPrefill ?? {};
+    const urlFirstName = namePartFromUrl('first_name');
+    const urlLastName = namePartFromUrl('last_name');
+    const resolvedInitialFirstName = String(config.initialFirstName ?? '').trim()
+        || String(leadPrefill.firstName ?? '').trim()
+        || urlFirstName;
+    const resolvedInitialLastName = String(config.initialLastName ?? '').trim()
+        || String(leadPrefill.lastName ?? '').trim()
+        || urlLastName;
 
     const applyLeadPrefill = (state) => {
-        if (leadId === null) {
+        const hasLeadContext = leadId !== null
+            || String(leadPrefill.firstName ?? '').trim() !== ''
+            || String(leadPrefill.lastName ?? '').trim() !== ''
+            || urlFirstName !== ''
+            || urlLastName !== '';
+
+        if (! hasLeadContext) {
             return;
         }
 
-        if (! String(state.firstName ?? '').trim() && String(leadPrefill.firstName ?? '').trim()) {
-            state.firstName = leadPrefill.firstName;
+        if (! String(state.firstName ?? '').trim()) {
+            state.firstName = String(leadPrefill.firstName ?? '').trim() || urlFirstName;
         }
 
-        if (! String(state.lastName ?? '').trim() && String(leadPrefill.lastName ?? '').trim()) {
-            state.lastName = leadPrefill.lastName;
+        if (! String(state.lastName ?? '').trim()) {
+            state.lastName = String(leadPrefill.lastName ?? '').trim() || urlLastName;
         }
 
         if (! String(state.phone ?? '').trim() && String(leadPrefill.phone ?? '').trim()) {
@@ -112,8 +138,8 @@ export function arkIntakeFindCustomer(config = {}) {
         customerUpdateUrl: config.customerUpdateUrl,
         selectedCustomerId: config.initialSelectedCustomerId ?? null,
         selectedCustomerName: config.initialSelectedCustomerName ?? '',
-        firstName: config.initialFirstName ?? '',
-        lastName: config.initialLastName ?? '',
+        firstName: resolvedInitialFirstName,
+        lastName: resolvedInitialLastName,
         phone: resolvedInitialPhone,
         initialPhoneFromCall: incomingCallCapture,
         email: config.initialEmail ?? '',
@@ -397,6 +423,7 @@ export function arkIntakeFindCustomer(config = {}) {
             this.postalCode = '';
             this.referralSource = '';
             this.customerType = 'Retail';
+            applyLeadPrefill(this);
             this.highlightSelectedCard(null);
             this.scheduleDuplicateCheck();
             this.syncIntakeWorkspaceTab();

@@ -118,10 +118,9 @@ class AdvisorIntakeCreateController
             }
         }
 
-        $leadContactNames = $lead !== null
-            ? LeadContactNameParser::split($lead->contact_name)
-            : ['first_name' => '', 'last_name' => ''];
-        $leadLastNameOptional = LeadContactNameParser::allowsOptionalLastName($lead);
+        $leadContactNames = $this->leadContactNamesFromRequest($request, $lead);
+        $leadLastNameOptional = LeadContactNameParser::allowsOptionalLastName($lead)
+            || ($leadContactNames['first_name'] !== '' && $leadContactNames['last_name'] === '');
         $leadReferralSource = $lead?->source === LeadSource::Website
             ? EncounterSource::Website->value
             : '';
@@ -166,6 +165,38 @@ class AdvisorIntakeCreateController
         $normalized = PhoneNumber::normalize($phone);
 
         return PhoneNumber::display($normalized) ?? $phone;
+    }
+
+    /**
+     * @return array{first_name: string, last_name: string}
+     */
+    private function leadContactNamesFromRequest(Request $request, ?Lead $lead): array
+    {
+        $fromLead = $lead !== null
+            ? LeadContactNameParser::split($lead->contact_name)
+            : ['first_name' => '', 'last_name' => ''];
+
+        if ($lead !== null) {
+            $metadata = is_array($lead->metadata) ? $lead->metadata : [];
+            if ($fromLead['first_name'] === '') {
+                $fromLead['first_name'] = trim((string) ($metadata['first_name'] ?? $metadata['contact_first_name'] ?? ''));
+            }
+            if ($fromLead['last_name'] === '') {
+                $fromLead['last_name'] = trim((string) ($metadata['last_name'] ?? $metadata['contact_last_name'] ?? ''));
+            }
+        }
+
+        // Query-string parts (IntakeEntryQuery) are a resilient fallback when Alpine
+        // loses Blade-initialized state the same way phone survives via ?phone=.
+        $fromQuery = [
+            'first_name' => trim((string) $request->query('first_name', '')),
+            'last_name' => trim((string) $request->query('last_name', '')),
+        ];
+
+        return [
+            'first_name' => $fromLead['first_name'] !== '' ? $fromLead['first_name'] : $fromQuery['first_name'],
+            'last_name' => $fromLead['last_name'] !== '' ? $fromLead['last_name'] : $fromQuery['last_name'],
+        ];
     }
 
     private function lastVisitVehicleFor(Customer $customer): ?Vehicle
