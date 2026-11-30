@@ -10,7 +10,10 @@ use App\Ark\Operations\Conversations\ConversationParticipant;
 use App\Ark\Operations\Conversations\ConversationParticipantType;
 use App\Ark\Operations\Conversations\ConversationStatus;
 use App\Ark\Operations\Timeline\Mappers\ConversationMessageEventMapper;
+use App\Ark\Operations\Timeline\OperationalEventEntry;
 use App\Ark\Operations\Timeline\OperationalEventKind;
+use App\Ark\Operations\Timeline\OperationalEventSource;
+use App\Ark\Operations\Timeline\OperationalEventTone;
 use App\Ark\Platform\Http\FabricIngressController;
 use App\Ark\Runtime\Authorization\ArkRole;
 use App\Models\User;
@@ -114,6 +117,40 @@ test('outgoing sent sms with a provider sid omits the details accordion', functi
         ->not->toContain('Technical details')
         ->not->toContain('Provider SID')
         ->not->toContain('Delivered');
+});
+
+test('timeline activity without channel metadata shows kind and headline instead of direction only', function (): void {
+    $entry = new OperationalEventEntry(
+        source: OperationalEventSource::Approval,
+        kind: OperationalEventKind::Approval,
+        occurredAt: Carbon::parse('2026-11-30 14:00:00', 'UTC'),
+        headline: 'Customer authorized repair',
+        body: null,
+        actor: 'Customer',
+        tone: OperationalEventTone::Success,
+        metadata: [
+            'hub_filter' => 'portal',
+            'visit_label' => 'RO #1851',
+            'visit_vehicle_label' => '2016 Subaru Outback',
+            'context_label' => 'RO 1851 · 2016 Subaru Outback',
+        ],
+    );
+
+    $html = view('operations.timeline.partials.event-bubble', [
+        'event' => $entry,
+        'delivery' => null,
+        'notes' => [],
+    ])->render();
+
+    expect($html)
+        ->toContain('Portal ·')
+        ->toContain('Customer authorized repair')
+        ->toContain('data-comms-activity-headline')
+        ->toContain('data-comms-details')
+        ->toContain('RO 1851 · 2016 Subaru Outback')
+        ->not->toContain('Incoming ·')
+        ->not->toContain('Incoming</h')
+        ->not->toMatch('/Incoming · Nov/');
 });
 
 test('inbound sms does not invent a staff sender or delivery status', function (): void {
