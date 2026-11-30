@@ -1,0 +1,202 @@
+<?php
+
+use App\Ark\Operations\Communications\CommunicationsWorkspaceProjection;
+use App\Ark\Operations\Communications\OperationalCommunicationChannel;
+use App\Ark\Operations\Communications\OperationalCommunicationDirection;
+use App\Ark\Operations\Conversations\Conversation;
+use App\Ark\Operations\Conversations\ConversationContactSurface;
+use App\Ark\Operations\Conversations\ConversationMessage;
+use App\Ark\Operations\Conversations\ConversationParticipant;
+use App\Ark\Operations\Conversations\ConversationParticipantType;
+use App\Ark\Operations\Conversations\ConversationStatus;
+use App\Ark\Operations\Conversations\ConversationWaitingOn;
+use App\Ark\Operations\Customers\Customer;
+use App\Ark\Operations\Workstations\WorkstationPresence;
+use App\Ark\Runtime\Authorization\ArkRole;
+use App\Models\User;
+use Database\Seeders\ArkAuthorizationSeeder;
+use Illuminate\Support\Facades\Http;
+
+beforeEach(function (): void {
+    $this->seed(ArkAuthorizationSeeder::class);
+    session([WorkstationPresence::SESSION_BIND_DISMISSED => true]);
+    Http::fake();
+});
+
+function progressiveAdvisor(): User
+{
+    return User::factory()->create()->assignRole(ArkRole::Advisor->value);
+}
+
+function progressiveConversation(string $phone, int $minutesAgo): Conversation
+{
+    $customer = Customer::query()->create([
+        'first_name' => 'Pat',
+        'last_name' => substr($phone, -4),
+        'phone' => $phone,
+    ]);
+
+    $conversation = Conversation::query()->create([
+        'contact_surface' => ConversationContactSurface::Phone,
+        'contact_address' => $phone,
+        'status' => ConversationStatus::Open,
+        'waiting_on' => ConversationWaitingOn::Shop,
+        'posture_changed_at' => now()->subMinutes($minutesAgo),
+    ]);
+
+    $participant = ConversationParticipant::query()->create([
+        'conversation_id' => $conversation->id,
+        'participant_type' => ConversationParticipantType::Customer,
+        'customer_id' => $customer->id,
+    ]);
+
+    ConversationMessage::query()->create([
+        'conversation_id' => $conversation->id,
+        'conversation_participant_id' => $participant->id,
+        'channel' => OperationalCommunicationChannel::Sms,
+        'direction' => OperationalCommunicationDirection::Inbound,
+        'body' => 'Hello from '.$phone,
+        'occurred_at' => now()->subMinutes($minutesAgo),
+    ]);
+
+    return $conversation->fresh();
+}
+
+test('initial inbox returns only the first server page never every conversation', function (): void {
+    $advisor = progressiveAdvisor();
+    $pageSize = CommunicationsWorkspaceProjection::LIST_PAGE_SIZE;
+
+    for ($i = 0; $i < $pageSize + 25; $i++) {
+        progressiveConversation('719555'.str_pad((string) $i, 4, '0', STR_PAD_LEFT), $i + 1);
+    }
+
+    $workspace = app(CommunicationsWorkspaceProjection::class)->inbox(
+        $advisor,
+        null,
+        null,
+        null,
+        null,
+        null,
+        'all',
+    );
+
+    expect(count($workspace['list_items']))->toBe($pageSize)
+        ->and($workspace['list_shown'])->toBe($pageSize)
+        ->and($workspace['list_truncated'])->toBeTrue()
+        ->and($workspace['list_total'])->toBeGreaterThan($pageSize)
+        ->and($workspace['thread'])->toBeNull()
+        ->and($workspace['context'])->toBeNull();
+});
+
+test('selection_only fragment returns thread without rebuilding the inbox list', function (): void {
+    $advisor = progressiveAdvisor();
+    $conversation = progressiveConversation('7195554400', 1);
+
+    for ($i = 0; $i < 5; $i++) {
+        progressiveConversation('71955544'.str_pad((string) ($i + 1), 2, '0', STR_PAD_LEFT), $i + 2);
+    }
+
+    $payload = $this->actingAs($advisor)
+        ->getJson(route('operations.communications.workspace.fragment', [
+            'section' => 'inbox',
+            'filter' => 'all',
+            'conversation' => $conversation->id,
+            'selection_only' => 1,
+            'panels' => 'thread',
+        ]))
+        ->assertOk()
+        ->json();
+
+    expect($payload)->toHaveKeys(['thread', 'signature'])
+        ->and($payload)->not->toHaveKey('list')
+        ->and($payload)->not->toHaveKey('nav')
+        ->and($payload)->not->toHaveKey('context')
+        ->and($payload['thread'])->toContain('Hello from 7195554400')
+        ->and($payload['thread'])->toContain('data-comms-composer');
+
+    $contextPayload = $this->actingAs($advisor)
+        ->getJson(route('operations.communications.workspace.fragment', [
+            'section' => 'inbox',
+            'filter' => 'all',
+            'conversation' => $conversation->id,
+            'selection_only' => 1,
+            'panels' => 'context',
+        ]))
+        ->assertOk()
+        ->json();
+
+    expect($contextPayload)->toHaveKey('context')
+        ->and($contextPayload)->not->toHaveKey('thread')
+        ->and($contextPayload)->not->toHaveKey('list')
+        ->and($contextPayload['context'])->toContain('data-comms-context');
+});
+
+test('inbox conversation order follows latest message activity without correlated subquery blowup', function (): void {
+    $advisor = progressiveAdvisor();
+    $older = progressiveConversation('7195554501', 60);
+    $newer = progressiveConversation('7195554502', 5);
+    $middle = progressiveConversation('7195554503', 20);
+
+    $workspace = app(CommunicationsWorkspaceProjection::class)->inbox(
+        $advisor,
+        null,
+        null,
+        null,
+        null,
+        null,
+        'all',
+    );
+
+    $keys = array_map(fn (array $item): string => (string) ($item['key'] ?? ''), $workspace['list_items']);
+
+    expect($keys[0])->toBe('conversation:'.$newer->id)
+        ->and(array_search('conversation:'.$middle->id, $keys, true))
+        ->toBeLessThan(array_search('conversation:'.$older->id, $keys, true));
+});
+
+test('call-latest activity keeps a conversation discoverable ahead of older SMS peers', function (): void {
+    $advisor = progressiveAdvisor();
+
+    $oldSms = progressiveConversation('7195554601', 120);
+    $callLatest = progressiveConversation('7195554602', 90);
+
+    \App\Ark\Operations\Telephony\CallSession::query()->create([
+        'provider' => \App\Ark\Operations\Telephony\TelephonyProviderType::Twilio,
+        'provider_call_sid' => 'CA-progressive-call-latest',
+        'direction' => \App\Ark\Operations\Telephony\CallSessionDirection::Inbound,
+        'from_number' => '+17195554602',
+        'to_number' => '+17195550100',
+        'normalized_from' => '7195554602',
+        'normalized_to' => '7195550100',
+        'status' => \App\Ark\Operations\Telephony\CallSessionStatus::Completed,
+        'started_at' => now()->subMinutes(2),
+        'ended_at' => now()->subMinute(),
+    ]);
+
+    $workspace = app(CommunicationsWorkspaceProjection::class)->inbox(
+        $advisor,
+        null,
+        null,
+        null,
+        null,
+        null,
+        'all',
+    );
+
+    $keys = array_map(fn (array $item): string => (string) ($item['key'] ?? ''), $workspace['list_items']);
+
+    expect(array_search('conversation:'.$callLatest->id, $keys, true))
+        ->toBeLessThan(array_search('conversation:'.$oldSms->id, $keys, true));
+});
+
+test('failed sms delivery markup and css constrain long carrier guidance', function (): void {
+    $css = (string) file_get_contents(resource_path('css/tabler.css'));
+    $bubble = (string) file_get_contents(resource_path('views/operations/timeline/partials/event-bubble.blade.php'));
+
+    expect($css)->toContain('.ark-comms-thread .ark-comms-bubble-wrap')
+        ->and($css)->toContain('overflow-wrap: anywhere')
+        ->and($css)->toContain('.ark-comms-thread .ark-comms-delivery')
+        ->and($bubble)->toContain('ark-comms-bubble-wrap')
+        ->and($bubble)->toContain('ark-comms-delivery')
+        ->and($bubble)->toContain('overflow-wrap: anywhere');
+});

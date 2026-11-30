@@ -39,6 +39,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -311,6 +312,121 @@ final class CommunicationsWorkspaceProjection
     }
 
     /**
+     * Selected conversation / lead / call panels only — no Inbox list materialization.
+     * Used when the advisor clicks a row so switching does not rebuild the left rail.
+     *
+     * @return array{
+     *     section: string,
+     *     list_items: list<array<string, mixed>>,
+     *     list_count: int,
+     *     selected: array<string, mixed>|null,
+     *     thread: array<string, mixed>|null,
+     *     context: array<string, mixed>|null,
+     *     list_filter: string,
+     *     owner_filter: string,
+     *     poll_signature: string,
+     * }
+     */
+    public function selectionPanels(
+        ?User $viewer,
+        ?int $conversationId,
+        ?int $leadId,
+        ?int $callSessionId,
+        ?string $listFilter = null,
+        ?string $ownerFilter = null,
+        bool $includeThread = true,
+        bool $includeContext = true,
+    ): array {
+        if ($viewer === null || ! SchemaPresence::hasTable('conversations')) {
+            return $this->emptySection('inbox');
+        }
+
+        $filter = $this->normalizeListFilter($listFilter, null);
+        $ownerFilter = in_array($ownerFilter, ['everyone', 'mine', 'unassigned'], true) ? $ownerFilter : 'everyone';
+        $presentation = app(CommunicationsInboxPresentation::class);
+
+        $selectedKey = match (true) {
+            $conversationId !== null => 'conversation:'.$conversationId,
+            $leadId !== null => 'lead:'.$leadId,
+            $callSessionId !== null => $this->conversationKeyForCallSession($callSessionId) ?? 'call:'.$callSessionId,
+            default => null,
+        };
+
+        $selected = $selectedKey !== null
+            ? $this->synthesizeListItem($selectedKey, 'inbox')
+            : null;
+
+        $thread = null;
+        $context = null;
+        if ($selected !== null && ($includeThread || $includeContext)) {
+            if ($includeThread) {
+                $thread = $this->threadForSelection($selected, 'inbox');
+                $thread = $presentation->decorateThread($thread, $selected);
+            }
+
+            if ($includeContext) {
+                $selectedConversation = is_array($thread)
+                    && ($thread['composer']['conversation'] ?? null) instanceof Conversation
+                    ? $thread['composer']['conversation']
+                    : null;
+                if ($selectedConversation === null && ($selected['kind'] ?? '') === 'conversation') {
+                    $selectedConversation = Conversation::query()
+                        ->find((int) Str::after((string) ($selected['key'] ?? ''), 'conversation:'));
+                }
+                $context = $selectedConversation !== null
+                    ? $this->contextBuilder->forConversation($selectedConversation)
+                    : $this->contextForSelection($selected);
+                [$context, $thread] = $this->enrichSelectedAttention($selected, $viewer, $context, $thread);
+                if (is_array($thread) && is_array($context)) {
+                    foreach (['last_handled_by', 'last_replied_by', 'last_noted_by'] as $attributionKey) {
+                        if (filled($thread[$attributionKey] ?? null)) {
+                            $context[$attributionKey] = $thread[$attributionKey];
+                        }
+                    }
+                }
+                $context = $presentation->decorateContext($context, $selected, $filter, $ownerFilter);
+                if (is_array($thread) && is_array($context['work'] ?? null)) {
+                    $thread['decision']['work'] = $context['work'];
+                }
+                // Context-only requests never build the thread panel; still surface texting
+                // permission on the sidebar so consent badges match a full selection load.
+                if (is_array($context) && empty($context['permission']) && $selectedConversation !== null) {
+                    $composerContext = $this->contextBuilder->conversationComposerContext($selectedConversation);
+                    $permission = $this->signals->contactPermission(
+                        $selectedConversation,
+                        $composerContext['customer'] ?? null,
+                    );
+                    $context['permission'] = $permission === null
+                        ? null
+                        : CommunicationsWorkspaceSignalPresenter::permission($permission);
+                }
+                if (is_array($context) && is_array($thread['identity']['permission'] ?? null)) {
+                    $context['permission'] = $thread['identity']['permission'];
+                }
+                if (is_array($thread) && is_array($context['work'] ?? null)) {
+                    foreach (['last_handled_by', 'last_replied_by', 'last_noted_by'] as $attributionKey) {
+                        if (filled($thread[$attributionKey] ?? null)) {
+                            $context['work'][$attributionKey] = $thread[$attributionKey];
+                        }
+                    }
+                }
+            }
+        }
+
+        return [
+            'section' => 'inbox',
+            'list_items' => [],
+            'list_count' => 0,
+            'selected' => $selected,
+            'thread' => $thread,
+            'context' => $context,
+            'poll_signature' => $this->pollSignature($filter, $conversationId, $leadId, $callSessionId),
+            'list_filter' => $filter,
+            'owner_filter' => $ownerFilter,
+        ];
+    }
+
+    /**
      * Involved Inbox: the same list, thread, and composer components as the Inbox, filtered to conversations
      * the viewer is involved in. Selecting a conversation never bypasses ConversationCollaborationAccess.
      *
@@ -332,9 +448,10 @@ final class CommunicationsWorkspaceProjection
             abort_unless($access->canViewConversation($viewer, $conversation), 403);
         }
 
-        $conversations = $involvedIds->isEmpty()
-            ? collect()
-            : Conversation::query()
+        if ($involvedIds->isEmpty()) {
+            $conversations = collect();
+        } else {
+            $conversationsQuery = Conversation::query()
                 ->whereIn('id', $involvedIds)
                 ->with([
                     'owner:id,name',
@@ -345,11 +462,10 @@ final class CommunicationsWorkspaceProjection
                         ->orderByDesc('id')
                         ->limit(1)
                         ->with('attachments'),
-                ])
-                ->orderByRaw($this->lastCommunicationActivityOrderSql().' DESC')
-                ->orderByDesc('id')
-                ->limit($limit)
-                ->get();
+                ]);
+            $this->orderByLatestCommunicationActivity($conversationsQuery);
+            $conversations = $conversationsQuery->limit($limit)->get();
+        }
 
         $leadsByConversationId = $this->conversationLeadResolver->mapForConversations($conversations);
         $listItems = $conversations->map(function (Conversation $conversation) use ($leadsByConversationId): array {
@@ -365,7 +481,12 @@ final class CommunicationsWorkspaceProjection
         })->all();
 
         $presentation = app(CommunicationsInboxPresentation::class);
-        $listItems = $presentation->decorateList($this->enrichListIdentities($listItems), $viewer);
+        $listItems = $this->applyLatestCallCommunicationActivity($this->enrichListIdentities($listItems));
+        usort($listItems, fn (array $left, array $right): int => strcmp(
+            (string) ($right['sort_at'] ?? ''),
+            (string) ($left['sort_at'] ?? ''),
+        ));
+        $listItems = $presentation->decorateList($listItems, $viewer);
         $listItems = array_map(fn (array $item): array => $this->withChannelPresentation($item), $listItems);
 
         $selectedKey = $conversationId !== null ? 'conversation:'.$conversationId : null;
@@ -631,7 +752,7 @@ final class CommunicationsWorkspaceProjection
      */
     private function resolvedListItems(User $viewer, string $ownerFilter, int $limit): array
     {
-        return $this->scopeToOwner(Conversation::query(), $ownerFilter, $viewer)
+        $query = $this->scopeToOwner(Conversation::query(), $ownerFilter, $viewer)
             ->where('status', ConversationStatus::Resolved->value)
             ->with([
                 'owner:id,name',
@@ -640,9 +761,10 @@ final class CommunicationsWorkspaceProjection
                     ->orderByDesc('id')
                     ->limit(1)
                     ->with('attachments'),
-            ])
-            ->orderByRaw($this->lastCommunicationActivityOrderSql().' DESC')
-            ->orderByDesc('id')
+            ]);
+        $this->orderByLatestCommunicationActivity($query);
+
+        return $query
             ->limit($limit)
             ->get()
             ->map(fn (Conversation $conversation): array => $this->cheapConversationQueueItem(
@@ -834,11 +956,11 @@ final class CommunicationsWorkspaceProjection
                     ->orderByDesc('id')
                     ->limit(1)
                     ->with('attachments'),
-            ])
-            // Newest genuine communication first — messages or call sessions, not posture changes.
-            ->orderByRaw($this->lastCommunicationActivityOrderSql().' DESC')
-            ->orderByDesc('id')
-            ->limit($limit);
+            ]);
+        // Newest genuine communication first — one aggregate join for messages and calls
+        // (not a correlated per-row ORDER BY; that cost ~2s on ~800-row shops).
+        $this->orderByLatestCommunicationActivity($query);
+        $query->limit($limit);
 
         app(ConversationWork::class)->applyLane($query, $lane);
 
@@ -2011,29 +2133,80 @@ final class CommunicationsWorkspaceProjection
      * @return array<string, mixed>
      */
     /**
-     * Sort key for inbox lists: latest message or matching call session, whichever is newer.
-     * Call sessions are first-class communication events — they must not fall behind SMS-only activity.
+     * Order inbox conversation queries by latest message or call activity without a
+     * correlated per-row subquery. Production LugsNPlugs (~800 conversations) spent
+     * ~2.1s on the old ORDER BY; dual aggregate joins measure ~22ms.
+     *
+     * @param  Builder<Conversation>  $query
+     */
+    private function orderByLatestCommunicationActivity(Builder $query): void
+    {
+        $hasMessages = SchemaPresence::hasTable('conversation_messages');
+        $hasCalls = SchemaPresence::hasTable('call_sessions');
+
+        if (! $hasMessages && ! $hasCalls) {
+            $query->orderByDesc('conversations.updated_at')->orderByDesc('conversations.id');
+
+            return;
+        }
+
+        $query->select('conversations.*');
+
+        if ($hasMessages) {
+            $latestMessages = ConversationMessage::query()
+                ->select('conversation_id')
+                ->selectRaw('MAX(occurred_at) as last_message_at')
+                ->groupBy('conversation_id');
+
+            $query->leftJoinSub($latestMessages, 'comms_last_message', function ($join): void {
+                $join->on('comms_last_message.conversation_id', '=', 'conversations.id');
+            });
+        }
+
+        if ($hasCalls) {
+            $fromLegs = DB::table('call_sessions')
+                ->selectRaw('normalized_from as phone, started_at')
+                ->whereNotNull('normalized_from')
+                ->where('normalized_from', '!=', '');
+            $toLegs = DB::table('call_sessions')
+                ->selectRaw('normalized_to as phone, started_at')
+                ->whereNotNull('normalized_to')
+                ->where('normalized_to', '!=', '');
+            $latestCalls = DB::query()
+                ->fromSub($fromLegs->unionAll($toLegs), 'comms_call_legs')
+                ->select('phone')
+                ->selectRaw('MAX(started_at) as last_call_at')
+                ->groupBy('phone');
+
+            $query->leftJoinSub($latestCalls, 'comms_last_call', function ($join): void {
+                $join->on('conversations.contact_address', '=', 'comms_last_call.phone')
+                    ->where('conversations.contact_surface', '=', 'phone');
+            });
+        }
+
+        $messageAt = $hasMessages ? 'comms_last_message.last_message_at' : 'NULL';
+        $callAt = $hasCalls ? 'comms_last_call.last_call_at' : 'NULL';
+
+        $query
+            ->orderByRaw(
+                'COALESCE('
+                .'CASE'
+                ." WHEN {$messageAt} IS NULL THEN {$callAt}"
+                ." WHEN {$callAt} IS NULL THEN {$messageAt}"
+                ." WHEN {$callAt} > {$messageAt} THEN {$callAt}"
+                ." ELSE {$messageAt}"
+                .' END,'
+                .' conversations.updated_at) DESC',
+            )
+            ->orderByDesc('conversations.id');
+    }
+
+    /**
+     * @deprecated Prefer orderByLatestCommunicationActivity(). Kept for any diagnostic callers.
      */
     private function lastCommunicationActivityOrderSql(): string
     {
-        $messageAt = '(SELECT MAX(occurred_at) FROM conversation_messages WHERE conversation_messages.conversation_id = conversations.id)';
-
-        if (! SchemaPresence::hasTable('call_sessions')) {
-            return $messageAt;
-        }
-
-        $callAt = '(SELECT MAX(started_at) FROM call_sessions'
-            .' WHERE conversations.contact_surface = \'phone\''
-            .' AND (call_sessions.normalized_from = conversations.contact_address'
-            .' OR call_sessions.normalized_to = conversations.contact_address))';
-
-        // CASE is portable across MySQL (production) and SQLite (tests). GREATEST is not.
-        return '(CASE'
-            ." WHEN {$messageAt} IS NULL THEN {$callAt}"
-            ." WHEN {$callAt} IS NULL THEN {$messageAt}"
-            ." WHEN {$callAt} > {$messageAt} THEN {$callAt}"
-            ." ELSE {$messageAt}"
-            .' END)';
+        return 'COALESCE((SELECT MAX(occurred_at) FROM conversation_messages WHERE conversation_messages.conversation_id = conversations.id), conversations.updated_at)';
     }
 
     /**

@@ -854,7 +854,8 @@ export function initCommsWorkspace() {
         if (! holdComposer && typeof payload.context === 'string' && payload.context !== '') {
             replaceSection('ops-comms-workspace-context', payload.context);
         }
-        if (payload.list_count !== undefined) {
+        // selection_only responses omit the list; do not zero the Inbox count from that path.
+        if (payload.list_count !== undefined && typeof payload.list === 'string') {
             syncListCount(payload.list_count);
         }
 
@@ -925,6 +926,21 @@ export function initCommsWorkspace() {
         const currentHref = activeListRowHref() ?? '';
         const changing = hrefKey(currentHref) !== hrefKey(selectedHref);
 
+        // Row click: fetch selected panels only. Thread first so the composer is usable;
+        // customer sidebar follows in a second request. Never rebuild the Inbox list.
+        const selectionOnly = ! refreshList && (fragment.searchParams.has('conversation')
+            || fragment.searchParams.has('lead')
+            || fragment.searchParams.has('call')
+            || fragment.searchParams.has('platform_conversation'));
+
+        if (selectionOnly) {
+            fragment.searchParams.set('selection_only', '1');
+            fragment.searchParams.set('panels', 'thread');
+        } else {
+            fragment.searchParams.delete('selection_only');
+            fragment.searchParams.delete('panels');
+        }
+
         markSelectedRow(selectedHref);
 
         if (changing) {
@@ -968,6 +984,27 @@ export function initCommsWorkspace() {
             setSelectionSwitching(false);
             applyPayload(payload, { replaceList: refreshList, mergeList, selectedHref });
             syncFragmentUrl(nextUrl);
+
+            if (selectionOnly && stillCurrent()) {
+                // Drop the previous conversation's actions immediately so Resolve/Assign/RO
+                // cannot target the wrong customer while the sidebar request is in flight.
+                const contextMount = document.getElementById('ops-comms-workspace-context');
+                if (contextMount) {
+                    contextMount.innerHTML = '<div class="card flex-fill overflow-hidden" data-comms-context-card data-comms-context-loading aria-busy="true"><div class="card-body text-secondary small p-3">Loading customer context…</div></div>';
+                }
+
+                const contextUrl = new URL(fragment.href);
+                contextUrl.searchParams.set('panels', 'context');
+                fetchWorkspace(`${contextUrl.pathname}${contextUrl.search}`).then((contextPayload) => {
+                    if (! stillCurrent() || ! contextPayload || typeof contextPayload.context !== 'string') {
+                        return;
+                    }
+
+                    replaceSection('ops-comms-workspace-context', contextPayload.context);
+                }).catch(() => {
+                    // Sidebar catches up on the next poll or re-open.
+                });
+            }
 
             // Row links name only the conversation and lane; the address keeps the advisor and channel filters and
             // how many rows are loaded, so Back, Forward and reload return to the same list.
