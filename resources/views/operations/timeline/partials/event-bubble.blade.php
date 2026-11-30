@@ -46,9 +46,10 @@
                 : null,
             filled($event->metadata['imported_label'] ?? null) ? 'Imported from earlier records' : null,
             filled($providerSid) ? 'Provider SID '.$providerSid : null,
-            ($delivery['failed'] ?? false) && filled($providerError) ? 'Carrier error '.$providerError : null,
-            ($delivery['failed'] ?? false) && filled($providerDetail) ? $providerDetail : null,
-            ($delivery['failed'] ?? false) && filled($providerGuidance) ? $providerGuidance : null,
+            // Prefer concise carrier code + next-step guidance (detail already embeds both).
+            ($delivery['failed'] ?? false) && filled($providerDetail)
+                ? $providerDetail
+                : (($delivery['failed'] ?? false) && filled($providerGuidance) ? $providerGuidance : null),
         ]));
     $hasExtraDetails = $detailLines !== [] || ($event->links ?? []) !== [];
     $directionWord = match ($tone) {

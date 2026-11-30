@@ -112,7 +112,7 @@ test('the thread shows where each text got to and why one was not delivered, fro
         ->and(substr_count($page, 'data-comms-delivery='))->toBe(2);
 });
 
-test('a failed text shows one status beside the message with careful 30006 wording and the raw code under Details', function () {
+test('a failed text shows Undelivered in the metadata line with careful 30006 wording under Details', function () {
     $conversation = signalsConversation($this->advisor, [
         ['delivery_status' => 'undelivered', 'delivery_error_code' => '30006'],
     ]);
@@ -120,8 +120,9 @@ test('a failed text shows one status beside the message with careful 30006 wordi
     $page = signalsPage($this->advisor, $conversation);
 
     expect($page)->toContain('data-comms-delivery="undelivered"')
-        ->and($page)->toContain('Not delivered</span> — this number may not support SMS. Check the number or call the customer.')
-        ->and($page)->toContain('Delivery: Not delivered · Carrier error 30006')
+        ->and($page)->toContain('Undelivered')
+        ->and($page)->toContain('data-comms-details')
+        ->and($page)->toContain('Carrier error 30006. This number may not support SMS. Check the number or call the customer.')
         ->and($page)->not->toContain('data-comms-delivery-notice')
         ->and($page)->not->toContain('border-danger')
         ->and(substr_count($page, 'may not support SMS'))->toBe(1);
