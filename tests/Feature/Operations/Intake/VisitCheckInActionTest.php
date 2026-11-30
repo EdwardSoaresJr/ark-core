@@ -275,30 +275,23 @@ test('unknown contact shows Check In prefilling the conversation phone', functio
         ->and($action['url'])->toContain('phone=7195556102');
 });
 
-test('website lead Check In resolves lead_id from conversation when context omits it', function (): void {
+test('website lead Check In prefills names when lead_id is present in context', function (): void {
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
-
-    $conversation = \App\Ark\Operations\Conversations\Conversation::query()->create([
-        'contact_surface' => \App\Ark\Operations\Conversations\ConversationContactSurface::Phone,
-        'contact_address' => '7195550142',
-        'status' => \App\Ark\Operations\Conversations\ConversationStatus::Open,
-    ]);
 
     $lead = Lead::query()->create([
         'source' => LeadSource::Website,
         'state' => LeadState::Received,
         'contact_name' => 'Maria Hernandez',
         'contact_phone' => '7195550142',
+        'contact_email' => 'maria@example.test',
         'concern' => 'Alignment quote',
-        'conversation_id' => $conversation->id,
     ]);
 
     $action = app(VisitCheckInAction::class)->forContext([
-        'conversation_id' => $conversation->id,
+        'lead_id' => $lead->id,
         'thread' => [
             'normalized_phone' => '7195550142',
             'phone' => '7195550142',
-            'conversation_id' => $conversation->id,
         ],
     ], $advisor);
 
