@@ -58,8 +58,12 @@ final class StaffNotificationsController
         return response()->json(['count' => $notifier->unreadCount($request->user())]);
     }
 
-    public function markRead(Request $request, StaffNotification $notification, ConversationCollaborationAccess $access): RedirectResponse
-    {
+    public function markRead(
+        Request $request,
+        StaffNotification $notification,
+        ConversationCollaborationAccess $access,
+        \App\Ark\Operations\RepairOrders\RepairOrderCommunicationsDeepLink $deepLinks,
+    ): RedirectResponse {
         abort_unless((int) $notification->user_id === (int) $request->user()->id, 404);
 
         $notification->forceFill(['read_at' => $notification->read_at ?? now()])->save();
@@ -68,6 +72,16 @@ final class StaffNotificationsController
 
         if ($conversation === null || ! $access->canViewConversation($request->user(), $conversation)) {
             return redirect()->route('operations.staff-notifications.index');
+        }
+
+        $roUrl = $deepLinks->forNotification($notification);
+        if (is_string($roUrl) && $roUrl !== '') {
+            $repairOrder = $deepLinks->repairOrderForNotification($notification);
+            if ($repairOrder !== null
+                && ($request->user()->can(\App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersView->value)
+                    || $request->user()->can(\App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersManage->value))) {
+                return redirect()->to($roUrl);
+            }
         }
 
         return redirect()->to(

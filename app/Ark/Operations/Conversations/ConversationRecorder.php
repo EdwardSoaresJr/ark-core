@@ -555,12 +555,14 @@ class ConversationRecorder
 
     /**
      * @param  array<int, mixed>  $mentionedUserIds  Staff to @mention; narrowed to active staff who can collaborate.
+     * @param  int|null  $repairOrderId  When set (RO Team composer), tags the note for RO timeline attribution.
      */
     public function recordInternalNote(
         Conversation $conversation,
         User $actor,
         string $body,
         array $mentionedUserIds = [],
+        ?int $repairOrderId = null,
     ): ConversationMessage {
         $participant = $this->participants->advisor($conversation, $actor);
         $mentioned = $this->mentions->resolveMentionedUsers($actor, $mentionedUserIds);
@@ -574,6 +576,7 @@ class ConversationRecorder
             metadata: array_filter([
                 'actor_user_id' => $actor->id,
                 'advisor_note' => true,
+                'repair_order_id' => $repairOrderId !== null && $repairOrderId > 0 ? $repairOrderId : null,
                 'mentions' => $mentioned->map(fn (User $user): array => [
                     'id' => $user->id,
                     'name' => $user->name,

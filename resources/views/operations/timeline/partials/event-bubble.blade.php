@@ -99,6 +99,10 @@
             'justify-content-end' => $direction === 'outbound',
             'justify-content-center' => $direction === 'internal',
         ])
+        @if (filled($event->metadata['message_id'] ?? null))
+            data-message-id="{{ $event->metadata['message_id'] }}"
+            id="msg-{{ $event->metadata['message_id'] }}"
+        @endif
         @if (filled($event->metadata['platform_message_public_id'] ?? null))
             data-platform-message-id="{{ $event->metadata['platform_message_public_id'] }}"
         @endif
@@ -112,6 +116,7 @@
                 'bg-yellow-lt' => $direction === 'internal',
             ])
             data-comms-bubble="{{ $direction }}"
+            @if (filled($event->metadata['message_id'] ?? null)) data-comms-message-id="{{ $event->metadata['message_id'] }}" @endif
             @if ($direction === 'internal') data-comms-internal-note @endif
             @if ($direction === 'internal') style="--tblr-bg-surface: var(--tblr-yellow-lt, rgba(247, 183, 49, 0.12));" @endif
         >

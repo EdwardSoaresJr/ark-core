@@ -150,11 +150,18 @@ export function arkRoWorkspaceTabs(config = {}) {
                 await withWorksheetBusy(worksheetBusyLabelForTab(name), async () => {
                     const url = new URL(`${this.tabUrl}/${name}`, window.location.origin);
                     url.searchParams.set('mode', this.workspaceMode);
+                    const pageUrl = new URL(window.location.href);
 
                     if (name === 'inspect') {
-                        const pageUrl = new URL(window.location.href);
-
                         for (const key of ['capture', 'concern']) {
+                            if (pageUrl.searchParams.has(key)) {
+                                url.searchParams.set(key, pageUrl.searchParams.get(key));
+                            }
+                        }
+                    }
+
+                    if (name === 'comms') {
+                        for (const key of ['comms_mode', 'message']) {
                             if (pageUrl.searchParams.has(key)) {
                                 url.searchParams.set(key, pageUrl.searchParams.get(key));
                             }
@@ -195,6 +202,19 @@ export function arkRoWorkspaceTabs(config = {}) {
 
                     if (name === 'inspect') {
                         this.scrollInspectTarget();
+                    }
+
+                    if (name === 'comms') {
+                        window.dispatchEvent(new CustomEvent('ark:ro-comms-tab-loaded'));
+                        queueMicrotask(() => {
+                            const focus = panel.querySelector('[data-ro-comms-focus], [data-focus-message-id]');
+                            const id = panel.querySelector('[data-focus-message-id]')?.getAttribute('data-focus-message-id');
+                            const target = id
+                                ? panel.querySelector(`[data-message-id="${id}"]`)
+                                : focus;
+                            target?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                            target?.classList?.add('border', 'border-azure', 'rounded');
+                        });
                     }
                 }, this.$root);
             } catch {

@@ -1179,6 +1179,10 @@ SurfaceRouting::appRoutes(function (): void {
             ->middleware('permission:'.ArkCapability::OperationsAccess->value)
             ->name('operations.customers.hub-comms.updates');
 
+        Route::post('/app/repair-orders/{repairOrder}/communications/internal-note', \App\Ark\Operations\RepairOrders\StoreRepairOrderInternalNoteController::class)
+            ->middleware('permission:'.ArkCapability::CommunicationsCollaborate->value.'|'.ArkCapability::OperationsAccess->value)
+            ->name('operations.repair-orders.communications.internal-note');
+
         Route::post('/app/api/repair-orders/{repairOrder}/conversation-actions/send-estimate', SendEstimateLinkController::class)
             ->middleware('permission:'.ArkCapability::OperationsAccess->value)
             ->name('operations.repair-orders.conversation-actions.send-estimate');
