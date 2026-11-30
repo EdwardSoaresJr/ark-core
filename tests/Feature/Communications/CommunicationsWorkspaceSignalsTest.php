@@ -140,9 +140,9 @@ test('several failures keep their own status beside each text and add no thread-
 
     expect(substr_count($page, 'data-comms-delivery="undelivered"'))->toBe(2)
         ->and(substr_count($page, 'data-comms-delivery="failed"'))->toBe(1)
-        ->and($page)->toContain('the carrier could not deliver this text yet')
-        ->and($page)->toContain('this number may not support SMS')
-        ->and($page)->toContain('the customer did not get this message')
+        ->and($page)->toContain('Carrier error 30003. The carrier could not deliver this text yet')
+        ->and($page)->toContain('Carrier error 30006. This number may not support SMS')
+        ->and($page)->toContain('The customer did not get this message')
         ->and($page)->not->toContain('data-comms-delivery-notice');
 });
 
