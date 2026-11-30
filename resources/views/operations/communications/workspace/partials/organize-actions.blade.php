@@ -15,7 +15,7 @@
             @csrf
             {!! $hidden('restore_archive') !!}
             <button type="submit" class="dropdown-item">
-                <x-tabler.icon name="archive-off" class="me-2" />
+                <x-tabler.icon name="folder" class="me-2" />
                 Restore from Archive
             </button>
         </form>
@@ -24,7 +24,7 @@
             @csrf
             {!! $hidden('restore_spam') !!}
             <button type="submit" class="dropdown-item">
-                <x-tabler.icon name="shield-off" class="me-2" />
+                <x-tabler.icon name="circle-check" class="me-2" />
                 Restore from Spam
             </button>
         </form>
@@ -33,7 +33,7 @@
             @csrf
             {!! $hidden('archive') !!}
             <button type="submit" class="dropdown-item">
-                <x-tabler.icon name="archive" class="me-2" />
+                <x-tabler.icon name="folder" class="me-2" />
                 Archive
             </button>
         </form>
@@ -41,7 +41,7 @@
             @csrf
             {!! $hidden('spam') !!}
             <button type="submit" class="dropdown-item">
-                <x-tabler.icon name="shield-x" class="me-2" />
+                <x-tabler.icon name="circle-x" class="me-2" />
                 Mark as Spam
             </button>
         </form>
