@@ -1,0 +1,160 @@
+<?php
+
+use App\Ark\Operations\Communications\OperationalCommunicationChannel;
+use App\Ark\Operations\Communications\OperationalCommunicationDirection;
+use App\Ark\Operations\Conversations\Conversation;
+use App\Ark\Operations\Conversations\ConversationContactSurface;
+use App\Ark\Operations\Conversations\ConversationMessage;
+use App\Ark\Operations\Conversations\ConversationMessageDeletion;
+use App\Ark\Operations\Conversations\ConversationMessagePurgeRequest;
+use App\Ark\Operations\Conversations\ConversationParticipant;
+use App\Ark\Operations\Conversations\ConversationParticipantType;
+use App\Ark\Operations\Conversations\ConversationStatus;
+use App\Ark\Runtime\Authorization\ArkCapability;
+use App\Ark\Runtime\Authorization\ArkRole;
+use App\Models\User;
+use Database\Seeders\ArkAuthorizationSeeder;
+use Illuminate\Validation\ValidationException;
+
+beforeEach(function (): void {
+    $this->seed(ArkAuthorizationSeeder::class);
+});
+
+function deletionFixtureMessage(string $body = 'Secret customer text'): ConversationMessage
+{
+    $conversation = Conversation::query()->create([
+        'contact_surface' => ConversationContactSurface::Phone,
+        'contact_address' => '7195550142',
+        'status' => ConversationStatus::Open,
+    ]);
+
+    $participant = ConversationParticipant::query()->create([
+        'conversation_id' => $conversation->id,
+        'participant_type' => ConversationParticipantType::Customer,
+        'display_name' => 'Customer',
+    ]);
+
+    return ConversationMessage::query()->create([
+        'conversation_id' => $conversation->id,
+        'conversation_participant_id' => $participant->id,
+        'channel' => OperationalCommunicationChannel::Sms,
+        'direction' => OperationalCommunicationDirection::Inbound,
+        'body' => $body,
+        'occurred_at' => now(),
+    ]);
+}
+
+test('soft delete hides message from default queries and records audit', function (): void {
+    $admin = User::factory()->create()->assignRole(ArkRole::Admin->value);
+    $message = deletionFixtureMessage();
+
+    app(ConversationMessageDeletion::class)->softDelete($message, $admin, 'Wrong thread');
+
+    expect(ConversationMessage::query()->find($message->id))->toBeNull()
+        ->and(ConversationMessage::query()->withDeleted()->find($message->id)?->isSoftDeleted())->toBeTrue()
+        ->and(ConversationMessage::query()->withDeleted()->find($message->id)?->body)->toBe('Secret customer text')
+        ->and(ConversationMessage::query()->withDeleted()->find($message->id)?->deletionEvents()->count())->toBe(1);
+});
+
+test('restore returns content and clears soft-delete without changing occurred_at', function (): void {
+    $admin = User::factory()->create()->assignRole(ArkRole::Admin->value);
+    $message = deletionFixtureMessage();
+    $occurred = $message->occurred_at->copy();
+
+    $deletion = app(ConversationMessageDeletion::class);
+    $deletion->softDelete($message, $admin);
+    $restored = $deletion->restore($message, $admin);
+
+    expect($restored->deleted_at)->toBeNull()
+        ->and($restored->body)->toBe('Secret customer text')
+        ->and($restored->occurred_at->equalTo($occurred))->toBeTrue()
+        ->and(ConversationMessage::query()->find($message->id))->not->toBeNull();
+});
+
+test('technician cannot soft delete by default', function (): void {
+    $tech = User::factory()->create()->assignRole(ArkRole::Technician->value);
+    $message = deletionFixtureMessage();
+
+    expect(fn () => app(ConversationMessageDeletion::class)->softDelete($message, $tech))
+        ->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+});
+
+test('advisor can request purge but cannot approve own request', function (): void {
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $advisor->givePermissionTo([
+        ArkCapability::CommunicationsSoftDelete->value,
+        ArkCapability::CommunicationsReviewPurge->value,
+    ]);
+    $message = deletionFixtureMessage();
+    $deletion = app(ConversationMessageDeletion::class);
+
+    $deletion->softDelete($message, $advisor);
+    $request = $deletion->requestPurge($message, $advisor, 'Duplicate spam copy');
+
+    expect($request->state)->toBe(ConversationMessagePurgeRequest::STATE_PENDING);
+
+    expect(fn () => $deletion->approvePurge($request, $advisor))
+        ->toThrow(ValidationException::class);
+});
+
+test('protected metadata blocks permanent deletion', function (): void {
+    $admin = User::factory()->create()->assignRole(ArkRole::Admin->value);
+    $reviewer = User::factory()->create()->assignRole(ArkRole::Admin->value);
+    $reviewer->givePermissionTo([
+        ArkCapability::CommunicationsReviewPurge->value,
+        ArkCapability::CommunicationsExecutePurge->value,
+    ]);
+
+    $message = deletionFixtureMessage();
+    $message->forceFill([
+        'metadata' => ['authorization_id' => 99],
+    ])->save();
+
+    $deletion = app(ConversationMessageDeletion::class);
+    $deletion->softDelete($message, $admin);
+
+    expect(fn () => $deletion->requestPurge($message, $admin, 'Cleanup'))
+        ->toThrow(ValidationException::class);
+});
+
+test('approved purge scrubs body and is idempotent', function (): void {
+    $admin = User::factory()->create()->assignRole(ArkRole::Admin->value);
+    $reviewer = User::factory()->create()->assignRole(ArkRole::Admin->value);
+    $reviewer->givePermissionTo([
+        ArkCapability::CommunicationsReviewPurge->value,
+        ArkCapability::CommunicationsExecutePurge->value,
+    ]);
+
+    $message = deletionFixtureMessage('Purge me');
+    $deletion = app(ConversationMessageDeletion::class);
+    $deletion->softDelete($message, $admin);
+    $request = $deletion->requestPurge($message, $admin, 'Not needed');
+    $approved = $deletion->approvePurge($request, $reviewer, 'OK');
+    $approved = ConversationMessagePurgeRequest::query()->findOrFail($approved->id);
+
+    expect($approved->state)->toBe(ConversationMessagePurgeRequest::STATE_APPROVED)
+        ->and($approved->isApproved())->toBeTrue();
+
+    $purged = $deletion->executePurge($approved, $reviewer);
+    $again = $deletion->executePurge(ConversationMessagePurgeRequest::query()->findOrFail($approved->id), $reviewer);
+
+    expect($purged->body)->toBe('')
+        ->and($purged->isPurged())->toBeTrue()
+        ->and($again->id)->toBe($purged->id)
+        ->and(ConversationMessagePurgeRequest::query()->find($request->id)?->state)
+        ->toBe(ConversationMessagePurgeRequest::STATE_EXECUTED);
+});
+
+test('http soft delete requires capability and redirects', function (): void {
+    $admin = User::factory()->create()->assignRole(ArkRole::Admin->value);
+    $message = deletionFixtureMessage();
+
+    $this->actingAs($admin)
+        ->post(route('operations.conversations.messages.delete', [
+            'conversation' => $message->conversation_id,
+            'message' => $message->id,
+        ]), ['reason' => 'Noise'])
+        ->assertRedirect();
+
+    expect(ConversationMessage::query()->withDeleted()->find($message->id)?->isSoftDeleted())->toBeTrue();
+});

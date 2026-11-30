@@ -1,0 +1,77 @@
+<?php
+
+namespace App\Ark\Operations\Conversations;
+
+use App\Ark\Operations\Communications\CommunicationEvent;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * Permanent deletion eligibility from authoritative relationships — not a lone boolean.
+ * When uncertain, block the purge.
+ */
+final class ConversationMessagePurgeProtection
+{
+    /**
+     * @return array{eligible: bool, reasons: list<string>}
+     */
+    public function evaluate(ConversationMessage $message): array
+    {
+        $message = ConversationMessage::query()->withDeleted()->findOrFail($message->id);
+        $reasons = [];
+
+        if ($message->isPurged()) {
+            $reasons[] = 'Message content was already permanently deleted.';
+        }
+
+        $metadata = is_array($message->metadata) ? $message->metadata : [];
+
+        foreach ([
+            'estimate_authorization_id' => 'Linked to a customer estimate authorization.',
+            'authorization_id' => 'Linked to a customer authorization record.',
+            'invoice_id' => 'Linked to an invoice.',
+            'payment_id' => 'Linked to a payment or receipt.',
+            'financial_event_id' => 'Linked to a financial audit event.',
+            'repair_order_authorization_id' => 'Linked to repair-order authorization evidence.',
+            'portal_signature_id' => 'Linked to a portal signature / approval.',
+            'document_id' => 'Linked to a retained document delivery.',
+        ] as $key => $reason) {
+            if (filled($metadata[$key] ?? null)) {
+                $reasons[] = $reason;
+            }
+        }
+
+        if (($metadata['protected'] ?? false) === true || ($metadata['retention_required'] ?? false) === true) {
+            $reasons[] = 'Message is marked retention-required.';
+        }
+
+        if (($metadata['kind'] ?? null) === 'authorization' || ($metadata['kind'] ?? null) === 'estimate_approval') {
+            $reasons[] = 'Message kind is a protected customer authorization.';
+        }
+
+        if (Schema::hasTable('communication_events')) {
+            $protectedEvent = CommunicationEvent::query()
+                ->where('conversation_message_id', $message->id)
+                ->where(function ($query): void {
+                    $query->whereIn('type', [
+                        'authorization_captured',
+                        'estimate_approved',
+                        'payment_received',
+                        'invoice_sent',
+                        'portal_signature',
+                    ])->orWhere('summary', 'like', '%authorization%')
+                        ->orWhere('summary', 'like', '%approved estimate%')
+                        ->orWhere('summary', 'like', '%payment%');
+                })
+                ->exists();
+
+            if ($protectedEvent) {
+                $reasons[] = 'Related communication event records require retention.';
+            }
+        }
+
+        return [
+            'eligible' => $reasons === [],
+            'reasons' => array_values(array_unique($reasons)),
+        ];
+    }
+}

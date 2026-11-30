@@ -29,6 +29,11 @@ return [
             ArkCapability::CommunicationsOrganize->value,
             ArkCapability::CommunicationsPinPersonal->value,
             ArkCapability::CommunicationsPinShop->value,
+            // Soft delete / inspect / restore / request. Review+execute stay delegated.
+            ArkCapability::CommunicationsSoftDelete->value,
+            ArkCapability::CommunicationsViewDeleted->value,
+            ArkCapability::CommunicationsRestoreDeleted->value,
+            ArkCapability::CommunicationsRequestPurge->value,
             ArkCapability::AttentionView->value,
             ArkCapability::AttentionManage->value,
             ArkCapability::ScoreboardOperationalView->value,
@@ -58,6 +63,8 @@ return [
             ArkCapability::CommunicationsCollaborate->value,
             ArkCapability::CommunicationsOrganize->value,
             ArkCapability::CommunicationsPinPersonal->value,
+            // Advisors may request purge; soft delete only when explicitly granted.
+            ArkCapability::CommunicationsRequestPurge->value,
             ArkCapability::AttentionView->value,
             ArkCapability::AttentionManage->value,
             ArkCapability::ScoreboardOperationalView->value,

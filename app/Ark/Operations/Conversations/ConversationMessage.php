@@ -4,7 +4,9 @@ namespace App\Ark\Operations\Conversations;
 
 use App\Ark\Operations\Communications\OperationalCommunicationChannel;
 use App\Ark\Operations\Communications\OperationalCommunicationDirection;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -21,6 +23,20 @@ use LogicException;
 ])]
 class ConversationMessage extends Model
 {
+    /** Columns that may change after create (soft delete / restore / purge scrub). */
+    public const MUTABLE_DELETION_COLUMNS = [
+        'deleted_at',
+        'deleted_by_user_id',
+        'deletion_reason',
+        'restored_at',
+        'restored_by_user_id',
+        'purged_at',
+        'purged_by_user_id',
+        'body',
+        'metadata',
+        'updated_at',
+    ];
+
     protected function casts(): array
     {
         return [
@@ -28,12 +44,29 @@ class ConversationMessage extends Model
             'direction' => OperationalCommunicationDirection::class,
             'occurred_at' => 'datetime',
             'metadata' => 'array',
+            'deleted_at' => 'datetime',
+            'restored_at' => 'datetime',
+            'purged_at' => 'datetime',
         ];
     }
 
     protected static function booted(): void
     {
-        static::updating(fn (): bool => throw new LogicException('Conversation messages are append-only.'));
+        static::addGlobalScope('not_deleted', function (Builder $builder): void {
+            $builder->whereNull($builder->getModel()->getTable().'.deleted_at');
+        });
+
+        static::updating(function (ConversationMessage $message): bool {
+            $dirty = array_keys($message->getDirty());
+            $forbidden = array_diff($dirty, self::MUTABLE_DELETION_COLUMNS);
+
+            if ($forbidden !== []) {
+                throw new LogicException('Conversation messages are append-only.');
+            }
+
+            return true;
+        });
+
         static::deleting(fn (): bool => throw new LogicException('Conversation messages are append-only.'));
     }
 
@@ -52,10 +85,60 @@ class ConversationMessage extends Model
         return $this->hasMany(ConversationMessageAttachment::class);
     }
 
+    public function deletedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'deleted_by_user_id');
+    }
+
+    public function restoredBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'restored_by_user_id');
+    }
+
+    public function purgeRequests(): HasMany
+    {
+        return $this->hasMany(ConversationMessagePurgeRequest::class);
+    }
+
+    public function deletionEvents(): HasMany
+    {
+        return $this->hasMany(ConversationMessageDeletionEvent::class);
+    }
+
     public function providerMessageSid(): ?string
     {
         $sid = $this->metadata['twilio_message_sid'] ?? null;
 
         return is_string($sid) && $sid !== '' ? $sid : null;
+    }
+
+    public function isSoftDeleted(): bool
+    {
+        return $this->deleted_at !== null && $this->purged_at === null;
+    }
+
+    public function isPurged(): bool
+    {
+        return $this->purged_at !== null;
+    }
+
+    /**
+     * @param  Builder<static>  $query
+     * @return Builder<static>
+     */
+    public function scopeWithDeleted(Builder $query): Builder
+    {
+        return $query->withoutGlobalScope('not_deleted');
+    }
+
+    /**
+     * @param  Builder<static>  $query
+     * @return Builder<static>
+     */
+    public function scopeOnlyDeleted(Builder $query): Builder
+    {
+        return $query->withoutGlobalScope('not_deleted')
+            ->whereNotNull($query->getModel()->getTable().'.deleted_at')
+            ->whereNull($query->getModel()->getTable().'.purged_at');
     }
 }

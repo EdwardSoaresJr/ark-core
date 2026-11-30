@@ -32,6 +32,18 @@ enum ArkCapability: string
     case CommunicationsPinPersonal = 'communications.pin_personal';
     /** Shop-wide pin/unpin (does not grant conversation access). */
     case CommunicationsPinShop = 'communications.pin_shop';
+    /** Soft-delete a message from ordinary view (content retained). */
+    case CommunicationsSoftDelete = 'communications.soft_delete';
+    /** See deleted-message tombstones / audit metadata. */
+    case CommunicationsViewDeleted = 'communications.view_deleted';
+    /** Restore a soft-deleted message. */
+    case CommunicationsRestoreDeleted = 'communications.restore_deleted';
+    /** Request permanent deletion (purge) of a message. */
+    case CommunicationsRequestPurge = 'communications.request_purge';
+    /** Approve or reject purge requests (not granted to requestor by default). */
+    case CommunicationsReviewPurge = 'communications.review_purge';
+    /** Execute an approved purge after retention/protection checks. */
+    case CommunicationsExecutePurge = 'communications.execute_purge';
     case AttentionView = 'attention.view';
     case AttentionManage = 'attention.manage';
     case ScoreboardOperationalView = 'scoreboard.operational.view';

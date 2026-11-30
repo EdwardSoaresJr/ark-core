@@ -1102,6 +1102,34 @@ SurfaceRouting::appRoutes(function (): void {
             ->middleware('permission:'.ArkCapability::OperationsAccess->value)
             ->name('operations.conversations.messages.store');
 
+        Route::post('/app/conversations/{conversation}/messages/{message}/delete', [\App\Ark\Operations\Conversations\ConversationMessageDeletionController::class, 'destroy'])
+            ->middleware('permission:'.ArkCapability::CommunicationsSoftDelete->value)
+            ->name('operations.conversations.messages.delete');
+
+        Route::post('/app/conversations/{conversation}/messages/{message}/restore', [\App\Ark\Operations\Conversations\ConversationMessageDeletionController::class, 'restore'])
+            ->middleware('permission:'.ArkCapability::CommunicationsRestoreDeleted->value)
+            ->name('operations.conversations.messages.restore');
+
+        Route::post('/app/conversations/{conversation}/messages/{message}/purge-request', [\App\Ark\Operations\Conversations\ConversationMessagePurgeController::class, 'request'])
+            ->middleware('permission:'.ArkCapability::CommunicationsRequestPurge->value)
+            ->name('operations.conversations.messages.purge-request');
+
+        Route::get('/app/communications/purge-requests', [\App\Ark\Operations\Conversations\ConversationMessagePurgeController::class, 'index'])
+            ->middleware('permission:'.ArkCapability::CommunicationsReviewPurge->value)
+            ->name('operations.communications.purge-requests.index');
+
+        Route::post('/app/communications/purge-requests/{purgeRequest}/approve', [\App\Ark\Operations\Conversations\ConversationMessagePurgeController::class, 'approve'])
+            ->middleware('permission:'.ArkCapability::CommunicationsReviewPurge->value)
+            ->name('operations.communications.purge-requests.approve');
+
+        Route::post('/app/communications/purge-requests/{purgeRequest}/reject', [\App\Ark\Operations\Conversations\ConversationMessagePurgeController::class, 'reject'])
+            ->middleware('permission:'.ArkCapability::CommunicationsReviewPurge->value)
+            ->name('operations.communications.purge-requests.reject');
+
+        Route::post('/app/communications/purge-requests/{purgeRequest}/execute', [\App\Ark\Operations\Conversations\ConversationMessagePurgeController::class, 'execute'])
+            ->middleware('permission:'.ArkCapability::CommunicationsExecutePurge->value)
+            ->name('operations.communications.purge-requests.execute');
+
         Route::post('/app/api/conversations/{conversation}/send-estimate', SendConversationEstimateLinkController::class)
             ->middleware('permission:'.ArkCapability::OperationsAccess->value)
             ->name('operations.communications.conversations.send-estimate');
