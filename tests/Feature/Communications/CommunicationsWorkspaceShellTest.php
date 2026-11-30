@@ -729,7 +729,7 @@ test('all inbox keeps resolved waiting needs and unmatched discoverable', functi
         ->assertSee('Inbox', false)
         ->assertSee('(719) 555-7003', false)
         ->assertSee('Filters', false)
-        ->assertSee('Any status', false)
+        ->assertSee('Active Inbox', false)
         ->assertSee('SMS', false)
         ->assertSee('Calls &amp; VM', false)
         ->assertSee('data-comms-compact-toolbar', false)
@@ -803,7 +803,7 @@ test('staff communications page uses filters menu not prominent status lanes', f
         ->get(route('operations.communications.inbox', ['filter' => 'all']))
         ->assertOk()
         ->assertSee('data-comms-filters-menu', false)
-        ->assertSee('Any status', false)
+        ->assertSee('Active Inbox', false)
         ->assertDontSee('data-comms-status-filter', false)
         ->assertSee('(719) 555-7202', false)
         ->assertSee('need attention', false);
