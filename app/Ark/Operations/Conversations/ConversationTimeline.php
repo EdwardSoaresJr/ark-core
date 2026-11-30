@@ -5,6 +5,7 @@ namespace App\Ark\Operations\Conversations;
 use App\Ark\Operations\Customers\Customer;
 use App\Ark\Operations\PhoneNumber;
 use App\Ark\Operations\RepairOrders\RepairOrder;
+use App\Ark\Runtime\Authorization\ArkCapability;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
@@ -107,8 +108,8 @@ class ConversationTimeline
             ? collect()
             : $this->customerConversationIds($repairOrder->customer, $conversations);
 
-        return ConversationMessage::query()
-            ->with(['participant.user', 'participant.customer', 'attachments'])
+        return $this->messageQuery()
+            ->with(['participant.user', 'participant.customer', 'attachments', 'deletedBy:id,name'])
             ->whereIn('conversation_id', $conversations->modelKeys())
             ->where(fn ($query) => $query
                 ->where(fn ($tagged) => $this->aboutRepairOrders($tagged, [$repairOrder->id]))
@@ -167,8 +168,8 @@ class ConversationTimeline
             return null;
         }
 
-        return ConversationMessage::query()
-            ->with(['participant.user', 'participant.customer', 'attachments'])
+        return $this->messageQuery()
+            ->with(['participant.user', 'participant.customer', 'attachments', 'deletedBy:id,name'])
             ->where(fn ($query) => $query
                 ->when($own->isNotEmpty(), fn ($query) => $query->whereIn('conversation_id', $own->all()))
                 ->when($others->isNotEmpty(), fn ($query) => $query->orWhere(fn ($query) => $this
@@ -245,12 +246,30 @@ class ConversationTimeline
             return collect();
         }
 
-        return ConversationMessage::query()
-            ->with(['participant.user', 'participant.customer', 'attachments'])
+        return $this->messageQuery()
+            ->with(['participant.user', 'participant.customer', 'attachments', 'deletedBy:id,name'])
             ->whereIn('conversation_id', $conversationIds)
             ->orderByDesc('occurred_at')
             ->orderByDesc('id')
             ->limit($limit)
             ->get();
+    }
+
+    /**
+     * Staff with view-deleted capability see soft-deleted and purged tombstones in operational history.
+     * Everyone else uses the default not_deleted scope (content and tombstones stay hidden).
+     *
+     * @return Builder<ConversationMessage>
+     */
+    private function messageQuery(): Builder
+    {
+        $query = ConversationMessage::query();
+        $viewer = auth()->user();
+
+        if ($viewer !== null && $viewer->can(ArkCapability::CommunicationsViewDeleted->value)) {
+            $query->withDeleted();
+        }
+
+        return $query;
     }
 }
