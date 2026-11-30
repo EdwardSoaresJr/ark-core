@@ -188,20 +188,63 @@ test('mention notification deep link prefers the repair order communications tab
         ->and($response->headers->get('Location'))->toContain('#comms');
 });
 
-test('technician cannot use the RO team note route to send customer SMS', function (): void {
+test('assigned technician can post the first RO team note without a pre-existing conversation', function (): void {
+    $technician = User::factory()->create(['name' => 'Ty Tech'])->assignRole(ArkRole::Technician->value);
+    $customer = Customer::query()->create([
+        'first_name' => 'Pat',
+        'last_name' => 'Customer',
+        'phone' => '7195550177',
+    ]);
+    $vehicle = Vehicle::query()->create([
+        'customer_id' => $customer->id,
+        'year' => 2018,
+        'make' => 'Ford',
+        'model' => 'Focus',
+    ]);
+    $repairOrder = RepairOrder::query()->create([
+        'customer_id' => $customer->id,
+        'vehicle_id' => $vehicle->id,
+        'status' => RepairOrderStatus::Estimate,
+        'concern_summary' => 'Whine',
+        'opened_at' => now()->subHour(),
+        'assigned_technician_id' => $technician->id,
+    ]);
+
+    expect(Conversation::query()->count())->toBe(0)
+        ->and($technician->can(\App\Ark\Runtime\Authorization\ArkCapability::OperationsAccess->value))->toBeFalse();
+
+    $this->actingAs($technician)
+        ->post(route('operations.repair-orders.communications.internal-note', $repairOrder), [
+            'body' => 'Starting the team thread from the bay.',
+        ])
+        ->assertRedirect();
+
+    $message = ConversationMessage::query()->latest('id')->first();
+    expect($message)->not->toBeNull()
+        ->and($message->channel)->toBe(OperationalCommunicationChannel::Internal)
+        ->and($message->direction)->toBe(OperationalCommunicationDirection::Internal)
+        ->and((int) ($message->metadata['repair_order_id'] ?? 0))->toBe($repairOrder->id);
+});
+
+test('technician RO team note stays internal and does not grant customer SMS powers', function (): void {
     extract(teamCommsFixture());
+    $repairOrder->update(['assigned_technician_id' => $technician->id]);
 
     $this->actingAs($technician)
         ->post(route('operations.repair-orders.communications.internal-note', $repairOrder), [
             'body' => 'Internal only',
             'conversation_id' => $conversation->id,
-        ]);
+        ])
+        ->assertRedirect();
 
     $message = ConversationMessage::query()->latest('id')->first();
-    if ($message !== null && (int) $message->conversation_id === (int) $conversation->id) {
-        expect($message->channel)->toBe(OperationalCommunicationChannel::Internal)
-            ->and($message->direction)->toBe(OperationalCommunicationDirection::Internal);
-    }
+    expect($message)->not->toBeNull()
+        ->and($message->channel)->toBe(OperationalCommunicationChannel::Internal)
+        ->and($message->direction)->toBe(OperationalCommunicationDirection::Internal);
+
+    $this->actingAs($technician)
+        ->post(route('operations.repair-orders.conversation-actions.send-estimate', $repairOrder))
+        ->assertForbidden();
 });
 
 test('RO communications tab exposes customer team and all modes', function (): void {

@@ -43,9 +43,9 @@ final class StoreRepairOrderInternalNoteController
         ]);
 
         $conversation = $this->resolveConversation($request, $repairOrder, (int) ($data['conversation_id'] ?? 0));
-        abort_unless($this->access->canRecordInternalNote($actor, $conversation), 403);
-
+        // Link RO context before collaboration auth so assigned technicians qualify on the first Team post.
         $this->linker->linkRepairOrderContext($conversation, $repairOrder);
+        abort_unless($this->access->canRecordInternalNote($actor, $conversation), 403);
 
         $message = $this->recorder->recordInternalNote(
             $conversation,

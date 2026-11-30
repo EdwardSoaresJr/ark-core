@@ -171,8 +171,17 @@ final class RepairOrderWorkspaceTabPresenter
             }
         }
 
-        $canPostInternal = $viewer !== null && $access->canCollaborate($viewer)
-            && $repairOrder->customer !== null;
+        $canPostInternal = $viewer !== null
+            && $repairOrder->customer !== null
+            && $access->canCollaborate($viewer)
+            && (
+                $access->hasFullInbox($viewer)
+                || (int) $repairOrder->assigned_technician_id === (int) $viewer->id
+                || (
+                    $teamConversation !== null
+                    && $access->canRecordInternalNote($viewer, $teamConversation)
+                )
+            );
 
         return [
             'timelineEvents' => $timelineEvents,
