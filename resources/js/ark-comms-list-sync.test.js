@@ -56,3 +56,14 @@ test('workspace script uses Inbox keyset append and preserves older-thread scrol
         'selection must paint even when an interrupt overlay is open',
     );
 });
+
+test('work actions refresh the Inbox list immediately without a full page reload', () => {
+    const source = readFileSync(join(here, 'ark-comms-workspace.js'), 'utf8');
+    const runWork = source.slice(source.indexOf('const runWorkAction'));
+
+    assert.equal(source.includes('window.location.reload'), false);
+    assert.match(runWork, /refreshList:\s*true/);
+    assert.match(runWork, /preserveThread:\s*sameSelection && result\.leave !== true/);
+    assert.match(runWork, /mergeList:\s*false/);
+    assert.equal(source.includes('preserveThread: preserveThread && ! changing'), true);
+});

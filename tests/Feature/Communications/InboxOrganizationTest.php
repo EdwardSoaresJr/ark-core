@@ -273,6 +273,36 @@ test('archived pinned conversations stay out of the active pinned section', func
     expect($archiveKeys)->toContain('conversation:'.$conversation->id);
 });
 
+test('pin and folder changes invalidate the inbox list poll stamp', function (): void {
+    $advisor = orgAdvisor();
+    $admin = orgAdmin();
+    $conversation = orgConversation('7195550810', $advisor);
+    $projection = app(CommunicationsWorkspaceProjection::class);
+
+    $before = $projection->listPollStamp('all');
+
+    app(ConversationPinning::class)->pinPersonal($conversation, $advisor);
+    expect($projection->listPollStamp('all'))->not->toBe($before);
+
+    $afterPin = $projection->listPollStamp('all');
+    app(ConversationPinning::class)->pinShop($conversation, $admin);
+    expect($projection->listPollStamp('all'))->not->toBe($afterPin);
+
+    $afterShop = $projection->listPollStamp('all');
+    app(ConversationWork::class)->archive($conversation->fresh(), $advisor);
+    expect($projection->listPollStamp('all'))->not->toBe($afterShop);
+});
+
+test('work-action client refresh rebuilds the inbox list without a full page reload', function (): void {
+    $js = (string) file_get_contents(resource_path('js/ark-comms-workspace.js'));
+    $runWork = substr($js, (int) strpos($js, 'const runWorkAction'));
+
+    expect($js)->not->toContain('window.location.reload')
+        ->and($runWork)->toContain('refreshList: true')
+        ->and($runWork)->toContain('mergeList: false')
+        ->and($runWork)->toContain('preserveThread: sameSelection && result.leave !== true');
+});
+
 test('technician cannot archive or mark spam', function (): void {
     $tech = User::factory()->create()->assignRole(ArkRole::Technician->value);
     $conversation = orgConversation('7195550800');

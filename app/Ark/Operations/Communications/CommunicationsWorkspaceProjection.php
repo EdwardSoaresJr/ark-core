@@ -14,6 +14,7 @@ use App\Ark\Operations\Conversations\ConversationLink;
 use App\Ark\Operations\Conversations\ConversationMessage;
 use App\Ark\Operations\Conversations\ConversationStatus;
 use App\Ark\Operations\Conversations\ConversationWaitingOn;
+use App\Ark\Operations\Conversations\ConversationPin;
 use App\Ark\Operations\Conversations\ConversationPinning;
 use App\Ark\Operations\Conversations\ConversationWork;
 use App\Ark\Operations\Conversations\CustomerCallContext;
@@ -3050,6 +3051,13 @@ final class CommunicationsWorkspaceProjection
             SchemaPresence::hasTable('call_sessions')
                 ? (string) (CallSession::query()->max('updated_at') ?? '')
                 : '',
+            // Shop/personal pin changes must invalidate list polls for other advisors.
+            SchemaPresence::hasTable('conversation_pins')
+                ? (string) ConversationPin::query()->count().'|'.(string) (ConversationPin::query()->max('updated_at') ?? '')
+                : '0',
+            // Archive/Spam folder membership.
+            (string) Conversation::query()->where('status', ConversationStatus::Archived->value)->count(),
+            (string) Conversation::query()->where('status', ConversationStatus::Spam->value)->count(),
             $this->signals->signature(null),
         ];
 
