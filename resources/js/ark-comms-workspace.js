@@ -1347,8 +1347,18 @@ export function initCommsWorkspace() {
 
     const loadMore = async (link) => {
         const live = document.getElementById('ops-comms-workspace-live');
+        const list = listItemsEl();
 
-        if (loadingMore || inflight || ! live || ! link) {
+        if (loadingMore || inflight || ! live || ! link || ! list) {
+            return;
+        }
+
+        const rows = [...list.querySelectorAll('[data-comms-row-key]')];
+        const last = rows.at(-1);
+        const afterKey = last?.dataset.commsRowKey ?? '';
+        const afterSort = last?.dataset.commsSortAt ?? '';
+
+        if (afterKey === '' || afterSort === '') {
             return;
         }
 
@@ -1356,9 +1366,16 @@ export function initCommsWorkspace() {
         inflight = true;
         const generation = selectionGeneration;
         const fragment = new URL(live.dataset.fragmentUrl || url, window.location.origin);
-        fragment.searchParams.set('shown', link.dataset.shown ?? '');
+        fragment.searchParams.set('list_append', '1');
+        fragment.searchParams.set('after', afterKey);
+        fragment.searchParams.set('after_sort', afterSort);
+        fragment.searchParams.set('loaded', String(rows.length));
+        fragment.searchParams.delete('shown');
         fragment.searchParams.delete('signature');
+        fragment.searchParams.delete('selection_only');
+        fragment.searchParams.delete('panels');
         link.classList.add('disabled');
+        link.setAttribute('aria-busy', 'true');
 
         try {
             const payload = await fetchWorkspace(`${fragment.pathname}${fragment.search}`);
@@ -1367,6 +1384,62 @@ export function initCommsWorkspace() {
                 return;
             }
 
+            // Append-only page: insert new rows; do not rebuild the Inbox or touch the thread.
+            if (payload.list_append) {
+                const template = document.createElement('template');
+                template.innerHTML = String(payload.rows ?? '');
+                const existing = new Set(rows.map((row) => row.dataset.commsRowKey));
+                const more = list.querySelector('[data-comms-list-more]');
+                [...template.content.querySelectorAll('[data-comms-row-key]')].forEach((row) => {
+                    const key = row.dataset.commsRowKey ?? '';
+
+                    if (key === '' || existing.has(key)) {
+                        return;
+                    }
+
+                    list.insertBefore(row, more);
+                    existing.add(key);
+                });
+
+                if (more) {
+                    if (payload.more) {
+                        const moreTemplate = document.createElement('template');
+                        moreTemplate.innerHTML = String(payload.more);
+                        const freshMore = moreTemplate.content.querySelector('[data-comms-list-more]');
+                        if (freshMore) {
+                            more.replaceWith(freshMore);
+                        } else {
+                            more.remove();
+                        }
+                    } else {
+                        more.remove();
+                    }
+                } else if (payload.more) {
+                    const moreTemplate = document.createElement('template');
+                    moreTemplate.innerHTML = String(payload.more);
+                    const freshMore = moreTemplate.content.querySelector('[data-comms-list-more]');
+                    if (freshMore) {
+                        list.append(freshMore);
+                    }
+                }
+
+                fragment.searchParams.delete('list_append');
+                fragment.searchParams.delete('after');
+                fragment.searchParams.delete('after_sort');
+                fragment.searchParams.delete('loaded');
+                live.dataset.fragmentUrl = `${fragment.pathname}${fragment.search}`;
+                lastSignature = String(payload.signature ?? lastSignature);
+
+                const page = new URL(window.location.href);
+                if (payload.list_shown) {
+                    page.searchParams.set('shown', String(payload.list_shown));
+                }
+                window.history.replaceState(window.history.state, '', `${page.pathname}${page.search}`);
+
+                return;
+            }
+
+            // Legacy full-list refresh fallback.
             live.dataset.fragmentUrl = `${fragment.pathname}${fragment.search}`;
             lastSignature = String(payload.signature ?? lastSignature);
             applyPayload(payload);
@@ -1376,8 +1449,10 @@ export function initCommsWorkspace() {
             window.history.replaceState(window.history.state, '', `${page.pathname}${page.search}`);
         } catch {
             link.classList.remove('disabled');
+            link.removeAttribute('aria-busy');
         } finally {
             loadingMore = false;
+            link.removeAttribute('aria-busy');
 
             if (generation === selectionGeneration) {
                 inflight = false;
@@ -1395,7 +1470,10 @@ export function initCommsWorkspace() {
         applyPendingListIfAtTop();
 
         if (list.scrollHeight - list.scrollTop - list.clientHeight < 240) {
-            loadMore(list.querySelector('[data-comms-list-more]'));
+            const more = list.querySelector('[data-comms-list-more]');
+            if (more && more.getAttribute('aria-busy') !== 'true') {
+                loadMore(more);
+            }
         }
     }, true);
 

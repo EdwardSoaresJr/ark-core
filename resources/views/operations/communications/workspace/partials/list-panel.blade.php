@@ -85,14 +85,13 @@
                 ])
             @endforeach
             @if ($section === 'inbox' && ($listTruncated ?? false) && filled($listNext ?? null) && (int) $listNext > count($items))
-                <a
-                    href="{{ route('operations.communications.inbox', array_merge($selection, ['owner' => $ownerFilter, 'shown' => (int) $listNext])) }}"
-                    class="list-group-item list-group-item-action text-center text-secondary small"
-                    data-comms-list-more
-                    data-shown="{{ (int) $listNext }}"
-                >
-                    Show more @if ($listTotal !== null)<span class="ms-1">{{ count($items) }} of {{ (int) $listTotal }}</span>@endif
-                </a>
+                @include('operations.communications.workspace.partials.list-more', [
+                    'selection' => $selection,
+                    'ownerFilter' => $ownerFilter,
+                    'listNext' => (int) $listNext,
+                    'listShown' => count($items),
+                    'listTotal' => $listTotal,
+                ])
             @endif
         </div>
     @endif

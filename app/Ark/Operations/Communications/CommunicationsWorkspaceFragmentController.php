@@ -98,6 +98,72 @@ class CommunicationsWorkspaceFragmentController
             ]);
         }
 
+        // Infinite scroll: keyset page after the last visible (sort_at, key). Fetches/enriches
+        // only the new page — never reloads previously delivered Inbox rows.
+        if ($section === 'inbox' && $request->boolean('list_append')) {
+            $afterKey = $request->string('after')->limit(160, '')->toString();
+            $afterSortAt = $request->string('after_sort')->limit(64, '')->toString();
+            abort_if($afterKey === '' || $afterSortAt === '', 422);
+
+            $page = $projection->inboxAppendPage(
+                $request->user(),
+                $filter,
+                $request->string('owner')->toString() ?: 'everyone',
+                $request->string('channel')->toString() ?: null,
+                $afterKey,
+                $afterSortAt,
+            );
+
+            $appended = $page['list_items'];
+            $selection = array_filter([
+                'filter' => $page['list_filter'],
+                'owner' => $page['owner_filter'],
+                'conversation' => $conversationId,
+                'lead' => $leadId,
+                'call' => $callSessionId,
+                'channel' => $request->string('channel')->toString() ?: null,
+            ], fn ($value) => $value !== null && $value !== '');
+
+            $rowsHtml = '';
+            foreach ($appended as $item) {
+                $rowsHtml .= view('operations.communications.workspace.partials.list-row', [
+                    'item' => $item,
+                    'isSelected' => false,
+                    'listFilter' => $page['list_filter'],
+                ])->render();
+            }
+
+            $loadedEstimate = max(0, $request->integer('loaded')) + count($appended);
+            $moreHtml = null;
+            if ($page['has_more']) {
+                $moreHtml = view('operations.communications.workspace.partials.list-more', [
+                    'selection' => $selection,
+                    'ownerFilter' => $page['owner_filter'],
+                    'listNext' => min(
+                        CommunicationsWorkspaceProjection::LIST_MAX,
+                        $loadedEstimate + CommunicationsWorkspaceProjection::LIST_PAGE_SIZE,
+                    ),
+                    'listShown' => $loadedEstimate,
+                    'listTotal' => $page['list_total'],
+                ])->render();
+            }
+
+            return response()->json([
+                'signature' => $page['poll_signature'],
+                'unchanged' => false,
+                'list_append' => true,
+                'rows' => $rowsHtml,
+                'more' => $moreHtml,
+                'count' => count($appended),
+                'list_count' => $loadedEstimate,
+                'list_shown' => $loadedEstimate,
+                'list_total' => $page['list_total'],
+                'has_more' => $page['has_more'],
+                'after' => $afterKey,
+                'after_sort' => $afterSortAt,
+            ]);
+        }
+
         // Conversation click: selected panels only. Never rebuild the Inbox list.
         // panels=thread|context|thread,context (default both) so the composer can paint
         // before the customer sidebar finishes.

@@ -729,10 +729,7 @@ final class CommunicationsWorkspaceProjection
         // Historical missed/completed/voicemail call rows fold into conversations; live rows stay call-shaped.
         $listItems = $this->threadCallRowsIntoConversations(array_merge($this->inboxCallItems(), $items));
 
-        usort($listItems, fn (array $left, array $right): int => strcmp(
-            (string) ($right['sort_at'] ?? ''),
-            (string) ($left['sort_at'] ?? ''),
-        ));
+        usort($listItems, $this->listItemSortDescending(...));
 
         return array_slice($listItems, 0, $limit);
     }
@@ -1961,6 +1958,269 @@ final class CommunicationsWorkspaceProjection
         $requested = max(self::LIST_PAGE_SIZE, (int) $requested);
 
         return min(self::LIST_MAX, (int) ceil($requested / self::LIST_PAGE_SIZE) * self::LIST_PAGE_SIZE);
+    }
+
+    /**
+     * Rows strictly after the advisor's last loaded Inbox key (stable cursor for append pagination).
+     * When the cursor is missing (row left the filter), return the full page so the client can reconcile.
+     *
+     * @param  list<array<string, mixed>>  $items
+     * @return list<array<string, mixed>>
+     */
+    public function listItemsAfter(array $items, string $afterKey): array
+    {
+        if ($afterKey === '' || $items === []) {
+            return $items;
+        }
+
+        $keys = array_map(fn (array $item): string => (string) ($item['key'] ?? ''), $items);
+        $at = array_search($afterKey, $keys, true);
+
+        if ($at === false) {
+            return $items;
+        }
+
+        return array_values(array_slice($items, $at + 1));
+    }
+
+    /**
+     * Next Inbox page after a stable (sort_at, key) cursor. Fetches and enriches only the new page —
+     * never reloads previously delivered rows. Pins/archive/internal staff lanes stay chronological
+     * overlays on this same activity order later; they must not rewrite this keyset.
+     *
+     * @return array{
+     *     list_items: list<array<string, mixed>>,
+     *     has_more: bool,
+     *     list_total: int|null,
+     *     list_filter: string,
+     *     owner_filter: string,
+     *     poll_signature: string,
+     *     filter_counts: array<string, int>,
+     * }
+     */
+    public function inboxAppendPage(
+        User $viewer,
+        string $listFilter,
+        string $ownerFilter,
+        ?string $channel,
+        string $afterKey,
+        string $afterSortAt,
+    ): array {
+        $filter = $this->normalizeListFilter($listFilter, null);
+        $ownerFilter = in_array($ownerFilter, ['everyone', 'mine', 'unassigned'], true) ? $ownerFilter : 'everyone';
+        $channelFilter = CommunicationsSurfaceChannel::fromQuery($channel);
+        $pageSize = self::LIST_PAGE_SIZE;
+        $pollSignature = $this->pollSignature($filter, null, null, null);
+        $filterCounts = $this->cheapFilterCounts($viewer, null, $filter);
+
+        $cursorSort = $this->normalizeListCursorSortAt($afterSortAt);
+        $items = $this->discoverableListItemsAfter($viewer, $filter, $ownerFilter, $cursorSort, $afterKey, $pageSize + 1);
+        $items = $this->listDedupe->dedupe($items);
+        $items = $this->enrichListIdentities($items);
+        $presentation = app(CommunicationsInboxPresentation::class);
+        $items = $presentation->decorateList($items, $viewer);
+        $items = $presentation->applyOwnerFilter($items, $ownerFilter, $viewer);
+
+        if ($channelFilter !== CommunicationsSurfaceChannel::All) {
+            $items = array_values(array_filter(
+                $items,
+                fn (array $item): bool => ($item['channel'] ?? null) === $channelFilter->value,
+            ));
+        }
+
+        $items = array_map(fn (array $item): array => $this->withChannelPresentation($item), $items);
+        $items = $this->listItemsAfterCursor($items, $cursorSort, $afterKey);
+        $hasMore = count($items) > $pageSize;
+        $items = array_slice($items, 0, $pageSize);
+
+        return [
+            'list_items' => $items,
+            'has_more' => $hasMore,
+            'list_total' => $channelFilter === CommunicationsSurfaceChannel::All
+                ? (int) ($filterCounts[$filter] ?? $filterCounts['all'] ?? 0)
+                : null,
+            'list_filter' => $filter,
+            'owner_filter' => $ownerFilter,
+            'poll_signature' => $pollSignature,
+            'filter_counts' => $filterCounts,
+        ];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $items
+     * @return list<array<string, mixed>>
+     */
+    private function listItemsAfterCursor(array $items, string $afterSortAt, string $afterKey): array
+    {
+        return array_values(array_filter(
+            $items,
+            function (array $item) use ($afterSortAt, $afterKey): bool {
+                $sortAt = (string) ($item['sort_at'] ?? '');
+                $key = (string) ($item['key'] ?? '');
+                if ($sortAt === '' || $key === '' || $key === $afterKey) {
+                    return false;
+                }
+                if ($sortAt < $afterSortAt) {
+                    return true;
+                }
+                if ($sortAt > $afterSortAt) {
+                    return false;
+                }
+
+                // Same timestamp: keep rows that sort after the cursor key (DESC order → lexicographically smaller keys).
+                return strcmp($key, $afterKey) < 0;
+            },
+        ));
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function discoverableListItemsAfter(
+        User $viewer,
+        string $lane,
+        string $ownerFilter,
+        string $afterSortAt,
+        string $afterKey,
+        int $limit,
+    ): array {
+        $items = $this->inboxConversationItemsAfter($lane, $viewer, $ownerFilter, $afterSortAt, $afterKey, $limit);
+        $calls = array_values(array_filter(
+            $this->inboxCallItems(),
+            function (array $item) use ($afterSortAt, $afterKey): bool {
+                $sortAt = (string) ($item['sort_at'] ?? '');
+                $key = (string) ($item['key'] ?? '');
+                if ($sortAt === '' || $key === '' || $key === $afterKey) {
+                    return false;
+                }
+                if ($sortAt < $afterSortAt) {
+                    return true;
+                }
+                if ($sortAt > $afterSortAt) {
+                    return false;
+                }
+
+                return strcmp($key, $afterKey) < 0;
+            },
+        ));
+        $listItems = $this->threadCallRowsIntoConversations(array_merge($calls, $items));
+        usort($listItems, $this->listItemSortDescending(...));
+
+        return array_slice($listItems, 0, $limit);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function inboxConversationItemsAfter(
+        string $lane,
+        User $viewer,
+        string $ownerFilter,
+        string $afterSortAt,
+        string $afterKey,
+        int $limit,
+    ): array {
+        $query = $this->scopeToOwner(Conversation::query(), $ownerFilter, $viewer)
+            ->with([
+                'owner:id,name',
+                'messages' => fn ($query) => $query
+                    ->orderByDesc('occurred_at')
+                    ->orderByDesc('id')
+                    ->limit(1)
+                    ->with('attachments'),
+            ]);
+        $this->orderByLatestCommunicationActivity($query);
+        $this->constrainToActivityAfterCursor($query, $afterSortAt, $afterKey);
+        $query->limit($limit);
+        app(ConversationWork::class)->applyLane($query, $lane);
+
+        return $query
+            ->get()
+            ->reject(fn (Conversation $conversation): bool => $this->confirmationAudit->suppressFromShopTurn($conversation))
+            ->pipe(function ($conversations) use ($lane) {
+                $leadsByConversationId = $this->conversationLeadResolver->mapForConversations($conversations);
+
+                return $conversations->map(function (Conversation $conversation) use ($leadsByConversationId, $lane): array {
+                    $resolved = $conversation->status === ConversationStatus::Resolved;
+                    $itemFilter = $lane === 'all' ? 'all' : ($lane ?? 'all');
+
+                    return $this->cheapConversationQueueItem(
+                        $conversation,
+                        $leadsByConversationId[$conversation->id] ?? null,
+                        filter: $itemFilter,
+                        resolved: $resolved,
+                    );
+                });
+            })
+            ->all();
+    }
+
+    /**
+     * @param  Builder<Conversation>  $query
+     */
+    private function constrainToActivityAfterCursor(Builder $query, string $afterSortAt, string $afterKey): void
+    {
+        $activity = $this->latestCommunicationActivitySql();
+        $afterId = str_starts_with($afterKey, 'conversation:')
+            ? (int) substr($afterKey, strlen('conversation:'))
+            : null;
+
+        try {
+            $sqlSortAt = Carbon::parse($afterSortAt)->utc()->format('Y-m-d H:i:s');
+        } catch (\Throwable) {
+            $sqlSortAt = $afterSortAt;
+        }
+
+        $query->where(function (Builder $outer) use ($activity, $sqlSortAt, $afterId): void {
+            $outer->whereRaw("({$activity}) < ?", [$sqlSortAt]);
+            if ($afterId !== null && $afterId > 0) {
+                $outer->orWhere(function (Builder $tie) use ($activity, $sqlSortAt, $afterId): void {
+                    $tie->whereRaw("({$activity}) = ?", [$sqlSortAt])
+                        ->where('conversations.id', '<', $afterId);
+                });
+            }
+        });
+    }
+
+    private function latestCommunicationActivitySql(): string
+    {
+        $hasMessages = SchemaPresence::hasTable('conversation_messages');
+        $hasCalls = SchemaPresence::hasTable('call_sessions');
+        $messageAt = $hasMessages ? 'comms_last_message.last_message_at' : 'NULL';
+        $callAt = $hasCalls ? 'comms_last_call.last_call_at' : 'NULL';
+
+        return 'COALESCE('
+            .'CASE'
+            ." WHEN {$messageAt} IS NULL THEN {$callAt}"
+            ." WHEN {$callAt} IS NULL THEN {$messageAt}"
+            ." WHEN {$callAt} > {$messageAt} THEN {$callAt}"
+            ." ELSE {$messageAt}"
+            .' END,'
+            .' conversations.updated_at)';
+    }
+
+    private function normalizeListCursorSortAt(string $afterSortAt): string
+    {
+        try {
+            // Keep the same ISO-8601 shape cheapConversationQueueItem stores on sort_at.
+            return Carbon::parse($afterSortAt)->toIso8601String();
+        } catch (\Throwable) {
+            return $afterSortAt;
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $left
+     * @param  array<string, mixed>  $right
+     */
+    private function listItemSortDescending(array $left, array $right): int
+    {
+        $byTime = strcmp((string) ($right['sort_at'] ?? ''), (string) ($left['sort_at'] ?? ''));
+        if ($byTime !== 0) {
+            return $byTime;
+        }
+
+        return strcmp((string) ($right['key'] ?? ''), (string) ($left['key'] ?? ''));
     }
 
     /**
