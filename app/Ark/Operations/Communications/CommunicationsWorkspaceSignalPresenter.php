@@ -46,13 +46,17 @@ final class CommunicationsWorkspaceSignalPresenter
                 'sent' => 'Sent',
                 'partially_delivered' => 'Partly delivered',
                 'delivered' => 'Delivered',
-                'read' => 'Read',
+                // Ordinary SMS/MMS does not get verified read receipts; never invent Read from delivery.
+                'read' => 'Delivered',
+                'undelivered' => 'Undelivered',
+                'failed' => 'Failed',
                 'canceled' => 'Canceled',
-                default => $failed ? 'Not delivered' : ucfirst(str_replace('_', ' ', $status)),
+                default => $failed ? 'Undelivered' : ucfirst(str_replace('_', ' ', $status)),
             },
             'tone' => match (true) {
                 $failed => 'danger',
-                in_array($status, ['delivered', 'read'], true) => 'success',
+                // Successful delivery stays subtle (secondary), not green success chrome.
+                in_array($status, ['delivered', 'read'], true) => 'secondary',
                 default => 'secondary',
             },
             'failed' => $failed,
