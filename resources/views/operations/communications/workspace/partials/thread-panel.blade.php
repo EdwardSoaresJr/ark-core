@@ -111,8 +111,17 @@
         @endif
     </div>
 
-    @if (is_array($thread['decision'] ?? null))
-        @include('operations.communications.workspace.partials.decision-panel', ['decision' => $thread['decision']])
+    @php
+        $decision = is_array($thread['decision'] ?? null) ? $thread['decision'] : null;
+        // Large "Shop/Customer wrote last" synopsis removed from the default thread.
+        // Keep a compact alert only for overdue follow-ups or lead check-in actions.
+        $showDecision = is_array($decision) && (
+            ($decision['tone'] ?? '') === 'overdue'
+            || filled($decision['check_in_url'] ?? null)
+        );
+    @endphp
+    @if ($showDecision)
+        @include('operations.communications.workspace.partials.decision-panel', ['decision' => $decision])
     @endif
 
     @if (! empty($thread['out_of_filter']) || ! empty($selected['out_of_filter']))

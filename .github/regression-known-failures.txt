@@ -19,7 +19,6 @@ tests/Feature/Communications/CommunicationsAttentionTuningTest.php::analysis ins
 tests/Feature/Communications/CommunicationsAttentionTuningTest.php::assigned conversation with sms analysis shows follow up nudge and draft
 tests/Feature/Communications/CommunicationsAttentionTuningTest.php::dismissed mark handled nudge reveals call analysis nudge with draft
 tests/Feature/Communications/CommunicationsContextTest.php::a hosted repair order send does not write a second core message
-tests/Feature/Communications/CommunicationsContextTest.php::repair order sends keep added inspection and payment references on the same message
 tests/Feature/Communications/CommunicationsInboxFeatureCodeTest.php::communications inbox excludes feature code call sessions
 tests/Feature/Communications/CommunicationsInboxFeatureCodeTest.php::communications inbox threads one row per customer when conversation and calls overlap
 tests/Feature/Communications/CommunicationsQueueWorkspaceCutTest.php::explicit open loads the existing relationship workspace

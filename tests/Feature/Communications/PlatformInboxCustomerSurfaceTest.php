@@ -84,7 +84,7 @@ test('platform inbox names the thread from the customer phone when platform omit
         ->assertSee('Maricruz Floor')
         ->assertSee('Your estimate is ready.')
         ->assertSee('Ok, please call me.')
-        ->assertSee('Customer wrote last')
+        ->assertDontSee('Customer wrote last', false)
         ->assertSee('Needs attention')
         ->assertSee('Estimate received')
         ->assertSee('Scheduling')

@@ -134,7 +134,7 @@ test('a short thread has no earlier-messages control', function (): void {
         ->not->toContain('data-comms-older-load');
 });
 
-test('message details are written for people and the composer and context lane stay clean', function (): void {
+test('message metadata is compact and the composer and context lane stay clean', function (): void {
     $advisor = pagingAdvisor();
     $conversation = pagingConversation(2);
 
@@ -146,10 +146,9 @@ test('message details are written for people and the composer and context lane s
     $payload = pagingFragment($this, $advisor, $conversation);
 
     expect($payload['thread'])
-        ->toContain('data-comms-details')
-        ->toContain('Details')
-        ->toContain('Text message')
-        ->toContain('from Lena Longthread')
+        ->toContain('data-comms-meta')
+        ->toContain('SMS · Incoming')
+        ->not->toContain('data-comms-details')
         ->not->toContain('sorry for the delay')
         ->and(strip_tags($payload['thread']))
         ->not->toContain('Evidence')

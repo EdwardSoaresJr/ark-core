@@ -195,6 +195,7 @@ const WORKSPACE_EXCEPTION = [
     'conversation_pins' => 'Personal and shop-wide pin preference rows (never grants conversation access)',
     'resources/views/operations/communications/workspace/partials/organize-actions.blade.php' => 'Archive, Spam, and pin/unpin contextual actions for the Communications workspace',
     'tests/Feature/Communications/InboxOrganizationTest.php' => 'Regression coverage for Archive/Spam transitions, auto-unarchive, pin isolation, and pagination exclusion',
+    'tests/Feature/Communications/MessagePresentationCleanupTest.php' => 'Regression coverage for compact SMS metadata, redundant Details/synopsis removal, and Twilio delivery status transitions',
     'communications.organize' => 'Capability for archive/restore and spam/restore folder actions',
     'communications.pin_personal' => 'Capability for personal conversation pins',
     'communications.pin_shop' => 'Capability for shop-wide conversation pins',

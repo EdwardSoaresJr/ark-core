@@ -605,6 +605,11 @@ final class FabricIngressController
             return response()->json(['ok' => false, 'error' => 'invalid_delivery_payload'], 422);
         }
 
+        $normalizedStatus = strtolower(trim($deliveryStatus));
+        if ($normalizedStatus === '' || ! $this->isKnownSmsDeliveryStatus($normalizedStatus)) {
+            return response()->json(['ok' => false, 'error' => 'unknown_delivery_status'], 422);
+        }
+
         $message = ConversationMessage::query()
             ->where(function ($query) use ($providerMessageId): void {
                 $query->where('metadata->provider_message_id', $providerMessageId)
@@ -617,11 +622,80 @@ final class FabricIngressController
         }
 
         $metadata = is_array($message->metadata) ? $message->metadata : [];
-        $metadata['delivery_status'] = $deliveryStatus;
+        $current = strtolower(trim((string) ($metadata['delivery_status'] ?? '')));
+
+        // Never regress from a later Twilio status to an earlier one (out-of-order callbacks).
+        // Terminal success and terminal failure do not overwrite each other.
+        if ($current !== '' && ! $this->smsDeliveryStatusMayAdvance($current, $normalizedStatus)) {
+            return response()->json([
+                'ok' => true,
+                'applied' => false,
+                'reason' => 'stale_status',
+                'current' => $current,
+                'ignored' => $normalizedStatus,
+            ]);
+        }
+
+        // Idempotent duplicate of the same status.
+        if ($current === $normalizedStatus
+            && trim((string) ($metadata['delivery_error_code'] ?? '')) === trim((string) ($payload['error_code'] ?? ''))) {
+            return response()->json(['ok' => true, 'applied' => false, 'reason' => 'duplicate']);
+        }
+
+        $metadata['delivery_status'] = $normalizedStatus;
         $metadata['platform_delivery_updated_at'] = now()->toIso8601String();
+        if (array_key_exists('error_code', $payload)) {
+            $errorCode = trim((string) $payload['error_code']);
+            if ($errorCode !== '') {
+                $metadata['delivery_error_code'] = $errorCode;
+            } elseif (in_array($normalizedStatus, ['delivered', 'sent', 'queued', 'sending'], true)) {
+                unset($metadata['delivery_error_code']);
+            }
+        }
         $message->forceFill(['metadata' => $metadata])->saveQuietly();
 
         return response()->json(['ok' => true, 'applied' => true, 'conversation_message_id' => $message->id]);
+    }
+
+    private function isKnownSmsDeliveryStatus(string $status): bool
+    {
+        return in_array($status, [
+            'accepted', 'scheduled', 'queued', 'sending', 'sent',
+            'partially_delivered', 'delivered', 'undelivered', 'failed', 'canceled',
+        ], true);
+    }
+
+    /**
+     * Twilio lifecycle order. Higher wins. "read" is not accepted for ordinary SMS/MMS.
+     */
+    private function smsDeliveryStatusRank(string $status): int
+    {
+        return match ($status) {
+            'accepted', 'scheduled', 'queued' => 10,
+            'sending' => 20,
+            'sent' => 30,
+            'partially_delivered' => 40,
+            'delivered', 'undelivered', 'failed', 'canceled' => 50,
+            default => 0,
+        };
+    }
+
+    private function smsDeliveryStatusMayAdvance(string $current, string $incoming): bool
+    {
+        if ($current === $incoming) {
+            return true;
+        }
+
+        $terminalSuccess = ['delivered'];
+        $terminalFailure = ['undelivered', 'failed', 'canceled'];
+        if (in_array($current, $terminalSuccess, true) && in_array($incoming, $terminalFailure, true)) {
+            return false;
+        }
+        if (in_array($current, $terminalFailure, true) && in_array($incoming, $terminalSuccess, true)) {
+            return false;
+        }
+
+        return $this->smsDeliveryStatusRank($incoming) >= $this->smsDeliveryStatusRank($current);
     }
 
     /**

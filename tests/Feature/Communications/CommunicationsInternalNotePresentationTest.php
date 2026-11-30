@@ -108,7 +108,7 @@ test('internal note bubble uses the former staff fallback when the actor is miss
         ->not->toContain('data-comms-details');
 });
 
-test('customer-facing sms bubble still exposes details while internal notes do not', function (): void {
+test('ordinary customer-facing sms bubble has one metadata line and no redundant details', function (): void {
     $event = new OperationalEventEntry(
         source: OperationalEventSource::ConversationMessage,
         kind: OperationalEventKind::Sms,
@@ -122,6 +122,8 @@ test('customer-facing sms bubble still exposes details while internal notes do n
 
     $html = view('operations.timeline.partials.event-bubble', ['event' => $event])->render();
 
-    expect($html)->toContain('data-comms-details')
+    expect($html)->toContain('data-comms-meta')
+        ->and($html)->toContain('SMS · Incoming')
+        ->and($html)->not->toContain('data-comms-details')
         ->and($html)->not->toContain('data-comms-internal-note');
 });

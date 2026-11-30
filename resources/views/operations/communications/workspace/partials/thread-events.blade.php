@@ -53,10 +53,21 @@
                 ])
                 data-comms-bubble="{{ $direction }}"
             >
-                <div class="chat-bubble-title small text-secondary text-break">
-                    {{ $event['direction_label'] ?? 'Message' }}
-                    @if (filled($event['channel_label'] ?? null)) · {{ $event['channel_label'] }} @endif
-                    @if (filled($event['occurred_at_label'] ?? null)) · {{ $event['occurred_at_label'] }} @endif
+                @php
+                    $arrayDelivery = $eventDeliveries[$loop->index] ?? null;
+                    $arrayMeta = array_values(array_filter([
+                        $event['channel_label'] ?? null,
+                        $event['direction_label'] ?? null,
+                        $event['occurred_at_label'] ?? null,
+                        $event['actor'] ?? $event['actor_name'] ?? null,
+                        is_array($arrayDelivery) ? ($arrayDelivery['label'] ?? null) : null,
+                    ], fn ($part): bool => filled($part)));
+                @endphp
+                <div @class(['chat-bubble-title small text-secondary text-wrap text-break', 'text-danger' => is_array($arrayDelivery) && ($arrayDelivery['failed'] ?? false)]) data-comms-meta>
+                    {{ implode(' · ', $arrayMeta) }}
+                    @if (is_array($arrayDelivery))
+                        <span class="visually-hidden" data-comms-delivery="{{ $arrayDelivery['status'] }}"></span>
+                    @endif
                 </div>
                 <div class="chat-bubble-body">
                     @if (filled($event['body'] ?? null) && ($event['body'] ?? '') !== '(attachment)')
@@ -68,18 +79,6 @@
                     ])
                     @if (filled($event['context_label'] ?? null))
                         <div class="mt-1 small text-secondary text-break">{{ $event['context_label'] }}</div>
-                    @endif
-                    @php
-                        $arrayDelivery = $eventDeliveries[$loop->index] ?? null;
-                    @endphp
-                    @if (is_array($arrayDelivery))
-                        <div @class(['ark-comms-delivery small mt-1 text-break', 'text-danger' => $arrayDelivery['failed'], 'text-secondary' => ! $arrayDelivery['failed']]) data-comms-delivery="{{ $arrayDelivery['status'] }}">
-                            @if ($arrayDelivery['failed'] && filled($arrayDelivery['guidance'] ?? null))
-                                <span class="fw-medium">{{ $arrayDelivery['label'] }}</span> — {{ $arrayDelivery['guidance'] }}
-                            @else
-                                {{ $arrayDelivery['label'] }}@if (filled($arrayDelivery['at_label'] ?? null)) · {{ $arrayDelivery['at_label'] }}@endif
-                            @endif
-                        </div>
                     @endif
                 </div>
             </article>

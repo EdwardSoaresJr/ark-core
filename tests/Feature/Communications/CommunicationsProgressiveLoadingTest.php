@@ -195,9 +195,9 @@ test('failed sms delivery markup and css constrain long carrier guidance', funct
 
     expect($css)->toContain('.ark-comms-thread .ark-comms-bubble-wrap')
         ->and($css)->toContain('overflow-wrap: anywhere')
-        ->and($css)->toContain('.ark-comms-thread .ark-comms-delivery')
         ->and($bubble)->toContain('ark-comms-bubble-wrap')
-        ->and($bubble)->toContain('ark-comms-delivery')
+        ->and($bubble)->toContain('data-comms-meta')
+        ->and($bubble)->toContain('data-comms-delivery')
         ->and($bubble)->toContain('overflow-wrap: anywhere');
 });
 

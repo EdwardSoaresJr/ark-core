@@ -30,22 +30,46 @@
     };
     $isInternalNote = in_array($tone, ['internal', 'system'], true);
     $authorLabel = filled($event->actor) ? (string) $event->actor : 'Former staff';
+    $providerSid = $message?->providerMessageSid();
+    $providerDetail = filled($delivery['detail'] ?? null) ? (string) $delivery['detail'] : null;
+    $providerGuidance = filled($delivery['guidance'] ?? null) ? (string) $delivery['guidance'] : null;
+    $deliveryFailed = (bool) ($delivery['failed'] ?? false);
+    $failureDetail = $deliveryFailed
+        ? (filled($providerDetail) ? $providerDetail : (filled($providerGuidance) ? $providerGuidance : null))
+        : null;
+    // Details only for information that is not already on the compact metadata line.
+    // A provider SID alone must never open an accordion on ordinary SMS/MMS.
     $detailLines = $isInternalNote
         ? []
         : array_values(array_filter([
-            $kindLabel !== null && $attachmentCount > 0 ? $kindLabel.' with '.$attachmentCount.' '.str('attachment')->plural($attachmentCount) : $kindLabel,
-            match (true) {
-                $tone === 'shop' => 'Sent '.$occurredLabel.(filled($event->actor) ? ' by '.$event->actor : ''),
-                default => 'Received '.$occurredLabel.(filled($event->actor) ? ' from '.$event->actor : ''),
-            },
+            $kindLabel !== null && $attachmentCount > 0 ? $kindLabel.' with '.$attachmentCount.' '.str('attachment')->plural($attachmentCount) : null,
             filled($documentLabel) ? 'Document: '.$documentLabel : null,
             filled($recipient) ? 'To '.$recipient : null,
             filled($event->metadata['visit_label'] ?? null)
                 ? 'About '.$event->metadata['visit_label'].(filled($event->metadata['visit_vehicle_label'] ?? null) ? ' · '.$event->metadata['visit_vehicle_label'] : '')
                 : null,
             filled($event->metadata['imported_label'] ?? null) ? 'Imported from earlier records' : null,
-            ($delivery['failed'] ?? false) ? 'Delivery: '.$delivery['label'].(filled($delivery['error_code'] ?? null) ? ' · Carrier error '.$delivery['error_code'] : '') : null,
+            $failureDetail,
+            // SID is diagnostic context for failures / other meaningful extras only.
+            ($failureDetail !== null || filled($documentLabel) || filled($recipient) || filled($event->metadata['visit_label'] ?? null) || ($event->links ?? []) !== [])
+                && filled($providerSid)
+                    ? 'Provider SID '.$providerSid
+                    : null,
         ]));
+    $hasExtraDetails = $detailLines !== [] || ($event->links ?? []) !== [];
+    $directionWord = match ($tone) {
+        'shop' => 'Outgoing',
+        'internal', 'system' => null,
+        default => 'Incoming',
+    };
+    $metaParts = array_values(array_filter([
+        $channelLabel !== '' ? $channelLabel : null,
+        $directionWord,
+        $occurredLabel,
+        $tone === 'shop' && filled($event->actor) ? (string) $event->actor : null,
+        $tone === 'shop' && is_array($delivery) ? (string) ($delivery['label'] ?? '') : null,
+        filled($event->metadata['imported_label'] ?? null) ? (string) $event->metadata['imported_label'] : null,
+    ], fn (?string $part): bool => filled($part)));
 @endphp
 
 @if ($event->subject instanceof CallSession)
@@ -81,7 +105,7 @@
             @if ($direction === 'internal') data-comms-internal-note @endif
             @if ($direction === 'internal') style="--tblr-bg-surface: var(--tblr-yellow-lt, rgba(247, 183, 49, 0.12));" @endif
         >
-            <div @class(['chat-bubble-title small text-secondary', 'text-wrap' => $direction === 'internal'])>
+            <div @class(['chat-bubble-title small text-secondary text-wrap', 'text-danger' => $direction === 'outbound' && ($delivery['failed'] ?? false)]) data-comms-meta>
                 @if ($direction === 'internal')
                     {{-- Match Add internal note (btn-yellow): solid amber + high-contrast fg --}}
                     <span class="badge bg-yellow text-yellow-fg me-1" data-comms-internal-badge>Staff only</span>
@@ -89,19 +113,9 @@
                     · {{ $occurredLabel }}
                     · by <span data-comms-internal-author>{{ $authorLabel }}</span>
                 @else
-                    @if ($channelLabel !== '')
-                        <span class="badge bg-secondary-lt me-1" data-comms-channel>{{ $channelLabel }}</span>
-                    @endif
-                    {{ $event->headline }}
-                    @if (filled($event->metadata['visit_label'] ?? null))
-                        · {{ $event->metadata['visit_label'] }}
-                        @if (filled($event->metadata['visit_vehicle_label'] ?? null))
-                            · {{ $event->metadata['visit_vehicle_label'] }}
-                        @endif
-                    @endif
-                    · {{ $occurredLabel }}
-                    @if (filled($event->metadata['imported_label'] ?? null))
-                        · <span class="fw-medium">{{ $event->metadata['imported_label'] }}</span>
+                    {{ implode(' · ', $metaParts) }}
+                    @if ($direction === 'outbound' && is_array($delivery))
+                        <span class="visually-hidden" data-comms-delivery="{{ $delivery['status'] }}"></span>
                     @endif
                 @endif
             </div>
@@ -125,9 +139,9 @@
                 @if (filled($event->metadata['context_label'] ?? null))
                     <div class="mt-1 small text-secondary">{{ $event->metadata['context_label'] }}</div>
                 @endif
-                @if ($direction !== 'internal' && ($detailLines !== [] || ($event->links ?? []) !== []))
+                @if ($direction !== 'internal' && $hasExtraDetails)
                     <details class="mt-1 small" data-comms-details>
-                        <summary class="text-secondary">Details</summary>
+                        <summary class="text-secondary">{{ ($delivery['failed'] ?? false) ? 'Delivery details' : 'Technical details' }}</summary>
                         <ul class="list-unstyled mb-0 mt-1">
                             @foreach ($detailLines as $bit)
                                 <li>{{ $bit }}</li>
@@ -142,16 +156,6 @@
                 @endif
             </div>
         </article>
-        @if ($delivery !== null)
-            <div @class(['ark-comms-delivery small mt-1 px-1 text-break', 'text-danger' => $delivery['failed'], 'text-secondary' => ! $delivery['failed']]) data-comms-delivery="{{ $delivery['status'] }}">
-                <x-tabler.icon :name="match (true) { $delivery['failed'] => 'circle-x', in_array($delivery['status'], ['delivered', 'read'], true) => 'circle-check', $delivery['status'] === 'sent' => 'check', default => 'clock' }" />
-                @if ($delivery['failed'] && filled($delivery['guidance'] ?? null))
-                    <span class="fw-medium">{{ $delivery['label'] }}</span> — {{ $delivery['guidance'] }}
-                @else
-                    {{ $delivery['label'] }}@if (filled($delivery['at_label'] ?? null)) · {{ $delivery['at_label'] }}@endif
-                @endif
-            </div>
-        @endif
         @if ($notes !== [])
             <div class="d-flex flex-wrap gap-1 mt-1 px-1">
                 @foreach ($notes as $note)
