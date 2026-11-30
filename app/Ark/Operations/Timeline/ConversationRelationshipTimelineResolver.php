@@ -71,6 +71,54 @@ final class ConversationRelationshipTimelineResolver
     }
 
     /**
+     * Same stores as resolve(), but each query is bounded to rows strictly older than $before.
+     *
+     * @return array{
+     *     messages: Collection<int, \App\Ark\Operations\Conversations\ConversationMessage>,
+     *     call_sessions: EloquentCollection<int, CallSession>,
+     *     communication_events: EloquentCollection<int, CommunicationEvent>,
+     *     operational_events: EloquentCollection<int, OperationalEvent>,
+     *     approval_events: EloquentCollection<int, ApprovalEvent>,
+     * }
+     */
+    public function resolveBefore(Conversation $conversation, \Illuminate\Support\Carbon $before, int $limit): array
+    {
+        $normalizedPhone = $conversation->contact_surface === ConversationContactSurface::Phone
+            ? PhoneNumber::normalize((string) $conversation->contact_address)
+            : null;
+
+        $customer = $this->customerForConversation($conversation, $normalizedPhone);
+
+        if ($customer instanceof Customer) {
+            return $this->resolveForCustomerBefore($customer, $normalizedPhone, $before, $limit);
+        }
+
+        if ($normalizedPhone !== null) {
+            return [
+                'messages' => $this->conversationTimeline->forPhone($normalizedPhone, $limit)
+                    ->filter(fn ($message) => $message->occurred_at !== null && $message->occurred_at->lt($before))
+                    ->values(),
+                'call_sessions' => $this->callSessionsForPhone($normalizedPhone, $limit)
+                    ->filter(fn (CallSession $session) => $session->started_at !== null && $session->started_at->lt($before))
+                    ->values(),
+                'communication_events' => new EloquentCollection,
+                'operational_events' => new EloquentCollection,
+                'approval_events' => new EloquentCollection,
+            ];
+        }
+
+        return [
+            'messages' => $this->conversationTimeline->forConversation($conversation, $limit)
+                ->filter(fn ($message) => $message->occurred_at !== null && $message->occurred_at->lt($before))
+                ->values(),
+            'call_sessions' => new EloquentCollection,
+            'communication_events' => new EloquentCollection,
+            'operational_events' => new EloquentCollection,
+            'approval_events' => new EloquentCollection,
+        ];
+    }
+
+    /**
      * Evidence explicitly linked to this repair order only - no customer time-window inference.
      *
      * @return array{
@@ -156,6 +204,55 @@ final class ConversationRelationshipTimelineResolver
     }
 
     /**
+     * @return array{
+     *     messages: Collection<int, \App\Ark\Operations\Conversations\ConversationMessage>,
+     *     call_sessions: EloquentCollection<int, CallSession>,
+     *     communication_events: EloquentCollection<int, CommunicationEvent>,
+     *     operational_events: EloquentCollection<int, OperationalEvent>,
+     *     approval_events: EloquentCollection<int, ApprovalEvent>,
+     * }
+     */
+    public function resolveForCustomerBefore(
+        Customer $customer,
+        ?string $normalizedPhone,
+        \Illuminate\Support\Carbon $before,
+        int $limit,
+    ): array {
+        $repairOrderIds = RepairOrder::query()
+            ->where('customer_id', $customer->id)
+            ->pluck('id');
+
+        $vehicleIds = RepairOrder::query()
+            ->where('customer_id', $customer->id)
+            ->whereNotNull('vehicle_id')
+            ->pluck('vehicle_id')
+            ->unique()
+            ->values();
+
+        return [
+            'messages' => $this->conversationTimeline->forCustomerRelationshipBefore($customer, $before, $normalizedPhone, $limit),
+            'call_sessions' => $this->callSessionTimeline->forCustomerBefore($customer, $before, $limit),
+            'communication_events' => CommunicationEvent::query()
+                ->with(['repairOrder.vehicle', 'repairOrder.customer', 'creator'])
+                ->whereHas('repairOrder', fn ($query) => $query->where('customer_id', $customer->id))
+                ->where('occurred_at', '<', $before)
+                ->orderByDesc('occurred_at')
+                ->orderByDesc('id')
+                ->limit($limit)
+                ->get(),
+            'operational_events' => $this->operationalEventsForCustomerBefore($repairOrderIds, $vehicleIds, $before, $limit),
+            'approval_events' => ApprovalEvent::query()
+                ->with(['visit.customer', 'visit.vehicle', 'revocation'])
+                ->whereHas('visit', fn ($query) => $query->where('customer_id', $customer->id))
+                ->where('approved_at', '<', $before)
+                ->orderByDesc('approved_at')
+                ->orderByDesc('id')
+                ->limit($limit)
+                ->get(),
+        ];
+    }
+
+    /**
      * @param  Collection<int, int|string>  $repairOrderIds
      * @param  Collection<int, int|string>  $vehicleIds
      * @return EloquentCollection<int, OperationalEvent>
@@ -169,6 +266,48 @@ final class ConversationRelationshipTimelineResolver
         return OperationalEvent::query()
             ->with('actor:id,name')
             ->whereIn('event_name', OperationalEventEntryMapper::CUSTOMER_TIMELINE_NAMES)
+            ->where(function ($query) use ($repairOrderIds, $vehicleIds): void {
+                if ($repairOrderIds->isNotEmpty()) {
+                    $query->where(function ($scoped) use ($repairOrderIds): void {
+                        $scoped->where('aggregate_type', RepairOrder::class)
+                            ->whereIn('aggregate_id', $repairOrderIds);
+                    });
+                }
+
+                if ($vehicleIds->isNotEmpty()) {
+                    $method = $repairOrderIds->isNotEmpty() ? 'orWhere' : 'where';
+
+                    $query->{$method}(function ($scoped) use ($vehicleIds): void {
+                        $scoped->where('aggregate_type', Vehicle::class)
+                            ->whereIn('aggregate_id', $vehicleIds);
+                    });
+                }
+            })
+            ->orderByDesc('occurred_at')
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get();
+    }
+
+    /**
+     * @param  Collection<int, int|string>  $repairOrderIds
+     * @param  Collection<int, int|string>  $vehicleIds
+     * @return EloquentCollection<int, OperationalEvent>
+     */
+    private function operationalEventsForCustomerBefore(
+        Collection $repairOrderIds,
+        Collection $vehicleIds,
+        \Illuminate\Support\Carbon $before,
+        int $limit,
+    ): EloquentCollection {
+        if ($repairOrderIds->isEmpty() && $vehicleIds->isEmpty()) {
+            return new EloquentCollection;
+        }
+
+        return OperationalEvent::query()
+            ->with('actor:id,name')
+            ->whereIn('event_name', OperationalEventEntryMapper::CUSTOMER_TIMELINE_NAMES)
+            ->where('occurred_at', '<', $before)
             ->where(function ($query) use ($repairOrderIds, $vehicleIds): void {
                 if ($repairOrderIds->isNotEmpty()) {
                     $query->where(function ($scoped) use ($repairOrderIds): void {

@@ -201,6 +201,53 @@ test('failed sms delivery markup and css constrain long carrier guidance', funct
         ->and($bubble)->toContain('overflow-wrap: anywhere');
 });
 
+test('inbox append does not re-emit conversations already shown via remapped older calls', function (): void {
+    $advisor = progressiveAdvisor();
+    $pageSize = CommunicationsWorkspaceProjection::LIST_PAGE_SIZE;
+
+    // Page-1 conversation with a recent SMS.
+    $recent = progressiveConversation('7195557100', 5);
+
+    // Older call for the same phone — remapping used to reintroduce conversation:{id} on page 2
+    // with the call's older sort_at (production overlap=2 root cause).
+    \App\Ark\Operations\Telephony\CallSession::query()->create([
+        'provider' => \App\Ark\Operations\Telephony\TelephonyProviderType::Twilio,
+        'provider_call_sid' => 'CA-r21-overlap-call',
+        'direction' => \App\Ark\Operations\Telephony\CallSessionDirection::Inbound,
+        'from_number' => '+17195557100',
+        'to_number' => '+17195550100',
+        'normalized_from' => '7195557100',
+        'normalized_to' => '7195550100',
+        'status' => \App\Ark\Operations\Telephony\CallSessionStatus::Completed,
+        'started_at' => now()->subDays(3),
+        'ended_at' => now()->subDays(3)->addMinutes(2),
+        'worked_at' => now()->subDays(3)->addMinutes(3),
+    ]);
+
+    // Fill the first page so $recent sits near the cursor boundary.
+    for ($i = 0; $i < $pageSize + 5; $i++) {
+        progressiveConversation('71955572'.str_pad((string) $i, 2, '0', STR_PAD_LEFT), $i + 10);
+    }
+
+    $projection = app(CommunicationsWorkspaceProjection::class);
+    $first = $projection->inbox($advisor, null, null, null, null, null, 'all', 'everyone', $pageSize);
+    $firstKeys = array_column($first['list_items'], 'key');
+    expect($firstKeys)->toContain('conversation:'.$recent->id);
+
+    $last = $first['list_items'][array_key_last($first['list_items'])];
+    $page = $projection->inboxAppendPage(
+        $advisor,
+        'all',
+        'everyone',
+        null,
+        (string) $last['key'],
+        (string) $last['sort_at'],
+    );
+
+    $appendKeys = array_column($page['list_items'], 'key');
+    expect(array_intersect($firstKeys, $appendKeys))->toBe([]);
+});
+
 test('inbox list_append rejects an incomplete cursor', function (): void {
     $advisor = progressiveAdvisor();
     progressiveConversation('7195554999', 1);
