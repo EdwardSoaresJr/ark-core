@@ -44,9 +44,16 @@ final class UnifiedOperationalTimeline
      */
     public function forConversation(Conversation $conversation, int $limit = 50): Collection
     {
-        $messages = ConversationMessage::query()
+        $messageQuery = ConversationMessage::query()
             ->where('conversation_id', $conversation->id)
-            ->with(['participant.user', 'participant.customer', 'attachments'])
+            ->with(['participant.user', 'participant.customer', 'attachments', 'deletedBy:id,name']);
+
+        $viewer = auth()->user();
+        if ($viewer !== null && $viewer->can(\App\Ark\Runtime\Authorization\ArkCapability::CommunicationsViewDeleted->value)) {
+            $messageQuery->withDeleted();
+        }
+
+        $messages = $messageQuery
             ->orderByDesc('occurred_at')
             ->orderByDesc('id')
             ->limit($limit)

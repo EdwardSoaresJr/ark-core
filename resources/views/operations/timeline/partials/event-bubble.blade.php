@@ -42,7 +42,9 @@
     $detailLines = $isInternalNote
         ? []
         : array_values(array_filter([
-            $kindLabel !== null && $attachmentCount > 0 ? $kindLabel.' with '.$attachmentCount.' '.str('attachment')->plural($attachmentCount) : null,
+            $kindLabel !== null && $attachmentCount > 0
+                ? $kindLabel.' with '.$attachmentCount.' '.str('attachment')->plural($attachmentCount)
+                : ($kindLabel !== null && filled($documentLabel) ? $kindLabel : null),
             filled($documentLabel) ? 'Document: '.$documentLabel : null,
             filled($recipient) ? 'To '.$recipient : null,
             filled($event->metadata['visit_label'] ?? null)
@@ -66,10 +68,18 @@
         $channelLabel !== '' ? $channelLabel : null,
         $directionWord,
         $occurredLabel,
-        $tone === 'shop' && filled($event->actor) ? (string) $event->actor : null,
+        $tone === 'shop' && filled($event->actor) ? 'by '.(string) $event->actor : null,
         $tone === 'shop' && is_array($delivery) ? (string) ($delivery['label'] ?? '') : null,
         filled($event->metadata['imported_label'] ?? null) ? (string) $event->metadata['imported_label'] : null,
     ], fn (?string $part): bool => filled($part)));
+    $viewer = auth()->user();
+    $tombstone = $message !== null
+        ? \App\Ark\Operations\Conversations\ConversationMessageTombstone::present($message, $viewer)
+        : ['is_deleted' => false, 'is_purged' => false, 'label' => '', 'show_reason' => false, 'reason' => null, 'can_restore' => false, 'can_request_purge' => false];
+    $canSoftDelete = $message !== null
+        && ! ($tombstone['is_deleted'] ?? false)
+        && $viewer !== null
+        && $viewer->can(\App\Ark\Runtime\Authorization\ArkCapability::CommunicationsSoftDelete->value);
 @endphp
 
 @if ($event->subject instanceof CallSession)
@@ -106,7 +116,10 @@
             @if ($direction === 'internal') style="--tblr-bg-surface: var(--tblr-yellow-lt, rgba(247, 183, 49, 0.12));" @endif
         >
             <div @class(['chat-bubble-title small text-secondary text-wrap', 'text-danger' => $direction === 'outbound' && ($delivery['failed'] ?? false)]) data-comms-meta>
-                @if ($direction === 'internal')
+                @if ($tombstone['is_deleted'] ?? false)
+                    <span class="badge bg-secondary-lt text-secondary me-1" data-comms-tombstone-badge>{{ ($tombstone['is_purged'] ?? false) ? 'Purged' : 'Deleted' }}</span>
+                    {{ $occurredLabel }}
+                @elseif ($direction === 'internal')
                     {{-- Match Add internal note (btn-yellow): solid amber + high-contrast fg --}}
                     <span class="badge bg-yellow text-yellow-fg me-1" data-comms-internal-badge>Staff only</span>
                     <span data-comms-internal-kind>{{ $kindLabel ?? 'Internal note' }}</span>
@@ -120,42 +133,57 @@
                 @endif
             </div>
             <div @class(['chat-bubble-body', 'text-body' => $direction === 'internal'])>
-                @if ($subject !== '')
-                    <div class="fw-bold mb-1" data-comms-email-subject>{{ $subject }}</div>
-                @endif
-                @if (filled($body))
-                    <p class="mb-0 text-body text-break" style="white-space: pre-wrap; overflow-wrap: anywhere;">{{ $body }}</p>
-                @endif
-                @if ($message !== null)
-                    @include('operations.conversations.partials.message-attachments', [
+                @if ($tombstone['is_deleted'] ?? false)
+                    @include('operations.communications.partials.message-deletion-controls', [
                         'message' => $message,
+                        'tombstone' => $tombstone,
+                        'canSoftDelete' => false,
+                    ])
+                @else
+                    @if ($subject !== '')
+                        <div class="fw-bold mb-1" data-comms-email-subject>{{ $subject }}</div>
+                    @endif
+                    @if (filled($body))
+                        <p class="mb-0 text-body text-break" style="white-space: pre-wrap; overflow-wrap: anywhere;">{{ $body }}</p>
+                    @endif
+                    @if ($message !== null)
+                        @include('operations.conversations.partials.message-attachments', [
+                            'message' => $message,
+                            'mediaUi' => 'tabler',
+                        ])
+                    @endif
+                    @include('operations.communications.workspace.partials.message-media', [
+                        'attachments' => $event->metadata['attachments'] ?? [],
                         'mediaUi' => 'tabler',
                     ])
-                @endif
-                @include('operations.communications.workspace.partials.message-media', [
-                    'attachments' => $event->metadata['attachments'] ?? [],
-                    'mediaUi' => 'tabler',
-                ])
-                @if (filled($event->metadata['context_label'] ?? null))
-                    <div class="mt-1 small text-secondary">{{ $event->metadata['context_label'] }}</div>
-                @endif
-                @if ($direction !== 'internal' && $hasExtraDetails)
-                    <details class="mt-1 small" data-comms-details>
-                        <summary class="text-secondary">{{ ($delivery['failed'] ?? false) ? 'Delivery details' : 'Technical details' }}</summary>
-                        <ul class="list-unstyled mb-0 mt-1">
-                            @foreach ($detailLines as $bit)
-                                <li>{{ $bit }}</li>
-                            @endforeach
-                            @foreach ($event->links as $linkLabel => $linkUrl)
-                                <li>
-                                    <a href="{{ $linkUrl }}">{{ is_string($linkLabel) ? $linkLabel : 'Open' }}</a>
-                                </li>
-                            @endforeach
-                        </ul>
-                    </details>
+                    @if (filled($event->metadata['context_label'] ?? null))
+                        <div class="mt-1 small text-secondary">{{ $event->metadata['context_label'] }}</div>
+                    @endif
+                    @if ($direction !== 'internal' && $hasExtraDetails)
+                        <details class="mt-1 small" data-comms-details>
+                            <summary class="text-secondary">{{ ($delivery['failed'] ?? false) ? 'Delivery details' : 'Technical details' }}</summary>
+                            <ul class="list-unstyled mb-0 mt-1">
+                                @foreach ($detailLines as $bit)
+                                    <li>{{ $bit }}</li>
+                                @endforeach
+                                @foreach ($event->links as $linkLabel => $linkUrl)
+                                    <li>
+                                        <a href="{{ $linkUrl }}">{{ is_string($linkLabel) ? $linkLabel : 'Open' }}</a>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </details>
+                    @endif
                 @endif
             </div>
         </article>
+        @if (! ($tombstone['is_deleted'] ?? false))
+            @include('operations.communications.partials.message-deletion-controls', [
+                'message' => $message,
+                'tombstone' => $tombstone,
+                'canSoftDelete' => $canSoftDelete,
+            ])
+        @endif
         @if ($notes !== [])
             <div class="d-flex flex-wrap gap-1 mt-1 px-1">
                 @foreach ($notes as $note)

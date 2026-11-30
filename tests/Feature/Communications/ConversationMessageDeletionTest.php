@@ -106,9 +106,11 @@ test('protected metadata blocks permanent deletion', function (): void {
     ]);
 
     $message = deletionFixtureMessage();
-    $message->forceFill([
-        'metadata' => ['authorization_id' => 99],
-    ])->save();
+    // Authoritative protection metadata must be present at create time (messages are append-only).
+    \Illuminate\Support\Facades\DB::table('conversation_messages')
+        ->where('id', $message->id)
+        ->update(['metadata' => json_encode(['authorization_id' => 99])]);
+    $message = ConversationMessage::query()->findOrFail($message->id);
 
     $deletion = app(ConversationMessageDeletion::class);
     $deletion->softDelete($message, $admin);

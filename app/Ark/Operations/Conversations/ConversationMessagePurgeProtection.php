@@ -69,6 +69,35 @@ final class ConversationMessagePurgeProtection
             }
         }
 
+        // Prefer authoritative table links over optional metadata alone.
+        foreach ([
+            'estimate_authorizations' => ['conversation_message_id', 'Linked to a customer estimate authorization.'],
+            'portal_estimate_authorizations' => ['conversation_message_id', 'Linked to a portal estimate authorization.'],
+            'repair_order_authorizations' => ['conversation_message_id', 'Linked to a repair-order authorization.'],
+            'payments' => ['conversation_message_id', 'Linked to a payment record.'],
+            'invoices' => ['conversation_message_id', 'Linked to an invoice.'],
+            'financial_events' => ['conversation_message_id', 'Linked to a financial audit event.'],
+        ] as $table => [$column, $reason]) {
+            if (! Schema::hasTable($table) || ! Schema::hasColumn($table, $column)) {
+                continue;
+            }
+
+            $exists = \Illuminate\Support\Facades\DB::table($table)
+                ->where($column, $message->id)
+                ->exists();
+
+            if ($exists) {
+                $reasons[] = $reason;
+            }
+        }
+
+        $documentId = (int) ($metadata['document_id'] ?? 0);
+        if ($documentId > 0 && Schema::hasTable('documents')) {
+            if (\Illuminate\Support\Facades\DB::table('documents')->where('id', $documentId)->exists()) {
+                $reasons[] = 'Linked to a retained document delivery.';
+            }
+        }
+
         return [
             'eligible' => $reasons === [],
             'reasons' => array_values(array_unique($reasons)),

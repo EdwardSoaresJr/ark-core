@@ -209,6 +209,7 @@ const WORKSPACE_EXCEPTION = [
     'app/Ark/Operations/Conversations/ConversationMessageTombstone.php' => 'Deleted-message tombstone presentation for authorized viewers',
     'database/migrations/2026_11_30_140000_add_conversation_message_deletion.php' => 'Soft-delete columns, purge requests, and deletion audit tables',
     'resources/views/operations/communications/purge-requests/index.blade.php' => 'Moderation queue for pending permanent-deletion requests',
+    'resources/views/operations/communications/partials/message-deletion-controls.blade.php' => 'Soft-delete, tombstone, restore, and purge-request controls on message bubbles',
     'tests/Feature/Communications/ConversationMessageDeletionTest.php' => 'Regression coverage for soft-delete, restore, self-approval block, protected purge, and scrub idempotency',
     'conversation_message_purge_requests' => 'Permanent-deletion request workflow table',
     'conversation_message_deletion_events' => 'Message deletion lifecycle audit table',

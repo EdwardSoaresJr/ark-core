@@ -52,22 +52,27 @@ final class ConversationMessageEventMapper
             default => $message->channel->label(),
         };
 
+        $isDeleted = $message->deleted_at !== null;
+        $isPurged = $message->purged_at !== null;
+        // Soft-deleted / purged rows never expose body through the timeline mapper.
+        $body = (! $isDeleted && filled($message->body) && $message->body !== '(attachment)')
+            ? (string) $message->body
+            : null;
+
         return new OperationalEventEntry(
             source: OperationalEventSource::ConversationMessage,
             kind: $kind,
             occurredAt: $message->occurred_at ?? $message->created_at ?? now(),
             headline: $headline,
-            body: filled($message->body) && $message->body !== '(attachment)'
-                ? (string) $message->body
-                : null,
+            body: $body,
             actor: $this->actorLabel($message),
             tone: $tone,
-            links: $this->documentLinks($message),
+            links: $isDeleted ? [] : $this->documentLinks($message),
             metadata: [
                 'recipient_email' => $message->direction === OperationalCommunicationDirection::Outbound
                     ? ($message->metadata['recipient_email'] ?? null)
                     : null,
-                'document_label' => $message->metadata['document_label'] ?? null,
+                'document_label' => $isDeleted ? null : ($message->metadata['document_label'] ?? null),
                 'hub_filter' => $hubFilter,
                 'message_id' => $message->id,
                 'conversation_id' => $message->conversation_id,
@@ -77,19 +82,23 @@ final class ConversationMessageEventMapper
                 'imported_label' => filled($message->metadata['backfilled_at'] ?? null)
                     ? 'Imported history'.((int) ($message->metadata['media_count'] ?? 0) > 0 && $message->attachments->isEmpty() ? ' · photo not recovered' : '')
                     : null,
-                'attachment_count' => $message->attachments->count(),
-                'attachments' => $message->attachments
-                    ->map(fn ($attachment): array => [
-                        'id' => $attachment->id,
-                        'content_type' => $attachment->content_type,
-                        'byte_size' => $attachment->byte_size,
-                        'is_image' => $attachment->isImage(),
-                        'is_video' => $attachment->isVideo(),
-                        'is_audio' => $attachment->isAudio(),
-                        'is_pdf' => $attachment->isPdf(),
-                    ])
-                    ->values()
-                    ->all(),
+                'attachment_count' => $isDeleted ? 0 : $message->attachments->count(),
+                'attachments' => $isDeleted
+                    ? []
+                    : $message->attachments
+                        ->map(fn ($attachment): array => [
+                            'id' => $attachment->id,
+                            'content_type' => $attachment->content_type,
+                            'byte_size' => $attachment->byte_size,
+                            'is_image' => $attachment->isImage(),
+                            'is_video' => $attachment->isVideo(),
+                            'is_audio' => $attachment->isAudio(),
+                            'is_pdf' => $attachment->isPdf(),
+                        ])
+                        ->values()
+                        ->all(),
+                'is_deleted' => $isDeleted,
+                'is_purged' => $isPurged,
             ],
             subject: $message,
         );

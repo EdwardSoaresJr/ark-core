@@ -14,6 +14,7 @@ final class ConversationMessageTombstone
      *     label: string,
      *     show_reason: bool,
      *     reason: string|null,
+     *     pending_purge: string|null,
      *     can_restore: bool,
      *     can_request_purge: bool,
      * }
@@ -30,6 +31,7 @@ final class ConversationMessageTombstone
                 'label' => '',
                 'show_reason' => false,
                 'reason' => null,
+                'pending_purge' => null,
                 'can_restore' => false,
                 'can_request_purge' => false,
             ];
@@ -56,16 +58,38 @@ final class ConversationMessageTombstone
                 : 'Message deleted';
         }
 
+        $pendingPurge = null;
+        if ($canView && $deleted && ! $purged) {
+            $pending = ConversationMessagePurgeRequest::query()
+                ->where('conversation_message_id', $message->id)
+                ->where('state', ConversationMessagePurgeRequest::STATE_PENDING)
+                ->latest('id')
+                ->first();
+
+            if ($pending !== null) {
+                $pending->loadMissing('requestor:id,name');
+                $pendingPurge = 'Permanent deletion requested'
+                    .($pending->requestor?->name ? ' by '.$pending->requestor->name : '')
+                    .' — pending review';
+            }
+        }
+
+        if ($pendingPurge !== null) {
+            $label .= ' · '.$pendingPurge;
+        }
+
         return [
             'is_deleted' => true,
             'is_purged' => $purged,
             'label' => $label,
             'show_reason' => $canView && filled($message->deletion_reason),
             'reason' => $canView ? $message->deletion_reason : null,
+            'pending_purge' => $pendingPurge,
             'can_restore' => $deleted && ! $purged
                 && $viewer !== null
                 && $viewer->can(ArkCapability::CommunicationsRestoreDeleted->value),
             'can_request_purge' => $deleted && ! $purged
+                && $pendingPurge === null
                 && $viewer !== null
                 && $viewer->can(ArkCapability::CommunicationsRequestPurge->value),
         ];

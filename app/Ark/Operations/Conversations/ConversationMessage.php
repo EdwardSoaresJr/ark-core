@@ -23,7 +23,7 @@ use LogicException;
 ])]
 class ConversationMessage extends Model
 {
-    /** Columns that may change after create (soft delete / restore / purge scrub). */
+    /** Columns that may change after create (soft delete / restore). */
     public const MUTABLE_DELETION_COLUMNS = [
         'deleted_at',
         'deleted_by_user_id',
@@ -32,9 +32,13 @@ class ConversationMessage extends Model
         'restored_by_user_id',
         'purged_at',
         'purged_by_user_id',
+        'updated_at',
+    ];
+
+    /** Extra columns allowed only while scrubbing content during an approved purge. */
+    public const MUTABLE_PURGE_SCRUB_COLUMNS = [
         'body',
         'metadata',
-        'updated_at',
     ];
 
     protected function casts(): array
@@ -58,7 +62,14 @@ class ConversationMessage extends Model
 
         static::updating(function (ConversationMessage $message): bool {
             $dirty = array_keys($message->getDirty());
-            $forbidden = array_diff($dirty, self::MUTABLE_DELETION_COLUMNS);
+            $allowed = self::MUTABLE_DELETION_COLUMNS;
+
+            // Body/metadata may change only when setting purged_at (content scrub).
+            if (array_key_exists('purged_at', $message->getDirty())) {
+                $allowed = array_merge($allowed, self::MUTABLE_PURGE_SCRUB_COLUMNS);
+            }
+
+            $forbidden = array_diff($dirty, $allowed);
 
             if ($forbidden !== []) {
                 throw new LogicException('Conversation messages are append-only.');
