@@ -201,6 +201,20 @@ test('failed sms delivery markup and css constrain long carrier guidance', funct
         ->and($bubble)->toContain('overflow-wrap: anywhere');
 });
 
+test('inbox list_append rejects an incomplete cursor', function (): void {
+    $advisor = progressiveAdvisor();
+    progressiveConversation('7195554999', 1);
+
+    $this->actingAs($advisor)
+        ->getJson(route('operations.communications.workspace.fragment', [
+            'section' => 'inbox',
+            'filter' => 'all',
+            'list_append' => 1,
+            'after' => 'conversation:1',
+        ]))
+        ->assertStatus(422);
+});
+
 test('inbox list_append returns only rows after the cursor never previously loaded keys', function (): void {
     $advisor = progressiveAdvisor();
     $pageSize = CommunicationsWorkspaceProjection::LIST_PAGE_SIZE;
@@ -222,21 +236,25 @@ test('inbox list_append returns only rows after the cursor never previously load
     );
 
     $firstKeys = array_map(fn (array $item): string => (string) $item['key'], $first['list_items']);
-    $after = $firstKeys[array_key_last($firstKeys)];
+    $last = $first['list_items'][array_key_last($first['list_items'])];
+    $after = (string) $last['key'];
+    $afterSort = (string) $last['sort_at'];
 
     $payload = $this->actingAs($advisor)
         ->getJson(route('operations.communications.workspace.fragment', [
             'section' => 'inbox',
             'filter' => 'all',
-            'shown' => $pageSize + $pageSize,
             'list_append' => 1,
             'after' => $after,
+            'after_sort' => $afterSort,
+            'loaded' => count($firstKeys),
         ]))
         ->assertOk()
         ->json();
 
     expect($payload['list_append'])->toBeTrue()
         ->and($payload['count'])->toBeGreaterThan(0)
+        ->and($payload['count'])->toBeLessThanOrEqual($pageSize)
         ->and($payload['rows'])->not->toContain('data-comms-row-key="'.$after.'"')
         ->and($payload)->not->toHaveKey('thread')
         ->and($payload)->not->toHaveKey('context')
@@ -245,6 +263,17 @@ test('inbox list_append returns only rows after the cursor never previously load
     foreach ($firstKeys as $key) {
         expect($payload['rows'])->not->toContain('data-comms-row-key="'.$key.'"');
     }
+
+    $page = app(CommunicationsWorkspaceProjection::class)->inboxAppendPage(
+        $advisor,
+        'all',
+        'everyone',
+        null,
+        $after,
+        $afterSort,
+    );
+    expect(count($page['list_items']))->toBe($payload['count'])
+        ->and($page['has_more'])->toBeBool();
 });
 
 test('selected thread initially pages to THREAD_PAGE and older cursor is stable', function (): void {

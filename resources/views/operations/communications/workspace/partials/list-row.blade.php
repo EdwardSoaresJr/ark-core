@@ -44,6 +44,7 @@
     href="{{ $itemUrl }}"
     data-comms-list-row
     data-comms-row-key="{{ $item['key'] ?? '' }}"
+    data-comms-sort-at="{{ $item['sort_at'] ?? '' }}"
     @class(['list-group-item list-group-item-action ark-comms-row px-3 py-2', 'active' => $isSelected, 'ark-comms-row--unread' => $unread])
     @if ($isSelected) aria-current="true" @endif
 >

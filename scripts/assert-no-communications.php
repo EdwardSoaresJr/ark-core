@@ -186,6 +186,8 @@ const WORKSPACE_EXCEPTION = [
     'tests/Feature/Communications/OutgoingSmsBubbleContrastTest.php' => 'Regression coverage for outgoing SMS bubble theme-aware foreground contrast',
     // Owner-authorized progressive loading rebuild (2026-11-29): first-page Inbox, selection_only panels, overflow CSS (no new providers).
     'tests/Feature/Communications/CommunicationsProgressiveLoadingTest.php' => 'Regression coverage for progressive Inbox paging, selection_only thread/context split, and delivery-error overflow constraints',
+    // Owner-authorized Release 2 progressive loading (2026-11-29): Inbox append "Show more" control (no new providers).
+    'resources/views/operations/communications/workspace/partials/list-more.blade.php' => 'Bottom-of-list Show more control for Inbox cursor append pagination',
 ];
 
 $namespaces = array_map(

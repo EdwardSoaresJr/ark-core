@@ -1354,9 +1354,11 @@ export function initCommsWorkspace() {
         }
 
         const rows = [...list.querySelectorAll('[data-comms-row-key]')];
-        const afterKey = rows.at(-1)?.dataset.commsRowKey ?? '';
+        const last = rows.at(-1);
+        const afterKey = last?.dataset.commsRowKey ?? '';
+        const afterSort = last?.dataset.commsSortAt ?? '';
 
-        if (afterKey === '') {
+        if (afterKey === '' || afterSort === '') {
             return;
         }
 
@@ -1364,13 +1366,16 @@ export function initCommsWorkspace() {
         inflight = true;
         const generation = selectionGeneration;
         const fragment = new URL(live.dataset.fragmentUrl || url, window.location.origin);
-        fragment.searchParams.set('shown', link.dataset.shown ?? '');
         fragment.searchParams.set('list_append', '1');
         fragment.searchParams.set('after', afterKey);
+        fragment.searchParams.set('after_sort', afterSort);
+        fragment.searchParams.set('loaded', String(rows.length));
+        fragment.searchParams.delete('shown');
         fragment.searchParams.delete('signature');
         fragment.searchParams.delete('selection_only');
         fragment.searchParams.delete('panels');
         link.classList.add('disabled');
+        link.setAttribute('aria-busy', 'true');
 
         try {
             const payload = await fetchWorkspace(`${fragment.pathname}${fragment.search}`);
@@ -1420,11 +1425,15 @@ export function initCommsWorkspace() {
 
                 fragment.searchParams.delete('list_append');
                 fragment.searchParams.delete('after');
+                fragment.searchParams.delete('after_sort');
+                fragment.searchParams.delete('loaded');
                 live.dataset.fragmentUrl = `${fragment.pathname}${fragment.search}`;
                 lastSignature = String(payload.signature ?? lastSignature);
 
                 const page = new URL(window.location.href);
-                page.searchParams.set('shown', link.dataset.shown ?? String(payload.list_shown ?? ''));
+                if (payload.list_shown) {
+                    page.searchParams.set('shown', String(payload.list_shown));
+                }
                 window.history.replaceState(window.history.state, '', `${page.pathname}${page.search}`);
 
                 return;
@@ -1440,8 +1449,10 @@ export function initCommsWorkspace() {
             window.history.replaceState(window.history.state, '', `${page.pathname}${page.search}`);
         } catch {
             link.classList.remove('disabled');
+            link.removeAttribute('aria-busy');
         } finally {
             loadingMore = false;
+            link.removeAttribute('aria-busy');
 
             if (generation === selectionGeneration) {
                 inflight = false;
@@ -1459,7 +1470,10 @@ export function initCommsWorkspace() {
         applyPendingListIfAtTop();
 
         if (list.scrollHeight - list.scrollTop - list.clientHeight < 240) {
-            loadMore(list.querySelector('[data-comms-list-more]'));
+            const more = list.querySelector('[data-comms-list-more]');
+            if (more && more.getAttribute('aria-busy') !== 'true') {
+                loadMore(more);
+            }
         }
     }, true);
 

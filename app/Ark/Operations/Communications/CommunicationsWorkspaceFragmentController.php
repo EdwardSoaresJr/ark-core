@@ -98,32 +98,26 @@ class CommunicationsWorkspaceFragmentController
             ]);
         }
 
-        // Infinite scroll: only newly requested Inbox rows (after the last visible key).
-        // Keeps selection/thread/context untouched and avoids shipping previously loaded HTML.
+        // Infinite scroll: keyset page after the last visible (sort_at, key). Fetches/enriches
+        // only the new page — never reloads previously delivered Inbox rows.
         if ($section === 'inbox' && $request->boolean('list_append')) {
             $afterKey = $request->string('after')->limit(160, '')->toString();
-            abort_if($afterKey === '', 422);
+            $afterSortAt = $request->string('after_sort')->limit(64, '')->toString();
+            abort_if($afterKey === '' || $afterSortAt === '', 422);
 
-            $workspace = $projection->inbox(
+            $page = $projection->inboxAppendPage(
                 $request->user(),
-                $conversationId,
-                $leadId,
-                $callSessionId,
-                $turn !== '' ? $turn : null,
-                $this->previousLastSeenAt($request),
                 $filter,
                 $request->string('owner')->toString() ?: 'everyone',
-                $request->integer('shown') ?: null,
                 $request->string('channel')->toString() ?: null,
-                includeSelectionDetails: false,
+                $afterKey,
+                $afterSortAt,
             );
 
-            $appended = $projection->listItemsAfter($workspace['list_items'] ?? [], $afterKey);
-            $listNext = $workspace['list_next'] ?? null;
-            $listTruncated = (bool) ($workspace['list_truncated'] ?? false);
+            $appended = $page['list_items'];
             $selection = array_filter([
-                'filter' => $workspace['list_filter'] ?? $filter,
-                'owner' => $workspace['owner_filter'] ?? 'everyone',
+                'filter' => $page['list_filter'],
+                'owner' => $page['owner_filter'],
                 'conversation' => $conversationId,
                 'lead' => $leadId,
                 'call' => $callSessionId,
@@ -135,33 +129,38 @@ class CommunicationsWorkspaceFragmentController
                 $rowsHtml .= view('operations.communications.workspace.partials.list-row', [
                     'item' => $item,
                     'isSelected' => false,
-                    'listFilter' => (string) ($workspace['list_filter'] ?? $filter),
+                    'listFilter' => $page['list_filter'],
                 ])->render();
             }
 
+            $loadedEstimate = max(0, $request->integer('loaded')) + count($appended);
             $moreHtml = null;
-            if ($listTruncated && filled($listNext) && (int) $listNext > (int) ($workspace['list_shown'] ?? 0)) {
+            if ($page['has_more']) {
                 $moreHtml = view('operations.communications.workspace.partials.list-more', [
                     'selection' => $selection,
-                    'ownerFilter' => $workspace['owner_filter'] ?? 'everyone',
-                    'listNext' => (int) $listNext,
-                    'listShown' => (int) ($workspace['list_shown'] ?? count($workspace['list_items'] ?? [])),
-                    'listTotal' => $workspace['list_total'] ?? null,
+                    'ownerFilter' => $page['owner_filter'],
+                    'listNext' => min(
+                        CommunicationsWorkspaceProjection::LIST_MAX,
+                        $loadedEstimate + CommunicationsWorkspaceProjection::LIST_PAGE_SIZE,
+                    ),
+                    'listShown' => $loadedEstimate,
+                    'listTotal' => $page['list_total'],
                 ])->render();
             }
 
             return response()->json([
-                'signature' => (string) ($workspace['poll_signature'] ?? ''),
+                'signature' => $page['poll_signature'],
                 'unchanged' => false,
                 'list_append' => true,
                 'rows' => $rowsHtml,
                 'more' => $moreHtml,
                 'count' => count($appended),
-                'list_count' => (int) ($workspace['list_count'] ?? 0),
-                'list_shown' => (int) ($workspace['list_shown'] ?? 0),
-                'list_next' => $listNext,
-                'list_total' => $workspace['list_total'] ?? null,
+                'list_count' => $loadedEstimate,
+                'list_shown' => $loadedEstimate,
+                'list_total' => $page['list_total'],
+                'has_more' => $page['has_more'],
                 'after' => $afterKey,
+                'after_sort' => $afterSortAt,
             ]);
         }
 

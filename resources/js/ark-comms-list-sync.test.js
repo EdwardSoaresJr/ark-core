@@ -40,3 +40,14 @@ test('workspace script removes the New activity Show control', () => {
     assert.equal(source.includes('Newer conversations above'), true);
     assert.equal(source.includes('ark-comms-list-sync'), true);
 });
+
+test('workspace script uses Inbox keyset append and preserves older-thread scroll', () => {
+    const source = readFileSync(join(here, 'ark-comms-workspace.js'), 'utf8');
+
+    assert.equal(source.includes("searchParams.set('list_append', '1')"), true);
+    assert.equal(source.includes("searchParams.set('after_sort', afterSort)"), true);
+    assert.equal(source.includes('payload.list_append'), true);
+    assert.equal(source.includes('body.scrollTop = topBefore + (body.scrollHeight - heightBefore)'), true);
+    assert.equal(source.includes("searchParams.set('older_before'"), true);
+    assert.equal(source.includes("searchParams.set('selection_only', '1')"), true);
+});
