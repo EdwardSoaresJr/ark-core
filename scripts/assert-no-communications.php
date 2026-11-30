@@ -188,6 +188,16 @@ const WORKSPACE_EXCEPTION = [
     'tests/Feature/Communications/CommunicationsProgressiveLoadingTest.php' => 'Regression coverage for progressive Inbox paging, selection_only thread/context split, and delivery-error overflow constraints',
     // Owner-authorized Release 2 progressive loading (2026-11-29): Inbox append "Show more" control (no new providers).
     'resources/views/operations/communications/workspace/partials/list-more.blade.php' => 'Bottom-of-list Show more control for Inbox cursor append pagination',
+    // Owner-authorized Release 3A Inbox organization (2026-11-30): Archive/Spam folders and pins (no new providers).
+    'app/Ark/Operations/Conversations/ConversationPin.php' => 'Eloquent model for personal and shop-wide conversation pin preferences',
+    'app/Ark/Operations/Conversations/ConversationPinning.php' => 'Personal and shop-wide pin preference service (ordering overlay, not conversation state)',
+    'database/migrations/2026_11_30_010000_add_conversation_inbox_organization.php' => 'Archive/Spam timestamps and conversation_pins table for Inbox organization',
+    'conversation_pins' => 'Personal and shop-wide pin preference rows (never grants conversation access)',
+    'resources/views/operations/communications/workspace/partials/organize-actions.blade.php' => 'Archive, Spam, and pin/unpin contextual actions for the Communications workspace',
+    'tests/Feature/Communications/InboxOrganizationTest.php' => 'Regression coverage for Archive/Spam transitions, auto-unarchive, pin isolation, and pagination exclusion',
+    'communications.organize' => 'Capability for archive/restore and spam/restore folder actions',
+    'communications.pin_personal' => 'Capability for personal conversation pins',
+    'communications.pin_shop' => 'Capability for shop-wide conversation pins',
 ];
 
 $namespaces = array_map(

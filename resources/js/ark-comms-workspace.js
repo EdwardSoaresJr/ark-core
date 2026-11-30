@@ -815,7 +815,7 @@ export function initCommsWorkspace() {
     let selectionGeneration = 0;
     let lastSignature = root.dataset.pollSignature ?? '';
 
-    const applyPayload = (payload, { replaceList = true, mergeList = false, selectedHref = null } = {}) => {
+    const applyPayload = (payload, { replaceList = true, mergeList = false, selectedHref = null, preserveThread = false } = {}) => {
         if (! payload || payload.unchanged) {
             return;
         }
@@ -834,7 +834,9 @@ export function initCommsWorkspace() {
         const holdComposer = interruptDialogOpen() && selectedHref === null;
         // A reader who loaded earlier messages and is reading them keeps them: the refresh would cut the thread back
         // to its latest page. New messages still arrive live, with the indicator.
-        const keepThread = holdComposer
+        // Work actions (pin/archive/spam) refresh the list in place and keep the open thread/composer.
+        const keepThread = preserveThread
+            || holdComposer
             || (selectedHref === null && thread?.dataset.extended === '1'
                 && threadScroll !== null && threadScroll.distanceFromBottom >= NEAR_BOTTOM);
 
@@ -847,10 +849,14 @@ export function initCommsWorkspace() {
         }
         replaceSectionNav(payload.nav);
         let appended = 0;
-        if (! holdComposer && typeof payload.thread === 'string' && payload.thread !== '' && ! keepThread) {
-            replaceSection('ops-comms-workspace-thread', payload.thread);
-        } else if (! holdComposer && keepThread && typeof payload.thread === 'string' && payload.thread !== '') {
-            appended = appendNewEntries(payload.thread, newestBefore);
+        // preserveThread (work-action list refresh): update list/context only — never remount or
+        // append into the open composer thread.
+        if (! preserveThread) {
+            if (! holdComposer && typeof payload.thread === 'string' && payload.thread !== '' && ! keepThread) {
+                replaceSection('ops-comms-workspace-thread', payload.thread);
+            } else if (! holdComposer && keepThread && typeof payload.thread === 'string' && payload.thread !== '') {
+                appended = appendNewEntries(payload.thread, newestBefore);
+            }
         }
         const sameConversation = keyBefore !== '' && keyBefore === threadKey();
         if (! holdComposer && typeof payload.context === 'string' && payload.context !== '') {
@@ -905,7 +911,13 @@ export function initCommsWorkspace() {
         return response.json();
     };
 
-    const openSelection = async (nextUrl, { push = true, replace = false, refreshList = false, mergeList = false } = {}) => {
+    const openSelection = async (nextUrl, {
+        push = true,
+        replace = false,
+        refreshList = false,
+        mergeList = false,
+        preserveThread = false,
+    } = {}) => {
         const live = document.getElementById('ops-comms-workspace-live');
 
         if (! live) {
@@ -930,6 +942,7 @@ export function initCommsWorkspace() {
 
         // Row click: fetch selected panels only. Thread first so the composer is usable;
         // customer sidebar follows in a second request. Never rebuild the Inbox list.
+        // Work actions pass refreshList so pin/archive/spam reorder the Inbox immediately.
         const selectionOnly = ! refreshList && (fragment.searchParams.has('conversation')
             || fragment.searchParams.has('lead')
             || fragment.searchParams.has('call')
@@ -984,7 +997,12 @@ export function initCommsWorkspace() {
 
             lastSignature = String(payload.signature ?? lastSignature);
             setSelectionSwitching(false);
-            applyPayload(payload, { replaceList: refreshList, mergeList, selectedHref });
+            applyPayload(payload, {
+                replaceList: refreshList,
+                mergeList,
+                selectedHref,
+                preserveThread: preserveThread && ! changing,
+            });
             syncFragmentUrl(nextUrl);
 
             if (selectionOnly && stillCurrent()) {
@@ -1209,7 +1227,17 @@ export function initCommsWorkspace() {
             pendingListHtml = null;
             showNewerAbove(false);
             document.dispatchEvent(new CustomEvent('ark:call-queue-refresh', { bubbles: true }));
-            const opened = await openSelection(next, { push: false, replace: true, mergeList: true });
+            // Must refreshList: otherwise selection_only skips the Inbox and pins/archive/spam
+            // look unchanged until a full browser reload. Replace (not soft-merge) so pin order
+            // and folder moves apply immediately even when the list is scrolled.
+            const sameSelection = hrefKey(`${next.pathname}${next.search}`) === hrefKey(`${here.pathname}${here.search}`);
+            const opened = await openSelection(next, {
+                push: false,
+                replace: true,
+                refreshList: true,
+                mergeList: false,
+                preserveThread: sameSelection && result.leave !== true,
+            });
 
             if (opened === false) {
                 window.location.assign(next.href);

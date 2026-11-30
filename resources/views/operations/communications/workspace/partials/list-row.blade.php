@@ -52,6 +52,11 @@
         <x-tabler.avatar :name="$headline" :initials="$initials" class="flex-shrink-0" />
         <div class="flex-fill overflow-hidden">
             <div class="d-flex align-items-center gap-1">
+                @if (! empty($item['pinned']))
+                    <span class="text-secondary flex-shrink-0" title="{{ ! empty($item['pin_shop']) ? 'Pinned for shop' : 'Pinned for you' }}" aria-label="{{ ! empty($item['pin_shop']) ? 'Pinned for shop' : 'Pinned for you' }}">
+                        <x-tabler.icon name="pin" class="icon-inline" />
+                    </span>
+                @endif
                 <span @class(['text-truncate', 'fw-bold' => $unread, 'fw-medium' => ! $unread])>{{ $headline }}</span>
                 @if ($ageLabel !== '')
                     <span @class(['ms-auto ps-1 small text-nowrap', 'text-primary fw-medium' => $unread, 'text-secondary' => ! $unread])>{{ $ageLabel }}</span>
