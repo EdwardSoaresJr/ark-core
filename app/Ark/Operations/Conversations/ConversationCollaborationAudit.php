@@ -23,6 +23,13 @@ final class ConversationCollaborationAudit
         'follow_up_cancelled',
         'resolved',
         'reopened',
+        'archived',
+        'restored_from_archive',
+        'auto_reopened',
+        'marked_spam',
+        'restored_from_spam',
+        'shop_pinned',
+        'shop_unpinned',
     ];
 
     /**

@@ -6,6 +6,7 @@ use App\Ark\Operations\Appointments\Appointment;
 use App\Ark\Operations\Conversations\Conversation;
 use App\Ark\Operations\Conversations\ConversationCollaborationAccess;
 use App\Ark\Operations\Conversations\ConversationCollaborationPanel;
+use App\Ark\Operations\Conversations\ConversationPinning;
 use App\Ark\Operations\Conversations\ConversationWork;
 use App\Ark\Operations\Customers\Customer;
 use App\Ark\Operations\Intake\VisitCheckInAction;
@@ -16,6 +17,7 @@ use App\Ark\Operations\Settings\ShopDisplayTimezone;
 use App\Ark\Operations\Timeline\OperationalEventEntry;
 use App\Ark\Operations\Timeline\OperationalEventKind;
 use App\Ark\Operations\Timeline\OperationalEventTone;
+use App\Ark\Runtime\Authorization\ArkCapability;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -237,6 +239,11 @@ final class CommunicationsInboxPresentation
             $ownerName = $conversation->owner?->name ?? 'Unassigned';
             $followUpDue = $conversation->follow_up_due_at
                 ?->timezone(config('app.display_timezone'))->format('D M j, g:i A');
+            $pinning = app(ConversationPinning::class);
+            $canOrganize = $viewer !== null && $viewer->can(ArkCapability::CommunicationsOrganize->value);
+            $canPinPersonal = $viewer !== null && $viewer->can(ArkCapability::CommunicationsPinPersonal->value);
+            $canPinShop = $viewer !== null && $viewer->can(ArkCapability::CommunicationsPinShop->value);
+
             $context['work'] = array_merge([
                 'url' => route('operations.communications.conversations.work', $conversation),
                 'lane' => $this->work->lane($conversation),
@@ -254,6 +261,11 @@ final class CommunicationsInboxPresentation
                     ? $ownerName
                     : null,
                 'follow_up_pending' => $followUpDue !== null,
+                'can_organize' => $canOrganize,
+                'can_pin_personal' => $canPinPersonal,
+                'can_pin_shop' => $canPinShop,
+                'pin_personal' => $viewer !== null && $pinning->isPinnedPersonal($conversation, $viewer),
+                'pin_shop' => $pinning->isPinnedShop($conversation),
             ], array_filter([
                 'url' => $existingWork['url'] ?? null,
                 'advisors' => $existingWork['advisors'] ?? null,
@@ -276,7 +288,15 @@ final class CommunicationsInboxPresentation
         $overdue = $conversation instanceof Conversation && $this->work->isFollowUpOverdue($conversation);
         $tone = $overdue ? 'overdue' : $lane;
 
-        if ($lane === 'resolved') {
+        if ($lane === 'archived') {
+            $title = 'Archived';
+            $prompt = 'Archived from the active Inbox. Restores automatically when the customer contacts again.';
+            $excerpt = '';
+        } elseif ($lane === 'spam') {
+            $title = 'Spam';
+            $prompt = 'Held outside the active Inbox until restored. New inbound stays in Spam.';
+            $excerpt = '';
+        } elseif ($lane === 'resolved') {
             $actor = $conversation?->owner?->name;
             $when = $conversation?->resolved_at
                 ? ShopDisplayTimezone::format($conversation->resolved_at, 'M j · g:i A')

@@ -26,6 +26,26 @@ final class SyncConversationTurnAction
             return $conversation;
         }
 
+        // Spam stays out of the active Inbox even when inbound arrives via portal sync.
+        if ($conversation->status === ConversationStatus::Spam) {
+            if ($conversation->waiting_on !== ConversationWaitingOn::Shop) {
+                $conversation->forceFill([
+                    'waiting_on' => ConversationWaitingOn::Shop,
+                    'posture_changed_at' => now(),
+                ])->save();
+
+                return $conversation->refresh();
+            }
+
+            return $conversation;
+        }
+
+        // Qualifying inbound on Archive restores through the same posture path as SMS/calls.
+        if ($conversation->status === ConversationStatus::Archived
+            && $this->precedence->newestUnresolvedInboundOccurredAt($conversation) !== null) {
+            return $this->posture->recordInbound($conversation);
+        }
+
         $waitingOn = $this->precedence->waitingOn($conversation);
         $wasResolved = $conversation->status === ConversationStatus::Resolved;
         $reopen = $wasResolved && $this->precedence->newestUnresolvedInboundOccurredAt($conversation) !== null;

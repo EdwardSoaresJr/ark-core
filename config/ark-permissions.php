@@ -26,6 +26,9 @@ return [
             ArkCapability::CommunicationsInternalView->value,
             ArkCapability::CommunicationsInternalManage->value,
             ArkCapability::CommunicationsCollaborate->value,
+            ArkCapability::CommunicationsOrganize->value,
+            ArkCapability::CommunicationsPinPersonal->value,
+            ArkCapability::CommunicationsPinShop->value,
             ArkCapability::AttentionView->value,
             ArkCapability::AttentionManage->value,
             ArkCapability::ScoreboardOperationalView->value,
@@ -53,6 +56,8 @@ return [
             ArkCapability::CommunicationsInternalView->value,
             ArkCapability::CommunicationsInternalManage->value,
             ArkCapability::CommunicationsCollaborate->value,
+            ArkCapability::CommunicationsOrganize->value,
+            ArkCapability::CommunicationsPinPersonal->value,
             ArkCapability::AttentionView->value,
             ArkCapability::AttentionManage->value,
             ArkCapability::ScoreboardOperationalView->value,
@@ -68,6 +73,7 @@ return [
             ArkCapability::RepairOrdersLifecycle->value,
             ArkCapability::CommunicationsInternalView->value,
             ArkCapability::CommunicationsCollaborate->value,
+            ArkCapability::CommunicationsPinPersonal->value,
         ],
 
         ArkRole::Customer->value => [

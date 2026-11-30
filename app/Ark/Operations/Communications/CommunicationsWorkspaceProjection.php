@@ -14,6 +14,7 @@ use App\Ark\Operations\Conversations\ConversationLink;
 use App\Ark\Operations\Conversations\ConversationMessage;
 use App\Ark\Operations\Conversations\ConversationStatus;
 use App\Ark\Operations\Conversations\ConversationWaitingOn;
+use App\Ark\Operations\Conversations\ConversationPinning;
 use App\Ark\Operations\Conversations\ConversationWork;
 use App\Ark\Operations\Conversations\CustomerCallContext;
 use App\Ark\Operations\Conversations\CustomerCallContextResolver;
@@ -170,6 +171,8 @@ final class CommunicationsWorkspaceProjection
             'waiting' => $this->waitingListItems($viewer, $ownerFilter, $limit),
             'resolved' => $this->resolvedListItems($viewer, $ownerFilter, $limit),
             'needs' => $this->needsAttentionListItems($viewer, $previousLastSeenAt, $ownerFilter, $limit),
+            'archived' => $this->inboxConversationItems('archived', $viewer, $ownerFilter, $limit),
+            'spam' => $this->inboxConversationItems('spam', $viewer, $ownerFilter, $limit),
             // Default All Inbox: open + resolved + live call interrupts, newest activity first.
             default => $this->allDiscoverableListItems($viewer, $previousLastSeenAt, $ownerFilter, $limit),
         };
@@ -198,6 +201,7 @@ final class CommunicationsWorkspaceProjection
         $listMatched = count($listItems);
         $listMatchedIncomplete = $channelFilter !== CommunicationsSurfaceChannel::All && $listTruncatedBeforeChannel;
         $listItems = array_map(fn (array $item): array => $this->withChannelPresentation($item), $listItems);
+        $listItems = $this->withPinnedSection($listItems, $viewer, $filter, $ownerFilter, $limit);
 
         $selectedKey = match (true) {
             $conversationId !== null => 'conversation:'.$conversationId,
@@ -959,6 +963,7 @@ final class CommunicationsWorkspaceProjection
         $query->limit($limit);
 
         app(ConversationWork::class)->applyLane($query, $lane);
+        $this->excludePinnedFromActiveLane($query, $lane, $viewer);
 
         return $query
             ->get()
@@ -1917,12 +1922,12 @@ final class CommunicationsWorkspaceProjection
     {
         $filter = request()->string('filter')->toString();
 
-        return in_array($filter, ['all', 'needs', 'waiting', 'resolved'], true) ? $filter : null;
+        return in_array($filter, ['all', 'needs', 'waiting', 'resolved', 'archived', 'spam'], true) ? $filter : null;
     }
 
     private function normalizeListFilter(?string $listFilter, ?string $turnFilter): string
     {
-        if (in_array($listFilter, ['all', 'needs', 'waiting', 'resolved'], true)) {
+        if (in_array($listFilter, ['all', 'needs', 'waiting', 'resolved', 'archived', 'spam'], true)) {
             return $listFilter;
         }
 
@@ -2336,6 +2341,7 @@ final class CommunicationsWorkspaceProjection
         $this->constrainToActivityAfterCursor($query, $afterSortAt, $afterKey);
         $query->limit($limit);
         app(ConversationWork::class)->applyLane($query, $lane);
+        $this->excludePinnedFromActiveLane($query, $lane, $viewer);
 
         return $query
             ->get()
@@ -2437,6 +2443,135 @@ final class CommunicationsWorkspaceProjection
             'unassigned' => $query->whereNull('owned_by_user_id'),
             default => $query,
         };
+    }
+
+    /**
+     * Active Inbox pages exclude pinned keys so the pinned section owns those rows.
+     * Archive/Spam folders keep chronological order without a pin section.
+     *
+     * @param  Builder<Conversation>  $query
+     */
+    private function excludePinnedFromActiveLane(Builder $query, string $lane, User $viewer): void
+    {
+        if (in_array($lane, ['archived', 'spam'], true)) {
+            return;
+        }
+
+        $pinnedIds = app(ConversationPinning::class)->effectivePinnedConversationIds($viewer);
+        if ($pinnedIds === []) {
+            return;
+        }
+
+        $query->whereNotIn('id', $pinnedIds);
+    }
+
+    /**
+     * Prepend effective pins for the active Inbox. Pins never appear in Archive/Spam.
+     *
+     * @param  list<array<string, mixed>>  $listItems
+     * @return list<array<string, mixed>>
+     */
+    private function withPinnedSection(
+        array $listItems,
+        User $viewer,
+        string $filter,
+        string $ownerFilter,
+        int $limit,
+    ): array {
+        if (in_array($filter, ['archived', 'spam'], true)) {
+            return array_map(static function (array $item): array {
+                $item['pinned'] = false;
+                $item['pin_personal'] = false;
+                $item['pin_shop'] = false;
+
+                return $item;
+            }, $listItems);
+        }
+
+        $pinning = app(ConversationPinning::class);
+        $pinnedIds = $pinning->effectivePinnedConversationIds($viewer);
+        if ($pinnedIds === []) {
+            return array_map(static function (array $item): array {
+                $item['pinned'] = false;
+                $item['pin_personal'] = false;
+                $item['pin_shop'] = false;
+
+                return $item;
+            }, $listItems);
+        }
+
+        $lane = in_array($filter, ['needs', 'waiting', 'resolved'], true) ? $filter : 'all';
+        $pinnedItems = $this->inboxConversationItemsForIds($lane, $viewer, $ownerFilter, $pinnedIds);
+        $pinState = $pinning->pinStateFor($viewer, $pinnedIds);
+
+        $pinnedItems = array_map(function (array $item) use ($pinState): array {
+            $id = (int) Str::after((string) ($item['key'] ?? ''), 'conversation:');
+            $state = $pinState[$id] ?? ['personal' => false, 'shop' => false];
+            $item['pinned'] = true;
+            $item['pin_personal'] = (bool) $state['personal'];
+            $item['pin_shop'] = (bool) $state['shop'];
+
+            return $this->withChannelPresentation($item);
+        }, $pinnedItems);
+
+        usort($pinnedItems, $this->listItemSortDescending(...));
+
+        $unpinned = array_map(static function (array $item): array {
+            $item['pinned'] = false;
+            $item['pin_personal'] = false;
+            $item['pin_shop'] = false;
+
+            return $item;
+        }, $listItems);
+
+        // Pinned first; keep overall page budget so append still pages ordinary rows.
+        $merged = array_merge($pinnedItems, $unpinned);
+
+        return array_slice($merged, 0, max($limit, count($pinnedItems) + count($unpinned)));
+    }
+
+    /**
+     * @param  list<int>  $ids
+     * @return list<array<string, mixed>>
+     */
+    private function inboxConversationItemsForIds(string $lane, User $viewer, string $ownerFilter, array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        $query = $this->scopeToOwner(Conversation::query(), $ownerFilter, $viewer)
+            ->whereIn('id', $ids)
+            ->with([
+                'owner:id,name',
+                'messages' => fn ($query) => $query
+                    ->orderByDesc('occurred_at')
+                    ->orderByDesc('id')
+                    ->limit(1)
+                    ->with('attachments'),
+            ]);
+        $this->orderByLatestCommunicationActivity($query);
+        app(ConversationWork::class)->applyLane($query, $lane);
+
+        return $query
+            ->get()
+            ->reject(fn (Conversation $conversation): bool => $this->confirmationAudit->suppressFromShopTurn($conversation))
+            ->pipe(function ($conversations) use ($lane) {
+                $leadsByConversationId = $this->conversationLeadResolver->mapForConversations($conversations);
+
+                return $conversations->map(function (Conversation $conversation) use ($leadsByConversationId, $lane): array {
+                    $resolved = $conversation->status === ConversationStatus::Resolved;
+                    $itemFilter = $lane === 'all' ? 'all' : ($lane ?? 'all');
+
+                    return $this->cheapConversationQueueItem(
+                        $conversation,
+                        $leadsByConversationId[$conversation->id] ?? null,
+                        filter: $itemFilter,
+                        resolved: $resolved,
+                    );
+                });
+            })
+            ->all();
     }
 
     /**
@@ -3008,7 +3143,7 @@ final class CommunicationsWorkspaceProjection
             'context' => null,
             'poll_signature' => '',
             'list_filter' => 'all',
-            'filter_counts' => ['all' => 0, 'needs' => 0, 'waiting' => 0, 'resolved' => 0],
+            'filter_counts' => ['all' => 0, 'needs' => 0, 'waiting' => 0, 'resolved' => 0, 'archived' => 0, 'spam' => 0],
             'turn_filter' => null,
             'turn_counts' => ['shop' => 0, 'customer' => 0, 'all' => 0],
         ];

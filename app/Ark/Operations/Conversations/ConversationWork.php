@@ -75,8 +75,36 @@ final class ConversationWork
         }
     }
 
+    public function archive(Conversation $conversation, User $actor): Conversation
+    {
+        return $this->posture->archive($conversation, $actor);
+    }
+
+    public function restoreFromArchive(Conversation $conversation, User $actor): Conversation
+    {
+        return $this->posture->restoreFromArchive($conversation, $actor);
+    }
+
+    public function markSpam(Conversation $conversation, User $actor): Conversation
+    {
+        return $this->posture->markSpam($conversation, $actor);
+    }
+
+    public function restoreFromSpam(Conversation $conversation, User $actor): Conversation
+    {
+        return $this->posture->restoreFromSpam($conversation, $actor);
+    }
+
     public function lane(Conversation $conversation): string
     {
+        if ($conversation->status === ConversationStatus::Archived) {
+            return 'archived';
+        }
+
+        if ($conversation->status === ConversationStatus::Spam) {
+            return 'spam';
+        }
+
         if ($conversation->status === ConversationStatus::Resolved) {
             return 'resolved';
         }
@@ -104,12 +132,13 @@ final class ConversationWork
         $now = now();
 
         return match ($lane) {
-            // Authoritative All Inbox: every conversation remains discoverable.
-            // Workflow status is metadata for filters/badges, not a retention boundary.
+            // Active Inbox: open + resolved. Archive and Spam are separate folders.
             'all' => $query->whereIn('status', [
                 ConversationStatus::Open->value,
                 ConversationStatus::Resolved->value,
             ]),
+            'archived' => $query->where('status', ConversationStatus::Archived->value),
+            'spam' => $query->where('status', ConversationStatus::Spam->value),
             'resolved' => $query->where('status', ConversationStatus::Resolved->value),
             'waiting' => $query
                 ->where('status', $open)
@@ -133,18 +162,22 @@ final class ConversationWork
     }
 
     /**
-     * @return array{all: int, needs: int, waiting: int, resolved: int}
+     * @return array{all: int, needs: int, waiting: int, resolved: int, archived: int, spam: int}
      */
     public function counts(): array
     {
         $needs = $this->applyLane(Conversation::query(), 'needs')->count();
         $waiting = $this->applyLane(Conversation::query(), 'waiting')->count();
         $resolved = $this->applyLane(Conversation::query(), 'resolved')->count();
+        $archived = $this->applyLane(Conversation::query(), 'archived')->count();
+        $spam = $this->applyLane(Conversation::query(), 'spam')->count();
 
         return [
             'needs' => $needs,
             'waiting' => $waiting,
             'resolved' => $resolved,
+            'archived' => $archived,
+            'spam' => $spam,
             'all' => $needs + $waiting + $resolved,
         ];
     }
@@ -154,6 +187,8 @@ final class ConversationWork
         return match ($this->lane($conversation)) {
             'waiting' => 'Waiting',
             'resolved' => 'Resolved',
+            'archived' => 'Archived',
+            'spam' => 'Spam',
             default => 'Needs attention',
         };
     }

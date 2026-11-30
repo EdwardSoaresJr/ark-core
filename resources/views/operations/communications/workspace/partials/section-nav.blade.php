@@ -40,10 +40,12 @@
         'filter' => 'all',
     ]);
     $statusOptions = [
-        ['key' => 'all', 'label' => 'Any status', 'count' => $filterCounts['all'] ?? null],
+        ['key' => 'all', 'label' => 'Active Inbox', 'count' => $filterCounts['all'] ?? null],
         ['key' => 'needs', 'label' => 'Needs attention', 'count' => $filterCounts['needs'] ?? null],
         ['key' => 'waiting', 'label' => 'Waiting', 'count' => $filterCounts['waiting'] ?? null],
         ['key' => 'resolved', 'label' => 'Resolved', 'count' => $filterCounts['resolved'] ?? null],
+        ['key' => 'archived', 'label' => 'Archive', 'count' => $filterCounts['archived'] ?? null],
+        ['key' => 'spam', 'label' => 'Spam', 'count' => $filterCounts['spam'] ?? null],
     ];
     $activeStatus = collect($statusOptions)->firstWhere('key', $listFilter) ?? $statusOptions[0];
     $ownerLabel = match ($ownerFilter) {
@@ -168,6 +170,18 @@
             <div class="flex-grow-1 flex-shrink-0" aria-hidden="true" style="min-width: 0.5rem;"></div>
 
             @can(ArkCapability::OperationsAccess->value)
+                <a
+                    href="{{ route('operations.communications.inbox', array_merge($selection, ['filter' => 'archived'])) }}"
+                    @class(['btn btn-sm flex-shrink-0', 'btn-outline-primary' => $listFilter === 'archived', 'btn-ghost-secondary' => $listFilter !== 'archived'])
+                    title="Archived conversations"
+                    data-comms-folder="archived"
+                >Archive@if (($filterCounts['archived'] ?? 0) > 0)<span class="badge bg-secondary-lt ms-1">{{ $filterCounts['archived'] }}</span>@endif</a>
+                <a
+                    href="{{ route('operations.communications.inbox', array_merge($selection, ['filter' => 'spam'])) }}"
+                    @class(['btn btn-sm flex-shrink-0', 'btn-outline-primary' => $listFilter === 'spam', 'btn-ghost-secondary' => $listFilter !== 'spam'])
+                    title="Spam conversations"
+                    data-comms-folder="spam"
+                >Spam@if (($filterCounts['spam'] ?? 0) > 0)<span class="badge bg-secondary-lt ms-1">{{ $filterCounts['spam'] }}</span>@endif</a>
                 <a
                     href="{{ route('operations.communications.calls') }}"
                     class="btn btn-sm btn-ghost-secondary flex-shrink-0"

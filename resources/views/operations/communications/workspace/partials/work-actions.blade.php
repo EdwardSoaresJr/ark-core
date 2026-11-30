@@ -13,6 +13,11 @@
     $ownerId = $work['owned_by_user_id'] ?? null;
     $checkIn = is_array($checkIn ?? null) ? $checkIn : null;
     $checkInAvailable = $checkIn !== null && filled($checkIn['url'] ?? null);
+    $canOrganize = ! empty($work['can_organize']);
+    $canPinPersonal = ! empty($work['can_pin_personal']);
+    $canPinShop = ! empty($work['can_pin_shop']);
+    $pinPersonal = ! empty($work['pin_personal']);
+    $pinShop = ! empty($work['pin_shop']);
     $hidden = static fn (string $action): string => '<input type="hidden" name="action" value="'.e($action).'">'
         .'<input type="hidden" name="filter" value="'.e($filter).'">'
         .'<input type="hidden" name="owner" value="'.e($owner).'">'
@@ -106,6 +111,19 @@
                         Mark unread
                     </button>
                 </form>
+                @if ($canOrganize || $canPinPersonal || $canPinShop)
+                    <div class="dropdown-divider"></div>
+                    @include('operations.communications.workspace.partials.organize-actions', [
+                        'url' => $url,
+                        'hidden' => $hidden,
+                        'lane' => $lane,
+                        'canOrganize' => $canOrganize,
+                        'canPinPersonal' => $canPinPersonal,
+                        'canPinShop' => $canPinShop,
+                        'pinPersonal' => $pinPersonal,
+                        'pinShop' => $pinShop,
+                    ])
+                @endif
             </div>
         </div>
     </div>
@@ -216,5 +234,25 @@
                 Mark unread
             </button>
         </form>
+        @if ($canOrganize || $canPinPersonal || $canPinShop)
+            <div class="dropdown">
+                <button type="button" class="btn btn-sm dropdown-toggle w-100" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="Organize conversation">
+                    <x-tabler.icon name="folder" />
+                    Organize
+                </button>
+                <div class="dropdown-menu dropdown-menu-end p-2" style="min-width: 14rem">
+                    @include('operations.communications.workspace.partials.organize-actions', [
+                        'url' => $url,
+                        'hidden' => $hidden,
+                        'lane' => $lane,
+                        'canOrganize' => $canOrganize,
+                        'canPinPersonal' => $canPinPersonal,
+                        'canPinShop' => $canPinShop,
+                        'pinPersonal' => $pinPersonal,
+                        'pinShop' => $pinShop,
+                    ])
+                </div>
+            </div>
+        @endif
     </div>
 @endif

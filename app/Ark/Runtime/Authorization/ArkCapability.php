@@ -26,6 +26,12 @@ enum ArkCapability: string
     case CommunicationsInternalView = 'communications.internal.view';
     case CommunicationsInternalManage = 'communications.internal.manage';
     case CommunicationsCollaborate = 'communications.collaborate';
+    /** Archive, restore, mark Spam, restore Spam. */
+    case CommunicationsOrganize = 'communications.organize';
+    /** Personal pin/unpin for conversations the user can already view. */
+    case CommunicationsPinPersonal = 'communications.pin_personal';
+    /** Shop-wide pin/unpin (does not grant conversation access). */
+    case CommunicationsPinShop = 'communications.pin_shop';
     case AttentionView = 'attention.view';
     case AttentionManage = 'attention.manage';
     case ScoreboardOperationalView = 'scoreboard.operational.view';

@@ -22,6 +22,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'waiting_on',
     'posture_changed_at',
     'resolved_at',
+    'archived_at',
+    'spam_at',
     'follow_up_due_at',
     'reopen_count',
 ])]
@@ -45,9 +47,17 @@ class Conversation extends Model
             'waiting_on' => ConversationWaitingOn::class,
             'posture_changed_at' => 'datetime',
             'resolved_at' => 'datetime',
+            'archived_at' => 'datetime',
+            'spam_at' => 'datetime',
             'follow_up_due_at' => 'datetime',
             'reopen_count' => 'integer',
         ];
+    }
+
+    /** @return HasMany<ConversationPin, $this> */
+    public function pins(): HasMany
+    {
+        return $this->hasMany(ConversationPin::class);
     }
 
     /**

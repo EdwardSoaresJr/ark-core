@@ -77,7 +77,16 @@
         </div>
     @else
         <div class="list-group list-group-flush overflow-auto flex-fill" data-comms-list-items>
+            @php $pinnedHeaderShown = false; $unpinnedHeaderShown = false; @endphp
             @foreach ($items as $item)
+                @if (! empty($item['pinned']) && ! $pinnedHeaderShown)
+                    <div class="list-group-item py-1 px-3 small text-secondary bg-transparent border-0" data-comms-pinned-header role="presentation">Pinned</div>
+                    @php $pinnedHeaderShown = true; @endphp
+                @endif
+                @if ($pinnedHeaderShown && empty($item['pinned']) && ! $unpinnedHeaderShown)
+                    <div class="list-group-item py-1 px-3 small text-secondary bg-transparent border-0" data-comms-unpinned-header role="presentation">Inbox</div>
+                    @php $unpinnedHeaderShown = true; @endphp
+                @endif
                 @include('operations.communications.workspace.partials.list-row', [
                     'item' => $item,
                     'isSelected' => filled($selected['key'] ?? null) && ($selected['key'] ?? null) === ($item['key'] ?? null),
