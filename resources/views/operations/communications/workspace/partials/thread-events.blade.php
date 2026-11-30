@@ -66,7 +66,7 @@
                 <div @class(['chat-bubble-title small text-secondary text-wrap text-break', 'text-danger' => is_array($arrayDelivery) && ($arrayDelivery['failed'] ?? false)]) data-comms-meta>
                     {{ implode(' · ', $arrayMeta) }}
                     @if (is_array($arrayDelivery))
-                        <span class="visually-hidden" data-comms-delivery="{{ $arrayDelivery['status'] }}">{{ $arrayDelivery['label'] }}</span>
+                        <span class="visually-hidden" data-comms-delivery="{{ $arrayDelivery['status'] }}"></span>
                     @endif
                 </div>
                 <div class="chat-bubble-body">

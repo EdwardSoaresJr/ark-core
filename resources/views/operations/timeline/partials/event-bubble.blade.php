@@ -110,7 +110,7 @@
                 @else
                     {{ implode(' · ', $metaParts) }}
                     @if ($direction === 'outbound' && is_array($delivery))
-                        <span class="visually-hidden" data-comms-delivery="{{ $delivery['status'] }}">{{ $delivery['label'] }}</span>
+                        <span class="visually-hidden" data-comms-delivery="{{ $delivery['status'] }}"></span>
                     @endif
                 @endif
             </div>
