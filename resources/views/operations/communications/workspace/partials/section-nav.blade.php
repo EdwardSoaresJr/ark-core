@@ -175,13 +175,23 @@
                     @class(['btn btn-sm flex-shrink-0', 'btn-outline-primary' => $listFilter === 'archived', 'btn-ghost-secondary' => $listFilter !== 'archived'])
                     title="Archived conversations"
                     data-comms-folder="archived"
-                >Archive@if (($filterCounts['archived'] ?? 0) > 0)<span class="badge bg-secondary-lt ms-1">{{ $filterCounts['archived'] }}</span>@endif</a>
+                >
+                    Archive
+                    @if (($filterCounts['archived'] ?? 0) > 0)
+                        <span class="badge bg-secondary-lt ms-1">{{ $filterCounts['archived'] }}</span>
+                    @endif
+                </a>
                 <a
                     href="{{ route('operations.communications.inbox', array_merge($selection, ['filter' => 'spam'])) }}"
                     @class(['btn btn-sm flex-shrink-0', 'btn-outline-primary' => $listFilter === 'spam', 'btn-ghost-secondary' => $listFilter !== 'spam'])
                     title="Spam conversations"
                     data-comms-folder="spam"
-                >Spam@if (($filterCounts['spam'] ?? 0) > 0)<span class="badge bg-secondary-lt ms-1">{{ $filterCounts['spam'] }}</span>@endif</a>
+                >
+                    Spam
+                    @if (($filterCounts['spam'] ?? 0) > 0)
+                        <span class="badge bg-secondary-lt ms-1">{{ $filterCounts['spam'] }}</span>
+                    @endif
+                </a>
                 <a
                     href="{{ route('operations.communications.calls') }}"
                     class="btn btn-sm btn-ghost-secondary flex-shrink-0"
