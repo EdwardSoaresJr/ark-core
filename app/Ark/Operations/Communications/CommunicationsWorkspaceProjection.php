@@ -1964,6 +1964,29 @@ final class CommunicationsWorkspaceProjection
     }
 
     /**
+     * Rows strictly after the advisor's last loaded Inbox key (stable cursor for append pagination).
+     * When the cursor is missing (row left the filter), return the full page so the client can reconcile.
+     *
+     * @param  list<array<string, mixed>>  $items
+     * @return list<array<string, mixed>>
+     */
+    public function listItemsAfter(array $items, string $afterKey): array
+    {
+        if ($afterKey === '' || $items === []) {
+            return $items;
+        }
+
+        $keys = array_map(fn (array $item): string => (string) ($item['key'] ?? ''), $items);
+        $at = array_search($afterKey, $keys, true);
+
+        if ($at === false) {
+            return $items;
+        }
+
+        return array_values(array_slice($items, $at + 1));
+    }
+
+    /**
      * @param  Builder<Conversation>  $query
      * @return Builder<Conversation>
      */

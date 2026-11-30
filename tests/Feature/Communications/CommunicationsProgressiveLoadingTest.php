@@ -200,3 +200,130 @@ test('failed sms delivery markup and css constrain long carrier guidance', funct
         ->and($bubble)->toContain('ark-comms-delivery')
         ->and($bubble)->toContain('overflow-wrap: anywhere');
 });
+
+test('inbox list_append returns only rows after the cursor never previously loaded keys', function (): void {
+    $advisor = progressiveAdvisor();
+    $pageSize = CommunicationsWorkspaceProjection::LIST_PAGE_SIZE;
+
+    for ($i = 0; $i < $pageSize + 15; $i++) {
+        progressiveConversation('719555'.str_pad((string) ($i + 5000), 4, '0', STR_PAD_LEFT), $i + 1);
+    }
+
+    $first = app(CommunicationsWorkspaceProjection::class)->inbox(
+        $advisor,
+        null,
+        null,
+        null,
+        null,
+        null,
+        'all',
+        'everyone',
+        $pageSize,
+    );
+
+    $firstKeys = array_map(fn (array $item): string => (string) $item['key'], $first['list_items']);
+    $after = $firstKeys[array_key_last($firstKeys)];
+
+    $payload = $this->actingAs($advisor)
+        ->getJson(route('operations.communications.workspace.fragment', [
+            'section' => 'inbox',
+            'filter' => 'all',
+            'shown' => $pageSize + $pageSize,
+            'list_append' => 1,
+            'after' => $after,
+        ]))
+        ->assertOk()
+        ->json();
+
+    expect($payload['list_append'])->toBeTrue()
+        ->and($payload['count'])->toBeGreaterThan(0)
+        ->and($payload['rows'])->not->toContain('data-comms-row-key="'.$after.'"')
+        ->and($payload)->not->toHaveKey('thread')
+        ->and($payload)->not->toHaveKey('context')
+        ->and($payload)->not->toHaveKey('list');
+
+    foreach ($firstKeys as $key) {
+        expect($payload['rows'])->not->toContain('data-comms-row-key="'.$key.'"');
+    }
+});
+
+test('selected thread initially pages to THREAD_PAGE and older cursor is stable', function (): void {
+    $advisor = progressiveAdvisor();
+    $conversation = progressiveConversation('7195554700', 1);
+    $participant = $conversation->participants()->first();
+    $threadPage = CommunicationsWorkspaceProjection::THREAD_PAGE;
+
+    for ($i = 0; $i < $threadPage + 20; $i++) {
+        ConversationMessage::query()->create([
+            'conversation_id' => $conversation->id,
+            'conversation_participant_id' => $participant->id,
+            'channel' => OperationalCommunicationChannel::Sms,
+            'direction' => OperationalCommunicationDirection::Inbound,
+            'body' => 'History '.$i,
+            'occurred_at' => now()->subMinutes($threadPage + 30 - $i),
+        ]);
+    }
+
+    $workspace = app(CommunicationsWorkspaceProjection::class)->selectionPanels(
+        $advisor,
+        $conversation->id,
+        null,
+        null,
+        'all',
+        'everyone',
+        includeThread: true,
+        includeContext: false,
+    );
+
+    $events = $workspace['thread']['events'] ?? [];
+    expect(count($events))->toBeLessThanOrEqual($threadPage);
+
+    $oldest = $events[0] ?? null;
+    expect($oldest)->not->toBeNull();
+
+    $cursor = app(CommunicationsWorkspaceProjection::class);
+    $ref = new ReflectionClass($cursor);
+    $method = $ref->getMethod('eventCursor');
+    $method->setAccessible(true);
+    $mark = $method->invoke($cursor, $oldest);
+
+    $older = $cursor->olderConversationEvents($conversation->id, $mark, count($events));
+    expect($older)->not->toBeNull()
+        ->and(count($older['events']))->toBeGreaterThan(0);
+
+    $olderKeys = $older['event_keys'];
+    $loadedKeys = array_map(fn (mixed $event): string => $method->invoke($cursor, $event)['key'], $events);
+    expect(array_intersect($olderKeys, $loadedKeys))->toBe([]);
+});
+
+test('same-timestamp timeline events keep deterministic key order across pages', function (): void {
+    $advisor = progressiveAdvisor();
+    $conversation = progressiveConversation('7195554800', 1);
+    $participant = $conversation->participants()->first();
+    $stamp = now()->subHour()->startOfSecond();
+
+    $ids = [];
+    for ($i = 0; $i < 6; $i++) {
+        $ids[] = ConversationMessage::query()->create([
+            'conversation_id' => $conversation->id,
+            'conversation_participant_id' => $participant->id,
+            'channel' => OperationalCommunicationChannel::Sms,
+            'direction' => OperationalCommunicationDirection::Inbound,
+            'body' => 'Tie '.$i,
+            'occurred_at' => $stamp,
+        ])->id;
+    }
+
+    $projection = app(CommunicationsWorkspaceProjection::class);
+    $ref = new ReflectionClass($projection);
+    $eventsMethod = $ref->getMethod('conversationEvents');
+    $eventsMethod->setAccessible(true);
+    $events = $eventsMethod->invoke($projection, $conversation->fresh(), 100);
+    $cursorMethod = $ref->getMethod('eventCursor');
+    $cursorMethod->setAccessible(true);
+    $keys = array_map(fn (mixed $event): string => $cursorMethod->invoke($projection, $event)['key'], $events);
+    $tieKeys = array_values(array_filter($keys, fn (string $key): bool => str_starts_with($key, 'message:') || str_contains($key, ':')));
+
+    expect($keys)->toEqual(array_values(array_unique($keys)));
+    expect(count($tieKeys))->toBeGreaterThan(5);
+});

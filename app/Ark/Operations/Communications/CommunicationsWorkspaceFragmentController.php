@@ -98,6 +98,73 @@ class CommunicationsWorkspaceFragmentController
             ]);
         }
 
+        // Infinite scroll: only newly requested Inbox rows (after the last visible key).
+        // Keeps selection/thread/context untouched and avoids shipping previously loaded HTML.
+        if ($section === 'inbox' && $request->boolean('list_append')) {
+            $afterKey = $request->string('after')->limit(160, '')->toString();
+            abort_if($afterKey === '', 422);
+
+            $workspace = $projection->inbox(
+                $request->user(),
+                $conversationId,
+                $leadId,
+                $callSessionId,
+                $turn !== '' ? $turn : null,
+                $this->previousLastSeenAt($request),
+                $filter,
+                $request->string('owner')->toString() ?: 'everyone',
+                $request->integer('shown') ?: null,
+                $request->string('channel')->toString() ?: null,
+                includeSelectionDetails: false,
+            );
+
+            $appended = $projection->listItemsAfter($workspace['list_items'] ?? [], $afterKey);
+            $listNext = $workspace['list_next'] ?? null;
+            $listTruncated = (bool) ($workspace['list_truncated'] ?? false);
+            $selection = array_filter([
+                'filter' => $workspace['list_filter'] ?? $filter,
+                'owner' => $workspace['owner_filter'] ?? 'everyone',
+                'conversation' => $conversationId,
+                'lead' => $leadId,
+                'call' => $callSessionId,
+                'channel' => $request->string('channel')->toString() ?: null,
+            ], fn ($value) => $value !== null && $value !== '');
+
+            $rowsHtml = '';
+            foreach ($appended as $item) {
+                $rowsHtml .= view('operations.communications.workspace.partials.list-row', [
+                    'item' => $item,
+                    'isSelected' => false,
+                    'listFilter' => (string) ($workspace['list_filter'] ?? $filter),
+                ])->render();
+            }
+
+            $moreHtml = null;
+            if ($listTruncated && filled($listNext) && (int) $listNext > (int) ($workspace['list_shown'] ?? 0)) {
+                $moreHtml = view('operations.communications.workspace.partials.list-more', [
+                    'selection' => $selection,
+                    'ownerFilter' => $workspace['owner_filter'] ?? 'everyone',
+                    'listNext' => (int) $listNext,
+                    'listShown' => (int) ($workspace['list_shown'] ?? count($workspace['list_items'] ?? [])),
+                    'listTotal' => $workspace['list_total'] ?? null,
+                ])->render();
+            }
+
+            return response()->json([
+                'signature' => (string) ($workspace['poll_signature'] ?? ''),
+                'unchanged' => false,
+                'list_append' => true,
+                'rows' => $rowsHtml,
+                'more' => $moreHtml,
+                'count' => count($appended),
+                'list_count' => (int) ($workspace['list_count'] ?? 0),
+                'list_shown' => (int) ($workspace['list_shown'] ?? 0),
+                'list_next' => $listNext,
+                'list_total' => $workspace['list_total'] ?? null,
+                'after' => $afterKey,
+            ]);
+        }
+
         // Conversation click: selected panels only. Never rebuild the Inbox list.
         // panels=thread|context|thread,context (default both) so the composer can paint
         // before the customer sidebar finishes.
