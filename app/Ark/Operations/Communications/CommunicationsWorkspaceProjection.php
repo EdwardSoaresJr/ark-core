@@ -3038,10 +3038,40 @@ final class CommunicationsWorkspaceProjection
      */
     public function listPollStamp(string $filter): string
     {
+        // One grouped scan covers Open/Archived/Spam membership for poll invalidation.
+        $statusRows = Conversation::query()
+            ->selectRaw('status, count(*) as aggregate_count, max(updated_at) as latest_updated_at')
+            ->whereIn('status', [
+                ConversationStatus::Open->value,
+                ConversationStatus::Archived->value,
+                ConversationStatus::Spam->value,
+            ])
+            ->groupBy('status')
+            ->get()
+            ->keyBy(function ($row): string {
+                $status = $row->status;
+
+                return $status instanceof ConversationStatus ? $status->value : (string) $status;
+            });
+
+        $open = $statusRows->get(ConversationStatus::Open->value);
+        $archived = $statusRows->get(ConversationStatus::Archived->value);
+        $spam = $statusRows->get(ConversationStatus::Spam->value);
+
+        $pinStamp = '0';
+        if (SchemaPresence::hasTable('conversation_pins')) {
+            $pin = ConversationPin::query()
+                ->selectRaw('count(*) as aggregate_count, max(updated_at) as latest_updated_at')
+                ->first();
+            $pinStamp = (string) ($pin?->aggregate_count ?? 0).'|'.(string) ($pin?->latest_updated_at ?? '');
+        }
+
         $parts = [
             $filter,
-            (string) Conversation::query()->where('status', ConversationStatus::Open->value)->count(),
-            (string) (Conversation::query()->where('status', ConversationStatus::Open->value)->max('updated_at') ?? ''),
+            (string) ($open?->aggregate_count ?? 0),
+            (string) ($open?->latest_updated_at ?? ''),
+            (string) ($archived?->aggregate_count ?? 0),
+            (string) ($spam?->aggregate_count ?? 0),
             SchemaPresence::hasTable('conversation_messages')
                 ? (string) (ConversationMessage::query()->max('id') ?? 0)
                 : '0',
@@ -3052,12 +3082,7 @@ final class CommunicationsWorkspaceProjection
                 ? (string) (CallSession::query()->max('updated_at') ?? '')
                 : '',
             // Shop/personal pin changes must invalidate list polls for other advisors.
-            SchemaPresence::hasTable('conversation_pins')
-                ? (string) ConversationPin::query()->count().'|'.(string) (ConversationPin::query()->max('updated_at') ?? '')
-                : '0',
-            // Archive/Spam folder membership.
-            (string) Conversation::query()->where('status', ConversationStatus::Archived->value)->count(),
-            (string) Conversation::query()->where('status', ConversationStatus::Spam->value)->count(),
+            $pinStamp,
             $this->signals->signature(null),
         ];
 
