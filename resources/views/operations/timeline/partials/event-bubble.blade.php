@@ -31,10 +31,14 @@
     $isInternalNote = in_array($tone, ['internal', 'system'], true);
     $authorLabel = filled($event->actor) ? (string) $event->actor : 'Former staff';
     $providerSid = $message?->providerMessageSid();
-    $providerError = filled($delivery['error_code'] ?? null) ? (string) $delivery['error_code'] : null;
     $providerDetail = filled($delivery['detail'] ?? null) ? (string) $delivery['detail'] : null;
     $providerGuidance = filled($delivery['guidance'] ?? null) ? (string) $delivery['guidance'] : null;
+    $deliveryFailed = (bool) ($delivery['failed'] ?? false);
+    $failureDetail = $deliveryFailed
+        ? (filled($providerDetail) ? $providerDetail : (filled($providerGuidance) ? $providerGuidance : null))
+        : null;
     // Details only for information that is not already on the compact metadata line.
+    // A provider SID alone must never open an accordion on ordinary SMS/MMS.
     $detailLines = $isInternalNote
         ? []
         : array_values(array_filter([
@@ -45,11 +49,12 @@
                 ? 'About '.$event->metadata['visit_label'].(filled($event->metadata['visit_vehicle_label'] ?? null) ? ' · '.$event->metadata['visit_vehicle_label'] : '')
                 : null,
             filled($event->metadata['imported_label'] ?? null) ? 'Imported from earlier records' : null,
-            filled($providerSid) ? 'Provider SID '.$providerSid : null,
-            // Prefer concise carrier code + next-step guidance (detail already embeds both).
-            ($delivery['failed'] ?? false) && filled($providerDetail)
-                ? $providerDetail
-                : (($delivery['failed'] ?? false) && filled($providerGuidance) ? $providerGuidance : null),
+            $failureDetail,
+            // SID is diagnostic context for failures / other meaningful extras only.
+            ($failureDetail !== null || filled($documentLabel) || filled($recipient) || filled($event->metadata['visit_label'] ?? null) || ($event->links ?? []) !== [])
+                && filled($providerSid)
+                    ? 'Provider SID '.$providerSid
+                    : null,
         ]));
     $hasExtraDetails = $detailLines !== [] || ($event->links ?? []) !== [];
     $directionWord = match ($tone) {

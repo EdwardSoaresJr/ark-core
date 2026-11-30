@@ -56,7 +56,7 @@ function presentationConversation(User $advisor, string $body, string $direction
     ]);
 }
 
-test('outgoing sms renders one compact metadata line with verified delivery state', function (): void {
+test('outgoing delivered sms with a provider sid has one metadata line and no details accordion', function (): void {
     $advisor = presentationAdvisor();
     $message = presentationConversation($advisor, "Good morning!\nThank you for reaching out.", metadata: [
         'delivery_status' => 'delivered',
@@ -73,6 +73,7 @@ test('outgoing sms renders one compact metadata line with verified delivery stat
     ])->render();
 
     expect($entry->kind)->toBe(OperationalEventKind::Sms);
+    expect($message->providerMessageSid())->toBe('SMdelivered001');
     expect($html)
         ->toContain('data-comms-meta')
         ->toContain('SMS · Outgoing')
@@ -81,8 +82,10 @@ test('outgoing sms renders one compact metadata line with verified delivery stat
         ->toContain('Good morning!')
         ->toContain('Thank you for reaching out.')
         ->toContain('data-comms-delivery="delivered"')
-        ->toContain('data-comms-details')
-        ->toContain('Provider SID SMdelivered001')
+        ->not->toContain('data-comms-details')
+        ->not->toContain('Technical details')
+        ->not->toContain('Delivery details')
+        ->not->toContain('Provider SID')
         ->not->toContain('Text message')
         ->not->toContain('Sent Nov')
         ->not->toContain('ark-comms-delivery');
@@ -90,10 +93,11 @@ test('outgoing sms renders one compact metadata line with verified delivery stat
     expect(substr_count($html, 'data-comms-meta'))->toBe(1);
 });
 
-test('outgoing sms without technical extras omits the details accordion', function (): void {
+test('outgoing sent sms with a provider sid omits the details accordion', function (): void {
     $advisor = presentationAdvisor();
     $message = presentationConversation($advisor, 'Short update.', metadata: [
         'delivery_status' => 'sent',
+        'twilio_message_sid' => 'SMsent00000001',
     ]);
 
     $html = view('operations.timeline.partials.event-bubble', [
@@ -102,16 +106,21 @@ test('outgoing sms without technical extras omits the details accordion', functi
         'notes' => [],
     ])->render();
 
+    expect($message->providerMessageSid())->toBe('SMsent00000001');
     expect($html)
         ->toContain('SMS · Outgoing')
         ->toContain('Sent')
         ->not->toContain('data-comms-details')
+        ->not->toContain('Technical details')
+        ->not->toContain('Provider SID')
         ->not->toContain('Delivered');
 });
 
 test('inbound sms does not invent a staff sender or delivery status', function (): void {
     $advisor = presentationAdvisor();
-    $message = presentationConversation($advisor, 'Are you open?', direction: 'inbound');
+    $message = presentationConversation($advisor, 'Are you open?', direction: 'inbound', metadata: [
+        'twilio_message_sid' => 'SMinbound000001',
+    ]);
 
     $html = view('operations.timeline.partials.event-bubble', [
         'event' => app(ConversationMessageEventMapper::class)->map($message),
@@ -124,7 +133,8 @@ test('inbound sms does not invent a staff sender or delivery status', function (
         ->not->toContain('Edward Soares')
         ->not->toContain('Delivered')
         ->not->toContain('Sent')
-        ->not->toContain('data-comms-details');
+        ->not->toContain('data-comms-details')
+        ->not->toContain('Provider SID');
 });
 
 test('failed delivery is distinguishable and keeps diagnostics in details', function (): void {
@@ -153,7 +163,51 @@ test('failed delivery is distinguishable and keeps diagnostics in details', func
         ->toContain('data-comms-details')
         ->toContain('Delivery details')
         ->toContain('30007')
-        ->toContain('Provider SID SMundelivered1');
+        ->toContain('Provider SID SMundelivered1')
+        ->not->toContain('Technical details');
+
+    expect(substr_count($html, 'data-comms-meta'))->toBe(1);
+});
+
+test('document context remains available under technical details without repeating the metadata line', function (): void {
+    $advisor = presentationAdvisor();
+    $message = presentationConversation($advisor, 'Estimate link sent.', metadata: [
+        'delivery_status' => 'delivered',
+        'twilio_message_sid' => 'SMdocument00001',
+    ]);
+
+    $mapped = app(ConversationMessageEventMapper::class)->map($message);
+    $entry = new \App\Ark\Operations\Timeline\OperationalEventEntry(
+        source: $mapped->source,
+        kind: $mapped->kind,
+        occurredAt: $mapped->occurredAt,
+        headline: $mapped->headline,
+        body: $mapped->body,
+        actor: $mapped->actor,
+        tone: $mapped->tone,
+        links: ['Open estimate' => 'https://example.test/estimate'],
+        metadata: array_merge($mapped->metadata, [
+            'document_label' => 'Estimate PDF',
+            'channel_label' => 'SMS',
+        ]),
+        subject: $mapped->subject,
+    );
+
+    $html = view('operations.timeline.partials.event-bubble', [
+        'event' => $entry,
+        'delivery' => CommunicationsWorkspaceSignalPresenter::delivery(['status' => 'delivered']),
+        'notes' => [],
+    ])->render();
+
+    expect($html)
+        ->toContain('data-comms-details')
+        ->toContain('Technical details')
+        ->toContain('Document: Estimate PDF')
+        ->toContain('Open estimate')
+        ->toContain('Provider SID SMdocument00001')
+        ->not->toContain('Delivery details');
+
+    expect(substr_count($html, 'data-comms-meta'))->toBe(1);
 });
 
 test('delivery presenter never labels ordinary sms as Read', function (): void {
