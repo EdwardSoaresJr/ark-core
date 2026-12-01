@@ -65,12 +65,14 @@ final class TestEnvironment
         }
         AssertDisposableTestDatabase::reconcilePhpUnitEnvironmentIntoProcess();
         AssertDisposableTestDatabase::abortUnlessSafe('testing', $values['DB_CONNECTION'], $values['DB_DATABASE']);
-
-        ParallelTestingConfiguration::register();
     }
 
     public static function configureApplication(Application $app, ?array $mysql = null): void
     {
+        $app->booting(function (): void {
+            ParallelTestingConfiguration::register();
+        });
+
         $app->useEnvironmentPath(self::root().'/environment');
         $app->loadEnvironmentFrom('.env');
         $app->useStoragePath(self::root().'/storage');
