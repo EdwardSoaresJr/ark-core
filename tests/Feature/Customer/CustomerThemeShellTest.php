@@ -4,6 +4,7 @@ use App\Ark\Customer\CustomerSiteNavigation;
 use App\Ark\Customer\CustomerSurfaceNavigation;
 use App\Ark\Customer\Theme\CustomerThemeSource;
 use App\Ark\Customer\Theme\CustomerThemes;
+use App\Ark\Customer\Theme\CustomerThemeVersion;
 use App\Ark\Operations\Settings\ShopSettings;
 use Illuminate\Support\Facades\Blade;
 
@@ -31,6 +32,22 @@ test('without a host theme source the customer shell uses Core defaults and the 
         ->toContain('<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,')
         ->not->toContain('ark-32x32.png')
         ->not->toContain('ARK_SMS_FINAL_DROP_IN_PACK/manifest.json');
+});
+
+test('a bound published theme version exposes data-customer-theme-version on the shell', function () {
+    if (! file_exists(public_path('build/manifest.json'))) {
+        $this->markTestSkipped('Vite build assets are not present.');
+    }
+
+    app()->instance(CustomerThemeVersion::class, new class implements CustomerThemeVersion
+    {
+        public function publishedThemeVersion(): ?string
+        {
+            return 'sites-rev-42';
+        }
+    });
+
+    expect(customerShellHtml())->toContain('data-customer-theme-version="sites-rev-42"');
 });
 
 test('a host theme source sets the brand, header, fonts, and favicon of every customer page', function () {
