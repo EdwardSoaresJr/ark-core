@@ -8,7 +8,7 @@
 
 | Artifact | SHA |
 | --- | --- |
-| Core (drill tip) | `14bd6b2d6a058d79e33cbd25a89678290e0436e1` |
+| Core (drill tip) | `fc9122e02a981d967bbec26646cb4ba51f50ff3b` |
 | Stancl (drill tip) | `c9400c75d1dbf8265e8985e2427a1a9f5c069bf7` |
 | Stancl Core pin (`composer.lock`) | must equal Core drill tip |
 
@@ -56,8 +56,7 @@ Latest local run target: `PORTABLE_ARCHIVE_STRANGER_BOX=PASS` when rich path + H
 | Rich export | `ark-stancl/review-artifacts/portable-shop-archive-rich/psa-rich-export.zip` |
 | Rich context | `ark-stancl/review-artifacts/portable-shop-archive-rich/rich-export-context.json` |
 | Stranger acceptance | `ark-core/review-artifacts/portable-shop-archive-rich/stranger-acceptance.json` |
-| Serve env (replay) | `ark-core/review-artifacts/portable-shop-archive-rich/stranger-serve.env` |
-| Authenticated HTML | `ark-core/review-artifacts/portable-shop-archive-rich/screenshots/http-dumps-*/` |
+| Authenticated HTML (local) | `ark-core/review-artifacts/portable-shop-archive-rich/screenshots/http-dumps-*/` (gitignored; contains session material) |
 | Harness desktop | `ark-core/review-artifacts/portable-shop-archive-rich/screenshots/harness-complete-*.png` |
 
 **Release:** PRs #330 / #416 **not merge-authorized**.
