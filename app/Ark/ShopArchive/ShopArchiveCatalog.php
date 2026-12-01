@@ -111,4 +111,50 @@ final class ShopArchiveCatalog
     {
         return array_values(config('shop-archive.authorized_seed_tables', []));
     }
+
+    /**
+     * @return list<string>
+     */
+    public static function fileTables(): array
+    {
+        $tables = [];
+        foreach (self::coverage() as $table => $meta) {
+            if (is_array($meta) && ($meta['includes_files'] ?? false) === true) {
+                $tables[] = (string) $table;
+            }
+        }
+
+        return $tables;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function attachmentPathColumns(string $table): array
+    {
+        $map = config('shop-archive.attachment_path_columns', []);
+        if (is_array($map) && isset($map[$table]) && is_array($map[$table])) {
+            return array_values(array_map('strval', $map[$table]));
+        }
+
+        return match ($table) {
+            'documents', 'inspection_item_photos' => ['storage_path'],
+            default => [],
+        };
+    }
+
+    public static function attachmentRequiredWhenReferenced(string $table): bool
+    {
+        $meta = self::coverage()[$table] ?? null;
+        if (! is_array($meta)) {
+            return false;
+        }
+
+        return ($meta['attachment_required'] ?? true) === true;
+    }
+
+    public static function attachmentMaxBytes(): int
+    {
+        return (int) config('shop-archive.attachment_export.max_bytes', 300 * 1024 * 1024);
+    }
 }

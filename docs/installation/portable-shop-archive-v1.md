@@ -36,6 +36,9 @@ Required keys:
 - `source_tenant_id` (hosted exports only; import binding guard)
 - `core_format_revision`
 - `tables`: map of table name → `{ path, rows, sha256, columns }`
+- `files`: list of `{ path, sha256, bytes, table, record_id }` for exported binaries
+- `export_snapshot`: `{ snapshot_at, transaction_isolation, table_row_counts }`
+- `attachment_dispositions`: per-reference export outcomes (see schema coverage report)
 - `exclusions_applied`: list of policy labels applied at export
 
 Each table bundle path must be under `payload/tables/` and end in `.jsonl`.
@@ -70,8 +73,12 @@ Some shop columns are Laravel-encrypted at rest. Customer portability **must not
 | Envelope prefix | `ark.portable_secret.v1:` |
 | Payload | Base64 JSON `{v, iv, tag, ct}` — AES-256-GCM over the decrypted secret |
 
+**What this is not:** The transport key encrypts **individual JSONL secret fields** inside the archive. It is **not** whole-archive encryption. Anyone who possesses the ZIP can read `portable_secrets` from `manifest.json` and decrypt every portable envelope in the payload. The source installation `APP_KEY` **never** leaves the source host.
+
 **Export (source app):** decrypt with source `APP_KEY`, write portable envelope into JSONL.  
 **Import (destination):** validate envelope + manifest transport key, decrypt envelope, re-encrypt with destination `APP_KEY` only.
+
+Optional future enhancement: customer-supplied AEAD key for entire ZIP at rest (not implemented in v1).
 
 Legacy JSONL that still contains raw Laravel ciphertext (`eyJpdiI6…`) is refused on the portable import path. Full-host volume restore may still use `--legacy-host-source-app-key` on `ark:shop-archive-import` (distinct from customer portability).
 

@@ -11,25 +11,50 @@
 
 Both run in the **shop tenant context** and share the same **business table inventory** for Phase 1.
 
-## Consistency rules (v1)
+## Snapshot consistency (implemented)
 
-1. **Same row counts** for shared tables when both exports run in the same quiesced window (no concurrent writes).
-2. **Same column exclusions:** CSV strips sensitive columns via regex; archive uses `ShopArchiveExclusionPolicy` with the same patterns from `config/shop-archive.php`.
-3. **File attachments:** CSV embeds files under `files/<table>/`; archive uses the same relative layout with per-file checksums in a future exporter pass (foundation validates structure only).
-4. **Manifest row counts** must match JSONL line counts; reconciliation hook compares them on import preview.
-5. **No secrets in either export.** Restricted credential columns are omitted, not redacted placeholders.
+A portable archive is **complete** only when database rows, attachment bytes, and financial aggregates describe **one** snapshot.
 
-## Quiescence
+### Database
 
-Exports should run with the shop **read-only** (SaaS recovery period) or during a documented maintenance window on standalone. The archive records `exported_at` in UTC; operators accept up to one export window of drift otherwise.
+1. Exporter sets **MySQL/MariaDB** `TRANSACTION ISOLATION LEVEL REPEATABLE READ` immediately before `BEGIN`.
+2. At transaction start, exporter records `manifest.export_snapshot`:
+   - `snapshot_at` (UTC ISO-8601)
+   - `transaction_isolation` (verified `REPEATABLE READ` on MySQL)
+   - `table_row_counts` for every exported business table
+3. After all JSONL is written **inside the same transaction**, row counts are re-read; any drift → **export fails** (concurrent write).
+4. After `COMMIT`, row counts are checked again; drift → **export fails** (restart in quiesced window).
 
-## Stancl job shape (foundation)
+SQLite testing uses the same count checks without RR enforcement (`transaction_isolation: NOT_APPLICABLE`).
+
+### Attachments
+
+Database snapshot alone does not cover files. For each referenced `storage_path` (per catalog):
+
+1. Copy only from **local path-backed** disks (`Storage::disk()->path()`).
+2. Hash source before/after copy; mismatch → `modified_during_export` → **fail**.
+3. Missing required file → `required_missing` → **fail** (not silent row-only export).
+4. Dispositions are listed in `manifest.attachment_dispositions`.
+
+Attachment export uses `App\Ark\ShopArchive\ShopArchivePortableAttachmentExporter` (Core); Stancl `ShopArchiveExportService` invokes it.
+
+### Financial aggregates
+
+`manifest.financial_aggregates` sums ledger and line totals from the **same staged JSONL** written in the DB transaction (`snapshot_consistent: true`). Import reconciliation compares destination DB totals to manifest.
+
+## Quiescence and read-only shops
+
+Exports are intended while the shop is **read-only** (SaaS recovery / lapsed subscription) or during a documented maintenance window. Read-only mode blocks application writers; background jobs that still mutate data will trigger snapshot drift checks.
+
+`exported_at` on the manifest is zip assembly time; `export_snapshot.snapshot_at` is the DB snapshot anchor.
+
+## Stancl job shape
 
 1. Owner triggers async export (authenticated).
-2. Job builds manifest + JSONL via Core catalog (not yet full row writer in Phase 4).
-3. Job writes checksums and zips bundle.
-4. Secure delivery (signed URL / recovery storage) — stub in Phase 4 PR.
+2. Job runs `ShopArchiveExportService::build()` — JSONL, attachments, snapshot metadata, checksums, Core verifiers, zip.
+3. Private staging `storage/app/private/shop-archive-exports/{tenant}/{uuid}.zip`.
+4. Signed download token delivery (existing Phase 4 controller).
 
 ## Import symmetry
 
-Importer validates manifest ↔ checksums ↔ JSONL counts before any write. Apply phase (future) maps JSONL rows into Core Eloquent/DB with idempotent keys and re-wraps `portable_encrypted_columns` under destination `APP_KEY`.
+Importer validates manifest ↔ checksums ↔ JSONL counts before any write. Apply restores attachments under authorized private routes (not public `/storage`). See [shop-archive-schema-coverage-report.md](./shop-archive-schema-coverage-report.md) for unsupported categories.

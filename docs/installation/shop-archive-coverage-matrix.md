@@ -28,6 +28,8 @@ Phase 1 required bundles align with SaaS human CSV export (`ShopDataExport::TABL
 
 Completeness verifier enforces **required** rows in the manifest; optional tables may be absent.
 
+**Schema honesty:** See [shop-archive-schema-coverage-report.md](./shop-archive-schema-coverage-report.md) for unsupported material (RO `evidence` media, communications attachments, estimate PDF bytes).
+
 ## Restricted data exclusions
 
 ### Never exported (tables)

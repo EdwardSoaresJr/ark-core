@@ -82,6 +82,7 @@ return [
             'required' => false,
             'phase' => 1,
             'includes_files' => true,
+            'attachment_required' => true,
         ],
         'inspections' => [
             'label' => 'Inspections',
@@ -106,12 +107,14 @@ return [
             'required' => false,
             'phase' => 1,
             'includes_files' => true,
+            'attachment_required' => true,
         ],
         'evidence_attachments' => [
-            'label' => 'Evidence attachments',
+            'label' => 'Evidence link rows (file bytes live on `evidence`; see coverage report)',
             'required' => false,
             'phase' => 1,
             'includes_files' => true,
+            'attachment_required' => false,
         ],
         'shop_settings' => [
             'label' => 'Shop settings snapshot (non-secret keys only)',
@@ -270,6 +273,21 @@ return [
             'inspection_item_photos' => 'inspections/photos',
             'evidence_attachments' => 'evidence',
         ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Attachment export (complete portable archive)
+    |--------------------------------------------------------------------------
+    */
+    'attachment_export' => [
+        'max_bytes' => 300 * 1024 * 1024,
+    ],
+
+    'attachment_path_columns' => [
+        'documents' => ['storage_path'],
+        'inspection_item_photos' => ['storage_path'],
+        'evidence_attachments' => [],
     ],
 
     'compatibility' => [

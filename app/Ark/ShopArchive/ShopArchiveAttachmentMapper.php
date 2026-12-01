@@ -3,6 +3,7 @@
 namespace App\Ark\ShopArchive;
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Maps archived binaries onto approved private app storage and rewrites DB file references.
@@ -18,7 +19,7 @@ final class ShopArchiveAttachmentMapper
      */
     public function restore(string $archiveRoot, ShopArchiveManifest $manifest): array
     {
-        $diskRoot = rtrim((string) config('filesystems.disks.local.root', storage_path('app/private')), '/');
+        $diskRoot = rtrim(dirname(Storage::disk('local')->path('.__probe__')), '/');
         $roots = config('shop-archive.attachment_storage.roots', []);
         $restored = 0;
         $skipped = 0;
