@@ -262,7 +262,7 @@ final class WorkboardSwimlaneCatalog
     }
 
     /**
-     * Advisor home (/app) - configured Job Board lanes. Defaults are the five shop queues.
+     * Advisor home (/app/shop-board) - configured Shop Board lanes. Defaults are the five workflow lanes.
      *
      * @return list<array{key: string, label: string, tone: string, color: string}>
      */
