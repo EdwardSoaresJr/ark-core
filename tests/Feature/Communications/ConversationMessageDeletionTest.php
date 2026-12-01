@@ -14,6 +14,8 @@ use App\Ark\Runtime\Authorization\ArkCapability;
 use App\Ark\Runtime\Authorization\ArkRole;
 use App\Models\User;
 use Database\Seeders\ArkAuthorizationSeeder;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 beforeEach(function (): void {
@@ -159,4 +161,21 @@ test('http soft delete requires capability and redirects', function (): void {
         ->assertRedirect();
 
     expect(ConversationMessage::query()->withDeleted()->find($message->id)?->isSoftDeleted())->toBeTrue();
+});
+
+test('message queries remain available before the deleted_at migration exists', function (): void {
+    $message = deletionFixtureMessage('Pre-migration readable');
+
+    Schema::table('conversation_messages', function (Blueprint $table): void {
+        $table->dropIndex(['deleted_at']);
+        $table->dropColumn('deleted_at');
+    });
+
+    expect(Schema::hasColumn('conversation_messages', 'deleted_at'))->toBeFalse();
+
+    $found = ConversationMessage::query()->whereKey($message->id)->first();
+
+    expect($found)->not->toBeNull()
+        ->and($found->body)->toBe('Pre-migration readable')
+        ->and(ConversationMessage::query()->toSql())->not->toContain('deleted_at');
 });

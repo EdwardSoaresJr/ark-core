@@ -10,7 +10,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Schema;
 use LogicException;
+use Throwable;
 
 #[Fillable([
     'conversation_id',
@@ -56,8 +58,20 @@ class ConversationMessage extends Model
 
     protected static function booted(): void
     {
+        // Soft-delete filtering must not require deleted_at before the 3B migration lands.
+        // Hosted deploys checkout new Core (and this scope) before tenants:migrate, so a hard
+        // whereNull(deleted_at) breaks live RO/comms pages for the cutover window.
         static::addGlobalScope('not_deleted', function (Builder $builder): void {
-            $builder->whereNull($builder->getModel()->getTable().'.deleted_at');
+            $table = $builder->getModel()->getTable();
+            try {
+                if (! Schema::hasColumn($table, 'deleted_at')) {
+                    return;
+                }
+            } catch (Throwable) {
+                return;
+            }
+
+            $builder->whereNull($table.'.deleted_at');
         });
 
         static::updating(function (ConversationMessage $message): bool {
