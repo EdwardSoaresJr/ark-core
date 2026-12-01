@@ -414,15 +414,6 @@ $out = [
     'html_dump_dir' => $htmlDumpDir,
 ];
 
-$serveEnvLines = [];
-foreach ($envForServer as $key => $value) {
-    $serveEnvLines[] = $key.'='.$value;
-}
-$serveEnvLines[] = 'APP_URL='.($httpSuite['base_url'] ?? 'http://127.0.0.1:18080');
-$serveEnvLines[] = 'APP_ENV=local';
-file_put_contents($artifactDir.'/stranger-serve.env', implode("\n", $serveEnvLines)."\n");
-$out['serve_env_file'] = $artifactDir.'/stranger-serve.env';
-
 file_put_contents($artifactDir.'/stranger-acceptance.json', json_encode($out, JSON_PRETTY_PRINT)."\n");
 
 echo json_encode($out, JSON_THROW_ON_ERROR), PHP_EOL;
