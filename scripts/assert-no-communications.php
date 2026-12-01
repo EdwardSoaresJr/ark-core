@@ -233,6 +233,10 @@ const WORKSPACE_EXCEPTION = [
     'POST app/communications/purge-requests/{purgeRequest}/approve' => 'Approve a purge request',
     'POST app/communications/purge-requests/{purgeRequest}/reject' => 'Reject a purge request',
     'POST app/communications/purge-requests/{purgeRequest}/execute' => 'Execute an approved purge',
+    // Owner-authorized Communications Unification Slice 1 (Core #325, 2026-11-30): unified customer
+    // discussion read model over existing endpoint conversations — no new providers or transports.
+    'app/Ark/Operations/Communications/UnifiedCustomerConversationProjection.php' => 'Provider-neutral read model grouping customer-owned SMS/email endpoint conversations for Inbox and compose destinations without merging rows',
+    'tests/Feature/Communications/UnifiedCustomerConversationProjectionTest.php' => 'Regression coverage for Conti-style multi-channel grouping, compose destinations, shared-phone isolation, and recipient selection safety',
 ];
 
 $namespaces = array_map(

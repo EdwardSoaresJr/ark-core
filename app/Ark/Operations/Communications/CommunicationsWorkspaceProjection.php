@@ -1306,19 +1306,47 @@ final class CommunicationsWorkspaceProjection
         $customer = $composerContext['customer'] ?? null;
         $customerIsThreadOwner = $customer instanceof \App\Ark\Operations\Customers\Customer
             && $conversation->isWithCustomer($customer);
-        // Only unify compose destinations when this endpoint conversation is the customer's own
-        // (phone or their email). Warranty/vendor email threads keep a single-endpoint composer.
+        $unified = app(UnifiedCustomerConversationProjection::class);
+        // Phone-first threads: reuse timeline-evidenced endpoints (no ConversationLink scan on
+        // SMS-only budgets). Own-email threads: load linked endpoints so SMS destinations remain
+        // complete even before a phone message appears in the page window.
+        // Warranty/vendor email stays single-endpoint (not customerIsThreadOwner).
+        $knownEndpoints = match (true) {
+            $customerIsThreadOwner
+                && $conversation->contact_surface === ConversationContactSurface::Email => $unified
+                    ->endpointsForCustomer($customer)
+                    ->whenEmpty(fn () => $unified->endpointsFromEvents($conversation, $events)),
+            $customerIsThreadOwner => $unified->endpointsFromEvents($conversation, $events),
+            default => collect([$conversation]),
+        };
         $composeTargets = $customerIsThreadOwner
-            ? app(UnifiedCustomerConversationProjection::class)->composeTargets($customer, $conversation)
-            : app(UnifiedCustomerConversationProjection::class)->composeTargets(null, $conversation);
-        $smsTarget = collect($composeTargets)->firstWhere('channel', 'sms');
-        $emailTarget = collect($composeTargets)->firstWhere('channel', 'email');
-        $smsConversation = $smsTarget !== null
-            ? Conversation::query()->find((int) $smsTarget['conversation_id'])
-            : ($conversation->contact_surface === ConversationContactSurface::Phone ? $conversation : null);
-        $emailConversation = $emailTarget !== null
-            ? Conversation::query()->find((int) $emailTarget['conversation_id'])
-            : ($conversation->contact_surface === ConversationContactSurface::Email ? $conversation : null);
+            ? $unified->composeTargets($customer, $conversation, $knownEndpoints)
+            : $unified->composeTargets(null, $conversation, $knownEndpoints);
+        $smsNeedsSelection = collect($composeTargets)->contains(
+            fn (array $target): bool => $target['channel'] === 'sms' && ! empty($target['requires_selection']),
+        );
+        $emailNeedsSelection = collect($composeTargets)->contains(
+            fn (array $target): bool => $target['channel'] === 'email' && ! empty($target['requires_selection']),
+        );
+        $smsTarget = collect($composeTargets)->first(
+            fn (array $target): bool => $target['channel'] === 'sms' && ! empty($target['selected']),
+        );
+        $emailTarget = collect($composeTargets)->first(
+            fn (array $target): bool => $target['channel'] === 'email' && ! empty($target['selected']),
+        );
+        $endpointsById = $knownEndpoints->keyBy(fn (Conversation $endpoint): int => (int) $endpoint->id);
+        $smsConversation = (! $smsNeedsSelection && $smsTarget !== null)
+            ? ($endpointsById->get((int) $smsTarget['conversation_id'])
+                ?? Conversation::query()->find((int) $smsTarget['conversation_id']))
+            : ((! $smsNeedsSelection && $conversation->contact_surface === ConversationContactSurface::Phone)
+                ? $conversation
+                : null);
+        $emailConversation = (! $emailNeedsSelection && $emailTarget !== null)
+            ? ($endpointsById->get((int) $emailTarget['conversation_id'])
+                ?? Conversation::query()->find((int) $emailTarget['conversation_id']))
+            : ((! $emailNeedsSelection && $conversation->contact_surface === ConversationContactSurface::Email)
+                ? $conversation
+                : null);
         $emailReplyConversation = $emailConversation ?? $conversation;
         $channelBadges = $customerIsThreadOwner
             ? array_values(array_unique(array_map(
@@ -1359,8 +1387,11 @@ final class CommunicationsWorkspaceProjection
                 'customer' => $composerContext['customer'],
                 'repair_order' => $composerContext['repair_order'],
                 'open_repair_orders' => $composerContext['open_repair_orders'],
-                'email_reply_url' => $this->signals->emailReplyUrl($emailReplyConversation),
+                'email_reply_url' => $emailNeedsSelection
+                    ? null
+                    : $this->signals->emailReplyUrl($emailReplyConversation),
                 'sms_unavailable' => match (true) {
+                    $smsNeedsSelection => 'Choose which phone number to text.',
                     $smsConversation instanceof Conversation
                         && $smsConversation->contact_surface === ConversationContactSurface::Phone
                         && CoreCommunicationsWorkspaceSignals::messagingReady() => null,

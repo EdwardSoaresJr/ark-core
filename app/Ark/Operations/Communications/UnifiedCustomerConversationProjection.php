@@ -5,6 +5,7 @@ namespace App\Ark\Operations\Communications;
 use App\Ark\Operations\Conversations\Conversation;
 use App\Ark\Operations\Conversations\ConversationContactSurface;
 use App\Ark\Operations\Conversations\ConversationLink;
+use App\Ark\Operations\Conversations\ConversationMessage;
 use App\Ark\Operations\Customers\Customer;
 use App\Ark\Operations\PhoneNumber;
 use App\Ark\Operations\RepairOrders\RepairOrder;
@@ -20,6 +21,9 @@ use Illuminate\Support\Collection;
  */
 final class UnifiedCustomerConversationProjection
 {
+    /** @var array<int, Collection<int, Conversation>> */
+    private array $endpointsByCustomerId = [];
+
     public function __construct(
         private readonly UnifiedOperationalTimeline $timeline,
     ) {}
@@ -31,6 +35,11 @@ final class UnifiedCustomerConversationProjection
      */
     public function endpointsForCustomer(Customer $customer): Collection
     {
+        $customerId = (int) $customer->id;
+        if (isset($this->endpointsByCustomerId[$customerId])) {
+            return $this->endpointsByCustomerId[$customerId];
+        }
+
         $ids = ConversationLink::query()
             ->where('linkable_type', $customer->getMorphClass())
             ->where('linkable_id', $customer->id)
@@ -40,10 +49,10 @@ final class UnifiedCustomerConversationProjection
             ->values();
 
         if ($ids->isEmpty()) {
-            return collect();
+            return $this->endpointsByCustomerId[$customerId] = collect();
         }
 
-        return Conversation::query()
+        return $this->endpointsByCustomerId[$customerId] = Conversation::query()
             ->whereIn('id', $ids->all())
             ->orderBy('id')
             ->get()
@@ -84,34 +93,105 @@ final class UnifiedCustomerConversationProjection
     }
 
     /**
-     * Explicit outbound destinations for the unified composer.
+     * Endpoints already evidenced by the loaded timeline (no ConversationLink scan).
      *
-     * @return list<array{channel: string, conversation_id: int, destination: string, label: string}>
+     * @param  list<mixed>  $events
+     * @return Collection<int, Conversation>
      */
-    public function composeTargets(?Customer $customer, Conversation $opened): array
+    public function endpointsFromEvents(Conversation $opened, array $events): Collection
     {
-        $targets = [];
+        $ids = [(int) $opened->id];
 
-        if ($customer instanceof Customer) {
-            foreach ($this->endpointsForCustomer($customer) as $endpoint) {
-                $target = $this->targetForEndpoint($endpoint);
-                if ($target !== null) {
-                    $targets[$target['channel']] = $target;
-                }
+        foreach ($events as $event) {
+            $subject = $event instanceof OperationalEventEntry ? $event->subject : null;
+            if ($subject instanceof ConversationMessage) {
+                $ids[] = (int) $subject->conversation_id;
             }
         }
 
-        $openedTarget = $this->targetForEndpoint($opened);
-        if ($openedTarget !== null) {
-            $targets[$openedTarget['channel']] = $openedTarget;
+        $ids = array_values(array_unique(array_filter($ids, fn (int $id): bool => $id > 0)));
+
+        if ($ids === [(int) $opened->id]) {
+            return collect([$opened]);
         }
 
-        $order = ['sms' => 0, 'email' => 1];
+        return Conversation::query()
+            ->whereIn('id', $ids)
+            ->orderBy('id')
+            ->get()
+            ->keyBy('id')
+            ->put($opened->id, $opened)
+            ->values();
+    }
 
-        return collect($targets)
-            ->sortBy(fn (array $t): int => $order[$t['channel']] ?? 99)
-            ->values()
-            ->all();
+    /**
+     * Explicit outbound destinations for the unified composer.
+     *
+     * Selection rules (same channel):
+     * 1. The opened endpoint wins for its channel.
+     * 2. Otherwise prefer the customer's primary phone/email when an endpoint matches.
+     * 3. Otherwise a single remaining endpoint of that channel may be used.
+     * 4. Ambiguous multi-endpoint channels set requires_selection and leave selected false.
+     *
+     * @param  Collection<int, Conversation>|null  $knownEndpoints  When provided, skips the ConversationLink scan.
+     * @return list<array{
+     *     channel: string,
+     *     conversation_id: int,
+     *     destination: string,
+     *     label: string,
+     *     selected: bool,
+     *     requires_selection: bool,
+     *     is_primary_contact: bool
+     * }>
+     */
+    public function composeTargets(?Customer $customer, Conversation $opened, ?Collection $knownEndpoints = null): array
+    {
+        $endpoints = $knownEndpoints?->values() ?? collect();
+
+        if ($customer instanceof Customer && $knownEndpoints === null) {
+            $endpoints = $this->endpointsForCustomer($customer);
+        }
+
+        if (! $endpoints->contains(fn (Conversation $c): bool => (int) $c->id === (int) $opened->id)) {
+            $endpoints = $endpoints->prepend($opened)->values();
+        }
+
+        $targets = [];
+        foreach ($endpoints as $endpoint) {
+            $target = $this->targetForEndpoint($endpoint, $customer);
+            if ($target !== null) {
+                $targets[] = $target;
+            }
+        }
+
+        return $this->markSelectedTargets($targets, $opened, $customer);
+    }
+
+    /**
+     * Abort unless the conversation is an authorized endpoint for this customer and channel.
+     */
+    public function assertSendableEndpoint(
+        Customer $customer,
+        Conversation $conversation,
+        string $channel,
+    ): void {
+        $expectedSurface = match ($channel) {
+            'sms' => ConversationContactSurface::Phone,
+            'email' => ConversationContactSurface::Email,
+            default => null,
+        };
+
+        abort_if($expectedSurface === null, 422, 'Unsupported communication channel.');
+        abort_unless(
+            $conversation->contact_surface === $expectedSurface,
+            422,
+            'This conversation cannot send on the selected channel.',
+        );
+        abort_unless(
+            $this->endpointAuthorizedForCustomer($conversation, $customer),
+            422,
+            'This conversation is not with this customer. Reload it and try again.',
+        );
     }
 
     /**
@@ -136,10 +216,32 @@ final class UnifiedCustomerConversationProjection
         return array_values(array_unique($labels));
     }
 
+    public function endpointAuthorizedForCustomer(Conversation $endpoint, Customer $customer): bool
+    {
+        if (! $endpoint->isWithCustomer($customer)) {
+            return false;
+        }
+
+        // Prefer the same customer resolution the workspace uses — never claim a shared
+        // phone/email for a customer the thread context does not resolve to.
+        $resolved = app(CommunicationsWorkspaceContextBuilder::class)
+            ->conversationComposerContext($endpoint)['customer'] ?? null;
+
+        return $resolved instanceof Customer && $resolved->is($customer);
+    }
+
     /**
-     * @return array{channel: string, conversation_id: int, destination: string, label: string}|null
+     * @return array{
+     *     channel: string,
+     *     conversation_id: int,
+     *     destination: string,
+     *     label: string,
+     *     selected: bool,
+     *     requires_selection: bool,
+     *     is_primary_contact: bool
+     * }|null
      */
-    private function targetForEndpoint(Conversation $endpoint): ?array
+    private function targetForEndpoint(Conversation $endpoint, ?Customer $customer): ?array
     {
         return match ($endpoint->contact_surface) {
             ConversationContactSurface::Phone => [
@@ -149,15 +251,87 @@ final class UnifiedCustomerConversationProjection
                     ?? (string) $endpoint->contact_address,
                 'label' => 'SMS to '.(PhoneNumber::display((string) $endpoint->contact_address)
                     ?? (string) $endpoint->contact_address),
+                'selected' => false,
+                'requires_selection' => false,
+                'is_primary_contact' => $customer instanceof Customer
+                    && PhoneNumber::normalize((string) $customer->phone) !== null
+                    && PhoneNumber::normalize((string) $customer->phone)
+                        === PhoneNumber::normalize((string) $endpoint->contact_address),
             ],
             ConversationContactSurface::Email => [
                 'channel' => 'email',
                 'conversation_id' => (int) $endpoint->id,
                 'destination' => (string) $endpoint->contact_address,
                 'label' => 'Email to '.$this->maskEmail((string) $endpoint->contact_address),
+                'selected' => false,
+                'requires_selection' => false,
+                'is_primary_contact' => $customer instanceof Customer
+                    && strtolower(trim((string) $customer->email)) !== ''
+                    && strtolower(trim((string) $customer->email))
+                        === strtolower(trim((string) $endpoint->contact_address)),
             ],
             default => null,
         };
+    }
+
+    /**
+     * @param  list<array{
+     *     channel: string,
+     *     conversation_id: int,
+     *     destination: string,
+     *     label: string,
+     *     selected: bool,
+     *     requires_selection: bool,
+     *     is_primary_contact: bool
+     * }>  $targets
+     * @return list<array{
+     *     channel: string,
+     *     conversation_id: int,
+     *     destination: string,
+     *     label: string,
+     *     selected: bool,
+     *     requires_selection: bool,
+     *     is_primary_contact: bool
+     * }>
+     */
+    private function markSelectedTargets(array $targets, Conversation $opened, ?Customer $customer): array
+    {
+        $byChannel = collect($targets)->groupBy('channel');
+        $selectedIds = [];
+
+        foreach ($byChannel as $channel => $group) {
+            /** @var Collection<int, array{conversation_id: int, is_primary_contact: bool}> $group */
+            $openedMatch = $group->first(
+                fn (array $t): bool => (int) $t['conversation_id'] === (int) $opened->id,
+            );
+            if ($openedMatch !== null) {
+                $selectedIds[(string) $channel] = (int) $openedMatch['conversation_id'];
+
+                continue;
+            }
+
+            $primary = $group->first(fn (array $t): bool => ! empty($t['is_primary_contact']));
+            if ($primary !== null) {
+                $selectedIds[(string) $channel] = (int) $primary['conversation_id'];
+
+                continue;
+            }
+
+            if ($group->count() === 1) {
+                $selectedIds[(string) $channel] = (int) $group->first()['conversation_id'];
+            }
+        }
+
+        return array_values(array_map(function (array $target) use ($selectedIds, $byChannel): array {
+            $channel = $target['channel'];
+            $selectedId = $selectedIds[$channel] ?? null;
+            $ambiguous = $selectedId === null && ($byChannel[$channel]?->count() ?? 0) > 1;
+
+            $target['selected'] = $selectedId !== null && (int) $target['conversation_id'] === $selectedId;
+            $target['requires_selection'] = $ambiguous;
+
+            return $target;
+        }, $targets));
     }
 
     private function maskEmail(string $email): string

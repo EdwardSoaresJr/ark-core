@@ -5,10 +5,10 @@ namespace App\Ark\Operations\Messaging;
 use App\Ark\Operations\Attention\AdvisorNudgeResponseKind;
 use App\Ark\Operations\Attention\RecordAdvisorNudgeResponseAction;
 use App\Ark\Operations\Communications\CancelScheduledOutboundMessagesAction;
-use App\Ark\Operations\Communications\CommunicationsWorkspaceContextBuilder;
 use App\Ark\Operations\Communications\ScheduledOutboundSmsProjection;
 use App\Ark\Operations\Communications\ScheduleOutboundSmsReplyAction;
 use App\Ark\Operations\Communications\TomorrowMorningSchedule;
+use App\Ark\Operations\Communications\UnifiedCustomerConversationProjection;
 use App\Ark\Operations\Conversations\Conversation;
 use App\Ark\Operations\Conversations\ConversationContactSurface;
 use App\Ark\Operations\Customers\Customer;
@@ -36,7 +36,6 @@ class SendConversationMessageController
         ConversationMessageRenderer $renderer,
         RecordAdvisorNudgeResponseAction $recordNudge,
         CustomerHubCommsTimeline $hubCommsTimeline,
-        CommunicationsWorkspaceContextBuilder $workspaceContext,
     ): JsonResponse {
         $validated = $request->validate([
             'channel' => ['nullable', 'string', Rule::in(['sms', 'messenger'])],
@@ -79,11 +78,12 @@ class SendConversationMessageController
             abort_if($conversation === null, 422, 'This conversation no longer exists.');
             abort_unless(
                 $conversation->contact_surface === ConversationContactSurface::Phone
-                    && filled($conversation->contact_address)
-                    && $workspaceContext->conversationComposerContext($conversation)['customer']?->is($customer),
+                    && filled($conversation->contact_address),
                 422,
                 'This conversation is not with this customer. Reload it and try again.',
             );
+            app(UnifiedCustomerConversationProjection::class)
+                ->assertSendableEndpoint($customer, $conversation, 'sms');
         }
 
         $channel = (string) ($validated['channel'] ?? 'sms');

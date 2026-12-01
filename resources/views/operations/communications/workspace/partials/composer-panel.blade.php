@@ -140,7 +140,12 @@
         @php
             $emailUrl = $composer['email_reply_url'] ?? null;
             $emailAddress = trim((string) ($composer['email_address'] ?? ''));
+            $composeTargetsEarly = is_array($composer['compose_targets'] ?? null) ? $composer['compose_targets'] : [];
+            $emailNeedsDestinationChoiceEarly = collect($composeTargetsEarly)->contains(
+                fn (array $target): bool => ($target['channel'] ?? null) === 'email' && ! empty($target['requires_selection']),
+            );
             $emailReason = match (true) {
+                $emailNeedsDestinationChoiceEarly => 'Choose which email address to use.',
                 filled($emailUrl) => null,
                 $conversation->contact_surface === \App\Ark\Operations\Conversations\ConversationContactSurface::Phone => 'This conversation is by text. Email the customer from the Customer panel.',
                 $emailAddress === '' => 'No email address on file.',
@@ -152,8 +157,16 @@
                 ? $smsConversation
                 : $conversation;
             $composeTargets = is_array($composer['compose_targets'] ?? null) ? $composer['compose_targets'] : [];
-            $smsDestinationLabel = collect($composeTargets)->firstWhere('channel', 'sms')['label'] ?? null;
-            $emailDestinationLabel = collect($composeTargets)->firstWhere('channel', 'email')['label'] ?? null;
+            $smsTargets = collect($composeTargets)->where('channel', 'sms')->values();
+            $emailTargets = collect($composeTargets)->where('channel', 'email')->values();
+            $smsDestinationLabel = $smsTargets->firstWhere('selected', true)['label']
+                ?? $smsTargets->first()['label']
+                ?? null;
+            $emailDestinationLabel = $emailTargets->firstWhere('selected', true)['label']
+                ?? $emailTargets->first()['label']
+                ?? null;
+            $smsNeedsDestinationChoice = $smsTargets->contains(fn (array $target): bool => ! empty($target['requires_selection']));
+            $emailNeedsDestinationChoice = $emailTargets->contains(fn (array $target): bool => ! empty($target['requires_selection']));
             $permissionTexting = $thread['identity']['permission']['texting'] ?? null;
             $permissionDetail = trim((string) ($thread['identity']['permission']['detail'] ?? ''));
             if ($smsReason === null && in_array($permissionTexting, ['unavailable', 'opted_out'], true)) {
@@ -236,11 +249,27 @@
                     @php
                         $blockedPhone = (string) ($composer['display_phone'] ?? $conversation->contact_address ?? '');
                         $blockedTel = \App\Ark\Operations\PhoneNumber::telUri($blockedPhone);
+                        $blockedScheduleConversationId = $smsConversation instanceof \App\Ark\Operations\Conversations\Conversation
+                            ? $smsConversation->id
+                            : $conversation->id;
                         $blockedSchedule = filled($blockedPhone)
-                            ? \App\Ark\Operations\Appointments\ScheduleUrl::to(['q' => $blockedPhone, 'conversation' => $smsConversation->id])
+                            ? \App\Ark\Operations\Appointments\ScheduleUrl::to(['q' => $blockedPhone, 'conversation' => $blockedScheduleConversationId])
                             : null;
                     @endphp
-                    @if (filled($smsDestinationLabel))
+                    @if ($smsNeedsDestinationChoice)
+                        <div class="px-3 pt-2" data-comms-compose-destination-choice="sms">
+                            <div class="small text-secondary mb-1">Choose which phone number to text</div>
+                            <div class="list-group list-group-flush">
+                                @foreach ($smsTargets as $smsChoice)
+                                    <a
+                                        href="{{ route('operations.communications.inbox', ['filter' => request('filter', 'all'), 'conversation' => $smsChoice['conversation_id']]) }}"
+                                        class="list-group-item list-group-item-action py-2 px-0"
+                                        data-comms-compose-destination-option="sms"
+                                    >{{ $smsChoice['label'] }}</a>
+                                @endforeach
+                            </div>
+                        </div>
+                    @elseif (filled($smsDestinationLabel))
                         <div class="px-3 pt-2 small text-secondary" data-comms-compose-destination="sms">{{ $smsDestinationLabel }}</div>
                     @endif
                     <div class="px-3 py-2" data-comms-sms-unavailable-input id="comms-thread-composer">

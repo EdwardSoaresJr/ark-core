@@ -199,7 +199,9 @@ test('Conti-style endpoints stay distinct while the unified timeline includes SM
     $targets = $projection->composeTargets($fixture['customer'], $fixture['phone']);
     expect(collect($targets)->pluck('channel')->all())->toBe(['sms', 'email'])
         ->and(collect($targets)->firstWhere('channel', 'sms')['conversation_id'])->toBe($fixture['phone']->id)
-        ->and(collect($targets)->firstWhere('channel', 'email')['conversation_id'])->toBe($fixture['email']->id);
+        ->and(collect($targets)->firstWhere('channel', 'sms')['selected'])->toBeTrue()
+        ->and(collect($targets)->firstWhere('channel', 'email')['conversation_id'])->toBe($fixture['email']->id)
+        ->and(collect($targets)->firstWhere('channel', 'email')['selected'])->toBeTrue();
 });
 
 test('Inbox list dedupe groups Conti SMS and email into one row with channel badges', function (): void {
@@ -293,6 +295,102 @@ test('opening either Conti endpoint exposes compose targets for SMS and email de
         ->not->toBe('This conversation is by email. Text the customer from the Customer panel.')
         ->and(collect($payload['composer']['compose_targets'])->pluck('channel')->all())->toBe(['sms', 'email'])
         ->and($payload['channel_badges'])->toEqualCanonicalizing(['SMS', 'Email']);
+});
+
+test('opened secondary phone stays selected when the customer has two phone endpoints', function (): void {
+    $customer = Customer::query()->create([
+        'first_name' => 'Multi',
+        'last_name' => 'Phone',
+        'phone' => '7195552001',
+        'email' => 'multi.phone@example.test',
+    ]);
+    $primary = Conversation::query()->create([
+        'contact_surface' => ConversationContactSurface::Phone,
+        'contact_address' => '7195552001',
+        'status' => ConversationStatus::Open,
+    ]);
+    $secondary = Conversation::query()->create([
+        'contact_surface' => ConversationContactSurface::Phone,
+        'contact_address' => '7195552002',
+        'status' => ConversationStatus::Open,
+    ]);
+    foreach ([$primary, $secondary] as $endpoint) {
+        ConversationLink::query()->create([
+            'conversation_id' => $endpoint->id,
+            'linkable_type' => $customer->getMorphClass(),
+            'linkable_id' => $customer->id,
+        ]);
+    }
+
+    $targets = app(UnifiedCustomerConversationProjection::class)
+        ->composeTargets($customer, $secondary);
+
+    $sms = collect($targets)->where('channel', 'sms');
+    expect($sms)->toHaveCount(2)
+        ->and($sms->firstWhere('conversation_id', $secondary->id)['selected'])->toBeTrue()
+        ->and($sms->firstWhere('conversation_id', $primary->id)['selected'])->toBeFalse()
+        ->and($sms->every(fn (array $t): bool => empty($t['requires_selection'])))->toBeTrue();
+});
+
+test('ambiguous same-channel endpoints without an opened match require explicit selection', function (): void {
+    // Customer primary phone does not match either linked phone endpoint — opening email
+    // leaves SMS destination ambiguous until the advisor chooses.
+    $customer = Customer::query()->create([
+        'first_name' => 'Ambiguous',
+        'last_name' => 'Phones',
+        'phone' => '7195553099',
+        'email' => 'keep@example.test',
+    ]);
+    $email = Conversation::query()->create([
+        'contact_surface' => ConversationContactSurface::Email,
+        'contact_address' => 'keep@example.test',
+        'status' => ConversationStatus::Open,
+    ]);
+    $phoneA = Conversation::query()->create([
+        'contact_surface' => ConversationContactSurface::Phone,
+        'contact_address' => '7195553001',
+        'status' => ConversationStatus::Open,
+    ]);
+    $phoneB = Conversation::query()->create([
+        'contact_surface' => ConversationContactSurface::Phone,
+        'contact_address' => '7195553002',
+        'status' => ConversationStatus::Open,
+    ]);
+    foreach ([$email, $phoneA, $phoneB] as $endpoint) {
+        ConversationLink::query()->create([
+            'conversation_id' => $endpoint->id,
+            'linkable_type' => $customer->getMorphClass(),
+            'linkable_id' => $customer->id,
+        ]);
+    }
+
+    $targets = app(UnifiedCustomerConversationProjection::class)
+        ->composeTargets($customer, $email);
+    $sms = collect($targets)->where('channel', 'sms');
+
+    expect($sms)->toHaveCount(2)
+        ->and($sms->every(fn (array $t): bool => empty($t['selected'])))->toBeTrue()
+        ->and($sms->every(fn (array $t): bool => ! empty($t['requires_selection'])))->toBeTrue()
+        ->and(collect($targets)->firstWhere('channel', 'email')['selected'])->toBeTrue();
+});
+
+test('forged conversation id is rejected for outbound SMS', function (): void {
+    $owner = Customer::query()->create(['first_name' => 'Own', 'last_name' => 'Er', 'phone' => '7195554001']);
+    $other = Customer::query()->create(['first_name' => 'Oth', 'last_name' => 'Er', 'phone' => '7195554002']);
+    $foreign = Conversation::query()->create([
+        'contact_surface' => ConversationContactSurface::Phone,
+        'contact_address' => '7195554002',
+        'status' => ConversationStatus::Open,
+    ]);
+    ConversationLink::query()->create([
+        'conversation_id' => $foreign->id,
+        'linkable_type' => $other->getMorphClass(),
+        'linkable_id' => $other->id,
+    ]);
+
+    expect(fn () => app(UnifiedCustomerConversationProjection::class)
+        ->assertSendableEndpoint($owner, $foreign, 'sms'))
+        ->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
 });
 
 test('SMS-only and email-only customers are not forced into multi-channel grouping', function (): void {

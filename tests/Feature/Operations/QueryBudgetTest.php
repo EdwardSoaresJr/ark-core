@@ -312,11 +312,12 @@ test('communications selected inbox realistic fixture stays within query budget'
         fn (array $q): bool => (bool) preg_match('/\bfrom\s+[`"]?vehicles[`"]?.*where\s+[`"]?id[`"]?\s*=/i', (string) ($q['query'] ?? '')),
     ));
 
-    // Measured ~227 after Phase 3 memoization/reuse cuts (was ~237). Slice 1 adds one
-    // ConversationLink scan for compose destinations (+1 → 236). Must not grow toward
-    // production's 249 full-HTTP path. Thin shell remains ≤195 above; further cuts continue.
+    // Measured ~227 after Phase 3 memoization/reuse cuts (was ~237). Slice 1 derives
+    // compose destinations from timeline-evidenced endpoints (no ConversationLink scan on
+    // SMS-only threads). Must not grow toward production's 249 full-HTTP path.
+    // Thin shell remains ≤195 above; further cuts continue.
     expect($vehicleSingle)->toBe(0)
-        ->and($measured['count'])->toBeLessThanOrEqual(236);
+        ->and($measured['count'])->toBeLessThanOrEqual(235);
 });
 
 test('repair order show get does not update repair order lines', function () {
