@@ -60,12 +60,28 @@ Full-host disaster recovery may still use MySQL backup (see portable-state). Por
 3. **Newer archives on older Core:** refused at manifest validation.
 4. SaaS Stancl advances `ark/core` deliberately; Stancl PR documents the Core git SHA pin.
 
+## Portable secret envelopes (encrypted business fields)
+
+Some shop columns are Laravel-encrypted at rest. Customer portability **must not** require the source installation `APP_KEY` on import.
+
+| Piece | Location |
+| --- | --- |
+| Per-archive transport key | `manifest.portable_secrets.transport_key_b64` (32 random bytes; **not** the source `APP_KEY`) |
+| Envelope prefix | `ark.portable_secret.v1:` |
+| Payload | Base64 JSON `{v, iv, tag, ct}` — AES-256-GCM over the decrypted secret |
+
+**Export (source app):** decrypt with source `APP_KEY`, write portable envelope into JSONL.  
+**Import (destination):** validate envelope + manifest transport key, decrypt envelope, re-encrypt with destination `APP_KEY` only.
+
+Legacy JSONL that still contains raw Laravel ciphertext (`eyJpdiI6…`) is refused on the portable import path. Full-host volume restore may still use `--legacy-host-source-app-key` on `ark:shop-archive-import` (distinct from customer portability).
+
 ## Security
 
 - Path traversal (`..`), absolute paths, and symlink entries are refused.
 - Restricted columns (password, token, secret patterns) must not appear in payloads.
 - Hosted import may require `source_tenant_id` to match the bound tenant (cross-tenant refused).
 - Standalone apply refuses nonempty operational probe tables (`customers`, `repair_orders`, `vehicles`). There is no v1 override flag.
+- Binary attachments are hash-verified against `manifest.files` and written only under configured private `storage/app` roots (never public `/storage`).
 
 ## Operator commands (standalone Core)
 

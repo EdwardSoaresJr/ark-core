@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schema;
 final class ShopArchiveSequenceReconciler
 {
     /**
-     * @param  array<string, list<int>>  $importedIdsByArchiveTable
+     * @param  array<string, list<int|string>>  $importedIdsByArchiveTable
      */
     public function reconcile(array $importedIdsByArchiveTable): void
     {
@@ -20,7 +20,14 @@ final class ShopArchiveSequenceReconciler
             if (! Schema::hasTable($dbTable) || ! Schema::hasColumn($dbTable, 'id')) {
                 continue;
             }
-            $max = max($ids);
+            if (ShopArchiveFieldCatalog::identifierStorage($archiveTable, 'id') !== 'int') {
+                continue;
+            }
+            $numeric = array_values(array_filter($ids, static fn ($id): bool => is_int($id)));
+            if ($numeric === []) {
+                continue;
+            }
+            $max = max($numeric);
             $driver = DB::connection()->getDriverName();
             if ($driver === 'mysql') {
                 DB::statement('ALTER TABLE `'.$dbTable.'` AUTO_INCREMENT = ?', [$max + 1]);

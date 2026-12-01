@@ -250,11 +250,26 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Portable Laravel-encrypted fields (re-wrapped to destination APP_KEY on apply)
+    | Portable Laravel-encrypted fields (portable secret envelopes in JSONL)
     |--------------------------------------------------------------------------
+    |
+    | Export decrypts with source APP_KEY and writes ark.portable_secret.v1 envelopes.
+    | Import unwraps with manifest portable_secrets transport key — never source APP_KEY.
     */
     'portable_encrypted_columns' => [
-        // Columns listed here are exported under the source APP_KEY and re-wrapped on import.
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Attachment mapping (import apply)
+    |--------------------------------------------------------------------------
+    */
+    'attachment_storage' => [
+        'roots' => [
+            'documents' => 'documents',
+            'inspection_item_photos' => 'inspections/photos',
+            'evidence_attachments' => 'evidence',
+        ],
     ],
 
     'compatibility' => [

@@ -26,10 +26,10 @@ final class ShopArchiveImportService
     /**
      * @return array{archive_root: string, cleanup: ?string, report: array<string, mixed>}
      */
-    public function applyFromPath(string $path, ?string $expectedTenantId = null, ?string $sourceAppKey = null): array
+    public function applyFromPath(string $path, ?string $expectedTenantId = null, ?string $legacyHostSourceAppKey = null): array
     {
         [$archiveRoot, $cleanup] = $this->resolveArchiveRoot($path);
-        $report = $this->importer->apply($archiveRoot, $expectedTenantId, $sourceAppKey);
+        $report = $this->importer->apply($archiveRoot, $expectedTenantId, $legacyHostSourceAppKey);
 
         return compact('archiveRoot', 'cleanup', 'report');
     }

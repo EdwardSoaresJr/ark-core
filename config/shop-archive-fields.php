@@ -120,7 +120,7 @@ return [
             'posted_at' => ['kind' => 'timestamp'],
             'created_at' => ['kind' => 'timestamp'],
             'updated_at' => ['kind' => 'timestamp'],
-            'public_id' => ['kind' => 'fk'],
+            'public_id' => ['kind' => 'uuid', 'storage' => 'string'],
             'inspection_lifecycle_policy' => ['kind' => 'scalar'],
             'inspection_waived_at' => ['kind' => 'timestamp'],
             'inspection_waived_by' => ['kind' => 'scalar'],

@@ -16,7 +16,7 @@ class ShopArchiveImportCommand extends Command
         {--apply : Import rows, restore attachments, and reconcile financials}
         {--force : Required with --apply}
         {--tenant= : Expected source tenant id when running in a hosted context}
-        {--source-app-key= : Source installation APP_KEY for portable encrypted field re-wrap}';
+        {--legacy-host-source-app-key= : Legacy full-host restore only — not customer portable import}';
 
     protected $description = 'Validate and import a Portable Shop Archive v1 into a clean standalone install.';
 
@@ -46,7 +46,7 @@ class ShopArchiveImportCommand extends Command
                 $result = $service->applyFromPath(
                     $path,
                     $this->option('tenant') !== null ? (string) $this->option('tenant') : null,
-                    $this->option('source-app-key') !== null ? (string) $this->option('source-app-key') : null,
+                    $this->option('legacy-host-source-app-key') !== null ? (string) $this->option('legacy-host-source-app-key') : null,
                 );
                 $cleanup = $result['cleanup'];
                 $report = $result['report'];

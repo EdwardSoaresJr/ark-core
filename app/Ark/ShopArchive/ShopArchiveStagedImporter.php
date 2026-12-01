@@ -2,6 +2,8 @@
 
 namespace App\Ark\ShopArchive;
 
+use Illuminate\Support\Facades\DB;
+
 final class ShopArchiveStagedImporter
 {
     public function __construct(
@@ -14,7 +16,7 @@ final class ShopArchiveStagedImporter
         private readonly ShopArchiveImportPreview $preview = new ShopArchiveImportPreview,
         private readonly ShopArchiveImportReconciliation $reconciliation = new ShopArchiveImportReconciliation,
         private readonly ShopArchiveRowApplier $rowApplier = new ShopArchiveRowApplier,
-        private readonly ShopArchiveAttachmentRestorer $attachments = new ShopArchiveAttachmentRestorer,
+        private readonly ShopArchiveAttachmentMapper $attachments = new ShopArchiveAttachmentMapper,
     ) {}
 
     /**
@@ -47,13 +49,15 @@ final class ShopArchiveStagedImporter
     /**
      * @return array<string, mixed>
      */
-    public function apply(string $archiveRoot, ?string $expectedTenantId = null, ?string $sourceAppKey = null): array
+    public function apply(string $archiveRoot, ?string $expectedTenantId = null, ?string $legacyHostSourceAppKey = null): array
     {
         $this->destination->assertCleanStandaloneDestination();
 
         ShopArchiveImportStaging::writeState(ShopArchiveImportStaging::STATE_STAGED, [
             'archive_root' => $archiveRoot,
         ]);
+
+        $writtenFiles = [];
 
         try {
             $report = $this->preview($archiveRoot, $expectedTenantId);
@@ -62,19 +66,36 @@ final class ShopArchiveStagedImporter
             }
 
             $manifest = $this->reader->loadManifest($archiveRoot);
-            $apply = $this->rowApplier->apply($archiveRoot, $manifest, $sourceAppKey);
-            ShopArchiveImportStaging::writeState(ShopArchiveImportStaging::STATE_ROWS_APPLIED, $apply);
 
-            $files = $this->attachments->restore($archiveRoot, $manifest);
-            ShopArchiveImportStaging::writeState(ShopArchiveImportStaging::STATE_FILES_RESTORED, $files);
+            $apply = [];
+            $files = [];
+            $postFinancial = [];
 
-            $postFinancial = $this->reconciliation->verifyDestinationFinancials($manifest, $archiveRoot);
-            if ($postFinancial['matches'] !== true) {
-                throw ShopArchiveException::integrityFailure(
-                    'post-apply financial reconciliation failed: '.implode('; ', $postFinancial['mismatches'] ?? [])
-                );
-            }
-            ShopArchiveImportStaging::writeState(ShopArchiveImportStaging::STATE_RECONCILED, $postFinancial);
+            DB::transaction(function () use (
+                $archiveRoot,
+                $manifest,
+                $legacyHostSourceAppKey,
+                &$apply,
+                &$files,
+                &$postFinancial,
+                &$writtenFiles,
+            ): void {
+                $apply = $this->rowApplier->apply($archiveRoot, $manifest, $legacyHostSourceAppKey);
+                ShopArchiveImportStaging::writeState(ShopArchiveImportStaging::STATE_ROWS_APPLIED, $apply);
+
+                $files = $this->attachments->restore($archiveRoot, $manifest);
+                $writtenFiles = is_array($files['_written_absolute'] ?? null) ? $files['_written_absolute'] : [];
+                unset($files['_written_absolute']);
+                ShopArchiveImportStaging::writeState(ShopArchiveImportStaging::STATE_FILES_RESTORED, $files);
+
+                $postFinancial = $this->reconciliation->verifyDestinationFinancials($manifest, $archiveRoot);
+                if ($postFinancial['matches'] !== true) {
+                    throw ShopArchiveException::integrityFailure(
+                        'post-apply financial reconciliation failed: '.implode('; ', $postFinancial['mismatches'] ?? [])
+                    );
+                }
+                ShopArchiveImportStaging::writeState(ShopArchiveImportStaging::STATE_RECONCILED, $postFinancial);
+            });
 
             $result = array_merge($report, [
                 'stage' => 'apply_committed',
@@ -88,6 +109,7 @@ final class ShopArchiveStagedImporter
 
             return $result;
         } catch (ShopArchiveException $exception) {
+            ShopArchiveAttachmentMapper::cleanupWrittenFiles($writtenFiles);
             ShopArchiveImportStaging::markFailed($exception->getMessage());
             throw $exception;
         }

@@ -91,7 +91,6 @@ final class SetupWizardController
 
         $request->validate([
             'archive' => ['required', 'file', 'max:512000'],
-            'source_app_key' => ['nullable', 'string', 'max:255'],
         ]);
 
         $dir = InstallStorage::path('portable-archive');
@@ -117,10 +116,6 @@ final class SetupWizardController
             'shop_name' => (string) ($draft['shop_name'] ?? 'Imported shop'),
             'shop_timezone' => (string) ($draft['shop_timezone'] ?? 'America/Denver'),
         ]);
-        if ($request->filled('source_app_key')) {
-            session(['install.portable_source_app_key' => (string) $request->input('source_app_key')]);
-        }
-
         return redirect()->route('install.admin');
     }
 
@@ -454,7 +449,6 @@ final class SetupWizardController
             'create_workstation' => (bool) ($draft['create_workstation'] ?? true),
             'skip_integrations' => true,
             'portable_archive_path' => $draft['portable_archive_path'] ?? null,
-            'portable_source_app_key' => session('install.portable_source_app_key'),
         ];
 
         PendingInstallPayload::write($input);

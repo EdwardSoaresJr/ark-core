@@ -101,10 +101,7 @@ final class CompleteInstallationAction
 
             InstallationState::markInProgress('shop');
             if (filled($input['portable_archive_path'] ?? null)) {
-                $this->importPortableArchive(
-                    (string) $input['portable_archive_path'],
-                    isset($input['portable_source_app_key']) ? (string) $input['portable_source_app_key'] : null,
-                );
+                $this->importPortableArchive((string) $input['portable_archive_path']);
             } else {
                 $this->applyShop($input['shop']);
             }
@@ -264,10 +261,10 @@ final class CompleteInstallationAction
         return $user;
     }
 
-    private function importPortableArchive(string $archivePath, ?string $sourceAppKey): void
+    private function importPortableArchive(string $archivePath): void
     {
         $service = app(ShopArchiveImportService::class);
-        $result = $service->applyFromPath($archivePath, null, $sourceAppKey);
+        $result = $service->applyFromPath($archivePath);
         Log::info('installer.portable_archive_applied', [
             'stage' => $result['report']['stage'] ?? null,
             'rows' => $result['report']['apply']['rows_inserted'] ?? null,

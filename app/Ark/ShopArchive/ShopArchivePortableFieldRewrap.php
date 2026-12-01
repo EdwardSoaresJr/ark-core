@@ -6,6 +6,10 @@ use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Contracts\Encryption\Encrypter;
 use Illuminate\Encryption\Encrypter as LaravelEncrypter;
 
+/**
+ * Destination-side unwrap of portable secret envelopes into Laravel ciphertext.
+ * Customer portability never requires the source APP_KEY.
+ */
 final class ShopArchivePortableFieldRewrap
 {
     public function __construct(
@@ -31,7 +35,7 @@ final class ShopArchivePortableFieldRewrap
                     'table' => $table,
                     'column' => $column,
                     'rows' => $rowCount,
-                    'action' => 'rewrap_to_destination_app_key',
+                    'action' => 'unwrap_portable_secret_to_destination_app_key',
                 ];
             }
         }
@@ -39,13 +43,39 @@ final class ShopArchivePortableFieldRewrap
         return $planned;
     }
 
-    public function rewrapValue(?string $encrypted, ?string $sourceAppKey): ?string
+    public function unwrapToDestination(?string $value, ShopArchiveManifest $manifest, ?string $legacyHostSourceAppKey = null): ?string
     {
-        if ($encrypted === null || $encrypted === '') {
-            return $encrypted;
+        if ($value === null || $value === '') {
+            return $value;
         }
+
+        if (ShopArchivePortableSecretCodec::isPortableEnvelope($value)) {
+            $transportKey = ShopArchivePortableSecretCodec::transportKeyFromManifest($manifest);
+            if ($transportKey === null) {
+                throw ShopArchiveException::invalidManifest('portable secret field present but manifest.portable_secrets is missing.');
+            }
+            $plaintext = ShopArchivePortableSecretCodec::decode($value, $transportKey);
+            $destination = $this->destinationEncrypter ?? app(Encrypter::class);
+
+            return $destination->encryptString($plaintext);
+        }
+
+        if (ShopArchivePortableSecretCodec::looksLikeLaravelCiphertext($value)) {
+            return $this->rewrapLegacyLaravelCiphertext($value, $legacyHostSourceAppKey);
+        }
+
+        return $value;
+    }
+
+    /**
+     * Legacy full-host restore only — not customer portable import.
+     */
+    public function rewrapLegacyLaravelCiphertext(string $encrypted, ?string $sourceAppKey): string
+    {
         if ($sourceAppKey === null || $sourceAppKey === '') {
-            throw ShopArchiveException::integrityFailure('source APP_KEY is required to re-wrap portable encrypted fields.');
+            throw ShopArchiveException::integrityFailure(
+                'archive stores source Laravel ciphertext; re-export with portable secret envelopes or use legacy full-host restore with --legacy-host-source-app-key.'
+            );
         }
 
         $destination = $this->destinationEncrypter ?? app(Encrypter::class);
@@ -54,7 +84,7 @@ final class ShopArchivePortableFieldRewrap
         try {
             $plain = $source->decryptString($encrypted);
         } catch (DecryptException) {
-            throw ShopArchiveException::integrityFailure('could not decrypt portable field with supplied source APP_KEY.');
+            throw ShopArchiveException::integrityFailure('could not decrypt legacy Laravel ciphertext with supplied legacy host APP_KEY.');
         }
 
         return $destination->encryptString($plain);
@@ -64,8 +94,12 @@ final class ShopArchivePortableFieldRewrap
      * @param  array<string, mixed>  $row
      * @return array<string, mixed>
      */
-    public function rewrapRow(string $archiveTable, array $row, ?string $sourceAppKey): array
-    {
+    public function rewrapRow(
+        string $archiveTable,
+        array $row,
+        ShopArchiveManifest $manifest,
+        ?string $legacyHostSourceAppKey = null,
+    ): array {
         $encryptedColumns = ShopArchiveCatalog::portableEncryptedColumns()[$archiveTable] ?? [];
         if ($encryptedColumns === []) {
             return $row;
@@ -79,7 +113,7 @@ final class ShopArchivePortableFieldRewrap
             if (! is_string($value)) {
                 continue;
             }
-            $row[$column] = $this->rewrapValue($value, $sourceAppKey);
+            $row[$column] = $this->unwrapToDestination($value, $manifest, $legacyHostSourceAppKey);
         }
 
         return $row;

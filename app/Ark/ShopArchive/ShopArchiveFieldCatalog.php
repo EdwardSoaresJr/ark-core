@@ -110,9 +110,25 @@ final class ShopArchiveFieldCatalog
         }
     }
 
+    public static function identifierStorage(string $archiveTable, string $column): string
+    {
+        $fields = self::fields($archiveTable);
+        $meta = $fields[$column] ?? null;
+        if (is_array($meta) && is_string($meta['storage'] ?? null) && $meta['storage'] !== '') {
+            return $meta['storage'];
+        }
+
+        $kind = self::fieldKind($archiveTable, $column);
+        if (in_array($kind, ['uuid', 'ulid', 'string_id'], true)) {
+            return 'string';
+        }
+
+        return 'int';
+    }
+
     public static function foreignArchiveTable(string $archiveTable, string $column): ?string
     {
-        if (! in_array(self::fieldKind($archiveTable, $column), ['fk', 'pk'], true)) {
+        if (! in_array(self::fieldKind($archiveTable, $column), ['fk', 'pk', 'uuid', 'ulid', 'string_id'], true)) {
             return null;
         }
         if ($column === 'id') {

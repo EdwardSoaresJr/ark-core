@@ -22,6 +22,10 @@ final class ShopArchiveManifest
         public readonly array $tables,
         public readonly array $exclusionsApplied,
         public readonly string $coreFormatRevision,
+        /** @var array<string, mixed>|null */
+        public readonly ?array $portableSecrets = null,
+        /** @var list<array<string, mixed>> */
+        public readonly array $files = [],
     ) {}
 
     /**
@@ -42,6 +46,14 @@ final class ShopArchiveManifest
             ];
         }
 
+        $portableSecrets = is_array($data['portable_secrets'] ?? null) ? $data['portable_secrets'] : null;
+        $files = [];
+        foreach (is_array($data['files'] ?? null) ? $data['files'] : [] as $file) {
+            if (is_array($file)) {
+                $files[] = $file;
+            }
+        }
+
         return new self(
             archiveType: (string) ($data['archive_type'] ?? ''),
             formatVersion: (int) ($data['format_version'] ?? 0),
@@ -53,6 +65,8 @@ final class ShopArchiveManifest
             tables: $tables,
             exclusionsApplied: array_values(array_map('strval', is_array($data['exclusions_applied'] ?? null) ? $data['exclusions_applied'] : [])),
             coreFormatRevision: (string) ($data['core_format_revision'] ?? ''),
+            portableSecrets: $portableSecrets,
+            files: $files,
         );
     }
 
@@ -72,6 +86,8 @@ final class ShopArchiveManifest
             'tables' => $this->tables,
             'exclusions_applied' => $this->exclusionsApplied,
             'core_format_revision' => $this->coreFormatRevision,
+            'portable_secrets' => $this->portableSecrets,
+            'files' => $this->files,
         ];
     }
 }

@@ -19,9 +19,6 @@
         <label for="archive">Portable archive (.zip)</label>
         <input id="archive" name="archive" type="file" accept=".zip,application/zip" required>
 
-        <label for="source_app_key">Source APP_KEY (optional)</label>
-        <input id="source_app_key" name="source_app_key" type="password" autocomplete="off" placeholder="Only if the archive includes portable encrypted fields">
-
         <div class="actions">
             <a class="btn btn-secondary" href="{{ route('install.database') }}">Back</a>
             <button class="btn btn-primary" type="submit">Validate and continue</button>

@@ -12,7 +12,7 @@ Core **row apply**, field catalog, attachment restore, financial reconciliation,
 | Staged import state file + retained archive | Done |
 | Attachment copy under `storage/app/portable-import/` | Done |
 | Ledger fixed-point reconciliation on apply | Done |
-| `ShopArchivePortableFieldRewrap` (needs `--source-app-key` when encrypted columns export) | Done |
+| Portable secret envelopes (no source `APP_KEY` on import) | Done (Core); Stancl export wiring in #416 |
 | Installer `/setup` import path + `ShopArchiveImportService` | Done |
 
 ## Still not end-to-end
