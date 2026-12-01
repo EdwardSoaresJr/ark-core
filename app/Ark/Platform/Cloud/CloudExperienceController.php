@@ -329,11 +329,11 @@ final class CloudExperienceController
         if (auth()->check()) {
             if (SurfaceRouting::enabled()) {
                 return redirect()->away(
-                    SurfaceRouting::urlForHost(SurfaceRouting::appHost(), '/app'),
+                    SurfaceRouting::urlForHost(SurfaceRouting::appHost(), '/app/shop-board'),
                 );
             }
 
-            return redirect('/app');
+            return redirect('/app/shop-board');
         }
 
         if (SurfaceRouting::enabled()) {

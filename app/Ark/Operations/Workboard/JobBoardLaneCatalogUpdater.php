@@ -130,7 +130,7 @@ final class JobBoardLaneCatalogUpdater
         }
 
         throw ValidationException::withMessages([
-            'lanes' => 'Keep at least one Shop Queue lane enabled.',
+            'lanes' => 'Keep at least one Shop Board lane enabled.',
         ]);
     }
 }

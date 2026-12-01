@@ -20,7 +20,7 @@ test('phone navigation reuses the operations rail', function (): void {
         ->assertSee('aria-controls="ops-mobile-nav"', false)
         ->assertSee('Close navigation', false)
         ->assertSee('Sign out', false)
-        ->assertSee('Shop Queue', false)
+        ->assertSee('Shop Board', false)
         ->assertSee('Schedule', false)
         ->getContent();
 

@@ -15,7 +15,7 @@ final class LearnArkTechnicianArticles
             [
                 'slug' => 'getting-started',
                 'title' => 'Technician basics',
-                'summary' => 'Shop Queue, assigned jobs, and reading the RO.',
+                'summary' => 'Shop Board, assigned jobs, and reading the RO.',
                 'view' => 'operations.learn.technician.getting-started',
             ],
             [

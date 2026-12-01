@@ -233,7 +233,7 @@ final class WorkspaceTabSupport
             'types' => config('ark_workspace_tabs.types', []),
             'dashboardUrl' => Route::has('operations.index')
                 ? route('operations.index')
-                : '/app',
+                : '/app/shop-board',
             'pathPatterns' => array_values(config('ark_workspace_tabs.path_patterns', [])),
             'permanentPinned' => self::permanentPinnedClientConfig(),
             'dockedContextual' => self::dockedContextualClientConfig(),

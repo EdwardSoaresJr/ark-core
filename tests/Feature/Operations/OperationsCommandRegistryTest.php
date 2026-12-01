@@ -49,7 +49,7 @@ test('permission hides unavailable commands', function () {
         title: "Today's Workboard",
         group: 'Navigate',
         permission: ArkCapability::OperationsAccess->value,
-        url: '/app',
+        url: '/app/shop-board',
     ));
 
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
@@ -70,7 +70,7 @@ test('core commands register navigate create search and operations groups', func
         ->and($groups)->toContain('Create')
         ->and($groups)->toContain('Search')
         ->and($groups)->toContain('Operations')
-        ->and($titles)->toContain('Shop Queue')
+        ->and($titles)->toContain('Shop Board')
         ->and($titles)->toContain('New Repair Order')
         ->and($titles)->toContain('Print Key Tag')
         ->and($titles)->toContain('Search by VIN');

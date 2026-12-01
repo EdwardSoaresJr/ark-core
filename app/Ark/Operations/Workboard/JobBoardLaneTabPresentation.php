@@ -5,7 +5,7 @@ namespace App\Ark\Operations\Workboard;
 use App\Ark\Operations\RepairOrders\Status\RepairOrderStatusColor;
 
 /**
- * Shop Queue List tab accents.
+ * Shop Board List tab accents.
  *
  * "All" is an aggregate filter — system slate, not a repair-order status and not
  * configurable in status/lane settings. Workflow lanes reuse RepairOrderStatusColor.

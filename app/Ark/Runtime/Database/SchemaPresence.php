@@ -18,12 +18,14 @@ final class SchemaPresence
 
     public static function hasTable(string $table): bool
     {
-        if (isset(self::$present[$table])) {
+        $key = self::connectionPrefix().'table:'.$table;
+
+        if (isset(self::$present[$key])) {
             return true;
         }
 
         if (Schema::hasTable($table)) {
-            self::$present[$table] = true;
+            self::$present[$key] = true;
 
             return true;
         }
@@ -33,7 +35,7 @@ final class SchemaPresence
 
     public static function hasColumn(string $table, string $column): bool
     {
-        $key = $table.'.'.$column;
+        $key = self::connectionPrefix().'column:'.$table.'.'.$column;
 
         if (isset(self::$present[$key])) {
             return true;
@@ -46,6 +48,20 @@ final class SchemaPresence
         }
 
         return false;
+    }
+
+    /**
+     * Scope memoization to the active database so tenant switches cannot reuse another shop's positives.
+     */
+    private static function connectionPrefix(): string
+    {
+        try {
+            $connection = Schema::getConnection();
+
+            return $connection->getName().':'.$connection->getDatabaseName().'|';
+        } catch (\Throwable) {
+            return 'default|';
+        }
     }
 
     /**

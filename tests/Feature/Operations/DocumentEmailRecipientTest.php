@@ -206,7 +206,7 @@ test('C: one document to the customer and to the warranty company keeps two sepa
         ->and($page)->toContain('To claims@warranty.test');
 });
 
-test('D: an email thread never offers a text to one of the customer\'s phones', function () {
+test('D: warranty email threads stay single-endpoint; the customer\'s own email offers SMS via their phone endpoint', function () {
     [$customer, $repairOrder] = recipientFixture($this->advisor);
     $otherPhone = app(ConversationResolver::class)->forContactKey(ConversationContactSurface::Phone, '7195550999');
     ConversationLink::query()->create(['conversation_id' => $otherPhone->id, 'linkable_type' => $customer->getMorphClass(), 'linkable_id' => $customer->id]);
@@ -217,12 +217,14 @@ test('D: an email thread never offers a text to one of the customer\'s phones', 
     $page = workspacePage($this->advisor, $warrantyThread);
     expect($page)->not->toContain('href="#comms-thread-composer"')
         ->and($page)->not->toContain('?compose=text#customer-communication')
-        ->and($page)->not->toContain('tel:+1719555');
+        ->and($page)->toContain('data-comms-composer-unavailable="This conversation is by email. Text the customer from the Customer panel."');
 
     $page = workspacePage($this->advisor, $ownThread);
-    expect($page)->not->toContain('aria-label="Text" title="Text" @click="contextOpen = false" href="#comms-thread-composer"')
-        ->and($page)->toContain('?compose=text#customer-communication')
-        ->and($page)->toContain('data-comms-composer-unavailable="This conversation is by email. Text the customer from the Customer panel."');
+    expect($page)->toContain('?compose=text#customer-communication')
+        ->and($page)->not->toContain('data-comms-composer-unavailable="This conversation is by email. Text the customer from the Customer panel."')
+        ->and($page)->toContain('data-comms-compose-destination="sms"')
+        ->and($page)->toContain('SMS to')
+        ->and($page)->toContain('555-0999');
 });
 
 test('E: a recipient who is not a customer is never made one', function () {
