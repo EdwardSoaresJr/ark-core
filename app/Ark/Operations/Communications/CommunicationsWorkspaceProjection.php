@@ -179,8 +179,10 @@ final class CommunicationsWorkspaceProjection
         };
 
         $listItems = $this->dedupeByListKey($listItems);
-        $listItems = $this->listDedupe->dedupe($listItems);
+        // Identity enrichment must precede customer-discussion grouping so sibling SMS/email
+        // rows share customer:{id} before CommunicationsWorkspaceListDedupe runs.
         $listItems = $this->enrichListIdentities($listItems);
+        $listItems = $this->listDedupe->dedupe($listItems);
         // Call sessions are communication events. Apply them before channel filtering so
         // Calls & VM can see phone-latest rows even when no SMS/email message exists.
         $listItems = $this->applyLatestCallCommunicationActivity($listItems);
@@ -2289,8 +2291,8 @@ final class CommunicationsWorkspaceProjection
         // are dropped after canonical activity is applied (see excludeRowsDeliveredBeforeCursor).
         $items = $this->discoverableListItemsAfter($viewer, $filter, $ownerFilter, $cursorSort, $afterKey, ($pageSize + 1) * 2);
         $items = $this->dedupeByListKey($items);
-        $items = $this->listDedupe->dedupe($items);
         $items = $this->enrichListIdentities($items);
+        $items = $this->listDedupe->dedupe($items);
         // Must match first-page inbox(): SQL keyset and PHP sort_at use the same activity clock.
         $items = $this->applyLatestCallCommunicationActivity($items);
         $items = $this->applyCanonicalConversationSortAt($items);

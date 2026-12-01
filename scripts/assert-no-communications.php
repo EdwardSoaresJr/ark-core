@@ -237,6 +237,7 @@ const WORKSPACE_EXCEPTION = [
     // discussion read model over existing endpoint conversations — no new providers or transports.
     'app/Ark/Operations/Communications/UnifiedCustomerConversationProjection.php' => 'Provider-neutral read model grouping customer-owned SMS/email endpoint conversations for Inbox and compose destinations without merging rows',
     'tests/Feature/Communications/UnifiedCustomerConversationProjectionTest.php' => 'Regression coverage for Conti-style multi-channel grouping, compose destinations, shared-phone isolation, and recipient selection safety',
+    'tests/Feature/Communications/UnifiedCustomerDiscussionAcceptanceTest.php' => 'Authenticated Conti-style Inbox/composer acceptance and unused-email workflow coverage for Communications Unification Slice 1',
 ];
 
 $namespaces = array_map(
