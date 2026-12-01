@@ -2,10 +2,39 @@
     /** @var \App\Ark\Operations\Timeline\OperationalEventEntry $event */
     use App\Ark\Operations\Conversations\ConversationMessage;
     use App\Ark\Operations\Telephony\CallSession;
+    use App\Ark\Operations\Timeline\OperationalEventKind;
 
     $message = $event->subject instanceof ConversationMessage ? $event->subject : null;
     $body = filled($event->body) && $event->body !== '(attachment)' ? $event->body : null;
-    $channelLabel = $event->metadata['channel_label'] ?? '';
+    $channelLabel = trim((string) ($event->metadata['channel_label'] ?? ''));
+    if ($channelLabel === '') {
+        $channelLabel = match ($event->kind) {
+            OperationalEventKind::Sms => 'SMS',
+            OperationalEventKind::Email => 'Email',
+            OperationalEventKind::Messenger => 'Messenger',
+            OperationalEventKind::Call,
+            OperationalEventKind::MissedCall,
+            OperationalEventKind::Voicemail,
+            OperationalEventKind::SessionActivity,
+            OperationalEventKind::Recording => 'Phone',
+            OperationalEventKind::Portal,
+            OperationalEventKind::PortalActivity,
+            OperationalEventKind::EstimateViewed,
+            OperationalEventKind::EstimateSent,
+            OperationalEventKind::Approval,
+            OperationalEventKind::Inspection,
+            OperationalEventKind::Payment => 'Portal',
+            OperationalEventKind::InternalNote => 'Internal',
+            default => match ((string) ($event->metadata['hub_filter'] ?? '')) {
+                'text' => 'SMS',
+                'email' => 'Email',
+                'call' => 'Phone',
+                'portal' => 'Portal',
+                'messenger' => 'Messenger',
+                default => '',
+            },
+        };
+    }
     if ($message !== null
         && $message->relationLoaded('attachments')
         && $message->attachments->isNotEmpty()
@@ -47,6 +76,7 @@
                 : ($kindLabel !== null && filled($documentLabel) ? $kindLabel : null),
             filled($documentLabel) ? 'Document: '.$documentLabel : null,
             filled($recipient) ? 'To '.$recipient : null,
+            filled($event->metadata['context_label'] ?? null) ? (string) $event->metadata['context_label'] : null,
             filled($event->metadata['visit_label'] ?? null)
                 ? 'About '.$event->metadata['visit_label'].(filled($event->metadata['visit_vehicle_label'] ?? null) ? ' · '.$event->metadata['visit_vehicle_label'] : '')
                 : null,
@@ -61,9 +91,13 @@
     $hasExtraDetails = $detailLines !== [] || ($event->links ?? []) !== [];
     $directionWord = match ($tone) {
         'shop' => 'Outgoing',
-        'internal', 'system' => null,
-        default => 'Incoming',
+        'customer' => 'Incoming',
+        default => null,
     };
+    $compactActivityHeadline = $body === null
+        && $message === null
+        && filled($event->headline)
+        && ! in_array($tone, ['internal', 'system'], true);
     $metaParts = array_values(array_filter([
         $channelLabel !== '' ? $channelLabel : null,
         $directionWord,
@@ -81,6 +115,7 @@
         && $viewer !== null
         && $viewer->can(\App\Ark\Runtime\Authorization\ArkCapability::CommunicationsSoftDelete->value);
 @endphp
+
 
 @if ($event->subject instanceof CallSession)
     @include('operations.timeline.partials.call-event-bubble', ['event' => $event])
@@ -150,6 +185,8 @@
                     @endif
                     @if (filled($body))
                         <p class="mb-0 text-body text-break" style="white-space: pre-wrap; overflow-wrap: anywhere;">{{ $body }}</p>
+                    @elseif ($compactActivityHeadline)
+                        <p class="mb-0 small text-body" data-comms-activity-headline>{{ $event->headline }}</p>
                     @endif
                     @if ($message !== null)
                         @include('operations.conversations.partials.message-attachments', [
@@ -161,9 +198,6 @@
                         'attachments' => $event->metadata['attachments'] ?? [],
                         'mediaUi' => 'tabler',
                     ])
-                    @if (filled($event->metadata['context_label'] ?? null))
-                        <div class="mt-1 small text-secondary">{{ $event->metadata['context_label'] }}</div>
-                    @endif
                     @if ($direction !== 'internal' && $hasExtraDetails)
                         <details class="mt-1 small" data-comms-details>
                             <summary class="text-secondary">{{ ($delivery['failed'] ?? false) ? 'Delivery details' : 'Technical details' }}</summary>

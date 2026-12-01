@@ -169,6 +169,7 @@ test('the repair order timeline shows only messages that name that repair order'
 
     $html = view('operations.timeline.partials.event-bubble', ['event' => $sms])->render();
     expect($html)->toContain('alt="Photo"')
+        ->and($html)->toContain('data-comms-details')
         ->and($html)->toContain('RO '.$repairOrder->repair_order_id)
         ->and($html)->toContain('2015 Honda Civic')
         ->and($html)->not->toContain('api.twilio.com');
