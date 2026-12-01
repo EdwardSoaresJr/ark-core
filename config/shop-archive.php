@@ -1,0 +1,226 @@
+<?php
+
+/**
+ * Portable Shop Archive v1 — machine-readable coverage and exclusion catalog.
+ *
+ * Human-readable companion: docs/installation/shop-archive-coverage-matrix.md
+ */
+return [
+
+    'archive_type' => 'ark.portable_shop_archive',
+
+    'format_version' => 1,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Payload encoding (not raw mysqldump SQL)
+    |--------------------------------------------------------------------------
+    */
+    'payload_mode' => 'structured_jsonl',
+
+    'forbidden_payload_extensions' => ['sql', 'dump', 'gz', 'bz2'],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Business-data coverage (phase 4 foundation = export parity with SaaS CSV)
+    |--------------------------------------------------------------------------
+    |
+    | required: manifest must include this table bundle for completeness v1.
+    | includes_files: binary payloads live under files/<table>/...
+    */
+    'coverage' => [
+        'customers' => [
+            'label' => 'Customers',
+            'required' => true,
+            'phase' => 1,
+            'includes_files' => false,
+        ],
+        'vehicles' => [
+            'label' => 'Vehicles',
+            'required' => true,
+            'phase' => 1,
+            'includes_files' => false,
+        ],
+        'repair_orders' => [
+            'label' => 'Repair orders',
+            'required' => true,
+            'phase' => 1,
+            'includes_files' => false,
+        ],
+        'repair_order_concerns' => [
+            'label' => 'Repair order concerns',
+            'required' => true,
+            'phase' => 1,
+            'includes_files' => false,
+        ],
+        'repair_order_lines' => [
+            'label' => 'Repair order lines',
+            'required' => true,
+            'phase' => 1,
+            'includes_files' => false,
+        ],
+        'repair_order_ledger_entries' => [
+            'label' => 'Repair order ledger entries',
+            'required' => true,
+            'phase' => 1,
+            'includes_files' => false,
+        ],
+        'appointments' => [
+            'label' => 'Appointments',
+            'required' => false,
+            'phase' => 1,
+            'includes_files' => false,
+        ],
+        'estimate_documents' => [
+            'label' => 'Estimate and invoice documents',
+            'required' => false,
+            'phase' => 1,
+            'includes_files' => false,
+        ],
+        'documents' => [
+            'label' => 'Stored documents',
+            'required' => false,
+            'phase' => 1,
+            'includes_files' => true,
+        ],
+        'inspections' => [
+            'label' => 'Inspections',
+            'required' => false,
+            'phase' => 1,
+            'includes_files' => false,
+        ],
+        'inspection_items' => [
+            'label' => 'Inspection items',
+            'required' => false,
+            'phase' => 1,
+            'includes_files' => false,
+        ],
+        'inspection_item_measurements' => [
+            'label' => 'Inspection measurements',
+            'required' => false,
+            'phase' => 1,
+            'includes_files' => false,
+        ],
+        'inspection_item_photos' => [
+            'label' => 'Inspection photos',
+            'required' => false,
+            'phase' => 1,
+            'includes_files' => true,
+        ],
+        'evidence_attachments' => [
+            'label' => 'Evidence attachments',
+            'required' => false,
+            'phase' => 1,
+            'includes_files' => true,
+        ],
+        'shop_settings' => [
+            'label' => 'Shop settings snapshot (non-secret keys only)',
+            'required' => false,
+            'phase' => 2,
+            'includes_files' => false,
+        ],
+        'staff_users' => [
+            'label' => 'Staff directory (passwords excluded; invite reset on import)',
+            'required' => false,
+            'phase' => 2,
+            'includes_files' => false,
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Tables never included in a portable archive
+    |--------------------------------------------------------------------------
+    */
+    'excluded_tables' => [
+        'sessions',
+        'password_reset_tokens',
+        'personal_access_tokens',
+        'oauth_access_tokens',
+        'oauth_refresh_tokens',
+        'oauth_clients',
+        'oauth_personal_access_clients',
+        'failed_jobs',
+        'jobs',
+        'job_batches',
+        'cache',
+        'cache_locks',
+        'telescope_entries',
+        'telescope_entries_tags',
+        'telescope_monitoring',
+        'horizon_jobs',
+        'horizon_job_tags',
+        'horizon_supervisors',
+        'horizon_metrics',
+        'printing_qz_certificates',
+        'platform_pairing_tokens',
+        'station_tokens',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Column exclusion (applied on export and verified on import)
+    |--------------------------------------------------------------------------
+    */
+    'excluded_column_patterns' => [
+        '/password/i',
+        '/token/i',
+        '/secret/i',
+        '/remember/i',
+        '/two_factor/i',
+        '/api_key/i',
+        '/card_number/i',
+        '/cvv/i',
+        '/signature_key/i',
+        '/private_key/i',
+        '/client_secret/i',
+    ],
+
+    'restricted_categories' => [
+        'authentication_secrets' => [
+            'description' => 'Password hashes, remember tokens, 2FA secrets, API tokens',
+            'patterns' => ['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'],
+        ],
+        'payment_credentials' => [
+            'description' => 'Card numbers, CVV, processor vault keys',
+            'patterns' => ['card_number', 'cvv', 'payment_method_token', 'stripe_secret'],
+        ],
+        'integration_credentials' => [
+            'description' => 'Third-party API keys bundled with the shop (re-enter on destination)',
+            'patterns' => ['api_key', 'client_secret', 'access_token', 'refresh_token'],
+        ],
+        'platform_infrastructure' => [
+            'description' => 'SaaS central linkage, billing cursors, Stancl tenancy metadata',
+            'tables' => ['domains', 'tenant_user_impersonation_tokens'],
+        ],
+        'communications_provider_state' => [
+            'description' => 'Hosted SMS/voice registration secrets (Shop product)',
+            'patterns' => ['twilio_', 'telnyx_', 'bandwidth_'],
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Destination guards (standalone import)
+    |--------------------------------------------------------------------------
+    */
+    'nonempty_probe_tables' => [
+        'customers',
+        'repair_orders',
+        'vehicles',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Portable Laravel-encrypted fields (re-wrapped to destination APP_KEY on apply)
+    |--------------------------------------------------------------------------
+    */
+    'portable_encrypted_columns' => [
+        'shop_settings' => ['value'],
+    ],
+
+    'compatibility' => [
+        'minimum_core_format_revision' => 1,
+        'documented_at' => '2026-12-01',
+    ],
+];
