@@ -13,8 +13,10 @@ use App\Ark\Operations\Conversations\ConversationStatus;
 use App\Ark\Runtime\Authorization\ArkCapability;
 use App\Ark\Runtime\Authorization\ArkRole;
 use App\Models\User;
+use App\Ark\Runtime\Database\SchemaPresence;
 use Database\Seeders\ArkAuthorizationSeeder;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
@@ -166,16 +168,105 @@ test('http soft delete requires capability and redirects', function (): void {
 test('message queries remain available before the deleted_at migration exists', function (): void {
     $message = deletionFixtureMessage('Pre-migration readable');
 
-    Schema::table('conversation_messages', function (Blueprint $table): void {
-        $table->dropIndex(['deleted_at']);
-        $table->dropColumn('deleted_at');
-    });
+    try {
+        Schema::table('conversation_messages', function (Blueprint $table): void {
+            $table->dropIndex(['deleted_at']);
+            $table->dropColumn('deleted_at');
+        });
+        SchemaPresence::flush();
 
-    expect(Schema::hasColumn('conversation_messages', 'deleted_at'))->toBeFalse();
+        expect(Schema::hasColumn('conversation_messages', 'deleted_at'))->toBeFalse();
 
-    $found = ConversationMessage::query()->whereKey($message->id)->first();
+        $found = ConversationMessage::query()->whereKey($message->id)->first();
 
-    expect($found)->not->toBeNull()
-        ->and($found->body)->toBe('Pre-migration readable')
-        ->and(ConversationMessage::query()->toSql())->not->toContain('deleted_at');
+        expect($found)->not->toBeNull()
+            ->and($found->body)->toBe('Pre-migration readable')
+            ->and(ConversationMessage::query()->toSql())->not->toContain('deleted_at');
+    } finally {
+        if (! Schema::hasColumn('conversation_messages', 'deleted_at')) {
+            Schema::table('conversation_messages', function (Blueprint $table): void {
+                $table->timestamp('deleted_at')->nullable()->index();
+            });
+        }
+        SchemaPresence::flush();
+    }
+});
+
+test('soft-delete filtering resumes after deleted_at returns and SchemaPresence is flushed', function (): void {
+    $message = deletionFixtureMessage('Visible until soft-deleted');
+
+    try {
+        Schema::table('conversation_messages', function (Blueprint $table): void {
+            $table->dropIndex(['deleted_at']);
+            $table->dropColumn('deleted_at');
+        });
+        SchemaPresence::flush();
+
+        expect(ConversationMessage::query()->whereKey($message->id)->exists())->toBeTrue();
+
+        Schema::table('conversation_messages', function (Blueprint $table): void {
+            $table->timestamp('deleted_at')->nullable()->index();
+        });
+        SchemaPresence::flush();
+
+        DB::table('conversation_messages')->where('id', $message->id)->update([
+            'deleted_at' => now(),
+            'deleted_by_user_id' => User::factory()->create()->id,
+            'deletion_reason' => 'cutover-safe restore path',
+        ]);
+
+        expect(ConversationMessage::query()->whereKey($message->id)->exists())->toBeFalse()
+            ->and(ConversationMessage::query()->withDeleted()->whereKey($message->id)->exists())->toBeTrue();
+    } finally {
+        if (! Schema::hasColumn('conversation_messages', 'deleted_at')) {
+            Schema::table('conversation_messages', function (Blueprint $table): void {
+                $table->timestamp('deleted_at')->nullable()->index();
+            });
+        }
+        SchemaPresence::flush();
+    }
+});
+
+test('SchemaPresence caches only positive deleted_at answers so a later migration is visible', function (): void {
+    try {
+        SchemaPresence::flush();
+        expect(SchemaPresence::hasColumn('conversation_messages', 'deleted_at'))->toBeTrue();
+
+        Schema::table('conversation_messages', function (Blueprint $table): void {
+            $table->dropIndex(['deleted_at']);
+            $table->dropColumn('deleted_at');
+        });
+        SchemaPresence::flush();
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        expect(SchemaPresence::hasColumn('conversation_messages', 'deleted_at'))->toBeFalse();
+        expect(SchemaPresence::hasColumn('conversation_messages', 'deleted_at'))->toBeFalse();
+        $negativeChecks = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        expect($negativeChecks)->toBeGreaterThan(1);
+
+        Schema::table('conversation_messages', function (Blueprint $table): void {
+            $table->timestamp('deleted_at')->nullable()->index();
+        });
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        expect(SchemaPresence::hasColumn('conversation_messages', 'deleted_at'))->toBeTrue();
+        $afterFirstPositive = count(DB::getQueryLog());
+        expect(SchemaPresence::hasColumn('conversation_messages', 'deleted_at'))->toBeTrue();
+        $afterSecondPositive = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        expect($afterFirstPositive)->toBeGreaterThan(0)
+            ->and($afterSecondPositive)->toBe($afterFirstPositive);
+    } finally {
+        if (! Schema::hasColumn('conversation_messages', 'deleted_at')) {
+            Schema::table('conversation_messages', function (Blueprint $table): void {
+                $table->timestamp('deleted_at')->nullable()->index();
+            });
+        }
+        SchemaPresence::flush();
+    }
 });

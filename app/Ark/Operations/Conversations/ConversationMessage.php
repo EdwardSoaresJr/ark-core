@@ -8,11 +8,10 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use App\Ark\Runtime\Database\SchemaPresence;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Facades\Schema;
 use LogicException;
-use Throwable;
 
 #[Fillable([
     'conversation_id',
@@ -59,15 +58,13 @@ class ConversationMessage extends Model
     protected static function booted(): void
     {
         // Soft-delete filtering must not require deleted_at before the 3B migration lands.
-        // Hosted deploys checkout new Core (and this scope) before tenants:migrate, so a hard
-        // whereNull(deleted_at) breaks live RO/comms pages for the cutover window.
+        // Hosted deploys can briefly serve new Core before tenants:migrate; SchemaPresence
+        // caches only positive answers so mid-cutover negatives keep re-checking without a
+        // permanent information-schema tax once the column exists (and SaaS flushes on tenant switch).
         static::addGlobalScope('not_deleted', function (Builder $builder): void {
             $table = $builder->getModel()->getTable();
-            try {
-                if (! Schema::hasColumn($table, 'deleted_at')) {
-                    return;
-                }
-            } catch (Throwable) {
+
+            if (! SchemaPresence::hasColumn($table, 'deleted_at')) {
                 return;
             }
 
