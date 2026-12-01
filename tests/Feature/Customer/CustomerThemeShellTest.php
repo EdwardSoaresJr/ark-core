@@ -90,6 +90,43 @@ test('a host site navigation replaces the website links, keeps booking and sign-
         ->and(array_column($items, 'href'))->not->toContain('https://evil.test/')->not->toContain('//evil.test/');
 });
 
+test('a host site navigation keeps one level of nested children under the parent', function () {
+    app()->instance(CustomerSiteNavigation::class, new class implements CustomerSiteNavigation
+    {
+        public function links(): ?array
+        {
+            return [
+                [
+                    'label' => 'Services',
+                    'href' => '/services',
+                    'active' => true,
+                    'children' => [
+                        ['label' => 'Brakes', 'href' => '/services/brakes', 'active' => true],
+                        ['label' => 'Evil', 'href' => 'https://evil.test/', 'active' => false],
+                    ],
+                ],
+                [
+                    'label' => 'Label only',
+                    'href' => '#',
+                    'active' => false,
+                    'children' => [
+                        ['label' => 'About', 'href' => '/about', 'active' => false],
+                    ],
+                ],
+            ];
+        }
+    });
+
+    $items = app(CustomerSurfaceNavigation::class)->shopLinks();
+
+    expect($items[0]['label'])->toBe('Services')
+        ->and($items[0]['children'])->toHaveCount(1)
+        ->and($items[0]['children'][0]['label'])->toBe('Brakes')
+        ->and($items[1]['label'])->toBe('Label only')
+        ->and($items[1]['href'])->toBe('#')
+        ->and($items[1]['children'][0]['href'])->toBe('/about');
+});
+
 test('a host site navigation that returns null keeps Core links', function () {
     app()->instance(CustomerSiteNavigation::class, new class implements CustomerSiteNavigation
     {
