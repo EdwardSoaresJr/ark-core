@@ -147,6 +147,13 @@
                 default => 'Email replies are not set up for this shop.',
             };
             $smsReason = $composer['sms_unavailable'] ?? null;
+            $smsConversation = $composer['sms_conversation'] ?? null;
+            $smsConversation = $smsConversation instanceof \App\Ark\Operations\Conversations\Conversation
+                ? $smsConversation
+                : $conversation;
+            $composeTargets = is_array($composer['compose_targets'] ?? null) ? $composer['compose_targets'] : [];
+            $smsDestinationLabel = collect($composeTargets)->firstWhere('channel', 'sms')['label'] ?? null;
+            $emailDestinationLabel = collect($composeTargets)->firstWhere('channel', 'email')['label'] ?? null;
             $permissionTexting = $thread['identity']['permission']['texting'] ?? null;
             $permissionDetail = trim((string) ($thread['identity']['permission']['detail'] ?? ''));
             if ($smsReason === null && in_array($permissionTexting, ['unavailable', 'opted_out'], true)) {
@@ -156,7 +163,11 @@
                         ? 'This number has opted out of text messages (STOP). Call the customer or use email.'
                         : 'Texting unavailable for this number. This appears to be a landline or unsupported number that cannot receive SMS. Call the customer or use another available contact method.');
             }
-            if ($smsReason === null && $conversation->contact_surface === \App\Ark\Operations\Conversations\ConversationContactSurface::Email) {
+            if (
+                $smsReason === null
+                && $smsConversation->contact_surface !== \App\Ark\Operations\Conversations\ConversationContactSurface::Phone
+                && $conversation->contact_surface === \App\Ark\Operations\Conversations\ConversationContactSurface::Email
+            ) {
                 $smsReason = 'This conversation is by email. Text the customer from the Customer panel.';
             }
             $smsBlocked = filled($smsReason);
@@ -217,8 +228,8 @@
                 @php
                     $composerCustomer = $composer['customer'] ?? $composer['repair_order']?->customer;
                     $primaryRepairOrder = $composer['repair_order'] ?? null;
-                    // A text goes to this conversation's own number; a thread by email has none to text.
-                    $textsThisThread = $conversation->contact_surface === \App\Ark\Operations\Conversations\ConversationContactSurface::Phone;
+                    // SMS always sends through the phone endpoint conversation, even when the opened thread is email.
+                    $textsThisThread = $smsConversation->contact_surface === \App\Ark\Operations\Conversations\ConversationContactSurface::Phone;
                 @endphp
 
                 @if ($smsBlocked)
@@ -226,9 +237,12 @@
                         $blockedPhone = (string) ($composer['display_phone'] ?? $conversation->contact_address ?? '');
                         $blockedTel = \App\Ark\Operations\PhoneNumber::telUri($blockedPhone);
                         $blockedSchedule = filled($blockedPhone)
-                            ? \App\Ark\Operations\Appointments\ScheduleUrl::to(['q' => $blockedPhone, 'conversation' => $conversation->id])
+                            ? \App\Ark\Operations\Appointments\ScheduleUrl::to(['q' => $blockedPhone, 'conversation' => $smsConversation->id])
                             : null;
                     @endphp
+                    @if (filled($smsDestinationLabel))
+                        <div class="px-3 pt-2 small text-secondary" data-comms-compose-destination="sms">{{ $smsDestinationLabel }}</div>
+                    @endif
                     <div class="px-3 py-2" data-comms-sms-unavailable-input id="comms-thread-composer">
                         <label class="visually-hidden" for="comms-sms-unavailable-body">SMS unavailable</label>
                         <textarea
@@ -257,15 +271,18 @@
                         <div class="small text-secondary mt-1">SMS cannot be sent for this destination.</div>
                     </div>
                 @elseif ($textsThisThread && $composerCustomer)
+                    @if (filled($smsDestinationLabel))
+                        <div class="px-3 pt-2 small text-secondary" data-comms-compose-destination="sms">{{ $smsDestinationLabel }}</div>
+                    @endif
                     <x-operations.conversation-quick-reply
                         :customer="$composerCustomer"
                         :repair-order="$primaryRepairOrder"
                         :repair-order-id="$primaryRepairOrder?->repair_order_id"
-                        :conversation="$conversation"
+                        :conversation="$smsConversation"
                         :open-repair-orders="$composer['open_repair_orders'] ?? []"
-                        :send-estimate-url="$primaryRepairOrder ? route('operations.communications.conversations.send-estimate', $conversation) : null"
-                        :send-payment-url="$primaryRepairOrder ? route('operations.communications.conversations.send-payment', $conversation) : null"
-                        :send-deposit-url="$primaryRepairOrder ? route('operations.communications.conversations.send-deposit', $conversation) : null"
+                        :send-estimate-url="$primaryRepairOrder ? route('operations.communications.conversations.send-estimate', $smsConversation) : null"
+                        :send-payment-url="$primaryRepairOrder ? route('operations.communications.conversations.send-payment', $smsConversation) : null"
+                        :send-deposit-url="$primaryRepairOrder ? route('operations.communications.conversations.send-deposit', $smsConversation) : null"
                         :send-inspection-url="$primaryRepairOrder ? route('operations.repair-orders.conversation-actions.send-inspection', $primaryRepairOrder) : null"
                         :messages-list-ids="['comms-workspace-thread-messages']"
                         :has-conversation-history="$hasHistory"
@@ -279,8 +296,11 @@
                         id="comms-thread-composer"
                     />
                 @elseif ($textsThisThread)
+                    @if (filled($smsDestinationLabel))
+                        <div class="px-3 pt-2 small text-secondary" data-comms-compose-destination="sms">{{ $smsDestinationLabel }}</div>
+                    @endif
                     <x-operations.conversation-contact-quick-reply
-                        :conversation="$conversation"
+                        :conversation="$smsConversation"
                         :display-phone="$composer['display_phone'] ?? ''"
                         messages-list-id="comms-workspace-thread-messages"
                         :has-conversation-history="$hasHistory"
@@ -309,7 +329,7 @@
                     <input type="hidden" name="idempotency_key" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
                     <input type="hidden" name="return_to" value="{{ request()->fullUrl() }}">
                     <div class="px-3 py-2">
-                        <div class="small text-secondary mb-1">To {{ $emailAddress }}</div>
+                        <div class="small text-secondary mb-1" data-comms-compose-destination="email">{{ $emailDestinationLabel ?: ('To '.$emailAddress) }}</div>
                         <label class="visually-hidden" for="comms-email-body">Email</label>
                         <textarea id="comms-email-body" name="body" rows="4" required maxlength="20000" class="form-control" placeholder="Write an email reply"></textarea>
                     </div>

@@ -42,8 +42,7 @@ final class CommunicationsInboxPresentation
     {
         $ids = [];
         foreach ($items as $item) {
-            $id = $this->conversationId($item);
-            if ($id > 0) {
+            foreach ($this->conversationIdsForItem($item) as $id) {
                 $ids[] = $id;
             }
         }
@@ -96,11 +95,45 @@ final class CommunicationsInboxPresentation
             $item['owner_initials'] = $this->initials($rawAssigned);
             $item['preview'] = $preview;
             if ($conversation instanceof Conversation && ! array_key_exists('unread', $item)) {
-                $item['unread'] = isset($unread[(int) $conversation->id]);
+                // Grouped discussions are unread when any sibling endpoint is unread for this viewer.
+                $item['unread'] = false;
+                foreach ($this->conversationIdsForItem($item) as $endpointId) {
+                    if (isset($unread[$endpointId])) {
+                        $item['unread'] = true;
+                        break;
+                    }
+                }
             }
 
             return $item;
         }, $items));
+    }
+
+    /**
+     * Primary conversation id plus any sibling endpoint ids attached by list grouping.
+     *
+     * @param  array<string, mixed>  $item
+     * @return list<int>
+     */
+    private function conversationIdsForItem(array $item): array
+    {
+        $ids = [];
+        $primary = $this->conversationId($item);
+        if ($primary > 0) {
+            $ids[] = $primary;
+        }
+
+        foreach ($item['endpoint_keys'] ?? [] as $key) {
+            if (! is_string($key) || ! str_starts_with($key, 'conversation:')) {
+                continue;
+            }
+            $id = (int) substr($key, strlen('conversation:'));
+            if ($id > 0) {
+                $ids[] = $id;
+            }
+        }
+
+        return array_values(array_unique($ids));
     }
 
     /**

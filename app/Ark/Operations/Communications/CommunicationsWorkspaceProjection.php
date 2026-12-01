@@ -1303,6 +1303,30 @@ final class CommunicationsWorkspaceProjection
         $permission = $this->signals->contactPermission($conversation, $composerContext['customer'] ?? null);
         $identity['permission'] = $permission === null ? null : CommunicationsWorkspaceSignalPresenter::permission($permission);
 
+        $customer = $composerContext['customer'] ?? null;
+        $customerIsThreadOwner = $customer instanceof \App\Ark\Operations\Customers\Customer
+            && $conversation->isWithCustomer($customer);
+        // Only unify compose destinations when this endpoint conversation is the customer's own
+        // (phone or their email). Warranty/vendor email threads keep a single-endpoint composer.
+        $composeTargets = $customerIsThreadOwner
+            ? app(UnifiedCustomerConversationProjection::class)->composeTargets($customer, $conversation)
+            : app(UnifiedCustomerConversationProjection::class)->composeTargets(null, $conversation);
+        $smsTarget = collect($composeTargets)->firstWhere('channel', 'sms');
+        $emailTarget = collect($composeTargets)->firstWhere('channel', 'email');
+        $smsConversation = $smsTarget !== null
+            ? Conversation::query()->find((int) $smsTarget['conversation_id'])
+            : ($conversation->contact_surface === ConversationContactSurface::Phone ? $conversation : null);
+        $emailConversation = $emailTarget !== null
+            ? Conversation::query()->find((int) $emailTarget['conversation_id'])
+            : ($conversation->contact_surface === ConversationContactSurface::Email ? $conversation : null);
+        $emailReplyConversation = $emailConversation ?? $conversation;
+        $channelBadges = $customerIsThreadOwner
+            ? array_values(array_unique(array_map(
+                fn (array $target): string => $target['channel'] === 'sms' ? 'SMS' : 'Email',
+                $composeTargets,
+            )))
+            : [];
+
         return [
             'title' => $identity['name'] ?? $displayPhone,
             'subtitle' => $identity['turn_label'] ?? null,
@@ -1316,27 +1340,43 @@ final class CommunicationsWorkspaceProjection
             'event_keys' => array_map(fn (mixed $event): string => $this->eventCursor($event)['key'], $events),
             'older' => $older,
             'empty_label' => 'No messages in this thread yet.',
+            'channel_badges' => $channelBadges,
+            'endpoint_keys' => array_map(
+                fn (array $target): string => 'conversation:'.$target['conversation_id'],
+                $composeTargets,
+            ),
             'composer' => $section === 'history' ? null : [
                 'kind' => 'conversation',
                 'section' => $section,
                 'conversation' => $conversation,
-                'display_phone' => $displayPhone,
+                'sms_conversation' => $smsConversation,
+                'email_conversation' => $emailConversation,
+                'compose_targets' => $composeTargets,
+                'display_phone' => $smsTarget['destination']
+                    ?? $displayPhone,
                 'display_name' => $composerContext['display_name'] ?? $identity['name'] ?? null,
                 'lead' => $composerContext['lead'],
                 'customer' => $composerContext['customer'],
                 'repair_order' => $composerContext['repair_order'],
                 'open_repair_orders' => $composerContext['open_repair_orders'],
-                'email_reply_url' => $this->signals->emailReplyUrl($conversation),
+                'email_reply_url' => $this->signals->emailReplyUrl($emailReplyConversation),
                 'sms_unavailable' => match (true) {
+                    $smsConversation instanceof Conversation
+                        && $smsConversation->contact_surface === ConversationContactSurface::Phone
+                        && CoreCommunicationsWorkspaceSignals::messagingReady() => null,
+                    $smsConversation instanceof Conversation
+                        && $smsConversation->contact_surface === ConversationContactSurface::Phone
+                        && ! CoreCommunicationsWorkspaceSignals::messagingReady() => 'Texting is not set up for this shop.',
                     $conversation->contact_surface === ConversationContactSurface::Email => 'This conversation is by email. Text the customer from the Customer panel.',
                     $conversation->contact_surface !== ConversationContactSurface::Phone => 'This conversation is not by phone.',
                     ! CoreCommunicationsWorkspaceSignals::messagingReady() => 'Texting is not set up for this shop.',
                     default => null,
                 },
-                // An email reply goes to the thread's own address, whoever the customer is.
-                'email_address' => $conversation->contact_surface === ConversationContactSurface::Email
-                    ? (string) $conversation->contact_address
-                    : ($identity['email'] ?? null),
+                // Email destination is the customer's email endpoint when present, not an arbitrary timeline row.
+                'email_address' => $emailTarget['destination']
+                    ?? ($conversation->contact_surface === ConversationContactSurface::Email
+                        ? (string) $conversation->contact_address
+                        : ($identity['email'] ?? null)),
             ],
         ];
     }
@@ -2909,6 +2949,12 @@ final class CommunicationsWorkspaceProjection
         }
 
         if (($item['channel'] ?? null) === $channelFilter->value) {
+            return true;
+        }
+
+        // Grouped customer discussions match when any sibling endpoint uses the filter channel.
+        $groupChannels = $item['channels'] ?? null;
+        if (is_array($groupChannels) && in_array($channelFilter->value, $groupChannels, true)) {
             return true;
         }
 
