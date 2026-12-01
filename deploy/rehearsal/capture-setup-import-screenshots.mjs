@@ -82,13 +82,18 @@ try {
   await page.goto(`${base}/app/login`, { waitUntil: 'networkidle2', timeout: 60_000 });
   await page.screenshot({ path: path.join(screenshotDir, '10-login.png'), fullPage: true });
 
-  await page.type('input[name="email"]', email);
-  await page.type('input[name="password"]', password);
-  await Promise.all([
-    page.waitForNavigation({ waitUntil: 'networkidle2', timeout: 60_000 }),
-    page.click('button[type="submit"]'),
-  ]);
-  await page.screenshot({ path: path.join(screenshotDir, '11-post-login.png'), fullPage: true });
+  const loginEmail = await page.$('input[name="email"]');
+  if (loginEmail) {
+    await page.type('input[name="email"]', email);
+    await page.type('input[name="password"]', password);
+    await Promise.all([
+      page.waitForNavigation({ waitUntil: 'networkidle2', timeout: 60_000 }),
+      page.click('button[type="submit"]'),
+    ]);
+    await page.screenshot({ path: path.join(screenshotDir, '11-post-login.png'), fullPage: true });
+  } else {
+    await page.screenshot({ path: path.join(screenshotDir, '11-post-login.png'), fullPage: true });
+  }
 
   await page.goto(`${base}/app`, { waitUntil: 'networkidle2', timeout: 60_000 });
   await page.screenshot({ path: path.join(screenshotDir, '12-app-home.png'), fullPage: true });
