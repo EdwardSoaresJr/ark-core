@@ -26,9 +26,9 @@ final class RegisterCoreOperationsCommands
     {
         $registry->register(new OperationsCommand(
             id: 'nav.workboard',
-            title: 'Shop Queue',
+            title: 'Shop Board',
             group: 'Navigate',
-            keywords: ['job board', 'workboard', 'board', 'today', 'home', 'attention'],
+            keywords: ['shop board', 'job board', 'workboard', 'board', 'today', 'home', 'attention', 'shop queue'],
             permission: ArkCapability::OperationsAccess->value,
             url: route('operations.index'),
         ));

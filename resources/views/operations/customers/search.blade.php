@@ -17,7 +17,7 @@
     >
         <x-slot:actions>
             <x-tabler.page-action :href="route('operations.vehicles.search')" icon="car" label="Vehicles" />
-            <x-tabler.page-action :href="route('operations.workboard')" icon="layout-grid" label="Shop Queue" />
+            <x-tabler.page-action :href="route('operations.workboard')" icon="layout-grid" label="Shop Board" />
             @can(App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersManage->value)
                 <x-tabler.page-action :href="route('operations.intake.create')" icon="plus" label="Check In" primary />
             @endcan

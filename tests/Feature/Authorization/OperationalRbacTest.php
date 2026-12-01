@@ -13,7 +13,7 @@ test('admin can access operations', function () {
     $user = User::factory()->create()->assignRole(ArkRole::Admin->value);
 
     $this->actingAs($user)
-        ->get('/app')
+        ->get(route('operations.index'))
         ->assertOk();
 });
 
@@ -23,7 +23,7 @@ test('advisor can access operations', function () {
     $user = User::factory()->create()->assignRole(ArkRole::Advisor->value);
 
     $this->actingAs($user)
-        ->get('/app')
+        ->get(route('operations.index'))
         ->assertOk();
 });
 
@@ -37,7 +37,7 @@ test('technician can access production shell but not advisor work surface', func
         ->assertOk();
 
     $this->actingAs($user)
-        ->get('/app')
+        ->get(route('operations.index'))
         ->assertForbidden();
 
     $this->actingAs($user)
@@ -59,12 +59,12 @@ test('customer cannot access operations', function () {
     $user = User::factory()->create()->assignRole(ArkRole::Customer->value);
 
     $this->actingAs($user)
-        ->get('/app')
+        ->get(route('operations.index'))
         ->assertForbidden();
 });
 
 test('guest redirects to app login for operations', function () {
-    $this->get('/app')
+    $this->get(route('operations.index'))
         ->assertRedirect(route('login'));
 });
 

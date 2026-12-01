@@ -26,7 +26,7 @@ final class RepairOrderStatusCatalogDefaults
             ->map(fn (array $lane): array => [
                 'key' => $lane['key'],
                 'label' => $lane['name'],
-                'description' => 'Shop Queue lane',
+                'description' => 'Shop Board lane',
                 'tone' => JobBoardLaneCatalogDefaults::defaultTone($lane['color']),
             ])
             ->values()

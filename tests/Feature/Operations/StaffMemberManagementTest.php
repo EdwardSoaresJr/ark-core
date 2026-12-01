@@ -62,10 +62,10 @@ test('advisor cannot access staff management', function () {
 
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
 
-    // Unauthorized settings access redirects to the operations home (not a 403 page).
+    // Unauthorized settings access redirects to the Shop Board (not a 403 page).
     $this->actingAs($advisor)
         ->get(route('operations.settings.shop.edit', ['section' => 'staff']))
-        ->assertRedirect(url('/app'));
+        ->assertRedirect(route('operations.index'));
 
     $this->actingAs($advisor)
         ->post(route('operations.settings.staff.store'), [
@@ -73,7 +73,7 @@ test('advisor cannot access staff management', function () {
             'email' => 'blocked@ark.test',
             'roles' => [ArkRole::Advisor->value],
         ])
-        ->assertRedirect(url('/app'));
+        ->assertRedirect(route('operations.index'));
 });
 
 test('staff management cannot remove the last admin', function () {

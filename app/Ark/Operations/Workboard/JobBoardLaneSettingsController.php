@@ -25,8 +25,8 @@ class JobBoardLaneSettingsController
         $updater->apply($data);
 
         $message = filled(trim((string) ($data['create']['name'] ?? '')))
-            ? 'Shop Queue lane added.'
-            : 'Shop Queue lanes saved.';
+            ? 'Shop Board lane added.'
+            : 'Shop Board lanes saved.';
 
         return redirect()
             ->route('operations.settings.shop.edit', [
