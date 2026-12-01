@@ -1,6 +1,6 @@
 {
-    "collected_at": "2026-12-01T22:20:28+00:00",
-    "core_sha": "27ff64bcfc0fedb08c31cfacdebfeda7b579a539",
+    "collected_at": "2026-12-01T22:22:14+00:00",
+    "core_sha": "e5e61d30b713619df6822c84c224063691b38e19",
     "ledger_sum_cents": 17445,
     "store_credit_sum_cents": 3750,
     "customer_count": 5,
@@ -17,7 +17,7 @@
         "c86135fd4e2385047040083e9804065d8ffa4a334fefb2d4b5073e69a42cb299"
     ],
     "http_authenticated": true,
-    "http_base_url": "http:\/\/127.0.0.1:18335",
+    "http_base_url": "http:\/\/127.0.0.1:17846",
     "http_checks": {
         "login_session": {
             "ok": true,
@@ -35,7 +35,7 @@
             "ok": true,
             "status": 200,
             "sha256": "c86135fd4e2385047040083e9804065d8ffa4a334fefb2d4b5073e69a42cb299",
-            "url": "http:\/\/127.0.0.1:18335\/app\/customers\/1\/documents\/1"
+            "url": "http:\/\/127.0.0.1:17846\/app\/customers\/1\/documents\/1"
         },
         "storage_not_world_readable": {
             "ok": true,
@@ -49,6 +49,6 @@
         }
     },
     "http_checks_all_ok": true,
-    "html_dump_dir": "\/Users\/edwardsoares\/Herd\/ark-core\/review-artifacts\/portable-shop-archive-rich\/screenshots\/http-dumps-20261201222026",
+    "html_dump_dir": "\/Users\/edwardsoares\/Herd\/ark-core\/review-artifacts\/portable-shop-archive-rich\/screenshots\/http-dumps-20261201222213",
     "serve_env_file": "\/Users\/edwardsoares\/Herd\/ark-core\/review-artifacts\/portable-shop-archive-rich\/stranger-serve.env"
 }

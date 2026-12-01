@@ -8,7 +8,7 @@
 
 | Artifact | SHA |
 | --- | --- |
-| Core (drill tip) | _see `stranger-acceptance.json` → `core_sha` after push_ |
+| Core (drill tip) | `e5e61d30b713619df6822c84c224063691b38e19` |
 | Stancl (drill tip) | `c9400c75d1dbf8265e8985e2427a1a9f5c069bf7` |
 | Stancl Core pin (`composer.lock`) | must equal Core drill tip |
 
