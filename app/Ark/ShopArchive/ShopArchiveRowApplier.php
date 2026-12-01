@@ -52,6 +52,7 @@ final class ShopArchiveRowApplier
                 $row = $this->exclusions->scrubRow($archiveTable, $row);
                 $row = $this->normalizeRow($archiveTable, $row);
                 $row = $this->rewrap->rewrapRow($archiveTable, $row, $manifest, $legacyHostSourceAppKey);
+                $row = $this->nullExcludedStaffForeignKeys($archiveTable, $row, $manifest);
                 $this->assertForeignKeys($archiveTable, $row, $importedIds);
                 $this->assertFinancialPrecision($archiveTable, $row);
 
@@ -133,6 +134,31 @@ final class ShopArchiveRowApplier
                 continue;
             }
         }
+    }
+
+    /**
+     * Staff rows are excluded from customer portability; drop FK pointers when the archive omits staff_users.
+     *
+     * @param  array<string, mixed>  $row
+     * @return array<string, mixed>
+     */
+    private function nullExcludedStaffForeignKeys(string $archiveTable, array $row, ShopArchiveManifest $manifest): array
+    {
+        if (isset($manifest->tables['staff_users'])) {
+            return $row;
+        }
+
+        foreach ($row as $column => $value) {
+            if ($value === null) {
+                continue;
+            }
+            if (ShopArchiveFieldCatalog::foreignArchiveTable($archiveTable, (string) $column) !== 'staff_users') {
+                continue;
+            }
+            $row[$column] = null;
+        }
+
+        return $row;
     }
 
     /**

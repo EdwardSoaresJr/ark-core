@@ -74,7 +74,8 @@ return [
         'db_table' => 'repair_orders',
         'fields' => [
             'id' => ['kind' => 'pk'],
-            'repair_order_id' => ['kind' => 'fk'],
+            // Shop-facing number; not a FK to repair_orders.id (contrast child-table repair_order_id columns).
+            'repair_order_id' => ['kind' => 'scalar'],
             'encounter_id' => ['kind' => 'fk'],
             'customer_id' => ['kind' => 'fk'],
             'default_billing_posture' => ['kind' => 'scalar'],

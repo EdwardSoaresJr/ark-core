@@ -1,0 +1,14 @@
+{
+    "collected_at": "2026-12-01T21:59:11+00:00",
+    "ledger_sum_cents": 17445,
+    "store_credit_sum_cents": 3750,
+    "customer_count": 5,
+    "repair_order_count": 9,
+    "new_ro_number": 9,
+    "beta_sentinel_absent": true,
+    "financial_post_apply_matches": true,
+    "attachment_hashes": [
+        "9502b24f3e39bd7f05236fce267653619894e94f722db6d75211acac1a46abe7"
+    ],
+    "http_authenticated": true
+}
