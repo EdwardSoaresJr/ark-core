@@ -1,14 +1,54 @@
 {
-    "collected_at": "2026-12-01T21:59:11+00:00",
+    "collected_at": "2026-12-01T22:20:28+00:00",
+    "core_sha": "27ff64bcfc0fedb08c31cfacdebfeda7b579a539",
     "ledger_sum_cents": 17445,
     "store_credit_sum_cents": 3750,
     "customer_count": 5,
     "repair_order_count": 9,
-    "new_ro_number": 9,
+    "repair_order_draft_http": {
+        "ok": true,
+        "status": 302,
+        "repair_order_count_before": 8,
+        "repair_order_count_after": 9
+    },
     "beta_sentinel_absent": true,
     "financial_post_apply_matches": true,
     "attachment_hashes": [
-        "9502b24f3e39bd7f05236fce267653619894e94f722db6d75211acac1a46abe7"
+        "c86135fd4e2385047040083e9804065d8ffa4a334fefb2d4b5073e69a42cb299"
     ],
-    "http_authenticated": true
+    "http_authenticated": true,
+    "http_base_url": "http:\/\/127.0.0.1:18335",
+    "http_checks": {
+        "login_session": {
+            "ok": true,
+            "status": 302
+        },
+        "repair_order_show": {
+            "ok": true,
+            "status": 200
+        },
+        "customer_show": {
+            "ok": true,
+            "status": 200
+        },
+        "document_stream": {
+            "ok": true,
+            "status": 200,
+            "sha256": "c86135fd4e2385047040083e9804065d8ffa4a334fefb2d4b5073e69a42cb299",
+            "url": "http:\/\/127.0.0.1:18335\/app\/customers\/1\/documents\/1"
+        },
+        "storage_not_world_readable": {
+            "ok": true,
+            "status": 403
+        },
+        "repair_order_draft_http": {
+            "ok": true,
+            "status": 302,
+            "repair_order_count_before": 8,
+            "repair_order_count_after": 9
+        }
+    },
+    "http_checks_all_ok": true,
+    "html_dump_dir": "\/Users\/edwardsoares\/Herd\/ark-core\/review-artifacts\/portable-shop-archive-rich\/screenshots\/http-dumps-20261201222026",
+    "serve_env_file": "\/Users\/edwardsoares\/Herd\/ark-core\/review-artifacts\/portable-shop-archive-rich\/stranger-serve.env"
 }

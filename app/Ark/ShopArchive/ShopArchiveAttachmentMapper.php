@@ -18,7 +18,7 @@ final class ShopArchiveAttachmentMapper
      */
     public function restore(string $archiveRoot, ShopArchiveManifest $manifest): array
     {
-        $diskRoot = storage_path('app');
+        $diskRoot = rtrim((string) config('filesystems.disks.local.root', storage_path('app/private')), '/');
         $roots = config('shop-archive.attachment_storage.roots', []);
         $restored = 0;
         $skipped = 0;
