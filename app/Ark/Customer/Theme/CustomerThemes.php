@@ -23,4 +23,25 @@ final class CustomerThemes
             return CustomerTheme::default();
         }
     }
+
+    /**
+     * Published theme revision for cache keys and website/portal parity.
+     * Unbound hosts and draft-only sources return null.
+     */
+    public static function publishedVersion(): ?string
+    {
+        if (! app()->bound(CustomerThemeVersion::class)) {
+            return null;
+        }
+
+        try {
+            $version = app(CustomerThemeVersion::class)->publishedThemeVersion();
+
+            return is_string($version) && $version !== '' ? $version : null;
+        } catch (Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
 }

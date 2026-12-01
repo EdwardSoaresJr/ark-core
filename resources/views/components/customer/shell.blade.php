@@ -15,6 +15,7 @@
 @php
     $headerData = \App\Ark\Customer\CustomerSurfaceHeaderData::viewData();
     $theme = \App\Ark\Customer\Theme\CustomerThemes::current();
+    $themeVersion = \App\Ark\Customer\Theme\CustomerThemes::publishedVersion();
 
     $mainClass = $layout === 'split'
         ? 'customer-shell__main customer-shell__main--split'
@@ -62,6 +63,7 @@
     <body
         class="flex min-h-screen flex-col font-sans text-slate-950 antialiased public-surface"
         data-customer-header="{{ $theme->header() }}"
+        @if (filled($themeVersion)) data-customer-theme-version="{{ $themeVersion }}" @endif
         @if (filled($publicSurfacePage)) data-public-surface-page="{{ $publicSurfacePage }}" @endif
     >
         @include('partials.public-notice')
