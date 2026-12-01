@@ -46,7 +46,7 @@ it('does not treat a supplied database as a managed installation', function () {
         'install.managed_database' => true,
     ]);
 
-    $this->get('/setup')->assertOk()->assertSee('Begin Setup');
+    $this->get('/setup')->assertOk()->assertSee('Start a new shop');
     $this->get('/setup/system')->assertOk()->assertSee('System check');
     $this->get('/setup/shop')->assertRedirect(route('install.database'));
 });
