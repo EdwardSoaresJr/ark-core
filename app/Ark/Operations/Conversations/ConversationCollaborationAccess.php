@@ -208,13 +208,36 @@ final class ConversationCollaborationAccess
             ->all();
         $ownerId = $conversation->owned_by_user_id !== null ? (int) $conversation->owned_by_user_id : null;
 
+        return $this->mentionableStaffDirectory($viewer, $technicianIds, $ownerId);
+    }
+
+    /**
+     * Mentionable staff for an RO before any conversation exists (first Team post).
+     *
+     * @return Collection<int, array{id: int, name: string, suggested: bool, reason: string|null}>
+     */
+    public function mentionableStaffForRepairOrder(User $viewer, RepairOrder $repairOrder): Collection
+    {
+        $technicianIds = $repairOrder->assigned_technician_id !== null
+            ? [(int) $repairOrder->assigned_technician_id]
+            : [];
+
+        return $this->mentionableStaffDirectory($viewer, $technicianIds, null);
+    }
+
+    /**
+     * @param  list<int>  $technicianIds
+     * @return Collection<int, array{id: int, name: string, suggested: bool, reason: string|null}>
+     */
+    private function mentionableStaffDirectory(User $viewer, array $technicianIds, ?int $ownerId): Collection
+    {
         return User::query()
             ->orderBy('name')
             ->get()
             ->filter(fn (User $user): bool => $user->id !== $viewer->id && $this->canCollaborate($user))
             ->map(function (User $user) use ($ownerId, $technicianIds): array {
                 $reason = match (true) {
-                    $ownerId === (int) $user->id => 'Conversation owner',
+                    $ownerId !== null && $ownerId === (int) $user->id => 'Conversation owner',
                     in_array((int) $user->id, $technicianIds, true) => 'Assigned technician',
                     default => null,
                 };

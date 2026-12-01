@@ -151,6 +151,37 @@ final class RepairOrderWorkspaceTabPresenter
 
         $linkedMessages = $this->conversationTimeline->forRepairOrder($repairOrder, 1);
         $timelineEvents = $this->unifiedTimeline->forRepairOrderRelationship($repairOrder, 50);
+        $viewer = auth()->user();
+        $access = app(\App\Ark\Operations\Conversations\ConversationCollaborationAccess::class);
+        $teamConversation = $viewer !== null
+            ? $access->viewableConversationsForRepairOrder($viewer, $repairOrder)->first()
+            : null;
+
+        // Prefer an existing customer phone thread for @mentions without creating one on tab open.
+        if ($teamConversation === null && $repairOrder->customer !== null) {
+            $phone = \App\Ark\Operations\PhoneNumber::normalize((string) ($repairOrder->customer->phone ?? ''));
+            if ($phone !== null && $phone !== '') {
+                $existing = \App\Ark\Operations\Conversations\Conversation::query()
+                    ->where('contact_surface', \App\Ark\Operations\Conversations\ConversationContactSurface::Phone)
+                    ->where('contact_address', $phone)
+                    ->first();
+                if ($existing !== null && $viewer !== null && $access->canViewConversation($viewer, $existing)) {
+                    $teamConversation = $existing;
+                }
+            }
+        }
+
+        $canPostInternal = $viewer !== null
+            && $repairOrder->customer !== null
+            && $access->canCollaborate($viewer)
+            && (
+                $access->hasFullInbox($viewer)
+                || (int) $repairOrder->assigned_technician_id === (int) $viewer->id
+                || (
+                    $teamConversation !== null
+                    && $access->canRecordInternalNote($viewer, $teamConversation)
+                )
+            );
 
         return [
             'timelineEvents' => $timelineEvents,
@@ -159,6 +190,12 @@ final class RepairOrderWorkspaceTabPresenter
             'customerCallContext' => $repairOrder->customer
                 ? $this->callContextResolver->resolveForCustomer($repairOrder->customer)
                 : null,
+            'teamConversation' => $teamConversation,
+            'canPostInternalNote' => $canPostInternal,
+            'commsMode' => in_array(request()->string('comms_mode')->toString(), ['customer', 'team', 'all'], true)
+                ? request()->string('comms_mode')->toString()
+                : 'customer',
+            'focusMessageId' => max(0, request()->integer('message')),
         ];
     }
 
