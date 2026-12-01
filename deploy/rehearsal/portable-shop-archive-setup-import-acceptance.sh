@@ -232,13 +232,7 @@ fi
 
 core_sha=$(git -C "$core" rev-parse HEAD)
 stancl_sha=$(git -C "$stancl" rev-parse HEAD 2>/dev/null || echo "")
-manifest_fp=$(php -r '
-$z=new ZipArchive; if($z->open($argv[1])!==true){exit(1);}
-$z->extractTo($d=sys_get_temp_dir()."/psa-manifest-".bin2hex(random_bytes(4))); $z->close();
-$m=json_decode(file_get_contents($d."/manifest.json"),true,512,JSON_THROW_ON_ERROR);
-echo hash("sha256", json_encode($m, JSON_UNESCAPED_SLASHES));
-array_map("unlink", glob($d."/*")); @rmdir($d);
-' "$archive" 2>/dev/null || echo "")
+manifest_fp=$(unzip -p "$archive" manifest.json 2>/dev/null | shasum -a 256 | awk '{print $1}')
 
 printf '%s\n' "{
   \"collected_at\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\",
