@@ -1,0 +1,17 @@
+{
+  "collected_at": "2026-12-01T23:16:06Z",
+  "core_sha": "86d59c55b05048d85c3e2521e41807141e50c748",
+  "stancl_sha": "6ad8594412084009991a0db491555d910dbfb64a",
+  "destination_app_key_synthetic": true,
+  "format_version": 1,
+  "manifest_fingerprint_sha256": "bddcfee3881cf433d49d3f941222a1089de24c44ff4dccc890a76bf9bc5f2d59
+Warning: unlink(/var/folders/56/df478kyd7d71cwllxg1yck4h0000gn/T/psa-manifest-078ac546/files): Operation not permitted in Command line code on line 6
+
+Warning: unlink(/var/folders/56/df478kyd7d71cwllxg1yck4h0000gn/T/psa-manifest-078ac546/payload): Operation not permitted in Command line code on line 6",
+  "archive_bytes": 54746,
+  "steps": [{"id":"partial_import_blocked","ok":true},{"id":"welcome","ok":true},{"id":"choose_import","ok":true},{"id":"database","ok":true},{"id":"archive_validate","ok":true},{"id":"coverage_preview","ok":true},{"id":"destination_admin","ok":true},{"id":"confirm_install","ok":true},{"id":"progress","ok":true},{"id":"reconciliation","ok":true},{"id":"authenticated_login","ok":true}],
+  "partial_import_blocked": true,
+  "screenshot_png_count": 0,
+  "admin_email": "owner-psa-import@phase4-drill.invalid",
+  "evidence_log": "review-artifacts/portable-shop-archive-setup-import/setup-import-run.log"
+}

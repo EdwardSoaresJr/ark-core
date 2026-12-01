@@ -396,9 +396,16 @@ $httpAllOk = array_reduce($httpChecks, static function (bool $carry, array $row)
     return $carry && ($row['ok'] ?? false) === true;
 }, true);
 
+$manifestFingerprint = hash('sha256', json_encode($manifest->toArray(), JSON_UNESCAPED_SLASHES));
+$postFinancial = $post;
+
 $out = [
     'collected_at' => now()->toIso8601String(),
     'core_sha' => trim((string) shell_exec('git -C '.escapeshellarg($root).' rev-parse HEAD')),
+    'stancl_sha' => trim((string) (getenv('PSA_STANCL_SHA') ?: '')),
+    'format_version' => $manifest->formatVersion,
+    'manifest_fingerprint_sha256' => $manifestFingerprint,
+    'financial_reconcile' => $postFinancial,
     'ledger_sum_cents' => (int) DB::table('repair_order_ledger_entries')->whereNull('voided_at')->sum('amount_cents'),
     'store_credit_sum_cents' => $credit,
     'customer_count' => Customer::query()->count(),
@@ -411,7 +418,8 @@ $out = [
     'http_base_url' => $httpSuite['base_url'] ?? null,
     'http_checks' => $httpChecks,
     'http_checks_all_ok' => $httpAllOk,
-    'html_dump_dir' => $htmlDumpDir,
+    'html_dump_dir' => preg_replace('#^'.preg_quote($root, '#').'#', 'ark-core', $htmlDumpDir),
+    'evidence_sanitized' => true,
 ];
 
 file_put_contents($artifactDir.'/stranger-acceptance.json', json_encode($out, JSON_PRETTY_PRINT)."\n");
