@@ -2,6 +2,7 @@
 
 namespace Tests\Support;
 
+use Tests\ParallelTestingConfiguration;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Support\Facades\Http;
@@ -64,6 +65,8 @@ final class TestEnvironment
         }
         AssertDisposableTestDatabase::reconcilePhpUnitEnvironmentIntoProcess();
         AssertDisposableTestDatabase::abortUnlessSafe('testing', $values['DB_CONNECTION'], $values['DB_DATABASE']);
+
+        ParallelTestingConfiguration::register();
     }
 
     public static function configureApplication(Application $app, ?array $mysql = null): void
