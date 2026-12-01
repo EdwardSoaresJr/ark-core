@@ -9,7 +9,11 @@ use App\Ark\Operations\Conversations\ConversationMessage;
 use App\Ark\Operations\Conversations\ConversationParticipant;
 use App\Ark\Operations\Conversations\ConversationParticipantType;
 use App\Ark\Operations\Conversations\ConversationStatus;
+use App\Ark\Operations\Events\OperationalEvent;
+use App\Ark\Operations\Events\OperationalEventName;
+use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Operations\Timeline\Mappers\ConversationMessageEventMapper;
+use App\Ark\Operations\Timeline\Mappers\OperationalEventEntryMapper;
 use App\Ark\Operations\Timeline\OperationalEventEntry;
 use App\Ark\Operations\Timeline\OperationalEventKind;
 use App\Ark\Operations\Timeline\OperationalEventSource;
@@ -143,14 +147,58 @@ test('timeline activity without channel metadata shows kind and headline instead
     ])->render();
 
     expect($html)
-        ->toContain('Portal ·')
+        ->toContain('data-comms-workflow-activity')
+        ->toContain('data-comms-bubble="workflow"')
         ->toContain('Customer authorized repair')
-        ->toContain('data-comms-activity-headline')
-        ->toContain('data-comms-details')
-        ->toContain('RO 1851 · 2016 Subaru Outback')
+        ->toContain('About RO #1851 · 2016 Subaru Outback')
+        ->toContain('data-comms-visit-about')
+        ->not->toContain('Portal ·')
+        ->not->toContain('data-comms-activity-headline')
+        ->not->toContain('data-comms-details')
+        ->not->toContain('Technical details')
         ->not->toContain('Incoming ·')
         ->not->toContain('Incoming</h')
         ->not->toMatch('/Incoming · Nov/');
+});
+
+test('production status changes render as workflow activity with transition body', function (): void {
+    $event = OperationalEvent::query()->create([
+        'event_name' => OperationalEventName::ConcernProductionStatusChanged->value,
+        'aggregate_type' => RepairOrder::class,
+        'aggregate_id' => 725,
+        'actor_user_id' => null,
+        'occurred_at' => Carbon::parse('2026-11-30 19:26:44', 'UTC'),
+        'payload_json' => [
+            'concern_id' => 1551,
+            'automated_from' => 'parts_procurement',
+            'prior_production_status' => 'pending',
+            'new_production_status' => 'waiting_parts',
+        ],
+    ]);
+
+    $entry = app(OperationalEventEntryMapper::class)->map($event);
+    expect($entry)->not->toBeNull()
+        ->and($entry->headline)->toBe('Production status updated')
+        ->and($entry->body)->toBe('Pending → Waiting parts');
+
+    $html = view('operations.timeline.partials.event-bubble', [
+        'event' => $entry->withMetadata([
+            'visit_label' => 'RO #1851',
+            'visit_vehicle_label' => '2013 Ford Fusion',
+        ]),
+        'delivery' => null,
+        'notes' => [],
+    ])->render();
+
+    expect($html)
+        ->toContain('data-comms-workflow-activity')
+        ->toContain('Production status updated')
+        ->toContain('Pending → Waiting parts')
+        ->toContain('About RO #1851 · 2013 Ford Fusion')
+        ->not->toContain('Incoming')
+        ->not->toContain('Portal ·')
+        ->not->toContain('Technical details')
+        ->not->toContain('data-comms-details');
 });
 
 test('inbound sms does not invent a staff sender or delivery status', function (): void {
