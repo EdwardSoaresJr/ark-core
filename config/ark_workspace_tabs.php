@@ -46,7 +46,7 @@ return [
 
     /**
      * Always-present workspaces fixed on the right rail (outside the scroll area).
-     * Check In is contextual (Shop Queue / search / appointments), not a permanent strip action.
+     * Check In is contextual (Shop Board / search / appointments), not a permanent strip action.
      *
      * @var list<array{key: string, entityType: string, entityId: string, route: string, title: string, subtitle?: string}>
      */

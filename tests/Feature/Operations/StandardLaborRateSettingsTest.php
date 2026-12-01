@@ -260,7 +260,7 @@ test('station bind prompt is skipped for a single-station shop', function () {
     expect(WorkstationPresence::stationBindingPromptEnabled())->toBeFalse();
 
     $this->actingAs($this->admin)
-        ->get('/app')
+        ->get(route('operations.index'))
         ->assertOk()
         ->assertDontSee('Choose the station for this browser.', false)
         ->assertDontSee('data-ws-bind-panel', false);
@@ -283,7 +283,7 @@ test('station bind prompt stays off for multi-station and telephony-only shops u
     expect(WorkstationPresence::stationBindingPromptEnabled())->toBeFalse();
 
     $this->actingAs($this->admin)
-        ->get('/app')
+        ->get(route('operations.index'))
         ->assertOk()
         ->assertDontSee('data-needs-binding="1"', false)
         ->assertDontSee('data-ws-bind-panel', false)

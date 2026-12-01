@@ -83,7 +83,7 @@ final class StaffFrontDoor
             return false;
         }
 
-        if ($path === '/app') {
+        if ($path === '/app' || $path === '/app/shop-board') {
             return true;
         }
 

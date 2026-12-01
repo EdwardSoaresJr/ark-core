@@ -6,7 +6,7 @@
 
 <nav
     class="ark-job-board-lane-tabs"
-    aria-label="Shop Queue queues"
+    aria-label="Shop Board queues"
     data-job-board-lane-tabs
 >
     {{-- Desktop: Kanban-header-style lane tiles. Mobile ≤991.98px uses the Queue select below. --}}

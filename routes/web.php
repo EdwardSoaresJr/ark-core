@@ -374,7 +374,14 @@ SurfaceRouting::appRoutes(function (): void {
     });
 
     Route::get('/dashboard', function () {
-        return redirect()->to(StaffFrontDoor::landingUrl());
+        $target = '/app/dashboard';
+        $query = request()->getQueryString();
+
+        if (is_string($query) && $query !== '') {
+            $target .= '?'.$query;
+        }
+
+        return redirect()->to($target);
     })->middleware(['auth', 'verified'])->name('dashboard');
 
     Route::middleware('auth')->group(function () {
@@ -513,9 +520,22 @@ SurfaceRouting::appRoutes(function (): void {
             Route::post('/app/commitments/{commitment}/fulfill', OperationalCommitmentFulfillController::class)
                 ->name('operations.commitments.fulfill');
 
-            Route::get('/app', OperationsHomeController::class)
+            Route::get('/app/shop-board', OperationsHomeController::class)
                 ->middleware('front_door:attention')
                 ->name('operations.index');
+
+            // Legacy staff home URL. Canonical Shop Board is /app/shop-board.
+            Route::get('/app', function () {
+                $target = '/app/shop-board';
+                $query = request()->getQueryString();
+
+                if (is_string($query) && $query !== '') {
+                    $target .= '?'.$query;
+                }
+
+                return redirect()->to($target);
+            })->middleware('front_door:attention')
+                ->name('operations.app');
 
             Route::get('/app/display', [OperationsShopDisplayController::class, 'index'])
                 ->name('operations.display');

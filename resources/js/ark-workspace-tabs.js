@@ -1977,7 +1977,7 @@ function closeWorkspace(key, force = false) {
         if (remaining.length === 0) {
             state.activeKey = null;
             renderBar();
-            window.location.assign(cfg?.dashboardUrl || '/app');
+            window.location.assign(cfg?.dashboardUrl || '/app/shop-board');
 
             return;
         }

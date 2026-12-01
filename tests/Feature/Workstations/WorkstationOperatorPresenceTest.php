@@ -364,7 +364,7 @@ test('not now dismisses station bind prompt with a long lived cookie', function 
 
     $this->actingAs($admin)
         ->withUnencryptedCookie(WorkstationPresence::DISMISS_COOKIE, '1')
-        ->get('/app')
+        ->get(route('operations.index'))
         ->assertOk()
         ->assertDontSee('data-ws-bind-panel', false)
         ->assertDontSee('Choose the station for this browser.', false);
@@ -578,7 +578,7 @@ test('bound station shows station label without lock overlay', function (): void
 
     $binding = WorkstationBrowserBinding::issueForWorkstation($workstation);
 
-    workstationGet($this, '/app', $admin, $binding)
+    workstationGet($this, route('operations.index'), $admin, $binding)
         ->assertOk()
         ->assertSee('data-ws-station-label', false)
         ->assertDontSee('Find advisor', false);

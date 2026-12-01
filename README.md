@@ -22,9 +22,9 @@ See what's happening today, then go straight to the work that needs attention.
 
 ### Keep jobs moving
 
-The Shop Queue shows the vehicles in progress and helps the team keep track of what needs to happen next.
+The Shop Board shows the vehicles in progress and helps the team keep track of what needs to happen next.
 
-![Shop Queue](docs/images/ark-job-board.png)
+![Shop Board](docs/images/ark-job-board.png)
 
 ### Keep the job together
 
@@ -52,7 +52,7 @@ The Communications workspace brings conversation history, internal staff notes, 
 
 ## What you can run with Core
 
-ARK Core includes the day-to-day shop tools: customer and vehicle records, VIN decoding, repair orders, parts and labor pricing, digital inspections, estimates and approvals, appointments, Shop Queue, technician workflows, time clock, documents, reporting, and a ledger for payments you've already collected.
+ARK Core includes the day-to-day shop tools: customer and vehicle records, VIN decoding, repair orders, parts and labor pricing, digital inspections, estimates and approvals, appointments, Shop Board, technician workflows, time clock, documents, reporting, and a ledger for payments you've already collected.
 
 It also includes customer portal workflows, staff roles and permissions, internal notes and collaboration, follow-ups, and shop settings. You can track accounts receivable and use the Labor Matrix to set up labor pricing. The interface works on desktop and smaller screens.
 

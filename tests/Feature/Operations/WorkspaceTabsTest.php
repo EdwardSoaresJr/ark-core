@@ -316,5 +316,5 @@ test('client config includes per user storage key', function () {
 
     expect($config['enabled'])->toBeTrue()
         ->and($config['storageKey'])->toBe('ark_ws_v2_'.$user->id)
-        ->and($config['dashboardUrl'])->toContain('/app');
+        ->and($config['dashboardUrl'])->toContain('/app/shop-board');
 });
