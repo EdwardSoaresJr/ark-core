@@ -30,7 +30,9 @@ final class ShopArchiveSequenceReconciler
             $max = max($numeric);
             $driver = DB::connection()->getDriverName();
             if ($driver === 'mysql') {
-                DB::statement('ALTER TABLE `'.$dbTable.'` AUTO_INCREMENT = ?', [$max + 1]);
+                $next = (int) $max + 1;
+                // MySQL does not accept bound parameters for AUTO_INCREMENT assignments.
+                DB::statement('ALTER TABLE `'.$dbTable.'` AUTO_INCREMENT = '.$next);
             } elseif ($driver === 'sqlite') {
                 DB::table('sqlite_sequence')->updateOrInsert(
                     ['name' => $dbTable],

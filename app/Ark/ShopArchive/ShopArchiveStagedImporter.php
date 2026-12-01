@@ -16,6 +16,7 @@ final class ShopArchiveStagedImporter
         private readonly ShopArchiveImportPreview $preview = new ShopArchiveImportPreview,
         private readonly ShopArchiveImportReconciliation $reconciliation = new ShopArchiveImportReconciliation,
         private readonly ShopArchiveRowApplier $rowApplier = new ShopArchiveRowApplier,
+        private readonly ShopArchiveSequenceReconciler $sequences = new ShopArchiveSequenceReconciler,
         private readonly ShopArchiveAttachmentMapper $attachments = new ShopArchiveAttachmentMapper,
     ) {}
 
@@ -96,6 +97,10 @@ final class ShopArchiveStagedImporter
                 }
                 ShopArchiveImportStaging::writeState(ShopArchiveImportStaging::STATE_RECONCILED, $postFinancial);
             });
+
+            $sequenceIds = is_array($apply['sequence_ids'] ?? null) ? $apply['sequence_ids'] : [];
+            $this->sequences->reconcile($sequenceIds);
+            unset($apply['sequence_ids']);
 
             $result = array_merge($report, [
                 'stage' => 'apply_committed',

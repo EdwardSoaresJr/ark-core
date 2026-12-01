@@ -13,7 +13,6 @@ final class ShopArchiveRowApplier
         private readonly ShopArchiveExclusionPolicy $exclusions = new ShopArchiveExclusionPolicy,
         private readonly ShopArchivePortableFieldRewrap $rewrap = new ShopArchivePortableFieldRewrap,
         private readonly ShopArchiveMysqlValueNormalizer $values = new ShopArchiveMysqlValueNormalizer,
-        private readonly ShopArchiveSequenceReconciler $sequences = new ShopArchiveSequenceReconciler,
     ) {}
 
     /**
@@ -72,12 +71,11 @@ final class ShopArchiveRowApplier
             }
         }
 
-        $this->sequences->reconcile($importedIds);
-
         return [
             'rows_inserted' => $rowsInserted,
             'tables_applied' => $tablesApplied,
             'imported_ids' => array_map('count', $importedIds),
+            'sequence_ids' => $importedIds,
         ];
     }
 
