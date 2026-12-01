@@ -53,17 +53,41 @@ $perCustomerCredit = DB::table('customers')
         'store_credit_cents' => (int) $row->store_credit_balance_cents,
     ])->values()->all();
 
-$invoiceTotals = Schema::hasTable('invoices') ? DB::table('invoices')
-    ->select(['id', 'customer_id', 'repair_order_id', 'total_cents', 'balance_due_cents', 'status'])
-    ->get()
-    ->map(fn ($row) => [
-        'invoice_id' => (int) $row->id,
-        'customer_id' => (int) $row->customer_id,
-        'repair_order_id' => (int) $row->repair_order_id,
-        'total_cents' => (int) $row->total_cents,
-        'balance_due_cents' => (int) ($row->balance_due_cents ?? 0),
-        'status' => (string) $row->status,
-    ])->values()->all() : [];
+$invoiceTotals = [];
+if (Schema::hasTable('invoices')) {
+    $invoiceTotals = DB::table('invoices')
+        ->select(['id', 'customer_id', 'repair_order_id', 'total_cents', 'balance_due_cents', 'status'])
+        ->get()
+        ->map(fn ($row) => [
+            'invoice_id' => (int) $row->id,
+            'customer_id' => (int) $row->customer_id,
+            'repair_order_id' => (int) $row->repair_order_id,
+            'total_cents' => (int) $row->total_cents,
+            'balance_due_cents' => (int) ($row->balance_due_cents ?? 0),
+            'status' => (string) $row->status,
+        ])->values()->all();
+} elseif (Schema::hasTable('estimate_documents')) {
+    $invoiceTotals = DB::table('estimate_documents as ed')
+        ->join('repair_orders as ro', 'ro.id', '=', 'ed.repair_order_id')
+        ->select([
+            'ed.id as financial_document_id',
+            'ro.customer_id',
+            'ed.repair_order_id',
+            'ed.document_type',
+            'ed.document_number',
+            'ed.status',
+        ])
+        ->orderBy('ed.id')
+        ->get()
+        ->map(fn ($row) => [
+            'financial_document_id' => (int) $row->financial_document_id,
+            'customer_id' => (int) $row->customer_id,
+            'repair_order_id' => (int) $row->repair_order_id,
+            'document_type' => (string) $row->document_type,
+            'document_number' => (string) ($row->document_number ?? ''),
+            'status' => (string) ($row->status ?? ''),
+        ])->values()->all();
+}
 
 $paymentAllocations = [];
 if (Schema::hasTable('customer_payment_allocations')) {

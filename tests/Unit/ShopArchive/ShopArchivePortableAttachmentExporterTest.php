@@ -85,15 +85,39 @@ test('unsupported storage backend fails complete export', function (): void {
         ->toThrow(ShopArchiveException::class, 'only local path-backed');
 });
 
+test('evidence and estimate pdf paths export as file bundles', function (): void {
+    Storage::disk('local')->put('evidence/shot.jpg', 'jpeg bytes');
+    Storage::disk('local')->put('estimates/inv.pdf', '%PDF sample');
+
+    $work = sys_get_temp_dir().'/psa-ev-'.uniqid();
+    mkdir($work, 0700, true);
+    $entries = [];
+    $checksums = [];
+    $exporter = new ShopArchivePortableAttachmentExporter;
+    $exporter->exportReferencedFile($work, 'evidence', [
+        'id' => 3,
+        'storage_path' => 'evidence/shot.jpg',
+    ], $entries, $checksums);
+    $exporter->exportReferencedFile($work, 'estimate_documents', [
+        'id' => 11,
+        'pdf_path' => 'estimates/inv.pdf',
+    ], $entries, $checksums);
+    $exporter->assertExportComplete();
+
+    expect($entries)->toHaveCount(2)
+        ->and($entries[0]['table'])->toBe('evidence')
+        ->and($entries[1]['table'])->toBe('estimate_documents');
+});
+
 test('optional missing is recorded without failing completion', function (): void {
     $work = sys_get_temp_dir().'/psa-opt-'.uniqid();
     mkdir($work, 0700, true);
     $entries = [];
     $checksums = [];
     $exporter = new ShopArchivePortableAttachmentExporter;
-    $exporter->exportReferencedFile($work, 'evidence_attachments', [
+    $exporter->exportReferencedFile($work, 'estimate_documents', [
         'id' => 9,
-        'storage_path' => 'nope.bin',
+        'pdf_path' => 'nope.bin',
     ], $entries, $checksums);
     $exporter->assertExportComplete();
 

@@ -40,11 +40,11 @@ Latest setup import: `PORTABLE_ARCHIVE_SETUP_IMPORT=PASS`.
 | **A4** | Destination admin + confirm + progress | **PASS** | `destination_admin`, `confirm_install`, `progress` |
 | **A5** | Reconciliation + authenticated login | **PASS** | `reconciliation`, `authenticated_login` |
 | **A6** | Partial import cannot activate | **PASS** | `partial_import_blocked` (corrupt zip → `/setup/import`, not `installed`) |
-| **A7** | Browser PNG screenshots | **PARTIAL** | Playwright capture depends on `npx -p playwright`; loopback HTML under `portable-shop-archive-rich/screenshots/http-dumps-*` |
+| **A7** | Browser PNG screenshots | **PASS** (after re-run) | Puppeteer capture via `deploy/rehearsal/capture-setup-import-screenshots.mjs` + setup wizard PNGs |
 | **B1** | Customer / RO / attachment / draft RO HTTP | **PASS** | `stranger-acceptance.json` `http_checks_all_ok` |
 | **B2** | Store credit nonzero | **PASS** | `store_credit_sum_cents`: 3750 |
 | **B3** | Private document stream; `/storage` not world-readable | **PASS** | `document_stream`, `storage_not_world_readable` |
-| **B4** | Full operational surface (estimates/invoices/AR/comms/staff login)** | **PARTIAL** | Rich demo seed covers operational data; HTTP suite proves RO/customer/attachment/draft RO only (not every rail) |
+| **B4** | Full operational surface (estimates/invoices/AR/comms/staff login)** | **PARTIAL** | HTTP suite covers estimate, AR index/customer, store-credit customer, inspection/evidence streams when seeded; **communications attachments remain unsupported (Gate A)** |
 | **C1** | Global ledger reconcile | **PASS** | `financial_post_apply_matches` |
 | **C2** | Structured per-invoice / customer report | **PASS** | `financial-reconcile.json` (setup + rich paths) |
 | **D1** | Phase 3A scale (`BulkOperationalDemoSeeder`) | **PASS\*** | `@group shop-archive-bulk` when `PSA_BULK_SCALE_REHEARSAL=1` → `bulk-scale-timing.json` |

@@ -149,7 +149,8 @@ final class ShopArchiveFieldCatalog
             'recorded_by_user_id', 'voided_by', 'recorded_by', 'created_by', 'labor_rate_overridden_by_user_id' => 'staff_users',
             'encounter_id', 'required_inspection_template_id', 'inspection_template_item_id',
             'dealer_quote_line_id', 'repair_order_work_group_id', 'operation_id', 'labor_policy_id',
-            'scope_entry_concept_id', 'customer_payment_receipt_id', 'evidence_id', 'lead_id', 'workstation_id' => null,
+            'scope_entry_concept_id', 'customer_payment_receipt_id', 'lead_id', 'workstation_id' => null,
+            'evidence_id' => 'evidence',
             default => null,
         };
     }

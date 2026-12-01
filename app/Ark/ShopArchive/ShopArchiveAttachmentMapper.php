@@ -150,7 +150,7 @@ final class ShopArchiveAttachmentMapper
     private function pathColumn(string $archiveTable): ?string
     {
         return match ($archiveTable) {
-            'documents', 'inspection_item_photos' => 'storage_path',
+            'documents', 'inspection_item_photos', 'evidence' => 'storage_path',
             'estimate_documents' => 'pdf_path',
             default => null,
         };

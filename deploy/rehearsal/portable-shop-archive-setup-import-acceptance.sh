@@ -140,6 +140,8 @@ curl_c -X POST "$base/setup/database/test" \
   -o "$artifact/01-database-post.html" -w 'database_post=%{http_code}\n'
 step_ok database
 
+screenshot_count=0
+
 import_page=$(curl_c "$base/setup/import")
 echo "$import_page" | grep -qi 'Portable Shop Archive' || step_fail import_page "import screen"
 token=$(echo "$import_page" | csrf_from)
@@ -166,6 +168,23 @@ step_ok destination_admin
 
 review=$(curl_c "$base/setup/review")
 echo "$review" | grep -qi 'review\|Confirm\|Install' || step_fail review "page"
+
+psa_run_screenshots() {
+  local mode="$1"
+  [[ -f "$core/deploy/rehearsal/capture-setup-import-screenshots.mjs" ]] || return 1
+  [[ -d "$core/node_modules/puppeteer" ]] || return 1
+  PSA_SETUP_BASE_URL="$base" \
+  PSA_SETUP_SCREENSHOT_DIR="$screenshots" \
+  PSA_SETUP_ADMIN_EMAIL="$admin_email" \
+  PSA_SETUP_ADMIN_PASSWORD="$admin_pass" \
+  PSA_SETUP_COOKIE_JAR="$cookie" \
+  node "$core/deploy/rehearsal/capture-setup-import-screenshots.mjs" || return 1
+  screenshot_count=$(find "$screenshots" -name '*.png' 2>/dev/null | wc -l | tr -d ' ')
+  true
+}
+
+psa_run_screenshots "setup_wizard" || true
+
 token=$(echo "$review" | csrf_from)
 curl_c -X POST "$base/setup/install" \
   -H 'Content-Type: application/x-www-form-urlencoded' \
@@ -217,18 +236,10 @@ app_code=$(curl_c -L "$base/app" -o "$artifact/07-app-home.html" -w '%{http_code
 [[ "$app_code" == "200" ]] || step_fail login "app_home=$app_code"
 step_ok authenticated_login
 
-# Playwright PNG evidence (loopback); failure is non-fatal if capture script missing.
 screenshot_count=0
-if [[ -f "$core/deploy/rehearsal/capture-setup-import-screenshots.mjs" ]]; then
-  if npx --yes -p playwright playwright install chromium >/dev/null 2>&1; then
-    PSA_SETUP_BASE_URL="$base" \
-    PSA_SETUP_SCREENSHOT_DIR="$screenshots" \
-    PSA_SETUP_ADMIN_EMAIL="$admin_email" \
-    PSA_SETUP_ADMIN_PASSWORD="$admin_pass" \
-    npx --yes -p playwright node "$core/deploy/rehearsal/capture-setup-import-screenshots.mjs" \
-      && screenshot_count=$(find "$screenshots" -name '*.png' 2>/dev/null | wc -l | tr -d ' ')
-  fi
-fi
+psa_run_screenshots "post_install" || true
+[[ "${screenshot_count:-0}" -ge 5 ]] || step_fail setup_screenshots "png_count=${screenshot_count:-0} (need setup wizard + app PNGs)"
+step_ok setup_screenshots
 
 core_sha=$(git -C "$core" rev-parse HEAD)
 stancl_sha=$(git -C "$stancl" rev-parse HEAD 2>/dev/null || echo "")

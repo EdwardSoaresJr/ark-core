@@ -75,7 +75,8 @@ return [
             'label' => 'Estimate and invoice documents',
             'required' => false,
             'phase' => 1,
-            'includes_files' => false,
+            'includes_files' => true,
+            'attachment_required' => false,
         ],
         'documents' => [
             'label' => 'Stored documents',
@@ -109,12 +110,18 @@ return [
             'includes_files' => true,
             'attachment_required' => true,
         ],
-        'evidence_attachments' => [
-            'label' => 'Evidence link rows (file bytes live on `evidence`; see coverage report)',
+        'evidence' => [
+            'label' => 'Repair order evidence media (immutable bytes)',
             'required' => false,
             'phase' => 1,
             'includes_files' => true,
-            'attachment_required' => false,
+            'attachment_required' => true,
+        ],
+        'evidence_attachments' => [
+            'label' => 'Evidence attachment link rows',
+            'required' => false,
+            'phase' => 1,
+            'includes_files' => false,
         ],
         'shop_settings' => [
             'label' => 'Shop settings snapshot (non-secret keys only)',
@@ -246,6 +253,7 @@ return [
         'inspection_item_measurements',
         'inspection_item_photos',
         'documents',
+        'evidence',
         'evidence_attachments',
     ],
 
@@ -271,7 +279,9 @@ return [
         'roots' => [
             'documents' => 'documents',
             'inspection_item_photos' => 'inspections/photos',
+            'evidence' => 'evidence',
             'evidence_attachments' => 'evidence',
+            'estimate_documents' => 'estimates',
         ],
     ],
 
@@ -287,6 +297,8 @@ return [
     'attachment_path_columns' => [
         'documents' => ['storage_path'],
         'inspection_item_photos' => ['storage_path'],
+        'evidence' => ['storage_path'],
+        'estimate_documents' => ['pdf_path'],
         'evidence_attachments' => [],
     ],
 

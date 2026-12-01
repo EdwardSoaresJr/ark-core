@@ -16,19 +16,20 @@ Phase 1 required bundles align with SaaS human CSV export (`ShopDataExport::TABL
 | `repair_order_lines` | 1 | yes | no | |
 | `repair_order_ledger_entries` | 1 | yes | no | |
 | `appointments` | 1 | no | no | Included when present |
-| `estimate_documents` | 1 | no | no | |
+| `estimate_documents` | 1 | no | yes | Optional `pdf_path` bytes |
 | `documents` | 1 | no | yes | Under `files/documents/` |
 | `inspections` | 1 | no | no | |
 | `inspection_items` | 1 | no | no | |
 | `inspection_item_measurements` | 1 | no | no | |
 | `inspection_item_photos` | 1 | no | yes | |
-| `evidence_attachments` | 1 | no | yes | |
+| `evidence` | 1 | no | yes | RO proof media |
+| `evidence_attachments` | 1 | no | no | Join to `evidence` |
 | `shop_settings` | 2 | no | no | Non-secret keys only |
 | `staff_users` | 2 | no | no | Passwords excluded; reset on import |
 
 Completeness verifier enforces **required** rows in the manifest; optional tables may be absent.
 
-**Schema honesty:** See [shop-archive-schema-coverage-report.md](./shop-archive-schema-coverage-report.md) for unsupported material (RO `evidence` media, communications attachments, estimate PDF bytes).
+**Schema honesty:** See [shop-archive-schema-coverage-report.md](./shop-archive-schema-coverage-report.md) for unsupported material (communications attachments — Gate A explicit gap).
 
 ## Restricted data exclusions
 

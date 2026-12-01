@@ -16,13 +16,14 @@ This report states what v1 export/import actually covers versus full Core shop s
 | `repair_order_lines` | **supported** (required) | no | |
 | `repair_order_ledger_entries` | **supported** (required) | no | Financial aggregates reconciled on import |
 | `appointments` | **supported** (optional) | no | |
-| `estimate_documents` | **supported** (optional) | partial | Row metadata only; `pdf_path` binaries not in v1 file bundles |
-| `documents` | **supported** (optional) | yes | `storage_path` → `files/documents/`; missing file **fails** export |
+| `estimate_documents` | **supported** (optional) | yes | Row metadata + optional `pdf_path` under `files/estimate_documents/` |
+| `documents` | **supported** (optional) | yes | `storage_path` → `files/documents/`; missing file **fails** export when referenced |
 | `inspections` | **supported** (optional) | no | |
 | `inspection_items` | **supported** (optional) | no | |
 | `inspection_item_measurements` | **supported** (optional) | no | |
 | `inspection_item_photos` | **supported** (optional) | yes | `storage_path` required when present |
-| `evidence_attachments` | **supported** (optional) | join only | Link rows; **no path column** — does not carry RO media bytes |
+| `evidence` | **supported** (optional) | yes | RO evidence bytes via `storage_path` → `files/evidence/` |
+| `evidence_attachments` | **supported** (optional) | no | Join rows only; bytes on `evidence` |
 | `shop_settings` | phase 2 | no | Catalogued; non-secret keys only when enabled |
 | `staff_users` | phase 2 | no | Passwords excluded |
 
@@ -30,12 +31,12 @@ This report states what v1 export/import actually covers versus full Core shop s
 
 | Category | Representative tables / storage | Disposition |
 | --- | --- | --- |
-| RO evidence media (photos, video) | `evidence.storage_path` | **unsupported** — export `evidence` table not in v1 catalog; CSV README still applies |
-| Communications MMS/SMS attachments | `conversation_message_attachments` | **unsupported** — hosted Shop product; not in `ShopDataExport::TABLES` |
-| Estimate/invoice PDF binaries | `estimate_documents.pdf_path` | **unsupported file bundle** — metadata row may export; PDF bytes not copied in v1 |
+| Communications MMS/SMS attachments | `conversation_message_attachments` | **unsupported (Gate A)** — hosted Shop product; historical transcripts not in portable catalog. Re-enter communications on destination or accept explicit portability gap. |
 | Platform pairing / OAuth / sessions | excluded tables in catalog | **excluded by policy** |
 | Integration credentials | column pattern exclusions | **excluded** — re-enter on destination |
 | Hosted-only tenancy linkage | `domains`, central billing | **excluded** |
+
+**Gate A note:** Communications attachments remain an explicit unsupported category. Do **not** claim a complete shop material archive while this row is unsupported unless the release scope documents the gap and operators accept it.
 
 ## Attachment disposition model (export)
 
@@ -58,7 +59,7 @@ Every exported column must appear in `config/shop-archive-fields.php`. Columns m
 
 Gaps called out in engineering rehearsal (not hidden):
 
-- Evidence graph (`evidence`, visibility history) beyond link table
+- Evidence visibility history (`evidence_visibility_history`) — link + byte rows only
 - Workstation / catalog seed alignment after import
-- Communications transcript and attachment store
+- Communications transcript and attachment store (Gate A blocker for “complete”)
 - Live path rewrite from `portable-import/` staging (importer maps into `storage/app` private roots; see `ShopArchiveAttachmentMapper`)

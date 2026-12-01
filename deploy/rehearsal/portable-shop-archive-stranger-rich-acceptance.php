@@ -123,6 +123,9 @@ function psa_pick_loopback_port(): int
  * @param  array<string, string>  $extraEnv
  * @return array{pid:int, port:int, base_url:string, cookie_jar:string}
  */
+/**
+ * @param  array<string, int|null>  $optionalRoutes
+ */
 function psa_run_authenticated_http_suite(
     string $projectRoot,
     User $admin,
@@ -133,6 +136,7 @@ function psa_run_authenticated_http_suite(
     string $expectedAttachmentSha,
     array $extraEnv,
     ?string $htmlDumpDir = null,
+    array $optionalRoutes = [],
 ): array {
     $port = psa_pick_loopback_port();
     $baseUrl = 'http://127.0.0.1:'.$port;
@@ -259,6 +263,87 @@ function psa_run_authenticated_http_suite(
             'repair_order_count_after' => $roCountAfter,
         ];
 
+        $checks['authorization_history_embedded'] = [
+            'ok' => str_contains($roShow['body'], 'data-authorization-history'),
+            'status' => $roShow['status'],
+        ];
+
+        $estimate = psa_http_request(
+            'GET',
+            $baseUrl.'/app/repair-orders/'.$repairOrder->getKey().'/estimate',
+            $cookieJar,
+        );
+        if ($htmlDumpDir !== null) {
+            file_put_contents($htmlDumpDir.'/04-estimate.html', $estimate['body']);
+        }
+        $checks['estimate_workflow'] = [
+            'ok' => $estimate['status'] === 200,
+            'status' => $estimate['status'],
+        ];
+
+        $arIndex = psa_http_request('GET', $baseUrl.'/app/financials/accounts-receivable', $cookieJar);
+        $checks['accounts_receivable_index'] = [
+            'ok' => $arIndex['status'] === 200,
+            'status' => $arIndex['status'],
+        ];
+
+        $storeCreditCustomerId = (int) ($optionalRoutes['store_credit_customer_id'] ?? $customer->getKey());
+        $arCustomer = psa_http_request(
+            'GET',
+            $baseUrl.'/app/financials/accounts-receivable/customers/'.$storeCreditCustomerId,
+            $cookieJar,
+        );
+        $checks['accounts_receivable_customer'] = [
+            'ok' => $arCustomer['status'] === 200,
+            'status' => $arCustomer['status'],
+        ];
+
+        $creditCustomerShow = psa_http_request(
+            'GET',
+            $baseUrl.'/app/customers/'.$storeCreditCustomerId,
+            $cookieJar,
+        );
+        $checks['store_credit_customer_page'] = [
+            'ok' => $creditCustomerShow['status'] === 200,
+            'status' => $creditCustomerShow['status'],
+            'customer_id' => $storeCreditCustomerId,
+        ];
+
+        $photoId = $optionalRoutes['inspection_photo_id'] ?? null;
+        if (is_int($photoId) && $photoId > 0) {
+            $photoUrl = $baseUrl.'/app/repair-orders/'.$repairOrder->getKey().'/inspection/photos/'.$photoId;
+            $photoStream = psa_http_request('GET', $photoUrl, $cookieJar);
+            $checks['inspection_photo_stream'] = [
+                'ok' => $photoStream['status'] === 200,
+                'status' => $photoStream['status'],
+                'url' => $photoUrl,
+            ];
+        }
+
+        $evidenceId = $optionalRoutes['evidence_id'] ?? null;
+        if (is_int($evidenceId) && $evidenceId > 0) {
+            $evidenceUrl = $baseUrl.'/app/repair-orders/'.$repairOrder->getKey().'/evidence/'.$evidenceId;
+            $evidenceStream = psa_http_request('GET', $evidenceUrl, $cookieJar);
+            $checks['evidence_media_stream'] = [
+                'ok' => $evidenceStream['status'] === 200,
+                'status' => $evidenceStream['status'],
+                'url' => $evidenceUrl,
+            ];
+        }
+
+        $invoiceDocId = $optionalRoutes['invoice_financial_document_id'] ?? null;
+        if (is_int($invoiceDocId) && $invoiceDocId > 0) {
+            $invoiceDoc = DB::table('estimate_documents')->where('id', $invoiceDocId)->first();
+            if ($invoiceDoc !== null && is_string($invoiceDoc->pdf_path ?? null) && $invoiceDoc->pdf_path !== '') {
+                $pdfUrl = $baseUrl.'/app/repair-orders/'.$repairOrder->getKey().'/estimate/pdf';
+                $pdfResp = psa_http_request('GET', $pdfUrl, $cookieJar);
+                $checks['estimate_pdf_http'] = [
+                    'ok' => $pdfResp['status'] === 200,
+                    'status' => $pdfResp['status'],
+                ];
+            }
+        }
+
         return [
             'base_url' => $baseUrl,
             'port' => $port,
@@ -377,6 +462,26 @@ if (! is_dir($screenshotDir)) {
 $htmlDumpDir = $screenshotDir.'/http-dumps-'.date('YmdHis');
 mkdir($htmlDumpDir, 0755, true);
 
+$storeCreditCustomerId = (int) ($context['primary_snapshot']['store_credit_customer_id'] ?? $customer->getKey());
+$inspectionPhotoId = DB::table('inspection_item_photos as p')
+    ->join('inspection_items as ii', 'ii.id', '=', 'p.inspection_item_id')
+    ->join('inspections as i', 'i.id', '=', 'ii.inspection_id')
+    ->where('i.repair_order_id', $ro->getKey())
+    ->orderBy('p.id')
+    ->value('p.id');
+$evidenceId = DB::table('evidence')->where('repair_order_id', $ro->getKey())->orderBy('id')->value('id');
+$invoiceFinancialDocumentId = DB::table('estimate_documents')
+    ->where('repair_order_id', $ro->getKey())
+    ->where('document_type', 'invoice')
+    ->orderBy('id')
+    ->value('id');
+if ($invoiceFinancialDocumentId === null) {
+    $invoiceFinancialDocumentId = DB::table('estimate_documents')
+        ->where('repair_order_id', $ro->getKey())
+        ->orderBy('id')
+        ->value('id');
+}
+
 $httpSuite = psa_run_authenticated_http_suite(
     $root,
     $admin,
@@ -387,6 +492,12 @@ $httpSuite = psa_run_authenticated_http_suite(
     $expectedAttachmentSha,
     $envForServer,
     $htmlDumpDir,
+    [
+        'store_credit_customer_id' => $storeCreditCustomerId,
+        'inspection_photo_id' => is_numeric($inspectionPhotoId) ? (int) $inspectionPhotoId : null,
+        'evidence_id' => is_numeric($evidenceId) ? (int) $evidenceId : null,
+        'invoice_financial_document_id' => is_numeric($invoiceFinancialDocumentId) ? (int) $invoiceFinancialDocumentId : null,
+    ],
 );
 
 $cliAuth = Auth::attempt(['email' => 'admin@ark.test', 'password' => 'password']);
