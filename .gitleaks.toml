@@ -16,4 +16,6 @@ regexes = [
 ]
 paths = [
   '''docs/releases/traditional-hosting-runtime-profiles\.md''',
+  '''review-artifacts/portable-shop-archive-rich/screenshots/http-dumps-.*/''',
+  '''review-artifacts/portable-shop-archive-rich/stranger-serve\.env''',
 ]
