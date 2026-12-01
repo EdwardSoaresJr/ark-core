@@ -212,11 +212,49 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Catalog / authorization seed tables (non-operational)
+    |--------------------------------------------------------------------------
+    |
+    | After migrate, these may contain rows from Core seeders. Apply still
+    | refuses operational probe tables above; imports run only into a clean shop.
+    */
+    'authorized_seed_tables' => [
+        'repair_order_status_definitions',
+        'permissions',
+        'roles',
+        'role_has_permissions',
+        'model_has_roles',
+        'model_has_permissions',
+    ],
+
+    'apply_order' => [
+        'staff_users',
+        'shop_settings',
+        'customers',
+        'vehicles',
+        'repair_orders',
+        'repair_order_concerns',
+        'repair_order_lines',
+        'estimate_documents',
+        'repair_order_ledger_entries',
+        'appointments',
+        'inspections',
+        'inspection_items',
+        'inspection_item_measurements',
+        'inspection_item_photos',
+        'documents',
+        'evidence_attachments',
+    ],
+
+    'field_catalog' => 'shop-archive-fields.php',
+
+    /*
+    |--------------------------------------------------------------------------
     | Portable Laravel-encrypted fields (re-wrapped to destination APP_KEY on apply)
     |--------------------------------------------------------------------------
     */
     'portable_encrypted_columns' => [
-        'shop_settings' => ['value'],
+        // Columns listed here are exported under the source APP_KEY and re-wrapped on import.
     ],
 
     'compatibility' => [

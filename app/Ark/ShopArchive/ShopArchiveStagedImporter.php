@@ -13,6 +13,8 @@ final class ShopArchiveStagedImporter
         private readonly ShopArchiveTenantBindingGuard $tenantBinding = new ShopArchiveTenantBindingGuard,
         private readonly ShopArchiveImportPreview $preview = new ShopArchiveImportPreview,
         private readonly ShopArchiveImportReconciliation $reconciliation = new ShopArchiveImportReconciliation,
+        private readonly ShopArchiveRowApplier $rowApplier = new ShopArchiveRowApplier,
+        private readonly ShopArchiveAttachmentRestorer $attachments = new ShopArchiveAttachmentRestorer,
     ) {}
 
     /**
@@ -28,7 +30,11 @@ final class ShopArchiveStagedImporter
         $this->tenantBinding->assertBinding($expectedTenantId, $manifest);
 
         $summary = $this->preview->summarize($archiveRoot, $manifest);
-        $recon = $this->reconciliation->reconcile($manifest, $summary);
+        $recon = $this->reconciliation->reconcile($manifest, $summary, $archiveRoot);
+
+        ShopArchiveImportStaging::writeState(ShopArchiveImportStaging::STATE_VALIDATED, [
+            'archive_root' => $archiveRoot,
+        ]);
 
         return [
             'stage' => 'preview_validated',
@@ -41,20 +47,49 @@ final class ShopArchiveStagedImporter
     /**
      * @return array<string, mixed>
      */
-    public function apply(string $archiveRoot, bool $allowNonempty = false, ?string $expectedTenantId = null): array
+    public function apply(string $archiveRoot, ?string $expectedTenantId = null, ?string $sourceAppKey = null): array
     {
-        if (! $allowNonempty) {
-            $this->destination->assertCleanStandaloneDestination();
-        }
+        $this->destination->assertCleanStandaloneDestination();
 
-        $report = $this->preview($archiveRoot, $expectedTenantId);
-        if (($report['reconciliation']['matches'] ?? false) !== true) {
-            throw ShopArchiveException::integrityFailure('reconciliation failed; refusing apply.');
-        }
-
-        return array_merge($report, [
-            'stage' => 'apply_validated_not_written',
-            'note' => 'Row-level import and file restore are not implemented in Phase 4 foundation.',
+        ShopArchiveImportStaging::writeState(ShopArchiveImportStaging::STATE_STAGED, [
+            'archive_root' => $archiveRoot,
         ]);
+
+        try {
+            $report = $this->preview($archiveRoot, $expectedTenantId);
+            if (($report['reconciliation']['matches'] ?? false) !== true) {
+                throw ShopArchiveException::integrityFailure('reconciliation failed; refusing apply.');
+            }
+
+            $manifest = $this->reader->loadManifest($archiveRoot);
+            $apply = $this->rowApplier->apply($archiveRoot, $manifest, $sourceAppKey);
+            ShopArchiveImportStaging::writeState(ShopArchiveImportStaging::STATE_ROWS_APPLIED, $apply);
+
+            $files = $this->attachments->restore($archiveRoot, $manifest);
+            ShopArchiveImportStaging::writeState(ShopArchiveImportStaging::STATE_FILES_RESTORED, $files);
+
+            $postFinancial = $this->reconciliation->verifyDestinationFinancials($manifest, $archiveRoot);
+            if ($postFinancial['matches'] !== true) {
+                throw ShopArchiveException::integrityFailure(
+                    'post-apply financial reconciliation failed: '.implode('; ', $postFinancial['mismatches'] ?? [])
+                );
+            }
+            ShopArchiveImportStaging::writeState(ShopArchiveImportStaging::STATE_RECONCILED, $postFinancial);
+
+            $result = array_merge($report, [
+                'stage' => 'apply_committed',
+                'apply' => $apply,
+                'files' => $files,
+                'post_apply_financial' => $postFinancial,
+            ]);
+            ShopArchiveImportStaging::writeState(ShopArchiveImportStaging::STATE_COMMITTED, [
+                'stage' => 'apply_committed',
+            ]);
+
+            return $result;
+        } catch (ShopArchiveException $exception) {
+            ShopArchiveImportStaging::markFailed($exception->getMessage());
+            throw $exception;
+        }
     }
 }

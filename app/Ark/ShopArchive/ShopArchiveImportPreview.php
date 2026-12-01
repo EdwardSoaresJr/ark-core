@@ -17,6 +17,7 @@ final class ShopArchiveImportPreview
         $tables = [];
         foreach ($manifest->tables as $table => $bundle) {
             $rows = $this->reader->readTableRows($archiveRoot, $manifest, $table);
+            ShopArchiveFieldCatalog::assertManifestColumnsAllowed($table, $bundle['columns']);
             $this->exclusions->assertColumnsAllowed($table, $bundle['columns']);
             foreach ($rows as $row) {
                 $this->exclusions->assertColumnsAllowed($table, array_keys($row));

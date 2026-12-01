@@ -3,6 +3,7 @@
 namespace App\Ark\Install;
 
 use App\Ark\Operations\Settings\ShopSettings;
+use App\Ark\ShopArchive\ShopArchiveImportService;
 use App\Ark\Operations\Workstations\StoreWorkstationAction;
 use App\Ark\Operations\Workstations\Workstation;
 use App\Ark\Runtime\Authorization\ArkRole;
@@ -99,7 +100,14 @@ final class CompleteInstallationAction
             Log::info('installer.admin_created', ['email' => $admin->email]);
 
             InstallationState::markInProgress('shop');
-            $this->applyShop($input['shop']);
+            if (filled($input['portable_archive_path'] ?? null)) {
+                $this->importPortableArchive(
+                    (string) $input['portable_archive_path'],
+                    isset($input['portable_source_app_key']) ? (string) $input['portable_source_app_key'] : null,
+                );
+            } else {
+                $this->applyShop($input['shop']);
+            }
 
             if (($input['create_workstation'] ?? true) === true) {
                 InstallationState::markInProgress('workstation');
@@ -254,6 +262,16 @@ final class CompleteInstallationAction
         }
 
         return $user;
+    }
+
+    private function importPortableArchive(string $archivePath, ?string $sourceAppKey): void
+    {
+        $service = app(ShopArchiveImportService::class);
+        $result = $service->applyFromPath($archivePath, null, $sourceAppKey);
+        Log::info('installer.portable_archive_applied', [
+            'stage' => $result['report']['stage'] ?? null,
+            'rows' => $result['report']['apply']['rows_inserted'] ?? null,
+        ]);
     }
 
     /**

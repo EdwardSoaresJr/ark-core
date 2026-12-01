@@ -87,7 +87,7 @@ test('restricted credential columns in jsonl are refused', function (): void {
     $importer = new ShopArchiveStagedImporter;
 
     expect(fn () => $importer->preview($root))
-        ->toThrow(ShopArchiveException::class, 'restricted column');
+        ->toThrow(ShopArchiveException::class, 'api_key');
 });
 
 test('nonempty destination is refused on apply', function (): void {

@@ -3,8 +3,8 @@
 namespace App\Console\Commands;
 
 use App\Ark\ShopArchive\ShopArchiveException;
-use App\Ark\ShopArchive\ShopArchiveReader;
-use App\Ark\ShopArchive\ShopArchiveStagedImporter;
+use App\Ark\ShopArchive\ShopArchiveImportService;
+use App\Ark\ShopArchive\ShopArchiveImportStaging;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 
@@ -13,14 +13,14 @@ class ShopArchiveImportCommand extends Command
     protected $signature = 'ark:shop-archive-import
         {path : Path to a portable shop archive directory or .zip file}
         {--preview : Validate and print a preview report without import}
-        {--apply : Run apply guards (still does not write business rows in Phase 4 foundation)}
+        {--apply : Import rows, restore attachments, and reconcile financials}
         {--force : Required with --apply}
         {--tenant= : Expected source tenant id when running in a hosted context}
-        {--allow-nonempty : Refuse by default; skips clean-destination probe tables}';
+        {--source-app-key= : Source installation APP_KEY for portable encrypted field re-wrap}';
 
-    protected $description = 'Validate and (eventually) import a Portable Shop Archive v1 into a clean standalone install.';
+    protected $description = 'Validate and import a Portable Shop Archive v1 into a clean standalone install.';
 
-    public function handle(ShopArchiveStagedImporter $importer, ShopArchiveReader $reader): int
+    public function handle(ShopArchiveImportService $service): int
     {
         $path = (string) $this->argument('path');
         if (! is_file($path) && ! is_dir($path)) {
@@ -29,12 +29,7 @@ class ShopArchiveImportCommand extends Command
             return self::FAILURE;
         }
 
-        $archiveRoot = $path;
         $cleanup = null;
-        if (is_file($path) && str_ends_with(strtolower($path), '.zip')) {
-            $cleanup = storage_path('framework/shop-archive-import/'.uniqid('psa-', true));
-            $archiveRoot = $reader->extractZipTo($path, $cleanup);
-        }
 
         try {
             if ($this->option('apply')) {
@@ -47,16 +42,22 @@ class ShopArchiveImportCommand extends Command
                     $this->warn('--preview is ignored when --apply is set.');
                 }
 
-                $report = $importer->apply(
-                    $archiveRoot,
-                    (bool) $this->option('allow-nonempty'),
+                $retained = ShopArchiveImportStaging::retainArchive($path);
+                $result = $service->applyFromPath(
+                    $path,
                     $this->option('tenant') !== null ? (string) $this->option('tenant') : null,
+                    $this->option('source-app-key') !== null ? (string) $this->option('source-app-key') : null,
                 );
+                $cleanup = $result['cleanup'];
+                $report = $result['report'];
+                $report['retained_archive'] = $retained;
             } else {
-                $report = $importer->preview(
-                    $archiveRoot,
+                $result = $service->previewFromPath(
+                    $path,
                     $this->option('tenant') !== null ? (string) $this->option('tenant') : null,
                 );
+                $cleanup = $result['cleanup'];
+                $report = $result['report'];
             }
 
             $this->line(json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
@@ -68,7 +69,7 @@ class ShopArchiveImportCommand extends Command
             return self::FAILURE;
         } finally {
             if (is_string($cleanup) && is_dir($cleanup)) {
-                File::deleteDirectory($cleanup);
+                ShopArchiveImportStaging::cleanupDisposableExtract($cleanup);
             }
         }
     }

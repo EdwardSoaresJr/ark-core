@@ -95,4 +95,20 @@ final class ShopArchiveCatalog
 
         return is_array($categories) ? $categories : [];
     }
+
+    /**
+     * @return list<string>
+     */
+    public static function applyOrder(): array
+    {
+        return array_values(config('shop-archive.apply_order', []));
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function authorizedSeedTables(): array
+    {
+        return array_values(config('shop-archive.authorized_seed_tables', []));
+    }
 }

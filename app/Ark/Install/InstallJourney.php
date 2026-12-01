@@ -44,6 +44,9 @@ final class InstallJourney
     private static function managed(string $route): ?string
     {
         $allowed = [
+            'install.choose',
+            'install.import',
+            'install.import.store',
             'install.shop',
             'install.shop.store',
             'install.progress',
@@ -89,11 +92,17 @@ final class InstallJourney
             return in_array($route, $open, true) ? null : 'install.database';
         }
 
+        $open[] = 'install.choose';
+        $open[] = 'install.import';
+        $open[] = 'install.import.store';
         $open[] = 'install.shop';
         $open[] = 'install.shop.store';
 
         if (! self::shopReady()) {
-            return in_array($route, $open, true) ? null : 'install.shop';
+            $journey = InstallDraft::all()['setup_journey'] ?? 'fresh';
+            $next = $journey === 'import' ? 'install.import' : 'install.shop';
+
+            return in_array($route, $open, true) ? null : $next;
         }
 
         $open[] = 'install.admin';

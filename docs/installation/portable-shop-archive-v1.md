@@ -65,13 +65,13 @@ Full-host disaster recovery may still use MySQL backup (see portable-state). Por
 - Path traversal (`..`), absolute paths, and symlink entries are refused.
 - Restricted columns (password, token, secret patterns) must not appear in payloads.
 - Hosted import may require `source_tenant_id` to match the bound tenant (cross-tenant refused).
-- Standalone apply refuses nonempty probe tables unless `--allow-nonempty` (operator override).
+- Standalone apply refuses nonempty operational probe tables (`customers`, `repair_orders`, `vehicles`). There is no v1 override flag.
 
 ## Operator commands (standalone Core)
 
 ```bash
 php artisan ark:shop-archive-import /path/to/archive.zip --preview
-php artisan ark:shop-archive-import /path/to/archive --apply --force   # validation only in Phase 4 foundation
+php artisan ark:shop-archive-import /path/to/archive --apply --force
 ```
 
 ## SaaS export

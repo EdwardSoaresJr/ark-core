@@ -77,4 +77,79 @@ final class ShopArchiveFixtures
 
         return $root;
     }
+
+    /**
+     * Minimal chain for apply tests (customer → vehicle → RO → ledger).
+     */
+    public static function writeMinimalApplyDirectory(string $root, int $ledgerCents = 12500): string
+    {
+        $now = '2026-12-01T12:00:00Z';
+
+        return self::writeDirectory($root, [
+            'customers' => [[
+                'id' => 1,
+                'first_name' => 'Portable',
+                'last_name' => 'Customer',
+                'phone' => '7195550100',
+                'customer_type' => 'Retail',
+                'store_credit_balance_cents' => 0,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]],
+            'vehicles' => [[
+                'id' => 1,
+                'customer_id' => 1,
+                'year' => 2018,
+                'make' => 'Subaru',
+                'model' => 'Outback',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]],
+            'repair_orders' => [[
+                'id' => 1,
+                'customer_id' => 1,
+                'vehicle_id' => 1,
+                'status' => 'Draft',
+                'concern_summary' => 'Portable import acceptance',
+                'payment_status' => 'unpaid',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]],
+            'repair_order_concerns' => [[
+                'id' => 1,
+                'repair_order_id' => 1,
+                'summary' => 'Test concern',
+                'position' => 1,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]],
+            'repair_order_lines' => [[
+                'id' => 1,
+                'repair_order_id' => 1,
+                'repair_order_concern_id' => 1,
+                'type' => 'labor',
+                'description' => 'Diagnostic',
+                'quantity' => 1,
+                'unit_price_cents' => $ledgerCents,
+                'subtotal_cents' => $ledgerCents,
+                'tax_cents' => 0,
+                'shop_fee_cents' => 0,
+                'standing_discount_cents' => 0,
+                'total_cents' => $ledgerCents,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]],
+            'repair_order_ledger_entries' => [[
+                'id' => 1,
+                'repair_order_id' => 1,
+                'customer_id' => 1,
+                'entry_type' => 'payment',
+                'payment_method' => 'cash',
+                'amount_cents' => $ledgerCents,
+                'recorded_at' => $now,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]],
+        ]);
+    }
 }
