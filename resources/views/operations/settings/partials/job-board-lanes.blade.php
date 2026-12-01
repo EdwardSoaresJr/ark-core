@@ -13,7 +13,7 @@
         <div class="card-header">
             <div>
                 <h4 class="card-title">Shop Board lanes</h4>
-                <div class="card-subtitle">These are the shop boards on the Shop Board. Rename, reorder, and recolor them. Lane color is visual identity - it is not ARK attention.</div>
+                <div class="card-subtitle">These are the workflow lanes on the Shop Board. Rename, reorder, and recolor them. Lane color is visual identity - it is not ARK attention.</div>
             </div>
         </div>
         <div class="list-group list-group-flush">

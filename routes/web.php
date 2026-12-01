@@ -374,11 +374,11 @@ SurfaceRouting::appRoutes(function (): void {
     });
 
     Route::get('/dashboard', function () {
-        $target = '/app/dashboard';
+        $target = StaffFrontDoor::landingUrl();
         $query = request()->getQueryString();
 
         if (is_string($query) && $query !== '') {
-            $target .= '?'.$query;
+            $target .= (str_contains($target, '?') ? '&' : '?').$query;
         }
 
         return redirect()->to($target);

@@ -427,7 +427,7 @@
 
                     <div class="card-body" id="workflow-panel-statuses" role="tabpanel" aria-labelledby="workflow-tab-statuses" x-show="workflowTab === 'statuses'" x-cloak>
                         <h3 class="mb-1">Shop Board</h3>
-                        <p class="text-secondary small">Set up the shop boards and the statuses that live in each one. Attention stays derived - it is not a lane or a status color.</p>
+                        <p class="text-secondary small">Set up the Shop Board lanes and the statuses that live in each one. Attention stays derived - it is not a lane or a status color.</p>
                         @include('operations.settings.partials.job-board-lanes')
                         <h3 class="mt-5 mb-1">RO statuses</h3>
                         <p class="text-secondary small">Configured operational state for each vehicle. Status color is independent of lane color and of ARK attention.</p>

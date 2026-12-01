@@ -36,14 +36,14 @@ test('legacy /app redirects to shop board and preserves query parameters', funct
         ]);
 });
 
-test('dashboard canonical route is /app/dashboard and legacy /dashboard redirects to it', function (): void {
+test('dashboard canonical route is /app/dashboard and legacy /dashboard uses staff front door landing', function (): void {
     expect(route('operations.dashboard', absolute: false))->toBe('/app/dashboard');
 
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
 
     $this->actingAs($advisor)
         ->get('/dashboard?tab=overview')
-        ->assertRedirect('/app/dashboard?tab=overview');
+        ->assertRedirect(route('operations.today').'?tab=overview');
 
     $this->actingAs($advisor)
         ->get('/app/dashboard')
