@@ -9,7 +9,7 @@
 | Artifact | SHA |
 | --- | --- |
 | Core (drill tip) | `fdacc516e827ffbe6ff9f72015cd384c0ed9e4b6` |
-| Stancl (drill tip) | `6f90fb87434fc957513e448c30ac17fb064b1884` |
+| Stancl (drill tip) | `9513a50399aaaafb735c6585e9baeb8e3135bb87` |
 | Stancl Core pin (`composer.lock`) | must equal Core drill tip |
 
 **Claim:** Rich synthetic dual-shop export → MySQL stranger import **passes** on loopback rehearsal. Full browser curl UI still blocked when `APP_URL` forces HTTPS on local `artisan serve`; credential auth attestation passes in acceptance script.
