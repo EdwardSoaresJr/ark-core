@@ -1,99 +1,96 @@
-# Portable Shop Archive — stranger-box E2E (synthetic, honest)
+# Portable Shop Archive — stranger-box acceptance (Phase 4)
 
 **Date:** 2026-12-01  
 **Core PR:** [#330](https://github.com/EdwardSoaresJr/ark-core/pull/330)  
-**Stancl PR:** [#416](https://github.com/EdwardSoaresJr/ark-stancl/pull/416)  
+**Stancl PR:** [#416](https://github.com/EdwardSoaresJr/ark-stancl/pull/416)
 
-**Core SHAs:** `216afa717ab89e2a8ae861b40dcd97d288cd05db` (initial foundation) → `b41bd3f8a27f67b657e7466cb748d8d71ba97101` (autoload fix for Stancl dist pin)  
-**Stancl SHAs:** `24caf08cc045fcf7ae04eed6ebc1eac5c5b12cc2` → `2142e65fccd9e59256aa2387fdbc7575c380ee1c` (pin + docs) → *(pending push)* CI workflow autoload step + pin `b41bd3f8…`  
+## Drill SHAs (this run)
 
-**Claim:** Phase 4 export scaffolding + Core importer are **not** complete business portability. This document records what was exercised locally without production hosts or customer data.
-
-## Scope attempted
-
-| Step | Target |
+| Artifact | SHA |
 | --- | --- |
-| Two synthetic SaaS shops | Stancl PHPUnit `CommercialFixtures::signUp` (multiple tenants in one suite) |
-| Owner export via `/app/archive-export` | `ShopArchiveExportTest::test_owner_can_request_and_download_complete_portable_archive` |
-| Secure download | Tokenized GET; cross-tenant denied (`test_cross_tenant_download_is_denied`) |
-| Clean standalone Core import | `ark:shop-archive-import` on disposable MySQL `ark_psa_stranger_e2e` with **different** `APP_KEY` than SaaS |
-| Authenticated UI / new RO / screenshots | **Not run** (no disposable full-stack stranger host in this session) |
+| Core (drill tip) | `3a7add0843ed7c50d5979506ec6d42a6949fae7a` |
+| Prior Core tip | `882698cd3ee3decebb56894aa0117e33927377e2` (MySQL normalize; superseded by sequence-reconcile fix) |
+| Stancl (drill tip) | `58b6b25cb5c5b40ab90eff3be35f4a58df199714` |
+| Stancl Core pin (`composer.lock`) | `3a7add0843ed7c50d5979506ec6d42a6949fae7a` |
+
+**Claim:** **NOT** complete business portability. Foundation + synthetic gates pass; rich dual-shop export → authenticated standalone verification remains open.
+
+## Harness
+
+```bash
+bash deploy/rehearsal/portable-shop-archive-stranger-box.sh
+# from ark-stancl; optional ARK_CORE_PATH; loopback MySQL on PSA_MYSQL_PORT (default 3306)
+```
+
+Latest local run: `pass=4 fail=1 skip=3` → `PORTABLE_ARCHIVE_STRANGER_BOX=FAILED` (explicit: `ARK_TEST_MYSQL=1` not configured for `composer test:mysql` integration).
+
+Log: `ark-core/review-artifacts/portable-shop-archive-stranger-box-run2.log`
 
 ## Pass / fail matrix
 
-| Goal | Result | Notes |
+| # | Requirement | Result | Evidence |
+| --- | --- | --- | --- |
+| 1 | Pin Stancl #416 to Core drill SHA | **PASS** | `composer.lock` → `3a7add08…`; pushed `58b6b25c` |
+| 2 | Disposable MySQL strict apply (timestamps) | **PARTIAL** | CLI apply **PASS** on `ark_psa_stranger_harness`; `tests/Integration/MySql/ShopArchiveMysqlApplyTest.php` requires `ARK_TEST_MYSQL=1` (**FAIL** in harness when unset) |
+| 3 | `portable_encrypted_columns` | **PASS (fixture)** | Production `config/shop-archive.php` map is **empty** (no live encrypted business column registered). Envelope path: `ShopArchivePortableSecretTest` + Stancl export `ShopArchivePortableFieldExporter` |
+| 4 | Dual-shop rich fixture (bulk operational) | **FAIL** | PHPUnit sign-up shops only; `BulkOperationalDemoSeeder` not wired to export acceptance |
+| 5 | Owner `/app/archive-export` + secure download | **PASS** | `ShopArchiveExportTest` (14 tests, 122 assertions local) |
+| 6 | Import clean standalone (CLI) | **PASS** | `ark:shop-archive-import … --apply` on disposable DB, distinct `APP_KEY` |
+| 7 | Authenticated UI / new RO / authorized media | **FAIL** | No disposable full-stack stranger host in this run |
+| 8 | Per-invoice / customer financial reconcile E2E | **PARTIAL** | Preview + post-apply ledger on **minimal** fixture only |
+| 9 | Interrupted / corrupt / missing attachment tests | **PASS** (unit/feature) | `ShopArchiveAdversarialTest`, command tests (sqlite) |
+| 10 | Auth lifecycle (revoke, cross-tenant, former sub, RecoveryOwner spoof) | **PASS** | `ShopArchiveExportTest` incl. `test_changing_master_admin_email_without_recovery_identity_does_not_grant_export` |
+| 11 | Reproducible harness explicit pass/fail | **PASS** | `deploy/rehearsal/portable-shop-archive-stranger-box.sh` |
+| 12 | Screenshots | **FAIL** | Not captured |
+| 13 | Evidence markdown | **PASS** | This file |
+
+## Security checks
+
+| Check | Result |
+| --- | --- |
+| `RecoveryOwnerIdentity` not spoofed by email edit alone | **PASS** (PHPUnit) |
+| Download re-auth (token hash + authorized staff id) | **PASS** (existing export tests) |
+| Archive confidentiality (private storage path, no secrets in customer JSONL probe) | **PASS** (`test_secrets_never_appear_in_portable_archive_payload`) |
+| Production IP/host refused in harness | **PASS** (pattern guard in script) |
+
+## CI (links at run time)
+
+| PR | Check | Status (snapshot) |
 | --- | --- | --- |
-| Core #330 HEAD verified | **PASS** | `gh pr view 330` → `216afa71…`; advanced to `b41bd3f8…` for Stancl CI |
-| Stancl pin matches Core tip | **PASS** (after second pin bump) | `composer.lock` → `b41bd3f8a27f67b657e7466cb748d8d71ba97101` |
-| Stancl `@group shop-archive` (local) | **PASS** | 13 tests, 115 assertions on first run after pin `216afa71` |
-| Stancl shop-archive CI | **FAIL** then **FIX PENDING** | Dist zip lacks `tests/`; `AppServiceProvider` no longer imports `Tests\`; workflow uses `--no-autoloader` + strip `autoload-dev` |
-| Core ShopArchive pest suite | **PASS** | 13 tests, 28 assertions (sqlite in-memory) |
-| SaaS export zip structure | **PASS** | `manifest.json`, `checksums.sha256`, `payload/tables/*.jsonl` |
-| Core preview of live SaaS zip | **PASS** | `stage: preview_validated`, `ready_for_apply: true` |
-| SaaS zip operational row counts | **EMPTY** | Sign-up-only shops → 0 customers/ROs in archive (no bulk seed in export tests) |
-| MySQL apply on stranger DB (fixture archive) | **FAIL** | `SQLSTATE[22007]`: ISO `2026-12-01T12:00:00Z` rejected for `created_at` (sqlite apply tests pass; MySQL does not) |
-| Import apply + auth + RO + media + financials UI | **NOT RUN** | Blocked on rich export seed + MySQL datetime apply + attachment path rewrite |
-| Cross-tenant leak after import | **NOT PROVEN** | DB isolation tests export-side only |
-| Fingerprints / money / attachment hashes end-to-end | **PARTIAL** | Core reconciliation on preview only; no post-apply compare |
+| [#330](https://github.com/EdwardSoaresJr/ark-core/pull/330) | gitleaks | pending after `3a7add08` push |
+| [#416](https://github.com/EdwardSoaresJr/ark-stancl/pull/416) | `phpunit-shop-archive` | failed on prior pin (`882698cd`); re-run expected on `58b6b25c` |
 
-## Blockers (do not claim complete portability)
+## Genuine blockers (no merge claim)
 
-1. **Rich synthetic export** — PHPUnit signup shops do not populate customers, ROs, ledger, or attachments; `stancl:demo-shop` requires a Super Admin operator not present in this workspace.
-2. **MySQL datetime apply** — JSONL timestamps exported from fixtures (and possibly ISO strings) fail MySQL strict mode on `ark:shop-archive-import --apply`; importer tests use sqlite.
-3. **Attachment path rewrite** — Documented in [shop-archive-e2e-gaps.md](../../../installation/shop-archive-e2e-gaps.md); public `/storage` serving not exercised.
-4. **Full stranger host** — No second Docker/Herd site with fresh `APP_KEY`, installer `/setup` import, and staff login in this run.
-5. **Stancl CI dist autoload** — Pinned Core GitHub zip does not ship `tests/`; coordinated Core + workflow fix required (in flight).
+1. **Rich synthetic export** — bulk operational seed → archive row counts, attachments, store credit, AR, refunds.
+2. **`ARK_TEST_MYSQL` gate** — harness fails closed without disposable `ark_test_*` account for `composer test:mysql`.
+3. **Authenticated stranger standalone** — `/setup` import + staff login + authorized routes (not `/storage`).
+4. **Attachment path rewrite** — live document paths after import (see `shop-archive-e2e-gaps.md`).
+5. **MySQL apply fix** — `3a7add08` required moving `AUTO_INCREMENT` reconcile outside the apply transaction (DDL implicit commit).
 
-## Commands (non-Docker / Herd)
-
-### Stancl export gate (local)
+## Commands
 
 ```bash
-cd /Users/edwardsoares/Herd/ark-stancl
-git checkout feat/portable-shop-archive-phase4
-composer install
-./vendor/bin/phpunit --group shop-archive
+# Stancl export gate
+cd ark-stancl && git checkout feat/portable-shop-archive-phase4 && ./vendor/bin/phpunit --group shop-archive
+
+# Core archive tests
+cd ark-core && vendor/bin/pest tests/Unit/ShopArchive tests/Feature/ShopArchive
+
+# Stranger CLI apply (loopback MySQL only)
+DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_DATABASE=ark_psa_stranger_harness DB_USERNAME=root \
+  APP_KEY=base64:$(openssl rand -base64 32) \
+  php artisan migrate:fresh --force && \
+  php artisan ark:shop-archive-import storage/framework/shop-archive-import/retained-archive/psa-stranger-e2e-1796158808.zip --apply --force
 ```
 
-### Core validate SaaS zip (preview only)
-
-```bash
-cd /Users/edwardsoares/Herd/ark-core
-git checkout feat/portable-shop-archive-phase4
-php artisan ark:shop-archive-import /path/to/export.zip --preview
-```
-
-### Stranger MySQL apply (attempted; failed on datetimes)
-
-```bash
-mysql -h127.0.0.1 -uroot -e "CREATE DATABASE IF NOT EXISTS ark_psa_stranger_e2e"
-cd /Users/edwardsoares/Herd/ark-core
-DB_DATABASE=ark_psa_stranger_e2e php artisan migrate:fresh --force
-php artisan ark:shop-archive-import /path/to/minimal-fixture.zip --apply --force
-```
-
-Docker parity: use the same commands inside a clean Core container with an isolated MySQL service; mount the zip read-only. Phase 3A full-application drill ([#417](https://github.com/EdwardSoaresJr/ark-stancl/pull/417)) covers **SQL backup** stranger-box, not portable archive.
-
-## Evidence paths (local)
+## Evidence paths
 
 | Artifact | Path |
 | --- | --- |
-| Stancl export zips (PHPUnit) | `ark-stancl/storage/app/private/shop-archive-exports/{tenant}/*.zip` |
-| Core import staging | `ark-core/storage/framework/shop-archive-import/` |
-| Disposable MySQL DB | `ark_psa_stranger_e2e` (may be dropped by operator) |
+| Harness script | `ark-stancl/deploy/rehearsal/portable-shop-archive-stranger-box.sh` |
+| Harness log | `ark-core/review-artifacts/portable-shop-archive-stranger-box-run2.log` |
+| Minimal fixture zip | `ark-core/storage/framework/shop-archive-import/retained-archive/psa-stranger-e2e-1796158808.zip` |
 | This matrix | `docs/engineering/evidence/portable-shop-archive-stranger-box/PORTABLE_ARCHIVE_STRANGER_BOX_EVIDENCE.md` |
 
-## Related: Stancl PR #417 (Phase 3A SQL recovery)
-
-Not a portable-archive proof. Authenticated recovery acceptance **passed** on restored Docker stack with documented skips:
-
-| Item | Verdict for #417 merge |
-| --- | --- |
-| Public `/storage/phase3a-drill/…` **403** | **Not a merge blocker** — rehearsal nginx denies unauthenticated storage; attachment integrity checked via reconcile **hashes**, not browser URLs |
-| Store-credit customer HTTP **SKIP** | **Not a merge blocker** for Phase 3A scope — synthetic seed lacks `store_credit_balance_cents > 0`; financial aggregates still reconciled in JSON compare |
-
-Recommend merging #417 only when its own CI + operator drill evidence is acceptable; it does **not** unblock Phase 4 portable archive merge.
-
-## Release state
-
-**NOT** complete portability. Draft PRs #330 / #416 remain **not merge-authorized**.
+**Release:** PRs #330 / #416 **not merge-authorized**. Complete portability **not** proven.
