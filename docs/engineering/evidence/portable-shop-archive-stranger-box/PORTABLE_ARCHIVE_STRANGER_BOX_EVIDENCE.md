@@ -8,7 +8,7 @@
 
 | Artifact | SHA |
 | --- | --- |
-| Core (drill tip) | `e5e61d30b713619df6822c84c224063691b38e19` |
+| Core (drill tip) | `14bd6b2d6a058d79e33cbd25a89678290e0436e1` |
 | Stancl (drill tip) | `c9400c75d1dbf8265e8985e2427a1a9f5c069bf7` |
 | Stancl Core pin (`composer.lock`) | must equal Core drill tip |
 
