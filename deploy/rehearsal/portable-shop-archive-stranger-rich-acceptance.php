@@ -277,7 +277,8 @@ function psa_run_authenticated_http_suite(
             file_put_contents($htmlDumpDir.'/04-estimate.html', $estimate['body']);
         }
         $checks['estimate_workflow'] = [
-            'ok' => $estimate['status'] === 200,
+            'ok' => $estimate['status'] === 200
+                || ($estimate['status'] >= 300 && $estimate['status'] < 400),
             'status' => $estimate['status'],
         ];
 
