@@ -3,11 +3,16 @@
     use App\Ark\Operations\Conversations\ConversationMessage;
     use App\Ark\Operations\Telephony\CallSession;
     use App\Ark\Operations\Timeline\OperationalEventKind;
+    use App\Ark\Operations\Timeline\OperationalEventSource;
 
     $message = $event->subject instanceof ConversationMessage ? $event->subject : null;
     $body = filled($event->body) && $event->body !== '(attachment)' ? $event->body : null;
+    $isWorkflowActivity = in_array($event->source, [
+        OperationalEventSource::OperationalEvent,
+        OperationalEventSource::Approval,
+    ], true);
     $channelLabel = trim((string) ($event->metadata['channel_label'] ?? ''));
-    if ($channelLabel === '') {
+    if (! $isWorkflowActivity && $channelLabel === '') {
         $channelLabel = match ($event->kind) {
             OperationalEventKind::Sms => 'SMS',
             OperationalEventKind::Email => 'Email',
@@ -35,6 +40,9 @@
             },
         };
     }
+    if ($isWorkflowActivity) {
+        $channelLabel = '';
+    }
     if ($message !== null
         && $message->relationLoaded('attachments')
         && $message->attachments->isNotEmpty()
@@ -49,6 +57,9 @@
     $attachmentCount = $message !== null && $message->relationLoaded('attachments') ? $message->attachments->count() : 0;
     $recipient = $event->metadata['recipient_email'] ?? null;
     $documentLabel = $event->metadata['document_label'] ?? null;
+    $visitAbout = filled($event->metadata['visit_label'] ?? null)
+        ? 'About '.$event->metadata['visit_label'].(filled($event->metadata['visit_vehicle_label'] ?? null) ? ' · '.$event->metadata['visit_vehicle_label'] : '')
+        : null;
     $kindLabel = match (true) {
         in_array($tone, ['internal', 'system'], true) => 'Internal note',
         filled($documentLabel) && $channelLabel === 'Email' => 'Document emailed',
@@ -68,7 +79,8 @@
         : null;
     // Details only for information that is not already on the compact metadata line.
     // A provider SID alone must never open an accordion on ordinary SMS/MMS.
-    $detailLines = $isInternalNote
+    // Workflow activity never uses a Technical details accordion for visit attribution.
+    $detailLines = ($isInternalNote || $isWorkflowActivity)
         ? []
         : array_values(array_filter([
             $kindLabel !== null && $attachmentCount > 0
@@ -77,35 +89,40 @@
             filled($documentLabel) ? 'Document: '.$documentLabel : null,
             filled($recipient) ? 'To '.$recipient : null,
             filled($event->metadata['context_label'] ?? null) ? (string) $event->metadata['context_label'] : null,
-            filled($event->metadata['visit_label'] ?? null)
-                ? 'About '.$event->metadata['visit_label'].(filled($event->metadata['visit_vehicle_label'] ?? null) ? ' · '.$event->metadata['visit_vehicle_label'] : '')
-                : null,
+            $visitAbout,
             filled($event->metadata['imported_label'] ?? null) ? 'Imported from earlier records' : null,
             $failureDetail,
             // SID is diagnostic context for failures / other meaningful extras only.
-            ($failureDetail !== null || filled($documentLabel) || filled($recipient) || filled($event->metadata['visit_label'] ?? null) || ($event->links ?? []) !== [])
+            ($failureDetail !== null || filled($documentLabel) || filled($recipient) || filled($visitAbout) || ($event->links ?? []) !== [])
                 && filled($providerSid)
                     ? 'Provider SID '.$providerSid
                     : null,
         ]));
-    $hasExtraDetails = $detailLines !== [] || ($event->links ?? []) !== [];
+    $hasExtraDetails = $detailLines !== [] || (! $isWorkflowActivity && ($event->links ?? []) !== []);
     $directionWord = match ($tone) {
         'shop' => 'Outgoing',
         'customer' => 'Incoming',
         default => null,
     };
-    $compactActivityHeadline = $body === null
+    $compactActivityHeadline = ! $isWorkflowActivity
+        && $body === null
         && $message === null
         && filled($event->headline)
         && ! in_array($tone, ['internal', 'system'], true);
-    $metaParts = array_values(array_filter([
-        $channelLabel !== '' ? $channelLabel : null,
-        $directionWord,
-        $occurredLabel,
-        $tone === 'shop' && filled($event->actor) ? 'by '.(string) $event->actor : null,
-        $tone === 'shop' && is_array($delivery) ? (string) ($delivery['label'] ?? '') : null,
-        filled($event->metadata['imported_label'] ?? null) ? (string) $event->metadata['imported_label'] : null,
-    ], fn (?string $part): bool => filled($part)));
+    $metaParts = $isWorkflowActivity
+        ? array_values(array_filter([
+            $event->headline,
+            $occurredLabel,
+            filled($event->actor) ? 'by '.(string) $event->actor : null,
+        ], fn (?string $part): bool => filled($part)))
+        : array_values(array_filter([
+            $channelLabel !== '' ? $channelLabel : null,
+            $directionWord,
+            $occurredLabel,
+            $tone === 'shop' && filled($event->actor) ? 'by '.(string) $event->actor : null,
+            $tone === 'shop' && is_array($delivery) ? (string) ($delivery['label'] ?? '') : null,
+            filled($event->metadata['imported_label'] ?? null) ? (string) $event->metadata['imported_label'] : null,
+        ], fn (?string $part): bool => filled($part)));
     $viewer = auth()->user();
     $tombstone = $message !== null
         ? \App\Ark\Operations\Conversations\ConversationMessageTombstone::present($message, $viewer)
@@ -121,9 +138,10 @@
     @include('operations.timeline.partials.call-event-bubble', ['event' => $event])
 @else
     @php
-        $direction = match ($event->tone->value) {
-            'shop' => 'outbound',
-            'internal', 'system' => 'internal',
+        $direction = match (true) {
+            $isWorkflowActivity => 'workflow',
+            $event->tone->value === 'shop' => 'outbound',
+            in_array($event->tone->value, ['internal', 'system'], true) => 'internal',
             default => 'inbound',
         };
     @endphp
@@ -132,7 +150,7 @@
         @class([
             'ark-comms-event-row d-flex min-w-0 w-100',
             'justify-content-end' => $direction === 'outbound',
-            'justify-content-center' => $direction === 'internal',
+            'justify-content-center' => in_array($direction, ['internal', 'workflow'], true),
         ])
         @if (filled($event->metadata['message_id'] ?? null))
             data-message-id="{{ $event->metadata['message_id'] }}"
@@ -142,17 +160,19 @@
             data-platform-message-id="{{ $event->metadata['platform_message_public_id'] }}"
         @endif
     >
-        <div @class(['ark-comms-bubble-wrap d-flex flex-column min-w-0', 'align-items-end' => $direction === 'outbound'])>
+        <div @class(['ark-comms-bubble-wrap d-flex flex-column min-w-0', 'align-items-end' => $direction === 'outbound', 'align-items-center' => $direction === 'workflow'])>
         <article
             @class([
                 'chat-bubble px-3 py-2 min-w-0',
                 'chat-bubble-me' => $direction === 'outbound',
                 'border border-yellow' => $direction === 'internal',
                 'bg-yellow-lt' => $direction === 'internal',
+                'border bg-secondary-lt' => $direction === 'workflow',
             ])
             data-comms-bubble="{{ $direction }}"
             @if (filled($event->metadata['message_id'] ?? null)) data-comms-message-id="{{ $event->metadata['message_id'] }}" @endif
             @if ($direction === 'internal') data-comms-internal-note @endif
+            @if ($direction === 'workflow') data-comms-workflow-activity @endif
             @if ($direction === 'internal') style="--tblr-bg-surface: var(--tblr-yellow-lt, rgba(247, 183, 49, 0.12));" @endif
         >
             <div @class(['chat-bubble-title small text-secondary text-wrap', 'text-danger' => $direction === 'outbound' && ($delivery['failed'] ?? false)]) data-comms-meta>
@@ -172,7 +192,7 @@
                     @endif
                 @endif
             </div>
-            <div @class(['chat-bubble-body', 'text-body' => $direction === 'internal'])>
+            <div @class(['chat-bubble-body', 'text-body' => in_array($direction, ['internal', 'workflow'], true)])>
                 @if ($tombstone['is_deleted'] ?? false)
                     @include('operations.communications.partials.message-deletion-controls', [
                         'message' => $message,
@@ -198,7 +218,10 @@
                         'attachments' => $event->metadata['attachments'] ?? [],
                         'mediaUi' => 'tabler',
                     ])
-                    @if ($direction !== 'internal' && $hasExtraDetails)
+                    @if ($isWorkflowActivity && filled($visitAbout))
+                        <div class="mt-1 small text-secondary" data-comms-visit-about>{{ $visitAbout }}</div>
+                    @endif
+                    @if (! in_array($direction, ['internal', 'workflow'], true) && $hasExtraDetails)
                         <details class="mt-1 small" data-comms-details>
                             <summary class="text-secondary">{{ ($delivery['failed'] ?? false) ? 'Delivery details' : 'Technical details' }}</summary>
                             <ul class="list-unstyled mb-0 mt-1">

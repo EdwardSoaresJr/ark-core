@@ -7,6 +7,7 @@ use App\Ark\Operations\Events\OperationalEvent;
 use App\Ark\Operations\Events\OperationalEventName;
 use App\Ark\Operations\Portal\RepairOrderPortalActivity;
 use App\Ark\Operations\RepairOrders\RepairOrder;
+use App\Ark\Operations\RepairOrders\ScopeProductionStatus;
 use App\Ark\Operations\RepairOrders\Status\RepairOrderStatusCatalog;
 use App\Ark\Operations\Timeline\OperationalEventEntry;
 use App\Ark\Operations\Timeline\OperationalEventKind;
@@ -128,9 +129,9 @@ final class OperationalEventEntryMapper
                 occurredAt: $event->occurred_at ?? now(),
                 headline: 'Production status updated',
                 body: collect([
-                    filled($payload['to_status'] ?? null) ? (string) $payload['to_status'] : null,
+                    $this->productionStatusTransitionLabel($payload),
                     filled($payload['concern_title'] ?? null) ? (string) $payload['concern_title'] : null,
-                ])->filter()->join(' · '),
+                ])->filter()->join(' · ') ?: null,
                 actor: $event->actor?->name,
                 tone: OperationalEventTone::Neutral,
                 metadata: $this->workflowMetadata($event, 'inspection'),
@@ -203,6 +204,35 @@ final class OperationalEventEntryMapper
         }
 
         return str($value)->replace('_', ' ')->title()->toString();
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function productionStatusTransitionLabel(array $payload): ?string
+    {
+        $to = $this->productionStatusLabel(
+            $payload['new_production_status'] ?? $payload['to_status'] ?? null,
+        );
+        $from = $this->productionStatusLabel(
+            $payload['prior_production_status'] ?? $payload['from_status'] ?? null,
+        );
+
+        if ($to === null) {
+            return null;
+        }
+
+        return $from !== null ? $from.' → '.$to : $to;
+    }
+
+    private function productionStatusLabel(mixed $value): ?string
+    {
+        if (! is_string($value) || $value === '') {
+            return null;
+        }
+
+        return ScopeProductionStatus::tryFrom($value)?->label()
+            ?? str($value)->replace('_', ' ')->title()->toString();
     }
 
     private function statusLabel(mixed $value): string
