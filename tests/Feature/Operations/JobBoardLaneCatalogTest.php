@@ -134,7 +134,7 @@ test('lane color persists independently from status color', function () {
             ],
         ])
         ->assertRedirect()
-        ->assertSessionHas('status', 'Shop Queue lanes saved.');
+        ->assertSessionHas('status', 'Shop Board lanes saved.');
 
     app(JobBoardLaneCatalog::class)->forgetCache();
 
@@ -316,6 +316,6 @@ test('job board settings can rename a default lane without changing its key', fu
     $this->actingAs($admin)
         ->get(route('operations.settings.shop.edit', ['section' => 'workflow', 'workflow-tab' => 'statuses']))
         ->assertOk()
-        ->assertSee('Shop Queue lanes', false)
+        ->assertSee('Shop Board lanes', false)
         ->assertSee('Parts Hold', false);
 });

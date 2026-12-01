@@ -179,8 +179,10 @@ final class CommunicationsWorkspaceProjection
         };
 
         $listItems = $this->dedupeByListKey($listItems);
-        $listItems = $this->listDedupe->dedupe($listItems);
+        // Identity enrichment must precede customer-discussion grouping so sibling SMS/email
+        // rows share customer:{id} before CommunicationsWorkspaceListDedupe runs.
         $listItems = $this->enrichListIdentities($listItems);
+        $listItems = $this->listDedupe->dedupe($listItems);
         // Call sessions are communication events. Apply them before channel filtering so
         // Calls & VM can see phone-latest rows even when no SMS/email message exists.
         $listItems = $this->applyLatestCallCommunicationActivity($listItems);
@@ -1303,6 +1305,58 @@ final class CommunicationsWorkspaceProjection
         $permission = $this->signals->contactPermission($conversation, $composerContext['customer'] ?? null);
         $identity['permission'] = $permission === null ? null : CommunicationsWorkspaceSignalPresenter::permission($permission);
 
+        $customer = $composerContext['customer'] ?? null;
+        $customerIsThreadOwner = $customer instanceof \App\Ark\Operations\Customers\Customer
+            && $conversation->isWithCustomer($customer);
+        $unified = app(UnifiedCustomerConversationProjection::class);
+        // Phone-first threads: reuse timeline-evidenced endpoints (no ConversationLink scan on
+        // SMS-only budgets). Own-email threads: load linked endpoints so SMS destinations remain
+        // complete even before a phone message appears in the page window.
+        // Warranty/vendor email stays single-endpoint (not customerIsThreadOwner).
+        $knownEndpoints = match (true) {
+            $customerIsThreadOwner
+                && $conversation->contact_surface === ConversationContactSurface::Email => $unified
+                    ->endpointsForCustomer($customer)
+                    ->whenEmpty(fn () => $unified->endpointsFromEvents($conversation, $events)),
+            $customerIsThreadOwner => $unified->endpointsFromEvents($conversation, $events),
+            default => collect([$conversation]),
+        };
+        $composeTargets = $customerIsThreadOwner
+            ? $unified->composeTargets($customer, $conversation, $knownEndpoints)
+            : $unified->composeTargets(null, $conversation, $knownEndpoints);
+        $smsNeedsSelection = collect($composeTargets)->contains(
+            fn (array $target): bool => $target['channel'] === 'sms' && ! empty($target['requires_selection']),
+        );
+        $emailNeedsSelection = collect($composeTargets)->contains(
+            fn (array $target): bool => $target['channel'] === 'email' && ! empty($target['requires_selection']),
+        );
+        $smsTarget = collect($composeTargets)->first(
+            fn (array $target): bool => $target['channel'] === 'sms' && ! empty($target['selected']),
+        );
+        $emailTarget = collect($composeTargets)->first(
+            fn (array $target): bool => $target['channel'] === 'email' && ! empty($target['selected']),
+        );
+        $endpointsById = $knownEndpoints->keyBy(fn (Conversation $endpoint): int => (int) $endpoint->id);
+        $smsConversation = (! $smsNeedsSelection && $smsTarget !== null)
+            ? ($endpointsById->get((int) $smsTarget['conversation_id'])
+                ?? Conversation::query()->find((int) $smsTarget['conversation_id']))
+            : ((! $smsNeedsSelection && $conversation->contact_surface === ConversationContactSurface::Phone)
+                ? $conversation
+                : null);
+        $emailConversation = (! $emailNeedsSelection && $emailTarget !== null)
+            ? ($endpointsById->get((int) $emailTarget['conversation_id'])
+                ?? Conversation::query()->find((int) $emailTarget['conversation_id']))
+            : ((! $emailNeedsSelection && $conversation->contact_surface === ConversationContactSurface::Email)
+                ? $conversation
+                : null);
+        $emailReplyConversation = $emailConversation ?? $conversation;
+        $channelBadges = $customerIsThreadOwner
+            ? array_values(array_unique(array_map(
+                fn (array $target): string => $target['channel'] === 'sms' ? 'SMS' : 'Email',
+                $composeTargets,
+            )))
+            : [];
+
         return [
             'title' => $identity['name'] ?? $displayPhone,
             'subtitle' => $identity['turn_label'] ?? null,
@@ -1316,27 +1370,46 @@ final class CommunicationsWorkspaceProjection
             'event_keys' => array_map(fn (mixed $event): string => $this->eventCursor($event)['key'], $events),
             'older' => $older,
             'empty_label' => 'No messages in this thread yet.',
+            'channel_badges' => $channelBadges,
+            'endpoint_keys' => array_map(
+                fn (array $target): string => 'conversation:'.$target['conversation_id'],
+                $composeTargets,
+            ),
             'composer' => $section === 'history' ? null : [
                 'kind' => 'conversation',
                 'section' => $section,
                 'conversation' => $conversation,
-                'display_phone' => $displayPhone,
+                'sms_conversation' => $smsConversation,
+                'email_conversation' => $emailConversation,
+                'compose_targets' => $composeTargets,
+                'display_phone' => $smsTarget['destination']
+                    ?? $displayPhone,
                 'display_name' => $composerContext['display_name'] ?? $identity['name'] ?? null,
                 'lead' => $composerContext['lead'],
                 'customer' => $composerContext['customer'],
                 'repair_order' => $composerContext['repair_order'],
                 'open_repair_orders' => $composerContext['open_repair_orders'],
-                'email_reply_url' => $this->signals->emailReplyUrl($conversation),
+                'email_reply_url' => $emailNeedsSelection
+                    ? null
+                    : $this->signals->emailReplyUrl($emailReplyConversation),
                 'sms_unavailable' => match (true) {
+                    $smsNeedsSelection => 'Choose which phone number to text.',
+                    $smsConversation instanceof Conversation
+                        && $smsConversation->contact_surface === ConversationContactSurface::Phone
+                        && CoreCommunicationsWorkspaceSignals::messagingReady() => null,
+                    $smsConversation instanceof Conversation
+                        && $smsConversation->contact_surface === ConversationContactSurface::Phone
+                        && ! CoreCommunicationsWorkspaceSignals::messagingReady() => 'Texting is not set up for this shop.',
                     $conversation->contact_surface === ConversationContactSurface::Email => 'This conversation is by email. Text the customer from the Customer panel.',
                     $conversation->contact_surface !== ConversationContactSurface::Phone => 'This conversation is not by phone.',
                     ! CoreCommunicationsWorkspaceSignals::messagingReady() => 'Texting is not set up for this shop.',
                     default => null,
                 },
-                // An email reply goes to the thread's own address, whoever the customer is.
-                'email_address' => $conversation->contact_surface === ConversationContactSurface::Email
-                    ? (string) $conversation->contact_address
-                    : ($identity['email'] ?? null),
+                // Email destination is the customer's email endpoint when present, not an arbitrary timeline row.
+                'email_address' => $emailTarget['destination']
+                    ?? ($conversation->contact_surface === ConversationContactSurface::Email
+                        ? (string) $conversation->contact_address
+                        : ($identity['email'] ?? null)),
             ],
         ];
     }
@@ -2218,8 +2291,8 @@ final class CommunicationsWorkspaceProjection
         // are dropped after canonical activity is applied (see excludeRowsDeliveredBeforeCursor).
         $items = $this->discoverableListItemsAfter($viewer, $filter, $ownerFilter, $cursorSort, $afterKey, ($pageSize + 1) * 2);
         $items = $this->dedupeByListKey($items);
-        $items = $this->listDedupe->dedupe($items);
         $items = $this->enrichListIdentities($items);
+        $items = $this->listDedupe->dedupe($items);
         // Must match first-page inbox(): SQL keyset and PHP sort_at use the same activity clock.
         $items = $this->applyLatestCallCommunicationActivity($items);
         $items = $this->applyCanonicalConversationSortAt($items);
@@ -2909,6 +2982,12 @@ final class CommunicationsWorkspaceProjection
         }
 
         if (($item['channel'] ?? null) === $channelFilter->value) {
+            return true;
+        }
+
+        // Grouped customer discussions match when any sibling endpoint uses the filter channel.
+        $groupChannels = $item['channels'] ?? null;
+        if (is_array($groupChannels) && in_array($channelFilter->value, $groupChannels, true)) {
             return true;
         }
 

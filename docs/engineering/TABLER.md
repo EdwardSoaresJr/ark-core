@@ -30,7 +30,7 @@ Each shell renders those arrays in its own markup: the legacy rail in `component
 
 `StaffNavigationTest` covers what each role sees, active routes, and that both shells render exactly the shared sections and account entries.
 
-The repair order board is "Shop Queue" for every role. Staff with operations access open the advisor board (`operations.index`); technicians and production-only staff open their lanes (`operations.workboard`, key `workboard`). The routes, keys, views, and permissions stay separate; only the label, page titles, and links read "Shop Queue".
+The repair order board is "Shop Board" for every role. Staff with operations access open the advisor board (`operations.index`); technicians and production-only staff open their lanes (`operations.workboard`, key `workboard`). The routes, keys, views, and permissions stay separate; only the label, page titles, and links read "Shop Board".
 
 "Attention" (`work-queues`, staff with operations access) opens Tasks (`operations.work.queue`). Each queue page links to the other three (Tasks, Follow-Ups, Scheduled, Customer Decisions) with their counts. The `/app/work/queues/{queue}` URLs are unchanged, and `/app/work/queues/comms` still redirects to the inbox.
 
@@ -84,10 +84,10 @@ Three layers share the sticky chrome: **global application controls**, **page co
 
 - **Global (shell, left then right):** left cluster `data-ark-topbar-global` — mobile hamburger (`#ark-sidebar-menu`), desktop sidebar fold (`data-bs-toggle="sidebar-folded"`, preference `localStorage` key `tabler-sidebar`), and global search (`data-ops-global-search-open`). Right cluster — Inbox, workstation, account/theme. Record actions never belong here.
 - **Page context:** `<x-tabler.page>` pushes breadcrumbs, title (`h2.page-title`), `meta`, subtitle, and contextual actions to `ark-page-context`. Breadcrumbs are `[['label' => …, 'url' => …], …]`; without them a `pretitle` becomes a single unlinked crumb, and a crumb that repeats the title is dropped.
-- **Workspace strip:** open records only (active, close, overflow). Check In is **not** a permanent docked strip action; use Shop Queue / Customers / Vehicles / appointments.
+- **Workspace strip:** open records only (active, close, overflow). Check In is **not** a permanent docked strip action; use Shop Board / Customers / Vehicles / appointments.
 - **Narrow screens:** the title truncates; secondary page actions move into "More page actions" (`ark-page-context.js`). Primary stays visible.
 - **Scripts:** the context bar has empty `x-data`; id `ark-page-context` is replaced on worksheet continuity refresh.
-- Action naming: use **Create RO** for customer-, vehicle-, and RO-originated intake. Keep **Check In** for appointment / Shop Queue visit entry.
+- Action naming: use **Create RO** for customer-, vehicle-, and RO-originated intake. Keep **Check In** for appointment / Shop Board visit entry.
 
 ### Sidebar fold
 

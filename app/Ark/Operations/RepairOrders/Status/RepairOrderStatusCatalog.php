@@ -158,7 +158,7 @@ final class RepairOrderStatusCatalog
 
             $lanes[] = [
                 'label' => $column['label'],
-                'description' => 'Shop Queue lane',
+                'description' => 'Shop Board lane',
                 'tone' => $column['tone'],
                 'statuses' => $slugs,
             ];

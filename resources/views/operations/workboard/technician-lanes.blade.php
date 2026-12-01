@@ -14,7 +14,7 @@
 
 <x-tabler.page
     layout="fluid"
-    title="Shop Queue"
+    title="Shop Board"
     :title-count="$boardQueueCount"
     subtitle="Repair order lifecycle pressure in the building."
 >

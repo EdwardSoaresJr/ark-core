@@ -866,7 +866,7 @@
 }
 
 /*
- * Shop Queue "All" aggregate filter accent (JobBoardLaneTabPresentation::ALL_ACCENT).
+ * Shop Board "All" aggregate filter accent (JobBoardLaneTabPresentation::ALL_ACCENT).
  * System slate — not a repair-order status and not in status/lane color pickers.
  * Kept distinct from Building Estimate (--ark-status-building).
  */
@@ -2061,7 +2061,7 @@
 }
 
 /*
- * Shop Queue List lane tabs — compact Kanban column-header family.
+ * Shop Board List lane tabs — compact Kanban column-header family.
  * Same lane tone helpers / card-status-top accents as Cards; no pill track.
  */
 .ark-job-board-lane-tabs {

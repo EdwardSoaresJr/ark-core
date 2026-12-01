@@ -69,7 +69,14 @@
                 @endif
             </div>
             <div class="d-flex flex-wrap align-items-center gap-1 mt-1 small">
-                @if ($channelIcon !== '' && $channelText !== '')
+                @php
+                    $channelBadges = is_array($item['channel_badges'] ?? null) ? $item['channel_badges'] : [];
+                @endphp
+                @if ($channelBadges !== [])
+                    @foreach ($channelBadges as $badgeLabel)
+                        <span class="badge bg-secondary-lt" data-comms-row-channel-badge>{{ $badgeLabel }}</span>
+                    @endforeach
+                @elseif ($channelIcon !== '' && $channelText !== '')
                     <span class="d-inline-flex align-items-center gap-1 text-secondary" title="{{ $channelText }}" data-comms-row-channel="{{ $item['channel'] ?? '' }}">
                         <x-tabler.icon :name="$channelIcon" class="icon-inline" />{{ $channelText }}
                     </span>

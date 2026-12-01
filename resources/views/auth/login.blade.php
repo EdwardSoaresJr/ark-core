@@ -1,7 +1,7 @@
 <x-guest-layout>
     <div class="mb-6">
         <h1 class="text-xl font-semibold text-slate-950">Sign in</h1>
-        <p class="mt-1 text-sm text-slate-600">Open the shop operations queue.</p>
+        <p class="mt-1 text-sm text-slate-600">Open the Shop Board.</p>
     </div>
 
     <!-- Session Status -->
