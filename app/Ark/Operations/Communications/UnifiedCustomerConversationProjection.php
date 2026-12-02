@@ -40,13 +40,18 @@ final class UnifiedCustomerConversationProjection
             return $this->endpointsByCustomerId[$customerId];
         }
 
-        $ids = ConversationLink::query()
+        $stamped = Conversation::query()
+            ->where('customer_id', $customer->id)
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id);
+
+        $linked = ConversationLink::query()
             ->where('linkable_type', $customer->getMorphClass())
             ->where('linkable_id', $customer->id)
             ->pluck('conversation_id')
-            ->map(fn ($id): int => (int) $id)
-            ->unique()
-            ->values();
+            ->map(fn ($id): int => (int) $id);
+
+        $ids = $stamped->merge($linked)->unique()->values();
 
         if ($ids->isEmpty()) {
             return $this->endpointsByCustomerId[$customerId] = collect();
@@ -54,6 +59,7 @@ final class UnifiedCustomerConversationProjection
 
         return $this->endpointsByCustomerId[$customerId] = Conversation::query()
             ->whereIn('id', $ids->all())
+            ->orderByRaw("contact_surface = 'customer' desc")
             ->orderBy('id')
             ->get()
             ->filter(fn (Conversation $conversation): bool => $conversation->isWithCustomer($customer))
@@ -61,13 +67,14 @@ final class UnifiedCustomerConversationProjection
     }
 
     /**
-     * Preferred Inbox deep-link target: phone endpoint first, else email, else first endpoint.
+     * Preferred Inbox deep-link target: customer hub first, else phone, else email.
      */
     public function primaryEndpoint(Customer $customer): ?Conversation
     {
         $endpoints = $this->endpointsForCustomer($customer);
 
-        return $endpoints->first(fn (Conversation $c): bool => $c->contact_surface === ConversationContactSurface::Phone)
+        return $endpoints->first(fn (Conversation $c): bool => $c->contact_surface === ConversationContactSurface::Customer)
+            ?? $endpoints->first(fn (Conversation $c): bool => $c->contact_surface === ConversationContactSurface::Phone)
             ?? $endpoints->first(fn (Conversation $c): bool => $c->contact_surface === ConversationContactSurface::Email)
             ?? $endpoints->first();
     }
@@ -175,18 +182,19 @@ final class UnifiedCustomerConversationProjection
         Conversation $conversation,
         string $channel,
     ): void {
-        $expectedSurface = match ($channel) {
-            'sms' => ConversationContactSurface::Phone,
-            'email' => ConversationContactSurface::Email,
-            default => null,
+        $allowed = match ($channel) {
+            'sms' => in_array($conversation->contact_surface, [
+                ConversationContactSurface::Phone,
+                ConversationContactSurface::Customer,
+            ], true) && $conversation->acceptsSmsComposer(),
+            'email' => in_array($conversation->contact_surface, [
+                ConversationContactSurface::Email,
+                ConversationContactSurface::Customer,
+            ], true),
+            default => false,
         };
 
-        abort_if($expectedSurface === null, 422, 'Unsupported communication channel.');
-        abort_unless(
-            $conversation->contact_surface === $expectedSurface,
-            422,
-            'This conversation cannot send on the selected channel.',
-        );
+        abort_unless($allowed, 422, 'This conversation cannot send on the selected channel.');
         abort_unless(
             $this->endpointAuthorizedForCustomer($conversation, $customer),
             422,
@@ -210,6 +218,7 @@ final class UnifiedCustomerConversationProjection
                 ConversationContactSurface::Email => 'Email',
                 ConversationContactSurface::Website => 'Website',
                 ConversationContactSurface::Messenger => 'Messenger',
+                ConversationContactSurface::Customer => 'Customer',
             };
         }
 
@@ -258,6 +267,7 @@ final class UnifiedCustomerConversationProjection
                     && PhoneNumber::normalize((string) $customer->phone)
                         === PhoneNumber::normalize((string) $endpoint->contact_address),
             ],
+            ConversationContactSurface::Customer => $this->targetsForCustomerHub($endpoint, $customer),
             ConversationContactSurface::Email => [
                 'channel' => 'email',
                 'conversation_id' => (int) $endpoint->id,
@@ -272,6 +282,42 @@ final class UnifiedCustomerConversationProjection
             ],
             default => null,
         };
+    }
+
+    /**
+     * @return array{channel: string, conversation_id: int, destination: string, label: string, selected: bool, requires_selection: bool, is_primary_contact: bool}|null
+     */
+    private function targetsForCustomerHub(Conversation $endpoint, ?Customer $customer): ?array
+    {
+        $phone = $endpoint->smsPhone();
+        if ($phone === null) {
+            $email = strtolower(trim((string) ($customer?->email ?? '')));
+            if ($email === '') {
+                return null;
+            }
+
+            return [
+                'channel' => 'email',
+                'conversation_id' => (int) $endpoint->id,
+                'destination' => $email,
+                'label' => 'Email to '.$this->maskEmail($email),
+                'selected' => false,
+                'requires_selection' => false,
+                'is_primary_contact' => true,
+            ];
+        }
+
+        $display = PhoneNumber::display($phone) ?? $phone;
+
+        return [
+            'channel' => 'sms',
+            'conversation_id' => (int) $endpoint->id,
+            'destination' => $display,
+            'label' => 'SMS to '.$display,
+            'selected' => false,
+            'requires_selection' => false,
+            'is_primary_contact' => true,
+        ];
     }
 
     /**

@@ -85,18 +85,20 @@ final class SyncConversationTurnAction
             return null;
         }
 
-        $conversation = $this->resolver->findForPhone($phone);
-        if ($conversation === null && ! $session->opensShopWork()) {
-            return null;
-        }
+        $customer = $session->customer_id
+            ? Customer::query()->find($session->customer_id)
+            : null;
 
-        $conversation ??= $this->resolver->forPhone($phone);
-
-        if ($session->customer_id) {
-            $customer = Customer::query()->find($session->customer_id);
-            if ($customer instanceof Customer) {
-                $this->linker->link($conversation, $customer);
+        if ($customer instanceof Customer) {
+            $conversation = $this->resolver->forCustomer($customer);
+            $this->linker->link($conversation, $customer);
+        } else {
+            $conversation = $this->resolver->findForPhone($phone);
+            if ($conversation === null && ! $session->opensShopWork()) {
+                return null;
             }
+
+            $conversation ??= $this->resolver->forPhone($phone);
         }
 
         if ($session->opensShopWork()) {

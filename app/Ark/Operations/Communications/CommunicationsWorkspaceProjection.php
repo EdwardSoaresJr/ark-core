@@ -1281,9 +1281,7 @@ final class CommunicationsWorkspaceProjection
             return null;
         }
 
-        $phone = $conversation->contact_surface === ConversationContactSurface::Phone
-            ? trim((string) $conversation->contact_address)
-            : null;
+        $phone = $conversation->smsPhone();
         $displayPhone = $phone !== null && $phone !== ''
             ? (PhoneNumber::display($phone) ?? $phone)
             : (string) $conversation->contact_address;
@@ -1340,7 +1338,7 @@ final class CommunicationsWorkspaceProjection
         $smsConversation = (! $smsNeedsSelection && $smsTarget !== null)
             ? ($endpointsById->get((int) $smsTarget['conversation_id'])
                 ?? Conversation::query()->find((int) $smsTarget['conversation_id']))
-            : ((! $smsNeedsSelection && $conversation->contact_surface === ConversationContactSurface::Phone)
+            : ((! $smsNeedsSelection && $conversation->acceptsSmsComposer())
                 ? $conversation
                 : null);
         $emailConversation = (! $emailNeedsSelection && $emailTarget !== null)

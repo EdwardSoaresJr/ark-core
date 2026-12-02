@@ -55,9 +55,8 @@ final class CoreCommunicationsWorkspaceSignals implements CommunicationsWorkspac
 
     public function contactPermission(Conversation $conversation, ?Customer $customer): ?array
     {
-        $destination = $conversation->contact_surface === ConversationContactSurface::Phone
-            ? PhoneNumber::normalize((string) $conversation->contact_address)
-            : PhoneNumber::normalize((string) ($customer?->phone ?? ''));
+        $destination = $conversation->smsPhone()
+            ?? PhoneNumber::normalize((string) ($customer?->phone ?? ''));
 
         if ($customer?->sms_consent_status === CustomerSmsConsentStatus::OptedOut) {
             return ['texting' => 'opted_out', 'source' => 'Replied STOP'];
