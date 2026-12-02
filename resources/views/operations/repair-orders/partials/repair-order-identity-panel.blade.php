@@ -58,8 +58,8 @@
 {{-- Worksheet continuity replaces this card by its id. --}}
 <div class="card mb-3" id="ro-identity-band" data-identity-band>
     <div class="row g-0 ark-identity-panel">
-        <section class="col-12 col-md-6 col-lg-3 p-2 p-md-3 min-w-0" data-identity-present="customer" aria-labelledby="ro-identity-customer-heading">
-            <h3 class="subheader mb-1" id="ro-identity-customer-heading">Customer</h3>
+        <section class="col-12 col-md-6 col-lg-3 px-2 py-1 px-md-3 py-md-2 min-w-0" data-identity-present="customer" aria-labelledby="ro-identity-customer-heading">
+            <h3 class="subheader mb-0" id="ro-identity-customer-heading">Customer</h3>
             <div class="d-flex flex-wrap align-items-center gap-2">
                 @if ($canEditCustomer)
                     <button
@@ -103,7 +103,7 @@
             </div>
 
             @if ($canEditCustomer ? $customer->identityPressure()->showsChip() : $repairOrder->customerIdentityPressure()->showsChip())
-                <div class="mt-2">
+                <div class="mt-1">
                     @include('operations.repair-orders.partials.repair-order-customer-identity-pressure', [
                         'repairOrder' => $canEditCustomer ? null : $repairOrder,
                         'customer' => $customer,
@@ -113,10 +113,10 @@
                 </div>
             @endif
 
-            <dl class="row g-0 small mt-2 mb-0">
+            <dl class="row g-0 small mt-1 mb-0">
                 @foreach ($identity['customer']['lines'] as $line)
                     <dt class="col-4 text-secondary fw-normal">{{ $line['label'] }}</dt>
-                    <dd class="col-8 mb-1 fw-medium text-break">
+                    <dd class="col-8 mb-0 fw-medium text-break">
                         @if ($line['href'] ?? null)
                             <a href="{{ $line['href'] }}" class="text-reset">{{ $line['value'] }}</a>
                             @if (! $canEditCustomer && filled($line['secondary_value'] ?? null))
@@ -133,8 +133,8 @@
             </dl>
         </section>
 
-        <section class="col-12 col-md-6 col-lg-3 p-2 p-md-3 min-w-0" data-identity-present="vehicle" aria-labelledby="ro-identity-vehicle-heading">
-            <h3 class="subheader mb-1" id="ro-identity-vehicle-heading">Vehicle</h3>
+        <section class="col-12 col-md-6 col-lg-3 px-2 py-1 px-md-3 py-md-2 min-w-0" data-identity-present="vehicle" aria-labelledby="ro-identity-vehicle-heading">
+            <h3 class="subheader mb-0" id="ro-identity-vehicle-heading">Vehicle</h3>
             @if ($canEditVehicle)
                 <button
                     type="button"
@@ -158,7 +158,7 @@
             @endif
 
             @if ($canEditVehicle ? ! filled($vehicle->authoritativeVin()) : $repairOrder->vehicleIdentityPressure()->showsChip())
-                <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
                     @include('operations.repair-orders.partials.repair-order-vehicle-identity-pressure-chip', [
                         'repairOrder' => $repairOrder,
                         'ui' => 'tabler',
@@ -169,10 +169,10 @@
                 </div>
             @endif
 
-            <dl class="row g-0 small mt-2 mb-0">
+            <dl class="row g-0 small mt-1 mb-0">
                 @foreach ($vehicleLines as $line)
                     <dt class="col-4 text-secondary fw-normal">{{ $line['label'] }}</dt>
-                    <dd class="col-8 mb-1 fw-medium text-break">
+                    <dd class="col-8 mb-0 fw-medium text-break">
                         @if ($line['label'] === 'VIN')
                             <x-tabler.vin-display :vin="$line['value']" />
                         @else
@@ -183,8 +183,8 @@
             </dl>
         </section>
 
-        <section class="col-12 col-md-6 col-lg-3 p-2 p-md-3 min-w-0 ark-identity-panel__visit" data-identity-present="visit" aria-labelledby="ro-identity-visit-heading">
-            <h3 class="subheader mb-1" id="ro-identity-visit-heading">Visit</h3>
+        <section class="col-12 col-md-6 col-lg-3 px-2 py-1 px-md-3 py-md-2 min-w-0 ark-identity-panel__visit" data-identity-present="visit" aria-labelledby="ro-identity-visit-heading">
+            <h3 class="subheader mb-0" id="ro-identity-visit-heading">Visit</h3>
             <div class="ark-ro-visit">
                 {{-- On the RO editor (with visit commands) the top bar carries the RO number and Visit actions. --}}
                 @unless (isset($visitCommands))
@@ -266,14 +266,14 @@
                     @endif
 
                     @if (filled($identity['visit']['posture'] ?? null))
-                        <div class="small fw-bold text-primary mt-2">{{ $identity['visit']['posture'] }}</div>
+                        <div class="small fw-bold text-primary mt-1">{{ $identity['visit']['posture'] }}</div>
                     @endif
                 </div>
             </div>
         </section>
 
-        <section class="col-12 col-md-6 col-lg-3 p-2 p-md-3 min-w-0" data-identity-present="service-history" aria-labelledby="ro-identity-history-heading">
-            <h3 class="subheader mb-1" id="ro-identity-history-heading">Service history</h3>
+        <section class="col-12 col-md-6 col-lg-3 px-2 py-1 px-md-3 py-md-2 min-w-0" data-identity-present="service-history" aria-labelledby="ro-identity-history-heading">
+            <h3 class="subheader mb-0" id="ro-identity-history-heading">Service history</h3>
             @if (! $serviceHistory['has_vehicle'])
                 <p class="small text-secondary mb-0">Add a vehicle to see its service history.</p>
             @else
@@ -290,10 +290,10 @@
                         $historyRows[] = ['tab' => 'other', 'label' => 'Warranty history', 'count' => $historyCounts['warranty']];
                     }
                 @endphp
-                <dl class="row g-0 small mt-2 mb-2" data-service-history-counts>
+                <dl class="row g-0 small mt-1 mb-1" data-service-history-counts>
                     @foreach ($historyRows as $historyRow)
                         <dt class="col-8 text-secondary fw-normal">{{ $historyRow['label'] }}</dt>
-                        <dd class="col-4 mb-1 fw-medium text-end">
+                        <dd class="col-4 mb-0 fw-medium text-end">
                             <button
                                 type="button"
                                 class="btn btn-link btn-sm p-0 fw-bold"
@@ -306,7 +306,7 @@
                     @endforeach
                 </dl>
                 @if ($historyCounts['pinned_notes'] > 0)
-                    <div class="small text-warning mb-2" data-history-pinned>{{ $historyCounts['pinned_notes'] }} pinned {{ $historyCounts['pinned_notes'] === 1 ? 'note' : 'notes' }}</div>
+                    <div class="small text-warning mb-1" data-history-pinned>{{ $historyCounts['pinned_notes'] }} pinned {{ $historyCounts['pinned_notes'] === 1 ? 'note' : 'notes' }}</div>
                 @endif
                 <button type="button" class="btn btn-sm" data-history-open="repairs" @click="{{ $openOverlay('history', ['tab' => 'repairs']) }}">View full history</button>
             @endif

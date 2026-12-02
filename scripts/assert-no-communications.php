@@ -263,6 +263,15 @@ const WORKSPACE_EXCEPTION = [
     'resources/views/operations/directory/organizations/correspondence.blade.php' => 'Organization-level view of linked correspondence threads',
     'resources/views/operations/communications/workspace/partials/context-panel.blade.php' => 'Workspace context lane; includes directory contact-link panel for #337 without a second inbox',
     'tests/Feature/Communications/DirectoryContactLinkTest.php' => 'Regression: directory link/unlink, unambiguous lookup, claim history idempotency, no conversation_directory_links table',
+    // Owner-authorized Core #337 completion (2026-12-02): inbound directory association, display names,
+    // person correspondence, and RO warranty Message compose — shared workspace only, no new providers.
+    'app/Ark/Operations/Communications/DirectoryConversationNames.php' => 'Batch-loads directory person/org display names for Communications list and thread headlines',
+    'app/Ark/Operations/Directory/Correspondence/DirectoryInboundAssociation.php' => 'Auto-links an unambiguous directory endpoint to an inbound phone/email thread; never links ambiguous matches',
+    'app/Ark/Operations/Directory/Http/DirectoryLogActivityController.php' => 'Staff log of phone/in-person activity against a directory person or organization on an open RO',
+    'app/Ark/Operations/Directory/Http/DirectoryPersonCorrespondenceController.php' => 'Person correspondence view across linked threads without merging them',
+    'resources/views/operations/directory/people/correspondence.blade.php' => 'Person-level correspondence list and log-activity affordance',
+    'resources/views/operations/repair-orders/partials/repair-order-identity-warranty.blade.php' => 'RO Visit warranty assignment UI with compose/tel/log/correspondence actions into the shared workspace',
+    'tests/Feature/Communications/DirectoryCommunicationsGapsTest.php' => 'Regression: inbound auto-link, display names, search, RO compose deep link, warranty RO thread isolation',
 ];
 
 $namespaces = array_map(

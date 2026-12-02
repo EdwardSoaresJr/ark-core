@@ -14,10 +14,11 @@ final class AddDeferredConcernToEstimateAction
     public function __construct(
         private readonly EstimateTotalsCalculator $calculator,
         private readonly RepairOrderLifecycleTransition $lifecycle,
+        private readonly RepriceHistoricalLine $reprice,
     ) {}
 
     /**
-     * @return array{concern: RepairOrderConcern, created: bool}
+     * @return array{concern: RepairOrderConcern, created: bool, price_review: bool}
      */
     public function handle(RepairOrderConcern $source, RepairOrder $repairOrder, User $actor): array
     {
@@ -61,10 +62,11 @@ final class AddDeferredConcernToEstimateAction
             return [
                 'concern' => $existing,
                 'created' => false,
+                'price_review' => false,
             ];
         }
 
-        return DB::transaction(function () use ($source, $repairOrder, $actor): array {
+        return DB::transaction(function () use ($source, $sourceOrder, $repairOrder, $actor): array {
             $repairOrder->loadMissing('customer');
             $position = ((int) $repairOrder->concerns()->max('position')) + 1;
             $concern = RepairOrderConcern::query()->create([
@@ -81,7 +83,17 @@ final class AddDeferredConcernToEstimateAction
                 'position' => max(1, $position),
             ]);
 
-            $this->copyWork($source, $concern, $repairOrder);
+            $review = $this->copyWork($source, $concern, $repairOrder);
+
+            if ($review['priced']) {
+                $this->reprice->recordReview(
+                    $concern,
+                    $repairOrder,
+                    HistoricalPriceNotice::totalCents($source->lines),
+                    $sourceOrder,
+                    $review['unpriced'],
+                );
+            }
 
             $this->calculator->recalculateRepairOrder($repairOrder);
 
@@ -94,12 +106,18 @@ final class AddDeferredConcernToEstimateAction
             return [
                 'concern' => $concern->fresh(['lines', 'workGroups.lines']) ?? $concern,
                 'created' => true,
+                'price_review' => $review['priced'],
             ];
         });
     }
 
-    private function copyWork(RepairOrderConcern $source, RepairOrderConcern $target, RepairOrder $repairOrder): void
+    /**
+     * @return array{priced: bool, unpriced: bool}
+     */
+    private function copyWork(RepairOrderConcern $source, RepairOrderConcern $target, RepairOrder $repairOrder): array
     {
+        $review = ['priced' => false, 'unpriced' => false];
+
         foreach ($source->workGroups as $group) {
             $newGroup = $target->workGroups()->create([
                 'title' => $group->title,
@@ -112,32 +130,38 @@ final class AddDeferredConcernToEstimateAction
             ]);
 
             foreach ($group->lines as $line) {
-                $this->copyLine($line, $target, $repairOrder, $newGroup->id);
+                $this->copyLine($line, $target, $repairOrder, $newGroup->id, $review);
             }
         }
 
         foreach ($source->lines->whereNull('repair_order_work_group_id') as $line) {
-            $this->copyLine($line, $target, $repairOrder, null);
+            $this->copyLine($line, $target, $repairOrder, null, $review);
         }
+
+        return $review;
     }
 
+    /**
+     * @param  array{priced: bool, unpriced: bool}  $review
+     */
     private function copyLine(
         RepairOrderLine $source,
         RepairOrderConcern $target,
         RepairOrder $repairOrder,
         ?int $workGroupId,
-    ): RepairOrderLine {
-        $clone = $source->replicate([
-            'legacy_arksms_line_id',
-            'dealer_quote_line_id',
-        ]);
-        $clone->repair_order_id = $repairOrder->id;
-        $clone->repair_order_concern_id = $target->id;
-        $clone->repair_order_work_group_id = $workGroupId;
-        $clone->procurement_state = PartProcurementState::None;
-        $clone->dealer_quote_line_id = null;
-        $clone->save();
+        array &$review,
+    ): void {
+        $copy = $this->reprice->copy($source, $target, $repairOrder, $workGroupId);
 
-        return $clone;
+        if (in_array($source->type, [
+            RepairOrderLineType::Labor,
+            RepairOrderLineType::Part,
+            RepairOrderLineType::Sublet,
+            RepairOrderLineType::Package,
+        ], true)) {
+            $review['priced'] = true;
+        }
+
+        $review['unpriced'] = $review['unpriced'] || $copy['review_required'];
     }
 }

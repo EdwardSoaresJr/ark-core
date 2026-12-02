@@ -142,7 +142,7 @@ final class ServiceHistoryScope
         }
 
         $current = $this->repairOrder;
-        $current->loadMissing('concerns');
+        $current->loadMissing('concerns.lines');
         $onEstimate = $current->concerns
             ->map(fn (RepairOrderConcern $concern): string => $this->concernFingerprint($concern->summary, $concern->recommendation))
             ->flip();
@@ -170,6 +170,16 @@ final class ServiceHistoryScope
                 ?? $recommendation->originatingConcern?->lines?->sum('total_cents')
                 ?? 0);
 
+            $currentAmount = $linked
+                ? $this->currentAmountCents($recommendation->estimateLinkForRepairOrder($current)?->concern)
+                : null;
+
+            if ($linked) {
+                // Once added, the newest recorded amount is the new price. The historical price is the original work's.
+                $original = (int) ($recommendation->originatingConcern?->lines?->sum(fn (RepairOrderLine $line): int => (int) ($line->total_cents ?: $line->subtotal_cents)) ?? 0);
+                $amount = $original > 0 ? $original : $amount;
+            }
+
             $items->push([
                 'key' => 'rec-'.$recommendation->id,
                 'kind' => 'recommendation',
@@ -177,6 +187,8 @@ final class ServiceHistoryScope
                 'detail' => $this->visitDetail($recommendation->originatingRepairOrder),
                 'safety' => (bool) $recommendation->safety_related,
                 'amount_cents' => $amount,
+                'current_amount_cents' => $currentAmount,
+                'price_differs' => $currentAmount !== null && $amount > 0 && $currentAmount !== $amount,
                 'vehicle_id' => (int) $recommendation->vehicle_id,
                 'vehicle_label' => $recommendation->vehicle?->display_name,
                 'on_estimate' => $linked,
@@ -206,6 +218,12 @@ final class ServiceHistoryScope
                 && (int) $source->customer_id === (int) $current->customer_id;
             $linked = $onEstimate->has($this->concernFingerprint($concern->summary, $concern->recommendation));
             $amount = (int) $concern->lines->sum(fn (RepairOrderLine $line): int => (int) ($line->total_cents ?: $line->subtotal_cents));
+            $currentAmount = $linked
+                ? $this->currentAmountCents($current->concerns->first(
+                    fn (RepairOrderConcern $onCurrent): bool => $this->concernFingerprint($onCurrent->summary, $onCurrent->recommendation)
+                        === $this->concernFingerprint($concern->summary, $concern->recommendation),
+                ))
+                : null;
 
             $items->push([
                 'key' => 'concern-'.$concern->id,
@@ -214,6 +232,8 @@ final class ServiceHistoryScope
                 'detail' => $this->visitDetail($source),
                 'safety' => false,
                 'amount_cents' => $amount,
+                'current_amount_cents' => $currentAmount,
+                'price_differs' => $currentAmount !== null && $amount > 0 && $currentAmount !== $amount,
                 'vehicle_id' => (int) $source->vehicle_id,
                 'vehicle_label' => $source->vehicle?->display_name,
                 'on_estimate' => $linked,
@@ -242,6 +262,18 @@ final class ServiceHistoryScope
             'inspections' => $this->inspections()->count(),
             'warranty' => $vehicleIds === [] && ! $this->isCustomerScope() ? 0 : $this->warrantyRepairOrders()->count(),
         ];
+    }
+
+    /** What the work costs on this estimate now, after the estimate recalculated it. Null when it is not on the estimate. */
+    private function currentAmountCents(?RepairOrderConcern $concern): ?int
+    {
+        if ($concern === null) {
+            return null;
+        }
+
+        $concern->loadMissing('lines');
+
+        return (int) $concern->lines->sum(fn (RepairOrderLine $line): int => (int) ($line->total_cents ?: $line->subtotal_cents));
     }
 
     private function concernFingerprint(?string $summary, ?string $recommendation): string

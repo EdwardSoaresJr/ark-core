@@ -2,6 +2,8 @@
 
 namespace App\Ark\Operations\Appointments;
 
+use App\Ark\Operations\Directory\Routing\RecipientRoutingResolver;
+use App\Ark\Operations\Directory\Routing\RoutingPurpose;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -9,7 +11,7 @@ use Illuminate\Validation\ValidationException;
 
 class AppointmentRescheduleController
 {
-    public function __invoke(Request $request, Appointment $appointment): JsonResponse|RedirectResponse
+    public function __invoke(Request $request, Appointment $appointment, RecipientRoutingResolver $recipients): JsonResponse|RedirectResponse
     {
         if ($appointment->status === AppointmentStatus::Canceled) {
             abort(422, 'Canceled appointments cannot be moved.');
@@ -21,6 +23,9 @@ class AppointmentRescheduleController
             'technician_user_id' => ['nullable', 'integer', 'exists:users,id'],
             'workstation_id' => ['nullable', 'integer', 'exists:workstations,id'],
         ]);
+
+        // Only an explicit `recipient=suggested` redirects the reschedule email; checked before anything changes.
+        $suggested = $recipients->requestedSuggestion($request, $appointment, RoutingPurpose::Appointment);
 
         $data = [
             'customer_id' => $appointment->customer_id,
@@ -72,7 +77,7 @@ class AppointmentRescheduleController
         );
 
         $email = app(AppointmentEmailDelivery::class);
-        if ($email->canSend($appointment)) {
+        if ($email->canSend($appointment, $suggested?->email)) {
             try {
                 $previousLabel = null;
                 if (is_string($previousStarts) && $previousStarts !== '') {
@@ -80,7 +85,7 @@ class AppointmentRescheduleController
                         \Illuminate\Support\Carbon::parse($previousStarts),
                     )->format('D, M j · g:i A');
                 }
-                $email->sendRescheduled($appointment->fresh(), $previousLabel);
+                $email->sendRescheduled($appointment->fresh(), $previousLabel, $suggested?->email);
             } catch (\Throwable $exception) {
                 \Illuminate\Support\Facades\Log::warning('appointment_rescheduled_email_failed', [
                     'appointment_id' => $appointment->getKey(),

@@ -176,6 +176,11 @@ class RepairOrder extends Model
         return $this->hasMany(RepairOrderParticipant::class);
     }
 
+    public function contactOverrides(): HasMany
+    {
+        return $this->hasMany(\App\Ark\Operations\Directory\RepairOrderContactOverride::class, 'repair_order_id');
+    }
+
     public function warrantyOrganization(): BelongsTo
     {
         return $this->belongsTo(DirectoryOrganization::class, 'warranty_organization_id');

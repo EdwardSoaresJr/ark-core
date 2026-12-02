@@ -68,9 +68,30 @@
                                 </li>
                             @endforeach
                         </ul>
+                        <div class="row g-2 align-items-end mb-3" x-show="filtersApply" x-cloak data-history-filters>
+                            <div class="col-6 col-md-3">
+                                <label class="form-label small mb-0" for="history-from">From date</label>
+                                <input type="date" class="form-control form-control-sm" id="history-from" x-model="from" @change="filtersChanged()">
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <label class="form-label small mb-0" for="history-to">To date</label>
+                                <input type="date" class="form-control form-control-sm" id="history-to" x-model="to" @change="filtersChanged()">
+                            </div>
+                            <div class="col-6 col-md-2">
+                                <label class="form-label small mb-0" for="history-mileage-min">Min mileage</label>
+                                <input type="number" min="0" inputmode="numeric" class="form-control form-control-sm" id="history-mileage-min" x-model="mileageMin" @input="filtersChanged()">
+                            </div>
+                            <div class="col-6 col-md-2">
+                                <label class="form-label small mb-0" for="history-mileage-max">Max mileage</label>
+                                <input type="number" min="0" inputmode="numeric" class="form-control form-control-sm" id="history-mileage-max" x-model="mileageMax" @input="filtersChanged()">
+                            </div>
+                            <div class="col-12 col-md-2">
+                                <button type="button" class="btn btn-sm w-100" x-show="filtersActive" x-cloak @click="clearFilters()" data-history-clear-filters>Clear filters</button>
+                            </div>
+                        </div>
                         <div class="alert py-2 small" :class="'alert-' + messageTone" x-show="message" x-text="message" x-cloak role="status"></div>
                         <div class="text-secondary small mb-2" x-show="loading" x-cloak>Loading…</div>
-                        <div x-html="html" @click="onContentClick($event)" @submit="onContentSubmit($event)"></div>
+                        <div x-ref="content" x-html="html" @click="onContentClick($event)" @submit="onContentSubmit($event)"></div>
                     </div>
                     <div class="modal-footer">
                         <span class="small text-secondary me-auto">Your repair order stays open behind this window.</span>
@@ -85,7 +106,7 @@
 
 <div id="ro-workspace-overlays" data-ro-workspace-overlays>
     {{-- Manage customer contacts --}}
-    @if ($canManageCustomer)
+    @if ($canManageCustomer || $canManageRo)
         <div class="modal modal-blur" :class="{ 'show d-block': $store.roOverlay.is('contacts') }" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="ro-contacts-title" x-cloak data-ro-modal="contacts" @keydown.escape.window="if ($store.roOverlay.is('contacts')) { $store.roOverlay.close() }">
             <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
                 <div class="modal-content">
@@ -94,14 +115,19 @@
                         <button type="button" class="btn-close" aria-label="Close" @click="$store.roOverlay.close()"></button>
                     </div>
                     <div class="modal-body">
-                        @if ($canUseDirectory)
-                            @include('operations.customers.partials.contact-assignments', [
-                                'customer' => $repairOrder->customer,
-                                'submitMode' => 'worksheet',
-                                'currentVehicleId' => $repairOrder->vehicle_id,
-                            ])
-                        @else
+                        @if (! $canUseDirectory)
                             <div class="alert alert-warning mb-0">You need directory access to assign contacts.</div>
+                        @else
+                            @if ($canManageCustomer)
+                                @include('operations.customers.partials.contact-assignments', [
+                                    'customer' => $repairOrder->customer,
+                                    'submitMode' => 'worksheet',
+                                    'currentVehicleId' => $repairOrder->vehicle_id,
+                                ])
+                            @endif
+                            @if ($canManageRo)
+                                @include('operations.repair-orders.partials.contact-overrides', ['repairOrder' => $repairOrder])
+                            @endif
                         @endif
                     </div>
                     <div class="modal-footer"><button type="button" class="btn" @click="$store.roOverlay.close()">Done</button></div>
@@ -194,7 +220,8 @@
                         <p class="small text-secondary">Records what happened. Nothing is sent from here.</p>
                         <div class="mb-2">
                             <label class="form-label" for="activity-participant">With</label>
-                            <select class="form-select" id="activity-participant" name="participant_id" required>
+                            {{-- The participant carries organization_id / person_id; the log stores them with this repair order. --}}
+                            <select class="form-select" id="activity-participant" name="participant_id" required data-activity-participant>
                                 @foreach ($allParticipants as $participant)
                                     <option value="{{ $participant->id }}" @selected((int) ($visitData['warranty_participant']?->id) === (int) $participant->id)>{{ $participant->role->label() }}: {{ $participant->displayLabel() }}</option>
                                 @endforeach

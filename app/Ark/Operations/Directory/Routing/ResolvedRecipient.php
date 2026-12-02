@@ -12,6 +12,8 @@ final class ResolvedRecipient
 {
     public const SOURCE_CUSTOMER_DEFAULT = 'customer_default';
 
+    public const SOURCE_REPAIR_ORDER_OVERRIDE = 'repair_order_override';
+
     public const SOURCE_VEHICLE_ASSIGNMENT = 'vehicle_assignment';
 
     public const SOURCE_CUSTOMER_ASSIGNMENT = 'customer_assignment';
@@ -25,6 +27,9 @@ final class ResolvedRecipient
         public readonly ?DirectoryPerson $phonePerson,
         public readonly ?CustomerContactRole $emailRole,
         public readonly ?CustomerContactRole $phoneRole,
+        /** Name of the person or company that holds the email, for overrides that name a company only. */
+        public readonly ?string $emailHolder = null,
+        public readonly ?string $phoneHolder = null,
     ) {}
 
     public function emailIsAssigned(): bool
@@ -48,7 +53,11 @@ final class ResolvedRecipient
             return $this->email;
         }
 
-        return sprintf('%s (%s) %s', $this->emailPerson?->name() ?? 'Contact', $this->emailRole?->label() ?? 'Contact', $this->email);
+        $label = $this->emailSource === self::SOURCE_REPAIR_ORDER_OVERRIDE
+            ? 'This repair order'
+            : ($this->emailRole?->label() ?? 'Contact');
+
+        return sprintf('%s (%s) %s', $this->emailPerson?->name() ?? $this->emailHolder ?? 'Contact', $label, $this->email);
     }
 
     /** @return array<string, mixed> */
@@ -59,7 +68,7 @@ final class ResolvedRecipient
             'phone' => $this->phone,
             'email_source' => $this->emailSource,
             'phone_source' => $this->phoneSource,
-            'email_person' => $this->emailPerson?->name(),
+            'email_person' => $this->emailPerson?->name() ?? $this->emailHolder,
             'email_role' => $this->emailRole?->value,
             'email_preview' => $this->emailPreview(),
         ];

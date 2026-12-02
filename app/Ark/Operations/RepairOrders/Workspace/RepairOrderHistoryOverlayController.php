@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Ark\Operations\RepairOrders\Workspace;
 
-use App\Ark\Operations\Documents\EstimateDocument;
+use App\Ark\Operations\Inspections\Inspection;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Runtime\Authorization\ArkCapability;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator as PaginatorContract;
@@ -12,10 +12,11 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
- * GET /app/repair-orders/{repairOrder}/history-overlay?tab=&scope=&q=&page=
+ * GET /app/repair-orders/{repairOrder}/history-overlay?tab=&scope=&q=&from=&to=&mileage_min=&mileage_max=&page=
  *
  * Returns the overlay body for one tab as JSON { html, counts, ... } so the repair order page never navigates
  * away and its unsaved form state is untouched. Staff only; read-only except for the forms it renders, which
@@ -33,17 +34,18 @@ final class RepairOrderHistoryOverlayController
         $scope = ServiceHistoryScope::make($repairOrder, $request->query('scope'));
         $q = trim((string) $request->query('q', ''));
         $page = max(1, (int) $request->query('page', 1));
+        $filters = $this->filters($request);
         $user = $request->user();
 
         $canManage = (bool) $user?->can(ArkCapability::RepairOrdersManage->value);
         $canAddToEstimate = $canManage && ! $repairOrder->isTerminal();
 
         $data = match ($tab) {
-            'repairs' => $this->repairs($scope, $q, $page),
+            'repairs' => $this->repairs($scope, $q, $page, $filters),
             'deferred' => $this->deferred($scope, $q, $page, $canAddToEstimate),
             'notes' => $this->notes($scope, $q, $page),
-            'inspections' => $this->inspections($scope, $q, $page),
-            default => $this->other($scope, $q, $page),
+            'inspections' => $this->inspections($scope, $q, $page, $filters),
+            default => $this->other($scope, $q, $page, $filters),
         };
 
         $html = view('operations.repair-orders.partials.history-overlay.fragment', [
@@ -51,6 +53,7 @@ final class RepairOrderHistoryOverlayController
             'tab' => $tab,
             'scope' => $scope,
             'q' => $q,
+            'filters' => $filters,
             'rows' => $data,
             'canManage' => $canManage,
             'canAddToEstimate' => $canAddToEstimate,
@@ -61,14 +64,71 @@ final class RepairOrderHistoryOverlayController
             'html' => $html,
             'tab' => $tab,
             'scope' => $scope->scope,
+            'filters' => $filters,
             'counts' => $scope->counts(),
         ]);
     }
 
-    private function repairs(ServiceHistoryScope $scope, string $q, int $page): PaginatorContract
+    /**
+     * Optional visit filters shared by the Repairs, Inspections, and Other tabs. Bad input is dropped, not an error,
+     * so a half-typed date or mileage never blocks the overlay from loading.
+     *
+     * @return array{from: ?string, to: ?string, mileage_min: ?int, mileage_max: ?int}
+     */
+    private function filters(Request $request): array
     {
-        $query = $scope->repairOrders()
-            ->with(['vehicle', 'concerns.lines', 'estimateDocuments', 'participants.organization'])
+        $date = function (mixed $value): ?string {
+            if (! is_string($value) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+                return null;
+            }
+
+            try {
+                return Carbon::createFromFormat('Y-m-d', $value)->format('Y-m-d') === $value ? $value : null;
+            } catch (\Throwable) {
+                return null;
+            }
+        };
+        $miles = fn (mixed $value): ?int => is_scalar($value) && ctype_digit(trim((string) $value)) ? (int) trim((string) $value) : null;
+
+        $filters = [
+            'from' => $date($request->query('from')),
+            'to' => $date($request->query('to')),
+            'mileage_min' => $miles($request->query('mileage_min')),
+            'mileage_max' => $miles($request->query('mileage_max')),
+        ];
+
+        if ($filters['from'] !== null && $filters['to'] !== null && $filters['from'] > $filters['to']) {
+            [$filters['from'], $filters['to']] = [$filters['to'], $filters['from']];
+        }
+
+        if ($filters['mileage_min'] !== null && $filters['mileage_max'] !== null && $filters['mileage_min'] > $filters['mileage_max']) {
+            [$filters['mileage_min'], $filters['mileage_max']] = [$filters['mileage_max'], $filters['mileage_min']];
+        }
+
+        return $filters;
+    }
+
+    /**
+     * @param  Builder<RepairOrder>  $query
+     * @param  array{from: ?string, to: ?string, mileage_min: ?int, mileage_max: ?int}  $filters
+     * @return Builder<RepairOrder>
+     */
+    private function applyVisitFilters(Builder $query, array $filters): Builder
+    {
+        $timezone = config('app.timezone');
+
+        return $query
+            ->when($filters['from'], fn (Builder $query, string $from) => $query->where('opened_at', '>=', Carbon::parse($from, $timezone)->startOfDay()))
+            ->when($filters['to'], fn (Builder $query, string $to) => $query->where('opened_at', '<=', Carbon::parse($to, $timezone)->endOfDay()))
+            ->when($filters['mileage_min'], fn (Builder $query, int $min) => $query->where('mileage_in', '>=', $min))
+            ->when($filters['mileage_max'] !== null, fn (Builder $query) => $query->where('mileage_in', '<=', $filters['mileage_max']));
+    }
+
+    /** @param array{from: ?string, to: ?string, mileage_min: ?int, mileage_max: ?int} $filters */
+    private function repairs(ServiceHistoryScope $scope, string $q, int $page, array $filters): PaginatorContract
+    {
+        $query = $this->applyVisitFilters($scope->repairOrders(), $filters)
+            ->with(['vehicle', 'concerns.lines', 'lines.concern', 'estimateDocuments', 'participants.organization'])
             ->when($q !== '', function (Builder $query) use ($q): void {
                 $like = '%'.$q.'%';
                 $query->where(function (Builder $match) use ($like, $q): void {
@@ -87,11 +147,10 @@ final class RepairOrderHistoryOverlayController
 
         $paginator = $query->paginate(self::PER_PAGE, ['*'], 'page', $page);
 
-        $paginator->getCollection()->each(function (RepairOrder $repairOrder): void {
-            $repairOrder->setRelation('invoice_documents', $repairOrder->estimateDocuments
-                ->filter(fn (EstimateDocument $document): bool => $document->isInvoice() && $document->status !== 'voided')
-                ->values());
-        });
+        // The fragment reads one prepared row per visit (totals, document links, notes) from the presenter.
+        $paginator->setCollection($paginator->getCollection()->map(
+            fn (RepairOrder $repairOrder): array => RepairOrderServiceHistoryPresenter::repairRow($repairOrder),
+        ));
 
         return $paginator;
     }
@@ -117,9 +176,14 @@ final class RepairOrderHistoryOverlayController
             ->paginate(self::PER_PAGE, ['*'], 'page', $page);
     }
 
-    private function inspections(ServiceHistoryScope $scope, string $q, int $page): PaginatorContract
+    /** @param array{from: ?string, to: ?string, mileage_min: ?int, mileage_max: ?int} $filters */
+    private function inspections(ServiceHistoryScope $scope, string $q, int $page, array $filters): PaginatorContract
     {
-        return $scope->inspections()
+        $paginator = $scope->inspections()
+            ->when(
+                $filters['from'] !== null || $filters['to'] !== null || $filters['mileage_min'] !== null || $filters['mileage_max'] !== null,
+                fn (Builder $query) => $query->whereHas('repairOrder', fn (Builder $ro) => $this->applyVisitFilters($ro, $filters)),
+            )
             ->with(['template', 'repairOrder'])
             ->when($q !== '', fn (Builder $query) => $query->where(function (Builder $match) use ($q): void {
                 $match->whereHas('template', fn (Builder $template) => $template->where('name', 'like', '%'.$q.'%'))
@@ -127,12 +191,22 @@ final class RepairOrderHistoryOverlayController
             }))
             ->orderByDesc('id')
             ->paginate(self::PER_PAGE, ['*'], 'page', $page);
+
+        // Findings, measurements, and photo URLs for the expandable body, prepared once per inspection.
+        $paginator->setCollection($paginator->getCollection()->map(function (Inspection $inspection): Inspection {
+            $inspection->setAttribute('history_detail', RepairOrderServiceHistoryPresenter::inspectionDetail($inspection));
+
+            return $inspection;
+        }));
+
+        return $paginator;
     }
 
     /** Warranty and third-party history: prior visits with a warranty company or other participants. */
-    private function other(ServiceHistoryScope $scope, string $q, int $page): PaginatorContract
+    /** @param array{from: ?string, to: ?string, mileage_min: ?int, mileage_max: ?int} $filters */
+    private function other(ServiceHistoryScope $scope, string $q, int $page, array $filters): PaginatorContract
     {
-        return $scope->repairOrders()
+        return $this->applyVisitFilters($scope->repairOrders(), $filters)
             ->whereHas('participants')
             ->with(['participants.organization', 'participants.person', 'warrantyOrganization'])
             ->when($q !== '', fn (Builder $query) => $query->whereHas('participants', fn (Builder $participants) => $participants

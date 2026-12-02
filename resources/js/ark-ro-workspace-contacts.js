@@ -203,8 +203,16 @@ export function arkRoDirectoryPicker(config = {}) {
 }
 
 /**
- * In-context vehicle history. Loads one tab at a time as JSON { html, counts } and leaves the repair order
- * page - including any unsaved form fields - exactly where it is.
+ * In-context vehicle history. Loads one tab at a time as JSON { html, counts, filters } and leaves the repair order
+ * page - including any unsaved form fields - exactly where it is. Tab, scope, search, date/mileage filters, and
+ * paging are all fetch() reloads of the overlay body; nothing here navigates.
+ *
+ * Focus: after every JSON action the overlay re-renders its body, so focus is put back on the row or field the
+ * advisor was working in (or the body itself) instead of falling to the top of the page.
+ *
+ * Limitations: "Add to estimate" goes through the worksheet form submit, which refreshes the estimate in place and
+ * may move focus into the worksheet once; focus is returned to the overlay afterwards. The price-changed warning is
+ * shown on the Deferred row after the reload, not in a toast. Links to historic documents open in a new tab by design.
  */
 export function arkRoHistoryOverlay(config = {}) {
     return {
@@ -212,6 +220,10 @@ export function arkRoHistoryOverlay(config = {}) {
         tab: 'repairs',
         scope: 'vehicle',
         q: '',
+        from: '',
+        to: '',
+        mileageMin: '',
+        mileageMax: '',
         page: 1,
         html: '',
         counts: config.counts ?? {},
@@ -242,16 +254,68 @@ export function arkRoHistoryOverlay(config = {}) {
             this.$store.roOverlay.close();
         },
 
-        async load() {
+        get filtersActive() {
+            return [this.from, this.to, this.mileageMin, this.mileageMax].some((value) => String(value ?? '').trim() !== '');
+        },
+
+        get filtersApply() {
+            return ['repairs', 'inspections', 'other'].includes(this.tab);
+        },
+
+        /** Query string for the current tab, scope, search, filters, and page. Empty filters are omitted. */
+        queryParams() {
+            const params = new URLSearchParams({
+                tab: this.tab,
+                scope: this.scope,
+                q: this.q,
+                page: String(this.page),
+            });
+
+            const filters = { from: this.from, to: this.to, mileage_min: this.mileageMin, mileage_max: this.mileageMax };
+
+            Object.entries(filters).forEach(([key, value]) => {
+                if (String(value ?? '').trim() !== '') {
+                    params.set(key, String(value).trim());
+                }
+            });
+
+            return params;
+        },
+
+        filtersChanged() {
+            clearTimeout(this.searchTimer);
+            this.searchTimer = setTimeout(() => {
+                this.page = 1;
+                this.load();
+            }, 350);
+        },
+
+        clearFilters() {
+            this.from = '';
+            this.to = '';
+            this.mileageMin = '';
+            this.mileageMax = '';
+            this.page = 1;
+            this.load();
+        },
+
+        /** Put focus back inside the freshly rendered body: a specific row/field when it still exists, else the body. */
+        restoreFocus(selector = null) {
+            this.$nextTick(() => {
+                const root = this.$refs.content;
+                const target = (selector ? root?.querySelector(selector) : null) ?? root?.querySelector('[data-history-body]');
+
+                if (target instanceof HTMLElement) {
+                    target.focus({ preventScroll: true });
+                }
+            });
+        },
+
+        async load(focusSelector = null) {
             this.loading = true;
 
             try {
-                const params = new URLSearchParams({
-                    tab: this.tab,
-                    scope: this.scope,
-                    q: this.q,
-                    page: String(this.page),
-                });
+                const params = this.queryParams();
                 const response = await fetch(`${this.url}?${params}`, {
                     headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
                     credentials: 'same-origin',
@@ -265,10 +329,22 @@ export function arkRoHistoryOverlay(config = {}) {
 
                 this.html = json.html;
                 this.counts = json.counts ?? this.counts;
+
+                // The server normalizes bad dates/mileage (and swapped ranges); show what was actually applied.
+                if (json.filters) {
+                    this.from = json.filters.from ?? '';
+                    this.to = json.filters.to ?? '';
+                    this.mileageMin = json.filters.mileage_min ?? '';
+                    this.mileageMax = json.filters.mileage_max ?? '';
+                }
             } catch (error) {
                 this.html = '<div class="alert alert-danger mb-0">Could not load history. Close and try again.</div>';
             } finally {
                 this.loading = false;
+            }
+
+            if (focusSelector !== null) {
+                this.restoreFocus(focusSelector);
             }
         },
 
@@ -306,7 +382,7 @@ export function arkRoHistoryOverlay(config = {}) {
 
             if (pageButton) {
                 this.page = Number(pageButton.dataset.historyPage);
-                this.load();
+                this.load('');
 
                 return;
             }
@@ -314,7 +390,9 @@ export function arkRoHistoryOverlay(config = {}) {
             const addButton = event.target.closest('[data-history-add]');
 
             if (addButton) {
-                await this.addToEstimate([addButton.dataset.historyAdd]);
+                const row = addButton.closest('[data-history-deferred]');
+
+                await this.addToEstimate([addButton.dataset.historyAdd], row ? `[data-history-deferred="${row.dataset.historyDeferred}"]` : '');
 
                 return;
             }
@@ -330,7 +408,7 @@ export function arkRoHistoryOverlay(config = {}) {
                     return;
                 }
 
-                await this.addToEstimate(keys);
+                await this.addToEstimate(keys, '[data-history-add-selected]');
 
                 return;
             }
@@ -338,12 +416,14 @@ export function arkRoHistoryOverlay(config = {}) {
             const unlink = event.target.closest('[data-history-unlink]');
 
             if (unlink) {
-                await this.postJson(unlink.dataset.historyUnlink, null, 'DELETE');
+                const row = unlink.closest('[data-history-note]');
+
+                await this.postJson(unlink.dataset.historyUnlink, null, 'DELETE', row ? `[data-history-note="${row.dataset.historyNote}"]` : '');
             }
         },
 
         /** Reuse the existing add-to-estimate routes through the worksheet so the estimate refreshes in place. */
-        async addToEstimate(formIds) {
+        async addToEstimate(formIds, focusSelector = '') {
             let added = 0;
 
             for (const formId of formIds) {
@@ -364,7 +444,7 @@ export function arkRoHistoryOverlay(config = {}) {
                 added > 0 ? `Added ${added} ${added === 1 ? 'item' : 'items'} to this estimate.` : 'Nothing was added.',
                 added > 0 ? 'success' : 'warning',
             );
-            await this.load();
+            await this.load(focusSelector);
         },
 
         async onContentSubmit(event) {
@@ -408,37 +488,26 @@ export function arkRoHistoryOverlay(config = {}) {
                 }
 
                 this.notify(`Added ${linked} ${linked === 1 ? 'note' : 'notes'} to this repair order.`);
-                await this.load();
+                await this.load('[data-history-link-notes] button');
 
                 return;
             }
 
-            // Create a vehicle note once; optionally put it on this repair order by link (never a second copy).
+            // One request creates the vehicle note and (when ticked) links it to this repair order in a single
+            // server transaction: the note is never copied, and it is never saved without the link you asked for.
             const wantsLink = form.querySelector('[name="link_to_repair_order"]')?.checked === true;
             const created = await this.request(form.action, new FormData(form));
 
             if (! created.ok) {
                 this.notify(created.message, 'danger');
+                this.restoreFocus('#history-note-body');
 
                 return;
             }
 
-            if (wantsLink && created.json?.note?.id) {
-                const body = new FormData();
-                body.set('_token', csrfToken(form));
-                const linked = await this.request(form.dataset.linkUrlTemplate.replace('__NOTE__', created.json.note.id), body);
-
-                if (! linked.ok) {
-                    this.notify(linked.message, 'danger');
-                    await this.load();
-
-                    return;
-                }
-            }
-
             form.reset();
             this.notify(wantsLink ? 'Vehicle note saved and added to this repair order.' : 'Vehicle note saved.');
-            await this.load();
+            await this.load('#history-note-body');
         },
 
         async request(url, body, method = 'POST') {
@@ -465,13 +534,15 @@ export function arkRoHistoryOverlay(config = {}) {
             }
         },
 
-        async postJson(url, body, method = 'POST') {
+        async postJson(url, body, method = 'POST', focusSelector = '') {
             const result = await this.request(url, body, method);
 
             this.notify(result.message, result.ok ? 'success' : 'danger');
 
             if (result.ok) {
-                await this.load();
+                await this.load(focusSelector);
+            } else {
+                this.restoreFocus(focusSelector);
             }
         },
     };

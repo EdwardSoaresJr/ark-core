@@ -6,6 +6,7 @@
         actions-label="Contact commands"
     >
         <x-slot:actions>
+            <x-tabler.page-action :href="route('operations.directory.people.correspondence', $person)" icon="message" label="Correspondence" />
             @unless ($person->merged_into_id)
                 <x-tabler.page-action :href="route('operations.directory.people.edit', $person)" icon="pencil" label="Edit" primary />
             @endunless

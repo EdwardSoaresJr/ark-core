@@ -15,6 +15,7 @@ use App\Ark\Operations\ScopedNotes\ScopedNoteTargets;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 
@@ -31,7 +32,7 @@ final class RepairOrderScopedNoteController
         private readonly ScopedNoteTargets $targets,
     ) {}
 
-    public function store(Request $request, RepairOrder $repairOrder, CreateScopedNote $create): JsonResponse|RedirectResponse
+    public function store(Request $request, RepairOrder $repairOrder, CreateScopedNote $create, LinkScopedNoteToRepairOrder $link): JsonResponse|RedirectResponse
     {
         // The form posts one picker value: "vehicle", "repair_order", "customer", "organization:12", or "person:3".
         if (is_string($request->input('target')) && $request->input('target') !== '') {
@@ -45,6 +46,8 @@ final class RepairOrderScopedNoteController
             'body' => ['required', 'string', 'max:5000'],
             'visibility' => ['nullable', Rule::in(ScopedNoteVisibility::values())],
             'pinned' => ['nullable', 'boolean'],
+            'link_to_repair_order' => ['nullable', 'boolean'],
+            'snapshot' => ['nullable', 'boolean'],
         ]);
 
         $scope = ScopedNoteScope::tryFrom((string) ($data['scope'] ?? '')) ?? ScopedNoteScope::Vehicle;
@@ -57,21 +60,37 @@ final class RepairOrderScopedNoteController
                 : 'Choose a '.strtolower($scope->label()).' that is on this repair order.');
         }
 
+        // Create and link in one transaction: either the note exists and is on this repair order, or neither happened.
+        $linkToRepairOrder = $request->boolean('link_to_repair_order');
+
         try {
-            $note = $create->handle(
-                $request->user(),
-                $scope,
-                $scopeId,
-                $data['body'],
-                $this->visibilityFrom($request),
-                $request->boolean('pinned'),
-                $this->confirmedCustomerAuthorized($request),
-            );
+            $note = DB::transaction(function () use ($create, $link, $request, $repairOrder, $scope, $scopeId, $data, $linkToRepairOrder): ScopedNote {
+                $note = $create->handle(
+                    $request->user(),
+                    $scope,
+                    $scopeId,
+                    $data['body'],
+                    $this->visibilityFrom($request),
+                    $request->boolean('pinned'),
+                    $this->confirmedCustomerAuthorized($request),
+                );
+
+                if ($linkToRepairOrder) {
+                    $link->handle($note, $repairOrder, $request->user(), $request->boolean('snapshot'));
+                }
+
+                return $note;
+            });
         } catch (InvalidArgumentException $exception) {
             return $this->refuse($request, $exception->getMessage());
         }
 
-        return $this->done($request, $note, 'Note added to '.strtolower($scope->label()).'.', 201);
+        return $this->done(
+            $request,
+            $note,
+            'Note added to '.strtolower($scope->label()).($linkToRepairOrder ? ' and this repair order.' : '.'),
+            201,
+        );
     }
 
     public function link(Request $request, RepairOrder $repairOrder, ScopedNote $note, LinkScopedNoteToRepairOrder $link): JsonResponse|RedirectResponse

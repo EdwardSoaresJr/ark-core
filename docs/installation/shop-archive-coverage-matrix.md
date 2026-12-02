@@ -34,6 +34,7 @@ Phase 1 required bundles align with SaaS human CSV export (`ShopDataExport::TABL
 | `directory_organization_memberships` | 1 | no | no | |
 | `customer_contact_assignments` | 1 | no | no | |
 | `repair_order_participants` | 1 | no | no | |
+| `repair_order_contact_overrides` | 1 | no | no | Per-RO recipient routing only |
 | `directory_merge_events` | 1 | no | no | Merge audit |
 | `scoped_notes` | 1 | no | no | |
 | `scoped_note_links` | 1 | no | no | |

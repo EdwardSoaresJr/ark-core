@@ -84,7 +84,9 @@ test('warranty company can be assigned from the directory, changed, and cleared'
 
     $page = $this->get(route('operations.repair-orders.show', $current))->assertOk()->getContent();
     expect($page)->toContain('Acme Warranty Co')->toContain('CLM-1001')
-        ->toContain('mailto:claims@acme-warranty.test')
+        ->toContain('data-ro-warranty-compose')
+        ->toContain('value="claims@acme-warranty.test"')
+        ->not->toContain('mailto:claims@acme-warranty.test')
         ->toContain('data-ro-warranty-call')
         ->toContain('data-ro-warranty-log')
         ->toContain('data-ro-warranty-correspondence');

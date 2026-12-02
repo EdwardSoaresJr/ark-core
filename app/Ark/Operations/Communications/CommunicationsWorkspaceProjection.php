@@ -83,6 +83,7 @@ final class CommunicationsWorkspaceProjection
         private readonly CommunicationsRelationshipContextResolver $relationshipContext,
         private readonly WebsiteLeadRequestPresentation $websiteRequests,
         private readonly CommunicationsWorkspaceSignals $signals,
+        private readonly DirectoryConversationNames $directoryNames,
     ) {}
 
     /**
@@ -115,7 +116,7 @@ final class CommunicationsWorkspaceProjection
 
         usort($listItems, fn (array $left, array $right): int => ($right['pressure_score'] ?? 0) <=> ($left['pressure_score'] ?? 0));
 
-        $listItems = $this->withListPreviews($listItems);
+        $listItems = $this->withListPreviews($this->withDirectoryNames($listItems));
 
         [$listItems, $selected] = $this->resolveSelectionWithList($listItems, $selectedKey, 'attention');
         $thread = $this->threadForSelection($selected, 'attention');
@@ -800,9 +801,7 @@ final class CommunicationsWorkspaceProjection
         $filters = $this->historyQuery->filters($request);
         $paginator = $this->historyQuery->paginateCalls($request);
 
-        $listItems = collect($paginator->items())
-            ->map(fn (CallSession $session): array => $this->historyQuery->presentCallListItem($session))
-            ->all();
+        $listItems = $this->historyQuery->presentCallListItems($paginator->items());
 
         if ($filters['q'] !== '') {
             $listItems = array_merge(
@@ -1090,6 +1089,7 @@ final class CommunicationsWorkspaceProjection
                 }
             }
 
+            $synthesized = $this->withDirectoryNames([$synthesized])[0];
             array_unshift($listItems, $synthesized);
 
             return [$listItems, $synthesized];
@@ -1304,6 +1304,11 @@ final class CommunicationsWorkspaceProjection
         ['deliveries' => $deliveries, 'event_deliveries' => $eventDeliveries, 'event_notes' => $eventNotes] = $this->eventSignals($events);
         $permission = $this->signals->contactPermission($conversation, $composerContext['customer'] ?? null);
         $identity['permission'] = $permission === null ? null : CommunicationsWorkspaceSignalPresenter::permission($permission);
+        $directoryName = $this->directoryNames->forConversations([$conversation->id])[$conversation->id] ?? null;
+        if ($directoryName !== null) {
+            $identity['name'] = $directoryName;
+            $identity['directory_name'] = $directoryName;
+        }
 
         $customer = $composerContext['customer'] ?? null;
         $customerIsThreadOwner = $customer instanceof \App\Ark\Operations\Customers\Customer
@@ -1626,6 +1631,11 @@ final class CommunicationsWorkspaceProjection
         $presented = $this->presentCallSession($session);
         $events = array_reverse($this->timeline->forCallSession($session, 50)->all());
         $identity = $this->identityProjection->forCallSession($session);
+        $directoryName = $this->directoryNames->forPhones([$identity['normalized_phone'] ?? null])[(string) ($identity['normalized_phone'] ?? '')] ?? null;
+        if ($directoryName !== null) {
+            $identity['name'] = $directoryName;
+            $identity['directory_name'] = $directoryName;
+        }
 
         return [
             'title' => $identity['name'] ?? $presented['display_phone'],
@@ -2061,6 +2071,49 @@ final class CommunicationsWorkspaceProjection
             $item['shop_hint'] = $this->listVisitHint($identity);
             $item['customer_id'] = $identity['customer_id'] ?? $item['customer_id'] ?? null;
             $item['normalized_phone'] = $identity['normalized_phone'] ?? $item['normalized_phone'] ?? null;
+
+            return $item;
+        }, $listItems);
+
+        return $this->withDirectoryNames($listItems);
+    }
+
+    /**
+     * A linked directory person or organization names the row instead of a raw phone or email (then customer
+     * name, then endpoint). Two batched lookups per list; calls borrow the name from the phone thread.
+     *
+     * @param  list<array<string, mixed>>  $listItems
+     * @return list<array<string, mixed>>
+     */
+    private function withDirectoryNames(array $listItems): array
+    {
+        $conversationIds = [];
+        $phones = [];
+
+        foreach ($listItems as $item) {
+            if (($item['kind'] ?? '') === 'conversation') {
+                $conversationIds[] = (int) Str::after((string) ($item['key'] ?? ''), 'conversation:');
+            } elseif (($item['kind'] ?? '') === 'call') {
+                $phones[] = PhoneNumber::normalize((string) ($item['normalized_phone'] ?? $item['phone'] ?? ''));
+            }
+        }
+
+        $byConversation = $this->directoryNames->forConversations($conversationIds);
+        $byPhone = $this->directoryNames->forPhones($phones);
+
+        if ($byConversation === [] && $byPhone === []) {
+            return $listItems;
+        }
+
+        return array_map(function (array $item) use ($byConversation, $byPhone): array {
+            $name = ($item['kind'] ?? '') === 'conversation'
+                ? ($byConversation[(int) Str::after((string) ($item['key'] ?? ''), 'conversation:')] ?? null)
+                : ($byPhone[(string) PhoneNumber::normalize((string) ($item['normalized_phone'] ?? $item['phone'] ?? ''))] ?? null);
+
+            if ($name !== null) {
+                $item['headline'] = $name;
+                $item['directory_name'] = $name;
+            }
 
             return $item;
         }, $listItems);

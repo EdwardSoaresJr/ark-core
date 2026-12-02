@@ -2,6 +2,7 @@
 
 use App\Ark\Communications\Provisioning\EndpointProvisionController;
 use App\Ark\Operations\Appointments\AppointmentAssignController;
+use App\Ark\Operations\Appointments\AppointmentConfirmationEmailController;
 use App\Ark\Operations\Appointments\AppointmentConfirmationSmsController;
 use App\Ark\Operations\Appointments\AppointmentCreateController;
 use App\Ark\Operations\Appointments\AppointmentIndexController;
@@ -76,7 +77,9 @@ use App\Ark\Operations\Customers\CustomerUpdateController;
 use App\Ark\Operations\Directory\Http\DirectoryContactLinkController;
 use App\Ark\Operations\Directory\Http\CustomerContactAssignmentController;
 use App\Ark\Operations\Directory\Http\DirectoryIndexController;
+use App\Ark\Operations\Directory\Http\DirectoryLogActivityController;
 use App\Ark\Operations\Directory\Http\DirectoryOrganizationCorrespondenceController;
+use App\Ark\Operations\Directory\Http\DirectoryPersonCorrespondenceController;
 use App\Ark\Operations\Directory\Http\DirectoryInlineCreateController;
 use App\Ark\Operations\Directory\Http\DirectoryMembershipController;
 use App\Ark\Operations\Directory\Http\DirectoryMergeController;
@@ -85,6 +88,7 @@ use App\Ark\Operations\Directory\Http\DirectoryPersonController;
 use App\Ark\Operations\Directory\Http\DirectorySearchController;
 use App\Ark\Operations\RepairOrders\Workspace\RepairOrderHistoryNoteController;
 use App\Ark\Operations\RepairOrders\Workspace\RepairOrderHistoryOverlayController;
+use App\Ark\Operations\RepairOrders\Workspace\RepairOrderContactOverrideController;
 use App\Ark\Operations\RepairOrders\Workspace\RepairOrderParticipantController;
 use App\Ark\Operations\RepairOrders\Workspace\RepairOrderWarrantyController;
 use App\Ark\Operations\Display\OperationsShopDisplayController;
@@ -762,6 +766,9 @@ SurfaceRouting::appRoutes(function (): void {
                 Route::post('/app/appointments/{appointment}/sms/confirmation', AppointmentConfirmationSmsController::class)
                     ->name('operations.appointments.sms.confirmation');
 
+                Route::post('/app/appointments/{appointment}/email/confirmation', AppointmentConfirmationEmailController::class)
+                    ->name('operations.appointments.email.confirmation');
+
                 Route::patch('/app/appointments/{appointment}/sms/reminders', AppointmentReminderSettingsController::class)
                     ->name('operations.appointments.sms.reminders');
 
@@ -1064,6 +1071,10 @@ SurfaceRouting::appRoutes(function (): void {
 
                 // Thread association reuses conversation_links; there is no directory-specific link table.
                 Route::get('/organizations/{organization}/correspondence', DirectoryOrganizationCorrespondenceController::class)->whereNumber('organization')->name('organizations.correspondence');
+                Route::get('/people/{person}/correspondence', DirectoryPersonCorrespondenceController::class)->whereNumber('person')->name('people.correspondence');
+                Route::post('/log-activity', DirectoryLogActivityController::class)->name('log-activity');
+                Route::post('/contact-links/{conversation}/repair-order', [DirectoryContactLinkController::class, 'linkRepairOrder'])->whereNumber('conversation')->name('contact-links.repair-order.store');
+                Route::delete('/contact-links/{conversation}/repair-order/{repairOrder}', [DirectoryContactLinkController::class, 'unlinkRepairOrder'])->whereNumber('conversation')->name('contact-links.repair-order.destroy');
                 Route::post('/contact-links/{conversation}', [DirectoryContactLinkController::class, 'store'])->whereNumber('conversation')->name('contact-links.store');
                 Route::post('/contact-links/{conversation}/new-person', [DirectoryContactLinkController::class, 'storePerson'])->whereNumber('conversation')->name('contact-links.new-person');
                 Route::delete('/contact-links/{conversation}/{type}/{id}', [DirectoryContactLinkController::class, 'destroy'])->whereNumber('conversation')->whereIn('type', ['person', 'organization'])->whereNumber('id')->name('contact-links.destroy');
@@ -1882,6 +1893,15 @@ SurfaceRouting::appRoutes(function (): void {
             ->whereNumber('participant')
             ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)
             ->name('operations.repair-orders.participants.destroy');
+
+        Route::post('/app/repair-orders/{repairOrder}/contact-overrides', [RepairOrderContactOverrideController::class, 'store'])
+            ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)
+            ->name('operations.repair-orders.contact-overrides.store');
+
+        Route::delete('/app/repair-orders/{repairOrder}/contact-overrides/{override}', [RepairOrderContactOverrideController::class, 'destroy'])
+            ->whereNumber('override')
+            ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)
+            ->name('operations.repair-orders.contact-overrides.destroy');
 
         Route::patch('/app/repair-orders/{repairOrder}/concerns/{concern}/move', RepairOrderConcernMoveController::class)
             ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)

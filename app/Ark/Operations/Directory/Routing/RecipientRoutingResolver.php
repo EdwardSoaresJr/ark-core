@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Ark\Operations\Directory\Routing;
 
+use App\Ark\Operations\Appointments\Appointment;
+use App\Ark\Operations\Appointments\AppointmentBookingIdentity;
 use App\Ark\Operations\Customers\Customer;
 use App\Ark\Operations\Directory\CustomerContactAssignment;
 use App\Ark\Operations\Directory\DirectoryEndpoint;
 use App\Ark\Operations\Directory\DirectoryPerson;
 use App\Ark\Operations\Directory\Enums\CustomerContactRole;
 use App\Ark\Operations\Directory\Enums\EndpointChannel;
+use App\Ark\Operations\Directory\RepairOrderContactOverride;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -27,10 +30,11 @@ use Illuminate\Validation\ValidationException;
  *  - PORTAL    - who may open the customer portal? Portal access stays token/customer based; no assignment grants it.
  *  - LIABILITY - who owes the money? Always the customer record; no assignment (including billing/AP) changes the payer.
  *
- * Order, per channel: vehicle-specific assignment for the role, customer-level assignment for the role,
- * vehicle-specific Primary, customer-level Primary, then the customer's own email/phone. A customer with no
- * assignments therefore resolves exactly to the customer record (the single-contact default), and callers
- * must keep using that default unless staff explicitly accept a suggestion.
+ * Order, per channel: (1) the repair order's own override for the purpose, then (2) vehicle-specific
+ * assignment for the role, (3) customer-level assignment for the role, vehicle-specific Primary, customer-level
+ * Primary, and finally (4) the customer's own email/phone. A customer with no assignments and no override
+ * therefore resolves exactly to the customer record (the single-contact default), and callers must keep using
+ * that default unless staff explicitly accept a suggestion.
  */
 final class RecipientRoutingResolver
 {
@@ -38,30 +42,60 @@ final class RecipientRoutingResolver
     {
         $repairOrder->loadMissing('customer');
 
-        return $this->resolve($repairOrder->customer, $purpose, $repairOrder->vehicle_id ? (int) $repairOrder->vehicle_id : null);
+        return $this->resolve(
+            $repairOrder->customer,
+            $purpose,
+            $repairOrder->vehicle_id ? (int) $repairOrder->vehicle_id : null,
+            $repairOrder,
+        );
     }
 
     public function forCustomer(Customer $customer, RoutingPurpose $purpose, ?int $vehicleId = null): ResolvedRecipient
     {
-        return $this->resolve($customer, $purpose, $vehicleId);
+        return $this->resolve($customer, $purpose, $vehicleId, null);
     }
 
     /**
-     * The assigned email, only when it differs from the customer's own email. Null means "keep the default".
+     * An appointment follows its repair order when it has one (so RO overrides apply), otherwise its linked
+     * customer and vehicle. Null when the appointment is an unlinked booking snapshot: there is nothing to route.
      */
-    public function suggestedEmail(RepairOrder|Customer $subject, RoutingPurpose $purpose): ?ResolvedRecipient
+    public function forAppointment(Appointment $appointment, RoutingPurpose $purpose): ?ResolvedRecipient
     {
-        $resolved = $subject instanceof RepairOrder
-            ? $this->forRepairOrder($subject, $purpose)
-            : $this->forCustomer($subject, $purpose);
+        $appointment->loadMissing(['customer', 'repairOrder.customer']);
 
-        $customer = $subject instanceof RepairOrder ? $subject->customer : $subject;
+        if ($appointment->repairOrder instanceof RepairOrder && $appointment->repairOrder->customer !== null) {
+            return $this->forRepairOrder($appointment->repairOrder, $purpose);
+        }
 
-        if (! $resolved->emailIsAssigned()) {
+        if ($appointment->customer === null) {
             return null;
         }
 
-        if (strtolower((string) $resolved->email) === strtolower(trim((string) $customer->email))) {
+        return $this->forCustomer($appointment->customer, $purpose, $appointment->vehicle_id ? (int) $appointment->vehicle_id : null);
+    }
+
+    /**
+     * The assigned email, only when it differs from the address the message would use today. Null means "keep the default".
+     */
+    public function suggestedEmail(RepairOrder|Customer|Appointment $subject, RoutingPurpose $purpose): ?ResolvedRecipient
+    {
+        $resolved = match (true) {
+            $subject instanceof RepairOrder => $this->forRepairOrder($subject, $purpose),
+            $subject instanceof Appointment => $this->forAppointment($subject, $purpose),
+            default => $this->forCustomer($subject, $purpose),
+        };
+
+        if ($resolved === null || ! $resolved->emailIsAssigned()) {
+            return null;
+        }
+
+        $current = match (true) {
+            $subject instanceof RepairOrder => $subject->customer->email,
+            $subject instanceof Appointment => AppointmentBookingIdentity::displayEmail($subject),
+            default => $subject->email,
+        };
+
+        if (strtolower((string) $resolved->email) === strtolower(trim((string) $current))) {
             return null;
         }
 
@@ -72,7 +106,7 @@ final class RecipientRoutingResolver
      * The suggestion, only when the sender explicitly asked for it (`recipient=suggested`).
      * Without that flag callers keep their existing recipient; nothing is ever swapped silently.
      */
-    public function requestedSuggestion(Request $request, RepairOrder|Customer $subject, RoutingPurpose $purpose): ?ResolvedRecipient
+    public function requestedSuggestion(Request $request, RepairOrder|Customer|Appointment $subject, RoutingPurpose $purpose): ?ResolvedRecipient
     {
         if ($request->input('recipient') !== 'suggested') {
             return null;
@@ -89,8 +123,19 @@ final class RecipientRoutingResolver
         return $suggestion;
     }
 
-    private function resolve(Customer $customer, RoutingPurpose $purpose, ?int $vehicleId): ResolvedRecipient
+    private function resolve(Customer $customer, RoutingPurpose $purpose, ?int $vehicleId, ?RepairOrder $repairOrder): ResolvedRecipient
     {
+        $override = $repairOrder !== null && $purpose->allowsRepairOrderOverride()
+            ? RepairOrderContactOverride::query()
+                ->with(['person.endpoints', 'organization.endpoints'])
+                ->where('repair_order_id', $repairOrder->id)
+                ->where('purpose', $purpose->value)
+                ->first()
+            : null;
+
+        [$overrideEmail, $overridePerson, $overrideEmailHolder] = $this->overrideEndpoint($override, EndpointChannel::Email);
+        [$overridePhone, $overridePhonePerson, $overridePhoneHolder] = $this->overrideEndpoint($override, EndpointChannel::Phone);
+
         $assignments = $customer->contactAssignments()
             ->with('person.endpoints')
             ->get()
@@ -104,6 +149,15 @@ final class RecipientRoutingResolver
         $customerEmail = trim((string) $customer->email);
         $customerPhone = trim((string) $customer->phone);
 
+        // The repair order override wins per channel; everything else falls through unchanged.
+        if ($overrideEmail !== null) {
+            [$email, $emailPerson, $emailRole, $emailSource] = [$overrideEmail, $overridePerson, null, ResolvedRecipient::SOURCE_REPAIR_ORDER_OVERRIDE];
+        }
+
+        if ($overridePhone !== null) {
+            [$phone, $phonePerson, $phoneRole, $phoneSource] = [$overridePhone, $overridePhonePerson, null, ResolvedRecipient::SOURCE_REPAIR_ORDER_OVERRIDE];
+        }
+
         return new ResolvedRecipient(
             email: $email ?? ($customerEmail !== '' ? strtolower($customerEmail) : null),
             phone: $phone ?? ($customerPhone !== '' ? $customerPhone : null),
@@ -113,7 +167,74 @@ final class RecipientRoutingResolver
             phonePerson: $phone !== null ? $phonePerson : null,
             emailRole: $email !== null ? $emailRole : null,
             phoneRole: $phone !== null ? $phoneRole : null,
+            emailHolder: $overrideEmail !== null ? $overrideEmailHolder : null,
+            phoneHolder: $overridePhone !== null ? $overridePhoneHolder : null,
         );
+    }
+
+    /**
+     * The override's value for one channel: the pinned endpoint when it fits, else the person's primary endpoint,
+     * else the company's. Archived people and companies are ignored, so a stale override quietly falls through.
+     *
+     * @return array{0: ?string, 1: ?DirectoryPerson, 2: ?string}
+     */
+    private function overrideEndpoint(?RepairOrderContactOverride $override, EndpointChannel $channel): array
+    {
+        if ($override === null) {
+            return [null, null, null];
+        }
+
+        $person = $override->person !== null && ! $override->person->isArchived() ? $override->person : null;
+        $organization = $override->organization !== null && ! $override->organization->isArchived() ? $override->organization : null;
+        $owners = array_values(array_filter([$person, $organization]));
+
+        $pick = function (iterable $endpoints) use ($channel): ?DirectoryEndpoint {
+            return collect($endpoints)
+                ->filter(fn (DirectoryEndpoint $endpoint): bool => $endpoint->channel === $channel && filled($endpoint->value))
+                ->sortByDesc(fn (DirectoryEndpoint $endpoint): int => (int) $endpoint->is_primary)
+                ->first();
+        };
+
+        $endpoint = null;
+        $holder = null;
+
+        if ($override->endpoint_id !== null) {
+            foreach ($owners as $owner) {
+                $pinned = $owner->endpoints->firstWhere('id', (int) $override->endpoint_id);
+
+                if ($pinned instanceof DirectoryEndpoint && $pinned->channel === $channel && filled($pinned->value)) {
+                    $endpoint = $pinned;
+                    $holder = $owner;
+
+                    break;
+                }
+            }
+        }
+
+        if ($endpoint === null) {
+            foreach ($owners as $owner) {
+                $found = $pick($owner->endpoints);
+
+                if ($found instanceof DirectoryEndpoint) {
+                    $endpoint = $found;
+                    $holder = $owner;
+
+                    break;
+                }
+            }
+        }
+
+        if ($endpoint === null) {
+            return [null, null, null];
+        }
+
+        $value = trim((string) $endpoint->value);
+
+        return [
+            $channel === EndpointChannel::Email ? strtolower($value) : $value,
+            $holder instanceof DirectoryPerson ? $holder : null,
+            $holder instanceof DirectoryPerson ? $holder->name() : $holder->displayName(),
+        ];
     }
 
     /**

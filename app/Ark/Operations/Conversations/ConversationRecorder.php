@@ -6,6 +6,7 @@ use App\Ark\Operations\Communications\ConversationSmsIntelligenceSliceTouch;
 use App\Ark\Operations\Communications\OperationalCommunicationChannel;
 use App\Ark\Operations\Communications\OperationalCommunicationDirection;
 use App\Ark\Operations\Customers\Customer;
+use App\Ark\Operations\Directory\Correspondence\DirectoryInboundAssociation;
 use App\Ark\Operations\Leads\RecordLeadFirstContactAction;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Models\User;
@@ -43,6 +44,10 @@ class ConversationRecorder
         ]);
 
         $this->applyPosture($conversation, $channel, $direction, $participant, $metadata);
+
+        if ($direction === OperationalCommunicationDirection::Inbound) {
+            app(DirectoryInboundAssociation::class)->associate($conversation);
+        }
 
         if ($channel === OperationalCommunicationChannel::Sms) {
             app(ConversationSmsIntelligenceSliceTouch::class)->touchFromMessage($message);

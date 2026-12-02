@@ -6,6 +6,8 @@ use App\Ark\Operations\Conversations\Conversation;
 use App\Ark\Operations\Conversations\ConversationCollaborationAccess;
 use App\Ark\Operations\Conversations\ConversationContactSurface;
 use App\Ark\Operations\Conversations\ConversationLink;
+use App\Ark\Operations\Conversations\ConversationMessage;
+use App\Ark\Operations\Directory\DirectoryEndpoint;
 use App\Ark\Operations\Directory\DirectoryOrganization;
 use App\Ark\Operations\Directory\DirectoryPerson;
 use App\Ark\Operations\Directory\RepairOrderParticipant;
@@ -27,6 +29,7 @@ final class CommunicationsHistoryQuery
 {
     public function __construct(
         private readonly InboundCallerDisplayPhone $callerDisplayPhone,
+        private readonly DirectoryConversationNames $directoryNames,
     ) {}
 
     /**
@@ -110,25 +113,45 @@ final class CommunicationsHistoryQuery
                 ->get()
             : collect();
 
+        $byEmail = mb_strlen($q) >= 3
+            ? Conversation::query()
+                ->where('contact_surface', ConversationContactSurface::Email)
+                ->where('contact_address', 'like', '%'.addcslashes(mb_strtolower($q), '%_').'%')
+                ->with(['owner:id,name'])
+                ->orderByDesc('updated_at')
+                ->limit($limit)
+                ->get()
+            : collect();
+
         $byDirectory = $this->directoryMatchedConversations($request, $q, $limit);
 
-        return $byPhone
+        $matches = $byPhone
+            ->concat($byEmail)
             ->concat($byDirectory)
             ->unique('id')
             ->sortByDesc(fn (Conversation $conversation) => $conversation->updated_at?->getTimestamp() ?? 0)
             ->take($limit)
-            ->values()
-            ->map(function (Conversation $conversation): array {
+            ->values();
+
+        (new \Illuminate\Database\Eloquent\Collection($matches->all()))->loadMissing('customer');
+        $directoryNames = $this->directoryNames->forConversations($matches->pluck('id'));
+
+        return $matches
+            ->map(function (Conversation $conversation) use ($directoryNames): array {
                 $key = 'conversation:'.$conversation->id;
-                $displayPhone = PhoneNumber::display((string) $conversation->contact_address)
-                    ?? (string) $conversation->contact_address;
+                $endpoint = $conversation->contact_surface === ConversationContactSurface::Phone
+                    ? (PhoneNumber::display((string) $conversation->contact_address) ?? (string) $conversation->contact_address)
+                    : (string) $conversation->contact_address;
+                // Linked directory name, then customer name, then the raw phone or email.
+                $headline = $directoryNames[$conversation->id] ?? (filled($conversation->customer?->name) ? (string) $conversation->customer->name : $endpoint);
 
                 return [
                     'key' => $key,
                     'kind' => 'conversation',
-                    'headline' => $displayPhone,
-                    'subtitle' => $conversation->owner?->name ?? 'SMS thread',
-                    'channel_label' => 'Message',
+                    'headline' => $headline,
+                    'directory_name' => $directoryNames[$conversation->id] ?? null,
+                    'subtitle' => $headline !== $endpoint && $endpoint !== '' ? $endpoint : ($conversation->owner?->name ?? 'SMS thread'),
+                    'channel_label' => $conversation->contact_surface === ConversationContactSurface::Email ? 'Email' : 'Message',
                     'reason' => $conversation->status->label(),
                     'age_label' => $conversation->updated_at?->diffForHumans(short: true) ?? '',
                     'pressure_score' => null,
@@ -141,8 +164,9 @@ final class CommunicationsHistoryQuery
     }
 
     /**
-     * Conversations tied to a directory name or a claim reference. Directory names need directory.manage;
-     * claim references (participant or warranty) need repair order access. Each thread must also be viewable.
+     * Conversations tied to a directory name or endpoint, a claim reference, an RO number, or message text.
+     * Directory names and endpoints need directory.manage; claim references and RO numbers need repair order
+     * access. Message text is open to anyone, but every thread must also be viewable by the searcher.
      *
      * @return Collection<int, Conversation>
      */
@@ -166,13 +190,18 @@ final class CommunicationsHistoryQuery
                     ->orWhere('last_name', 'like', $tokenLike));
             }
             $people = $people->limit(25)->pluck('id');
-            $links['organization'] = $organizationIds->all();
-            $links['person'] = $people->all();
+            $endpointOwners = $this->endpointOwnerIds($q);
+            $links['organization'] = $organizationIds->merge($endpointOwners['organization'])->unique()->all();
+            $links['person'] = $people->merge($endpointOwners['person'])->unique()->all();
         }
 
         if ($user->can(ArkCapability::RepairOrdersView->value) || $user->can(ArkCapability::RepairOrdersManage->value)) {
+            $roNumber = trim((string) preg_replace('/^(ro|repair\s*order)[\s#:-]*/i', '', $q));
             $orders = RepairOrderParticipant::query()->where('claim_reference', 'like', $like)->pluck('repair_order_id')
                 ->merge(RepairOrder::query()->where('warranty_claim_reference', 'like', $like)->pluck('id'))
+                ->merge($roNumber !== '' && ctype_digit($roNumber)
+                    ? RepairOrder::query()->where('repair_order_id', 'like', '%'.$roNumber.'%')->limit(25)->pluck('id')
+                    : collect())
                 ->unique()->take(25);
             if ($orders->isNotEmpty()) {
                 $links[(new RepairOrder)->getMorphClass()] = $orders->all();
@@ -186,6 +215,16 @@ final class CommunicationsHistoryQuery
             }
             $conversationIds = $conversationIds->merge(
                 ConversationLink::query()->where('linkable_type', $type)->whereIn('linkable_id', $ids)->pluck('conversation_id'),
+            );
+        }
+
+        if (mb_strlen($q) >= 3) {
+            $conversationIds = $conversationIds->merge(
+                ConversationMessage::query()
+                    ->where('body', 'like', $like)
+                    ->orderByDesc('occurred_at')
+                    ->limit(50)
+                    ->pluck('conversation_id'),
             );
         }
 
@@ -207,14 +246,61 @@ final class CommunicationsHistoryQuery
     }
 
     /**
+     * Directory people and organizations whose phone or email contains the search text.
+     *
+     * @return array{person: list<int>, organization: list<int>}
+     */
+    private function endpointOwnerIds(string $q): array
+    {
+        $digits = preg_replace('/\D+/', '', $q) ?? '';
+        $needle = str_contains($q, '@') ? mb_strtolower(trim($q)) : ($digits !== '' && strlen($digits) >= 4 ? $digits : null);
+        $owners = ['person' => [], 'organization' => []];
+
+        if ($needle === null) {
+            return $owners;
+        }
+
+        $endpoints = DirectoryEndpoint::query()
+            ->where('normalized_value', 'like', '%'.addcslashes($needle, '%_').'%')
+            ->limit(50)
+            ->get(['owner_type', 'owner_id']);
+
+        foreach ($endpoints as $endpoint) {
+            if (isset($owners[$endpoint->owner_type])) {
+                $owners[$endpoint->owner_type][] = (int) $endpoint->owner_id;
+            }
+        }
+
+        return $owners;
+    }
+
+    /**
+     * Call list items for a page of sessions, with linked directory names loaded in one batch.
+     *
+     * @param  iterable<CallSession>  $sessions
+     * @return list<array<string, mixed>>
+     */
+    public function presentCallListItems(iterable $sessions): array
+    {
+        $sessions = collect($sessions);
+        $names = $this->directoryNames->forPhones($sessions->map(fn (CallSession $session): ?string => $this->callerDisplayPhone->normalizedForSession($session)));
+
+        return $sessions->map(fn (CallSession $session): array => $this->presentCallListItem(
+            $session,
+            $names[(string) $this->callerDisplayPhone->normalizedForSession($session)] ?? null,
+        ))->values()->all();
+    }
+
+    /**
      * @return array<string, mixed>
      */
-    public function presentCallListItem(CallSession $session): array
+    public function presentCallListItem(CallSession $session, ?string $directoryName = null): array
     {
         $session->loadMissing(['customer', 'owner:id,name']);
         $key = 'call:'.$session->id;
         $displayPhone = $this->callerDisplayPhone->forSession($session);
-        $headline = $session->customer?->name ?? ($displayPhone !== '' ? $displayPhone : 'Unknown caller');
+        // Linked directory name, then customer name, then the raw phone.
+        $headline = $directoryName ?? $session->customer?->name ?? ($displayPhone !== '' ? $displayPhone : 'Unknown caller');
         $handled = $session->worked_at !== null;
         $hasRecording = filled($session->recording_url) || filled($session->voicemail_url);
 
@@ -222,6 +308,7 @@ final class CommunicationsHistoryQuery
             'key' => $key,
             'kind' => 'call',
             'headline' => $headline,
+            'directory_name' => $directoryName,
             'subtitle' => $displayPhone !== '' ? $displayPhone : 'Unknown caller',
             'snippet' => $hasRecording ? 'Recording on file' : '',
             'channel_label' => 'Phone',

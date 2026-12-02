@@ -160,6 +160,26 @@ final class DirectoryContactLinker
         })->values();
     }
 
+    /**
+     * Conversations linked directly to one person, newest activity first.
+     *
+     * @return Collection<int, array{conversation: Conversation, via: string|null}>
+     */
+    public function correspondenceForPerson(DirectoryPerson $person): Collection
+    {
+        $ids = ConversationLink::query()
+            ->where('linkable_type', 'person')
+            ->where('linkable_id', $person->id)
+            ->pluck('conversation_id');
+
+        return Conversation::query()
+            ->whereIn('id', $ids->all())
+            ->orderByDesc('updated_at')
+            ->get()
+            ->map(fn (Conversation $conversation): array => ['conversation' => $conversation, 'via' => null])
+            ->values();
+    }
+
     private function nameOf(DirectoryPerson|DirectoryOrganization $owner): string
     {
         return $owner instanceof DirectoryPerson ? $owner->name() : $owner->displayName();

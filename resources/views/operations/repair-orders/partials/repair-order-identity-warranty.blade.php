@@ -76,8 +76,18 @@
         @endif
 
         <div class="d-flex flex-wrap gap-2 small mt-2" data-ro-warranty-actions>
-            @if ($warrantyEmail)
-                <a href="mailto:{{ $warrantyEmail }}" data-ro-warranty-message>Message</a>
+            @if ($warrantyEmail || $warrantyPhone)
+                {{-- Opens Communications compose (new tab, worksheet stays put) and ties the thread to this repair order only. --}}
+                <form method="POST" action="{{ route('operations.communications.compose') }}" target="_blank" class="d-inline" data-ro-warranty-compose>
+                    @csrf
+                    <input type="hidden" name="repair_order_id" value="{{ $repairOrder->id }}">
+                    @if ($warrantyEmail)
+                        <input type="hidden" name="email" value="{{ $warrantyEmail }}">
+                    @else
+                        <input type="hidden" name="phone" value="{{ $warrantyPhone }}">
+                    @endif
+                    <button type="submit" class="btn btn-link btn-sm p-0" data-ro-warranty-message>Message</button>
+                </form>
             @endif
             @if ($warrantyPhone && ($telHref = \App\Ark\Operations\PhoneNumber::telUri($warrantyPhone)))
                 <a href="{{ $telHref }}" data-ro-warranty-call>Call</a>
@@ -88,6 +98,9 @@
             <button type="button" class="btn btn-link btn-sm p-0" data-ro-warranty-correspondence @click="{{ $openOverlay('correspondence') }}">
                 Correspondence{{ $visitParties['activity']->isNotEmpty() ? ' ('.$visitParties['activity']->count().')' : '' }}
             </button>
+            @if ($canUseDirectory)
+                <a href="{{ route('operations.directory.organizations.correspondence', ['organization' => $warrantyOrg, 'repair_order' => $repairOrder->id]) }}" target="_blank" rel="noopener" data-ro-warranty-threads>Threads</a>
+            @endif
         </div>
     @elseif ($canManageRepairOrder)
         @if ($canUseDirectory)

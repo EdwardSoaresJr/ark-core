@@ -2905,6 +2905,18 @@ html:has([data-ark-topbar]) {
     }
 }
 
+/* Compact band (Core #337): tight subheader and definition rows so the four sections stay short; sections wrap two-by-two on md. */
+.ark-identity-panel .subheader {
+    font-size: 0.7rem;
+    line-height: 1.2;
+}
+
+.ark-identity-panel dl.row > dt,
+.ark-identity-panel dl.row > dd {
+    margin-bottom: 0.1rem;
+    line-height: 1.3;
+}
+
 /* Visit facts stay one labeled column (Status/Technician with Visit type/Billing/Mileage). */
 .ark-identity-panel__visit {
     container-type: inline-size;

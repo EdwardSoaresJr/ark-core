@@ -7,6 +7,10 @@ namespace App\Ark\Operations\Directory\Http;
 use App\Ark\Operations\Conversations\Conversation;
 use App\Ark\Operations\Conversations\ConversationCollaborationAccess;
 use App\Ark\Operations\Conversations\ConversationContactSurface;
+use App\Ark\Operations\Conversations\ConversationLink;
+use App\Ark\Operations\Conversations\ConversationLinker;
+use App\Ark\Operations\RepairOrders\RepairOrder;
+use App\Ark\Runtime\Authorization\ArkCapability;
 use App\Ark\Operations\Directory\Actions\UpsertDirectoryPerson;
 use App\Ark\Operations\Directory\Correspondence\DirectoryContactLinker;
 use App\Ark\Operations\Directory\Correspondence\UnambiguousDirectoryLookup;
@@ -112,6 +116,36 @@ final class DirectoryContactLinkController
         );
 
         return $this->respond($request, $message, $result);
+    }
+
+    /**
+     * Staff tie one thread to one repair order. Only the repair order is linked (no customer or vehicle), the
+     * thread's claim stays its own, and a second repair order with the same company needs its own explicit link.
+     */
+    public function linkRepairOrder(Request $request, Conversation $conversation, ConversationLinker $linker): JsonResponse|RedirectResponse
+    {
+        $this->authorizeConversation($request, $conversation);
+        abort_unless($request->user()->can(ArkCapability::RepairOrdersManage->value), 403);
+        $data = $request->validate(['repair_order_id' => ['required', 'integer', 'exists:repair_orders,id']]);
+
+        $repairOrder = RepairOrder::query()->findOrFail((int) $data['repair_order_id']);
+        $created = $linker->link($conversation, $repairOrder)->wasRecentlyCreated;
+
+        return $this->respond($request, $created ? 'Linked to repair order '.$repairOrder->repair_order_id.'.' : 'Already linked to repair order '.$repairOrder->repair_order_id.'.', ['linked' => $created]);
+    }
+
+    public function unlinkRepairOrder(Request $request, Conversation $conversation, RepairOrder $repairOrder): JsonResponse|RedirectResponse
+    {
+        $this->authorizeConversation($request, $conversation);
+        abort_unless($request->user()->can(ArkCapability::RepairOrdersManage->value), 403);
+
+        $removed = ConversationLink::query()
+            ->where('conversation_id', $conversation->id)
+            ->where('linkable_type', $repairOrder->getMorphClass())
+            ->where('linkable_id', $repairOrder->id)
+            ->delete() > 0;
+
+        return $this->respond($request, $removed ? 'Unlinked from repair order '.$repairOrder->repair_order_id.'.' : 'That link was already removed.', ['unlinked' => $removed]);
     }
 
     private function authorizeConversation(Request $request, Conversation $conversation): void

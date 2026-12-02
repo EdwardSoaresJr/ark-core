@@ -17,13 +17,14 @@ final class SendAppointmentReminderSmsAction
         private readonly AppointmentEmailDelivery $email,
     ) {}
 
-    public function execute(Appointment $appointment, string $type, User $actor): void
+    /** @param  ?string  $recipientEmail  Only an explicitly chosen recipient; the scheduler passes none and keeps the booking email. */
+    public function execute(Appointment $appointment, string $type, User $actor, ?string $recipientEmail = null): void
     {
         $this->delivery->sendReminder($appointment, $type, $actor);
 
-        if ($this->email->canSend($appointment)) {
+        if ($this->email->canSend($appointment, $recipientEmail)) {
             try {
-                $this->email->sendReminder($appointment, $type);
+                $this->email->sendReminder($appointment, $type, $recipientEmail);
             } catch (\Throwable $exception) {
                 \Illuminate\Support\Facades\Log::warning('appointment_reminder_email_failed', [
                     'appointment_id' => $appointment->getKey(),

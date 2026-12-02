@@ -18,18 +18,19 @@ final class AppointmentEmailDelivery
         private readonly CustomerOutboundMail $mail,
     ) {}
 
-    public function canSend(Appointment $appointment): bool
+    public function canSend(Appointment $appointment, ?string $recipientEmail = null): bool
     {
-        return $this->blockReason($appointment) === null;
+        return $this->blockReason($appointment, $recipientEmail) === null;
     }
 
-    public function blockReason(Appointment $appointment): ?string
+    /** @param  ?string  $recipientEmail  An explicitly chosen recipient (for example an accepted suggestion); null keeps the booking email. */
+    public function blockReason(Appointment $appointment, ?string $recipientEmail = null): ?string
     {
         if (! $this->mail->canSend()) {
             return "Email isn't configured yet. Configure Email in Settings.";
         }
 
-        $email = AppointmentBookingIdentity::displayEmail($appointment);
+        $email = filled($recipientEmail) ? $recipientEmail : AppointmentBookingIdentity::displayEmail($appointment);
 
         if (! filled($email)) {
             return 'No email address on this appointment.';
@@ -38,16 +39,16 @@ final class AppointmentEmailDelivery
         return null;
     }
 
-    public function sendConfirmation(Appointment $appointment): void
+    public function sendConfirmation(Appointment $appointment, ?string $recipientEmail = null): void
     {
         if ($appointment->status === AppointmentStatus::Canceled) {
             throw new RuntimeException('Canceled appointments cannot send confirmation email.');
         }
 
-        $this->send($appointment, AppointmentEmailCopy::confirmation($appointment), 'confirmation');
+        $this->send($appointment, AppointmentEmailCopy::confirmation($appointment), 'confirmation', $recipientEmail);
     }
 
-    public function sendReminder(Appointment $appointment, string $type): void
+    public function sendReminder(Appointment $appointment, string $type, ?string $recipientEmail = null): void
     {
         if ($appointment->status === AppointmentStatus::Canceled) {
             throw new RuntimeException('Canceled appointments cannot send reminder email.');
@@ -62,30 +63,30 @@ final class AppointmentEmailDelivery
             default => throw new RuntimeException('Unknown reminder type.'),
         };
 
-        $this->send($appointment, $copy, $type);
+        $this->send($appointment, $copy, $type, $recipientEmail);
     }
 
-    public function sendCanceled(Appointment $appointment): void
+    public function sendCanceled(Appointment $appointment, ?string $recipientEmail = null): void
     {
-        $this->send($appointment, AppointmentEmailCopy::canceled($appointment), 'canceled');
+        $this->send($appointment, AppointmentEmailCopy::canceled($appointment), 'canceled', $recipientEmail);
     }
 
-    public function sendRescheduled(Appointment $appointment, ?string $previousWhen = null): void
+    public function sendRescheduled(Appointment $appointment, ?string $previousWhen = null, ?string $recipientEmail = null): void
     {
-        $this->send($appointment, AppointmentEmailCopy::rescheduled($appointment, $previousWhen), 'rescheduled');
+        $this->send($appointment, AppointmentEmailCopy::rescheduled($appointment, $previousWhen), 'rescheduled', $recipientEmail);
     }
 
     /**
      * @param  array{subject: string, intro: string, lines: list<string>, kind: string}  $copy
      */
-    private function send(Appointment $appointment, array $copy, string $idempotencySuffix): void
+    private function send(Appointment $appointment, array $copy, string $idempotencySuffix, ?string $recipientEmail = null): void
     {
-        $reason = $this->blockReason($appointment);
+        $reason = $this->blockReason($appointment, $recipientEmail);
         if ($reason !== null) {
             throw new RuntimeException($reason);
         }
 
-        $email = strtolower(trim((string) AppointmentBookingIdentity::displayEmail($appointment)));
+        $email = strtolower(trim((string) (filled($recipientEmail) ? $recipientEmail : AppointmentBookingIdentity::displayEmail($appointment))));
         $shop = ShopMailBranding::shopName();
 
         $result = $this->mail->send(

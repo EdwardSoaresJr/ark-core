@@ -17,6 +17,9 @@ use App\Ark\Operations\RepairOrders\RepairOrderStatus;
 use App\Ark\Operations\RepairOrders\RepairOrderWorkflowStatus;
 use App\Ark\Operations\Financial\EstimateTotalsCalculator;
 use App\Ark\Operations\RepairOrders\RepairOrderLifecycleTransition;
+use App\Ark\Operations\RepairOrders\RepairOrderLineType;
+use App\Ark\Operations\RepairOrders\HistoricalPriceNotice;
+use App\Ark\Operations\RepairOrders\RepriceHistoricalLine;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -29,10 +32,11 @@ final class AddRecommendationToEstimateAction
         private readonly RecordRecommendationEventAction $events,
         private readonly EstimateTotalsCalculator $calculator,
         private readonly RepairOrderLifecycleTransition $lifecycle,
+        private readonly RepriceHistoricalLine $reprice,
     ) {}
 
     /**
-     * @return array{recommendation: Recommendation, concern: RepairOrderConcern, created: bool}
+     * @return array{recommendation: Recommendation, concern: RepairOrderConcern, created: bool, price_review: bool}
      */
     public function handle(Recommendation $recommendation, RepairOrder $repairOrder, User $actor): array
     {
@@ -62,6 +66,7 @@ final class AddRecommendationToEstimateAction
                 'recommendation' => $recommendation,
                 'concern' => $existing->concern,
                 'created' => false,
+                'price_review' => false,
             ];
         }
 
@@ -91,10 +96,24 @@ final class AddRecommendationToEstimateAction
                 'position' => max(1, $position),
             ]);
 
+            $review = ['priced' => false, 'unpriced' => false];
+
             if ($sourceSnapshot !== null) {
-                $this->copyWork($sourceSnapshot, $concern, $repairOrder);
+                $this->copyWork($sourceSnapshot, $concern, $repairOrder, $review);
+
+                if ($review['priced']) {
+                    $this->reprice->recordReview(
+                        $concern,
+                        $repairOrder,
+                        HistoricalPriceNotice::totalCents($source->lines),
+                        $source->repairOrder,
+                        $review['unpriced'],
+                    );
+                }
             }
 
+            // Copied lines carry today's prices; settle their totals before the estimate link records an amount.
+            $this->calculator->recalculateRepairOrder($repairOrder);
             $concern->load('lines');
             $amountCents = (int) $concern->lines->sum(fn (RepairOrderLine $line): int => (int) $line->total_cents);
 
@@ -130,6 +149,7 @@ final class AddRecommendationToEstimateAction
                 'recommendation' => $recommendation->fresh(['estimateLinks', 'events']) ?? $recommendation,
                 'concern' => $concern->fresh(['lines', 'workGroups.lines']) ?? $concern,
                 'created' => true,
+                'price_review' => $review['priced'],
             ];
         });
     }
@@ -169,8 +189,9 @@ final class AddRecommendationToEstimateAction
 
     /**
      * @param  array{concern: RepairOrderConcern, groups: array<int, array{group: \App\Ark\Operations\RepairOrders\RepairOrderWorkGroup, lines: \Illuminate\Support\Collection<int, RepairOrderLine>}>, ungrouped: \Illuminate\Support\Collection<int, RepairOrderLine>}  $snapshot
+     * @param  array{priced: bool, unpriced: bool}  $review
      */
-    private function copyWork(array $snapshot, RepairOrderConcern $target, RepairOrder $repairOrder): void
+    private function copyWork(array $snapshot, RepairOrderConcern $target, RepairOrder $repairOrder, array &$review): void
     {
         foreach ($snapshot['groups'] as $groupSnapshot) {
             $newGroup = $target->workGroups()->create([
@@ -184,32 +205,36 @@ final class AddRecommendationToEstimateAction
             ]);
 
             foreach ($groupSnapshot['lines'] as $line) {
-                $this->copyLine($line, $target, $repairOrder, $newGroup->id);
+                $this->copyLine($line, $target, $repairOrder, $newGroup->id, $review);
             }
         }
 
         foreach ($snapshot['ungrouped'] as $line) {
-            $this->copyLine($line, $target, $repairOrder, null);
+            $this->copyLine($line, $target, $repairOrder, null, $review);
         }
     }
 
+    /**
+     * @param  array{priced: bool, unpriced: bool}  $review
+     */
     private function copyLine(
         RepairOrderLine $source,
         RepairOrderConcern $target,
         RepairOrder $repairOrder,
         ?int $workGroupId,
-    ): RepairOrderLine {
-        $clone = $source->replicate([
-            'legacy_arksms_line_id',
-            'dealer_quote_line_id',
-        ]);
-        $clone->repair_order_id = $repairOrder->id;
-        $clone->repair_order_concern_id = $target->id;
-        $clone->repair_order_work_group_id = $workGroupId;
-        $clone->procurement_state = PartProcurementState::None;
-        $clone->dealer_quote_line_id = null;
-        $clone->save();
+        array &$review,
+    ): void {
+        $copy = $this->reprice->copy($source, $target, $repairOrder, $workGroupId);
 
-        return $clone;
+        if (in_array($source->type, [
+            RepairOrderLineType::Labor,
+            RepairOrderLineType::Part,
+            RepairOrderLineType::Sublet,
+            RepairOrderLineType::Package,
+        ], true)) {
+            $review['priced'] = true;
+        }
+
+        $review['unpriced'] = $review['unpriced'] || $copy['review_required'];
     }
 }

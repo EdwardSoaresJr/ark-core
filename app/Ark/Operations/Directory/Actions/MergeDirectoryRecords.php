@@ -10,6 +10,7 @@ use App\Ark\Operations\Directory\DirectoryMergeEvent;
 use App\Ark\Operations\Directory\DirectoryOrganization;
 use App\Ark\Operations\Directory\DirectoryOrganizationMembership;
 use App\Ark\Operations\Directory\DirectoryPerson;
+use App\Ark\Operations\Directory\RepairOrderContactOverride;
 use App\Ark\Operations\Directory\RepairOrderParticipant;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Models\User;
@@ -40,6 +41,7 @@ final class MergeDirectoryRecords
                 'customer_contact_assignments' => $this->moveAssignments($source->id, $target->id),
                 'repair_order_participants' => RepairOrderParticipant::query()->where('person_id', $source->id)->update(['person_id' => $target->id]),
                 'repair_order_warranty_adjusters' => $this->updateRepairOrders('warranty_adjuster_person_id', $source->id, $target->id),
+                'repair_order_contact_overrides' => $this->moveContactOverrides('person_id', $source->id, $target->id),
                 'endpoints' => $this->moveEndpoints($source, $target),
             ];
 
@@ -58,6 +60,7 @@ final class MergeDirectoryRecords
                 'memberships' => $this->moveMemberships('organization_id', $source->id, $target->id),
                 'repair_order_participants' => RepairOrderParticipant::query()->where('organization_id', $source->id)->update(['organization_id' => $target->id]),
                 'repair_order_warranty_organizations' => $this->updateRepairOrders('warranty_organization_id', $source->id, $target->id),
+                'repair_order_contact_overrides' => $this->moveContactOverrides('organization_id', $source->id, $target->id),
                 'endpoints' => $this->moveEndpoints($source, $target),
             ];
 
@@ -176,6 +179,35 @@ final class MergeDirectoryRecords
     private function updateRepairOrders(string $column, int $sourceId, int $targetId): int
     {
         return RepairOrder::query()->where($column, $sourceId)->update([$column => $targetId]);
+    }
+
+    /**
+     * Re-point RO recipient overrides. When the target already owns the same
+     * repair_order_id + purpose, drop the source row so the unique key holds.
+     */
+    private function moveContactOverrides(string $column, int $sourceId, int $targetId): int
+    {
+        $moved = 0;
+
+        RepairOrderContactOverride::query()
+            ->where($column, $sourceId)
+            ->orderBy('id')
+            ->each(function (RepairOrderContactOverride $override) use ($column, $targetId, &$moved): void {
+                $conflict = RepairOrderContactOverride::query()
+                    ->where('repair_order_id', $override->repair_order_id)
+                    ->where('purpose', $override->purpose)
+                    ->where('id', '!=', $override->id)
+                    ->exists();
+
+                if ($conflict) {
+                    $override->delete();
+                } else {
+                    $override->forceFill([$column => $targetId])->save();
+                }
+                $moved++;
+            });
+
+        return $moved;
     }
 
     private function moveEndpoints(Model $source, Model $target): int

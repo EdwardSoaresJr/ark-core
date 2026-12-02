@@ -591,6 +591,20 @@ return [
             'updated_at' => ['kind' => 'timestamp'],
         ],
     ],
+    'repair_order_contact_overrides' => [
+        'db_table' => 'repair_order_contact_overrides',
+        'fields' => [
+            'id' => ['kind' => 'pk'],
+            'repair_order_id' => ['kind' => 'fk'],
+            'purpose' => ['kind' => 'scalar'],
+            'person_id' => ['kind' => 'fk'],
+            'organization_id' => ['kind' => 'fk'],
+            'endpoint_id' => ['kind' => 'fk'],
+            'set_by_user_id' => ['kind' => 'fk'],
+            'created_at' => ['kind' => 'timestamp'],
+            'updated_at' => ['kind' => 'timestamp'],
+        ],
+    ],
     // source_id / target_id are audit values, not live FKs: a merge source may be archived but stays, yet the subject varies by subject_type.
     'directory_merge_events' => [
         'db_table' => 'directory_merge_events',

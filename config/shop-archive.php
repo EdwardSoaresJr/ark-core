@@ -184,6 +184,12 @@ return [
             'phase' => 1,
             'includes_files' => false,
         ],
+        'repair_order_contact_overrides' => [
+            'label' => 'Repair order recipient overrides',
+            'required' => false,
+            'phase' => 1,
+            'includes_files' => false,
+        ],
         'directory_merge_events' => [
             'label' => 'Directory merge audit events',
             'required' => false,
@@ -329,6 +335,7 @@ return [
         'directory_merge_events',
         'repair_orders',
         'repair_order_participants',
+        'repair_order_contact_overrides',
         'repair_order_concerns',
         'repair_order_lines',
         'estimate_documents',
