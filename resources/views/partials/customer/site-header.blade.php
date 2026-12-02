@@ -44,7 +44,9 @@
         </a>
 
         <div class="customer-header__contact">
-            @include('partials.customer.theme-toggle')
+            @if ($showThemeToggle ?? true)
+                @include('partials.customer.theme-toggle')
+            @endif
 
             @if ($phoneTel !== '')
                 <a

@@ -4,6 +4,8 @@
     'title' => null,
     'showNav' => true,
     'showFooter' => true,
+    /** When false, the shell omits the public appearance (light/dark) toggle in the header. */
+    'showThemeToggle' => true,
     /** When false, the shell omits the breadcrumb strip (booking and other focused flows). */
     'showBreadcrumb' => true,
     'publicSurfacePage' => null,
@@ -67,7 +69,7 @@
         @include('partials.public-notice')
         <div class="customer-shell flex flex-1 flex-col">
             @if ($showNav)
-                @include('partials.customer.site-header', $headerData)
+                @include('partials.customer.site-header', $headerData + ['showThemeToggle' => $showThemeToggle])
             @endif
 
             @if ($showBreadcrumb)
