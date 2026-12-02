@@ -89,8 +89,9 @@ Delegates are allowed - they must render through the shell:
 - Authentication callback
 - Error pages (when a full shell would break recovery)
 - Health checks (`/up`, probes)
+- ARK Sites public marketing pages when Website Layout mode is `designed` or `none` (or a page explicitly omits Core header/footer): the page still renders through `x-customer.shell` for document/`head`/theme CSS, but may set `showNav`, `showFooter`, and `showThemeToggle` to false so Sites owns presentation. Portal, Book APT, and other Core operational surfaces keep full Core chrome.
 
-**Must inherit the shell:** marketing pages, lead intake, estimates, payments, vehicle history, approvals, and any other normal customer workflow.
+**Must inherit the shell:** lead intake, estimates, payments, vehicle history, approvals, portal, booking, and any other normal Core customer workflow. Marketing page *composition* may be owned by ARK Sites Website Layout; Core still owns the shell document unless a listed exception applies.
 
 **Vocabulary:** Customer UI uses Sign In, My Account, My Vehicles, My Repairs, My Estimates. `portal.*` routes and `Portal*` classes are implementation detail - not customer copy.
 

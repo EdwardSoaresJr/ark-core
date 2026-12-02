@@ -64,7 +64,8 @@ final class CustomerTheme
 
     public const HEADERS = ['light' => 'Light', 'dark' => 'Dark', 'brand' => 'Main color'];
 
-    private const DARK_SURFACE = '#0f172a';
+    /** Neutral near-black for public dark appearance (not administrative slate/navy). */
+    private const DARK_SURFACE = '#121212';
 
     /** @param array<string, string|null> $values */
     private function __construct(private readonly array $values) {}
@@ -176,7 +177,7 @@ final class CustomerTheme
         $brandHover = ThemeColor::mix($brand, $onBrand === '#ffffff' ? '#000000' : '#ffffff', 0.14);
         $link = ThemeColor::untilContrast($brand, '#000000', [$surface, '#ffffff'], 4.5);
         $linkHover = ThemeColor::mix($link, '#000000', 0.18);
-        $linkDark = ThemeColor::untilContrast($brand, '#ffffff', [self::DARK_SURFACE, '#111827'], 4.5);
+        $linkDark = ThemeColor::untilContrast($brand, '#ffffff', [self::DARK_SURFACE, '#1c1c1c'], 4.5);
         $linkDarkHover = ThemeColor::mix($linkDark, '#ffffff', 0.2);
         [$control, $card] = self::RADII[$v['radius']];
 
@@ -206,21 +207,25 @@ final class CustomerTheme
                 '--public-surface-shop' => $surface,
                 '--public-surface-shop-alt' => ThemeColor::mix($surface, $ink, 0.035),
                 '--public-text' => $ink,
+                '--public-text-muted' => ThemeColor::mix($ink, $surface, 0.35),
                 '--public-border' => 'rgb('.ThemeColor::channels($ink).' / 0.12)',
+                '--public-navy' => $ink,
+                '--public-navy-soft' => ThemeColor::mix($ink, $surface, 0.12),
             ],
             'dark' => [
                 '--public-link' => $linkDark,
                 '--public-link-rgb' => ThemeColor::channels($linkDark),
                 '--public-link-hover' => $linkDarkHover,
-                // Differentiated surfaces for night mode; still derived from the shop's ink/brand,
-                // never a hard-coded navy marketing slab.
-                '--public-surface-shop' => self::DARK_SURFACE,
-                '--public-surface-shop-alt' => ThemeColor::mix(self::DARK_SURFACE, '#ffffff', 0.06),
-                '--public-text' => '#f1f5f9',
-                '--public-text-muted' => '#94a3b8',
-                '--public-border' => 'rgb(148 163 184 / 0.2)',
-                '--public-ink' => '#f8fafc',
-                '--public-ink-rgb' => '248 250 252',
+                // Neutral charcoal surfaces for public websites — never administrative slate/navy.
+                '--public-surface-shop' => '#101010',
+                '--public-surface-shop-alt' => self::DARK_SURFACE,
+                '--public-text' => '#f5f5f5',
+                '--public-text-muted' => '#cccccc',
+                '--public-border' => 'rgb(255 255 255 / 0.14)',
+                '--public-ink' => '#f5f5f5',
+                '--public-ink-rgb' => '245 245 245',
+                '--public-navy' => '#f5f5f5',
+                '--public-navy-soft' => '#1c1c1c',
             ],
         ];
     }

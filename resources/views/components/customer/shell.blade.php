@@ -4,6 +4,10 @@
     'title' => null,
     'showNav' => true,
     'showFooter' => true,
+    /** When false, the shell omits the public appearance (light/dark) toggle in the header. */
+    'showThemeToggle' => true,
+    /** Website default appearance when the visitor has not chosen: light, dark, or system. */
+    'defaultAppearance' => 'system',
     /** When false, the shell omits the breadcrumb strip (booking and other focused flows). */
     'showBreadcrumb' => true,
     'publicSurfacePage' => null,
@@ -15,6 +19,7 @@
 @php
     $headerData = \App\Ark\Customer\CustomerSurfaceHeaderData::viewData();
     $theme = \App\Ark\Customer\Theme\CustomerThemes::current();
+    $appearance = in_array($defaultAppearance, ['light', 'dark', 'system'], true) ? $defaultAppearance : 'system';
 
     $mainClass = $layout === 'split'
         ? 'customer-shell__main customer-shell__main--split'
@@ -22,7 +27,11 @@
 @endphp
 
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html
+    lang="{{ str_replace('_', '-', app()->getLocale()) }}"
+    data-default-appearance="{{ $appearance }}"
+    data-appearance-toggle="{{ $showThemeToggle ? '1' : '0' }}"
+>
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -67,7 +76,7 @@
         @include('partials.public-notice')
         <div class="customer-shell flex flex-1 flex-col">
             @if ($showNav)
-                @include('partials.customer.site-header', $headerData)
+                @include('partials.customer.site-header', $headerData + ['showThemeToggle' => $showThemeToggle])
             @endif
 
             @if ($showBreadcrumb)

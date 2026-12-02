@@ -3,6 +3,14 @@
     var storageKey = 'ark-customer-theme';
     var cookieName = 'ark_display_theme';
     var cookieDomain = @json(config('ark-ecosystem.cookie_domain'));
+    var root = document.documentElement;
+
+    function normalizeTheme(value) {
+        return value === 'light' || value === 'dark' || value === 'system' ? value : null;
+    }
+
+    var siteDefault = normalizeTheme(root.getAttribute('data-default-appearance')) || 'system';
+    var allowVisitorChoice = root.getAttribute('data-appearance-toggle') !== '0';
 
     function readCookie(name) {
         var pattern = new RegExp('(?:^|; )' + name.replace(/([.$?*|{}()[\]\\/+^])/g, '\\$1') + '=([^;]*)', 'g');
@@ -43,8 +51,15 @@
         document.cookie = parts.join('; ');
     }
 
-    function normalizeTheme(value) {
-        return value === 'light' || value === 'dark' || value === 'system' ? value : null;
+    function resolveDark(preference) {
+        var systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (preference === 'dark') {
+            return true;
+        }
+        if (preference === 'light') {
+            return false;
+        }
+        return systemDark;
     }
 
     var fromCookie = normalizeTheme(readCookie(cookieName));
@@ -58,28 +73,25 @@
 
     var explicitCookie = fromCookie === 'light' || fromCookie === 'dark' ? fromCookie : null;
     var explicitStorage = fromStorage === 'light' || fromStorage === 'dark' ? fromStorage : null;
-    var stored = explicitCookie || explicitStorage;
-    var systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    var dark = stored === 'dark' || (stored === null && systemDark);
+    var visitorChoice = allowVisitorChoice ? (explicitCookie || explicitStorage) : null;
+    var preference = visitorChoice || siteDefault;
+    var dark = resolveDark(preference);
 
-    if (stored === 'light') {
-        dark = false;
-    }
-
-    document.documentElement.classList.toggle('dark', dark);
-    document.documentElement.dataset.customerTheme = stored === 'light' || stored === 'dark' ? stored : 'system';
-    document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+    root.classList.toggle('dark', dark);
+    root.dataset.customerTheme = preference === 'light' || preference === 'dark' ? preference : 'system';
+    root.dataset.defaultAppearance = siteDefault;
+    root.style.colorScheme = dark ? 'dark' : 'light';
 
     // Keep localStorage and shared cookie aligned across website + portal hosts.
-    if (stored === 'light' || stored === 'dark') {
+    if (visitorChoice === 'light' || visitorChoice === 'dark') {
         try {
-            localStorage.setItem(storageKey, stored);
+            localStorage.setItem(storageKey, visitorChoice);
         } catch (error) {
             // ignore
         }
 
-        if (fromCookie !== stored) {
-            writeCookie(cookieName, stored);
+        if (fromCookie !== visitorChoice) {
+            writeCookie(cookieName, visitorChoice);
         }
     }
 
@@ -90,6 +102,8 @@
         readCookie: readCookie,
         writeCookie: writeCookie,
         normalizeTheme: normalizeTheme,
+        siteDefault: siteDefault,
+        allowVisitorChoice: allowVisitorChoice,
     };
 })();
 </script>
