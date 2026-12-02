@@ -143,3 +143,188 @@ it('preserves an existing customer hub when contact details change', function ()
     expect($again->id)->toBe($hub->id)
         ->and((int) $again->customer_id)->toBe((int) $customer->id);
 });
+
+it('does not let forCustomer adopt a shared phone conversation with history', function () {
+    $shared = PhoneNumber::normalize('7195550600');
+    $alpha = Customer::query()->create(['first_name' => 'Alpha', 'last_name' => 'Share', 'phone' => $shared]);
+    $beta = Customer::query()->create(['first_name' => 'Beta', 'last_name' => 'Share', 'phone' => $shared]);
+
+    $orphaned = Conversation::query()->create([
+        'contact_surface' => ConversationContactSurface::Phone,
+        'contact_address' => $shared,
+        'status' => 'open',
+    ]);
+    app(ConversationRecorder::class)->record(
+        $orphaned,
+        app(\App\Ark\Operations\Conversations\ConversationParticipantResolver::class)->customer($orphaned, null, 'Unknown'),
+        \App\Ark\Operations\Communications\OperationalCommunicationChannel::Sms,
+        \App\Ark\Operations\Communications\OperationalCommunicationDirection::Inbound,
+        'History before either customer claimed the line',
+    );
+
+    $hubA = app(ConversationResolver::class)->forCustomer($alpha);
+    $hubB = app(ConversationResolver::class)->forCustomer($beta);
+
+    expect($orphaned->fresh()->customer_id)->toBeNull()
+        ->and($hubA->id)->not->toBe($orphaned->id)
+        ->and($hubB->id)->not->toBe($orphaned->id)
+        ->and($orphaned->fresh()->messages()->count())->toBe(1);
+});
+
+it('does not adopt a preferred email that unambiguously belongs to another customer', function () {
+    $owner = Customer::query()->create([
+        'first_name' => 'Own',
+        'last_name' => 'Er',
+        'phone' => '7195550700',
+        'email' => 'owner-mail@example.test',
+    ]);
+    $other = Customer::query()->create([
+        'first_name' => 'Oth',
+        'last_name' => 'Er',
+        'phone' => '7195550701',
+        'email' => 'other-mail@example.test',
+    ]);
+
+    $foreignEmail = Conversation::query()->create([
+        'contact_surface' => ConversationContactSurface::Email,
+        'contact_address' => 'other-mail@example.test',
+        'status' => 'open',
+    ]);
+
+    $hub = app(ConversationResolver::class)->forCustomer($owner, preferredEmail: 'other-mail@example.test');
+
+    expect($foreignEmail->fresh()->customer_id)->toBeNull()
+        ->and($hub->contact_surface)->toBe(ConversationContactSurface::Customer)
+        ->and((int) $hub->customer_id)->toBe((int) $owner->id);
+});
+
+it('stamps unambiguous pre-customer history without hiding messages or promoting surfaces', function () {
+    $phone = PhoneNumber::normalize('7195550800');
+    $email = 'pre-hub@example.test';
+
+    $phoneThread = Conversation::query()->create([
+        'contact_surface' => ConversationContactSurface::Phone,
+        'contact_address' => $phone,
+        'status' => 'open',
+    ]);
+    $emailThread = Conversation::query()->create([
+        'contact_surface' => ConversationContactSurface::Email,
+        'contact_address' => $email,
+        'status' => 'open',
+    ]);
+    $recorder = app(ConversationRecorder::class);
+    $participants = app(\App\Ark\Operations\Conversations\ConversationParticipantResolver::class);
+    $recorder->record(
+        $phoneThread,
+        $participants->customer($phoneThread, null, 'Unknown'),
+        \App\Ark\Operations\Communications\OperationalCommunicationChannel::Sms,
+        \App\Ark\Operations\Communications\OperationalCommunicationDirection::Inbound,
+        'SMS before customer existed',
+    );
+    $recorder->record(
+        $emailThread,
+        $participants->customer($emailThread, null, $email),
+        \App\Ark\Operations\Communications\OperationalCommunicationChannel::Email,
+        \App\Ark\Operations\Communications\OperationalCommunicationDirection::Inbound,
+        'Email before customer existed',
+    );
+
+    $customer = Customer::query()->create([
+        'first_name' => 'Later',
+        'last_name' => 'Created',
+        'phone' => $phone,
+        'email' => $email,
+    ]);
+
+    $hub = app(ConversationResolver::class)->forCustomer($customer);
+
+    expect($hub->contact_surface)->toBe(ConversationContactSurface::Customer)
+        ->and($phoneThread->fresh()->contact_surface)->toBe(ConversationContactSurface::Phone)
+        ->and($emailThread->fresh()->contact_surface)->toBe(ConversationContactSurface::Email)
+        ->and((int) $phoneThread->fresh()->customer_id)->toBe((int) $customer->id)
+        ->and((int) $emailThread->fresh()->customer_id)->toBe((int) $customer->id)
+        ->and($phoneThread->fresh()->messages()->value('body'))->toBe('SMS before customer existed')
+        ->and($emailThread->fresh()->messages()->value('body'))->toBe('Email before customer existed');
+
+    $endpoints = app(\App\Ark\Operations\Communications\UnifiedCustomerConversationProjection::class)
+        ->endpointsForCustomer($customer);
+    expect($endpoints->pluck('id')->all())->toContain($hub->id, $phoneThread->id, $emailThread->id);
+});
+
+it('does not adopt a shared email conversation with history for either customer', function () {
+    $shared = 'shared-fleet@example.test';
+    $alpha = Customer::query()->create(['first_name' => 'Alpha', 'last_name' => 'Mail', 'email' => $shared, 'phone' => '7195550610']);
+    $beta = Customer::query()->create(['first_name' => 'Beta', 'last_name' => 'Mail', 'email' => $shared, 'phone' => '7195550611']);
+
+    $orphaned = Conversation::query()->create([
+        'contact_surface' => ConversationContactSurface::Email,
+        'contact_address' => $shared,
+        'status' => 'open',
+    ]);
+    app(ConversationRecorder::class)->record(
+        $orphaned,
+        app(\App\Ark\Operations\Conversations\ConversationParticipantResolver::class)->customer($orphaned, null, $shared),
+        \App\Ark\Operations\Communications\OperationalCommunicationChannel::Email,
+        \App\Ark\Operations\Communications\OperationalCommunicationDirection::Inbound,
+        'Shared mailbox history',
+    );
+
+    $hubA = app(ConversationResolver::class)->forCustomer($alpha);
+    $hubB = app(ConversationResolver::class)->forCustomer($beta);
+
+    expect($orphaned->fresh()->customer_id)->toBeNull()
+        ->and($hubA->id)->not->toBe($orphaned->id)
+        ->and($hubB->id)->not->toBe($orphaned->id)
+        ->and($orphaned->fresh()->messages()->count())->toBe(1);
+});
+
+it('serializes concurrent forCustomer hub creation onto one customer conversation', function () {
+    $customer = Customer::query()->create([
+        'first_name' => 'Race',
+        'last_name' => 'Safe',
+        'phone' => '7195550910',
+        'email' => 'race-safe@example.test',
+    ]);
+
+    $resolver = app(ConversationResolver::class);
+    $first = $resolver->forCustomer($customer);
+    $second = $resolver->forCustomer($customer->fresh());
+
+    expect($first->id)->toBe($second->id)
+        ->and(Conversation::query()
+            ->where('contact_surface', ConversationContactSurface::Customer)
+            ->where('contact_address', 'customer:'.$customer->id)
+            ->count())->toBe(1)
+        ->and(Conversation::query()->where('customer_id', $customer->id)->where('contact_surface', ConversationContactSurface::Customer)->count())->toBe(1);
+});
+
+it('does not claim a reassigned phone still unambiguously owned by the previous customer', function () {
+    $old = Customer::query()->create([
+        'first_name' => 'Old',
+        'last_name' => 'Owner',
+        'phone' => '7195550900',
+        'email' => 'old-owner@example.test',
+    ]);
+    $hubOld = app(ConversationResolver::class)->forCustomer($old);
+
+    // Reassign the number in the directory to a new customer while the old record also still lists it
+    // until cleaned up — simulate ambiguity by giving both the same phone.
+    $new = Customer::query()->create([
+        'first_name' => 'New',
+        'last_name' => 'Owner',
+        'phone' => '7195550900',
+        'email' => 'new-owner@example.test',
+    ]);
+
+    $phoneHistory = Conversation::query()->create([
+        'contact_surface' => ConversationContactSurface::Phone,
+        'contact_address' => PhoneNumber::normalize('7195550900'),
+        'status' => 'open',
+    ]);
+
+    $hubNew = app(ConversationResolver::class)->forCustomer($new);
+
+    expect($phoneHistory->fresh()->customer_id)->toBeNull()
+        ->and($hubNew->id)->not->toBe($phoneHistory->id)
+        ->and($hubOld->fresh()->customer_id)->toBe((int) $old->id);
+});

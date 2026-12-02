@@ -142,6 +142,7 @@ class SendOutboundContactMessageAction
             metadata: $demoSimulated ? [
                 'demo_simulated' => true,
                 'delivery' => 'demo_simulated',
+                'delivery_status' => 'demo_simulated',
             ] : [],
         );
 

@@ -4,6 +4,7 @@ namespace App\Ark\Operations\Conversations;
 
 use App\Ark\Operations\Customers\Customer;
 use App\Ark\Operations\PhoneNumber;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class ConversationResolver
@@ -94,52 +95,42 @@ class ConversationResolver
     /**
      * Canonical conversation for an identified customer. SMS, email, and calls are channels
      * on this conversation, not separate customer threads.
+     *
+     * Historical contact-keyed rows that unambiguously belong to the customer are stamped and
+     * linked in place (surface preserved) so messages stay discoverable without destructive merges.
      */
     public function forCustomer(Customer $customer, ?string $preferredEmail = null): Conversation
     {
-        $existing = Conversation::query()
-            ->where('customer_id', $customer->id)
-            ->where('contact_surface', ConversationContactSurface::Customer)
-            ->orderBy('id')
-            ->first();
+        return DB::transaction(function () use ($customer, $preferredEmail): Conversation {
+            $hub = Conversation::query()
+                ->where('customer_id', $customer->id)
+                ->where('contact_surface', ConversationContactSurface::Customer)
+                ->lockForUpdate()
+                ->orderBy('id')
+                ->first();
 
-        if ($existing instanceof Conversation) {
-            $this->linker->link($existing, $customer);
+            if (! $hub instanceof Conversation) {
+                $hub = Conversation::query()->firstOrCreate(
+                    [
+                        'contact_surface' => ConversationContactSurface::Customer,
+                        'contact_address' => $this->customerAddress($customer),
+                    ],
+                    [
+                        'status' => ConversationStatus::Open,
+                        'customer_id' => $customer->id,
+                    ],
+                );
 
-            return $existing;
-        }
-
-        // Prefer adopting an unambiguous single contact-keyed row already stamped or linked.
-        $adopted = $this->findAdoptableEndpoint($customer, $preferredEmail);
-
-        if ($adopted instanceof Conversation) {
-            $adopted = $this->adoption->adopt($adopted, $customer);
-
-            if ($adopted->contact_surface !== ConversationContactSurface::Customer) {
-                return $this->promoteToCustomerSurface($adopted, $customer);
+                if ($hub->customer_id === null) {
+                    $hub->forceFill(['customer_id' => $customer->id])->save();
+                }
             }
 
-            return $adopted;
-        }
+            $this->linker->link($hub, $customer);
+            $this->claimUnambiguousHistoricalEndpoints($customer, $preferredEmail);
 
-        $conversation = Conversation::query()->firstOrCreate(
-            [
-                'contact_surface' => ConversationContactSurface::Customer,
-                'contact_address' => $this->customerAddress($customer),
-            ],
-            [
-                'status' => ConversationStatus::Open,
-                'customer_id' => $customer->id,
-            ],
-        );
-
-        if ($conversation->customer_id === null) {
-            $conversation->forceFill(['customer_id' => $customer->id])->save();
-        }
-
-        $this->linker->link($conversation, $customer);
-
-        return $conversation;
+            return $hub->fresh() ?? $hub;
+        });
     }
 
     public function forWebsiteLead(?string $phone, ?string $websiteContactKey = null): Conversation
@@ -186,26 +177,13 @@ class ConversationResolver
         return 'customer:'.$matches[1];
     }
 
-    private function findAdoptableEndpoint(Customer $customer, ?string $preferredEmail): ?Conversation
+    /**
+     * Stamp and link historical phone/email conversations that unambiguously belong to this
+     * customer. Surfaces stay intact so history remains addressable; no promote/merge.
+     */
+    private function claimUnambiguousHistoricalEndpoints(Customer $customer, ?string $preferredEmail): void
     {
-        $owned = Conversation::query()
-            ->where('customer_id', $customer->id)
-            ->orderByRaw("contact_surface = 'customer' desc")
-            ->orderBy('id')
-            ->first();
-
-        if ($owned instanceof Conversation) {
-            return $owned;
-        }
-
         $candidates = collect();
-
-        if (filled($preferredEmail)) {
-            $email = $this->normalizeContactKey(ConversationContactSurface::Email, $preferredEmail);
-            if ($email !== null) {
-                $candidates->push($this->findForContactKey(ConversationContactSurface::Email, $email));
-            }
-        }
 
         if (filled($customer->phone)) {
             $candidates->push($this->findForContactKey(ConversationContactSurface::Phone, (string) $customer->phone));
@@ -215,39 +193,21 @@ class ConversationResolver
             $candidates->push($this->findForContactKey(ConversationContactSurface::Email, (string) $customer->email));
         }
 
-        return $candidates->filter()->unique('id')->first(
-            fn (Conversation $conversation): bool => $conversation->customer_id === null
-                || (int) $conversation->customer_id === (int) $customer->id
-        );
-    }
-
-    /**
-     * Move an identified contact-keyed conversation onto the customer surface without
-     * deleting history. Messages stay on the same conversation row (surface/address update).
-     */
-    private function promoteToCustomerSurface(Conversation $conversation, Customer $customer): Conversation
-    {
-        $address = $this->customerAddress($customer);
-        $conflict = Conversation::query()
-            ->where('contact_surface', ConversationContactSurface::Customer)
-            ->where('contact_address', $address)
-            ->where('id', '!=', $conversation->id)
-            ->first();
-
-        if ($conflict instanceof Conversation) {
-            $this->adoption->adopt($conflict, $customer);
-
-            return $conflict;
+        if (filled($preferredEmail)) {
+            $preferred = $this->normalizeContactKey(ConversationContactSurface::Email, $preferredEmail);
+            $owner = $preferred !== null ? $this->customers->forEmail($preferred) : null;
+            // Preferred email is only claimable when it unambiguously resolves to this customer.
+            if ($owner instanceof Customer && (int) $owner->id === (int) $customer->id) {
+                $candidates->push($this->findForContactKey(ConversationContactSurface::Email, $preferred));
+            }
         }
 
-        $conversation->forceFill([
-            'contact_surface' => ConversationContactSurface::Customer,
-            'contact_address' => $address,
-            'customer_id' => $customer->id,
-        ])->save();
-
-        $this->linker->link($conversation, $customer);
-
-        return $conversation->fresh() ?? $conversation;
+        $candidates->filter()
+            ->unique('id')
+            ->each(function (Conversation $conversation) use ($customer): void {
+                if ($this->adoption->canClaim($conversation, $customer)) {
+                    $this->adoption->adopt($conversation, $customer);
+                }
+            });
     }
 }
