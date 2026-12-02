@@ -53,6 +53,7 @@ use App\Ark\Mobile\Http\MobileInspectionPhotoShowController;
 use App\Ark\Mobile\Http\MobileIntakeCustomerSearchController;
 use App\Ark\Mobile\Http\MobileIntakeCustomerShowController;
 use App\Ark\Mobile\Http\MobileIntakeCustomerStoreController;
+use App\Ark\Mobile\Http\MobileIntakeCustomerUpdateController;
 use App\Ark\Mobile\Http\MobileIntakeStoreController;
 use App\Ark\Mobile\Http\MobileIntakeTechniciansIndexController;
 use App\Ark\Mobile\Http\MobileIntakeVehicleLookupController;
@@ -267,6 +268,7 @@ Route::prefix('mobile')->name('api.mobile.')->group(function (): void {
         Route::prefix('intake')->name('intake.')->group(function (): void {
             Route::get('/customers/search', MobileIntakeCustomerSearchController::class)->name('customers.search');
             Route::post('/customers', MobileIntakeCustomerStoreController::class)->name('customers.store');
+            Route::patch('/customers/{customer}', MobileIntakeCustomerUpdateController::class)->name('customers.update');
             Route::get('/customers/{customer}', MobileIntakeCustomerShowController::class)->name('customers.show');
             Route::get('/vehicles/lookup', MobileIntakeVehicleLookupController::class)->name('vehicles.lookup');
             Route::get('/technicians', MobileIntakeTechniciansIndexController::class)->name('technicians.index');

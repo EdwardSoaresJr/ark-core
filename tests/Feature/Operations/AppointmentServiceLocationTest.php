@@ -53,6 +53,26 @@ test('staff can schedule an on-site appointment with a service address', functio
         ->and($appointment->service_address['postal_code'])->toBe('80911');
 });
 
+test('schedule form offers customer mailing address for on-site prefill', function (): void {
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $customer = Customer::query()->create([
+        'first_name' => 'Prefill',
+        'last_name' => 'Customer',
+        'phone' => '7195557002',
+        'address_line_1' => '77 Mailing Blvd',
+        'city' => 'Colorado Springs',
+        'state' => 'CO',
+        'postal_code' => '80920',
+    ]);
+
+    $this->actingAs($advisor)
+        ->get(route('operations.schedule', ['customer_id' => $customer->id]))
+        ->assertOk()
+        ->assertSee('Use customer mailing address', false)
+        ->assertSee('mailing / billing address', false)
+        ->assertSee('77 Mailing Blvd', false);
+});
+
 test('on-site appointments require a street line', function (): void {
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
     $customer = Customer::query()->create([

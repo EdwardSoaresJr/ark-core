@@ -43,8 +43,12 @@ final class MobileAppointmentRowProjection
             'starts_at' => $startsAt->toIso8601String(),
             'service_location_type' => $appointment->service_location_type?->value,
             'service_location_label' => $appointment->service_location_type?->label(),
+            'is_on_site' => $appointment->service_location_type?->isOnSite() ?? false,
             'service_address' => $appointment->service_address,
             'service_address_label' => ServiceAddress::label($appointment->service_address),
+            'service_address_role' => 'service',
+            'service_address_role_label' => 'On-site service location',
+            'suggested_service_address' => ServiceAddress::fromCustomer($appointment->customer),
             'status_actions' => $this->statusActions($appointment),
         ];
     }

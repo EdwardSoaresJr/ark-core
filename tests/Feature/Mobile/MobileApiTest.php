@@ -2002,8 +2002,11 @@ test('advisor can create on-site mobile appointment with service address', funct
         ])
         ->assertCreated()
         ->assertJsonPath('appointment.service_location_type', 'customer_site')
+        ->assertJsonPath('appointment.is_on_site', true)
         ->assertJsonPath('appointment.service_address.line1', '100 Home St')
-        ->assertJsonPath('appointment.service_address_label', '100 Home St, Colorado Springs, CO 80909');
+        ->assertJsonPath('appointment.service_address_label', '100 Home St, Colorado Springs, CO 80909')
+        ->assertJsonPath('appointment.suggested_service_address.line1', '100 Home St')
+        ->assertJsonPath('appointment.service_address_role', 'service');
 });
 
 test('mobile intake customer create accepts customer address fields', function (): void {
@@ -2022,7 +2025,43 @@ test('mobile intake customer create accepts customer address fields', function (
         ])
         ->assertCreated()
         ->assertJsonPath('customer.address_line_1', '88 Mobile Ln')
-        ->assertJsonPath('customer.postal_code', '80910');
+        ->assertJsonPath('customer.postal_code', '80910')
+        ->assertJsonPath('customer.mailing_address.line1', '88 Mobile Ln')
+        ->assertJsonPath('customer.address_role', 'mailing')
+        ->assertJsonPath('customer.suggested_service_address.line1', '88 Mobile Ln');
+});
+
+test('mobile intake customer update accepts address fields', function (): void {
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $token = $advisor->createToken('test')->plainTextToken;
+
+    $customer = Customer::query()->create([
+        'first_name' => 'Patch',
+        'last_name' => 'Mailing',
+        'phone' => '7195558290',
+        'address_line_1' => '1 Old St',
+        'city' => 'Colorado Springs',
+        'state' => 'CO',
+        'postal_code' => '80903',
+    ]);
+
+    $this->withToken($token)
+        ->patchJson('/api/mobile/intake/customers/'.$customer->id, [
+            'address_line_1' => '22 New Service Ave',
+            'address_line_2' => 'Unit B',
+            'city' => 'Pueblo',
+            'state' => 'CO',
+            'postal_code' => '81001',
+        ])
+        ->assertOk()
+        ->assertJsonPath('customer.address_line_1', '22 New Service Ave')
+        ->assertJsonPath('customer.mailing_address.line1', '22 New Service Ave')
+        ->assertJsonPath('customer.mailing_address.postal_code', '81001')
+        ->assertJsonPath('customer.suggested_service_address.line1', '22 New Service Ave')
+        ->assertJsonPath('message', 'Customer updated.');
+
+    expect($customer->fresh()->address_line_1)->toBe('22 New Service Ave')
+        ->and($customer->fresh()->first_name)->toBe('Patch');
 });
 
 test('advisor can update mobile appointment service address', function (): void {

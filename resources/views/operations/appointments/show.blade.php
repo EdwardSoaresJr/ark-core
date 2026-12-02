@@ -288,6 +288,7 @@
                                     'postal_code' => old('service_address_postal_code'),
                                     'notes' => old('service_address_notes'),
                                 ] : ($appointment->service_address ?? [])"
+                                :customer-mailing-address="\App\Ark\Operations\Booking\ServiceAddress::fromCustomer($appointment->customer)"
                                 id-prefix="appointment"
                             />
                         </div>

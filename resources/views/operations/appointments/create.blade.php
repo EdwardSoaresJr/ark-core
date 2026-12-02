@@ -210,6 +210,7 @@
                                     'postal_code' => old('service_address_postal_code'),
                                     'notes' => old('service_address_notes'),
                                 ] : (($bookingRequest ?? null)?->service_address ?? [])"
+                                :customer-mailing-address="\App\Ark\Operations\Booking\ServiceAddress::fromCustomer($customer ?? null)"
                                 id-prefix="schedule"
                             />
                         </div>
