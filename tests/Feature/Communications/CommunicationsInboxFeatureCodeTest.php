@@ -93,7 +93,7 @@ test('communications inbox threads one row per customer when conversation and ca
     $workspace = app(CommunicationsWorkspaceProjection::class)->inbox($advisor, null, null, null);
 
     $edwardRows = collect($workspace['list_items'])
-        ->filter(fn (array $item): bool => ($item['headline'] ?? '') === 'Alex Rivera')
+        ->filter(fn (array $item): bool => ($item['headline'] ?? '') === 'Edward Soares')
         ->values();
 
     expect($edwardRows)->toHaveCount(1)
