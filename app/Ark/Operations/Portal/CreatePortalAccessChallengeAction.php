@@ -53,7 +53,17 @@ final class CreatePortalAccessChallengeAction
             'expires_at' => now()->addMinutes(self::CHALLENGE_TTL_MINUTES),
         ]);
 
-        $this->sender->send($challenge, $plainCode, $customer);
+        try {
+            $this->sender->send($challenge, $plainCode, $customer);
+        } catch (\Throwable $e) {
+            report($e);
+            $challenge->delete();
+
+            throw new PortalAccessDeliveryException(
+                'We could not send a sign-in code right now. Call the shop or try again later.',
+                previous: $e,
+            );
+        }
 
         return $challenge;
     }

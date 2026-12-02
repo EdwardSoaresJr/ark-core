@@ -31,7 +31,19 @@ final class PortalAccessChallengeStoreController
                 ->with('portal_access_easter_egg', $easterEgg);
         }
 
-        $challenge = $this->createChallenge->execute($data['contact']);
+        try {
+            $challenge = $this->createChallenge->execute($data['contact']);
+        } catch (PortalAccessDeliveryException $e) {
+            $request->session()->forget([
+                'portal_access_challenge_id',
+                'portal_access_destination_label',
+            ]);
+
+            return redirect()
+                ->route('portal.access')
+                ->withInput()
+                ->withErrors(['contact' => $e->getMessage()]);
+        }
 
         if ($challenge !== null) {
             $request->session()->put('portal_access_challenge_id', $challenge->id);
