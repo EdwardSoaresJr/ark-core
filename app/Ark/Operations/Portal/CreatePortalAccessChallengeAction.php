@@ -2,6 +2,8 @@
 
 namespace App\Ark\Operations\Portal;
 
+use Illuminate\Support\Facades\Log;
+
 final class CreatePortalAccessChallengeAction
 {
     private const CHALLENGE_TTL_MINUTES = 10;
@@ -55,13 +57,17 @@ final class CreatePortalAccessChallengeAction
 
         try {
             $this->sender->send($challenge, $plainCode, $customer);
-        } catch (\Throwable $e) {
-            report($e);
+        } catch (\Exception $e) {
+            // Delivery boundary only: keep Error/TypeError as 500s. Do not log or
+            // chain the provider exception — SMS failures may include the plain code.
+            Log::warning('Portal sign-in delivery failed', [
+                'channel' => $challenge->channel->value,
+                'exception' => $e::class,
+            ]);
             $challenge->delete();
 
             throw new PortalAccessDeliveryException(
                 'We could not send a sign-in code right now. Call the shop or try again later.',
-                previous: $e,
             );
         }
 

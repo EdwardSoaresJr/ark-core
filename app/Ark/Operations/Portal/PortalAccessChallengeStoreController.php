@@ -34,15 +34,20 @@ final class PortalAccessChallengeStoreController
         try {
             $challenge = $this->createChallenge->execute($data['contact']);
         } catch (PortalAccessDeliveryException $e) {
+            // Same verify redirect + notice as unknown/rate-limited contacts so a
+            // broken mail/SMS transport does not enumerate matching accounts.
             $request->session()->forget([
                 'portal_access_challenge_id',
                 'portal_access_destination_label',
             ]);
 
             return redirect()
-                ->route('portal.access')
+                ->route('portal.access.verify')
                 ->withInput()
-                ->withErrors(['contact' => $e->getMessage()]);
+                ->with(
+                    'portal_access_notice',
+                    'If we found a matching record, we sent a 6-digit code.',
+                );
         }
 
         if ($challenge !== null) {
