@@ -82,13 +82,16 @@ Optional future enhancement: customer-supplied AEAD key for entire ZIP at rest (
 
 Legacy JSONL that still contains raw Laravel ciphertext (`eyJpdiI6…`) is refused on the portable import path. Full-host volume restore may still use `--legacy-host-source-app-key` on `ark:shop-archive-import` (distinct from customer portability).
 
-## Security
+## Security and confidentiality
 
 - Path traversal (`..`), absolute paths, and symlink entries are refused.
 - Restricted columns (password, token, secret patterns) must not appear in payloads.
 - Hosted import may require `source_tenant_id` to match the bound tenant (cross-tenant refused).
 - Standalone apply refuses nonempty operational probe tables (`customers`, `repair_orders`, `vehicles`). There is no v1 override flag.
 - Binary attachments are hash-verified against `manifest.files` and written only under configured private `storage/app` roots (never public `/storage`).
+- A downloaded archive ZIP contains sensitive business information. Store it securely and restrict access.
+- Portable field envelopes are **not** whole-archive confidentiality encryption. The ZIP is **not** password-encrypted in v1.
+- Optional customer-controlled passphrase encryption of the entire archive remains a future enhancement.
 
 ## Operator commands (standalone Core)
 
