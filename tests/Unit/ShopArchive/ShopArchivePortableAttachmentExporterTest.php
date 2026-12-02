@@ -109,6 +109,21 @@ test('evidence and estimate pdf paths export as file bundles', function (): void
         ->and($entries[1]['table'])->toBe('estimate_documents');
 });
 
+test('conversation message attachment missing bytes fails complete export', function (): void {
+    $work = sys_get_temp_dir().'/psa-comms-att-'.uniqid();
+    mkdir($work, 0700, true);
+    $entries = [];
+    $checksums = [];
+    $exporter = new ShopArchivePortableAttachmentExporter;
+    $exporter->exportReferencedFile($work, 'conversation_message_attachments', [
+        'id' => 4,
+        'storage_path' => 'mms-outbound/missing.jpg',
+    ], $entries, $checksums);
+
+    expect(fn () => $exporter->assertExportComplete())
+        ->toThrow(ShopArchiveException::class, 'missing on disk');
+});
+
 test('optional missing is recorded without failing completion', function (): void {
     $work = sys_get_temp_dir().'/psa-opt-'.uniqid();
     mkdir($work, 0700, true);

@@ -24,12 +24,16 @@ Phase 1 required bundles align with SaaS human CSV export (`ShopDataExport::TABL
 | `inspection_item_photos` | 1 | no | yes | |
 | `evidence` | 1 | no | yes | RO proof media |
 | `evidence_attachments` | 1 | no | no | Join to `evidence` |
+| `conversations` | 1 | no | no | Historical transcript threads |
+| `conversation_participants` | 1 | no | no | |
+| `conversation_messages` | 1 | no | no | |
+| `conversation_message_attachments` | 1 | no | yes | `storage_path` under `files/conversation_message_attachments/` |
 | `shop_settings` | 2 | no | no | Non-secret keys only |
 | `staff_users` | 2 | no | no | Passwords excluded; reset on import |
 
 Completeness verifier enforces **required** rows in the manifest; optional tables may be absent.
 
-**Schema honesty:** See [shop-archive-schema-coverage-report.md](./shop-archive-schema-coverage-report.md) for unsupported material (communications attachments — Gate A explicit gap).
+**Schema honesty:** See [shop-archive-schema-coverage-report.md](./shop-archive-schema-coverage-report.md) for material not in the portable catalog (live comms transport, call sessions, etc.).
 
 ## Restricted data exclusions
 

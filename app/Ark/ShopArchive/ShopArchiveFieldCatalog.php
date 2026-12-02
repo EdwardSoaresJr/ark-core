@@ -151,6 +151,9 @@ final class ShopArchiveFieldCatalog
             'dealer_quote_line_id', 'repair_order_work_group_id', 'operation_id', 'labor_policy_id',
             'scope_entry_concept_id', 'customer_payment_receipt_id', 'lead_id', 'workstation_id' => null,
             'evidence_id' => 'evidence',
+            'conversation_id' => 'conversations',
+            'conversation_message_id' => 'conversation_messages',
+            'conversation_participant_id' => 'conversation_participants',
             default => null,
         };
     }

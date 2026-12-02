@@ -123,6 +123,31 @@ return [
             'phase' => 1,
             'includes_files' => false,
         ],
+        'conversations' => [
+            'label' => 'Conversation threads (historical transcript parents)',
+            'required' => false,
+            'phase' => 1,
+            'includes_files' => false,
+        ],
+        'conversation_participants' => [
+            'label' => 'Conversation participants',
+            'required' => false,
+            'phase' => 1,
+            'includes_files' => false,
+        ],
+        'conversation_messages' => [
+            'label' => 'Conversation messages (historical transcript text)',
+            'required' => false,
+            'phase' => 1,
+            'includes_files' => false,
+        ],
+        'conversation_message_attachments' => [
+            'label' => 'Conversation message attachments (historical MMS/media bytes)',
+            'required' => false,
+            'phase' => 1,
+            'includes_files' => true,
+            'attachment_required' => true,
+        ],
         'shop_settings' => [
             'label' => 'Shop settings snapshot (non-secret keys only)',
             'required' => false,
@@ -255,6 +280,10 @@ return [
         'documents',
         'evidence',
         'evidence_attachments',
+        'conversations',
+        'conversation_participants',
+        'conversation_messages',
+        'conversation_message_attachments',
     ],
 
     'field_catalog' => 'shop-archive-fields.php',
@@ -282,6 +311,7 @@ return [
             'evidence' => 'evidence',
             'evidence_attachments' => 'evidence',
             'estimate_documents' => 'estimates',
+            'conversation_message_attachments' => 'conversations/attachments',
         ],
     ],
 
@@ -300,6 +330,7 @@ return [
         'evidence' => ['storage_path'],
         'estimate_documents' => ['pdf_path'],
         'evidence_attachments' => [],
+        'conversation_message_attachments' => ['storage_path'],
     ],
 
     'compatibility' => [

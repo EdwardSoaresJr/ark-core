@@ -149,11 +149,12 @@ final class ShopArchiveAttachmentMapper
 
     private function pathColumn(string $archiveTable): ?string
     {
-        return match ($archiveTable) {
-            'documents', 'inspection_item_photos', 'evidence' => 'storage_path',
-            'estimate_documents' => 'pdf_path',
-            default => null,
-        };
+        $columns = ShopArchiveCatalog::attachmentPathColumns($archiveTable);
+        if ($columns === []) {
+            return null;
+        }
+
+        return $columns[0];
     }
 
     /**

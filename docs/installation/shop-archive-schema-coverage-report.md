@@ -24,6 +24,10 @@ This report states what v1 export/import actually covers versus full Core shop s
 | `inspection_item_photos` | **supported** (optional) | yes | `storage_path` required when present |
 | `evidence` | **supported** (optional) | yes | RO evidence bytes via `storage_path` → `files/evidence/` |
 | `evidence_attachments` | **supported** (optional) | no | Join rows only; bytes on `evidence` |
+| `conversations` | **supported** (optional) | no | Historical transcript parent rows |
+| `conversation_participants` | **supported** (optional) | no | Participant display and customer link |
+| `conversation_messages` | **supported** (optional) | no | Message body and channel metadata (no live transport) |
+| `conversation_message_attachments` | **supported** (optional) | yes | Local `storage_path` bytes under `files/conversation_message_attachments/`; provider URLs/SIDs omitted |
 | `shop_settings` | phase 2 | no | Catalogued; non-secret keys only when enabled |
 | `staff_users` | phase 2 | no | Passwords excluded |
 
@@ -31,12 +35,10 @@ This report states what v1 export/import actually covers versus full Core shop s
 
 | Category | Representative tables / storage | Disposition |
 | --- | --- | --- |
-| Communications MMS/SMS attachments | `conversation_message_attachments` | **unsupported (Gate A)** — hosted Shop product; historical transcripts not in portable catalog. Re-enter communications on destination or accept explicit portability gap. |
+| Hosted communications transport state | provider URL/SID columns, live SMS/MMS senders | **excluded** — historical rows and local attachment bytes export; re-wire messaging on destination |
 | Platform pairing / OAuth / sessions | excluded tables in catalog | **excluded by policy** |
 | Integration credentials | column pattern exclusions | **excluded** — re-enter on destination |
 | Hosted-only tenancy linkage | `domains`, central billing | **excluded** |
-
-**Gate A note:** Communications attachments remain an explicit unsupported category. Do **not** claim a complete shop material archive while this row is unsupported unless the release scope documents the gap and operators accept it.
 
 ## Attachment disposition model (export)
 
@@ -61,5 +63,5 @@ Gaps called out in engineering rehearsal (not hidden):
 
 - Evidence visibility history (`evidence_visibility_history`) — link + byte rows only
 - Workstation / catalog seed alignment after import
-- Communications transcript and attachment store (Gate A blocker for “complete”)
+- Conversation reads, pins, collaboration audit, and call/voicemail session rows (transcript parents + attachments only)
 - Live path rewrite from `portable-import/` staging (importer maps into `storage/app` private roots; see `ShopArchiveAttachmentMapper`)

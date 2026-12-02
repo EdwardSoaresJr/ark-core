@@ -44,7 +44,7 @@ Latest setup import: `PORTABLE_ARCHIVE_SETUP_IMPORT=PASS`.
 | **B1** | Customer / RO / attachment / draft RO HTTP | **PASS** | `stranger-acceptance.json` `http_checks_all_ok` |
 | **B2** | Store credit nonzero | **PASS** | `store_credit_sum_cents`: 3750 |
 | **B3** | Private document stream; `/storage` not world-readable | **PASS** | `document_stream`, `storage_not_world_readable` |
-| **B4** | Full operational surface (estimates/invoices/AR/comms/staff login)** | **PARTIAL** | HTTP suite covers estimate, AR index/customer, store-credit customer, inspection/evidence streams when seeded; **communications attachments remain unsupported (Gate A)** |
+| **B4** | Full operational surface (estimates/invoices/AR/comms/staff login)** | **PARTIAL** | HTTP suite covers estimate, AR index/customer, store-credit customer, inspection/evidence streams when seeded; historical conversation attachment bytes portable when locally stored |
 | **C1** | Global ledger reconcile | **PASS** | `financial_post_apply_matches` |
 | **C2** | Structured per-invoice / customer report | **PASS** | `financial-reconcile.json` (setup + rich paths) |
 | **D1** | Phase 3A scale (`BulkOperationalDemoSeeder`) | **PASS\*** | `@group shop-archive-bulk` when `PSA_BULK_SCALE_REHEARSAL=1` → `bulk-scale-timing.json` |
