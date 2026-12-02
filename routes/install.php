@@ -10,6 +10,9 @@ Route::middleware(['web', UseInstallerRuntime::class, EnsureSetupAllowed::class,
     ->prefix('setup')
     ->group(function (): void {
         Route::get('/', [SetupWizardController::class, 'welcome'])->name('install.welcome');
+        Route::get('/choose', [SetupWizardController::class, 'chooseJourney'])->name('install.choose');
+        Route::get('/import', [SetupWizardController::class, 'importArchive'])->name('install.import');
+        Route::post('/import', [SetupWizardController::class, 'storeImportArchive'])->name('install.import.store');
         Route::get('/system', [SetupWizardController::class, 'system'])->name('install.system');
         Route::get('/database', [SetupWizardController::class, 'database'])->name('install.database');
         Route::post('/database/test', [SetupWizardController::class, 'testDatabase'])->name('install.database.test');

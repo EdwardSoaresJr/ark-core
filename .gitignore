@@ -97,3 +97,5 @@ id_ed25519
 
 # Release ZIP build output (owner/CI artifacts; do not commit binaries)
 /dist/
+review-artifacts/portable-shop-archive-rich/stranger-serve.env
+review-artifacts/portable-shop-archive-rich/screenshots/http-dumps-*/

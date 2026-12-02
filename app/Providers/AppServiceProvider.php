@@ -80,7 +80,6 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
-use Tests\ParallelTestingConfiguration;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -210,10 +209,6 @@ class AppServiceProvider extends ServiceProvider
             return $custom;
         });
         Mail::clearResolvedInstances();
-
-        if ($this->app->environment('testing')) {
-            ParallelTestingConfiguration::register();
-        }
 
         $this->app->terminating(function (): void {
             RepairOrderReadCache::beginUnitOfWork();

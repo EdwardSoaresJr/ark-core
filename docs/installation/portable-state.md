@@ -53,6 +53,8 @@ Restore onto a fresh host:
 
 Automated backup/restore tooling and ARK Platform “Move to managed hosting” are future product paths. The boundary above is what those tools must preserve.
 
+For **business-data portability** (without a raw MySQL volume), see [portable-shop-archive-v1.md](./portable-shop-archive-v1.md).
+
 ## Installation identity
 
 `InstallationIdentity` writes a durable UUID to `storage/app/install/installation_uuid`. It identifies this Box to ARK Platform pairing APIs. It is **not** an authentication secret, but it should move with `ark_storage` so Cloud pairings survive migration.

@@ -1,0 +1,64 @@
+{
+    "collected_at": "2026-12-01T23:18:07+00:00",
+    "core_sha": "86d59c55b05048d85c3e2521e41807141e50c748",
+    "stancl_sha": "6ad8594412084009991a0db491555d910dbfb64a",
+    "format_version": 1,
+    "manifest_fingerprint_sha256": "48def2ba786ad5d59e8fcf2618d452af61f5b0a55872a60900b3274651ba95cc",
+    "financial_reconcile": {
+        "ledger_amount_cents": 17445,
+        "line_total_cents": 529807,
+        "matches": true,
+        "mismatches": [],
+        "destination_ledger_amount_cents": 17445
+    },
+    "ledger_sum_cents": 17445,
+    "store_credit_sum_cents": 3750,
+    "customer_count": 5,
+    "repair_order_count": 9,
+    "repair_order_draft_http": {
+        "ok": true,
+        "status": 302,
+        "repair_order_count_before": 8,
+        "repair_order_count_after": 9
+    },
+    "beta_sentinel_absent": true,
+    "financial_post_apply_matches": true,
+    "attachment_hashes": [
+        "463ca6ad215fe29279ced7a7aeef25b2325c87e2f35ae21c5c58849a8f4e0b14"
+    ],
+    "http_authenticated": true,
+    "http_base_url": "http:\/\/127.0.0.1:18309",
+    "http_checks": {
+        "login_session": {
+            "ok": true,
+            "status": 302
+        },
+        "repair_order_show": {
+            "ok": true,
+            "status": 200
+        },
+        "customer_show": {
+            "ok": true,
+            "status": 200
+        },
+        "document_stream": {
+            "ok": true,
+            "status": 200,
+            "sha256": "463ca6ad215fe29279ced7a7aeef25b2325c87e2f35ae21c5c58849a8f4e0b14",
+            "url": "http:\/\/127.0.0.1:18309\/app\/customers\/1\/documents\/1"
+        },
+        "storage_not_world_readable": {
+            "ok": true,
+            "status": 403
+        },
+        "repair_order_draft_http": {
+            "ok": true,
+            "status": 302,
+            "repair_order_count_before": 8,
+            "repair_order_count_after": 9
+        }
+    },
+    "http_checks_all_ok": true,
+    "html_dump_dir": "ark-core\/review-artifacts\/portable-shop-archive-rich\/screenshots\/http-dumps-20261201231806",
+    "evidence_sanitized": true
+}

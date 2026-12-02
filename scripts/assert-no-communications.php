@@ -94,6 +94,11 @@ const ALLOWED = [
     'app/Ark/Operations/Appointments/AppointmentEmailCopy.php' => 'Copy for standalone appointment confirmation, reminder, cancel, reschedule email',
     'docs/releases/native-email-remaining-workflows.md' => 'Release notes for remaining native standalone email workflows',
     'tests/Feature/Installation/NativeEmailAuthAcceptanceTest.php' => 'Booking identity and staff verification acceptance for native email',
+    // Portable Shop Archive v1 (2026-12-01): export/import catalog names provider credential column patterns for scrubbing only — no SDKs or transports.
+    'config/shop-archive.php' => 'Portable archive coverage and restricted-category catalog; excludes hosted communications provider secrets from payloads',
+    'config/shop-archive-fields.php' => 'Portable archive per-table field allowlist; column names may match comms settings excluded at import',
+    'app/Ark/ShopArchive/ShopArchiveFieldCatalog.php' => 'Portable archive FK allowlist including historical conversation transcript parent tables',
+    'tests/Feature/ShopArchive/ShopArchiveConversationAttachmentPortableTest.php' => 'Portable archive historical conversation attachment import and authorized ops retrieval only',
 ];
 // The shared Communications workspace (docs/PRODUCT_BOUNDARY.md, owner-approved exception 2026-11-03): files added for
 // it, each with its reason. Adding a file here needs the project owner's approval.

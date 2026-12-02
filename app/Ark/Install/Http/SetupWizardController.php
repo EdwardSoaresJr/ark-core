@@ -2,9 +2,12 @@
 
 namespace App\Ark\Install\Http;
 
+use App\Ark\ShopArchive\ShopArchiveException;
+use App\Ark\ShopArchive\ShopArchiveImportService;
 use App\Ark\Install\DatabaseConnectionTester;
 use App\Ark\Install\DatabaseSafetyInspector;
 use App\Ark\Install\InstallDraft;
+use App\Ark\Install\InstallStorage;
 use App\Ark\Install\InstallFinalizeRunner;
 use App\Ark\Install\InstallJourney;
 use App\Ark\Install\InstallMode;
@@ -32,6 +35,88 @@ final class SetupWizardController
             'step' => 1,
             'steps' => $this->steps(),
         ]);
+    }
+
+    public function chooseJourney(Request $request): RedirectResponse
+    {
+        $mode = $request->query('mode') === 'import' ? 'import' : 'fresh';
+        InstallDraft::merge([
+            'setup_journey' => $mode,
+        ]);
+
+        return redirect()->route($mode === 'import' && InstallMode::isManaged()
+            ? 'install.import'
+            : 'install.system');
+    }
+
+    public function importArchive(ShopArchiveImportService $importService): View|RedirectResponse
+    {
+        if (! $this->databaseReady()) {
+            return redirect()->route('install.database');
+        }
+
+        if ((InstallDraft::all()['setup_journey'] ?? 'fresh') !== 'import') {
+            return redirect()->route('install.shop');
+        }
+
+        $draft = InstallDraft::all();
+        $preview = null;
+        $error = null;
+        $archivePath = (string) ($draft['portable_archive_path'] ?? '');
+        if ($archivePath !== '' && is_file($archivePath)) {
+            try {
+                $result = $importService->previewFromPath($archivePath);
+                $preview = $result['report'];
+            } catch (ShopArchiveException $exception) {
+                $error = $exception->getMessage();
+            }
+        }
+
+        return view('install.import', [
+            'step' => $this->stepNumber('Database') + 1,
+            'steps' => $this->steps(),
+            'draft' => $draft,
+            'preview' => $preview,
+            'error' => $error,
+        ]);
+    }
+
+    public function storeImportArchive(Request $request, ShopArchiveImportService $importService): RedirectResponse
+    {
+        $this->rateLimit($request, 'install-archive-upload', 5);
+
+        if ((InstallDraft::all()['setup_journey'] ?? 'fresh') !== 'import') {
+            return redirect()->route('install.shop');
+        }
+
+        $request->validate([
+            'archive' => ['required', 'file', 'max:512000'],
+        ]);
+
+        $dir = InstallStorage::path('portable-archive');
+        if (! is_dir($dir)) {
+            mkdir($dir, 0700, true);
+        }
+        $target = $dir.'/pending.zip';
+        $request->file('archive')?->move($dir, 'pending.zip');
+
+        try {
+            $result = $importService->previewFromPath($target);
+            $preview = $result['report'];
+        } catch (ShopArchiveException $exception) {
+            @unlink($target);
+
+            return back()->withErrors(['archive' => $exception->getMessage()]);
+        }
+
+        $draft = InstallDraft::all();
+        InstallDraft::merge([
+            'portable_archive_path' => $target,
+            'portable_archive_preview_rows' => $preview['preview']['tables']['customers']['rows'] ?? 0,
+            'shop_name' => (string) ($draft['shop_name'] ?? 'Imported shop'),
+            'shop_timezone' => (string) ($draft['shop_timezone'] ?? 'America/Denver'),
+        ]);
+        return redirect()->route('install.admin');
     }
 
     public function system(SystemRequirementsChecker $checker): View
@@ -221,6 +306,10 @@ final class SetupWizardController
 
         InstallDraft::merge($data);
 
+        if ((InstallDraft::all()['setup_journey'] ?? 'fresh') === 'import') {
+            return redirect()->route('install.import');
+        }
+
         return redirect()->route('install.admin');
     }
 
@@ -359,6 +448,7 @@ final class SetupWizardController
             ],
             'create_workstation' => (bool) ($draft['create_workstation'] ?? true),
             'skip_integrations' => true,
+            'portable_archive_path' => $draft['portable_archive_path'] ?? null,
         ];
 
         PendingInstallPayload::write($input);
