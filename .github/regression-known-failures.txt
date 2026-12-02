@@ -82,7 +82,6 @@ tests/Feature/Operations/CommunicationsQueueTest.php::handled call disappears fr
 tests/Feature/Operations/CommunicationsQueueTest.php::sidebar does not show retired intake queue nav
 tests/Feature/Operations/CommunicationsQueueTest.php::work home shows communications metric without queue sections
 tests/Feature/Operations/CommunicationsQuickReplyTemplatesTest.php::communications settings can add and delete canned responses
-tests/Feature/Operations/CommunicationTruthAuditTest.php::queued failed delivered recovery updates customer state and records both delivery facts
 tests/Feature/Operations/ConversationContextPanelTest.php::estimate review renders relationship context with fleet open ros
 tests/Feature/Operations/ConversationQuickReplyTest.php::customer hub shows text customer affordance when no conversation history
 tests/Feature/Operations/CoreBoundaryCleanupPhase1Test.php::shop settings no longer expose dragon memory as an operational domain

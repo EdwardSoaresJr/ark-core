@@ -145,10 +145,14 @@ test('adding deferred work copies it onto this estimate without changing the pri
         ->assertRedirect();
 
     $copied = $current->fresh('concerns.lines')->concerns->firstWhere('summary', $source->summary);
+    $pricedLines = $copied?->lines->where('type', RepairOrderLineType::Labor) ?? collect();
+    $reviewNotes = $copied?->lines->where('type', RepairOrderLineType::Note) ?? collect();
 
     expect($copied)->not->toBeNull()
         ->and($copied->disposition)->toBe(RepairOrderConcernDisposition::Recommended)
-        ->and((int) $copied->lines->sum('total_cents'))->toBe(42000)
+        // Historical $420.00 is not copied; labor is priced from today's shop rate (default $165.00/hr).
+        ->and((int) $pricedLines->sum('total_cents'))->toBe(16500)
+        ->and($reviewNotes->contains(fn ($line) => str_contains((string) $line->description, 'Pricing review required')))->toBeTrue()
         ->and($source->fresh()->disposition)->toBe(RepairOrderConcernDisposition::Deferred)
         ->and($source->fresh()->repair_order_id)->toBe($priorRepairOrder->id);
 
