@@ -200,6 +200,22 @@
                         @endif
 
                         <div class="mb-3">
+                            <x-operations.appointment-service-location-fields
+                                :location-type="old('service_location_type', ($bookingRequest ?? null)?->locationType()->value)"
+                                :address="old('service_address_line1') !== null ? [
+                                    'line1' => old('service_address_line1'),
+                                    'line2' => old('service_address_line2'),
+                                    'city' => old('service_address_city'),
+                                    'state' => old('service_address_state'),
+                                    'postal_code' => old('service_address_postal_code'),
+                                    'notes' => old('service_address_notes'),
+                                ] : (($bookingRequest ?? null)?->service_address ?? [])"
+                                :customer-mailing-address="\App\Ark\Operations\Booking\ServiceAddress::fromCustomer($customer ?? null)"
+                                id-prefix="schedule"
+                            />
+                        </div>
+
+                        <div class="mb-3">
                             <label class="form-label" for="schedule-concern">Concern</label>
                             <textarea id="schedule-concern" name="concern" rows="2" required maxlength="1000" placeholder="What is the customer coming in for?" class="form-control">{{ old('concern', $defaultConcern ?? '') }}</textarea>
                         </div>

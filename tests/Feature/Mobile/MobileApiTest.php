@@ -1959,6 +1959,159 @@ test('mobile appointment on a day closed in shop hours is still refused', functi
     \Illuminate\Support\Carbon::setTestNow();
 });
 
+test('advisor can create on-site mobile appointment with service address', function (): void {
+    ShopSettings::current()->update([
+        'appointments_enabled' => true,
+        'scheduling_hours' => \App\Ark\Operations\Appointments\SchedulingHours::defaultWeekly(),
+    ]);
+    ShopSettings::forgetCurrent();
+
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $token = $advisor->createToken('test')->plainTextToken;
+
+    $customer = Customer::query()->create([
+        'first_name' => 'Mobile',
+        'last_name' => 'Site',
+        'phone' => '7195558284',
+        'address_line_1' => '100 Home St',
+        'city' => 'Colorado Springs',
+        'state' => 'CO',
+        'postal_code' => '80909',
+    ]);
+
+    $day = \App\Ark\Operations\Settings\ShopDisplayTimezone::now()->startOfDay()->addDay();
+    $weekly = \App\Ark\Operations\Appointments\SchedulingHours::defaultWeekly();
+    while (! ($weekly[strtolower($day->englishDayOfWeek)]['enabled'] ?? false)) {
+        $day = $day->addDay();
+    }
+    $startsAt = $day->copy()->setTime(10, 0);
+
+    $this->withToken($token)
+        ->postJson('/api/mobile/appointments', [
+            'customer_id' => $customer->id,
+            'starts_at' => $startsAt->toIso8601String(),
+            'ends_at' => $startsAt->copy()->addHour()->toIso8601String(),
+            'concern' => 'Battery at home',
+            'service_location_type' => \App\Ark\Operations\Booking\ServiceLocationType::CustomerSite->value,
+            'service_address' => [
+                'line1' => '100 Home St',
+                'city' => 'Colorado Springs',
+                'state' => 'CO',
+                'postal_code' => '80909',
+            ],
+        ])
+        ->assertCreated()
+        ->assertJsonPath('appointment.service_location_type', 'customer_site')
+        ->assertJsonPath('appointment.is_on_site', true)
+        ->assertJsonPath('appointment.service_address.line1', '100 Home St')
+        ->assertJsonPath('appointment.service_address_label', '100 Home St, Colorado Springs, CO 80909')
+        ->assertJsonPath('appointment.suggested_service_address.line1', '100 Home St')
+        ->assertJsonPath('appointment.service_address_role', 'service');
+});
+
+test('mobile intake customer create accepts customer address fields', function (): void {
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $token = $advisor->createToken('test')->plainTextToken;
+
+    $this->withToken($token)
+        ->postJson('/api/mobile/intake/customers', [
+            'first_name' => 'Site',
+            'last_name' => 'Customer',
+            'phone' => '7195558285',
+            'address_line_1' => '88 Mobile Ln',
+            'city' => 'Colorado Springs',
+            'state' => 'CO',
+            'postal_code' => '80910',
+        ])
+        ->assertCreated()
+        ->assertJsonPath('customer.address_line_1', '88 Mobile Ln')
+        ->assertJsonPath('customer.postal_code', '80910')
+        ->assertJsonPath('customer.mailing_address.line1', '88 Mobile Ln')
+        ->assertJsonPath('customer.address_role', 'mailing')
+        ->assertJsonPath('customer.suggested_service_address.line1', '88 Mobile Ln');
+});
+
+test('mobile intake customer update accepts address fields', function (): void {
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $token = $advisor->createToken('test')->plainTextToken;
+
+    $customer = Customer::query()->create([
+        'first_name' => 'Patch',
+        'last_name' => 'Mailing',
+        'phone' => '7195558290',
+        'address_line_1' => '1 Old St',
+        'city' => 'Colorado Springs',
+        'state' => 'CO',
+        'postal_code' => '80903',
+    ]);
+
+    $this->withToken($token)
+        ->patchJson('/api/mobile/intake/customers/'.$customer->id, [
+            'address_line_1' => '22 New Service Ave',
+            'address_line_2' => 'Unit B',
+            'city' => 'Pueblo',
+            'state' => 'CO',
+            'postal_code' => '81001',
+        ])
+        ->assertOk()
+        ->assertJsonPath('customer.address_line_1', '22 New Service Ave')
+        ->assertJsonPath('customer.mailing_address.line1', '22 New Service Ave')
+        ->assertJsonPath('customer.mailing_address.postal_code', '81001')
+        ->assertJsonPath('customer.suggested_service_address.line1', '22 New Service Ave')
+        ->assertJsonPath('message', 'Customer updated.');
+
+    expect($customer->fresh()->address_line_1)->toBe('22 New Service Ave')
+        ->and($customer->fresh()->first_name)->toBe('Patch');
+});
+
+test('advisor can update mobile appointment service address', function (): void {
+    ShopSettings::current()->update([
+        'appointments_enabled' => true,
+        'scheduling_hours' => \App\Ark\Operations\Appointments\SchedulingHours::defaultWeekly(),
+    ]);
+    ShopSettings::forgetCurrent();
+
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $token = $advisor->createToken('test')->plainTextToken;
+
+    $day = \App\Ark\Operations\Settings\ShopDisplayTimezone::now()->startOfDay()->addDay();
+    $weekly = \App\Ark\Operations\Appointments\SchedulingHours::defaultWeekly();
+    while (! ($weekly[strtolower($day->englishDayOfWeek)]['enabled'] ?? false)) {
+        $day = $day->addDay();
+    }
+    $startsAt = $day->copy()->setTime(10, 0);
+
+    $customer = Customer::query()->create([
+        'first_name' => 'Patch',
+        'last_name' => 'Target',
+        'phone' => '7195558286',
+    ]);
+
+    $appointment = \App\Ark\Operations\Appointments\Appointment::query()->create([
+        'customer_id' => $customer->id,
+        'contact_name' => $customer->name,
+        'contact_phone' => $customer->phone,
+        'starts_at' => $startsAt,
+        'ends_at' => $startsAt->copy()->addHour(),
+        'concern' => 'Roadside start',
+        'advisor_user_id' => $advisor->id,
+        'created_by_user_id' => $advisor->id,
+    ]);
+
+    $this->withToken($token)
+        ->patchJson('/api/mobile/appointments/'.$appointment->id, [
+            'customer_id' => $customer->id,
+            'service_location_type' => \App\Ark\Operations\Booking\ServiceLocationType::CustomerSite->value,
+            'service_address' => [
+                'line1' => '15 Canyon Rd',
+                'city' => 'Manitou Springs',
+                'state' => 'CO',
+                'postal_code' => '80829',
+            ],
+        ])
+        ->assertOk()
+        ->assertJsonPath('appointment.service_address.line1', '15 Canyon Rd');
+});
 
 test('advisor can record manual payment on mobile', function (): void {
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);

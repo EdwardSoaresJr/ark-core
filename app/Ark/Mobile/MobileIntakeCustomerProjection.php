@@ -2,6 +2,7 @@
 
 namespace App\Ark\Mobile;
 
+use App\Ark\Operations\Booking\ServiceAddress;
 use App\Ark\Operations\Customers\Customer;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Operations\Vehicles\Vehicle;
@@ -20,6 +21,7 @@ final class MobileIntakeCustomerProjection
             'display_phone' => $customer->display_phone,
             'email' => $customer->email,
             'customer_type' => $customer->customer_type ?: 'Retail',
+            ...$this->addressFields($customer),
             'vehicles' => $customer->vehicles
                 ->map(fn (Vehicle $vehicle): array => MobileIntakeVehicleProjection::summary($vehicle))
                 ->values()
@@ -51,6 +53,7 @@ final class MobileIntakeCustomerProjection
                 'display_phone' => $customer->display_phone,
                 'email' => $customer->email,
                 'customer_type' => $customer->customer_type ?: 'Retail',
+                ...$this->addressFields($customer),
                 'vehicles' => $customer->vehicles
                     ->sortByDesc('id')
                     ->map(fn (Vehicle $vehicle): array => MobileIntakeVehicleProjection::summary($vehicle))
@@ -75,8 +78,32 @@ final class MobileIntakeCustomerProjection
                 'display_phone' => $customer->display_phone,
                 'email' => $customer->email,
                 'customer_type' => $customer->customer_type ?: 'Retail',
+                ...$this->addressFields($customer),
                 'vehicles' => [],
             ],
+        ];
+    }
+
+    /**
+     * Customer record address is mailing/billing identity, not the visit service location.
+     *
+     * @return array<string, mixed>
+     */
+    private function addressFields(Customer $customer): array
+    {
+        $mailing = ServiceAddress::fromCustomer($customer);
+
+        return [
+            'address_line_1' => $customer->address_line_1,
+            'address_line_2' => $customer->address_line_2,
+            'city' => $customer->city,
+            'state' => $customer->state,
+            'postal_code' => $customer->postal_code,
+            'mailing_address' => $mailing,
+            'mailing_address_label' => ServiceAddress::label($mailing),
+            'address_role' => 'mailing',
+            'address_role_label' => 'Mailing / billing',
+            'suggested_service_address' => $mailing,
         ];
     }
 }

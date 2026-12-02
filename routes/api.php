@@ -12,6 +12,7 @@ use App\Ark\Desk\Http\DeskWorkstationStoreController;
 use App\Ark\Mobile\Http\MobileAdvisorBriefSuggestionFeedbackController;
 use App\Ark\Mobile\Http\MobileAppointmentStatusController;
 use App\Ark\Mobile\Http\MobileAppointmentStoreController;
+use App\Ark\Mobile\Http\MobileAppointmentUpdateController;
 use App\Ark\Mobile\Http\MobileAttentionIndexController;
 use App\Ark\Mobile\Http\MobileAuthLoginController;
 use App\Ark\Mobile\Http\ReportRepairOrderEstimateVersion;
@@ -52,6 +53,7 @@ use App\Ark\Mobile\Http\MobileInspectionPhotoShowController;
 use App\Ark\Mobile\Http\MobileIntakeCustomerSearchController;
 use App\Ark\Mobile\Http\MobileIntakeCustomerShowController;
 use App\Ark\Mobile\Http\MobileIntakeCustomerStoreController;
+use App\Ark\Mobile\Http\MobileIntakeCustomerUpdateController;
 use App\Ark\Mobile\Http\MobileIntakeStoreController;
 use App\Ark\Mobile\Http\MobileIntakeTechniciansIndexController;
 use App\Ark\Mobile\Http\MobileIntakeVehicleLookupController;
@@ -251,6 +253,7 @@ Route::prefix('mobile')->name('api.mobile.')->group(function (): void {
         Route::get('/search', MobileGlobalSearchController::class)->name('search');
         Route::get('/schedule', MobileScheduleIndexController::class)->name('schedule.index');
         Route::post('/appointments', MobileAppointmentStoreController::class)->name('appointments.store');
+        Route::patch('/appointments/{appointment}', MobileAppointmentUpdateController::class)->name('appointments.update');
         Route::patch('/appointments/{appointment}/status', MobileAppointmentStatusController::class)
             ->name('appointments.status');
         Route::get('/owner/bookend', MobileOwnerBookendController::class)->name('owner.bookend');
@@ -265,6 +268,7 @@ Route::prefix('mobile')->name('api.mobile.')->group(function (): void {
         Route::prefix('intake')->name('intake.')->group(function (): void {
             Route::get('/customers/search', MobileIntakeCustomerSearchController::class)->name('customers.search');
             Route::post('/customers', MobileIntakeCustomerStoreController::class)->name('customers.store');
+            Route::patch('/customers/{customer}', MobileIntakeCustomerUpdateController::class)->name('customers.update');
             Route::get('/customers/{customer}', MobileIntakeCustomerShowController::class)->name('customers.show');
             Route::get('/vehicles/lookup', MobileIntakeVehicleLookupController::class)->name('vehicles.lookup');
             Route::get('/technicians', MobileIntakeTechniciansIndexController::class)->name('technicians.index');
