@@ -205,6 +205,186 @@ test('wrong customer cannot access another customers vehicles through session gu
     expect($other->id)->not->toBe($owner->id);
 });
 
+test('unconfigured email delivery redirects like unknown contact and deletes orphan challenge', function () {
+    config()->set('services.ark_platform.mail_send', false);
+
+    portalAccessCustomer(email: 'nodeliver@example.test');
+
+    $this->withSession([
+        'portal_access_challenge_id' => 999,
+        'portal_access_destination_label' => 'n***@example.test',
+    ])->from(route('portal.access'))
+        ->post(route('portal.access.challenges.store'), [
+            'contact' => 'nodeliver@example.test',
+        ])
+        ->assertRedirect(route('portal.access.verify'))
+        ->assertSessionHas('portal_access_notice', 'If we found a matching record, we sent a 6-digit code.')
+        ->assertSessionMissing('portal_access_challenge_id')
+        ->assertSessionMissing('portal_access_destination_label')
+        ->assertSessionMissing('errors');
+
+    expect(PortalAccessChallenge::query()->count())->toBe(0);
+});
+
+test('unconfigured sms delivery redirects without five hundred and cleans session', function () {
+    ShopSettings::current()->update([
+        'twilio_account_sid' => null,
+        'twilio_auth_token' => null,
+        'telephony_inbound_number' => null,
+    ]);
+    config()->set('services.twilio.auth_token', null);
+    config()->set('services.twilio.account_sid', null);
+
+    portalAccessCustomer(phone: '7195553434');
+
+    $this->withSession([
+        'portal_access_challenge_id' => 888,
+        'portal_access_destination_label' => '(719) 555-3434',
+    ])->post(route('portal.access.challenges.store'), [
+        'contact' => '719-555-3434',
+    ])
+        ->assertRedirect(route('portal.access.verify'))
+        ->assertSessionHas('portal_access_notice')
+        ->assertSessionMissing('portal_access_challenge_id')
+        ->assertSessionMissing('portal_access_destination_label');
+
+    expect(PortalAccessChallenge::query()->count())->toBe(0);
+});
+
+test('provider mail failure redirects without disclosing codes or destination', function () {
+    enableHostedPlatformMail();
+
+    Http::fake(function (\Illuminate\Http\Client\Request $request) {
+        if (str_contains($request->url(), '/api/v1/services/mail/messages/transactional')) {
+            return Http::response([
+                'ok' => false,
+                'message' => 'provider rejected code 654321 for secret@example.test',
+            ], 200);
+        }
+
+        return Http::response([], 200);
+    });
+
+    portalAccessCustomer(email: 'secret@example.test');
+
+    $response = $this->from(route('portal.access'))
+        ->post(route('portal.access.challenges.store'), [
+            'contact' => 'secret@example.test',
+        ]);
+
+    $response->assertRedirect(route('portal.access.verify'))
+        ->assertSessionHas('portal_access_notice')
+        ->assertSessionMissing('portal_access_challenge_id');
+
+    expect(PortalAccessChallenge::query()->count())->toBe(0);
+
+    $follow = $this->followRedirects($response);
+    $follow->assertOk();
+    expect($follow->getContent())
+        ->not->toContain('654321')
+        ->not->toContain('provider rejected')
+        ->and($follow->getContent())->toContain('If we found a matching record');
+});
+
+test('delivery failure response shape matches unknown contact to avoid enumeration', function () {
+    config()->set('services.ark_platform.mail_send', false);
+
+    portalAccessCustomer(email: 'known@example.test');
+
+    $failed = $this->post(route('portal.access.challenges.store'), [
+        'contact' => 'known@example.test',
+    ]);
+
+    $unknown = $this->post(route('portal.access.challenges.store'), [
+        'contact' => 'missing@example.test',
+    ]);
+
+    $failed->assertRedirect(route('portal.access.verify'))
+        ->assertSessionHas('portal_access_notice', 'If we found a matching record, we sent a 6-digit code.')
+        ->assertSessionMissing('portal_access_challenge_id');
+
+    $unknown->assertRedirect(route('portal.access.verify'))
+        ->assertSessionHas('portal_access_notice', 'If we found a matching record, we sent a 6-digit code.')
+        ->assertSessionMissing('portal_access_challenge_id');
+});
+
+test('provider exception containing a code is not chained or logged', function () {
+    $logged = [];
+    \Illuminate\Support\Facades\Log::listen(function (\Illuminate\Log\Events\MessageLogged $event) use (&$logged): void {
+        $logged[] = [
+            'level' => $event->level,
+            'message' => $event->message,
+            'context' => $event->context,
+        ];
+    });
+
+    $this->app->bind(\App\Ark\Operations\Messaging\OutboundSmsTransport::class, function () {
+        return new class implements \App\Ark\Operations\Messaging\OutboundSmsTransport
+        {
+            public function isConfigured(): bool
+            {
+                return true;
+            }
+
+            public function send(string $toPhone, string $body, array $mediaUrls = [], array $context = []): \App\Ark\Operations\Messaging\OutboundSmsResult
+            {
+                throw new RuntimeException('Twilio rejected body with code 112233 for '.$toPhone.': '.$body);
+            }
+        };
+    });
+
+    portalAccessCustomer(phone: '7195551212');
+
+    try {
+        app(\App\Ark\Operations\Portal\CreatePortalAccessChallengeAction::class)
+            ->execute('719-555-1212');
+        expect(false)->toBeTrue('expected PortalAccessDeliveryException');
+    } catch (\App\Ark\Operations\Portal\PortalAccessDeliveryException $e) {
+        expect($e->getMessage())->toBe(
+            'We could not send a sign-in code right now. Call the shop or try again later.',
+        )
+            ->and($e->getPrevious())->toBeNull()
+            ->and($e->getMessage())->not->toContain('112233')
+            ->and($e->getMessage())->not->toContain('7195551212')
+            ->and($e->getMessage())->not->toContain('sign-in code is');
+    }
+
+    expect(PortalAccessChallenge::query()->count())->toBe(0);
+
+    $deliveryLogs = collect($logged)->filter(
+        fn (array $entry): bool => str_contains((string) $entry['message'], 'Portal sign-in delivery failed'),
+    );
+    expect($deliveryLogs)->not->toBeEmpty();
+    foreach ($deliveryLogs as $entry) {
+        $encoded = json_encode($entry) ?: '';
+        expect($encoded)
+            ->not->toContain('112233')
+            ->not->toContain('7195551212')
+            ->not->toContain('sign-in code is');
+    }
+});
+
+test('rate limited destination still redirects to verify without revealing limit', function () {
+    usePlatformPortalMail();
+
+    portalAccessCustomer(email: 'limited@example.test');
+
+    foreach (range(1, 3) as $_) {
+        $this->post(route('portal.access.challenges.store'), [
+            'contact' => 'limited@example.test',
+        ])->assertRedirect(route('portal.access.verify'));
+    }
+
+    expect(PortalAccessChallenge::query()->count())->toBeGreaterThan(0);
+
+    $this->post(route('portal.access.challenges.store'), [
+        'contact' => 'limited@example.test',
+    ])
+        ->assertRedirect(route('portal.access.verify'))
+        ->assertSessionHas('portal_access_notice')
+        ->assertSessionMissing('portal_access_challenge_id');
+});
+
 function portalAccessCustomer(?string $phone = null, ?string $email = null): Customer
 {
     $customer = Customer::query()->create([

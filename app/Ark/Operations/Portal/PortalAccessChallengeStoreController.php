@@ -31,7 +31,24 @@ final class PortalAccessChallengeStoreController
                 ->with('portal_access_easter_egg', $easterEgg);
         }
 
-        $challenge = $this->createChallenge->execute($data['contact']);
+        try {
+            $challenge = $this->createChallenge->execute($data['contact']);
+        } catch (PortalAccessDeliveryException $e) {
+            // Same verify redirect + notice as unknown/rate-limited contacts so a
+            // broken mail/SMS transport does not enumerate matching accounts.
+            $request->session()->forget([
+                'portal_access_challenge_id',
+                'portal_access_destination_label',
+            ]);
+
+            return redirect()
+                ->route('portal.access.verify')
+                ->withInput()
+                ->with(
+                    'portal_access_notice',
+                    'If we found a matching record, we sent a 6-digit code.',
+                );
+        }
 
         if ($challenge !== null) {
             $request->session()->put('portal_access_challenge_id', $challenge->id);
