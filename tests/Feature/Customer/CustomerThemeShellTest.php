@@ -27,10 +27,24 @@ test('without a host theme source the customer shell uses Core defaults and the 
     expect($html)
         ->toContain('<style data-customer-theme>.public-surface{--public-brand:#0b5ed7;')
         ->toContain('data-customer-header="light"')
+        ->toContain('data-public-surface-theme-toggle')
         ->toContain('<title>Fir Auto</title>')
         ->toContain('<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,')
         ->not->toContain('ark-32x32.png')
         ->not->toContain('ARK_SMS_FINAL_DROP_IN_PACK/manifest.json');
+});
+
+test('the customer shell can omit the public appearance toggle for Sites Website Layout', function () {
+    if (! file_exists(public_path('build/manifest.json'))) {
+        $this->markTestSkipped('Vite build assets are not present.');
+    }
+
+    $html = Blade::render('<x-customer.shell :show-theme-toggle="false">body</x-customer.shell>');
+
+    expect($html)
+        ->not->toContain('data-public-surface-theme-toggle')
+        ->toContain('customer-shell__main')
+        ->toContain('body');
 });
 
 test('a host theme source sets the brand, header, fonts, and favicon of every customer page', function () {
