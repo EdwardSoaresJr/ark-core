@@ -4,6 +4,7 @@ namespace App\Ark\Operations\Conversations;
 
 use App\Ark\Operations\Customers\Customer;
 use App\Ark\Operations\PhoneNumber;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -101,7 +102,12 @@ class ConversationResolver
      */
     public function forCustomer(Customer $customer, ?string $preferredEmail = null): Conversation
     {
+        // Attempts > 1: concurrent hub creators can deadlock on firstOrCreate + claim locks;
+        // MySQL retries via Laravel's transaction helper. Customer row lock serializes creators
+        // for the same customer (empty hub lockForUpdate does not reserve a gap).
         return DB::transaction(function () use ($customer, $preferredEmail): Conversation {
+            Customer::query()->whereKey($customer->id)->lockForUpdate()->firstOrFail();
+
             $hub = Conversation::query()
                 ->where('customer_id', $customer->id)
                 ->where('contact_surface', ConversationContactSurface::Customer)
@@ -110,16 +116,24 @@ class ConversationResolver
                 ->first();
 
             if (! $hub instanceof Conversation) {
-                $hub = Conversation::query()->firstOrCreate(
-                    [
-                        'contact_surface' => ConversationContactSurface::Customer,
-                        'contact_address' => $this->customerAddress($customer),
-                    ],
-                    [
-                        'status' => ConversationStatus::Open,
-                        'customer_id' => $customer->id,
-                    ],
-                );
+                try {
+                    $hub = Conversation::query()->firstOrCreate(
+                        [
+                            'contact_surface' => ConversationContactSurface::Customer,
+                            'contact_address' => $this->customerAddress($customer),
+                        ],
+                        [
+                            'status' => ConversationStatus::Open,
+                            'customer_id' => $customer->id,
+                        ],
+                    );
+                } catch (UniqueConstraintViolationException) {
+                    $hub = Conversation::query()
+                        ->where('contact_surface', ConversationContactSurface::Customer)
+                        ->where('contact_address', $this->customerAddress($customer))
+                        ->lockForUpdate()
+                        ->firstOrFail();
+                }
 
                 if ($hub->customer_id === null) {
                     $hub->forceFill(['customer_id' => $customer->id])->save();
@@ -130,7 +144,7 @@ class ConversationResolver
             $this->claimUnambiguousHistoricalEndpoints($customer, $preferredEmail);
 
             return $hub->fresh() ?? $hub;
-        });
+        }, 5);
     }
 
     public function forWebsiteLead(?string $phone, ?string $websiteContactKey = null): Conversation

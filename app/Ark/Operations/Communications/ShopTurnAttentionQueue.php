@@ -51,6 +51,7 @@ final class ShopTurnAttentionQueue
                 });
             })
             ->with([
+                'customer:id,first_name,last_name,phone,email',
                 'messages' => fn ($query) => $query
                     ->orderByDesc('occurred_at')
                     ->limit(1)

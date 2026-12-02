@@ -77,10 +77,7 @@ test('platform inbound without core mirror still marks the conversation Needs at
 
     expect($result['message'])->toBeNull();
 
-    $conversation = Conversation::query()
-        ->where('contact_surface', ConversationContactSurface::Phone)
-        ->where('contact_address', $phone)
-        ->sole();
+    $conversation = findConversationForPhone($phone);
 
     expect($conversation->waiting_on)->toBe(ConversationWaitingOn::Shop)
         ->and($conversation->status)->toBe(ConversationStatus::Open)
@@ -180,10 +177,7 @@ test('follow-up moves a platform thread to Waiting', function () {
         ->assertRedirect();
 
     $phone = PhoneNumber::normalize((string) $customer->phone);
-    $conversation = Conversation::query()
-        ->where('contact_surface', ConversationContactSurface::Phone)
-        ->where('contact_address', $phone)
-        ->sole();
+    $conversation = findConversationForPhone($phone);
 
     expect($conversation->waiting_on)->toBe(ConversationWaitingOn::Customer)
         ->and($conversation->owned_by_user_id)->toBe($advisor->id)
@@ -217,10 +211,7 @@ test('resolving a platform thread stays on the queue being worked', function () 
         ]);
 
     $phone = PhoneNumber::normalize((string) $customer->phone);
-    $conversation = Conversation::query()
-        ->where('contact_surface', ConversationContactSurface::Phone)
-        ->where('contact_address', $phone)
-        ->sole();
+    $conversation = findConversationForPhone($phone);
 
     $response
         ->assertRedirect(route('operations.communications.inbox', [

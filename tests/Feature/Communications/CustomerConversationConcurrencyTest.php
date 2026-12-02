@@ -36,7 +36,13 @@ it('creates one customer hub under concurrent forCustomer processes on MySQL', f
     $pdo->exec('CREATE DATABASE `'.$db.'` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
 
     $root = dirname(__DIR__, 3);
-    $env = [
+    $inherited = array_merge($_ENV, $_SERVER);
+    foreach (getenv() ?: [] as $key => $value) {
+        if (is_string($key) && is_string($value)) {
+            $inherited[$key] = $value;
+        }
+    }
+    $env = array_merge($inherited, [
         'APP_ENV' => 'testing',
         'APP_KEY' => 'base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
         'DB_CONNECTION' => 'mysql',
@@ -49,16 +55,27 @@ it('creates one customer hub under concurrent forCustomer processes on MySQL', f
         'CACHE_STORE' => 'array',
         'QUEUE_CONNECTION' => 'sync',
         'SESSION_DRIVER' => 'array',
-    ];
+    ]);
+    // phpunit.xml forces sqlite :memory:; child processes must not inherit that override.
+    unset($env['DB_URL']);
+    $env['DB_URL'] = '';
+    $env['DB_CONNECTION'] = 'mysql';
+    $env['DB_DATABASE'] = $db;
 
-    $migrate = Process::path($root)->env($env)->run([
+    $migrate = Process::path($root)->env($env)->timeout(180)->run([
         PHP_BINARY,
         'artisan',
         'migrate',
         '--force',
         '--no-interaction',
     ]);
-    expect($migrate->successful())->toBeTrue($migrate->errorOutput());
+    if (! $migrate->successful()) {
+        file_put_contents(
+            sys_get_temp_dir().'/ark-mysql-concurrency-migrate.log',
+            'migrate exit '.$migrate->exitCode()."\n".$migrate->output()."\n".$migrate->errorOutput()."\n"
+        );
+    }
+    expect($migrate->successful())->toBeTrue();
 
     $seedCustomer = Process::path($root)->env($env)->run([
         PHP_BINARY,
@@ -95,8 +112,15 @@ PHP;
     $resultA = $a->wait();
     $resultB = $b->wait();
 
-    expect($resultA->successful())->toBeTrue($resultA->errorOutput())
-        ->and($resultB->successful())->toBeTrue($resultB->errorOutput());
+    if (! $resultA->successful() || ! $resultB->successful()) {
+        file_put_contents(
+            sys_get_temp_dir().'/ark-mysql-concurrency-workers.log',
+            "A exit={$resultA->exitCode()}\nOUT:\n{$resultA->output()}\nERR:\n{$resultA->errorOutput()}\n\n"
+            ."B exit={$resultB->exitCode()}\nOUT:\n{$resultB->output()}\nERR:\n{$resultB->errorOutput()}\n"
+        );
+    }
+    expect($resultA->successful())->toBeTrue()
+        ->and($resultB->successful())->toBeTrue();
 
     $hubA = (int) trim($resultA->output());
     $hubB = (int) trim($resultB->output());

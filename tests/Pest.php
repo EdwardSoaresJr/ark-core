@@ -3,7 +3,10 @@
 use App\Ark\Operations\Approvals\ApprovalEvent;
 use App\Ark\Operations\Approvals\ApprovalSource;
 use App\Ark\Operations\Approvals\ApprovalType;
+use App\Ark\Operations\Conversations\Conversation;
+use App\Ark\Operations\Conversations\ConversationContactSurface;
 use App\Ark\Operations\Customers\Customer;
+use App\Ark\Operations\PhoneNumber;
 use App\Ark\Operations\RepairOrders\ConcernBillingPosture;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Operations\RepairOrders\RepairOrderConcern;
@@ -107,6 +110,32 @@ expect()->extend('toBeOne', function () {
 | global functions to help you to reduce the number of lines of code in your test files.
 |
 */
+
+/**
+ * Locate the durable conversation for a phone after customer-centric identity:
+ * prefer the customer hub when an unambiguous customer owns the number, else the phone-keyed row.
+ */
+function findConversationForPhone(string $phone): Conversation
+{
+    $normalized = PhoneNumber::normalize($phone) ?? trim($phone);
+
+    $hub = Conversation::query()
+        ->where('contact_surface', ConversationContactSurface::Customer)
+        ->whereHas('customer', function ($query) use ($normalized, $phone): void {
+            $query->where('phone', $normalized)->orWhere('phone', $phone)->orWhere('phone', '+1'.$normalized);
+        })
+        ->orderBy('id')
+        ->first();
+
+    if ($hub instanceof Conversation) {
+        return $hub;
+    }
+
+    return Conversation::query()
+        ->where('contact_surface', ConversationContactSurface::Phone)
+        ->where('contact_address', $normalized)
+        ->sole();
+}
 
 function repairOrderForCommunication(RepairOrderStatus $status, string $customerName = 'Comm Customer'): RepairOrder
 {

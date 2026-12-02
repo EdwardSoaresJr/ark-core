@@ -759,6 +759,7 @@ final class CommunicationsWorkspaceProjection
             ->where('status', ConversationStatus::Resolved->value)
             ->with([
                 'owner:id,name',
+                'customer:id,first_name,last_name,phone,email',
                 'messages' => fn ($query) => $query
                     ->orderByDesc('occurred_at')
                     ->orderByDesc('id')
@@ -954,6 +955,7 @@ final class CommunicationsWorkspaceProjection
         $query = $this->scopeToOwner(Conversation::query(), $ownerFilter, $viewer)
             ->with([
                 'owner:id,name',
+                'customer:id,first_name,last_name,phone,email',
                 'messages' => fn ($query) => $query
                     ->orderByDesc('occurred_at')
                     ->orderByDesc('id')
@@ -1393,13 +1395,13 @@ final class CommunicationsWorkspaceProjection
                 'sms_unavailable' => match (true) {
                     $smsNeedsSelection => 'Choose which phone number to text.',
                     $smsConversation instanceof Conversation
-                        && $smsConversation->contact_surface === ConversationContactSurface::Phone
+                        && $smsConversation->acceptsSmsComposer()
                         && CoreCommunicationsWorkspaceSignals::messagingReady() => null,
                     $smsConversation instanceof Conversation
-                        && $smsConversation->contact_surface === ConversationContactSurface::Phone
+                        && $smsConversation->acceptsSmsComposer()
                         && ! CoreCommunicationsWorkspaceSignals::messagingReady() => 'Texting is not set up for this shop.',
                     $conversation->contact_surface === ConversationContactSurface::Email => 'This conversation is by email. Text the customer from the Customer panel.',
-                    $conversation->contact_surface !== ConversationContactSurface::Phone => 'This conversation is not by phone.',
+                    ! $conversation->acceptsSmsComposer() => 'This conversation is not by phone.',
                     ! CoreCommunicationsWorkspaceSignals::messagingReady() => 'Texting is not set up for this shop.',
                     default => null,
                 },
@@ -2403,6 +2405,7 @@ final class CommunicationsWorkspaceProjection
         $query = $this->scopeToOwner(Conversation::query(), $ownerFilter, $viewer)
             ->with([
                 'owner:id,name',
+                'customer:id,first_name,last_name,phone,email',
                 'messages' => fn ($query) => $query
                     ->orderByDesc('occurred_at')
                     ->orderByDesc('id')
@@ -2616,6 +2619,7 @@ final class CommunicationsWorkspaceProjection
             ->whereIn('id', $ids)
             ->with([
                 'owner:id,name',
+                'customer:id,first_name,last_name,phone,email',
                 'messages' => fn ($query) => $query
                     ->orderByDesc('occurred_at')
                     ->orderByDesc('id')
@@ -3007,8 +3011,12 @@ final class CommunicationsWorkspaceProjection
         $turn = $resolved
             ? 'customer'
             : ($conversation->waiting_on === ConversationWaitingOn::Shop ? 'shop' : 'customer');
-        $phone = $conversation->contact_surface === ConversationContactSurface::Phone
-            ? (PhoneNumber::display((string) $conversation->contact_address) ?? (string) $conversation->contact_address)
+        $normalizedPhone = $conversation->smsPhone()
+            ?? ($conversation->contact_surface === ConversationContactSurface::Phone
+                ? PhoneNumber::normalize((string) $conversation->contact_address)
+                : null);
+        $phone = $normalizedPhone !== null
+            ? (PhoneNumber::display($normalizedPhone) ?? $normalizedPhone)
             : null;
         $headline = $phone ?: ((string) $conversation->contact_address !== '' ? (string) $conversation->contact_address : 'Unmatched');
         $originLabel = $lead instanceof Lead ? $lead->source->opportunityLabel() : null;
@@ -3032,10 +3040,8 @@ final class CommunicationsWorkspaceProjection
             'age_label' => $activityAt?->diffForHumans(short: true) ?? '',
             'pressure_score' => null,
             'assigned_label' => filled($ownerName) ? (string) $ownerName : null,
-            'customer_id' => null,
-            'normalized_phone' => $conversation->contact_surface === ConversationContactSurface::Phone
-                ? (string) $conversation->contact_address
-                : null,
+            'customer_id' => $conversation->customer_id !== null ? (int) $conversation->customer_id : null,
+            'normalized_phone' => $normalizedPhone,
             'select_url' => route('operations.communications.inbox', $this->selectionQuery($key, filter: $filter)),
             'sort_at' => $activityAt?->toIso8601String() ?? '',
         ];

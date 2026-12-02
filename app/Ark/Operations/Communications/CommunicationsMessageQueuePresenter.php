@@ -44,22 +44,31 @@ class CommunicationsMessageQueuePresenter
             return [];
         }
 
-        $messages->each(fn (ConversationMessage $message) => $message->loadMissing(['conversation', 'attachments', 'participant.customer']));
+        $messages->each(fn (ConversationMessage $message) => $message->loadMissing([
+            'conversation.customer',
+            'attachments',
+            'participant.customer',
+        ]));
         $conversations = $messages
             ->map(fn (ConversationMessage $message) => $message->conversation)
             ->filter()
             ->unique('id')
             ->values();
         $leads = $this->conversationLeads->mapForConversations($conversations);
-        $contexts = $this->callContextResolver->mapForAttentionList(
-            $conversations->map(fn ($conversation): string => (string) $conversation->contact_address)->all(),
-        );
+        $phones = $conversations
+            ->map(fn ($conversation): ?string => $conversation->smsPhone()
+                ?? PhoneNumber::normalize((string) $conversation->contact_address))
+            ->filter()
+            ->values()
+            ->all();
+        $contexts = $this->callContextResolver->mapForAttentionList($phones);
         Orientation::preloadForContexts($contexts);
         $advisorOutbound = $this->turnReason->advisorOutboundConversationIds($conversations);
 
         return $messages
             ->map(function (ConversationMessage $message) use ($unread, $leads, $contexts, $advisorOutbound): array {
-                $phone = PhoneNumber::normalize((string) ($message->conversation->contact_address ?? ''));
+                $phone = $message->conversation?->smsPhone()
+                    ?? PhoneNumber::normalize((string) ($message->conversation->contact_address ?? ''));
 
                 return $this->present(
                     $message,
