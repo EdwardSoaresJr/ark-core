@@ -163,8 +163,27 @@ final class UnifiedCustomerConversationProjection
             $endpoints = $endpoints->prepend($opened)->values();
         }
 
+        $hasDedicatedSms = $endpoints->contains(
+            fn (Conversation $c): bool => $c->contact_surface === ConversationContactSurface::Phone,
+        );
+        $hasDedicatedEmail = $endpoints->contains(
+            fn (Conversation $c): bool => $c->contact_surface === ConversationContactSurface::Email,
+        );
+
         $targets = [];
         foreach ($endpoints as $endpoint) {
+            // Prefer contact-keyed phone/email destinations over the customer hub for the same
+            // channel so historical endpoints stay addressable without duplicate composer rows.
+            if ($endpoint->contact_surface === ConversationContactSurface::Customer) {
+                $hubPhone = $endpoint->smsPhone();
+                if ($hubPhone !== null && $hasDedicatedSms) {
+                    continue;
+                }
+                if ($hubPhone === null && $hasDedicatedEmail) {
+                    continue;
+                }
+            }
+
             $target = $this->targetForEndpoint($endpoint, $customer);
             if ($target !== null) {
                 $targets[] = $target;
