@@ -29,16 +29,30 @@ enum OperationalCommunicationChannel: string
 
     public function inboundQueueContactSurface(): ?ConversationContactSurface
     {
+        return $this->inboundQueueContactSurfaces()[0] ?? null;
+    }
+
+    /**
+     * Surfaces that may hold inbound messages for this channel.
+     * SMS may live on a phone-keyed row or the customer hub.
+     *
+     * @return list<ConversationContactSurface>
+     */
+    public function inboundQueueContactSurfaces(): array
+    {
         return match ($this) {
-            self::Sms => ConversationContactSurface::Phone,
-            self::Messenger => ConversationContactSurface::Messenger,
-            default => null,
+            self::Sms => [
+                ConversationContactSurface::Phone,
+                ConversationContactSurface::Customer,
+            ],
+            self::Messenger => [ConversationContactSurface::Messenger],
+            default => [],
         };
     }
 
     public function supportsInboundQueue(): bool
     {
-        return $this->inboundQueueContactSurface() !== null;
+        return $this->inboundQueueContactSurfaces() !== [];
     }
 
     /**

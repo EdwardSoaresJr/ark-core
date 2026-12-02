@@ -43,6 +43,16 @@ function precedenceCustomer(string $phone): Customer
 
 function phoneConversation(Customer $customer): Conversation
 {
+    $hub = Conversation::query()
+        ->where('customer_id', $customer->id)
+        ->where('contact_surface', ConversationContactSurface::Customer)
+        ->orderBy('id')
+        ->first();
+
+    if ($hub instanceof Conversation) {
+        return $hub;
+    }
+
     $phone = PhoneNumber::normalize((string) $customer->phone);
 
     return Conversation::query()

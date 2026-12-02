@@ -76,6 +76,8 @@ final class CallSessionEventMapper
                 'analysis_summary' => $session->analysisSummary(),
                 'voicemail_duration_seconds' => $session->voicemail_duration_seconds,
                 'recording_duration_seconds' => $session->recording_duration_seconds,
+                'demo_simulated' => (bool) (($session->raw_payload['demo_simulated'] ?? false)
+                    || ($session->raw_payload['demo_synthetic'] ?? false)),
             ]),
             subject: $session,
         );

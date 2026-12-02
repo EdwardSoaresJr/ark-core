@@ -56,8 +56,10 @@ test('estimate email records a conversation message linked to the repair order',
 
     $conversation = Conversation::query()->sole();
 
-    expect($conversation->contact_surface)->toBe(ConversationContactSurface::Email)
-        ->and($conversation->contact_address)->toBe('customer@example.test');
+    // Customer-centric identity: the customer's own address records on the customer hub.
+    expect($conversation->contact_surface)->toBe(ConversationContactSurface::Customer)
+        ->and($conversation->contact_address)->toBe('customer:'.$repairOrder->customer_id)
+        ->and($conversation->customer_id)->toBe($repairOrder->customer_id);
 
     $message = ConversationMessage::query()->sole();
 

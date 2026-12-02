@@ -8,6 +8,8 @@ enum ConversationContactSurface: string
     case Email = 'email';
     case Website = 'website';
     case Messenger = 'messenger';
+    /** Identified customer hub: channels are message-level, not separate conversations. */
+    case Customer = 'customer';
 
     public function label(): string
     {
@@ -16,6 +18,7 @@ enum ConversationContactSurface: string
             self::Email => 'Email',
             self::Website => 'Website',
             self::Messenger => 'Messenger',
+            self::Customer => 'Customer',
         };
     }
 }

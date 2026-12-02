@@ -46,6 +46,9 @@
             @if (filled($event->body))
                 <p class="mb-0" style="white-space: pre-wrap">{{ $event->body }}</p>
             @endif
+            @if (! empty($event->metadata['demo_simulated']))
+                <span class="badge bg-azure-lt text-azure mt-1" data-comms-demo-simulated="1">Simulated</span>
+            @endif
             @if (($playback['show_play_recording_action'] ?? false) && filled($playback['recording_url'] ?? null) && (int) ($callSession->recording_duration_seconds ?? 0) > 0)
                 <div class="small fw-medium mt-1">Recording</div>
                 <audio controls preload="none" class="mw-100" aria-label="Call recording" data-comms-call-audio>

@@ -205,7 +205,7 @@ test('stale sms analysis does not show follow up nudge after advisor replies', f
     $recorder = app(ConversationRecorder::class);
     $recorder->recordInboundSms('7195558813', 'Happy Fourth! I will come by Monday.', 'SMstale001', $customer);
 
-    $conversation = Conversation::query()->where('contact_address', '7195558813')->firstOrFail();
+    $conversation = findConversationForPhone('7195558813');
     $conversation->update(['owned_by_user_id' => $advisor->id]);
 
     $slice = ConversationSmsIntelligenceSlice::query()->where('conversation_id', $conversation->id)->firstOrFail();
@@ -242,7 +242,7 @@ test('assigned conversation with sms analysis shows follow up nudge and draft', 
     $recorder = app(ConversationRecorder::class);
     $recorder->recordInboundSms('7195558810', 'Can I get an appointment tomorrow?', 'SManalysis001', $customer);
 
-    $conversation = Conversation::query()->where('contact_address', '7195558810')->firstOrFail();
+    $conversation = findConversationForPhone('7195558810');
     $conversation->update(['owned_by_user_id' => $advisor->id]);
 
     $slice = ConversationSmsIntelligenceSlice::query()->where('conversation_id', $conversation->id)->firstOrFail();
@@ -373,7 +373,7 @@ test('owner call intelligence surfaces suggested reply from sms analysis', funct
     $recorder->recordInboundSms('7195558812', 'Can I get a quote on brakes?', 'SM_intel_suggested', $customer);
     $recorder->recordOutboundSms($customer, $advisor, 'Yes - send a photo if you can.', 'SM_intel_suggested2');
 
-    $conversation = Conversation::query()->where('contact_address', '7195558812')->firstOrFail();
+    $conversation = findConversationForPhone('7195558812');
     $slice = ConversationSmsIntelligenceSlice::query()->where('conversation_id', $conversation->id)->firstOrFail();
     $slice->forceFill([
         'analysis_status' => CallSessionAnalysisStatus::Ready,

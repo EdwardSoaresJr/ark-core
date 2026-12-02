@@ -170,10 +170,7 @@ test('gate: two advisors cannot silently overwrite each other', function () {
         ])
         ->assertRedirect();
 
-    $conversation = Conversation::query()
-        ->where('contact_surface', ConversationContactSurface::Phone)
-        ->where('contact_address', '7195556103')
-        ->sole();
+    $conversation = findConversationForPhone('7195556103');
 
     expect($conversation->waiting_on)->toBe(ConversationWaitingOn::Customer)
         ->and($conversation->owned_by_user_id)->toBe($edward->id);
@@ -219,10 +216,7 @@ test('gate: follow-up deadlines and overdue transitions use the shop timezone', 
         ])
         ->assertRedirect();
 
-    $conversation = Conversation::query()
-        ->where('contact_surface', ConversationContactSurface::Phone)
-        ->where('contact_address', '7195556104')
-        ->sole();
+    $conversation = findConversationForPhone('7195556104');
     $work = app(ConversationWork::class);
 
     expect($conversation->follow_up_due_at->utc()->format('Y-m-d H:i'))->toBe('2026-09-18 14:00')
@@ -249,10 +243,7 @@ test('gate: unknown numbers stay actionable and keep history after customer matc
         body: 'Do you have my car?',
     ));
 
-    $conversation = Conversation::query()
-        ->where('contact_surface', ConversationContactSurface::Phone)
-        ->where('contact_address', $phone)
-        ->sole();
+    $conversation = findConversationForPhone($phone);
 
     expect($conversation->waiting_on)->toBe(ConversationWaitingOn::Shop)
         ->and(app(ConversationWork::class)->lane($conversation))->toBe('needs');

@@ -42,11 +42,20 @@ final class CoreCommunicationsWorkspaceSignals implements CommunicationsWorkspac
     {
         $deliveries = [];
         foreach ($messages as $message) {
-            $status = strtolower(trim((string) (($message->metadata ?? [])['delivery_status'] ?? '')));
-            if ($status === '' || $message->direction !== OperationalCommunicationDirection::Outbound) {
+            if ($message->direction !== OperationalCommunicationDirection::Outbound) {
                 continue;
             }
-            $error = trim((string) (($message->metadata ?? [])['delivery_error_code'] ?? ''));
+            $metadata = $message->metadata ?? [];
+            if (! empty($metadata['demo_simulated']) || ($metadata['delivery'] ?? null) === 'demo_simulated') {
+                $deliveries[(int) $message->id] = ['status' => 'demo_simulated', 'error_code' => null];
+
+                continue;
+            }
+            $status = strtolower(trim((string) ($metadata['delivery_status'] ?? $metadata['delivery'] ?? '')));
+            if ($status === '') {
+                continue;
+            }
+            $error = trim((string) ($metadata['delivery_error_code'] ?? ''));
             $deliveries[(int) $message->id] = ['status' => $status, 'error_code' => $error !== '' ? $error : null];
         }
 
@@ -55,9 +64,8 @@ final class CoreCommunicationsWorkspaceSignals implements CommunicationsWorkspac
 
     public function contactPermission(Conversation $conversation, ?Customer $customer): ?array
     {
-        $destination = $conversation->contact_surface === ConversationContactSurface::Phone
-            ? PhoneNumber::normalize((string) $conversation->contact_address)
-            : PhoneNumber::normalize((string) ($customer?->phone ?? ''));
+        $destination = $conversation->smsPhone()
+            ?? PhoneNumber::normalize((string) ($customer?->phone ?? ''));
 
         if ($customer?->sms_consent_status === CustomerSmsConsentStatus::OptedOut) {
             return ['texting' => 'opted_out', 'source' => 'Replied STOP'];

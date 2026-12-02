@@ -41,9 +41,9 @@ class UnreadInboundMessageQueue
      */
     private function latestUnreadForChannel(User $viewer, OperationalCommunicationChannel $channel): EloquentCollection
     {
-        $contactSurface = $channel->inboundQueueContactSurface();
+        $contactSurfaces = $channel->inboundQueueContactSurfaces();
 
-        if ($contactSurface === null) {
+        if ($contactSurfaces === []) {
             return new EloquentCollection;
         }
 
@@ -57,7 +57,7 @@ class UnreadInboundMessageQueue
             // Imported history keeps its original time but was never a new arrival.
             ->whereNull('metadata->backfilled_at')
             ->whereHas('conversation', fn ($query) => $query
-                ->where('contact_surface', $contactSurface)
+                ->whereIn('contact_surface', $contactSurfaces)
                 // Resolved is a shop-level statement that the thread is done -
                 // it must clear the unread row for every advisor, not one viewer.
                 ->where('status', ConversationStatus::Open->value))

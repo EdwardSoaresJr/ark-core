@@ -248,13 +248,11 @@ test('communications selected inbox realistic fixture stays within query budget'
         'email' => 'budget.real@example.test',
     ]);
 
-    $conversation = Conversation::query()->create([
-        'contact_surface' => ConversationContactSurface::Phone,
-        'contact_address' => '7195558011',
-        'status' => ConversationStatus::Open,
+    $conversation = app(\App\Ark\Operations\Conversations\ConversationResolver::class)->forCustomer($customer);
+    $conversation->forceFill([
         'waiting_on' => ConversationWaitingOn::Shop,
         'posture_changed_at' => now()->subMinutes(10),
-    ]);
+    ])->save();
 
     $participant = ConversationParticipant::query()->create([
         'conversation_id' => $conversation->id,

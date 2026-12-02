@@ -43,6 +43,10 @@
                 <div class="small text-secondary mt-1">Recording unavailable</div>
             @endif
 
+            @if (! empty($event['demo_simulated']))
+                <span class="badge bg-azure-lt text-azure mt-2" data-comms-demo-simulated="1">Simulated</span>
+            @endif
+
             @if (! empty($event['can_mark_handled']) && filled($event['mark_handled_url'] ?? null))
                 <form method="POST" action="{{ $event['mark_handled_url'] }}" class="mt-2">
                     @csrf

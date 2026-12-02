@@ -436,6 +436,7 @@ return [
         'db_table' => 'conversations',
         'fields' => [
             'id' => ['kind' => 'pk'],
+            'customer_id' => ['kind' => 'fk'],
             'contact_surface' => ['kind' => 'scalar'],
             'contact_address' => ['kind' => 'scalar'],
             'status' => ['kind' => 'scalar'],

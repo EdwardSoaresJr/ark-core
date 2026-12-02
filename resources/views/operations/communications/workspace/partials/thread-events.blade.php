@@ -67,6 +67,9 @@
                     {{ implode(' · ', $arrayMeta) }}
                     @if (is_array($arrayDelivery))
                         <span class="visually-hidden" data-comms-delivery="{{ $arrayDelivery['status'] }}"></span>
+                        @if (($arrayDelivery['status'] ?? '') === 'demo_simulated')
+                            <span class="badge bg-azure-lt text-azure ms-1" data-comms-demo-simulated="1">Simulated</span>
+                        @endif
                     @endif
                 </div>
                 <div class="chat-bubble-body">

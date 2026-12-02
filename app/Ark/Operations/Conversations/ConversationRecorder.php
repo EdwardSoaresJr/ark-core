@@ -8,7 +8,6 @@ use App\Ark\Operations\Communications\OperationalCommunicationDirection;
 use App\Ark\Operations\Customers\Customer;
 use App\Ark\Operations\Leads\RecordLeadFirstContactAction;
 use App\Ark\Operations\RepairOrders\RepairOrder;
-use App\Ark\Operations\RepairOrders\RepairOrderStatus;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 
@@ -203,16 +202,12 @@ class ConversationRecorder
         ?string $toNumber = null,
         array $metadata = [],
     ): ConversationMessage {
-        $conversation = $this->resolver->forContactKey(ConversationContactSurface::Phone, $normalizedPhone);
+        $conversation = $customer instanceof Customer
+            ? $this->resolver->forCustomer($customer)
+            : $this->resolver->forContactKey(ConversationContactSurface::Phone, $normalizedPhone);
 
         if ($customer) {
             $this->linker->link($conversation, $customer);
-
-            $customer->repairOrders()
-                ->whereIn('status', RepairOrderStatus::operationalQueueValues())
-                ->with(['customer', 'vehicle'])
-                ->get()
-                ->each(fn (RepairOrder $repairOrder) => $this->linker->linkRepairOrderContext($conversation, $repairOrder));
         }
 
         $participant = $this->participants->customer(
@@ -225,6 +220,14 @@ class ConversationRecorder
 
         if ($messageBody === '' && $media !== []) {
             $messageBody = '(attachment)';
+        }
+
+        $repairOrderId = isset($metadata['repair_order_id']) ? (int) $metadata['repair_order_id'] : null;
+        if ($repairOrderId) {
+            $repairOrder = RepairOrder::query()->with(['customer', 'vehicle'])->find($repairOrderId);
+            if ($repairOrder instanceof RepairOrder) {
+                $this->linker->linkRepairOrderContext($conversation, $repairOrder);
+            }
         }
 
         return $this->record(
@@ -252,16 +255,12 @@ class ConversationRecorder
         ?int $mediaCount = null,
         ?string $pageId = null,
     ): ConversationMessage {
-        $conversation = $this->resolver->forContactKey(ConversationContactSurface::Messenger, $psid);
+        $conversation = $customer instanceof Customer
+            ? $this->resolver->forCustomer($customer)
+            : $this->resolver->forContactKey(ConversationContactSurface::Messenger, $psid);
 
         if ($customer) {
             $this->linker->link($conversation, $customer);
-
-            $customer->repairOrders()
-                ->whereIn('status', RepairOrderStatus::operationalQueueValues())
-                ->with(['customer', 'vehicle'])
-                ->get()
-                ->each(fn (RepairOrder $repairOrder) => $this->linker->linkRepairOrderContext($conversation, $repairOrder));
         }
 
         $participant = $this->participants->customer(
@@ -339,9 +338,12 @@ class ConversationRecorder
         array $metadata = [],
     ): ConversationMessage {
         abort_unless(
-            $conversation->contact_surface === ConversationContactSurface::Phone,
+            in_array($conversation->contact_surface, [
+                ConversationContactSurface::Phone,
+                ConversationContactSurface::Customer,
+            ], true),
             422,
-            'Only phone conversations can receive SMS replies.',
+            'Only phone or customer conversations can receive SMS replies.',
         );
 
         $participant = $this->participants->advisor($conversation, $actor);

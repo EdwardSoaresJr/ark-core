@@ -152,6 +152,16 @@ final class ConversationsH0
 
     private static function phoneConversation(Customer $customer): ?Conversation
     {
+        $hub = Conversation::query()
+            ->where('customer_id', $customer->id)
+            ->where('contact_surface', ConversationContactSurface::Customer)
+            ->orderBy('id')
+            ->first();
+
+        if ($hub !== null) {
+            return $hub;
+        }
+
         $phone = PhoneNumber::normalize((string) $customer->phone);
         if ($phone === null) {
             return null;
@@ -173,7 +183,11 @@ final class ConversationsH0
 
         return Conversation::query()
             ->whereIn('id', $linkedIds)
-            ->where('contact_surface', ConversationContactSurface::Phone)
+            ->whereIn('contact_surface', [
+                ConversationContactSurface::Customer,
+                ConversationContactSurface::Phone,
+            ])
+            ->orderByRaw("contact_surface = 'customer' desc")
             ->first();
     }
 

@@ -147,7 +147,7 @@
             $emailReason = match (true) {
                 $emailNeedsDestinationChoiceEarly => 'Choose which email address to use.',
                 filled($emailUrl) => null,
-                $conversation->contact_surface === \App\Ark\Operations\Conversations\ConversationContactSurface::Phone => 'This conversation is by text. Email the customer from the Customer panel.',
+                $conversation->acceptsSmsComposer() => 'This conversation is by text. Email the customer from the Customer panel.',
                 $emailAddress === '' => 'No email address on file.',
                 default => 'Email replies are not set up for this shop.',
             };

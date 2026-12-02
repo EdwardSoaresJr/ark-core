@@ -464,8 +464,11 @@ final class PlatformCommunicationsInboxProjection
         ?int $selectedLeadId = null,
     ): array {
         $conversations = Conversation::query()
-            ->with('owner:id,name')
-            ->where('contact_surface', ConversationContactSurface::Phone)
+            ->with(['owner:id,name', 'customer:id,first_name,last_name,phone'])
+            ->whereIn('contact_surface', [
+                ConversationContactSurface::Phone,
+                ConversationContactSurface::Customer,
+            ])
             ->orderByDesc('posture_changed_at')
             ->orderByDesc('id')
             ->limit(80)
@@ -474,8 +477,17 @@ final class PlatformCommunicationsInboxProjection
         $allItems = [];
         foreach ($conversations as $conversation) {
             $lane = $this->work->lane($conversation);
-            $phone = (string) $conversation->contact_address;
-            $displayPhone = PhoneNumber::display($phone) ?? $phone;
+            $phone = $conversation->smsPhone()
+                ?? ($conversation->contact_surface === ConversationContactSurface::Phone
+                    ? (string) $conversation->contact_address
+                    : null);
+            $displayPhone = $phone !== null && $phone !== ''
+                ? (PhoneNumber::display($phone) ?? $phone)
+                : '';
+            $customerName = trim((string) ($conversation->customer?->name ?? ''));
+            $headline = $customerName !== ''
+                ? $customerName
+                : ($displayPhone !== '' ? $displayPhone : (string) $conversation->contact_address);
             $ownerName = $conversation->owner?->name ?? 'Unassigned';
 
             $allItems[] = [
@@ -484,18 +496,19 @@ final class PlatformCommunicationsInboxProjection
                 'conversation_id' => $conversation->id,
                 'lane' => $lane,
                 'lane_label' => $this->work->laneLabel($conversation),
-                'headline' => $displayPhone,
-                'title' => $displayPhone,
-                'name' => $displayPhone,
+                'headline' => $headline,
+                'title' => $headline,
+                'name' => $headline,
                 'subtitle' => $displayPhone,
-                'phone' => $displayPhone,
+                'phone' => $displayPhone !== '' ? $displayPhone : null,
                 'normalized_phone' => $phone,
+                'customer_id' => $conversation->customer_id,
                 'preview' => '',
                 'source_label' => 'SMS',
                 'sort_at' => optional($conversation->posture_changed_at)?->toIso8601String(),
                 'age_label' => $this->ageLabel($conversation->posture_changed_at),
                 'pressure_score' => $lane === 'needs' ? 50 : 0,
-                'known_customer' => false,
+                'known_customer' => $conversation->customer_id !== null,
                 'link_status' => $ownerName,
                 'channel_label' => 'SMS',
                 'turn_label' => $ownerName,
@@ -918,12 +931,31 @@ final class PlatformCommunicationsInboxProjection
             return collect();
         }
 
-        return Conversation::query()
+        $byPhone = Conversation::query()
             ->with('owner:id,name')
             ->where('contact_surface', ConversationContactSurface::Phone)
             ->whereIn('contact_address', $normalized)
             ->get()
             ->keyBy(fn (Conversation $conversation): string => (string) $conversation->contact_address);
+
+        // Identified customers use customer:{id} hubs; map those hubs by the customer's phone
+        // so Platform inbox work/posture/consent still resolve after customer-centric identity.
+        $hubs = Conversation::query()
+            ->with(['owner:id,name', 'customer:id,phone'])
+            ->where('contact_surface', ConversationContactSurface::Customer)
+            ->whereHas('customer', fn ($query) => $query->whereIn('phone', $normalized))
+            ->orderBy('id')
+            ->get();
+
+        foreach ($hubs as $hub) {
+            $phone = PhoneNumber::normalize((string) ($hub->customer?->phone ?? ''));
+            if ($phone === null || $phone === '') {
+                continue;
+            }
+            $byPhone->put($phone, $hub);
+        }
+
+        return $byPhone;
     }
 
     /**

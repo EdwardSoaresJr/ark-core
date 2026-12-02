@@ -41,25 +41,35 @@ class SendOutboundContactMessageAction
         array $attachments = [],
     ): array {
         abort_unless(
-            $conversation->contact_surface === ConversationContactSurface::Phone,
+            in_array($conversation->contact_surface, [
+                ConversationContactSurface::Phone,
+                ConversationContactSurface::Customer,
+            ], true),
             422,
-            'Only phone conversations can receive SMS replies.',
+            'Only phone or customer conversations can receive SMS replies.',
         );
 
         if (! $this->transport->isConfigured()) {
             throw new RuntimeException('Outbound SMS is not configured.');
         }
 
-        $phone = trim((string) $conversation->contact_address);
+        $linkedCustomerId = $conversation->linkedCustomerId();
+        $linkedCustomer = $linkedCustomerId !== null
+            ? Customer::query()->find($linkedCustomerId)
+            : null;
+
+        $phone = $conversation->contact_surface === ConversationContactSurface::Phone
+            ? trim((string) $conversation->contact_address)
+            : trim((string) ($linkedCustomer?->phone ?? ''));
 
         if ($phone === '') {
             throw new RuntimeException('Conversation does not have a phone number.');
         }
 
-        $linkedCustomerId = $conversation->linkedCustomerId();
-        $linkedCustomer = $linkedCustomerId !== null
-            ? Customer::query()->find($linkedCustomerId)
-            : Customer::query()->where('phone', PhoneNumber::normalize($phone))->first();
+        if (! $linkedCustomer instanceof Customer) {
+            $linkedCustomer = Customer::query()->where('phone', PhoneNumber::normalize($phone))->first();
+        }
+
         if ($linkedCustomer instanceof Customer) {
             if ($block = CustomerSmsSendEligibility::for($linkedCustomer, $this->credentials, $phone)->blockReason()) {
                 throw new RuntimeException($block);
@@ -122,11 +132,18 @@ class SendOutboundContactMessageAction
 
         $this->linkKnownCustomer($conversation, $phone);
 
+        $demoSimulated = str_starts_with($result->messageId, 'demo-sim:');
+
         $message = $this->recorder->recordOutboundSmsToConversation(
             conversation: $conversation,
             actor: $actor,
             body: $messageBody,
             providerMessageSid: $result->messageId,
+            metadata: $demoSimulated ? [
+                'demo_simulated' => true,
+                'delivery' => 'demo_simulated',
+                'delivery_status' => 'demo_simulated',
+            ] : [],
         );
 
         foreach ($storedAttachments as $storedAttachment) {

@@ -189,6 +189,9 @@
                     {{ implode(' · ', $metaParts) }}
                     @if ($direction === 'outbound' && is_array($delivery))
                         <span class="visually-hidden" data-comms-delivery="{{ $delivery['status'] }}"></span>
+                        @if (($delivery['status'] ?? '') === 'demo_simulated')
+                            <span class="badge bg-azure-lt text-azure ms-1" data-comms-demo-simulated="1">Simulated</span>
+                        @endif
                     @endif
                 @endif
             </div>

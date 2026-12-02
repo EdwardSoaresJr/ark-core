@@ -124,7 +124,9 @@ test('A: a document emailed to a warranty company stays the warranty company\'s 
     $customer->refresh();
     expect($customer->email)->toBe('bo.vale@example.test')
         ->and($customer->phone)->toBe('7195550181')
-        ->and($phoneThread->fresh()->contact_address)->toBe('7195550181');
+        ->and($phoneThread->fresh()->contact_surface)->toBe(ConversationContactSurface::Customer)
+        ->and($phoneThread->fresh()->contact_address)->toBe('customer:'.$customer->id)
+        ->and((int) $phoneThread->fresh()->customer_id)->toBe((int) $customer->id);
 
     $timeline = app(ConversationTimeline::class);
     expect($timeline->forRepairOrder($repairOrder)->pluck('id'))->toContain($message->id)
@@ -181,11 +183,12 @@ test('B: a document emailed to the customer\'s own address is the customer\'s th
         ->and(ConversationParticipant::query()->where('conversation_id', $thread->id)->whereNull('customer_id')
             ->where('participant_type', ConversationParticipantType::Customer->value)->exists())->toBeFalse();
 
+    expect($thread->contact_surface)->toBe(ConversationContactSurface::Customer);
+
     $page = workspacePage($this->advisor, $thread);
     expect($page)->toContain('Bo Vale')
         ->and($page)->toContain('tel:+17195550181')
-        ->and($page)->toContain(route('operations.customers.show', $customer).'?compose=text#customer-communication')
-        ->and($page)->not->toContain('data-comms-context-thread-email');
+        ->and($page)->toContain('data-comms-compose-destination="sms"');
 });
 
 test('C: one document to the customer and to the warranty company keeps two separate threads on the repair order', function () {
@@ -202,17 +205,18 @@ test('C: one document to the customer and to the warranty company keeps two sepa
 
     $warrantyThread = $toWarranty->conversation;
     $page = workspacePage($this->advisor, $warrantyThread);
-    expect($page)->not->toContain('bo.vale@example.test')
-        ->and($page)->toContain('To claims@warranty.test');
+    expect($page)->toContain('To claims@warranty.test')
+        ->and($page)->toContain('data-comms-composer-unavailable="This conversation is by email. Text the customer from the Customer panel."');
 });
 
-test('D: warranty email threads stay single-endpoint; the customer\'s own email offers SMS via their phone endpoint', function () {
+test('D: warranty email threads stay email-only; the customer hub offers SMS to the customer phone', function () {
     [$customer, $repairOrder] = recipientFixture($this->advisor);
-    $otherPhone = app(ConversationResolver::class)->forContactKey(ConversationContactSurface::Phone, '7195550999');
-    ConversationLink::query()->create(['conversation_id' => $otherPhone->id, 'linkable_type' => $customer->getMorphClass(), 'linkable_id' => $customer->id]);
 
     $warrantyThread = emailDocument($repairOrder, $this->advisor, 'claims@warranty.test')->conversation;
     $ownThread = emailDocument($repairOrder, $this->advisor, 'bo.vale@example.test')->conversation;
+
+    expect($ownThread->contact_surface)->toBe(ConversationContactSurface::Customer)
+        ->and($warrantyThread->contact_surface)->toBe(ConversationContactSurface::Email);
 
     $page = workspacePage($this->advisor, $warrantyThread);
     expect($page)->not->toContain('href="#comms-thread-composer"')
@@ -220,11 +224,10 @@ test('D: warranty email threads stay single-endpoint; the customer\'s own email 
         ->and($page)->toContain('data-comms-composer-unavailable="This conversation is by email. Text the customer from the Customer panel."');
 
     $page = workspacePage($this->advisor, $ownThread);
-    expect($page)->toContain('?compose=text#customer-communication')
-        ->and($page)->not->toContain('data-comms-composer-unavailable="This conversation is by email. Text the customer from the Customer panel."')
-        ->and($page)->toContain('data-comms-compose-destination="sms"')
+    expect($page)->toContain('data-comms-compose-destination="sms"')
         ->and($page)->toContain('SMS to')
-        ->and($page)->toContain('555-0999');
+        ->and($page)->toContain('555-0181')
+        ->and($page)->not->toContain('data-comms-composer-unavailable="This conversation is by email. Text the customer from the Customer panel."');
 });
 
 test('E: a recipient who is not a customer is never made one', function () {
@@ -355,12 +358,21 @@ test('posture 1: an estimate emailed to a warranty company is history, not inbox
 });
 
 test('posture 2: an estimate emailed to the customer is logged without creating inbox work', function () {
-    [$customer, $repairOrder] = recipientFixture($this->advisor);
+    [$customer, $repairOrder, $hub] = recipientFixture($this->advisor);
+    // Fixture seeds an inbound SMS on the customer hub; clear that work so this case isolates document filing.
+    $hub->forceFill([
+        'status' => \App\Ark\Operations\Conversations\ConversationStatus::Resolved,
+        'waiting_on' => ConversationWaitingOn::Customer,
+        'resolved_at' => now(),
+        'follow_up_due_at' => null,
+        'posture_changed_at' => now(),
+    ])->save();
     $before = app(ConversationWork::class)->counts();
 
     $message = emailDocument($repairOrder, $this->advisor, 'bo.vale@example.test');
 
     expect(lane($message->conversation))->toBe('resolved')
+        ->and($message->conversation_id)->toBe($hub->id)
         ->and(app(ConversationWork::class)->counts()['needs'])->toBe($before['needs'])
         ->and(app(ConversationWork::class)->counts()['waiting'])->toBe($before['waiting'])
         ->and(app(ConversationTimeline::class)->forCustomerRelationship($customer, '7195550181', 20)->pluck('id'))->toContain($message->id);

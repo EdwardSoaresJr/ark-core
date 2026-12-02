@@ -5,6 +5,7 @@ namespace App\Ark\Operations\Conversations;
 use App\Ark\Growth\Models\GrowthSession;
 use App\Ark\Operations\Communications\OperationalCommunicationDirection;
 use App\Ark\Operations\Customers\Customer;
+use App\Ark\Operations\PhoneNumber;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -15,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable([
     'growth_session_id',
+    'customer_id',
     'contact_surface',
     'contact_address',
     'status',
@@ -73,6 +75,11 @@ class Conversation extends Model
         return $this->belongsTo(User::class, 'owned_by_user_id');
     }
 
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
+    }
+
     public function growthSession(): BelongsTo
     {
         return $this->belongsTo(GrowthSession::class);
@@ -107,26 +114,68 @@ class Conversation extends Model
     }
 
     /**
-     * Whether this conversation is with that customer. A link records what a conversation concerns (a repair
-     * order's customer, for example); an email thread is the customer's only at their own email address, so a
-     * document emailed to a warranty company from the customer's repair order stays the warranty company's.
+     * Phone number used for SMS on this conversation, if any.
+     * Customer hubs use the customer's phone; phone-keyed unresolved rows use contact_address.
      */
-    public function isWithCustomer(Customer $customer): bool
+    public function smsPhone(): ?string
     {
-        if ($this->contact_surface !== ConversationContactSurface::Email) {
-            return true;
+        if ($this->contact_surface === ConversationContactSurface::Phone) {
+            return PhoneNumber::normalize((string) $this->contact_address);
         }
 
-        $email = strtolower(trim((string) $customer->email));
+        if ($this->contact_surface === ConversationContactSurface::Customer) {
+            $customer = $this->relationLoaded('customer')
+                ? $this->customer
+                : ($this->customer_id !== null ? Customer::query()->find($this->customer_id) : null);
 
-        return $email !== '' && $email === strtolower(trim((string) $this->contact_address));
+            return PhoneNumber::normalize((string) ($customer?->phone ?? ''));
+        }
+
+        return null;
+    }
+
+    public function acceptsSmsComposer(): bool
+    {
+        return $this->smsPhone() !== null;
     }
 
     /**
-     * The customer this conversation is with, among the customers linked to it.
+     * Whether this conversation is with that customer. Customer-surface hubs and stamped customer_id
+     * win. Email threads remain recipient-keyed so a warranty/vendor send stays that recipient's.
+     */
+    public function isWithCustomer(Customer $customer): bool
+    {
+        if ($this->customer_id !== null) {
+            return (int) $this->customer_id === (int) $customer->id;
+        }
+
+        if ($this->contact_surface === ConversationContactSurface::Customer) {
+            return $this->contact_address === 'customer:'.$customer->id;
+        }
+
+        if ($this->contact_surface === ConversationContactSurface::Email) {
+            $email = strtolower(trim((string) $customer->email));
+
+            return $email !== '' && $email === strtolower(trim((string) $this->contact_address));
+        }
+
+        return true;
+    }
+
+    /**
+     * The customer this conversation is with.
      */
     public function linkedCustomerId(): ?int
     {
+        if ($this->customer_id !== null) {
+            return (int) $this->customer_id;
+        }
+
+        if ($this->contact_surface === ConversationContactSurface::Customer
+            && preg_match('/^customer:(\d+)$/', (string) $this->contact_address, $matches) === 1) {
+            return (int) $matches[1];
+        }
+
         $ids = ConversationLink::query()
             ->where('conversation_id', $this->id)
             ->where('linkable_type', (new Customer)->getMorphClass())

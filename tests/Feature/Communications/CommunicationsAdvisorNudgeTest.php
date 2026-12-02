@@ -308,7 +308,7 @@ test('sending sms analysis draft reply records acted response', function (): voi
     app(ConversationRecorder::class)
         ->recordInboundSms('7195559032', 'Can I get an appointment tomorrow?', 'SMnudgeanalysis1', $customer);
 
-    $conversation = Conversation::query()->where('contact_address', '7195559032')->firstOrFail();
+    $conversation = findConversationForPhone('7195559032');
     $conversation->update(['owned_by_user_id' => $advisor->id]);
 
     $slice = ConversationSmsIntelligenceSlice::query()

@@ -410,8 +410,8 @@ class CommunicationsQueueResolver
             ->whereIn('channel', $queueChannels)
             ->whereHas('conversation', function ($query) use ($queueChannels): void {
                 $surfaces = collect($queueChannels)
-                    ->map(fn (OperationalCommunicationChannel $channel): ?ConversationContactSurface => $channel->inboundQueueContactSurface())
-                    ->filter()
+                    ->flatMap(fn (OperationalCommunicationChannel $channel): array => $channel->inboundQueueContactSurfaces())
+                    ->unique()
                     ->values()
                     ->all();
 

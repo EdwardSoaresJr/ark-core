@@ -172,9 +172,14 @@ test('Conti-style endpoints stay distinct while the unified timeline includes SM
     $projection = app(UnifiedCustomerConversationProjection::class);
 
     $endpoints = $projection->endpointsForCustomer($fixture['customer']);
-    expect($endpoints)->toHaveCount(2)
-        ->and($endpoints->pluck('id')->sort()->values()->all())
-        ->toBe([$fixture['phone']->id, $fixture['email']->id]);
+    // Continuity: historical phone/email rows remain; customer hub is preferred primary without promoting them.
+    expect($endpoints)->toHaveCount(3)
+        ->and($endpoints->pluck('contact_surface')->map(fn ($s) => $s->value)->all())
+        ->toContain(ConversationContactSurface::Customer->value, ConversationContactSurface::Phone->value, ConversationContactSurface::Email->value)
+        ->and($endpoints->pluck('id')->all())
+        ->toContain($fixture['phone']->id, $fixture['email']->id)
+        ->and($endpoints->first(fn ($c) => $c->contact_surface === ConversationContactSurface::Customer)?->customer_id)
+        ->toBe($fixture['customer']->id);
 
     expect(Conversation::query()->find($fixture['phone']->id)?->contact_surface)->toBe(ConversationContactSurface::Phone)
         ->and(Conversation::query()->find($fixture['email']->id)?->contact_surface)->toBe(ConversationContactSurface::Email);

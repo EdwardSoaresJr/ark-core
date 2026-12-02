@@ -170,7 +170,13 @@ test('authenticated Conti acceptance: one Inbox discussion with SMS and Email ba
         ->assertSee('Richard Conti', false)
         ->getContent();
 
-    expect($html)->toContain('conversation:'.$fixture['phone']->id)
+    // Customer-centric identity may surface the customer hub as the durable list key while
+    // endpoint rows remain stamped siblings under list dedupe.
+    $hubId = Conversation::query()
+        ->where('customer_id', $fixture['customer']->id)
+        ->where('contact_surface', ConversationContactSurface::Customer)
+        ->value('id');
+    expect($html)->toContain('conversation:'.($hubId ?: $fixture['phone']->id))
         ->and($html)->toContain('data-comms-row-channel-badge')
         ->and($html)->toContain('>SMS</span>')
         ->and($html)->toContain('>Email</span>');

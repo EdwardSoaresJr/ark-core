@@ -79,8 +79,8 @@ test('H0 break-it: duplicate inbound SMS webhook does not create second Thread',
 
     expect(
         Conversation::query()
-            ->where('contact_surface', ConversationContactSurface::Phone)
-            ->where('contact_address', $phone)
+            ->where('customer_id', $customer->id)
+            ->where('contact_surface', ConversationContactSurface::Customer)
             ->count()
     )->toBe(1);
 
@@ -104,10 +104,13 @@ test('H0 break-it: phone change must not invent a second relationship triage ide
     $newPhone = PhoneNumber::normalize('7195557004');
     $recorder->recordInboundSms($newPhone, 'New phone', 'SM-new-phone', $customer);
 
-    // Two contact Conversations may exist (authority). Triage for this customer must still be ≤ 1.
+    // Customer-centric hub keeps one conversation when the customer is known across phone changes.
     expect(
-        Conversation::query()->where('contact_surface', ConversationContactSurface::Phone)->whereIn('contact_address', [$oldPhone, $newPhone])->count()
-    )->toBeGreaterThanOrEqual(1);
+        Conversation::query()
+            ->where('customer_id', $customer->id)
+            ->where('contact_surface', ConversationContactSurface::Customer)
+            ->count()
+    )->toBe(1);
 
     ConversationsH0::assertSixOnes($customer, null, $advisor, 'Phone change');
 });
