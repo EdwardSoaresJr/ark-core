@@ -6,6 +6,7 @@ use App\Ark\Operations\Conversations\Conversation;
 use App\Ark\Operations\Conversations\ConversationMessage;
 use App\Ark\Operations\Conversations\CustomerCallContext;
 use App\Ark\Operations\Conversations\CustomerCallContextResolver;
+use App\Ark\Operations\Customers\Customer;
 use App\Ark\Operations\Intake\IntakeEntryQuery;
 use App\Ark\Operations\Leads\IngressCreateContactUrl;
 use App\Ark\Operations\Leads\Lead;
@@ -45,9 +46,24 @@ final class ShopTurnAttentionPresenter
             $latest->setRelation('conversation', $conversation);
         }
         $latest?->loadMissing('attachments');
-        $contactAddress = (string) $conversation->contact_address;
-        $context ??= $this->callContextResolver->resolveForAttentionList($contactAddress);
-        $customer = $context?->customer;
+        $smsPhone = $conversation->smsPhone();
+        $contactAddress = $smsPhone ?? (string) $conversation->contact_address;
+        $hubCustomer = null;
+        if ($conversation->customer_id !== null) {
+            $conversation->loadMissing('customer');
+            $hubCustomer = $conversation->customer;
+        }
+        if ($hubCustomer === null) {
+            $linkedId = $conversation->linkedCustomerId();
+            $hubCustomer = $linkedId !== null ? Customer::query()->find($linkedId) : null;
+        }
+        if ($hubCustomer !== null) {
+            $context ??= $this->callContextResolver->resolveForCustomer($hubCustomer);
+            $customer = $hubCustomer;
+        } else {
+            $context ??= $this->callContextResolver->resolveForAttentionList($contactAddress);
+            $customer = $context?->customer;
+        }
         $matched = $customer !== null;
 
         $displayContactPreview = PhoneNumber::display($contactAddress) ?? $contactAddress;

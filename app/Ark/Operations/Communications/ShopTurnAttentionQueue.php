@@ -86,15 +86,20 @@ final class ShopTurnAttentionQueue
             return [];
         }
 
-        $contexts = $this->callContextResolver->mapForAttentionList(
-            $conversations->map(fn (Conversation $conversation): string => (string) $conversation->contact_address)->all(),
-        );
+        $phones = $conversations
+            ->map(fn (Conversation $conversation): ?string => $conversation->smsPhone()
+                ?? PhoneNumber::normalize((string) $conversation->contact_address))
+            ->filter()
+            ->values()
+            ->all();
+        $contexts = $this->callContextResolver->mapForAttentionList($phones);
         Orientation::preloadForContexts($contexts);
         $advisorOutbound = $this->turnReason->advisorOutboundConversationIds($conversations);
 
         return $conversations
             ->map(function (Conversation $conversation) use ($leadsByConversationId, $contexts, $advisorOutbound): array {
-                $phone = PhoneNumber::normalize((string) $conversation->contact_address);
+                $phone = $conversation->smsPhone()
+                    ?? PhoneNumber::normalize((string) $conversation->contact_address);
 
                 return $this->presenter->present(
                     $conversation,

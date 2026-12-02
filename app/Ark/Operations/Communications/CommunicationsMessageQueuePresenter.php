@@ -5,6 +5,7 @@ namespace App\Ark\Operations\Communications;
 use App\Ark\Operations\Conversations\ConversationMessage;
 use App\Ark\Operations\Conversations\ConversationMessageAttachment;
 use App\Ark\Operations\Conversations\CustomerCallContext;
+use App\Ark\Operations\Customers\Customer;
 use App\Ark\Operations\Leads\Lead;
 use Illuminate\Support\Collection;
 use App\Ark\Operations\Conversations\CustomerCallContextOpenRepairOrder;
@@ -92,8 +93,23 @@ class CommunicationsMessageQueuePresenter
             $customer = $this->messengerCustomers->forPsid($contactAddress);
             $context = $customer ? $this->callContextResolver->resolveForCustomer($customer) : null;
         } else {
-            $context ??= $this->callContextResolver->resolve($contactAddress);
-            $customer = $context?->customer;
+            $conversation = $message->conversation;
+            $hubCustomer = $conversation?->customer_id !== null
+                ? ($conversation->relationLoaded('customer')
+                    ? $conversation->customer
+                    : $conversation?->customer()->first())
+                : null;
+            if ($hubCustomer === null && $conversation !== null) {
+                $linkedId = $conversation->linkedCustomerId();
+                $hubCustomer = $linkedId !== null ? Customer::query()->find($linkedId) : null;
+            }
+            if ($hubCustomer !== null) {
+                $context ??= $this->callContextResolver->resolveForCustomer($hubCustomer);
+                $customer = $hubCustomer;
+            } else {
+                $context ??= $this->callContextResolver->resolve($contactAddress);
+                $customer = $context?->customer;
+            }
         }
 
         $matched = $customer !== null;
@@ -103,7 +119,9 @@ class CommunicationsMessageQueuePresenter
             OperationalCommunicationChannel::Sms => $hasAttachments ? ['mms', 'MMS'] : ['sms', 'SMS'],
             default => [$message->channel->value, $message->channel->label()],
         };
-        $phone = $message->channel === OperationalCommunicationChannel::Messenger ? '' : $contactAddress;
+        $phone = $message->channel === OperationalCommunicationChannel::Messenger
+            ? ''
+            : ($message->conversation?->smsPhone() ?? $contactAddress);
         $stateLabel = $this->stateLabel($message, $unread, $hasAttachments, $channelKind, $lead, $hasAdvisorOutbound, $leadKnown);
         $headline = $matched ? (string) $customer->name : 'Unknown';
         $canReply = match ($message->channel) {
