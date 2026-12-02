@@ -2,6 +2,8 @@
 
 namespace App\Ark\Operations\Appointments;
 
+use App\Ark\Operations\Booking\ServiceAddress;
+use App\Ark\Operations\Booking\ServiceLocationType;
 use App\Ark\Operations\Customers\Customer;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Operations\Vehicles\Vehicle;
@@ -35,9 +37,23 @@ trait ValidatesAppointments
             'ends_time' => ['nullable', 'date_format:H:i'],
             'duration_minutes' => ['nullable', 'integer', 'min:15', 'max:480'],
             'estimated_labor_hours' => ['nullable', 'numeric', 'min:0.25', 'max:24'],
-            'concern' => ['required', 'string', 'max:1000'],
+            'concern' => array_merge($appointment === null ? ['required'] : ['sometimes', 'required'], ['string', 'max:1000']),
             'notes' => ['nullable', 'string', 'max:2000'],
             'status' => ['nullable', Rule::enum(AppointmentStatus::class)],
+            'service_location_type' => ['nullable', Rule::enum(ServiceLocationType::class)],
+            'service_address' => ['nullable', 'array'],
+            'service_address.line1' => ['nullable', 'string', 'max:255'],
+            'service_address.line2' => ['nullable', 'string', 'max:255'],
+            'service_address.city' => ['nullable', 'string', 'max:255'],
+            'service_address.state' => ['nullable', 'string', 'max:32'],
+            'service_address.postal_code' => ['nullable', 'string', 'max:32'],
+            'service_address.notes' => ['nullable', 'string', 'max:500'],
+            'service_address_line1' => ['nullable', 'string', 'max:255'],
+            'service_address_line2' => ['nullable', 'string', 'max:255'],
+            'service_address_city' => ['nullable', 'string', 'max:255'],
+            'service_address_state' => ['nullable', 'string', 'max:32'],
+            'service_address_postal_code' => ['nullable', 'string', 'max:32'],
+            'service_address_notes' => ['nullable', 'string', 'max:500'],
         ];
     }
 
@@ -55,6 +71,12 @@ trait ValidatesAppointments
      */
     protected function normalizeAppointmentInput(array $data, Request $request, ?Appointment $appointment = null): array
     {
+        if ($appointment !== null) {
+            $data['starts_at'] ??= $appointment->starts_at?->toIso8601String();
+            $data['ends_at'] ??= $appointment->ends_at?->toIso8601String();
+            $data['concern'] ??= $appointment->concern;
+        }
+
         $data = $this->mergeSplitDatetimes($data);
 
         if (! empty($data['repair_order_id'])) {
@@ -124,7 +146,99 @@ trait ValidatesAppointments
         $warnings = $data['_schedule_warnings'] ?? [];
         unset($data['_schedule_warnings']);
 
+        $data = $this->normalizeServiceLocation($data, $request, $appointment);
+
         return [$data, $warnings];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function normalizeServiceLocation(array $data, Request $request, ?Appointment $appointment = null): array
+    {
+        $touched = $request->exists('service_location_type')
+            || $request->exists('service_address')
+            || $request->hasAny([
+                'service_address_line1',
+                'service_address_line2',
+                'service_address_city',
+                'service_address_state',
+                'service_address_postal_code',
+                'service_address_notes',
+            ]);
+
+        if (! $touched) {
+            if ($appointment !== null) {
+                unset($data['service_location_type'], $data['service_address']);
+            }
+
+            foreach ([
+                'service_address_line1',
+                'service_address_line2',
+                'service_address_city',
+                'service_address_state',
+                'service_address_postal_code',
+                'service_address_notes',
+            ] as $key) {
+                unset($data[$key]);
+            }
+
+            return $data;
+        }
+
+        $address = is_array($data['service_address'] ?? null) ? $data['service_address'] : [];
+        foreach ([
+            'line1' => 'service_address_line1',
+            'line2' => 'service_address_line2',
+            'city' => 'service_address_city',
+            'state' => 'service_address_state',
+            'postal_code' => 'service_address_postal_code',
+            'notes' => 'service_address_notes',
+        ] as $key => $input) {
+            if (array_key_exists($input, $data)) {
+                $address[$key] = $data[$input];
+            }
+        }
+
+        foreach ([
+            'service_address_line1',
+            'service_address_line2',
+            'service_address_city',
+            'service_address_state',
+            'service_address_postal_code',
+            'service_address_notes',
+        ] as $key) {
+            unset($data[$key]);
+        }
+        unset($data['service_address']);
+
+        $type = $data['service_location_type'] ?? null;
+        if ($type === null || $type === '') {
+            $type = null;
+        } elseif (is_string($type)) {
+            $type = ServiceLocationType::from($type);
+        }
+
+        if ($type === null || $type === ServiceLocationType::Shop) {
+            $data['service_location_type'] = $type === ServiceLocationType::Shop ? ServiceLocationType::Shop : null;
+            $data['service_address'] = null;
+
+            return $data;
+        }
+
+        $normalizedAddress = ServiceAddress::normalize($address);
+        if ($normalizedAddress === null || trim((string) ($normalizedAddress['line1'] ?? '')) === '') {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'service_address_line1' => 'Street is required for on-site service.',
+                'service_address.line1' => 'Street is required for on-site service.',
+            ]);
+        }
+
+        $data['service_location_type'] = $type;
+        $data['service_address'] = $normalizedAddress;
+
+        return $data;
     }
 
     /**

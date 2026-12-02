@@ -4,6 +4,7 @@ namespace App\Ark\Mobile;
 
 use App\Ark\Operations\Appointments\Appointment;
 use App\Ark\Operations\Appointments\AppointmentStatus;
+use App\Ark\Operations\Booking\ServiceAddress;
 use App\Models\User;
 
 final class MobileAppointmentRowProjection
@@ -40,6 +41,10 @@ final class MobileAppointmentRowProjection
                 $appointment->repairOrder?->repair_order_id,
             ),
             'starts_at' => $startsAt->toIso8601String(),
+            'service_location_type' => $appointment->service_location_type?->value,
+            'service_location_label' => $appointment->service_location_type?->label(),
+            'service_address' => $appointment->service_address,
+            'service_address_label' => ServiceAddress::label($appointment->service_address),
             'status_actions' => $this->statusActions($appointment),
         ];
     }

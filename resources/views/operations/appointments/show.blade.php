@@ -278,6 +278,21 @@
                             <div class="form-hint">Optional until arrival.</div>
                         </div>
                         <div class="mb-3">
+                            <x-operations.appointment-service-location-fields
+                                :location-type="old('service_location_type', $appointment->service_location_type?->value)"
+                                :address="old('service_address_line1') !== null ? [
+                                    'line1' => old('service_address_line1'),
+                                    'line2' => old('service_address_line2'),
+                                    'city' => old('service_address_city'),
+                                    'state' => old('service_address_state'),
+                                    'postal_code' => old('service_address_postal_code'),
+                                    'notes' => old('service_address_notes'),
+                                ] : ($appointment->service_address ?? [])"
+                                id-prefix="appointment"
+                            />
+                        </div>
+
+                        <div class="mb-3">
                             <label class="form-label" for="appointment-concern">Concern</label>
                             <textarea id="appointment-concern" name="concern" rows="2" required class="form-control">{{ old('concern', $appointment->concern) }}</textarea>
                         </div>

@@ -29,6 +29,11 @@ final class MobileIntakeCustomerStoreController
             'phone' => ['required', 'string', 'max:32'],
             'email' => ['nullable', 'email', 'max:255'],
             'customer_type' => ['nullable', Rule::in($customerTypes)],
+            'address_line_1' => ['nullable', 'string', 'max:255'],
+            'address_line_2' => ['nullable', 'string', 'max:255'],
+            'city' => ['nullable', 'string', 'max:255'],
+            'state' => ['nullable', 'string', 'max:32'],
+            'postal_code' => ['nullable', 'string', 'max:16'],
         ]);
 
         $data['customer_type'] ??= $customerTypes[0] ?? 'Retail';

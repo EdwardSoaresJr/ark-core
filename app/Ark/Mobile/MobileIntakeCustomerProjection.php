@@ -20,6 +20,7 @@ final class MobileIntakeCustomerProjection
             'display_phone' => $customer->display_phone,
             'email' => $customer->email,
             'customer_type' => $customer->customer_type ?: 'Retail',
+            ...$this->addressFields($customer),
             'vehicles' => $customer->vehicles
                 ->map(fn (Vehicle $vehicle): array => MobileIntakeVehicleProjection::summary($vehicle))
                 ->values()
@@ -51,6 +52,7 @@ final class MobileIntakeCustomerProjection
                 'display_phone' => $customer->display_phone,
                 'email' => $customer->email,
                 'customer_type' => $customer->customer_type ?: 'Retail',
+                ...$this->addressFields($customer),
                 'vehicles' => $customer->vehicles
                     ->sortByDesc('id')
                     ->map(fn (Vehicle $vehicle): array => MobileIntakeVehicleProjection::summary($vehicle))
@@ -75,8 +77,23 @@ final class MobileIntakeCustomerProjection
                 'display_phone' => $customer->display_phone,
                 'email' => $customer->email,
                 'customer_type' => $customer->customer_type ?: 'Retail',
+                ...$this->addressFields($customer),
                 'vehicles' => [],
             ],
+        ];
+    }
+
+    /**
+     * @return array<string, string|null>
+     */
+    private function addressFields(Customer $customer): array
+    {
+        return [
+            'address_line_1' => $customer->address_line_1,
+            'address_line_2' => $customer->address_line_2,
+            'city' => $customer->city,
+            'state' => $customer->state,
+            'postal_code' => $customer->postal_code,
         ];
     }
 }

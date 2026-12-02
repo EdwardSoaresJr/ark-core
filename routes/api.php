@@ -12,6 +12,7 @@ use App\Ark\Desk\Http\DeskWorkstationStoreController;
 use App\Ark\Mobile\Http\MobileAdvisorBriefSuggestionFeedbackController;
 use App\Ark\Mobile\Http\MobileAppointmentStatusController;
 use App\Ark\Mobile\Http\MobileAppointmentStoreController;
+use App\Ark\Mobile\Http\MobileAppointmentUpdateController;
 use App\Ark\Mobile\Http\MobileAttentionIndexController;
 use App\Ark\Mobile\Http\MobileAuthLoginController;
 use App\Ark\Mobile\Http\ReportRepairOrderEstimateVersion;
@@ -251,6 +252,7 @@ Route::prefix('mobile')->name('api.mobile.')->group(function (): void {
         Route::get('/search', MobileGlobalSearchController::class)->name('search');
         Route::get('/schedule', MobileScheduleIndexController::class)->name('schedule.index');
         Route::post('/appointments', MobileAppointmentStoreController::class)->name('appointments.store');
+        Route::patch('/appointments/{appointment}', MobileAppointmentUpdateController::class)->name('appointments.update');
         Route::patch('/appointments/{appointment}/status', MobileAppointmentStatusController::class)
             ->name('appointments.status');
         Route::get('/owner/bookend', MobileOwnerBookendController::class)->name('owner.bookend');
