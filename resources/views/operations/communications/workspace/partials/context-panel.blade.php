@@ -105,6 +105,8 @@
                 </dl>
             </section>
 
+            @include('operations.directory.partials.contact-link-panel', ['conversationId' => $context['conversation_id'] ?? null])
+
             @php
                 $checkIn = is_array($context['check_in'] ?? null) ? $context['check_in'] : null;
                 $checkInAvailable = $checkIn !== null && filled($checkIn['url'] ?? null);

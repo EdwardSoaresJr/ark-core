@@ -1,0 +1,200 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Ark\Operations\Directory\Queries;
+
+use App\Ark\Operations\Directory\DirectoryEndpoint;
+use App\Ark\Operations\Directory\DirectoryOrganization;
+use App\Ark\Operations\Directory\DirectoryPerson;
+use App\Ark\Operations\Directory\Enums\EndpointChannel;
+use App\Ark\Operations\Directory\Enums\OrganizationKind;
+use App\Ark\Operations\PhoneNumber;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
+
+/**
+ * One address-book search across people and organizations.
+ *
+ * Text matches names, organization names and account references, a person's organizations,
+ * and any endpoint value (phone numbers by digits, so formatting never matters).
+ */
+final class DirectorySearchQuery
+{
+    public const TYPE_ALL = 'all';
+
+    public const TYPE_PERSON = 'person';
+
+    public const TYPE_ORGANIZATION = 'organization';
+
+    /**
+     * @param  array{q?: ?string, type?: ?string, kind?: ?string, tag?: ?string, include_archived?: bool}  $filters
+     * @return Collection<int, array<string, mixed>>
+     */
+    public function handle(array $filters = [], int $limit = 50): Collection
+    {
+        $q = trim((string) ($filters['q'] ?? ''));
+        $type = (string) ($filters['type'] ?? self::TYPE_ALL);
+        $kind = OrganizationKind::tryFrom((string) ($filters['kind'] ?? ''));
+        $tag = trim((string) ($filters['tag'] ?? ''));
+        $includeArchived = (bool) ($filters['include_archived'] ?? false);
+
+        $results = collect();
+
+        // A kind filter only describes organizations.
+        if (in_array($type, [self::TYPE_ALL, self::TYPE_ORGANIZATION], true)) {
+            $organizations = DirectoryOrganization::query()
+                ->with(['endpoints'])
+                ->withCount('people')
+                ->when(! $includeArchived, fn (Builder $query) => $query->active())
+                ->when($kind !== null, fn (Builder $query) => $query->where('kind', $kind->value))
+                ->when($tag !== '', fn (Builder $query) => $query->whereJsonContains('tags', $tag))
+                ->when($q !== '', fn (Builder $query) => $this->constrainOrganizations($query, $q))
+                ->orderBy('name')
+                ->limit($limit)
+                ->get();
+
+            $results = $results->concat($organizations->map(fn (DirectoryOrganization $organization): array => $this->organizationRow($organization)));
+        }
+
+        if ($kind === null && in_array($type, [self::TYPE_ALL, self::TYPE_PERSON], true)) {
+            $people = DirectoryPerson::query()
+                ->with(['endpoints', 'organizations'])
+                ->when(! $includeArchived, fn (Builder $query) => $query->active())
+                ->when($tag !== '', fn (Builder $query) => $query->whereJsonContains('tags', $tag))
+                ->when($q !== '', fn (Builder $query) => $this->constrainPeople($query, $q))
+                ->orderBy('last_name')
+                ->orderBy('first_name')
+                ->limit($limit)
+                ->get();
+
+            $results = $results->concat($people->map(fn (DirectoryPerson $person): array => $this->personRow($person)));
+        }
+
+        return $results
+            ->sortBy(fn (array $row): string => mb_strtolower((string) $row['name']))
+            ->take($limit)
+            ->values();
+    }
+
+    private function constrainOrganizations(Builder $query, string $q): void
+    {
+        $like = '%'.$q.'%';
+
+        $query->where(function (Builder $scope) use ($like, $q): void {
+            $scope->where('name', 'like', $like)
+                ->orWhere('account_reference', 'like', $like)
+                ->orWhere('website', 'like', $like)
+                ->orWhereHas('people', fn (Builder $people) => $this->constrainPeopleName($people, $q))
+                ->orWhereHas('endpoints', fn (Builder $endpoints) => $this->constrainEndpoints($endpoints, $q));
+        });
+    }
+
+    private function constrainPeople(Builder $query, string $q): void
+    {
+        $like = '%'.$q.'%';
+
+        $query->where(function (Builder $scope) use ($like, $q): void {
+            $scope->where(fn (Builder $name) => $this->constrainPeopleName($name, $q))
+                ->orWhereHas('organizations', fn (Builder $organizations) => $organizations->where('directory_organizations.name', 'like', $like))
+                ->orWhereHas('endpoints', fn (Builder $endpoints) => $this->constrainEndpoints($endpoints, $q));
+        });
+    }
+
+    private function constrainPeopleName(Builder $query, string $q): void
+    {
+        $like = '%'.$q.'%';
+        $terms = preg_split('/\s+/', $q, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        $query->where(function (Builder $scope) use ($like, $terms): void {
+            $scope->where('first_name', 'like', $like)
+                ->orWhere('last_name', 'like', $like)
+                ->orWhere('display_name', 'like', $like);
+
+            // "Jane Smith" matches first + last even though no single column holds both.
+            if (count($terms) >= 2) {
+                $scope->orWhere(function (Builder $both) use ($terms): void {
+                    foreach ($terms as $term) {
+                        $termLike = '%'.$term.'%';
+                        $both->where(fn (Builder $each) => $each->where('first_name', 'like', $termLike)->orWhere('last_name', 'like', $termLike));
+                    }
+                });
+            }
+        });
+    }
+
+    private function constrainEndpoints(Builder $endpoints, string $q): void
+    {
+        $like = '%'.$q.'%';
+        $digits = PhoneNumber::digits($q);
+
+        $endpoints->where(function (Builder $scope) use ($like, $digits, $q): void {
+            $scope->where(function (Builder $textual) use ($like): void {
+                $textual->where('channel', '!=', EndpointChannel::Phone->value)->where('value', 'like', $like);
+            });
+
+            // Phone numbers match on digits only, and only when the search looks like a number.
+            if (strlen($digits) >= 3 && strlen($digits) >= strlen(preg_replace('/[\s()+.\-]/', '', $q) ?? '')) {
+                $normalized = PhoneNumber::normalize($q) ?? $digits;
+                $scope->orWhere(function (Builder $phone) use ($normalized): void {
+                    $phone->where('channel', EndpointChannel::Phone->value)->where('normalized_value', 'like', '%'.$normalized.'%');
+                });
+            }
+        });
+    }
+
+    /** @return array<string, mixed> */
+    private function personRow(DirectoryPerson $person): array
+    {
+        $organizations = $person->organizations->pluck('name')->all();
+
+        return [
+            'type' => self::TYPE_PERSON,
+            'id' => $person->id,
+            'name' => $person->name(),
+            'subtitle' => implode(', ', $organizations),
+            'kind' => null,
+            'organizations' => $organizations,
+            'phones' => $this->endpointValues($person->endpoints, EndpointChannel::Phone),
+            'emails' => $this->endpointValues($person->endpoints, EndpointChannel::Email),
+            'tags' => $person->tags ?? [],
+            'archived' => $person->isArchived(),
+            'linked_customer_id' => $person->linked_customer_id,
+            'url' => route('operations.directory.people.show', $person),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function organizationRow(DirectoryOrganization $organization): array
+    {
+        return [
+            'type' => self::TYPE_ORGANIZATION,
+            'id' => $organization->id,
+            'name' => $organization->displayName(),
+            'subtitle' => $organization->kind->label(),
+            'kind' => $organization->kind->value,
+            'organizations' => [],
+            'phones' => $this->endpointValues($organization->endpoints, EndpointChannel::Phone),
+            'emails' => $this->endpointValues($organization->endpoints, EndpointChannel::Email),
+            'tags' => $organization->tags ?? [],
+            'archived' => $organization->isArchived(),
+            'linked_customer_id' => $organization->linked_customer_id,
+            'people_count' => (int) ($organization->people_count ?? 0),
+            'url' => route('operations.directory.organizations.show', $organization),
+        ];
+    }
+
+    /**
+     * @param  Collection<int, DirectoryEndpoint>  $endpoints
+     * @return list<string>
+     */
+    private function endpointValues(Collection $endpoints, EndpointChannel $channel): array
+    {
+        return $endpoints
+            ->filter(fn (DirectoryEndpoint $endpoint): bool => $endpoint->channel === $channel)
+            ->sortByDesc('is_primary')
+            ->pluck('value')
+            ->values()
+            ->all();
+    }
+}

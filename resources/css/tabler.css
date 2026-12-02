@@ -2894,6 +2894,17 @@ html:has([data-ark-topbar]) {
     }
 }
 
+/* Four sections (Customer | Vehicle | Visit | Service history): two-by-two on tablets, one row from lg. */
+@media (min-width: 768px) and (max-width: 991.98px) {
+    .ark-identity-panel > :nth-child(odd) {
+        border-inline-start: 0;
+    }
+
+    .ark-identity-panel > :nth-child(n + 3) {
+        border-top: var(--tblr-border-width) solid var(--tblr-border-color);
+    }
+}
+
 /* Visit facts stay one labeled column (Status/Technician with Visit type/Billing/Mileage). */
 .ark-identity-panel__visit {
     container-type: inline-size;

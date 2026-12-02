@@ -30,6 +30,8 @@ final class ConversationCollaborationAudit
         'restored_from_spam',
         'shop_pinned',
         'shop_unpinned',
+        'directory_linked',
+        'directory_unlinked',
     ];
 
     /**

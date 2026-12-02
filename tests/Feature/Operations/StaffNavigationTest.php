@@ -95,7 +95,7 @@ test('each role sees its destinations in order', function (callable $makeUser, a
     'admin' => [fn () => User::factory()->create()->assignRole(ArkRole::Admin->value), [
         '' => ['dashboard', 'time-clock'],
         'Operations' => ['job-board', 'work-queues', 'schedule', 'communications'],
-        'Records' => ['repair-orders', 'vehicles', 'customers'],
+        'Records' => ['repair-orders', 'vehicles', 'customers', 'contacts'],
         'Financials' => ['accounts-receivable'],
         'Business' => ['cockpit', 'reports', 'day-review', 'tech-production'],
         'System' => ['stations', 'settings'],
@@ -103,7 +103,7 @@ test('each role sees its destinations in order', function (callable $makeUser, a
     'advisor' => [fn () => User::factory()->create()->assignRole(ArkRole::Advisor->value), [
         '' => ['dashboard', 'time-clock'],
         'Operations' => ['job-board', 'work-queues', 'schedule', 'communications'],
-        'Records' => ['repair-orders', 'vehicles', 'customers'],
+        'Records' => ['repair-orders', 'vehicles', 'customers', 'contacts'],
         'Financials' => ['accounts-receivable'],
         'Business' => ['cockpit', 'reports'],
     ]],
@@ -244,7 +244,7 @@ test('every destination has a legacy rail icon', function (): void {
         ->flatMap(fn (ArkRole $role): array => array_merge(...array_values(navigationKeys(User::factory()->create()->assignRole($role->value)))))
         ->unique();
 
-    expect($keys)->toHaveCount(18);
+    expect($keys)->toHaveCount(19);
 
     foreach ($keys as $key) {
         expect(Blade::render('<x-operations.rail-icon :name="$name" />', ['name' => $key]))->toContain('<svg');

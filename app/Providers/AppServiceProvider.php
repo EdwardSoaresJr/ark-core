@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Ark\Communications\Provisioning\ProvisionBuilder;
 use App\Ark\Install\DeferredMigrationLoader;
+use App\Ark\Operations\Directory\DirectoryOrganization;
+use App\Ark\Operations\Directory\DirectoryPerson;
 use App\Ark\Mobile\Push\DispatchMobilePushForInboundMessage;
 use App\Ark\Mobile\Push\DispatchMobilePushForOperationalEvent;
 use App\Ark\Mobile\Push\NotifyMobileLifecyclePushAction;
@@ -77,6 +79,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -217,6 +220,12 @@ class AppServiceProvider extends ServiceProvider
                 $this->app->make(RepairOrderConcurrency::class)->abandonIfStillHolding();
             }
         });
+
+        // Directory rows store short owner/linkable types (columns are 40 chars), not full class names.
+        Relation::morphMap([
+            'organization' => DirectoryOrganization::class,
+            'person' => DirectoryPerson::class,
+        ]);
 
         PublicRootUrlConfigurator::apply();
 

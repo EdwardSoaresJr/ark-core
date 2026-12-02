@@ -53,6 +53,7 @@ final class AccountsReceivableStatementController extends Controller
         Request $request,
         Customer $customer,
         CustomerAccountStatementEmailDelivery $delivery,
+        \App\Ark\Operations\Directory\Routing\RecipientRoutingResolver $recipients,
     ): SymfonyResponse {
         abort_unless(
             $request->user()?->can(ArkCapability::RepairOrdersCloseout->value)
@@ -60,11 +61,18 @@ final class AccountsReceivableStatementController extends Controller
             403,
         );
 
-        $delivery->send($customer, $request->user());
+        // Optional, explicit: only when staff chose the suggested billing/AP contact. Default stays the account email.
+        $suggested = $recipients->requestedSuggestion(
+            $request,
+            $customer,
+            \App\Ark\Operations\Directory\Routing\RoutingPurpose::AccountsReceivable,
+        );
+
+        $delivery->send($customer, $request->user(), $suggested?->email, $suggested?->email);
 
         return redirect()
             ->route('operations.financials.accounts-receivable.customer', $customer)
-            ->with('status', 'Statement emailed to '.$customer->email.'.');
+            ->with('status', 'Statement emailed to '.($suggested?->emailPreview() ?? $customer->email).'.');
     }
 
     public function label(

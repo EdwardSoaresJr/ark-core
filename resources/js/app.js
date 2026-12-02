@@ -68,6 +68,7 @@ import { initOpsGlobalSearch } from './ark-ops-global-search';
 import { initDepositBreakdowns } from './ark-deposit-breakdown';
 import { arkRoModeControl, initRoModeControl } from './ark-ro-mode-control';
 import { arkWorkspaceModal } from './ark-workspace-modal';
+import { arkRoDirectoryPicker, arkRoHistoryOverlay, arkRoOverlaySubmit, registerRoOverlayStore } from './ark-ro-workspace-contacts';
 import { arkSavedWorkPicker } from './ark-saved-work-picker';
 import { arkDocumentAdd } from './ark-document-add';
 import { initWorkspaceStrip } from './ark-workspace-strip';
@@ -99,6 +100,10 @@ window.arkRoRailTabs = arkRoWorkspaceTabs;
 window.arkReloadRepairOrderWorkspaceTab = arkReloadRepairOrderWorkspaceTab;
 window.arkSelectRepairOrderWorkspaceTab = arkSelectRepairOrderWorkspaceTab;
 
+registerRoOverlayStore(Alpine);
+window.arkRoOverlaySubmit = arkRoOverlaySubmit;
+Alpine.data('arkRoDirectoryPicker', (config = {}) => arkRoDirectoryPicker(config));
+Alpine.data('arkRoHistoryOverlay', (config = {}) => arkRoHistoryOverlay(config));
 Alpine.data('arkRepairOrderMileage', arkRepairOrderMileage);
 Alpine.data('arkRepairOrderVisitPosture', arkRepairOrderVisitPosture);
 Alpine.data('arkRepairOrderIdentityCustomer', arkRepairOrderIdentityCustomer);

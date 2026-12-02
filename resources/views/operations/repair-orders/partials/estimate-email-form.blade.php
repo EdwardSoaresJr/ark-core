@@ -113,6 +113,12 @@
                 @if ($errors->has('email'))
                     <div class="invalid-feedback">{{ $errors->first('email') }}</div>
                 @endif
+                @if ($suggestedRecipient = app(App\Ark\Operations\Directory\Routing\RecipientRoutingResolver::class)->suggestedEmail($repairOrder, App\Ark\Operations\Directory\Routing\RoutingPurpose::Estimate))
+                    <div class="form-hint mt-1" data-suggested-recipient>
+                        Suggested: {{ $suggestedRecipient->emailPreview() }}
+                        <button type="button" class="btn btn-link btn-sm p-0 ms-1" @click="$refs.emailInput.value = @js($suggestedRecipient->email); cancelConfirm()">Use suggested</button>
+                    </div>
+                @endif
             </div>
 
             <div class="mb-3">

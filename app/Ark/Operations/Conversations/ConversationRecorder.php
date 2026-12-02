@@ -168,13 +168,19 @@ class ConversationRecorder
         OperationalCommunicationChannel $channel,
         OperationalCommunicationDirection $direction,
         string $body,
+        array $metadata = [],
     ): ConversationMessage {
         $repairOrder->loadMissing('customer');
 
         $conversation = $this->resolver->forCustomer($repairOrder->customer);
         $this->linker->linkRepairOrderContext($conversation, $repairOrder);
 
+        // A log about a warranty company, adjuster, or supplier is not the customer speaking. Record it as a
+        // shop-side entry so it never reads as the customer's own message or starts a lead first-contact clock.
+        $thirdParty = ($metadata['third_party'] ?? false) === true;
+
         $participant = match (true) {
+            $thirdParty => $this->participants->system($conversation, displayName: $actor?->name ?? 'Shop'),
             $direction === OperationalCommunicationDirection::Inbound => $this->participants->customer(
                 $conversation,
                 $repairOrder->customer,
@@ -183,7 +189,14 @@ class ConversationRecorder
             default => $this->participants->system($conversation, displayName: 'Shop'),
         };
 
-        return $this->record($conversation, $participant, $channel, $direction, $body);
+        return $this->record(
+            $conversation,
+            $participant,
+            $channel,
+            $direction,
+            $body,
+            metadata: $metadata === [] ? null : $metadata,
+        );
     }
 
     /**

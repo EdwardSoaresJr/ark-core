@@ -23,8 +23,13 @@
             'vehicles' => ['label' => 'Vehicles', 'count' => $customer->vehicles->count()],
             'comms' => ['label' => 'Comms', 'count' => null],
             'visits' => ['label' => 'History', 'count' => $customer->repairOrders->count()],
+            'contacts' => ['label' => 'Contacts', 'count' => $customer->contactAssignments()->count() ?: null],
             'documents' => ['label' => 'Documents', 'count' => ($customerDocuments ?? collect())->isNotEmpty() ? ($customerDocuments ?? collect())->count() : null],
         ];
+
+        if (! auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::CustomersManage->value)) {
+            unset($hubTabs['contacts']);
+        }
     @endphp
 
     <div x-data="arkCustomerHubTabs(@js($initialHubTab))" x-init="init()">
@@ -222,6 +227,16 @@
                             </div>
                             @include('operations.customers.partials.hub-tab-visits')
                         </div>
+
+                        @can(App\Ark\Runtime\Authorization\ArkCapability::CustomersManage->value)
+                            <div x-show="tab === 'contacts'" x-cloak id="customer-contacts" class="card-body">
+                                @if (auth()->user()->can(App\Ark\Runtime\Authorization\ArkCapability::DirectoryManage->value))
+                                    @include('operations.customers.partials.contact-assignments', ['customer' => $customer, 'submitMode' => 'plain'])
+                                @else
+                                    <div class="alert alert-warning mb-0">You need directory access to manage contacts.</div>
+                                @endif
+                            </div>
+                        @endcan
 
                         <div x-show="tab === 'documents'" x-cloak>
                             @include('operations.customers.partials.hub-tab-documents')

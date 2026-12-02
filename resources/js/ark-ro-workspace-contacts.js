@@ -1,0 +1,478 @@
+/**
+ * Repair Order workspace: directory picker, contact/participant modals, and the service-history overlay.
+ *
+ * Nothing here navigates away from the repair order. Modal state lives in an Alpine store so the worksheet
+ * continuity refresh (which replaces the identity band and the overlays panel after a save) never closes or
+ * loses it. Saves go through the worksheet form submit so the page stays in place and refreshes in place.
+ */
+
+function csrfToken(root = document) {
+    return root.querySelector('input[name="_token"]')?.value
+        ?? document.querySelector('meta[name="csrf-token"]')?.content
+        ?? '';
+}
+
+export function registerRoOverlayStore(Alpine) {
+    Alpine.store('roOverlay', {
+        active: null,
+        detail: {},
+
+        open(name, detail = {}) {
+            this.detail = detail;
+            this.active = name;
+            document.body.classList.add('modal-open');
+        },
+
+        close() {
+            this.active = null;
+            this.detail = {};
+            document.body.classList.remove('modal-open');
+        },
+
+        is(name) {
+            return this.active === name;
+        },
+    });
+
+    window.addEventListener('ark-ro-overlay', (event) => {
+        const { name, ...detail } = event.detail ?? {};
+
+        if (name) {
+            Alpine.store('roOverlay').open(name, detail);
+        }
+    });
+}
+
+/** Submit a modal form through the worksheet (in-place refresh); optionally close the modal when it saved. */
+export async function arkRoOverlaySubmit(event, { close = false } = {}) {
+    const form = event?.target?.closest?.('form') ?? event?.currentTarget ?? null;
+
+    if (! (form instanceof HTMLFormElement)) {
+        return false;
+    }
+
+    const saved = await window.arkWorksheetFormSubmit(form);
+
+    if (saved !== false && close) {
+        window.Alpine?.store('roOverlay')?.close();
+    }
+
+    return saved;
+}
+
+/**
+ * Searchable directory field with inline create. Writes the chosen record id into a hidden input named by
+ * `field`, so it works inside any normal form post.
+ */
+export function arkRoDirectoryPicker(config = {}) {
+    return {
+        type: config.type ?? 'person',
+        kind: config.kind ?? '',
+        searchUrl: config.searchUrl,
+        createUrl: config.createUrl,
+        organizationId: config.organizationId ?? null,
+        csrf: config.csrf ?? '',
+        field: config.field ?? 'person_id',
+        selected: config.selected ?? null,
+        q: '',
+        results: [],
+        open: false,
+        loading: false,
+        creating: false,
+        saving: false,
+        error: '',
+        extra: { phone: '', email: '' },
+        timer: null,
+
+        search() {
+            clearTimeout(this.timer);
+            this.error = '';
+            this.open = true;
+
+            this.timer = setTimeout(async () => {
+                const term = this.q.trim();
+
+                if (term === '') {
+                    this.results = [];
+
+                    return;
+                }
+
+                this.loading = true;
+
+                try {
+                    const params = new URLSearchParams({ q: term, type: this.type, limit: '8' });
+
+                    if (this.kind) {
+                        params.set('kind', this.kind);
+                    }
+
+                    const response = await fetch(`${this.searchUrl}?${params}`, {
+                        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                        credentials: 'same-origin',
+                    });
+                    const json = await response.json();
+
+                    this.results = json.results ?? [];
+                } catch (error) {
+                    this.error = 'Search failed. Try again.';
+                } finally {
+                    this.loading = false;
+                }
+            }, 200);
+        },
+
+        pick(row) {
+            this.selected = { id: row.id, name: row.name, subtitle: row.subtitle ?? '' };
+            this.open = false;
+            this.results = [];
+            this.q = '';
+            this.creating = false;
+            this.$dispatch('directory-picked', { field: this.field, record: this.selected });
+        },
+
+        clear() {
+            this.selected = null;
+            this.$dispatch('directory-picked', { field: this.field, record: null });
+        },
+
+        startCreate() {
+            this.creating = true;
+            this.open = false;
+            this.error = '';
+        },
+
+        async create() {
+            const name = this.q.trim();
+
+            if (name === '' || this.saving) {
+                return;
+            }
+
+            this.saving = true;
+            this.error = '';
+
+            const endpoints = [];
+
+            if (this.extra.phone.trim() !== '') {
+                endpoints.push({ channel: 'phone', label: 'main', value: this.extra.phone.trim(), is_primary: true });
+            }
+
+            if (this.extra.email.trim() !== '') {
+                endpoints.push({ channel: 'email', label: 'main', value: this.extra.email.trim(), is_primary: true });
+            }
+
+            const payload = this.type === 'organization'
+                ? { name, kind: this.kind || 'general', endpoints }
+                : {
+                    first_name: name.split(/\s+/)[0],
+                    last_name: name.split(/\s+/).slice(1).join(' '),
+                    organization_id: this.organizationId,
+                    endpoints,
+                };
+
+            try {
+                const response = await fetch(this.createUrl, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Accept: 'application/json',
+                        'X-CSRF-TOKEN': this.csrf || csrfToken(this.$el),
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    body: JSON.stringify(payload),
+                });
+                const json = await response.json();
+
+                if (! response.ok) {
+                    this.error = Object.values(json.errors ?? {}).flat()[0] ?? json.message ?? 'Could not create.';
+
+                    return;
+                }
+
+                this.extra = { phone: '', email: '' };
+                this.pick(json);
+            } catch (error) {
+                this.error = 'Could not create. Try again.';
+            } finally {
+                this.saving = false;
+            }
+        },
+    };
+}
+
+/**
+ * In-context vehicle history. Loads one tab at a time as JSON { html, counts } and leaves the repair order
+ * page - including any unsaved form fields - exactly where it is.
+ */
+export function arkRoHistoryOverlay(config = {}) {
+    return {
+        url: config.url,
+        tab: 'repairs',
+        scope: 'vehicle',
+        q: '',
+        page: 1,
+        html: '',
+        counts: config.counts ?? {},
+        loading: false,
+        message: '',
+        messageTone: 'success',
+        searchTimer: null,
+
+        init() {
+            this.$watch('$store.roOverlay.active', (active) => {
+                if (active !== 'history') {
+                    return;
+                }
+
+                const detail = this.$store.roOverlay.detail ?? {};
+                this.tab = detail.tab ?? this.tab ?? 'repairs';
+                this.page = 1;
+                this.message = '';
+                this.load();
+            });
+        },
+
+        get open() {
+            return this.$store.roOverlay.active === 'history';
+        },
+
+        close() {
+            this.$store.roOverlay.close();
+        },
+
+        async load() {
+            this.loading = true;
+
+            try {
+                const params = new URLSearchParams({
+                    tab: this.tab,
+                    scope: this.scope,
+                    q: this.q,
+                    page: String(this.page),
+                });
+                const response = await fetch(`${this.url}?${params}`, {
+                    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    credentials: 'same-origin',
+                });
+
+                if (! response.ok) {
+                    throw new Error('history');
+                }
+
+                const json = await response.json();
+
+                this.html = json.html;
+                this.counts = json.counts ?? this.counts;
+            } catch (error) {
+                this.html = '<div class="alert alert-danger mb-0">Could not load history. Close and try again.</div>';
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        setTab(tab) {
+            this.tab = tab;
+            this.page = 1;
+            this.load();
+        },
+
+        setScope(scope) {
+            this.scope = scope;
+            this.page = 1;
+            this.load();
+        },
+
+        searchChanged() {
+            clearTimeout(this.searchTimer);
+            this.searchTimer = setTimeout(() => {
+                this.page = 1;
+                this.load();
+            }, 250);
+        },
+
+        notify(message, tone = 'success') {
+            this.message = message;
+            this.messageTone = tone;
+        },
+
+        selectedKeys(root, attribute) {
+            return [...root.querySelectorAll(`[${attribute}]:checked`)].map((input) => input.value);
+        },
+
+        async onContentClick(event) {
+            const pageButton = event.target.closest('[data-history-page]');
+
+            if (pageButton) {
+                this.page = Number(pageButton.dataset.historyPage);
+                this.load();
+
+                return;
+            }
+
+            const addButton = event.target.closest('[data-history-add]');
+
+            if (addButton) {
+                await this.addToEstimate([addButton.dataset.historyAdd]);
+
+                return;
+            }
+
+            const addSelected = event.target.closest('[data-history-add-selected]');
+
+            if (addSelected) {
+                const keys = this.selectedKeys(event.currentTarget, 'data-history-deferred-select');
+
+                if (keys.length === 0) {
+                    this.notify('Select at least one item first.', 'warning');
+
+                    return;
+                }
+
+                await this.addToEstimate(keys);
+
+                return;
+            }
+
+            const unlink = event.target.closest('[data-history-unlink]');
+
+            if (unlink) {
+                await this.postJson(unlink.dataset.historyUnlink, null, 'DELETE');
+            }
+        },
+
+        /** Reuse the existing add-to-estimate routes through the worksheet so the estimate refreshes in place. */
+        async addToEstimate(formIds) {
+            let added = 0;
+
+            for (const formId of formIds) {
+                const form = document.getElementById(formId);
+
+                if (! (form instanceof HTMLFormElement)) {
+                    continue;
+                }
+
+                const ok = await window.arkWorksheetFormSubmit(form);
+
+                if (ok !== false) {
+                    added += 1;
+                }
+            }
+
+            this.notify(
+                added > 0 ? `Added ${added} ${added === 1 ? 'item' : 'items'} to this estimate.` : 'Nothing was added.',
+                added > 0 ? 'success' : 'warning',
+            );
+            await this.load();
+        },
+
+        async onContentSubmit(event) {
+            const form = event.target.closest('form[data-history-json-form]');
+
+            if (! form) {
+                return;
+            }
+
+            event.preventDefault();
+
+            // Link selected vehicle notes to this repair order (one shared-route call per note).
+            if (form.hasAttribute('data-history-link-notes')) {
+                const selected = this.selectedKeys(form.closest('[data-history-body]') ?? document, 'data-history-note-select');
+
+                if (selected.length === 0) {
+                    this.notify('Select at least one note first.', 'warning');
+
+                    return;
+                }
+
+                let linked = 0;
+
+                for (const id of selected) {
+                    const body = new FormData();
+                    body.set('_token', csrfToken(form));
+
+                    if (form.querySelector('[name="snapshot"]')?.checked) {
+                        body.set('snapshot', '1');
+                    }
+
+                    const result = await this.request(form.action.replace('__NOTE__', id), body);
+
+                    if (! result.ok) {
+                        this.notify(result.message, 'danger');
+
+                        return;
+                    }
+
+                    linked += 1;
+                }
+
+                this.notify(`Added ${linked} ${linked === 1 ? 'note' : 'notes'} to this repair order.`);
+                await this.load();
+
+                return;
+            }
+
+            // Create a vehicle note once; optionally put it on this repair order by link (never a second copy).
+            const wantsLink = form.querySelector('[name="link_to_repair_order"]')?.checked === true;
+            const created = await this.request(form.action, new FormData(form));
+
+            if (! created.ok) {
+                this.notify(created.message, 'danger');
+
+                return;
+            }
+
+            if (wantsLink && created.json?.note?.id) {
+                const body = new FormData();
+                body.set('_token', csrfToken(form));
+                const linked = await this.request(form.dataset.linkUrlTemplate.replace('__NOTE__', created.json.note.id), body);
+
+                if (! linked.ok) {
+                    this.notify(linked.message, 'danger');
+                    await this.load();
+
+                    return;
+                }
+            }
+
+            form.reset();
+            this.notify(wantsLink ? 'Vehicle note saved and added to this repair order.' : 'Vehicle note saved.');
+            await this.load();
+        },
+
+        async request(url, body, method = 'POST') {
+            try {
+                const response = await fetch(url, {
+                    method,
+                    body,
+                    credentials: 'same-origin',
+                    headers: {
+                        Accept: 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': csrfToken(this.$el),
+                    },
+                });
+                const json = await response.json().catch(() => ({}));
+
+                if (! response.ok) {
+                    return { ok: false, json, message: Object.values(json.errors ?? {}).flat()[0] ?? json.message ?? 'Could not save.' };
+                }
+
+                return { ok: true, json, message: json.message ?? 'Saved.' };
+            } catch (error) {
+                return { ok: false, json: {}, message: 'Could not save. Try again.' };
+            }
+        },
+
+        async postJson(url, body, method = 'POST') {
+            const result = await this.request(url, body, method);
+
+            this.notify(result.message, result.ok ? 'success' : 'danger');
+
+            if (result.ok) {
+                await this.load();
+            }
+        },
+    };
+}

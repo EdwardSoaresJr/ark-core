@@ -67,7 +67,7 @@ class CustomerShowController
         $initialHubTab = match (true) {
             $request->query('compose') === 'text' => 'comms',
             in_array($request->query('comms'), ['call', 'text', 'email', 'logged'], true) => 'comms',
-            in_array($request->query('tab'), ['work', 'vehicles', 'comms', 'visits', 'timeline', 'documents'], true) => (string) ($request->query('tab') === 'timeline' ? 'visits' : $request->query('tab')),
+            in_array($request->query('tab'), ['work', 'vehicles', 'comms', 'visits', 'timeline', 'documents', 'contacts'], true) => (string) ($request->query('tab') === 'timeline' ? 'visits' : $request->query('tab')),
             $request->has('vehicle') => 'vehicles',
             $activeRepairOrders->isNotEmpty() => 'work',
             default => 'vehicles',

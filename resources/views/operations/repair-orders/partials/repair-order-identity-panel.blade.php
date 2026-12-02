@@ -44,12 +44,21 @@
         ? app(\App\Ark\Operations\Appointments\ArrivalPostureProjection::class)->forRepairOrder($repairOrder)
         : null;
     $customerNotes = trim($customer->notes ?? '');
+
+    // Workspace extras (Core #337): service history, warranty/participants, customer contacts.
+    $canManageRepairOrder = (bool) $user?->can(ArkCapability::RepairOrdersManage->value);
+    $canManageContacts = (bool) $user?->can(ArkCapability::CustomersManage->value);
+    $canUseDirectory = (bool) $user?->can(ArkCapability::DirectoryManage->value);
+    $serviceHistory = \App\Ark\Operations\RepairOrders\Workspace\RepairOrderServiceHistoryPresenter::history($repairOrder);
+    $visitParties = \App\Ark\Operations\RepairOrders\Workspace\RepairOrderServiceHistoryPresenter::visit($repairOrder);
+    $contactSummary = \App\Ark\Operations\RepairOrders\Workspace\RepairOrderServiceHistoryPresenter::contacts($repairOrder);
+    $openOverlay = fn (string $name, array $detail = []): string => "window.dispatchEvent(new CustomEvent('ark-ro-overlay', { detail: ".json_encode(['name' => $name] + $detail, JSON_HEX_APOS | JSON_HEX_QUOT)." }))";
 @endphp
 
 {{-- Worksheet continuity replaces this card by its id. --}}
 <div class="card mb-3" id="ro-identity-band" data-identity-band>
     <div class="row g-0 ark-identity-panel">
-        <section class="col-md-4 p-2 p-md-3 min-w-0" data-identity-present="customer" aria-labelledby="ro-identity-customer-heading">
+        <section class="col-12 col-md-6 col-lg-3 p-2 p-md-3 min-w-0" data-identity-present="customer" aria-labelledby="ro-identity-customer-heading">
             <h3 class="subheader mb-1" id="ro-identity-customer-heading">Customer</h3>
             <div class="d-flex flex-wrap align-items-center gap-2">
                 @if ($canEditCustomer)
@@ -85,6 +94,14 @@
                 @endif
             </div>
 
+            <div class="small mt-1 d-flex flex-wrap align-items-center gap-2" data-customer-contacts>
+                <span class="text-secondary">Contacts:</span>
+                <span class="fw-medium">{{ $contactSummary['count'] > 0 ? $contactSummary['count'].' assigned' : 'Customer record only' }}</span>
+                @if ($canManageContacts)
+                    <button type="button" class="btn btn-link btn-sm p-0" data-ro-contacts-manage @click="{{ $openOverlay('contacts') }}">Manage</button>
+                @endif
+            </div>
+
             @if ($canEditCustomer ? $customer->identityPressure()->showsChip() : $repairOrder->customerIdentityPressure()->showsChip())
                 <div class="mt-2">
                     @include('operations.repair-orders.partials.repair-order-customer-identity-pressure', [
@@ -116,7 +133,7 @@
             </dl>
         </section>
 
-        <section class="col-md-4 p-2 p-md-3 min-w-0" data-identity-present="vehicle" aria-labelledby="ro-identity-vehicle-heading">
+        <section class="col-12 col-md-6 col-lg-3 p-2 p-md-3 min-w-0" data-identity-present="vehicle" aria-labelledby="ro-identity-vehicle-heading">
             <h3 class="subheader mb-1" id="ro-identity-vehicle-heading">Vehicle</h3>
             @if ($canEditVehicle)
                 <button
@@ -166,7 +183,7 @@
             </dl>
         </section>
 
-        <section class="col-md-4 p-2 p-md-3 min-w-0 ark-identity-panel__visit" data-identity-present="visit" aria-labelledby="ro-identity-visit-heading">
+        <section class="col-12 col-md-6 col-lg-3 p-2 p-md-3 min-w-0 ark-identity-panel__visit" data-identity-present="visit" aria-labelledby="ro-identity-visit-heading">
             <h3 class="subheader mb-1" id="ro-identity-visit-heading">Visit</h3>
             <div class="ark-ro-visit">
                 {{-- On the RO editor (with visit commands) the top bar carries the RO number and Visit actions. --}}
@@ -228,6 +245,14 @@
                         @endif
                     </dl>
 
+                    @include('operations.repair-orders.partials.repair-order-identity-warranty', [
+                        'repairOrder' => $repairOrder,
+                        'visitParties' => $visitParties,
+                        'canManageRepairOrder' => $canManageRepairOrder,
+                        'canUseDirectory' => $canUseDirectory,
+                        'openOverlay' => $openOverlay,
+                    ])
+
                     @if ($repairOrder->partsPressure()->showsChip())
                         <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
                             @include('operations.repair-orders.partials.repair-order-parts-pressure-chip', [
@@ -246,6 +271,46 @@
                 </div>
             </div>
         </section>
+
+        <section class="col-12 col-md-6 col-lg-3 p-2 p-md-3 min-w-0" data-identity-present="service-history" aria-labelledby="ro-identity-history-heading">
+            <h3 class="subheader mb-1" id="ro-identity-history-heading">Service history</h3>
+            @if (! $serviceHistory['has_vehicle'])
+                <p class="small text-secondary mb-0">Add a vehicle to see its service history.</p>
+            @else
+                @php
+                    $historyCounts = $serviceHistory['counts'];
+                    $historyRows = [
+                        ['tab' => 'repairs', 'label' => 'Previous repairs', 'count' => $historyCounts['repairs']],
+                        ['tab' => 'deferred', 'label' => 'Deferred services', 'count' => $historyCounts['deferred']],
+                        ['tab' => 'notes', 'label' => 'Vehicle notes', 'count' => $historyCounts['notes']],
+                        ['tab' => 'inspections', 'label' => 'Inspections', 'count' => $historyCounts['inspections']],
+                    ];
+
+                    if ($historyCounts['warranty'] > 0) {
+                        $historyRows[] = ['tab' => 'other', 'label' => 'Warranty history', 'count' => $historyCounts['warranty']];
+                    }
+                @endphp
+                <dl class="row g-0 small mt-2 mb-2" data-service-history-counts>
+                    @foreach ($historyRows as $historyRow)
+                        <dt class="col-8 text-secondary fw-normal">{{ $historyRow['label'] }}</dt>
+                        <dd class="col-4 mb-1 fw-medium text-end">
+                            <button
+                                type="button"
+                                class="btn btn-link btn-sm p-0 fw-bold"
+                                data-history-open="{{ $historyRow['tab'] }}"
+                                data-history-count="{{ $historyRow['count'] }}"
+                                title="Open {{ strtolower($historyRow['label']) }}"
+                                @click="{{ $openOverlay('history', ['tab' => $historyRow['tab']]) }}"
+                            >{{ $historyRow['count'] }}</button>
+                        </dd>
+                    @endforeach
+                </dl>
+                @if ($historyCounts['pinned_notes'] > 0)
+                    <div class="small text-warning mb-2" data-history-pinned>{{ $historyCounts['pinned_notes'] }} pinned {{ $historyCounts['pinned_notes'] === 1 ? 'note' : 'notes' }}</div>
+                @endif
+                <button type="button" class="btn btn-sm" data-history-open="repairs" @click="{{ $openOverlay('history', ['tab' => 'repairs']) }}">View full history</button>
+            @endif
+        </section>
     </div>
 
     @if ($customerNotes !== '')
@@ -253,4 +318,5 @@
             'repairOrder' => $repairOrder,
         ])
     @endif
+    @include('operations.scoped-notes.partials.pinned-alerts', ['repairOrder' => $repairOrder])
 </div>

@@ -252,6 +252,17 @@ const WORKSPACE_EXCEPTION = [
     'app/Ark/Operations/Communications/UnifiedCustomerConversationProjection.php' => 'Provider-neutral read model grouping customer-owned SMS/email endpoint conversations for Inbox and compose destinations without merging rows',
     'tests/Feature/Communications/UnifiedCustomerConversationProjectionTest.php' => 'Regression coverage for Conti-style multi-channel grouping, compose destinations, shared-phone isolation, and recipient selection safety',
     'tests/Feature/Communications/UnifiedCustomerDiscussionAcceptanceTest.php' => 'Authenticated Conti-style Inbox/composer acceptance and unused-email workflow coverage for Communications Unification Slice 1',
+    // Owner-authorized Core #337 (2026-12-02): directory contacts/organizations link into the existing
+    // shared Communications workspace via ConversationLinker — no new providers, SMS/MMS/voice senders,
+    // or parallel inbox. Correspondence is a view across linked threads, not a merged mega-thread.
+    'app/Ark/Operations/Directory/Correspondence/DirectoryContactLinker.php' => 'Links directory people/organizations to existing conversations through ConversationLinker; unlink is audited; no message copy or transport',
+    'app/Ark/Operations/Directory/Correspondence/UnambiguousDirectoryLookup.php' => 'Exact-one directory endpoint match for phone/email; shared endpoints stay unresolved for staff choice',
+    'app/Ark/Operations/Directory/Http/DirectoryContactLinkController.php' => 'HTTP link/unlink/create-person/claim-history for directory contacts on workspace threads',
+    'app/Ark/Operations/Directory/Http/DirectoryOrganizationCorrespondenceController.php' => 'Organization correspondence list: aggregate linked threads without merging them',
+    'resources/views/operations/directory/partials/contact-link-panel.blade.php' => 'Staff panel to link or create directory contacts from a workspace thread',
+    'resources/views/operations/directory/organizations/correspondence.blade.php' => 'Organization-level view of linked correspondence threads',
+    'resources/views/operations/communications/workspace/partials/context-panel.blade.php' => 'Workspace context lane; includes directory contact-link panel for #337 without a second inbox',
+    'tests/Feature/Communications/DirectoryContactLinkTest.php' => 'Regression: directory link/unlink, unambiguous lookup, claim history idempotency, no conversation_directory_links table',
 ];
 
 $namespaces = array_map(

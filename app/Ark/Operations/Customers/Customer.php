@@ -2,6 +2,7 @@
 
 namespace App\Ark\Operations\Customers;
 
+use App\Ark\Operations\Directory\CustomerContactAssignment;
 use App\Ark\Operations\Leads\LeadContactNameParser;
 use App\Ark\Operations\Leads\LeadContactPreference;
 use App\Ark\Operations\PhoneNumber;
@@ -126,6 +127,15 @@ class Customer extends Model implements AuthenticatableContract
     public function billingClassLaborColumnKey(): string
     {
         return CanonicalBillingClassCatalog::laborColumnForClassRow($this->billingClassRow());
+    }
+
+    /**
+     * Who the shop talks to on this account, by role. Assignments are routing only: they do not grant
+     * portal access and do not make the contact financially liable (the customer record stays the payer).
+     */
+    public function contactAssignments(): HasMany
+    {
+        return $this->hasMany(CustomerContactAssignment::class);
     }
 
     public function vehicles(): HasMany

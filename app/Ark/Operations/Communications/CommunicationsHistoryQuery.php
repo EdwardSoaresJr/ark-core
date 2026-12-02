@@ -3,7 +3,14 @@
 namespace App\Ark\Operations\Communications;
 
 use App\Ark\Operations\Conversations\Conversation;
+use App\Ark\Operations\Conversations\ConversationCollaborationAccess;
 use App\Ark\Operations\Conversations\ConversationContactSurface;
+use App\Ark\Operations\Conversations\ConversationLink;
+use App\Ark\Operations\Directory\DirectoryOrganization;
+use App\Ark\Operations\Directory\DirectoryPerson;
+use App\Ark\Operations\Directory\RepairOrderParticipant;
+use App\Ark\Operations\RepairOrders\RepairOrder;
+use App\Ark\Runtime\Authorization\ArkCapability;
 use App\Ark\Operations\PhoneNumber;
 use App\Ark\Operations\Telephony\CallSession;
 use App\Ark\Operations\Telephony\CallSessionStatus;
@@ -11,6 +18,7 @@ use App\Ark\Operations\Telephony\InboundCallerDisplayPhone;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 /**
  * Advisor-facing communications archive - all calls/conversations, any age when searched.
@@ -92,18 +100,25 @@ final class CommunicationsHistoryQuery
 
         $digits = PhoneNumber::normalize($q) ?? preg_replace('/\D+/', '', $q);
 
-        if ($digits === null || $digits === '') {
-            return [];
-        }
+        $byPhone = $digits !== null && $digits !== ''
+            ? Conversation::query()
+                ->where('contact_surface', ConversationContactSurface::Phone)
+                ->where('contact_address', 'like', '%'.$digits.'%')
+                ->with(['owner:id,name'])
+                ->orderByDesc('updated_at')
+                ->limit($limit)
+                ->get()
+            : collect();
 
-        return Conversation::query()
-            ->where('contact_surface', ConversationContactSurface::Phone)
-            ->where('contact_address', 'like', '%'.$digits.'%')
-            ->with(['owner:id,name'])
-            ->orderByDesc('updated_at')
-            ->limit($limit)
-            ->get()
-            ->map(function (Conversation $conversation) use ($digits): array {
+        $byDirectory = $this->directoryMatchedConversations($request, $q, $limit);
+
+        return $byPhone
+            ->concat($byDirectory)
+            ->unique('id')
+            ->sortByDesc(fn (Conversation $conversation) => $conversation->updated_at?->getTimestamp() ?? 0)
+            ->take($limit)
+            ->values()
+            ->map(function (Conversation $conversation): array {
                 $key = 'conversation:'.$conversation->id;
                 $displayPhone = PhoneNumber::display((string) $conversation->contact_address)
                     ?? (string) $conversation->contact_address;
@@ -123,6 +138,72 @@ final class CommunicationsHistoryQuery
                 ];
             })
             ->all();
+    }
+
+    /**
+     * Conversations tied to a directory name or a claim reference. Directory names need directory.manage;
+     * claim references (participant or warranty) need repair order access. Each thread must also be viewable.
+     *
+     * @return Collection<int, Conversation>
+     */
+    private function directoryMatchedConversations(Request $request, string $q, int $limit): Collection
+    {
+        $user = $request->user();
+        if ($user === null || mb_strlen($q) < 2) {
+            return collect();
+        }
+
+        $like = '%'.addcslashes($q, '%_').'%';
+        $links = [];
+
+        if ($user->can(ArkCapability::DirectoryManage->value)) {
+            $organizationIds = DirectoryOrganization::query()->active()->where('name', 'like', $like)->limit(25)->pluck('id');
+            $people = DirectoryPerson::query()->active();
+            foreach (preg_split('/\s+/', $q, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $token) {
+                $tokenLike = '%'.addcslashes($token, '%_').'%';
+                $people->where(fn ($query) => $query->where('display_name', 'like', $tokenLike)
+                    ->orWhere('first_name', 'like', $tokenLike)
+                    ->orWhere('last_name', 'like', $tokenLike));
+            }
+            $people = $people->limit(25)->pluck('id');
+            $links['organization'] = $organizationIds->all();
+            $links['person'] = $people->all();
+        }
+
+        if ($user->can(ArkCapability::RepairOrdersView->value) || $user->can(ArkCapability::RepairOrdersManage->value)) {
+            $orders = RepairOrderParticipant::query()->where('claim_reference', 'like', $like)->pluck('repair_order_id')
+                ->merge(RepairOrder::query()->where('warranty_claim_reference', 'like', $like)->pluck('id'))
+                ->unique()->take(25);
+            if ($orders->isNotEmpty()) {
+                $links[(new RepairOrder)->getMorphClass()] = $orders->all();
+            }
+        }
+
+        $conversationIds = collect();
+        foreach ($links as $type => $ids) {
+            if ($ids === []) {
+                continue;
+            }
+            $conversationIds = $conversationIds->merge(
+                ConversationLink::query()->where('linkable_type', $type)->whereIn('linkable_id', $ids)->pluck('conversation_id'),
+            );
+        }
+
+        if ($conversationIds->isEmpty()) {
+            return collect();
+        }
+
+        $access = app(ConversationCollaborationAccess::class);
+
+        return Conversation::query()
+            ->whereIn('id', $conversationIds->unique()->all())
+            ->with(['owner:id,name'])
+            ->orderByDesc('updated_at')
+            ->limit($limit * 3)
+            ->get()
+            ->filter(fn (Conversation $conversation): bool => $access->canViewConversation($user, $conversation))
+            ->take($limit)
+            ->values();
     }
 
     /**

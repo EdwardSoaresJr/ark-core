@@ -9,6 +9,7 @@ use App\Ark\Operations\Parts\CustomerPartPresentationPresenter;
 use App\Ark\Operations\Parts\CustomerPartPresentationProfileResolver;
 use App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition;
 use App\Ark\Operations\RepairOrders\RepairOrderLineType;
+use App\Ark\Operations\ScopedNotes\ScopedNoteCustomerBoundary;
 
 /**
  * Presentation-only boundary for customer-facing documents.
@@ -26,6 +27,7 @@ final class CustomerFacingDocumentBoundary
         private readonly CustomerPartPresentationProfileResolver $partPresentationProfileResolver,
         private readonly CustomerFacingEstimateStatus $estimateStatus,
         private readonly CustomerDocumentScopeNarrative $scopeNarrative,
+        private readonly ScopedNoteCustomerBoundary $scopedNotes,
     ) {}
 
     /** @var list<string> */
@@ -74,6 +76,7 @@ final class CustomerFacingDocumentBoundary
      */
     public function sanitize(array $snapshot): array
     {
+        $snapshot = $this->scopedNotes->strip($snapshot);
         $snapshot = $this->sanitizeSettings($snapshot);
         $snapshot = $this->sanitizeConcerns($snapshot);
 

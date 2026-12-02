@@ -27,6 +27,8 @@
         <p class="small text-secondary mb-0">Prior visits and deferred work for this vehicle - advisory context only. Calls and texts live on Comms.</p>
     </div>
 
+    @include('operations.scoped-notes.partials.ro-notes-panel', ['repairOrder' => $repairOrder])
+
     <section class="card card-sm" data-history-deferred>
         <div class="card-body">
             <div class="subheader mb-2">Deferred work to revisit</div>

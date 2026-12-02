@@ -1256,7 +1256,6 @@
         "screen: resources/views/operations/communications/workspace/partials/analysis-insight-panel.blade.php",
         "screen: resources/views/operations/communications/workspace/partials/call-event-card.blade.php",
         "screen: resources/views/operations/communications/workspace/partials/composer-panel.blade.php",
-        "screen: resources/views/operations/communications/workspace/partials/context-panel.blade.php",
         "screen: resources/views/operations/communications/workspace/partials/decision-panel.blade.php",
         "screen: resources/views/operations/communications/workspace/partials/decision-spam.blade.php",
         "screen: resources/views/operations/communications/workspace/partials/history-filters.blade.php",
