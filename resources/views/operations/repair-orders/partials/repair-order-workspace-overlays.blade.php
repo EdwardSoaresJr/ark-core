@@ -19,7 +19,8 @@
     $overlayOpen = ! $repairOrder->isTerminal();
     $historyData = RepairOrderServiceHistoryPresenter::history($repairOrder);
     $visitData = RepairOrderServiceHistoryPresenter::visit($repairOrder);
-    $allParticipants = $repairOrder->participants()->with(['organization', 'person'])->orderBy('id')->get();
+    // Reuse the visit query. Do not re-query participants on every RO show.
+    $allParticipants = $visitData['all_participants'];
     $historyTabs = [
         'repairs' => ['label' => 'Repairs', 'count' => 'repairs'],
         'deferred' => ['label' => 'Deferred', 'count' => 'deferred'],
@@ -107,28 +108,28 @@
 <div id="ro-workspace-overlays" data-ro-workspace-overlays>
     {{-- Manage customer contacts --}}
     @if ($canManageCustomer || $canManageRo)
-        <div class="modal modal-blur" :class="{ 'show d-block': $store.roOverlay.is('contacts') }" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="ro-contacts-title" x-cloak data-ro-modal="contacts" @keydown.escape.window="if ($store.roOverlay.is('contacts')) { $store.roOverlay.close() }">
+        <div
+            class="modal modal-blur"
+            :class="{ 'show d-block': $store.roOverlay.is('contacts') }"
+            tabindex="-1"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="ro-contacts-title"
+            x-cloak
+            data-ro-modal="contacts"
+            @keydown.escape.window="if ($store.roOverlay.is('contacts')) { $store.roOverlay.close() }"
+            x-data="arkRoContactsModal({ url: @js(route('operations.repair-orders.contacts-modal', $repairOrder)) })"
+        >
             <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
                 <div class="modal-content">
                     <div class="modal-header">
                         <h5 class="modal-title" id="ro-contacts-title">Contacts for {{ $repairOrder->customer->name }}</h5>
                         <button type="button" class="btn-close" aria-label="Close" @click="$store.roOverlay.close()"></button>
                     </div>
-                    <div class="modal-body">
-                        @if (! $canUseDirectory)
-                            <div class="alert alert-warning mb-0">You need directory access to assign contacts.</div>
-                        @else
-                            @if ($canManageCustomer)
-                                @include('operations.customers.partials.contact-assignments', [
-                                    'customer' => $repairOrder->customer,
-                                    'submitMode' => 'worksheet',
-                                    'currentVehicleId' => $repairOrder->vehicle_id,
-                                ])
-                            @endif
-                            @if ($canManageRo)
-                                @include('operations.repair-orders.partials.contact-overrides', ['repairOrder' => $repairOrder])
-                            @endif
-                        @endif
+                    <div class="modal-body" data-ro-contacts-modal-body>
+                        <div class="text-secondary small" x-show="status === 'loading'">Loading contacts…</div>
+                        <div class="alert alert-danger" x-show="status === 'error'" x-text="error" x-cloak></div>
+                        <div x-ref="contactsBody" x-show="status === 'ready'"></div>
                     </div>
                     <div class="modal-footer"><button type="button" class="btn" @click="$store.roOverlay.close()">Done</button></div>
                 </div>

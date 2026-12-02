@@ -256,12 +256,76 @@ final class ServiceHistoryScope
         return [
             'repairs' => $this->repairOrders()->count(),
             // Items already on this estimate are not "still open" for the header count.
-            'deferred' => $this->deferredItems(false)->where('on_estimate', false)->count(),
+            // Use the cheap counter — never deferredItems() — so every RO show does not load recommendations.
+            'deferred' => $this->deferredOpenCount(),
             'notes' => (clone $noteQuery)->count(),
             'pinned_notes' => (clone $noteQuery)->where('pinned', true)->whereNull('resolved_at')->count(),
             'inspections' => $this->inspections()->count(),
             'warranty' => $vehicleIds === [] && ! $this->isCustomerScope() ? 0 : $this->warrantyRepairOrders()->count(),
         ];
+    }
+
+    /**
+     * How many deferred items are still open for the header badge, matching deferredItems()'s on_estimate filter
+     * without loading recommendation graphs or concern lines.
+     */
+    public function deferredOpenCount(): int
+    {
+        $vehicleIds = $this->vehicleIds();
+
+        if ($vehicleIds === []) {
+            return 0;
+        }
+
+        $current = $this->repairOrder;
+        $current->loadMissing('concerns');
+        $onEstimate = $current->concerns
+            ->map(fn (RepairOrderConcern $concern): string => $this->concernFingerprint($concern->summary, $concern->recommendation))
+            ->flip();
+
+        $recommendations = Recommendation::query()
+            ->with('estimateLinks')
+            ->whereIn('vehicle_id', $vehicleIds)
+            ->where('lifecycle', RecommendationLifecycle::Open)
+            ->get(['id', 'originating_repair_order_concern_id']);
+
+        $coveredConcernIds = [];
+        $open = 0;
+
+        foreach ($recommendations as $recommendation) {
+            if ($recommendation->originating_repair_order_concern_id) {
+                $coveredConcernIds[(int) $recommendation->originating_repair_order_concern_id] = true;
+            }
+
+            if (! $recommendation->isOnRepairOrder($current)) {
+                $open++;
+            }
+        }
+
+        // Light rows only (no lines/events) so the header badge matches deferredItems() without RO-show cost.
+        $concerns = RepairOrderConcern::query()
+            ->where('disposition', RepairOrderConcernDisposition::Deferred)
+            ->whereHas(
+                'repairOrder',
+                fn (Builder $repairOrders) => $repairOrders
+                    ->whereIn('vehicle_id', $vehicleIds)
+                    ->where('id', '!=', $current->id),
+            )
+            ->get(['id', 'summary', 'recommendation']);
+
+        foreach ($concerns as $concern) {
+            if (isset($coveredConcernIds[(int) $concern->id])) {
+                continue;
+            }
+
+            if ($onEstimate->has($this->concernFingerprint($concern->summary, $concern->recommendation))) {
+                continue;
+            }
+
+            $open++;
+        }
+
+        return $open;
     }
 
     /** What the work costs on this estimate now, after the estimate recalculated it. Null when it is not on the estimate. */

@@ -89,6 +89,7 @@ use App\Ark\Operations\Directory\Http\DirectorySearchController;
 use App\Ark\Operations\RepairOrders\Workspace\RepairOrderHistoryNoteController;
 use App\Ark\Operations\RepairOrders\Workspace\RepairOrderHistoryOverlayController;
 use App\Ark\Operations\RepairOrders\Workspace\RepairOrderContactOverrideController;
+use App\Ark\Operations\RepairOrders\Workspace\RepairOrderContactsModalController;
 use App\Ark\Operations\RepairOrders\Workspace\RepairOrderParticipantController;
 use App\Ark\Operations\RepairOrders\Workspace\RepairOrderWarrantyController;
 use App\Ark\Operations\Display\OperationsShopDisplayController;
@@ -1875,6 +1876,10 @@ SurfaceRouting::appRoutes(function (): void {
         Route::get('/app/repair-orders/{repairOrder}/history-overlay', RepairOrderHistoryOverlayController::class)
             ->middleware('permission:'.ArkCapability::RepairOrdersView->value)
             ->name('operations.repair-orders.history-overlay');
+
+        Route::get('/app/repair-orders/{repairOrder}/contacts-modal', RepairOrderContactsModalController::class)
+            ->middleware('permission:'.ArkCapability::RepairOrdersView->value)
+            ->name('operations.repair-orders.contacts-modal');
 
         Route::delete('/app/repair-orders/{repairOrder}/history/notes/{note}/link', [RepairOrderHistoryNoteController::class, 'unlink'])
             ->whereNumber('note')

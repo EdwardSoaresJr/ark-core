@@ -43,6 +43,70 @@ export function registerRoOverlayStore(Alpine) {
     });
 }
 
+/**
+ * Lazy-load the Manage contacts modal body so RO show does not query assignments/overrides until opened.
+ * Re-inits Alpine inside the fragment (directory pickers) via Alpine.initTree after insert.
+ */
+export function arkRoContactsModal(config = {}) {
+    return {
+        url: config.url ?? '',
+        status: 'idle',
+        error: '',
+        loadedFor: null,
+
+        init() {
+            this.$watch('$store.roOverlay.active', (active) => {
+                if (active === 'contacts') {
+                    this.ensureLoaded();
+                }
+            });
+
+            if (this.$store.roOverlay.active === 'contacts') {
+                this.ensureLoaded();
+            }
+        },
+
+        async ensureLoaded() {
+            const token = `${this.url}|${this.$store.roOverlay.active}`;
+
+            if (this.loadedFor === token && this.status === 'ready') {
+                return;
+            }
+
+            this.status = 'loading';
+            this.error = '';
+
+            try {
+                const response = await fetch(this.url, {
+                    credentials: 'same-origin',
+                    headers: {
+                        Accept: 'text/html',
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                });
+
+                if (! response.ok) {
+                    throw new Error('Could not load contacts.');
+                }
+
+                const html = await response.text();
+                const body = this.$refs.contactsBody;
+
+                if (body) {
+                    body.innerHTML = html;
+                    window.Alpine?.initTree?.(body);
+                }
+
+                this.loadedFor = token;
+                this.status = 'ready';
+            } catch (error) {
+                this.status = 'error';
+                this.error = error instanceof Error ? error.message : 'Could not load contacts.';
+            }
+        },
+    };
+}
+
 /** Submit a modal form through the worksheet (in-place refresh); optionally close the modal when it saved. */
 export async function arkRoOverlaySubmit(event, { close = false } = {}) {
     const form = event?.target?.closest?.('form') ?? event?.currentTarget ?? null;

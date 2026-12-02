@@ -19,8 +19,6 @@ tests/Feature/Communications/CommunicationsAttentionTuningTest.php::analysis ins
 tests/Feature/Communications/CommunicationsAttentionTuningTest.php::assigned conversation with sms analysis shows follow up nudge and draft
 tests/Feature/Communications/CommunicationsAttentionTuningTest.php::dismissed mark handled nudge reveals call analysis nudge with draft
 tests/Feature/Communications/CommunicationsContextTest.php::a hosted repair order send does not write a second core message
-tests/Feature/Communications/CommunicationsInboxFeatureCodeTest.php::communications inbox excludes feature code call sessions
-tests/Feature/Communications/CommunicationsInboxFeatureCodeTest.php::communications inbox threads one row per customer when conversation and calls overlap
 tests/Feature/Communications/CommunicationsQueueWorkspaceCutTest.php::explicit open loads the existing relationship workspace
 tests/Feature/Communications/CommunicationsQueueWorkspaceCutTest.php::waiting queue does not auto-open the relationship workspace
 tests/Feature/Communications/CommunicationsShopWorkspaceTest.php::adding phone to legacy workstation without extension assigns extension automatically
@@ -72,25 +70,10 @@ tests/Feature/Leads/LeadThanksProjectionTest.php::lead thanks page shows persona
 tests/Feature/Leads/LeadThanksProjectionTest.php::lead thanks projection personalizes request summary
 tests/Feature/Leads/WebsiteLeadConfirmationTest.php::website lead sends sms confirmation
 tests/Feature/Leads/WebsiteLeadInterruptTest.php::uncontacted website lead escalates to advisor phones after delay
-tests/Feature/Messaging/UnknownSmsCapabilityGateTest.php::a stored capable row still allows the send
-tests/Feature/Messaging/UnknownSmsCapabilityGateTest.php::customer sms reaches transport when a 10-digit phone has no capability row
-tests/Feature/Messaging/UnknownSmsCapabilityGateTest.php::incomplete phone numbers stay blocked before transport with data set "dataset "1 digit""
-tests/Feature/Messaging/UnknownSmsCapabilityGateTest.php::incomplete phone numbers stay blocked before transport with data set "dataset "4 digits""
-tests/Feature/Messaging/UnknownSmsCapabilityGateTest.php::incomplete phone numbers stay blocked before transport with data set "dataset "8 digits""
-tests/Feature/Messaging/UnknownSmsCapabilityGateTest.php::known sms incapable numbers stay blocked and keep their reason
-tests/Feature/Messaging/UnknownSmsCapabilityGateTest.php::send estimate reaches transport when a 10-digit phone has no capability row
-tests/Feature/Mobile/MobileApiTest.php::advisor can load conversation thread and reply on mobile
-tests/Feature/Mobile/MobileApiTest.php::advisor can send estimate link from mobile api
-tests/Feature/Mobile/MobileApiTest.php::advisor can send inspection link from mobile api
-tests/Feature/Mobile/MobileApiTest.php::advisor customer workspace exposes money, open work, and quick actions
-tests/Feature/Mobile/MobileCompanionApiTest.php::conversations index exposes advisor awareness fields for inbox
 tests/Feature/Mobile/MobilePhonePeopleTest.php::people lists shop names with opaque refer uri and excludes caller mobile leg
 tests/Feature/Mobile/MobileStaffDevicesProjectionTest.php::mobile staff devices projection lists registered devices with extensions
 tests/Feature/Observations/CustomerRepliedObservationStreamTest.php::continuity badge counts unresolved observations not unread messages
 tests/Feature/Observations/CustomerRepliedObservationStreamTest.php::shop reply resolves customer_replied observation for conversation
-tests/Feature/Operations/AppointmentSmsTest.php::advisor can send appointment confirmation sms into conversation
-tests/Feature/Operations/AppointmentSmsTest.php::reminder command sends day-before and hours-before texts when due
-tests/Feature/Operations/AppointmentSmsTest.php::scheduling an appointment flashes the customer text prompt
 tests/Feature/Operations/AppointmentTest.php::advisor can open schedule create from a repair order
 tests/Feature/Operations/ArkManagerTest.php::work page renders ark manager brief instead of coming soon
 tests/Feature/Operations/CommsPressureGateTest.php::comms escalation texts active advisors after delay
@@ -101,23 +84,10 @@ tests/Feature/Operations/CommunicationsQueueTest.php::work home shows communicat
 tests/Feature/Operations/CommunicationsQuickReplyTemplatesTest.php::communications settings can add and delete canned responses
 tests/Feature/Operations/CommunicationTruthAuditTest.php::queued failed delivered recovery updates customer state and records both delivery facts
 tests/Feature/Operations/ConversationContextPanelTest.php::estimate review renders relationship context with fleet open ros
-tests/Feature/Operations/ConversationQuickReplyTest.php::customer hub shows reply affordance when conversation history exists
 tests/Feature/Operations/ConversationQuickReplyTest.php::customer hub shows text customer affordance when no conversation history
-tests/Feature/Operations/ConversationQuickReplyTest.php::quick reply links outbound message to repair order context
-tests/Feature/Operations/ConversationQuickReplyTest.php::quick reply returns rendered conversation html
-tests/Feature/Operations/ConversationQuickReplyTest.php::quick reply sends mms attachment through conversation authority
-tests/Feature/Operations/ConversationQuickReplyTest.php::quick reply succeeds when realtime broadcast fails
 tests/Feature/Operations/CoreBoundaryCleanupPhase1Test.php::shop settings no longer expose dragon memory as an operational domain
 tests/Feature/Operations/CustomerHubCommsTimelineTest.php::customer hub comms tab renders unified timeline filters
-tests/Feature/Operations/CustomerSmsConsentAndDeliveryTest.php::opted out customer sees sms blocked notice on customer hub
-tests/Feature/Operations/CustomerSmsConsentAndDeliveryTest.php::outbound sms is blocked when customer opted out
-tests/Feature/Operations/CustomerSmsConsentAndDeliveryTest.php::outbound sms records delivery status from transport result
-tests/Feature/Operations/CustomerSmsConsentAndDeliveryTest.php::recent delivery failure shows warning on customer hub
-tests/Feature/Operations/CustomerVehicleRepairOrderDraftTest.php::plate decode says when partstech is not configured
-tests/Feature/Operations/CustomerVehicleRepairOrderDraftTest.php::the shop can decode a plate via partstech
-tests/Feature/Operations/CustomerVehicleRepairOrderDraftTest.php::the shop can edit customer and vehicle details from the customer page
 tests/Feature/Operations/DeferredWorkContinuityTest.php::current deferred work feeds queue pressure and document snapshots
-tests/Feature/Operations/EstimateSentWithMissingVinTest.php::send estimate sms with missing vin override records operational fact
 tests/Feature/Operations/Financial/RepairOrderDefaultDepositTest.php::financial rail prefills suggested deposit amount
 tests/Feature/Operations/IndependentAppointmentOwnershipTest.php::brand-new caller confirmation creates conversation when none exists
 tests/Feature/Operations/IndependentAppointmentOwnershipTest.php::sms confirmation resolves snapshot phone without customer
@@ -136,7 +106,6 @@ tests/Feature/Operations/PartsMatrixTuneTest.php::parts matrix tune assistant si
 tests/Feature/Operations/PortalEstimateAuthorizationTest.php::portal estimate still collects remaining balance after a deposit is on file
 tests/Feature/Operations/PortalCustomerActivityInterruptTest.php::record portal estimate view action broadcasts interrupt once
 tests/Feature/Operations/PortalSearchIndexingTest.php::robots.txt disallows portal crawling
-tests/Feature/Operations/RemoteSellWorkflowTest.php::texting estimate link moves repair order to awaiting approval and logs estimate sent
 tests/Feature/Operations/RepairLinkShopSettingsTest.php::disabled or invalid repairlink configuration cannot open the catalog
 tests/Feature/Operations/RepairOrderAppointmentSchedulingTest.php::dragon can read appointments and cannot write through the tool
 tests/Feature/Operations/RepairOrderBuilderAdvisorTortureTest.php::advisor builder workflow keeps projections and totals coherent through approve path
@@ -152,28 +121,13 @@ tests/Feature/Operations/RepairOrderLifecycleQueueTest.php::solo owner shop with
 tests/Feature/Operations/RepairOrderLifecycleQueueTest.php::technician assignment cannot be cleared while work is in progress
 tests/Feature/Operations/RepairOrderLifecycleQueueTest.php::technician assignment is lightweight server-owned execution context
 tests/Feature/Operations/RepairOrderRelationshipTimelineTest.php::ro comms tab uses event-bubble and conversation message history for reply label
-tests/Feature/Operations/RepairOrderReviewRequestTest.php::review request text sends once and records outbound authority
-tests/Feature/Operations/RepairOrderReviewRequestTest.php::sent review request presents as communication history
 tests/Feature/Operations/RepairOrderVehicleChangeTest.php::repair order workspace exposes vehicle change affordance before scopes or line items
 tests/Feature/Operations/RepairOrderVisitPostureTest.php::advisor can update visit posture from repair order workspace
-tests/Feature/Operations/ScheduledOutboundEstimateTest.php::scheduled job sends through delivery action and snapshots recipient phone
-tests/Feature/Operations/ScheduledOutboundEstimateTest.php::send now cancels pending scheduled estimate before sending
 tests/Feature/Operations/ScheduledOutboundSmsReplyTest.php::advisor can schedule sms reply for a chosen open morning
 tests/Feature/Operations/ScheduledOutboundSmsReplyTest.php::saturday night schedules monday morning when weekend is closed
-tests/Feature/Operations/ScheduledOutboundSmsReplyTest.php::scheduled sms job sends through outbound action and snapshots recipient phone
-tests/Feature/Operations/ScheduledOutboundSmsReplyTest.php::scheduled sms job supersedes when shop already replied after requested_at
 tests/Feature/Operations/ScheduledOutboundSmsReplyTest.php::send now cancels pending scheduled sms reply before sending
 tests/Feature/Operations/ScheduledOutboundSmsReplyTest.php::tomorrow morning schedules sms reply without sending
-tests/Feature/Operations/SendEstimateLinkTest.php::a failed estimate text does not move the repair order to waiting approval
-tests/Feature/Operations/SendEstimateLinkTest.php::a mixed estimate sends recommended work and leaves draft concerns draft
-tests/Feature/Operations/SendEstimateLinkTest.php::a radiator job sends without a missing-item warning
-tests/Feature/Operations/SendEstimateLinkTest.php::portal estimate prepared date uses first estimate sent not latest access token
-tests/Feature/Operations/SendEstimateLinkTest.php::resending estimate link keeps waiting approval and reports already waiting
-tests/Feature/Operations/SendEstimateLinkTest.php::send estimate creates access token and sends sms conversation message
-tests/Feature/Operations/SendEstimateLinkTest.php::sending an estimate does not authorize work
 tests/Feature/Operations/SendInspectionLinkTest.php::hosted platform inspection send records inspection_sent without a core conversation message
-tests/Feature/Operations/SendShopAddressTest.php::send address can attach repair order context
-tests/Feature/Operations/SendShopAddressTest.php::send address creates outbound conversation message
 tests/Feature/Operations/ShopInternalMailerTest.php::broken postmark mailer falls back to log when no core token exists
 tests/Feature/Operations/ShopInternalMailerTest.php::connected shop does not apply leftover postmark tokens to laravel mail
 tests/Feature/Operations/ShopInternalMailerTest.php::disconnected shop keeps postmark when a core token exists
@@ -185,7 +139,6 @@ tests/Feature/Operations/VehicleIntelligenceProviderTest.php::partstech and nhts
 tests/Feature/Operations/VehicleIntelligenceProviderTest.php::vehicle intelligence decodes plate via partstech and enriches from vin when returned
 tests/Feature/Operations/VehicleIntelligenceProviderTest.php::vehicle intelligence merges nhtsa only into missing partstech fields
 tests/Feature/Operations/VehicleVinWorkflowTest.php::diagnostic repair order can be created without vin
-tests/Feature/Operations/VehicleVinWorkflowTest.php::send estimate succeeds after vin is added to vehicle record
 tests/Feature/Operations/VisitReasonPhase01PolishTest.php::advisor worksheet presents visit reason as intake context with add concern
 tests/Feature/Operations/VisitReasonPhase01PolishTest.php::printed estimate pdf omits preliminary notice when VIN is on record
 tests/Feature/Operations/WorkspaceSurfacePrunePhase1Test.php::communications section nav lists inbox calls and history in that order

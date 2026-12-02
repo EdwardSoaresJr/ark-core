@@ -28,7 +28,7 @@ use Illuminate\Support\Facades\Mail;
 | Workboard (tech)     | 50     | 75 (layout/comms shell; triage projection ~6 RO queries)
 | Comms inbox          | 60     | 120 (identity-first list; batch call context)
 | Comms selected inbox (projection) | ~146 | 160 (`CommunicationsInboxPerformanceTest`)
-| Comms selected inbox (HTTP)       | ~180 | 195 (full inbox shell + thread)
+| Comms selected inbox (HTTP)       | ~180 | 200 (full inbox shell + thread + directory names)
 | RO show              | 35     | 110
 | Estimate review      | 35     | 110
 | Portal vehicle       | -      | 75
@@ -236,7 +236,7 @@ test('communications selected inbox stays within query budget', function () {
             'filter' => 'needs',
             'conversation' => $conversation->id,
         ]),
-        195,
+        200,
     );
 });
 

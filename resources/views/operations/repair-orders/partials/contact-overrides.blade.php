@@ -51,6 +51,11 @@
             <div class="col-12 col-md-4">
                 @include('operations.directory.partials.ro-picker', ['type' => 'organization', 'field' => 'organization_id', 'label' => 'or company', 'placeholder' => 'Search companies', 'kind' => ''])
             </div>
+            <div class="col-12">
+                <label class="form-label" for="ro-override-endpoint">Specific email or phone (optional)</label>
+                <input type="number" class="form-control" id="ro-override-endpoint" name="endpoint_id" min="1" placeholder="Endpoint id from the contact's card" inputmode="numeric">
+                <div class="form-hint">Leave blank to use their primary email/phone. Must belong to the person or company above.</div>
+            </div>
         </div>
         <label class="form-check mt-2 mb-1">
             <input class="form-check-input" type="checkbox" name="confirm_routing_only" value="1" required>

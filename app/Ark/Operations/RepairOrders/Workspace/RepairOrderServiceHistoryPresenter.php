@@ -108,6 +108,7 @@ final class RepairOrderServiceHistoryPresenter
             'claim_reference' => $repairOrder->warranty_claim_reference,
             'adjuster_options' => $organization ? $organization->people->filter(fn ($person) => ! $person->isArchived())->values() : collect(),
             'participants' => $others,
+            'all_participants' => $participants,
             'email' => $email,
             'phone' => $phone,
             'warranty_participant' => $warrantyParticipant,

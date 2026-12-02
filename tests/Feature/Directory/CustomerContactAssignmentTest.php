@@ -108,8 +108,10 @@ test('the repair order manage contacts modal and the customer contacts tab show 
     CustomerContactAssignment::query()->create(['customer_id' => $ro->customer_id, 'person_id' => $person->id, 'role' => 'scheduling', 'vehicle_id' => $ro->vehicle_id]);
 
     $roPage = $this->get(route('operations.repair-orders.show', $ro))->assertOk()->getContent();
-    expect($roPage)->toContain('data-ro-modal="contacts"')->toContain('Sam Contact')->toContain('Scheduling')
-        ->toContain('1 assigned')->toContain('data-contact-assignment-form');
+    expect($roPage)->toContain('data-ro-modal="contacts"')->toContain('1 assigned')->toContain('arkRoContactsModal');
+
+    $contactsModal = $this->get(route('operations.repair-orders.contacts-modal', $ro))->assertOk()->getContent();
+    expect($contactsModal)->toContain('Sam Contact')->toContain('Scheduling')->toContain('data-contact-assignment-form');
 
     $customerPage = $this->get(route('operations.customers.show', ['customer' => $ro->customer, 'tab' => 'contacts']))->assertOk()->getContent();
     expect($customerPage)->toContain('id="customer-contacts"')->toContain('Sam Contact')->toContain('Scheduling');

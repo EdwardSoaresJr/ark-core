@@ -96,6 +96,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(CommunicationsWorkspaceSignals::class, CoreCommunicationsWorkspaceSignals::class);
         // Request-scoped so a host binding cannot leak across HTTP requests or tenants.
         $this->app->scoped(StaffNavigationAugmentor::class, NullStaffNavigationAugmentor::class);
+        $this->app->scoped(\App\Ark\Operations\Communications\DirectoryConversationNames::class);
 
         // Pre-DB first-run: avoid database session/cache before installer configures MySQL.
         // A hosted shop's install marker lives in tenant storage, which is not active yet.

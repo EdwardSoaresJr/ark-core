@@ -143,8 +143,11 @@ test('staff set and clear an override from the repair order, with explicit confi
     $strangerEndpoint = $assigned->endpoints()->first();
     $this->post($store, ['purpose' => 'invoice', 'person_id' => $fleet->id, 'endpoint_id' => $strangerEndpoint->id, 'confirm_routing_only' => '1'])->assertSessionHasErrors('endpoint_id');
 
-    // The Manage contacts modal shows it, with the confirmation language.
+    // The Manage contacts modal (lazy-loaded) shows it, with the confirmation language.
     $this->get(route('operations.repair-orders.show', $ro))->assertOk()
+        ->assertSee('data-ro-modal="contacts"', false)
+        ->assertSee('arkRoContactsModal', false);
+    $this->get(route('operations.repair-orders.contacts-modal', $ro))->assertOk()
         ->assertSee('data-ro-contact-override="'.$override->id.'"', false)
         ->assertSee('does not change the customer')
         ->assertSee('authorize work');
