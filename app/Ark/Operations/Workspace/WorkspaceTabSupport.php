@@ -346,6 +346,12 @@ final class WorkspaceTabSupport
             return '';
         }
 
+        if ($customer->isBusiness()) {
+            $business = trim((string) ($customer->business_name ?: $customer->name));
+
+            return $business === '' ? '' : \Illuminate\Support\Str::limit($business, 28, '');
+        }
+
         $first = trim((string) $customer->first_name);
         $last = trim((string) $customer->last_name);
 
