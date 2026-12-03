@@ -202,7 +202,7 @@ final class RepairOrderHistoryOverlayController
         return $paginator;
     }
 
-    /** Warranty / third-party history: same set as the header "Other (warranty)" count. */
+    /** Warranty history: same set as the header "Warranty history" count. */
     /** @param array{from: ?string, to: ?string, mileage_min: ?int, mileage_max: ?int} $filters */
     private function other(ServiceHistoryScope $scope, string $q, int $page, array $filters): PaginatorContract
     {

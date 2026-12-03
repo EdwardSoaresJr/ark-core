@@ -254,7 +254,7 @@
                     </ul>
                 </div>
             @empty
-                <div class="empty"><p class="empty-title">No warranty or third-party history{{ $q !== '' ? ' matches that search' : '' }}.</p></div>
+                <div class="empty"><p class="empty-title">No warranty history{{ $q !== '' ? ' matches that search' : '' }}.</p></div>
             @endforelse
         </div>
     @endif

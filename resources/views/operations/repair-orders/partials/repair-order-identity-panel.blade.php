@@ -45,7 +45,7 @@
         : null;
     $customerNotes = trim($customer->notes ?? '');
 
-    // Workspace extras (Core #337): service history, warranty/participants, customer contacts.
+    // Workspace extras (Core #337): service history, warranty, customer contacts.
     $canManageRepairOrder = (bool) $user?->can(ArkCapability::RepairOrdersManage->value);
     $canManageContacts = (bool) $user?->can(ArkCapability::CustomersManage->value);
     $canUseDirectory = (bool) $user?->can(ArkCapability::DirectoryManage->value);
@@ -282,13 +282,13 @@
             @else
                 @php
                     $historyCounts = $serviceHistory['counts'];
-                    // Mirror every history-overlay tab, including Other (warranty / third-party visits).
+                    // Mirror every history-overlay tab, including Warranty history.
                     $historyRows = [
                         ['tab' => 'repairs', 'label' => 'Previous repairs', 'count' => $historyCounts['repairs']],
                         ['tab' => 'deferred', 'label' => 'Deferred services', 'count' => $historyCounts['deferred']],
                         ['tab' => 'notes', 'label' => 'Vehicle notes', 'count' => $historyCounts['notes']],
                         ['tab' => 'inspections', 'label' => 'Inspections', 'count' => $historyCounts['inspections']],
-                        ['tab' => 'other', 'label' => 'Other (warranty)', 'count' => $historyCounts['warranty']],
+                        ['tab' => 'other', 'label' => 'Warranty history', 'count' => $historyCounts['warranty']],
                     ];
                 @endphp
                 <dl class="row g-0 small mt-1 mb-1" data-service-history-counts>

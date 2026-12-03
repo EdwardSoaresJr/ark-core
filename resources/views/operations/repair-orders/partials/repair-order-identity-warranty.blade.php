@@ -5,7 +5,6 @@
 @php
     $warrantyOrg = $visitParties['organization'];
     $warrantyAdjuster = $visitParties['adjuster'];
-    $otherParticipants = $visitParties['participants'];
     $claim = trim((string) ($repairOrder->warranty_claim_reference ?? ''));
     $claimMissing = $warrantyOrg !== null && $claim === '';
     $adjusterMissing = $warrantyOrg !== null && $warrantyAdjuster === null;
@@ -53,13 +52,5 @@
                 <span class="badge bg-secondary-lt">Assigned</span>
             @endif
         </button>
-    </div>
-
-    <div class="small mt-2" data-ro-participants-summary>
-        <span class="text-secondary">Other participants:</span>
-        <span class="fw-medium">{{ $otherParticipants->count() }}</span>
-        @if ($canManageRepairOrder || $otherParticipants->isNotEmpty())
-            <button type="button" class="btn btn-link btn-sm p-0 ms-1" data-ro-participants-manage @click="{{ $openOverlay('participants') }}">{{ $canManageRepairOrder ? 'Manage' : 'View' }}</button>
-        @endif
     </div>
 </div>
