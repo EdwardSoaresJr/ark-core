@@ -46,7 +46,7 @@ test('the overlay returns each tab as a fragment without leaving the repair orde
 
     expect(historyFragment($this, $current, ['tab' => 'notes'])['html'])->toContain('Pinned wheel lock key')->toContain('Pinned')
         ->and(historyFragment($this, $current, ['tab' => 'inspections'])['html'])->toContain('Multi-point')
-        ->and(historyFragment($this, $current, ['tab' => 'other'])['html'])->toContain('No warranty or third-party history');
+        ->and(historyFragment($this, $current, ['tab' => 'other'])['html'])->toContain('No warranty history');
 
     // Search narrows the tab.
     expect(historyFragment($this, $current, ['tab' => 'repairs', 'q' => 'nothing-matches-this'])['html'])->toContain('No previous repairs match that search');

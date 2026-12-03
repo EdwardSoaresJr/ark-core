@@ -189,7 +189,7 @@ final class Seed337WorkspaceAcceptance
             ],
             'actions' => [
                 'Assign/change adjuster and claim #; Message/Call/Log activity; Correspondence',
-                'Open Service History → Other (warranty) for prior claim PP-337-PRIOR-88',
+                'Open Service History → Warranty history for prior claim PP-337-PRIOR-88',
                 'Manage contacts; inspect Premier Protect reps Alex + Riley',
                 'Review seeded inbound/outbound email + phone note on this RO and org correspondence',
             ],

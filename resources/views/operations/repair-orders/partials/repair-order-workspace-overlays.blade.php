@@ -3,7 +3,7 @@
 
     - #ro-history-overlay: the in-context vehicle history. Not a continuity panel, so an open overlay and its
       loaded tab survive worksheet saves (including "Add to estimate").
-    - #ro-workspace-overlays: manage contacts, participants, log activity, correspondence. A continuity panel,
+    - #ro-workspace-overlays: manage contacts, warranty activity log, correspondence. A continuity panel,
       so its lists refresh in place after a save; which one is open lives in the Alpine "roOverlay" store.
 --}}
 @php
@@ -19,14 +19,17 @@
     $overlayOpen = ! $repairOrder->isTerminal();
     $historyData = RepairOrderServiceHistoryPresenter::history($repairOrder);
     $visitData = RepairOrderServiceHistoryPresenter::visit($repairOrder);
-    // Reuse the visit query. Do not re-query participants on every RO show.
+    // Warranty/adjuster rows still back Log activity and Correspondence; generic Other-participants UI is retired.
     $allParticipants = $visitData['all_participants'];
+    $warrantyActivityParticipants = $allParticipants->filter(
+        fn ($participant) => in_array($participant->role, [RepairOrderParticipantRole::Warranty, RepairOrderParticipantRole::Adjuster], true)
+    );
     $historyTabs = [
         'repairs' => ['label' => 'Repairs', 'count' => 'repairs'],
         'deferred' => ['label' => 'Deferred', 'count' => 'deferred'],
         'notes' => ['label' => 'Vehicle notes', 'count' => 'notes'],
         'inspections' => ['label' => 'Inspections', 'count' => 'inspections'],
-        'other' => ['label' => 'Other (warranty)', 'count' => 'warranty'],
+        'other' => ['label' => 'Warranty history', 'count' => 'warranty'],
     ];
 @endphp
 
@@ -137,76 +140,7 @@
         </div>
     @endif
 
-    {{-- Other participants --}}
-    <div class="modal modal-blur" :class="{ 'show d-block': $store.roOverlay.is('participants') }" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="ro-participants-title" x-cloak data-ro-modal="participants" @keydown.escape.window="if ($store.roOverlay.is('participants')) { $store.roOverlay.close() }">
-        <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="ro-participants-title">Participants on this visit</h5>
-                    <button type="button" class="btn-close" aria-label="Close" @click="$store.roOverlay.close()"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="alert alert-info small" role="note">Participants are third parties on this visit. They never see the portal and are never shown on customer documents. Notes here are staff-only.</div>
-                    @foreach ($allParticipants as $participant)
-                        <div class="d-flex flex-wrap align-items-center gap-2 border rounded px-2 py-1 mb-1 small" data-ro-participant="{{ $participant->id }}">
-                            <span class="badge bg-secondary-lt">{{ $participant->role->label() }}</span>
-                            <span class="fw-medium">{{ $participant->displayLabel() }}</span>
-                            @if (filled($participant->claim_reference))<span class="text-secondary">Claim {{ $participant->claim_reference }}</span>@endif
-                            @if (filled($participant->authorization_reference))<span class="text-secondary">Auth {{ $participant->authorization_reference }}</span>@endif
-                            @if (filled($participant->notes))<span class="text-secondary text-break">{{ $participant->notes }}</span>@endif
-                            @if (in_array($participant->role, [RepairOrderParticipantRole::Warranty, RepairOrderParticipantRole::Adjuster], true))
-                                <span class="ms-auto text-secondary">Managed in Warranty</span>
-                            @elseif ($canManageRo)
-                                <form method="POST" action="{{ route('operations.repair-orders.participants.destroy', [$repairOrder, $participant]) }}" class="ms-auto" data-refresh-scope="worksheet" @submit.prevent="arkRoOverlaySubmit($event)">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-ghost-danger">Remove</button>
-                                </form>
-                            @endif
-                        </div>
-                    @endforeach
-                    @if ($allParticipants->isEmpty())
-                        <p class="small text-secondary">No participants yet.</p>
-                    @endif
-
-                    @if ($canManageRo && $canUseDirectory)
-                        <form method="POST" action="{{ route('operations.repair-orders.participants.store', $repairOrder) }}" class="border rounded p-2 mt-3" data-refresh-scope="worksheet" @submit.prevent="arkRoOverlaySubmit($event)" data-participant-form>
-                            @csrf
-                            <div class="subheader mb-2">Add a participant</div>
-                            <div class="row g-2">
-                                <div class="col-12 col-md-4">
-                                    <label class="form-label" for="participant-role">Role</label>
-                                    <select class="form-select" id="participant-role" name="role" required>
-                                        @foreach ([RepairOrderParticipantRole::Supplier, RepairOrderParticipantRole::Driver, RepairOrderParticipantRole::Other] as $role)
-                                            <option value="{{ $role->value }}">{{ $role->label() }}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                                <div class="col-12 col-md-4">
-                                    @include('operations.directory.partials.ro-picker', ['type' => 'organization', 'field' => 'organization_id', 'label' => 'Company', 'placeholder' => 'Search companies', 'kind' => ''])
-                                </div>
-                                <div class="col-12 col-md-4">
-                                    @include('operations.directory.partials.ro-picker', ['type' => 'person', 'field' => 'person_id', 'label' => 'Person', 'placeholder' => 'Search people'])
-                                </div>
-                                <div class="col-12 col-md-4">
-                                    <label class="form-label" for="participant-auth">Reference</label>
-                                    <input class="form-control" id="participant-auth" name="authorization_reference" maxlength="120" placeholder="PO, auth, or ticket #">
-                                </div>
-                                <div class="col-12 col-md-8">
-                                    <label class="form-label" for="participant-notes">Staff note</label>
-                                    <input class="form-control" id="participant-notes" name="notes" maxlength="2000" placeholder="Internal only">
-                                </div>
-                            </div>
-                            <div class="text-end mt-2"><button type="submit" class="btn btn-primary btn-sm">Add participant</button></div>
-                        </form>
-                    @endif
-                </div>
-                <div class="modal-footer"><button type="button" class="btn" @click="$store.roOverlay.close()">Done</button></div>
-            </div>
-        </div>
-    </div>
-
-    {{-- Log activity with a participant: same log every other repair order entry uses. Nothing is sent. --}}
+    {{-- Log activity with a warranty/adjuster participant: same log every other repair order entry uses. Nothing is sent. --}}
     @if ($canManageRo && $overlayOpen)
         <div class="modal modal-blur" :class="{ 'show d-block': $store.roOverlay.is('activity') }" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="ro-activity-title" x-cloak data-ro-modal="activity" @keydown.escape.window="if ($store.roOverlay.is('activity')) { $store.roOverlay.close() }">
             <div class="modal-dialog" role="document">
@@ -223,7 +157,7 @@
                             <label class="form-label" for="activity-participant">With</label>
                             {{-- The participant carries organization_id / person_id; the log stores them with this repair order. --}}
                             <select class="form-select" id="activity-participant" name="participant_id" required data-activity-participant>
-                                @foreach ($allParticipants as $participant)
+                                @foreach ($warrantyActivityParticipants as $participant)
                                     <option value="{{ $participant->id }}" @selected((int) ($visitData['warranty_participant']?->id) === (int) $participant->id)>{{ $participant->role->label() }}: {{ $participant->displayLabel() }}</option>
                                 @endforeach
                             </select>
@@ -258,7 +192,7 @@
         </div>
     @endif
 
-    {{-- Correspondence: third-party activity already logged for this repair order. --}}
+    {{-- Correspondence: warranty activity already logged for this repair order. --}}
     <div class="modal modal-blur" :class="{ 'show d-block': $store.roOverlay.is('correspondence') }" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="ro-correspondence-title" x-cloak data-ro-modal="correspondence" @keydown.escape.window="if ($store.roOverlay.is('correspondence')) { $store.roOverlay.close() }">
         <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
             <div class="modal-content">
@@ -271,14 +205,14 @@
                         @php($entryParticipant = $allParticipants->firstWhere('id', (int) ($entry->conversationMessage?->metadata['participant_id'] ?? 0)))
                         <div class="border rounded px-2 py-1 mb-2 small" data-ro-correspondence="{{ $entry->id }}">
                             <div class="d-flex flex-wrap gap-2 text-secondary">
-                                <span class="fw-medium text-reset">{{ $entryParticipant?->displayLabel() ?? 'Third party' }}</span>
+                                <span class="fw-medium text-reset">{{ $entryParticipant?->displayLabel() ?? 'Warranty contact' }}</span>
                                 <span>{{ $entry->occurred_at?->timezone(config('app.timezone'))->format('M j, Y g:i A') }}</span>
                                 <span class="text-capitalize">{{ str_replace('_', ' ', $entry->channel?->value ?? '') }} · {{ $entry->direction?->value }}</span>
                             </div>
                             <div class="text-break" style="white-space: pre-wrap;">{{ $entry->summary }}</div>
                         </div>
                     @empty
-                        <p class="text-secondary mb-0">Nothing logged with warranty companies or other participants yet.</p>
+                        <p class="text-secondary mb-0">Nothing logged with warranty companies yet.</p>
                     @endforelse
                 </div>
                 <div class="modal-footer"><button type="button" class="btn" @click="$store.roOverlay.close()">Close</button></div>

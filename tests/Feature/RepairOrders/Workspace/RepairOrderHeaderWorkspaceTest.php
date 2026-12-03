@@ -61,7 +61,10 @@ test('the repair order header renders four sections with real service history co
 
     expect($counts)->toMatchArray(['repairs' => 2, 'deferred' => 1, 'notes' => 1, 'inspections' => 1])
         ->and($html)->toContain('View full history')
-        ->and($html)->toContain('Other (warranty)')
+        ->and($html)->toContain('Warranty history')
+        ->and($html)->not->toContain('Other participants:')
+        ->and($html)->not->toContain('data-ro-participants-manage')
+        ->and($html)->not->toContain('data-ro-modal="participants"')
         ->and($html)->toContain('data-history-open="other"')
         ->and($html)->toContain('data-ro-contacts-manage')
         ->and($html)->toContain('id="ro-history-overlay"')
@@ -177,7 +180,7 @@ test('only warranty companies can be assigned as the warranty company', function
     expect($current->fresh()->warranty_organization_id)->toBeNull();
 });
 
-test('other participants can be added and removed and their notes stay staff only', function () {
+test('participant API remains available for data integrity without exposing Other participants UI', function () {
     $current = workspaceRepairOrder();
     $supplier = app(\App\Ark\Operations\Directory\Actions\UpsertDirectoryOrganization::class)->handle(['name' => 'Parts Supply', 'kind' => 'supplier']);
 
@@ -189,9 +192,14 @@ test('other participants can be added and removed and their notes stay staff onl
     ])->assertRedirect();
 
     $participant = RepairOrderParticipant::query()->where('repair_order_id', $current->id)->sole();
+    expect($participant->notes)->toBe('Core return due Friday');
 
-    $this->get(route('operations.repair-orders.show', $current))
-        ->assertOk()->assertSee('Other participants:', false)->assertSee('Core return due Friday');
+    $page = $this->get(route('operations.repair-orders.show', $current))->assertOk()->getContent();
+    expect($page)
+        ->not->toContain('Other participants:')
+        ->not->toContain('data-ro-participants-manage')
+        ->not->toContain('Participants on this visit')
+        ->not->toContain('Core return due Friday');
 
     $this->post(route('operations.repair-orders.participants.store', $current), ['role' => 'supplier'])->assertSessionHasErrors('organization_id');
     $this->post(route('operations.repair-orders.participants.store', $current), ['role' => 'warranty', 'organization_id' => $supplier->id])->assertSessionHasErrors('role');
