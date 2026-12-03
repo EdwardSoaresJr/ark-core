@@ -476,7 +476,7 @@ final class Seed337WorkspaceAcceptance
                 'first_name' => $first,
                 'last_name' => $lastName,
                 'phone' => $phone,
-                'contact_preference' => 'phone',
+                'contact_preference' => 'call',
             ],
         );
     }
