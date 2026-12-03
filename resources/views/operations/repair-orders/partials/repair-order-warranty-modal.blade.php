@@ -137,29 +137,31 @@
                         </div>
                     </form>
 
-                    <div class="d-flex flex-wrap gap-2" data-ro-warranty-actions x-show="savedOrg" x-cloak>
-                        @if ($warrantyEmail || $warrantyPhone)
-                            <form method="POST" action="{{ route('operations.communications.compose') }}" target="_blank" class="d-inline" data-ro-warranty-compose>
-                                @csrf
-                                <input type="hidden" name="repair_order_id" value="{{ $repairOrder->id }}">
-                                @if ($warrantyEmail)
-                                    <input type="hidden" name="email" value="{{ $warrantyEmail }}">
-                                @else
-                                    <input type="hidden" name="phone" value="{{ $warrantyPhone }}">
-                                @endif
-                                <button type="submit" class="btn btn-sm" data-ro-warranty-message>Message</button>
-                            </form>
-                        @endif
-                        @if ($warrantyPhone && ($telHref = \App\Ark\Operations\PhoneNumber::telUri($warrantyPhone)))
-                            <a class="btn btn-sm" href="{{ $telHref }}" data-ro-warranty-call>Call</a>
-                        @endif
-                        @if ($canLogActivity)
-                            <button type="button" class="btn btn-sm btn-outline-primary" data-ro-warranty-log @click="$store.roOverlay.open('activity')">Log activity</button>
-                        @endif
-                        <button type="button" class="btn btn-sm" data-ro-warranty-correspondence @click="$store.roOverlay.open('correspondence')">
-                            Correspondence{{ $visitData['activity']->isNotEmpty() ? ' ('.$visitData['activity']->count().')' : '' }}
-                        </button>
-                    </div>
+                    @if ($warrantyOrg)
+                        <div class="d-flex flex-wrap gap-2" data-ro-warranty-actions>
+                            @if ($warrantyEmail || $warrantyPhone)
+                                <form method="POST" action="{{ route('operations.communications.compose') }}" target="_blank" class="d-inline" data-ro-warranty-compose>
+                                    @csrf
+                                    <input type="hidden" name="repair_order_id" value="{{ $repairOrder->id }}">
+                                    @if ($warrantyEmail)
+                                        <input type="hidden" name="email" value="{{ $warrantyEmail }}">
+                                    @else
+                                        <input type="hidden" name="phone" value="{{ $warrantyPhone }}">
+                                    @endif
+                                    <button type="submit" class="btn btn-sm" data-ro-warranty-message>Message</button>
+                                </form>
+                            @endif
+                            @if ($warrantyPhone && ($telHref = \App\Ark\Operations\PhoneNumber::telUri($warrantyPhone)))
+                                <a class="btn btn-sm" href="{{ $telHref }}" data-ro-warranty-call>Call</a>
+                            @endif
+                            @if ($canLogActivity)
+                                <button type="button" class="btn btn-sm btn-outline-primary" data-ro-warranty-log @click="$store.roOverlay.open('activity')">Log activity</button>
+                            @endif
+                            <button type="button" class="btn btn-sm" data-ro-warranty-correspondence @click="$store.roOverlay.open('correspondence')">
+                                Correspondence{{ $visitData['activity']->isNotEmpty() ? ' ('.$visitData['activity']->count().')' : '' }}
+                            </button>
+                        </div>
+                    @endif
                 @elseif ($warrantyOrg)
                     <div class="mb-3">
                         <div class="text-secondary small">Warranty company</div>
