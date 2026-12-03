@@ -10,6 +10,11 @@
     $currentVisitMode = App\Ark\Operations\RepairOrders\RepairOrderVisitMode::fromRepairOrder($repairOrder);
 @endphp
 
+@php
+    use App\Ark\Operations\Customers\CustomerIdentityType;
+
+    $identityTypeValue = old('identity_type', $identityCustomer->identityType()->value);
+@endphp
 <div data-workspace-modal-panel x-show="task === 'customer-identity'" x-cloak>
     <form
         method="POST"
@@ -18,6 +23,7 @@
         data-refresh-scope="worksheet"
         data-saving-label="Saving…"
         @submit.prevent="submitWorksheetForm($event)"
+        x-data="{ identityType: @js($identityTypeValue) }"
     >
         @csrf
         @method('PATCH')
@@ -25,12 +31,13 @@
         <input type="hidden" name="notes" value="{{ old('notes', $identityCustomer->notes ?? '') }}">
         <div class="row g-3">
             <div class="col-12 col-sm-6">
-                <label class="form-label" for="workspace-customer-first-name">First name</label>
-                <input id="workspace-customer-first-name" name="first_name" value="{{ old('first_name', $identityCustomer->first_name) }}" required class="form-control" />
-            </div>
-            <div class="col-12 col-sm-6">
-                <label class="form-label" for="workspace-customer-last-name">Last name</label>
-                <input id="workspace-customer-last-name" name="last_name" value="{{ old('last_name', $identityCustomer->last_name) }}" required class="form-control" />
+                <label class="form-label" for="workspace-customer-identity-type">Customer type</label>
+                <select id="workspace-customer-identity-type" name="identity_type" class="form-select" x-model="identityType">
+                    @foreach (CustomerIdentityType::cases() as $identityType)
+                        <option value="{{ $identityType->value }}">{{ $identityType->label() }}</option>
+                    @endforeach
+                </select>
+                <div class="form-hint">Does not change billing class, tax, or who pays.</div>
             </div>
             <div class="col-12 col-sm-6">
                 <label class="form-label" for="workspace-customer-type">Billing class</label>
@@ -48,6 +55,20 @@
                     @endforeach
                 </select>
             </div>
+
+            <div class="col-12" x-show="identityType === 'business'" x-cloak>
+                <label class="form-label" for="workspace-customer-business-name">Business name</label>
+                <input id="workspace-customer-business-name" name="business_name" value="{{ old('business_name', $identityCustomer->business_name) }}" class="form-control" :required="identityType === 'business'" />
+            </div>
+            <div class="col-12 col-sm-6" x-show="identityType === 'individual'" x-cloak>
+                <label class="form-label" for="workspace-customer-first-name">First name</label>
+                <input id="workspace-customer-first-name" name="first_name" value="{{ old('first_name', $identityCustomer->isBusiness() ? '' : $identityCustomer->first_name) }}" class="form-control" :required="identityType === 'individual'" />
+            </div>
+            <div class="col-12 col-sm-6" x-show="identityType === 'individual'" x-cloak>
+                <label class="form-label" for="workspace-customer-last-name">Last name</label>
+                <input id="workspace-customer-last-name" name="last_name" value="{{ old('last_name', $identityCustomer->isBusiness() ? '' : $identityCustomer->last_name) }}" class="form-control" :required="identityType === 'individual'" />
+            </div>
+
             <div class="col-12 col-sm-6">
                 <label class="form-label" for="workspace-customer-contact-preference">Preferred contact</label>
                 <select id="workspace-customer-contact-preference" name="contact_preference" class="form-select">
@@ -58,19 +79,19 @@
                 </select>
             </div>
             <div class="col-12 col-sm-6">
-                <label class="form-label" for="workspace-customer-phone">Phone</label>
+                <label class="form-label" for="workspace-customer-phone"><span x-text="identityType === 'business' ? 'Business phone' : 'Phone'"></span></label>
                 <input id="workspace-customer-phone" name="phone" value="{{ old('phone', $identityCustomer->phone) }}" class="form-control" />
             </div>
             <div class="col-12 col-sm-6">
-                <label class="form-label" for="workspace-customer-email">Email</label>
+                <label class="form-label" for="workspace-customer-email"><span x-text="identityType === 'business' ? 'Business email' : 'Email'"></span></label>
                 <input id="workspace-customer-email" type="email" name="email" value="{{ old('email', $identityCustomer->email) }}" class="form-control" />
             </div>
             <div class="col-12">
-                <label class="form-label" for="workspace-customer-address-1">Address</label>
+                <label class="form-label" for="workspace-customer-address-1"><span x-text="identityType === 'business' ? 'Business address' : 'Address'"></span></label>
                 <input id="workspace-customer-address-1" name="address_line_1" value="{{ old('address_line_1', $identityCustomer->address_line_1) }}" class="form-control" />
             </div>
             <div class="col-12">
-                <input name="address_line_2" value="{{ old('address_line_2', $identityCustomer->address_line_2) }}" placeholder="Apt / unit" aria-label="Apt / unit" class="form-control" />
+                <input name="address_line_2" value="{{ old('address_line_2', $identityCustomer->address_line_2) }}" placeholder="Apt / suite / unit" aria-label="Apt / suite / unit" class="form-control" />
             </div>
             <div class="col-12 col-sm-6">
                 <input name="city" value="{{ old('city', $identityCustomer->city) }}" placeholder="City" aria-label="City" class="form-control" />
@@ -83,6 +104,18 @@
             </div>
         </div>
     </form>
+
+    <div class="mt-4 pt-3 border-top" data-customer-contacts-in-identity>
+        <div class="subheader mb-2">Associated contacts</div>
+        <p class="small text-secondary mb-2">
+            Account contacts are defaults. Vehicle drivers stay on the vehicle. Visit-only recipients stay on the repair order.
+        </p>
+        @include('operations.customers.partials.contact-assignments', [
+            'customer' => $identityCustomer,
+            'submitMode' => 'worksheet',
+            'currentVehicleId' => $identityVehicle?->id,
+        ])
+    </div>
 </div>
 
 <div data-workspace-modal-panel x-show="task === 'vehicle-identity'" x-cloak>

@@ -21,6 +21,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'legacy_arksms_customer_id',
     'first_name',
     'last_name',
+    'identity_type',
+    'business_name',
     'phone',
     'sms_consent_status',
     'sms_consent_at',
@@ -51,7 +53,23 @@ class Customer extends Model implements AuthenticatableContract
     {
         // billing_class_key is identity; customer_type is the display name legacy readers use.
         // Whichever the caller changed, the other follows the canonical registry.
+        // Changing Individual ↔ Business never rewrites billing_class_key.
         static::saving(function (Customer $customer): void {
+            if ($customer->identity_type === null || $customer->identity_type === '') {
+                $customer->identity_type = CustomerIdentityType::Individual;
+            }
+
+            if ($customer->isBusiness()) {
+                $customer->business_name = trim((string) $customer->business_name) ?: null;
+                // Keep non-null name columns for legacy NOT NULL schema and older readers.
+                if (! filled($customer->first_name)) {
+                    $customer->first_name = '';
+                }
+                if (! filled($customer->last_name)) {
+                    $customer->last_name = (string) ($customer->business_name ?? 'Business');
+                }
+            }
+
             if (! $customer->isDirty(['customer_type', 'billing_class_key'])) {
                 return;
             }
@@ -89,6 +107,7 @@ class Customer extends Model implements AuthenticatableContract
     protected function casts(): array
     {
         return [
+            'identity_type' => CustomerIdentityType::class,
             'sms_consent_status' => CustomerSmsConsentStatus::class,
             'contact_preference' => LeadContactPreference::class,
             'overpayment_disposition_default' => \App\Ark\Operations\Financial\OverpaymentDisposition::class,
@@ -96,6 +115,23 @@ class Customer extends Model implements AuthenticatableContract
             'last_sms_delivered_at' => 'datetime',
             'last_sms_failed_at' => 'datetime',
         ];
+    }
+
+    public function identityType(): CustomerIdentityType
+    {
+        return $this->identity_type instanceof CustomerIdentityType
+            ? $this->identity_type
+            : CustomerIdentityType::Individual;
+    }
+
+    public function isBusiness(): bool
+    {
+        return $this->identityType() === CustomerIdentityType::Business;
+    }
+
+    public function isIndividual(): bool
+    {
+        return ! $this->isBusiness();
     }
 
     /**
@@ -160,7 +196,42 @@ class Customer extends Model implements AuthenticatableContract
 
     public function getNameAttribute(): string
     {
-        return LeadContactNameParser::formatFullName($this->first_name, $this->last_name);
+        if ($this->isBusiness() && filled($this->business_name)) {
+            return trim((string) $this->business_name);
+        }
+
+        $person = LeadContactNameParser::formatFullName($this->first_name, $this->last_name);
+
+        return $person !== '' ? $person : (string) ($this->business_name ?: 'Customer');
+    }
+
+    /**
+     * Explicit staff classification to Business. Never inferred from LLC/Inc. in a personal name.
+     */
+    public function classifyAsBusiness(string $businessName): void
+    {
+        $this->forceFill([
+            'identity_type' => CustomerIdentityType::Business,
+            'business_name' => trim($businessName),
+            'first_name' => '',
+            'last_name' => trim($businessName) !== '' ? trim($businessName) : 'Business',
+        ])->save();
+    }
+
+    public function classifyAsIndividual(?string $firstName = null, ?string $lastName = null): void
+    {
+        $existingFirst = trim((string) $this->first_name);
+        $existingLast = trim((string) $this->last_name);
+        $business = trim((string) $this->business_name);
+
+        $this->forceFill([
+            'identity_type' => CustomerIdentityType::Individual,
+            'business_name' => null,
+            'first_name' => $firstName ?? ($existingFirst !== '' ? $existingFirst : 'Customer'),
+            'last_name' => $lastName ?? ($existingLast !== '' && $existingLast !== $business
+                ? $existingLast
+                : 'Account'),
+        ])->save();
     }
 
     protected function phone(): Attribute

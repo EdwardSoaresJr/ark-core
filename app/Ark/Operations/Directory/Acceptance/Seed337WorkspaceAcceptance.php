@@ -9,6 +9,7 @@ use App\Ark\Operations\Communications\OperationalCommunicationDirection;
 use App\Ark\Operations\Conversations\ConversationRecorder;
 use App\Ark\Operations\Conversations\ConversationResolver;
 use App\Ark\Operations\Customers\Customer;
+use App\Ark\Operations\Customers\CustomerIdentityType;
 use App\Ark\Operations\Directory\Actions\UpsertDirectoryOrganization;
 use App\Ark\Operations\Directory\Actions\UpsertDirectoryPerson;
 use App\Ark\Operations\Directory\CustomerContactAssignment;
@@ -281,7 +282,17 @@ final class Seed337WorkspaceAcceptance
     /** @return array{label: string, urls: list<string>, actions: list<string>} */
     private function scenarioFleet(?User $actor): array
     {
-        $customer = $this->customer('Summit', 'Fleet337D', 'ap+337accd@example.test', '719-555-3376', lastNameExtra: 'LLC');
+        $customer = $this->businessCustomer(
+            'Summit Fleet Solutions [337-ACC-D]',
+            'ap+337accd@example.test',
+            '719-555-3376',
+            [
+                'address_line_1' => '1200 Fleet Yard Rd',
+                'city' => 'Colorado Springs',
+                'state' => 'CO',
+                'postal_code' => '80903',
+            ],
+        );
         $v1 = $this->vehicle($customer, 2021, 'Chevrolet', 'Express', 'FLT3371', '1G337ACCATEST0004');
         $v2 = $this->vehicle($customer, 2020, 'Chevrolet', 'Express', 'FLT3372', '1G337ACCATEST0005');
 
@@ -299,6 +310,7 @@ final class Seed337WorkspaceAcceptance
             'last_name' => 'Billing337D',
             'endpoints' => [
                 ['channel' => 'email', 'label' => 'ap', 'value' => 'ap.desk+337accd@example.test', 'is_primary' => true],
+                ['channel' => 'phone', 'label' => 'desk', 'value' => '719-555-3382', 'is_primary' => false],
             ],
         ], DirectoryPerson::query()->whereHas('endpoints', fn ($q) => $q->where('value', 'ap.desk+337accd@example.test'))->first());
 
@@ -318,11 +330,21 @@ final class Seed337WorkspaceAcceptance
             ],
         ], DirectoryPerson::query()->whereHas('endpoints', fn ($q) => $q->where('value', '719-555-3379'))->first());
 
+        $driverTwo = $this->people->handle([
+            'first_name' => 'Kim',
+            'last_name' => 'Driver337D2',
+            'endpoints' => [
+                ['channel' => 'phone', 'label' => 'mobile', 'value' => '719-555-3383', 'is_primary' => true],
+            ],
+        ], DirectoryPerson::query()->whereHas('endpoints', fn ($q) => $q->where('value', '719-555-3383'))->first());
+
+        $this->assignContact($customer, $manager, CustomerContactRole::Primary, null, true);
         $this->assignContact($customer, $manager, CustomerContactRole::AccountAdmin, null, true);
+        $this->assignContact($customer, $manager, CustomerContactRole::RepairAuthorization, null, true);
         $this->assignContact($customer, $ap, CustomerContactRole::BillingAp, null, true);
         $this->assignContact($customer, $scheduler, CustomerContactRole::Scheduling, null, true);
         $this->assignContact($customer, $driver, CustomerContactRole::Driver, $v1->id, true);
-        $this->assignContact($customer, $driver, CustomerContactRole::Driver, $v2->id, false);
+        $this->assignContact($customer, $driverTwo, CustomerContactRole::Driver, $v2->id, true);
 
         $current = $this->repairOrder($customer, $v1, RepairOrderStatus::Estimate, '337-ACC-D fleet estimate — recipient overrides', now());
         $this->concern($current, 'Fleet PM package', RepairOrderConcernDisposition::Recommended, 1);
@@ -337,15 +359,15 @@ final class Seed337WorkspaceAcceptance
         );
 
         return [
-            'label' => 'Scenario D — Commercial fleet contacts + overrides',
+            'label' => 'Scenario D — Commercial fleet business account',
             'urls' => [
                 '/app/repair-orders/'.$current->id,
                 '/app/customers/'.$customer->id,
             ],
             'actions' => [
-                'Manage contacts: fleet manager, AP, scheduling, vehicle driver',
+                'Customer modal shows Business name Summit Fleet Solutions [337-ACC-D] (not First/Last)',
+                'Manage contacts: primary/fleet admin, AP, dispatch, vehicle drivers',
                 'RO recipient override for estimate → Fran FleetMgr',
-                'Switch vehicle scope in history to Customer account (fleet)',
             ],
         ];
     }
@@ -449,11 +471,29 @@ final class Seed337WorkspaceAcceptance
         return Customer::query()->updateOrCreate(
             ['email' => $email],
             [
+                'identity_type' => CustomerIdentityType::Individual,
+                'business_name' => null,
                 'first_name' => $first,
                 'last_name' => $lastName,
                 'phone' => $phone,
-                'preferred_contact_method' => 'phone',
+                'contact_preference' => 'phone',
             ],
+        );
+    }
+
+    /** @param  array<string, mixed>  $address */
+    private function businessCustomer(string $businessName, string $email, string $phone, array $address = []): Customer
+    {
+        return Customer::query()->updateOrCreate(
+            ['email' => $email],
+            array_merge([
+                'identity_type' => CustomerIdentityType::Business,
+                'business_name' => $businessName,
+                'first_name' => '',
+                'last_name' => $businessName,
+                'phone' => $phone,
+                'contact_preference' => 'email',
+            ], $address),
         );
     }
 

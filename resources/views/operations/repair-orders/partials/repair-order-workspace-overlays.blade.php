@@ -155,7 +155,7 @@
                             @if (filled($participant->authorization_reference))<span class="text-secondary">Auth {{ $participant->authorization_reference }}</span>@endif
                             @if (filled($participant->notes))<span class="text-secondary text-break">{{ $participant->notes }}</span>@endif
                             @if (in_array($participant->role, [RepairOrderParticipantRole::Warranty, RepairOrderParticipantRole::Adjuster], true))
-                                <span class="ms-auto text-secondary">Managed in the Visit section</span>
+                                <span class="ms-auto text-secondary">Managed in Warranty</span>
                             @elseif ($canManageRo)
                                 <form method="POST" action="{{ route('operations.repair-orders.participants.destroy', [$repairOrder, $participant]) }}" class="ms-auto" data-refresh-scope="worksheet" @submit.prevent="arkRoOverlaySubmit($event)">
                                     @csrf
@@ -285,6 +285,13 @@
             </div>
         </div>
     </div>
+
+    @include('operations.repair-orders.partials.repair-order-warranty-modal', [
+        'repairOrder' => $repairOrder,
+        'visitData' => $visitData,
+        'canManageRo' => $canManageRo,
+        'canUseDirectory' => $canUseDirectory,
+    ])
 
     <div class="modal-backdrop fade show" x-show="$store.roOverlay.active && $store.roOverlay.active !== 'history'" x-cloak @click="$store.roOverlay.close()"></div>
 </div>

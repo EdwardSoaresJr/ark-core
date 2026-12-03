@@ -18,11 +18,24 @@ enum CustomerContactRole: string
         return match ($this) {
             self::Primary => 'Primary',
             self::RepairAuthorization => 'Repair authorization',
-            self::Scheduling => 'Scheduling',
+            self::Scheduling => 'Scheduling / dispatch',
             self::BillingAp => 'Billing / AP',
-            self::AccountAdmin => 'Account admin',
+            self::AccountAdmin => 'Fleet / account admin',
             self::Driver => 'Driver',
         };
+    }
+
+    /**
+     * Account-level roles. Drivers belong on a vehicle (or a visit override), not as a global account default.
+     */
+    public function isAccountScoped(): bool
+    {
+        return $this !== self::Driver;
+    }
+
+    public function isVehicleScoped(): bool
+    {
+        return $this === self::Driver;
     }
 
     /**

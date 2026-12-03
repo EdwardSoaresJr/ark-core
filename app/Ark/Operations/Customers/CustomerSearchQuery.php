@@ -50,7 +50,7 @@ class CustomerSearchQuery
         $phoneDigits = PhoneNumber::digits($query);
         $nameTerms = self::nameSearchTerms($query);
 
-        $customers->where(function (Builder $customers) use ($like, $phoneDigits, $nameTerms): void {
+            $customers->where(function (Builder $customers) use ($like, $phoneDigits, $nameTerms): void {
             $customers->where(function (Builder $nameScope) use ($like, $nameTerms): void {
                 if (count($nameTerms) >= 2) {
                     foreach ($nameTerms as $term) {
@@ -59,16 +59,19 @@ class CustomerSearchQuery
                         $nameScope->where(function (Builder $termScope) use ($termLike): void {
                             $termScope
                                 ->where('first_name', 'like', $termLike)
-                                ->orWhere('last_name', 'like', $termLike);
+                                ->orWhere('last_name', 'like', $termLike)
+                                ->orWhere('business_name', 'like', $termLike);
                         });
                     }
 
                     $nameScope->orWhereRaw("CONCAT(first_name, ' ', last_name) LIKE ?", [$like])
-                        ->orWhereRaw("CONCAT(last_name, ' ', first_name) LIKE ?", [$like]);
+                        ->orWhereRaw("CONCAT(last_name, ' ', first_name) LIKE ?", [$like])
+                        ->orWhere('business_name', 'like', $like);
                 } else {
                     $nameScope
                         ->where('first_name', 'like', $like)
-                        ->orWhere('last_name', 'like', $like);
+                        ->orWhere('last_name', 'like', $like)
+                        ->orWhere('business_name', 'like', $like);
                 }
             });
 

@@ -64,7 +64,11 @@ test('the repair order header renders four sections with real service history co
         ->and($html)->toContain('Other (warranty)')
         ->and($html)->toContain('data-history-open="other"')
         ->and($html)->toContain('data-ro-contacts-manage')
-        ->and($html)->toContain('id="ro-history-overlay"');
+        ->and($html)->toContain('id="ro-history-overlay"')
+        ->and($html)->toContain('data-ro-warranty-state="none"')
+        ->and($html)->toContain('data-ro-warranty-open')
+        ->and($html)->toContain('data-ro-warranty-modal')
+        ->and($html)->not->toContain('Save claim');
 });
 
 test('warranty company can be assigned from the directory, changed, and cleared', function () {
@@ -85,13 +89,18 @@ test('warranty company can be assigned from the directory, changed, and cleared'
         ->and(RepairOrderParticipant::query()->where('repair_order_id', $current->id)->where('role', 'warranty')->count())->toBe(1);
 
     $page = $this->get(route('operations.repair-orders.show', $current))->assertOk()->getContent();
-    expect($page)->toContain('Acme Warranty Co')->toContain('CLM-1001')
+    expect($page)->toContain('data-ro-warranty-open')
+        ->toContain('data-ro-warranty-state="incomplete"')
+        ->toContain('Acme Warranty Co')
+        ->toContain('CLM-1001')
+        ->toContain('data-ro-warranty-modal')
         ->toContain('data-ro-warranty-compose')
         ->toContain('value="claims@acme-warranty.test"')
         ->not->toContain('mailto:claims@acme-warranty.test')
         ->toContain('data-ro-warranty-call')
         ->toContain('data-ro-warranty-log')
-        ->toContain('data-ro-warranty-correspondence');
+        ->toContain('data-ro-warranty-correspondence')
+        ->not->toContain('Assign opens claim #, adjuster, Message, Call, and Log activity');
 
     // Update: new claim number and an adjuster who works for the company.
     $this->post(route('operations.repair-orders.warranty.update', $current), [
@@ -105,6 +114,12 @@ test('warranty company can be assigned from the directory, changed, and cleared'
         ->and($current->warranty_adjuster_person_id)->toBe($adjuster->id)
         ->and($current->warrantyAdjuster->name())->toBe('Dana Adjuster')
         ->and(RepairOrderParticipant::query()->where('repair_order_id', $current->id)->where('role', 'adjuster')->value('person_id'))->toBe($adjuster->id);
+
+    $assignedPage = $this->get(route('operations.repair-orders.show', $current))->assertOk()->getContent();
+    expect($assignedPage)
+        ->toContain('data-ro-warranty-state="assigned"')
+        ->toContain('Acme Warranty Co')
+        ->not->toContain('Assign opens claim #');
 
     // Change company: the adjuster from the old company is rejected.
     $other = workspaceWarrantyOrg('Beta Protect');

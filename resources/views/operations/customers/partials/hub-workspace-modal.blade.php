@@ -1,8 +1,10 @@
 @php
+    use App\Ark\Operations\Customers\CustomerIdentityType;
     use App\Ark\Operations\Settings\ShopSettings;
 
     $hubCustomerTypes = $customerTypes ?? \App\Ark\Operations\EstimatePricing\CanonicalBillingClassCatalog::selectableForCustomers(ShopSettings::current());
     $customerFieldInvalid = fn (string $field): bool => $errors->has($field);
+    $hubIdentityType = old('identity_type', $customer->identityType()->value);
 @endphp
 
 <x-tabler.workspace-modal
@@ -14,27 +16,42 @@
             method="POST"
             action="{{ route('operations.customers.update', $customer) }}"
             data-workspace-modal-form="hub-customer"
+            x-data="{ identityType: @js($hubIdentityType) }"
         >
             @csrf
             @method('PATCH')
             <div class="row g-3">
                 <div class="col-md-6">
+                    <label class="form-label" for="hub-customer-identity-type">Customer type</label>
+                    <select id="hub-customer-identity-type" name="identity_type" class="form-select" x-model="identityType" @class(['form-select', 'is-invalid' => $customerFieldInvalid('identity_type')])>
+                        @foreach (CustomerIdentityType::cases() as $identityType)
+                            <option value="{{ $identityType->value }}">{{ $identityType->label() }}</option>
+                        @endforeach
+                    </select>
+                    <div class="form-hint">Independent of billing class. Does not change pricing or liability by itself.</div>
+                </div>
+                <div class="col-12" x-show="identityType === 'business'" x-cloak>
+                    <label class="form-label" for="hub-customer-business-name">Business name</label>
+                    <input id="hub-customer-business-name" name="business_name" value="{{ old('business_name', $customer->business_name) }}" :required="identityType === 'business'" @class(['form-control', 'is-invalid' => $customerFieldInvalid('business_name')])>
+                    @error('business_name')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                </div>
+                <div class="col-md-6" x-show="identityType === 'individual'" x-cloak>
                     <label class="form-label" for="hub-customer-first-name">First name</label>
-                    <input id="hub-customer-first-name" name="first_name" value="{{ old('first_name', $customer->first_name) }}" required @class(['form-control', 'is-invalid' => $customerFieldInvalid('first_name')])>
+                    <input id="hub-customer-first-name" name="first_name" value="{{ old('first_name', $customer->isBusiness() ? '' : $customer->first_name) }}" :required="identityType === 'individual'" @class(['form-control', 'is-invalid' => $customerFieldInvalid('first_name')])>
                     @error('first_name')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
-                <div class="col-md-6">
+                <div class="col-md-6" x-show="identityType === 'individual'" x-cloak>
                     <label class="form-label" for="hub-customer-last-name">Last name</label>
-                    <input id="hub-customer-last-name" name="last_name" value="{{ old('last_name', $customer->last_name) }}" required @class(['form-control', 'is-invalid' => $customerFieldInvalid('last_name')])>
+                    <input id="hub-customer-last-name" name="last_name" value="{{ old('last_name', $customer->isBusiness() ? '' : $customer->last_name) }}" :required="identityType === 'individual'" @class(['form-control', 'is-invalid' => $customerFieldInvalid('last_name')])>
                     @error('last_name')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label" for="hub-customer-phone">Phone</label>
+                    <label class="form-label" for="hub-customer-phone"><span x-text="identityType === 'business' ? 'Business phone' : 'Phone'"></span></label>
                     <input id="hub-customer-phone" name="phone" value="{{ old('phone', $customer->phone) }}" @class(['form-control', 'is-invalid' => $customerFieldInvalid('phone')])>
                     @error('phone')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label" for="hub-customer-email">Email</label>
+                    <label class="form-label" for="hub-customer-email"><span x-text="identityType === 'business' ? 'Business email' : 'Email'"></span></label>
                     <input id="hub-customer-email" name="email" value="{{ old('email', $customer->email) }}" type="email" @class(['form-control', 'is-invalid' => $customerFieldInvalid('email')])>
                     @error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>

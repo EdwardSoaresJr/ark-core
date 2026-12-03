@@ -75,10 +75,13 @@
                     <a href="{{ $customerProfileHref }}" class="fw-bold">{{ $identity['customer']['title'] }}</a>
                 @endif
                 <span class="d-inline-flex align-items-center gap-1">
+                    @if ($customer->isBusiness())
+                        <span class="badge bg-azure-lt">Business</span>
+                    @endif
                     <span class="badge bg-secondary-lt">{{ $customerType }}</span>
                     @if ($canEditCustomer)
                         <x-operations.help-tip
-                            text="Billing class sets default scope billing and standing discounts. Scope billing posture on each concern is financial authority. Changing billing class does not change billing on scopes already on this estimate."
+                            text="Billing class sets default scope billing and standing discounts. Customer type (Individual vs Business) is separate and does not change pricing by itself."
                             label="Billing class help"
                         />
                     @endif
