@@ -8,8 +8,9 @@
     $warrantyEmail = $visitParties['email'];
     $warrantyPhone = $visitParties['phone'];
     $otherParticipants = $visitParties['participants'];
+    // Log activity is available as soon as a warranty company (or other participant) is on this visit.
     $canLogActivity = $canManageRepairOrder && ! $repairOrder->isTerminal()
-        && ($visitParties['warranty_participant'] !== null || $otherParticipants->isNotEmpty());
+        && ($warrantyOrg !== null || $visitParties['warranty_participant'] !== null || $otherParticipants->isNotEmpty());
     $submitWorksheet = 'data-refresh-scope="worksheet" @submit.prevent="window.arkWorksheetFormSubmit($event)"';
 @endphp
 
@@ -75,7 +76,10 @@
             </dl>
         @endif
 
-        <div class="d-flex flex-wrap gap-2 small mt-2" data-ro-warranty-actions>
+        <div class="small text-secondary mt-2 mb-1" data-ro-warranty-next-steps>
+            After the company is assigned: save claim # and adjuster above, then Message / Call / Log activity below.
+        </div>
+        <div class="d-flex flex-wrap gap-2 small mt-1" data-ro-warranty-actions>
             @if ($warrantyEmail || $warrantyPhone)
                 {{-- Opens Communications compose (new tab, worksheet stays put) and ties the thread to this repair order only. --}}
                 <form method="POST" action="{{ route('operations.communications.compose') }}" target="_blank" class="d-inline" data-ro-warranty-compose>
@@ -86,20 +90,20 @@
                     @else
                         <input type="hidden" name="phone" value="{{ $warrantyPhone }}">
                     @endif
-                    <button type="submit" class="btn btn-link btn-sm p-0" data-ro-warranty-message>Message</button>
+                    <button type="submit" class="btn btn-sm" data-ro-warranty-message>Message</button>
                 </form>
             @endif
             @if ($warrantyPhone && ($telHref = \App\Ark\Operations\PhoneNumber::telUri($warrantyPhone)))
-                <a href="{{ $telHref }}" data-ro-warranty-call>Call</a>
+                <a class="btn btn-sm" href="{{ $telHref }}" data-ro-warranty-call>Call</a>
             @endif
             @if ($canLogActivity)
-                <button type="button" class="btn btn-link btn-sm p-0" data-ro-warranty-log @click="{{ $openOverlay('activity') }}">Log activity</button>
+                <button type="button" class="btn btn-sm btn-outline-primary" data-ro-warranty-log @click="{{ $openOverlay('activity') }}">Log activity</button>
             @endif
-            <button type="button" class="btn btn-link btn-sm p-0" data-ro-warranty-correspondence @click="{{ $openOverlay('correspondence') }}">
+            <button type="button" class="btn btn-sm" data-ro-warranty-correspondence @click="{{ $openOverlay('correspondence') }}">
                 Correspondence{{ $visitParties['activity']->isNotEmpty() ? ' ('.$visitParties['activity']->count().')' : '' }}
             </button>
             @if ($canUseDirectory)
-                <a href="{{ route('operations.directory.organizations.correspondence', ['organization' => $warrantyOrg, 'repair_order' => $repairOrder->id]) }}" target="_blank" rel="noopener" data-ro-warranty-threads>Threads</a>
+                <a class="btn btn-sm" href="{{ route('operations.directory.organizations.correspondence', ['organization' => $warrantyOrg, 'repair_order' => $repairOrder->id]) }}" target="_blank" rel="noopener" data-ro-warranty-threads>Threads</a>
             @endif
         </div>
     @elseif ($canManageRepairOrder)
@@ -112,6 +116,7 @@
                     <input type="text" class="form-control form-control-sm" name="claim_reference" maxlength="120" placeholder="Claim # (optional)" aria-label="Claim number">
                     <button type="submit" class="btn btn-sm btn-primary">Assign</button>
                 </div>
+                <p class="form-hint mb-0 mt-1">Assign opens claim #, adjuster, Message, Call, and Log activity for this visit.</p>
             </form>
         @else
             <p class="small text-secondary mb-0">Directory access is needed to assign a warranty company.</p>

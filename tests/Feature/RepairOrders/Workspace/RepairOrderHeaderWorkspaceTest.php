@@ -61,6 +61,8 @@ test('the repair order header renders four sections with real service history co
 
     expect($counts)->toMatchArray(['repairs' => 2, 'deferred' => 1, 'notes' => 1, 'inspections' => 1])
         ->and($html)->toContain('View full history')
+        ->and($html)->toContain('Other (warranty)')
+        ->and($html)->toContain('data-history-open="other"')
         ->and($html)->toContain('data-ro-contacts-manage')
         ->and($html)->toContain('id="ro-history-overlay"');
 });

@@ -6,6 +6,8 @@
  * loses it. Saves go through the worksheet form submit so the page stays in place and refreshes in place.
  */
 
+import { formSubmitUrl } from './ark-form-submit-url';
+
 function csrfToken(root = document) {
     return root.querySelector('input[name="_token"]')?.value
         ?? document.querySelector('meta[name="csrf-token"]')?.content
@@ -540,7 +542,7 @@ export function arkRoHistoryOverlay(config = {}) {
                         body.set('snapshot', '1');
                     }
 
-                    const result = await this.request(form.action.replace('__NOTE__', id), body);
+                    const result = await this.request(formSubmitUrl(form).replace('__NOTE__', id), body);
 
                     if (! result.ok) {
                         this.notify(result.message, 'danger');
@@ -560,7 +562,7 @@ export function arkRoHistoryOverlay(config = {}) {
             // One request creates the vehicle note and (when ticked) links it to this repair order in a single
             // server transaction: the note is never copied, and it is never saved without the link you asked for.
             const wantsLink = form.querySelector('[name="link_to_repair_order"]')?.checked === true;
-            const created = await this.request(form.action, new FormData(form));
+            const created = await this.request(formSubmitUrl(form), new FormData(form));
 
             if (! created.ok) {
                 this.notify(created.message, 'danger');

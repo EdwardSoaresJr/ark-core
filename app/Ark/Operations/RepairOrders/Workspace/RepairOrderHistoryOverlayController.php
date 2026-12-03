@@ -202,17 +202,20 @@ final class RepairOrderHistoryOverlayController
         return $paginator;
     }
 
-    /** Warranty and third-party history: prior visits with a warranty company or other participants. */
+    /** Warranty / third-party history: same set as the header "Other (warranty)" count. */
     /** @param array{from: ?string, to: ?string, mileage_min: ?int, mileage_max: ?int} $filters */
     private function other(ServiceHistoryScope $scope, string $q, int $page, array $filters): PaginatorContract
     {
-        return $this->applyVisitFilters($scope->repairOrders(), $filters)
-            ->whereHas('participants')
+        return $this->applyVisitFilters($scope->warrantyRepairOrders(), $filters)
             ->with(['participants.organization', 'participants.person', 'warrantyOrganization'])
-            ->when($q !== '', fn (Builder $query) => $query->whereHas('participants', fn (Builder $participants) => $participants
-                ->where('claim_reference', 'like', '%'.$q.'%')
-                ->orWhereHas('organization', fn (Builder $org) => $org->where('name', 'like', '%'.$q.'%'))
-                ->orWhereHas('person', fn (Builder $person) => $person->where('first_name', 'like', '%'.$q.'%')->orWhere('last_name', 'like', '%'.$q.'%'))))
+            ->when($q !== '', fn (Builder $query) => $query->where(function (Builder $match) use ($q): void {
+                $match->where('warranty_claim_reference', 'like', '%'.$q.'%')
+                    ->orWhereHas('warrantyOrganization', fn (Builder $org) => $org->where('name', 'like', '%'.$q.'%'))
+                    ->orWhereHas('participants', fn (Builder $participants) => $participants
+                        ->where('claim_reference', 'like', '%'.$q.'%')
+                        ->orWhereHas('organization', fn (Builder $org) => $org->where('name', 'like', '%'.$q.'%'))
+                        ->orWhereHas('person', fn (Builder $person) => $person->where('first_name', 'like', '%'.$q.'%')->orWhere('last_name', 'like', '%'.$q.'%')));
+            }))
             ->orderByDesc('opened_at')
             ->orderByDesc('id')
             ->paginate(self::PER_PAGE, ['*'], 'page', $page);

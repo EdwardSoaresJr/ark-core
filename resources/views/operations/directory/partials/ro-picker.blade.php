@@ -48,16 +48,23 @@
                 autocomplete="off"
                 aria-label="{{ $label ?? 'Search the directory' }}"
             >
-            <div class="list-group position-absolute w-100 shadow-sm mt-1" style="z-index: 1080;" x-show="open && (results.length > 0 || q.trim() !== '')" x-cloak>
+            {{-- Opaque theme-aware menu: Tabler list-group + bg-body so results never show through to claim # / participants. --}}
+            <div
+                class="list-group position-absolute start-0 end-0 shadow mt-1 bg-body border rounded overflow-auto ark-directory-picker-menu"
+                style="z-index: 1080; max-height: 16rem;"
+                x-show="open && (results.length > 0 || q.trim() !== '')"
+                x-cloak
+                role="listbox"
+            >
                 <template x-for="row in results" :key="row.type + '-' + row.id">
-                    <button type="button" class="list-group-item list-group-item-action text-start" @click="pick(row)">
+                    <button type="button" class="list-group-item list-group-item-action text-start bg-body" role="option" @click="pick(row)">
                         <span class="fw-medium" x-text="row.name"></span>
                         <span class="small text-secondary d-block" x-text="row.subtitle"></span>
                     </button>
                 </template>
-                <div class="list-group-item small text-secondary" x-show="loading">Searching…</div>
-                <div class="list-group-item small text-secondary" x-show="! loading && results.length === 0 && q.trim() !== ''">No matches.</div>
-                <button type="button" class="list-group-item list-group-item-action text-primary" x-show="q.trim() !== ''" @click="startCreate()">
+                <div class="list-group-item small text-secondary bg-body" x-show="loading">Searching…</div>
+                <div class="list-group-item small text-secondary bg-body" x-show="! loading && results.length === 0 && q.trim() !== ''">No matches.</div>
+                <button type="button" class="list-group-item list-group-item-action text-primary bg-body" x-show="q.trim() !== ''" @click="startCreate()">
                     Create new "<span x-text="q.trim()"></span>"
                 </button>
             </div>

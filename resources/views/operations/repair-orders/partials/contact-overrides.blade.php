@@ -7,7 +7,16 @@
     use App\Ark\Operations\Directory\Routing\RecipientRoutingResolver;
     use App\Ark\Operations\Directory\Routing\RoutingPurpose;
 
-    $overrides = $repairOrder->contactOverrides()->with(['person.endpoints', 'organization.endpoints'])->orderBy('purpose')->get();
+    // Load raw purpose strings first so a corrupt/legacy value cannot 500 the whole Manage contacts modal.
+    $overrideRows = $repairOrder->contactOverrides()
+        ->with(['person.endpoints', 'organization.endpoints'])
+        ->orderBy('purpose')
+        ->get();
+    $overrides = $overrideRows->filter(function ($override): bool {
+        $raw = $override->getAttributes()['purpose'] ?? null;
+
+        return is_string($raw) && RoutingPurpose::tryFrom($raw) !== null;
+    })->values();
     $overrideResolver = app(RecipientRoutingResolver::class);
 @endphp
 

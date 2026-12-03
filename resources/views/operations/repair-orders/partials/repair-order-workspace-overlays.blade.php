@@ -26,7 +26,7 @@
         'deferred' => ['label' => 'Deferred', 'count' => 'deferred'],
         'notes' => ['label' => 'Vehicle notes', 'count' => 'notes'],
         'inspections' => ['label' => 'Inspections', 'count' => 'inspections'],
-        'other' => ['label' => 'Other', 'count' => 'warranty'],
+        'other' => ['label' => 'Other (warranty)', 'count' => 'warranty'],
     ];
 @endphp
 
