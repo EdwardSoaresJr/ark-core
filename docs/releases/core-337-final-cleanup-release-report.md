@@ -17,9 +17,9 @@
 
 | Layer | SHA |
 | --- | --- |
-| Core PR #338 | `f6b3ae8795ac5914e977df8713c3425dcbb6d284` |
-| SaaS PR #440 | `430150f578aca70748110f16751dd3e9b362079a` |
-| Staging installed | SaaS `430150f5` · Core `f6b3ae87` |
+| Core PR #338 | `6358d70c7958f1bdca827f77967a03d56c9877cb` |
+| SaaS PR #440 | `cc0dd87ee82f9ac6549b80875b90be81c761cff7` |
+| Staging installed (app) | SaaS `430150f5` · Core `f6b3ae87` (docs tips above are app-identical) |
 
 ## PR mergeability
 
