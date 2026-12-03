@@ -271,6 +271,8 @@ const WORKSPACE_EXCEPTION = [
     'app/Ark/Operations/Directory/Http/DirectoryPersonCorrespondenceController.php' => 'Person correspondence view across linked threads without merging them',
     'resources/views/operations/directory/people/correspondence.blade.php' => 'Person-level correspondence list and log-activity affordance',
     'resources/views/operations/repair-orders/partials/repair-order-identity-warranty.blade.php' => 'RO Visit warranty assignment UI with compose/tel/log/correspondence actions into the shared workspace',
+    'resources/views/operations/repair-orders/partials/repair-order-warranty-modal.blade.php' => 'Compact RO warranty modal: company/claim/adjuster plus Message/Call/Log/Correspondence into the shared workspace only',
+    'app/Ark/Operations/Directory/Acceptance/Seed337WorkspaceAcceptance.php' => 'Synthetic staging/acceptance seed for #337 directory, warranty, deferred, notes, and recorded correspondence — never sends SMS/email',
     'tests/Feature/Communications/DirectoryCommunicationsGapsTest.php' => 'Regression: inbound auto-link, display names, search, RO compose deep link, warranty RO thread isolation',
 ];
 
