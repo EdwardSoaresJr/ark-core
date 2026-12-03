@@ -4,7 +4,8 @@
         <div class="card-header">
             <div>
                 <h3 class="card-title">Active Work</h3>
-                <div class="text-secondary small">{{ $callContext->openRepairOrders->count() }} open {{ Str::plural('repair order', $callContext->openRepairOrders->count()) }} need attention</div>
+                @php($openAttentionCount = $callContext->openRepairOrders->count())
+                <div class="text-secondary small">{{ $openAttentionCount }} open {{ Str::plural('repair order', $openAttentionCount) }} {{ $openAttentionCount === 1 ? 'needs' : 'need' }} attention</div>
             </div>
             <div class="card-actions">
                 <button type="button" class="btn btn-sm" x-on:click="selectTab('work')">View all</button>

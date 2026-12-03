@@ -42,6 +42,12 @@ test('business customers display business name and keep billing class independen
 
     expect($customer->fresh()->name)->toBe('Summit Fleet Solutions LLC')
         ->and($customer->fresh()->billingClassKey())->toBe('retail');
+
+    $this->get(route('operations.customers.show', $customer->fresh()))
+        ->assertOk()
+        ->assertSee('data-customer-display-name', false)
+        ->assertSee('Summit Fleet Solutions LLC', false)
+        ->assertSee('Business', false);
 });
 
 test('individual customers keep first and last name behavior', function () {
@@ -65,6 +71,12 @@ test('individual customers keep first and last name behavior', function () {
     ])->assertRedirect();
 
     expect($customer->fresh()->name)->toBe('Morgan Retailson');
+
+    $this->get(route('operations.customers.show', $customer->fresh()))
+        ->assertOk()
+        ->assertSee('data-customer-display-name', false)
+        ->assertSee('Morgan Retailson', false)
+        ->assertSee('Individual', false);
 });
 
 test('customer search matches business names', function () {

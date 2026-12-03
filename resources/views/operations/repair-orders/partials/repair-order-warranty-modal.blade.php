@@ -103,9 +103,11 @@
                             ])
                         </div>
 
-                        <div class="row g-3 align-items-end mb-3">
+                        <div class="row g-3 align-items-start mb-3">
                             <div class="col-md-6">
-                                <label class="form-label" for="ro-warranty-claim">Claim #</label>
+                                <div class="d-flex align-items-center justify-content-between gap-2 mb-1" style="min-height: 1.5rem;">
+                                    <label class="form-label mb-0" for="ro-warranty-claim">Claim #</label>
+                                </div>
                                 <input
                                     type="text"
                                     class="form-control"
@@ -118,11 +120,11 @@
                                 >
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label">Adjuster</label>
                                 <div x-show="org" x-cloak>
                                     @include('operations.directory.partials.ro-picker', [
                                         'type' => 'person',
                                         'field' => 'adjuster_person_id',
+                                        'label' => 'Adjuster',
                                         'organizationId' => $warrantyOrg?->id,
                                         'placeholder' => 'Browse or search adjusters',
                                         'selected' => $warrantyAdjuster,
@@ -130,9 +132,16 @@
                                         'createLabel' => 'representative',
                                     ])
                                 </div>
-                                <div class="form-control-plaintext text-secondary small" x-show="! org">
-                                    Select a warranty company first.
-                                </div>
+                                <template x-if="! org">
+                                    <div>
+                                        <div class="d-flex align-items-center justify-content-between gap-2 mb-1" style="min-height: 1.5rem;">
+                                            <label class="form-label mb-0">Adjuster</label>
+                                        </div>
+                                        <div class="form-control-plaintext text-secondary small py-2">
+                                            Select a warranty company first.
+                                        </div>
+                                    </div>
+                                </template>
                             </div>
                         </div>
                     </form>

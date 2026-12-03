@@ -71,6 +71,8 @@ test('the repair order header renders four sections with real service history co
         ->and($html)->toContain('>Warranty</span>')
         ->and($html)->toContain('data-directory-new')
         ->and($html)->toContain('data-ro-warranty-save')
+        ->and($html)->toContain('data-directory-menu')
+        ->and($html)->toContain('>Adjuster</label>')
         ->and($html)->not->toContain('Save claim')
         ->and($html)->not->toContain('Warranty assignment is visit bookkeeping only. It does not change billing class');
 });

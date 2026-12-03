@@ -290,6 +290,10 @@ export function arkRoDirectoryPicker(config = {}) {
         extra: { phone: '', email: '' },
         timer: null,
         requestId: 0,
+        placement: 'below',
+        menuStyle: {},
+        _menuHome: null,
+        _onReposition: null,
 
         get entityLabel() {
             if (this.createLabel) {
@@ -308,6 +312,15 @@ export function arkRoDirectoryPicker(config = {}) {
         },
 
         init() {
+            this._onReposition = () => {
+                if (this.open) {
+                    this.positionMenu();
+                }
+            };
+
+            window.addEventListener('resize', this._onReposition);
+            document.addEventListener('scroll', this._onReposition, true);
+
             this.$watch('organizationId', () => {
                 this.results = [];
                 this.nextOffset = 0;
@@ -317,6 +330,26 @@ export function arkRoDirectoryPicker(config = {}) {
                     this.search({ immediate: true });
                 }
             });
+
+            this.$watch('open', (open) => {
+                if (open) {
+                    this.$nextTick(() => this.positionMenu());
+                } else {
+                    this.releaseMenu();
+                }
+            });
+
+            this.$watch('results', () => {
+                if (this.open) {
+                    this.$nextTick(() => this.positionMenu());
+                }
+            });
+        },
+
+        destroy() {
+            window.removeEventListener('resize', this._onReposition);
+            document.removeEventListener('scroll', this._onReposition, true);
+            this.releaseMenu();
         },
 
         setOrganizationId(id) {
@@ -329,10 +362,76 @@ export function arkRoDirectoryPicker(config = {}) {
             this.organizationId = next;
         },
 
+        /**
+         * Float the menu to document.body with fixed coordinates so modal-body overflow cannot clip it.
+         * Flip above the field when there is not enough room below.
+         */
+        positionMenu() {
+            const anchor = this.$refs.anchor;
+            const menu = this.$refs.menu;
+
+            if (! anchor || ! menu) {
+                return;
+            }
+
+            if (menu.parentElement !== document.body) {
+                this._menuHome = menu.parentElement;
+                document.body.appendChild(menu);
+            }
+
+            const rect = anchor.getBoundingClientRect();
+            const gap = 4;
+            const spaceBelow = window.innerHeight - rect.bottom - gap;
+            const spaceAbove = rect.top - gap;
+            const ideal = 256;
+            const placeAbove = spaceBelow < 160 && spaceAbove > spaceBelow;
+            const available = Math.max(placeAbove ? spaceAbove : spaceBelow, 120);
+            const maxHeight = Math.min(ideal, available);
+
+            this.placement = placeAbove ? 'above' : 'below';
+            this.menuStyle = {
+                position: 'fixed',
+                left: `${Math.round(rect.left)}px`,
+                width: `${Math.round(rect.width)}px`,
+                maxHeight: `${Math.round(maxHeight)}px`,
+                zIndex: '2000',
+                overflowY: 'auto',
+                ...(placeAbove
+                    ? { top: 'auto', bottom: `${Math.round(window.innerHeight - rect.top + gap)}px` }
+                    : { top: `${Math.round(rect.bottom + gap)}px`, bottom: 'auto' }),
+            };
+        },
+
+        releaseMenu() {
+            const menu = this.$refs.menu;
+
+            if (menu && this._menuHome && menu.parentElement === document.body) {
+                this._menuHome.appendChild(menu);
+            }
+
+            this.menuStyle = {};
+        },
+
+        closeMenu() {
+            this.open = false;
+            this.releaseMenu();
+        },
+
+        onOutside(event) {
+            const menu = this.$refs.menu;
+
+            if (menu && menu.contains(event.target)) {
+                return;
+            }
+
+            this.closeMenu();
+        },
+
         openMenu() {
             this.open = true;
             this.error = '';
             this.search({ immediate: true });
+            this.$nextTick(() => this.positionMenu());
         },
 
         onFocus() {
@@ -343,6 +442,7 @@ export function arkRoDirectoryPicker(config = {}) {
             this.open = true;
             this.highlight = -1;
             this.search();
+            this.$nextTick(() => this.positionMenu());
         },
 
         search({ immediate = false, append = false } = {}) {
@@ -409,6 +509,10 @@ export function arkRoDirectoryPicker(config = {}) {
                 } finally {
                     if (requestId === this.requestId) {
                         this.loading = false;
+
+                        if (this.open) {
+                            this.$nextTick(() => this.positionMenu());
+                        }
                     }
                 }
             };
@@ -438,7 +542,7 @@ export function arkRoDirectoryPicker(config = {}) {
                 }
 
                 if (this.open) {
-                    this.open = false;
+                    this.closeMenu();
                     event.preventDefault();
                 }
 
@@ -454,6 +558,7 @@ export function arkRoDirectoryPicker(config = {}) {
                 }
 
                 this.highlight = Math.min(this.results.length - 1, this.highlight + 1);
+                this.$nextTick(() => this.positionMenu());
 
                 return;
             }
@@ -484,7 +589,7 @@ export function arkRoDirectoryPicker(config = {}) {
                 phone: Array.isArray(row.phones) ? (row.phones[0] ?? '') : (row.phone ?? ''),
                 email: Array.isArray(row.emails) ? (row.emails[0] ?? '') : (row.email ?? ''),
             };
-            this.open = false;
+            this.closeMenu();
             this.results = [];
             this.q = '';
             this.creating = false;
@@ -507,7 +612,7 @@ export function arkRoDirectoryPicker(config = {}) {
 
         startCreate(prefill = null) {
             this.creating = true;
-            this.open = false;
+            this.closeMenu();
             this.error = '';
             this.matches = [];
             this.createName = (prefill ?? this.q ?? '').trim();

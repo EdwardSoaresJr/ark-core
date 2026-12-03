@@ -1,6 +1,7 @@
 {{--
     Browsable searchable directory combobox with inline create.
     Writes the chosen id to a hidden input named $field.
+    The results menu is floated to document.body (fixed) so modal overflow cannot clip it.
     Params: type (person|organization), field, label?, kind?, organizationId?, placeholder?, required?,
             selected?, allowCreate?, createLabel?, showNewButton? (default true)
 --}}
@@ -38,23 +39,23 @@
         createLabel: @js($createLabel ?? null),
         limit: 25,
     })"
-    @click.outside="open = false"
+    @click.outside="onOutside($event)"
 >
     <input type="hidden" name="{{ $field }}" :value="selected ? selected.id : ''" @if(!empty($required)) :required="! selected" @endif>
 
     @isset($label)
-        <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-1" style="min-height: 1.5rem;">
             <label class="form-label mb-0">{{ $label }}</label>
             @if ($showNewButton)
-                <button type="button" class="btn btn-sm btn-ghost-primary" data-directory-new @click="startCreate()" x-show="! selected && ! creating">
+                <button type="button" class="btn btn-sm btn-ghost-primary py-0" data-directory-new @click="startCreate()" x-show="! selected && ! creating" x-cloak>
                     <span x-text="newActionLabel"></span>
                 </button>
             @endif
         </div>
     @else
         @if ($showNewButton)
-            <div class="d-flex justify-content-end mb-1" x-show="! selected && ! creating">
-                <button type="button" class="btn btn-sm btn-ghost-primary" data-directory-new @click="startCreate()">
+            <div class="d-flex justify-content-end mb-1" style="min-height: 1.5rem;" x-show="! selected && ! creating" x-cloak>
+                <button type="button" class="btn btn-sm btn-ghost-primary py-0" data-directory-new @click="startCreate()">
                     <span x-text="newActionLabel"></span>
                 </button>
             </div>
@@ -72,7 +73,7 @@
     </template>
 
     <template x-if="! selected && ! creating">
-        <div class="position-relative">
+        <div class="position-relative" x-ref="anchor">
             <div class="input-group">
                 <input
                     type="search"
@@ -97,46 +98,49 @@
                     </svg>
                 </button>
             </div>
-
-            <div
-                class="list-group position-absolute start-0 end-0 shadow mt-1 bg-body border rounded overflow-auto ark-directory-picker-menu"
-                style="z-index: 1090; max-height: 16rem;"
-                x-show="open"
-                x-cloak
-                role="listbox"
-                data-directory-menu
-            >
-                <template x-for="(row, index) in results" :key="row.type + '-' + row.id">
-                    <button
-                        type="button"
-                        class="list-group-item list-group-item-action text-start bg-body"
-                        :class="{ 'active': highlight === index }"
-                        role="option"
-                        @mousedown.prevent="pick(row)"
-                        @mouseenter="highlight = index"
-                    >
-                        <span class="fw-medium" x-text="row.name"></span>
-                        <span class="small text-secondary d-block" x-text="row.subtitle"></span>
-                    </button>
-                </template>
-
-                <div class="list-group-item small text-secondary bg-body" x-show="loading && results.length === 0">Loading…</div>
-                <div class="list-group-item small text-secondary bg-body" x-show="! loading && results.length === 0">
-                    No matches.
-                </div>
-                <button type="button" class="list-group-item list-group-item-action small bg-body" x-show="hasMore && ! loading" @mousedown.prevent="loadMore()">
-                    Load more…
-                </button>
-                <div class="list-group-item small text-secondary bg-body" x-show="loading && results.length > 0">Loading more…</div>
-
-                <template x-if="allowCreate">
-                    <button type="button" class="list-group-item list-group-item-action text-primary bg-body" @mousedown.prevent="startCreate()">
-                        <span x-text="q.trim() !== '' ? ('Create \"' + q.trim() + '\"') : newActionLabel"></span>
-                    </button>
-                </template>
-            </div>
         </div>
     </template>
+
+    {{-- Kept as a sibling so x-ref survives; JS moves it to document.body while open. --}}
+    <div
+        class="list-group shadow bg-body border rounded overflow-auto ark-directory-picker-menu"
+        x-ref="menu"
+        x-show="open"
+        x-cloak
+        :style="menuStyle"
+        :data-directory-placement="placement"
+        role="listbox"
+        data-directory-menu
+    >
+        <template x-for="(row, index) in results" :key="row.type + '-' + row.id">
+            <button
+                type="button"
+                class="list-group-item list-group-item-action text-start bg-body"
+                :class="{ 'active': highlight === index }"
+                role="option"
+                @mousedown.prevent="pick(row)"
+                @mouseenter="highlight = index"
+            >
+                <span class="fw-medium" x-text="row.name"></span>
+                <span class="small text-secondary d-block" x-text="row.subtitle"></span>
+            </button>
+        </template>
+
+        <div class="list-group-item small text-secondary bg-body" x-show="loading && results.length === 0">Loading…</div>
+        <div class="list-group-item small text-secondary bg-body" x-show="! loading && results.length === 0">
+            No matches.
+        </div>
+        <button type="button" class="list-group-item list-group-item-action small bg-body" x-show="hasMore && ! loading" @mousedown.prevent="loadMore()">
+            Load more…
+        </button>
+        <div class="list-group-item small text-secondary bg-body" x-show="loading && results.length > 0">Loading more…</div>
+
+        <template x-if="allowCreate">
+            <button type="button" class="list-group-item list-group-item-action text-primary bg-body" @mousedown.prevent="startCreate()">
+                <span x-text="q.trim() !== '' ? ('Create \"' + q.trim() + '\"') : newActionLabel"></span>
+            </button>
+        </template>
+    </div>
 
     <div class="border rounded p-2 mt-1 bg-body" x-show="creating" x-cloak data-directory-create>
         <div class="small fw-medium mb-2">New <span x-text="entityLabel"></span></div>
