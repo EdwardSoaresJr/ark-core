@@ -3,6 +3,7 @@
 namespace App\Ark\Operations\Vehicles;
 
 use App\Ark\Operations\Customers\Customer;
+use App\Ark\Operations\Directory\CustomerContactAssignment;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -61,6 +62,12 @@ class Vehicle extends Model
     public function repairOrders(): HasMany
     {
         return $this->hasMany(RepairOrder::class);
+    }
+
+    /** Vehicle-specific contact roles that override the customer-level assignment (for example a fleet driver). */
+    public function contactAssignments(): HasMany
+    {
+        return $this->hasMany(CustomerContactAssignment::class);
     }
 
     public function getDisplayNameAttribute(): string

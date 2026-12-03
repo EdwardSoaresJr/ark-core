@@ -2,6 +2,8 @@
 
 namespace App\Ark\Operations\Documents;
 
+use App\Ark\Operations\Directory\Routing\RoutingPurpose;
+use App\Ark\Operations\Directory\Routing\RecipientRoutingResolver;
 use App\Ark\Operations\RepairOrders\RecordEstimateSentWithMissingVinAction;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Operations\RepairOrders\RepairOrderConcurrency;
@@ -17,6 +19,7 @@ class EstimateDocumentEmailController
         EstimateDocumentEmailDelivery $delivery,
         RepairOrderConcurrency $concurrency,
         RecordEstimateSentWithMissingVinAction $recordMissingVinOverride,
+        RecipientRoutingResolver $recipients,
     ): RedirectResponse {
         $concurrency->guardWithoutHolding($request, $repairOrder);
 
@@ -42,7 +45,10 @@ class EstimateDocumentEmailController
             'acknowledge_missing_vin' => ['nullable', 'boolean'],
         ]);
 
-        $recipientEmail = strtolower(trim($data['email'] ?? $repairOrder->customer->email ?? ''));
+        // Optional, explicit: only when the sender picked the suggested contact. Otherwise unchanged.
+        $suggested = $recipients->requestedSuggestion($request, $repairOrder, RoutingPurpose::Estimate);
+        $recipientEmail = $suggested?->email
+            ?? strtolower(trim($data['email'] ?? $repairOrder->customer->email ?? ''));
 
         if ($recipientEmail === '') {
             throw ValidationException::withMessages([
@@ -71,7 +77,7 @@ class EstimateDocumentEmailController
             $recordMissingVinOverride->record($repairOrder, $request->user(), 'email');
         }
 
-        $status = 'Estimate emailed to '.$recipientEmail.'.';
+        $status = 'Estimate emailed to '.($suggested?->emailPreview() ?? $recipientEmail).'.';
         $toast = $emailResult['awaiting_approval']['toast'] ?? null;
 
         if (is_string($toast) && $toast !== '') {

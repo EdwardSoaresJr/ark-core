@@ -34,6 +34,12 @@
                 placeholder="Customer email"
                 class="form-control"
             >
+            @if ($suggestedRecipient = app(App\Ark\Operations\Directory\Routing\RecipientRoutingResolver::class)->suggestedEmail($repairOrder, App\Ark\Operations\Directory\Routing\RoutingPurpose::Invoice))
+                <div class="form-hint small" data-suggested-recipient>
+                    Suggested: {{ $suggestedRecipient->emailPreview() }}
+                    <button type="button" class="btn btn-link btn-sm p-0 ms-1" @click="document.getElementById('invoice-email-{{ $repairOrder->repair_order_id }}').value = @js($suggestedRecipient->email)">Use suggested</button>
+                </div>
+            @endif
 
             <label class="visually-hidden" for="invoice-email-message-{{ $repairOrder->repair_order_id }}">Message</label>
             <input

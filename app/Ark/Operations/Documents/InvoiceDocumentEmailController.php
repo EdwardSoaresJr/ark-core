@@ -2,6 +2,8 @@
 
 namespace App\Ark\Operations\Documents;
 
+use App\Ark\Operations\Directory\Routing\RoutingPurpose;
+use App\Ark\Operations\Directory\Routing\RecipientRoutingResolver;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Operations\RepairOrders\RepairOrderConcurrency;
 use Illuminate\Http\RedirectResponse;
@@ -15,6 +17,7 @@ class InvoiceDocumentEmailController
         RepairOrder $repairOrder,
         InvoiceDocumentEmailDelivery $delivery,
         RepairOrderConcurrency $concurrency,
+        RecipientRoutingResolver $recipients,
     ): RedirectResponse {
         $concurrency->guardWithoutHolding($request, $repairOrder);
 
@@ -23,7 +26,10 @@ class InvoiceDocumentEmailController
             'message' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $recipientEmail = strtolower(trim($data['email'] ?? $repairOrder->customer->email ?? ''));
+        // Optional, explicit: only when the sender picked the suggested contact. Otherwise unchanged.
+        $suggested = $recipients->requestedSuggestion($request, $repairOrder, RoutingPurpose::Invoice);
+        $recipientEmail = $suggested?->email
+            ?? strtolower(trim($data['email'] ?? $repairOrder->customer->email ?? ''));
 
         if ($recipientEmail === '') {
             throw ValidationException::withMessages([
@@ -50,7 +56,7 @@ class InvoiceDocumentEmailController
 
         return redirect()
             ->to($this->redirectBack($request, $repairOrder))
-            ->with('status', 'Invoice emailed to '.$recipientEmail.'.');
+            ->with('status', 'Invoice emailed to '.($suggested?->emailPreview() ?? $recipientEmail).'.');
     }
 
     private function redirectBack(Request $request, RepairOrder $repairOrder): string

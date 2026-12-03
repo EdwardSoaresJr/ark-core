@@ -5,7 +5,6 @@ namespace App\Ark\Operations\Customers;
 use App\Ark\Operations\Encounters\EncounterSource;
 use App\Ark\Operations\EstimatePricing\CanonicalBillingClassCatalog;
 use App\Ark\Operations\Intake\IntakeWorkspaceSession;
-use App\Ark\Operations\Leads\LeadContactNameParser;
 use App\Ark\Operations\Leads\LeadContactPreference;
 use App\Ark\Operations\Settings\ShopSettings;
 use Illuminate\Http\RedirectResponse;
@@ -29,9 +28,8 @@ class CustomerStoreController
             $request->merge(['contact_preference' => null]);
         }
 
-        $data = $request->validate([
-            'first_name' => ['required', 'string', 'max:255'],
-            'last_name' => [$intakeCreate ? 'nullable' : 'required', 'string', 'max:255'],
+        $rules = [
+            ...CustomerIdentityAttributes::rules(intake: $intakeCreate),
             'phone' => [$intakeCreate ? 'required' : 'nullable', 'string', 'max:32'],
             'email' => ['nullable', 'email', 'max:255'],
             'contact_preference' => ['nullable', Rule::enum(LeadContactPreference::class)],
@@ -45,7 +43,12 @@ class CustomerStoreController
             'customer_type' => ['nullable', Rule::in($customerTypes)],
             'notes' => ['nullable', 'string'],
             'intake' => ['nullable', 'boolean'],
-        ]);
+        ];
+
+        $validator = validator($request->all(), $rules);
+        $validator->after(CustomerIdentityAttributes::afterValidation());
+        $data = $validator->validate();
+        $data = CustomerIdentityAttributes::normalize($data);
 
         if (filled($data['billing_class_key'] ?? null)) {
             unset($data['customer_type']);
@@ -57,7 +60,6 @@ class CustomerStoreController
                 : ($classKeys[0] ?? 'retail');
             unset($data['customer_type']);
         }
-        $data['last_name'] = LeadContactNameParser::normalizeLastName($data['last_name'] ?? null);
         $returnToIntake = $request->boolean('intake');
         $returnToSchedule = $request->input('return_to') === 'schedule';
         unset($data['intake'], $data['return_to']);

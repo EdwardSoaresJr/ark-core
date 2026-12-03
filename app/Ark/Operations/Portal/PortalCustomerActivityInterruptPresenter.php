@@ -95,7 +95,7 @@ final class PortalCustomerActivityInterruptPresenter
         ?int $amountCents = null,
     ): array {
         $customer = $repairOrder->customer;
-        $headline = trim($customer->first_name.' '.$customer->last_name);
+        $headline = $customer->name;
         $repairOrderUrl = Route::has('operations.repair-orders.show')
             ? route('operations.repair-orders.show', $repairOrder)
             : route('operations.repair-orders.show', $repairOrder);

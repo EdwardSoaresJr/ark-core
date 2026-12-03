@@ -3,9 +3,12 @@
 namespace App\Ark\Operations\Communications;
 
 use App\Ark\Operations\Conversations\Conversation;
+use App\Ark\Operations\Conversations\ConversationLinker;
 use App\Ark\Operations\Conversations\ConversationResolver;
 use App\Ark\Operations\Customers\Customer;
 use App\Ark\Operations\PhoneNumber;
+use App\Ark\Operations\RepairOrders\RepairOrder;
+use App\Ark\Runtime\Authorization\ArkCapability;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -31,12 +34,14 @@ class CommunicationsComposeStartController
         ]);
     }
 
-    public function __invoke(Request $request, ConversationResolver $resolver): RedirectResponse
+    public function __invoke(Request $request, ConversationResolver $resolver, ConversationLinker $linker): RedirectResponse
     {
         $validated = $request->validate([
             'customer_id' => ['nullable', 'integer', 'exists:customers,id'],
             'phone' => ['nullable', 'string', 'max:32'],
             'email' => ['nullable', 'string', 'email:filter', 'max:255'],
+            // Optional repair order context (RO header Message). Linking is explicit and RO-only.
+            'repair_order_id' => ['nullable', 'integer', 'exists:repair_orders,id'],
         ]);
 
         $customerId = filled($validated['customer_id'] ?? null) ? (int) $validated['customer_id'] : null;
@@ -73,10 +78,23 @@ class CommunicationsComposeStartController
             ]);
         }
 
-        return redirect()->to(CommunicationsNeedsYou::url([
+        $repairOrderId = null;
+        if (filled($validated['repair_order_id'] ?? null)) {
+            $user = $request->user();
+            abort_unless($user !== null
+                && ($user->can(ArkCapability::RepairOrdersView->value) || $user->can(ArkCapability::RepairOrdersManage->value)), 403);
+
+            // The thread is tied to this repair order only: no customer or vehicle link is added, so a
+            // warranty thread never becomes part of the customer's own conversation.
+            $linker->link($conversation, RepairOrder::query()->findOrFail((int) $validated['repair_order_id']));
+            $repairOrderId = (int) $validated['repair_order_id'];
+        }
+
+        return redirect()->to(CommunicationsNeedsYou::url(array_filter([
             'conversation' => $conversation->id,
             'compose' => 1,
-        ]));
+            'repair_order' => $repairOrderId,
+        ])));
     }
 
     private function forCustomer(ConversationResolver $resolver, int $customerId): Conversation

@@ -14,7 +14,8 @@ final class ApplyAppointmentStatus
 {
     public function __construct(private readonly RecordAppointmentFact $facts) {}
 
-    public function execute(Appointment $appointment, AppointmentStatus $status, ?\App\Models\User $actor = null): void
+    /** @param  ?string  $recipientEmail  Only an explicitly chosen recipient for the cancellation email; null keeps the booking email. */
+    public function execute(Appointment $appointment, AppointmentStatus $status, ?\App\Models\User $actor = null, ?string $recipientEmail = null): void
     {
         $from = $appointment->status;
         $attributes = [
@@ -38,9 +39,9 @@ final class ApplyAppointmentStatus
 
         if ($status === AppointmentStatus::Canceled) {
             $email = app(AppointmentEmailDelivery::class);
-            if ($email->canSend($appointment)) {
+            if ($email->canSend($appointment, $recipientEmail)) {
                 try {
-                    $email->sendCanceled($appointment);
+                    $email->sendCanceled($appointment, $recipientEmail);
                 } catch (\Throwable $exception) {
                     \Illuminate\Support\Facades\Log::warning('appointment_canceled_email_failed', [
                         'appointment_id' => $appointment->getKey(),

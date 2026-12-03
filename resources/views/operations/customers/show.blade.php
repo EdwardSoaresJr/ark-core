@@ -23,8 +23,13 @@
             'vehicles' => ['label' => 'Vehicles', 'count' => $customer->vehicles->count()],
             'comms' => ['label' => 'Comms', 'count' => null],
             'visits' => ['label' => 'History', 'count' => $customer->repairOrders->count()],
+            'contacts' => ['label' => 'Contacts', 'count' => $customer->contactAssignments()->count() ?: null],
             'documents' => ['label' => 'Documents', 'count' => ($customerDocuments ?? collect())->isNotEmpty() ? ($customerDocuments ?? collect())->count() : null],
         ];
+
+        if (! auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::CustomersManage->value)) {
+            unset($hubTabs['contacts']);
+        }
     @endphp
 
     <div x-data="arkCustomerHubTabs(@js($initialHubTab))" x-init="init()">
@@ -64,16 +69,16 @@
                 <div class="col-12 col-xl-4 col-xxl-3">
                     <div class="row g-3">
                         <div class="col-12 col-md col-xl-12">
-                            <div class="card">
+                            <div class="card" data-customer-summary>
                                 <div class="card-body">
+                                    <h2 class="h3 mb-1 text-truncate" data-customer-display-name title="{{ $customer->name }}">{{ $customer->name }}</h2>
                                     <div class="text-secondary small">
-                                        {{ $customer->customer_type ?: 'Retail' }}
+                                        {{ $customer->isBusiness() ? 'Business' : 'Individual' }}
+                                        · {{ $customer->customer_type ?: 'Retail' }}
                                         @if ($referralLabel)
                                             · Referral: {{ $referralLabel }}
                                         @endif
                                         · {{ $customer->vehicles->count() }} {{ Str::plural('vehicle', $customer->vehicles->count()) }}
-                                        · {{ $activeRepairOrders->count() }} active {{ Str::plural('RO', $activeRepairOrders->count()) }}
-                                        · {{ $customer->repairOrders->count() }} recent {{ Str::plural('visit', $customer->repairOrders->count()) }}
                                     </div>
 
                                     <div class="mt-3 d-flex flex-column gap-1">
@@ -222,6 +227,16 @@
                             </div>
                             @include('operations.customers.partials.hub-tab-visits')
                         </div>
+
+                        @can(App\Ark\Runtime\Authorization\ArkCapability::CustomersManage->value)
+                            <div x-show="tab === 'contacts'" x-cloak id="customer-contacts" class="card-body">
+                                @if (auth()->user()->can(App\Ark\Runtime\Authorization\ArkCapability::DirectoryManage->value))
+                                    @include('operations.customers.partials.contact-assignments', ['customer' => $customer, 'submitMode' => 'plain'])
+                                @else
+                                    <div class="alert alert-warning mb-0">You need directory access to manage contacts.</div>
+                                @endif
+                            </div>
+                        @endcan
 
                         <div x-show="tab === 'documents'" x-cloak>
                             @include('operations.customers.partials.hub-tab-documents')

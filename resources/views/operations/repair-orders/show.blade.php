@@ -1118,7 +1118,7 @@
             broadcastChannel: @js(App\Ark\Operations\RepairOrders\RepairOrderEstimateBroadcast::channelName($repairOrder->repair_order_id)),
         }), arkWorksheetContinuity({
             worksheetScopeId: 'estimate-lines',
-            continuityPanelIds: ['worksheet-status-flash', 'ro-identity-band', 'ro-inspection-tab-signal', 'visit-reason', 'estimate-builder-rail', 'estimate-total-panel', 'review-toolbar', 'workspace-modal-host', 'ro-orientation-header', 'ark-page-context'],
+            continuityPanelIds: ['worksheet-status-flash', 'ro-identity-band', 'ro-inspection-tab-signal', 'visit-reason', 'estimate-builder-rail', 'estimate-total-panel', 'review-toolbar', 'workspace-modal-host', 'ro-workspace-overlays', 'ro-orientation-header', 'ark-page-context'],
             conflictFragment: 'estimate-lines',
             refreshScopeMap: {
                 worksheet: 'estimate-lines',
@@ -1836,6 +1836,8 @@
                         'partstechShopSettings' => $partstechShopSettings,
                         'technicians' => $technicians ?? collect(),
                     ])
+
+                    @include('operations.repair-orders.partials.repair-order-workspace-overlays', ['repairOrder' => $repairOrder])
 
                     <div data-worksheet-procurement>
                         @if (app(\App\Ark\Operations\Parts\LinkedPartsQuotes::class)->available())

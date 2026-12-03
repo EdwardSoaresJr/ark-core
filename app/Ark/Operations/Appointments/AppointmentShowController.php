@@ -4,11 +4,19 @@ namespace App\Ark\Operations\Appointments;
 
 use App\Ark\Operations\Intake\IntakeEntryQuery;
 use App\Ark\Operations\Leads\IngressCreateContactUrl;
+use App\Ark\Operations\Directory\Routing\RecipientRoutingResolver;
+use App\Ark\Operations\Directory\Routing\RoutingPurpose;
 use Illuminate\View\View;
 
 class AppointmentShowController
 {
-    public function __invoke(Appointment $appointment, AppointmentStaffOptions $staff, AppointmentSmsDelivery $smsDelivery): View
+    public function __invoke(
+        Appointment $appointment,
+        AppointmentStaffOptions $staff,
+        AppointmentSmsDelivery $smsDelivery,
+        AppointmentEmailDelivery $emailDelivery,
+        RecipientRoutingResolver $recipients,
+    ): View
     {
         $appointment->load(['customer.vehicles', 'vehicle', 'advisor', 'technician', 'workstation', 'repairOrder', 'creator', 'lead', 'bookingRequest']);
 
@@ -35,6 +43,9 @@ class AppointmentShowController
             'openCommsPrompt' => session('appointment_comms_prompt') || request()->boolean('comms'),
             'smsCanSend' => $smsCanSend,
             'smsBlockReason' => $smsBlockReason,
+            'emailCanSend' => $emailDelivery->canSend($appointment),
+            'emailDefault' => AppointmentBookingIdentity::displayEmail($appointment),
+            'suggestedRecipient' => $recipients->suggestedEmail($appointment, RoutingPurpose::Appointment),
             'reminderHoursOptions' => AppointmentReminderSettingsController::HOURS_OPTIONS,
             'confirmationPreview' => $smsCanSend || filled($appointment->displayPhone())
                 ? AppointmentSmsCopy::confirmation($appointment)

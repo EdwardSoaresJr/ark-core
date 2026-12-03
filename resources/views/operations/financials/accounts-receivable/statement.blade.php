@@ -23,6 +23,13 @@
                     <button type="submit" class="btn btn-ghost-secondary">Email Statement</button>
                 </form>
             @endif
+            @if ($suggestedRecipient = app(App\Ark\Operations\Directory\Routing\RecipientRoutingResolver::class)->suggestedEmail($customer, App\Ark\Operations\Directory\Routing\RoutingPurpose::AccountsReceivable))
+                <form method="POST" action="{{ route('operations.financials.accounts-receivable.statement.email', $customer) }}" data-suggested-recipient>
+                    @csrf
+                    <input type="hidden" name="recipient" value="suggested">
+                    <button type="submit" class="btn btn-ghost-secondary" title="Sends only to {{ $suggestedRecipient->email }}">Email to {{ $suggestedRecipient->emailPreview() }}</button>
+                </form>
+            @endif
             <a href="{{ route('operations.financials.accounts-receivable.customer', $customer) }}" class="btn btn-ghost-secondary">Back to account</a>
         </div>
 

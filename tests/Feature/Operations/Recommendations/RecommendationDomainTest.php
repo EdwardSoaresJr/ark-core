@@ -307,10 +307,19 @@ test('add to estimate copies current work without mutating the historical repair
         ->and($historicalConcern->lines->first()->total_cents)->toBe(68422)
         ->and($newConcern->repair_order_id)->toBe($nextVisit->id)
         ->and($newConcern->id)->not->toBe($historicalConcern->id)
-        ->and($newConcern->lines)->toHaveCount(1)
-        ->and($newConcern->lines->first()->total_cents)->toBe(68422)
+        ->and($first['price_review'])->toBeTrue()
+        ->and($second['price_review'])->toBeFalse()
+        ->and($newConcern->lines->where('type', RepairOrderLineType::Labor))->toHaveCount(1)
         ->and($newConcern->lines->first()->id)->not->toBe($historicalConcern->lines->first()->id)
         ->and($recommendation->fresh()->isOnRepairOrder($nextVisit))->toBeTrue();
+
+    // Prices are set from current rates, never copied; a private staff note flags the review and keeps the old amount.
+    $labor = $newConcern->lines->firstWhere('type', RepairOrderLineType::Labor);
+    $note = $newConcern->lines->firstWhere('type', RepairOrderLineType::Note);
+    expect($labor->unit_price_cents)->not->toBe(68422)
+        ->and($labor->labor_rate_cents)->not->toBeNull()
+        ->and($note->description)->toContain('Pricing review required')->toContain('$684.22')
+        ->and($note->isVisibleToCustomer())->toBeFalse();
 });
 
 test('add to estimate does not copy declined or deferred visit state onto the new concern', function () {

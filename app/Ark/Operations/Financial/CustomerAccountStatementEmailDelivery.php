@@ -21,7 +21,12 @@ final class CustomerAccountStatementEmailDelivery
         private readonly CustomerOutboundMail $mail,
     ) {}
 
-    public function send(Customer $customer, User $actor, ?string $recipientEmail = null): void
+    /**
+     * @param  ?string  $assignedContactEmail  A billing/AP contact email resolved server-side from the customer's own
+     *                                         contact assignments (never request input). It is the only address other than the
+     *                                         customer's own that may receive a statement.
+     */
+    public function send(Customer $customer, User $actor, ?string $recipientEmail = null, ?string $assignedContactEmail = null): void
     {
         $recipient = strtolower(trim((string) ($recipientEmail ?? $customer->email)));
 
@@ -33,7 +38,10 @@ final class CustomerAccountStatementEmailDelivery
 
         // Recipient isolation: only the customer's own email may receive the statement in this slice.
         $customerEmail = strtolower(trim((string) $customer->email));
-        if ($customerEmail === '' || $recipient !== $customerEmail) {
+        $assigned = strtolower(trim((string) $assignedContactEmail));
+        $isAssignedContact = $assigned !== '' && $recipient === $assigned;
+
+        if (! $isAssignedContact && ($customerEmail === '' || $recipient !== $customerEmail)) {
             throw ValidationException::withMessages([
                 'email' => 'Statements may only be emailed to the customer account email on file.',
             ]);

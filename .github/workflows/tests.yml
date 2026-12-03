@@ -4,9 +4,11 @@ name: Tests
 # (regression.yml); see CONTRIBUTING.md.
 on:
   pull_request:
+  workflow_dispatch:
   push:
     branches:
       - main
+      - feat/unified-contacts-ro-workspace
 
 permissions:
   contents: read

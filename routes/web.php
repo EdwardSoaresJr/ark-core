@@ -2,6 +2,7 @@
 
 use App\Ark\Communications\Provisioning\EndpointProvisionController;
 use App\Ark\Operations\Appointments\AppointmentAssignController;
+use App\Ark\Operations\Appointments\AppointmentConfirmationEmailController;
 use App\Ark\Operations\Appointments\AppointmentConfirmationSmsController;
 use App\Ark\Operations\Appointments\AppointmentCreateController;
 use App\Ark\Operations\Appointments\AppointmentIndexController;
@@ -73,7 +74,27 @@ use App\Ark\Operations\Customers\CustomerSearchController;
 use App\Ark\Operations\Customers\CustomerShowController;
 use App\Ark\Operations\Customers\CustomerStoreController;
 use App\Ark\Operations\Customers\CustomerUpdateController;
+use App\Ark\Operations\Directory\Http\DirectoryContactLinkController;
+use App\Ark\Operations\Directory\Http\CustomerContactAssignmentController;
+use App\Ark\Operations\Directory\Http\DirectoryIndexController;
+use App\Ark\Operations\Directory\Http\DirectoryLogActivityController;
+use App\Ark\Operations\Directory\Http\DirectoryOrganizationCorrespondenceController;
+use App\Ark\Operations\Directory\Http\DirectoryPersonCorrespondenceController;
+use App\Ark\Operations\Directory\Http\DirectoryInlineCreateController;
+use App\Ark\Operations\Directory\Http\DirectoryMembershipController;
+use App\Ark\Operations\Directory\Http\DirectoryMergeController;
+use App\Ark\Operations\Directory\Http\DirectoryOrganizationController;
+use App\Ark\Operations\Directory\Http\DirectoryPersonController;
+use App\Ark\Operations\Directory\Http\DirectorySearchController;
+use App\Ark\Operations\RepairOrders\Workspace\RepairOrderHistoryNoteController;
+use App\Ark\Operations\RepairOrders\Workspace\RepairOrderHistoryOverlayController;
+use App\Ark\Operations\RepairOrders\Workspace\RepairOrderContactOverrideController;
+use App\Ark\Operations\RepairOrders\Workspace\RepairOrderContactsModalController;
+use App\Ark\Operations\RepairOrders\Workspace\RepairOrderParticipantController;
+use App\Ark\Operations\RepairOrders\Workspace\RepairOrderWarrantyController;
 use App\Ark\Operations\Display\OperationsShopDisplayController;
+use App\Ark\Operations\ScopedNotes\Http\RepairOrderScopedNoteController;
+use App\Ark\Operations\ScopedNotes\Http\ScopedNoteController;
 use App\Ark\Operations\Documents\DocumentAttachController;
 use App\Ark\Operations\Documents\DocumentDownloadController;
 use App\Ark\Operations\Documents\DocumentEmailController;
@@ -746,6 +767,9 @@ SurfaceRouting::appRoutes(function (): void {
                 Route::post('/app/appointments/{appointment}/sms/confirmation', AppointmentConfirmationSmsController::class)
                     ->name('operations.appointments.sms.confirmation');
 
+                Route::post('/app/appointments/{appointment}/email/confirmation', AppointmentConfirmationEmailController::class)
+                    ->name('operations.appointments.email.confirmation');
+
                 Route::patch('/app/appointments/{appointment}/sms/reminders', AppointmentReminderSettingsController::class)
                     ->name('operations.appointments.sms.reminders');
 
@@ -1013,6 +1037,78 @@ SurfaceRouting::appRoutes(function (): void {
         Route::get('/app/customers/search', CustomerSearchController::class)
             ->middleware('permission:'.ArkCapability::CustomersManage->value)
             ->name('operations.customers.search');
+
+        Route::prefix('/app/directory')
+            ->middleware('permission:'.ArkCapability::DirectoryManage->value)
+            ->name('operations.directory.')
+            ->group(function (): void {
+                Route::get('/', DirectoryIndexController::class)->name('index');
+                Route::get('/search', DirectorySearchController::class)->name('search');
+
+                Route::post('/inline/organizations', [DirectoryInlineCreateController::class, 'organization'])->name('inline.organizations.store');
+                Route::post('/inline/people', [DirectoryInlineCreateController::class, 'person'])->name('inline.people.store');
+
+                Route::get('/organizations/create', [DirectoryOrganizationController::class, 'create'])->name('organizations.create');
+                Route::post('/organizations', [DirectoryOrganizationController::class, 'store'])->name('organizations.store');
+                Route::get('/organizations/{organization}', [DirectoryOrganizationController::class, 'show'])->whereNumber('organization')->name('organizations.show');
+                Route::get('/organizations/{organization}/edit', [DirectoryOrganizationController::class, 'edit'])->whereNumber('organization')->name('organizations.edit');
+                Route::put('/organizations/{organization}', [DirectoryOrganizationController::class, 'update'])->whereNumber('organization')->name('organizations.update');
+                Route::post('/organizations/{organization}/archive', [DirectoryOrganizationController::class, 'archive'])->whereNumber('organization')->name('organizations.archive');
+                Route::post('/organizations/{organization}/restore', [DirectoryOrganizationController::class, 'restore'])->whereNumber('organization')->name('organizations.restore');
+
+                Route::get('/people/create', [DirectoryPersonController::class, 'create'])->name('people.create');
+                Route::post('/people', [DirectoryPersonController::class, 'store'])->name('people.store');
+                Route::get('/people/{person}', [DirectoryPersonController::class, 'show'])->whereNumber('person')->name('people.show');
+                Route::get('/people/{person}/edit', [DirectoryPersonController::class, 'edit'])->whereNumber('person')->name('people.edit');
+                Route::put('/people/{person}', [DirectoryPersonController::class, 'update'])->whereNumber('person')->name('people.update');
+                Route::post('/people/{person}/archive', [DirectoryPersonController::class, 'archive'])->whereNumber('person')->name('people.archive');
+                Route::post('/people/{person}/restore', [DirectoryPersonController::class, 'restore'])->whereNumber('person')->name('people.restore');
+
+                Route::post('/memberships', [DirectoryMembershipController::class, 'store'])->name('memberships.store');
+                Route::delete('/memberships/{membership}', [DirectoryMembershipController::class, 'destroy'])->whereNumber('membership')->name('memberships.destroy');
+
+                Route::get('/merge', [DirectoryMergeController::class, 'review'])->name('merge.review');
+                Route::post('/merge', [DirectoryMergeController::class, 'store'])->name('merge.store');
+
+                // Thread association reuses conversation_links; there is no directory-specific link table.
+                Route::get('/organizations/{organization}/correspondence', DirectoryOrganizationCorrespondenceController::class)->whereNumber('organization')->name('organizations.correspondence');
+                Route::get('/people/{person}/correspondence', DirectoryPersonCorrespondenceController::class)->whereNumber('person')->name('people.correspondence');
+                Route::post('/log-activity', DirectoryLogActivityController::class)->name('log-activity');
+                Route::post('/contact-links/{conversation}/repair-order', [DirectoryContactLinkController::class, 'linkRepairOrder'])->whereNumber('conversation')->name('contact-links.repair-order.store');
+                Route::delete('/contact-links/{conversation}/repair-order/{repairOrder}', [DirectoryContactLinkController::class, 'unlinkRepairOrder'])->whereNumber('conversation')->name('contact-links.repair-order.destroy');
+                Route::post('/contact-links/{conversation}', [DirectoryContactLinkController::class, 'store'])->whereNumber('conversation')->name('contact-links.store');
+                Route::post('/contact-links/{conversation}/new-person', [DirectoryContactLinkController::class, 'storePerson'])->whereNumber('conversation')->name('contact-links.new-person');
+                Route::delete('/contact-links/{conversation}/{type}/{id}', [DirectoryContactLinkController::class, 'destroy'])->whereNumber('conversation')->whereIn('type', ['person', 'organization'])->whereNumber('id')->name('contact-links.destroy');
+                Route::post('/claim-history/{type}/{id}', [DirectoryContactLinkController::class, 'claimHistory'])->whereIn('type', ['person', 'organization'])->whereNumber('id')->name('contact-links.claim-history');
+            });
+
+        Route::prefix('/app/scoped-notes')
+            ->middleware('permission:'.implode('|', [
+                ArkCapability::RepairOrdersManage->value,
+                ArkCapability::CustomersManage->value,
+                ArkCapability::VehiclesManage->value,
+                ArkCapability::DirectoryManage->value,
+            ]))
+            ->name('operations.scoped-notes.')
+            ->group(function (): void {
+                Route::get('/', [ScopedNoteController::class, 'index'])->name('index');
+                Route::post('/', [ScopedNoteController::class, 'store'])->name('store');
+                Route::put('/{note}', [ScopedNoteController::class, 'update'])->whereNumber('note')->name('update');
+                Route::post('/{note}/pin', [ScopedNoteController::class, 'pin'])->whereNumber('note')->name('pin');
+                Route::post('/{note}/unpin', [ScopedNoteController::class, 'unpin'])->whereNumber('note')->name('unpin');
+                Route::post('/{note}/resolve', [ScopedNoteController::class, 'resolve'])->whereNumber('note')->name('resolve');
+                Route::post('/{note}/reopen', [ScopedNoteController::class, 'reopen'])->whereNumber('note')->name('reopen');
+                Route::post('/{note}/archive', [ScopedNoteController::class, 'archive'])->whereNumber('note')->name('archive');
+            });
+
+        Route::post('/app/repair-orders/{repairOrder}/scoped-notes', [RepairOrderScopedNoteController::class, 'store'])
+            ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)
+            ->name('operations.repair-orders.scoped-notes.store');
+
+        Route::post('/app/repair-orders/{repairOrder}/scoped-notes/{note}/link', [RepairOrderScopedNoteController::class, 'link'])
+            ->whereNumber('note')
+            ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)
+            ->name('operations.repair-orders.scoped-notes.link');
 
         Route::get('/app/vehicles/search', VehicleSearchController::class)
             ->middleware('permission:'.ArkCapability::VehiclesManage->value)
@@ -1292,6 +1388,15 @@ SurfaceRouting::appRoutes(function (): void {
         Route::patch('/app/customers/{customer}', CustomerUpdateController::class)
             ->middleware('permission:'.ArkCapability::CustomersManage->value)
             ->name('operations.customers.update');
+
+        Route::post('/app/customers/{customer}/contact-assignments', [CustomerContactAssignmentController::class, 'store'])
+            ->middleware('permission:'.ArkCapability::CustomersManage->value)
+            ->name('operations.customers.contact-assignments.store');
+
+        Route::delete('/app/customers/{customer}/contact-assignments/{assignment}', [CustomerContactAssignmentController::class, 'destroy'])
+            ->whereNumber('assignment')
+            ->middleware('permission:'.ArkCapability::CustomersManage->value)
+            ->name('operations.customers.contact-assignments.destroy');
 
         Route::post('/app/customers/{customer}/documents', DocumentUploadController::class)
             ->middleware('permission:'.ArkCapability::CustomersManage->value)
@@ -1766,6 +1871,42 @@ SurfaceRouting::appRoutes(function (): void {
         Route::post('/app/repair-orders/{repairOrder}/deferred-work/{concern}/add-to-estimate', AddDeferredConcernToEstimateController::class)
             ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)
             ->name('operations.repair-orders.deferred-work.add-to-estimate');
+
+        // Repair order workspace: service-history overlay, warranty, participants (Core #337).
+        Route::get('/app/repair-orders/{repairOrder}/history-overlay', RepairOrderHistoryOverlayController::class)
+            ->middleware('permission:'.ArkCapability::RepairOrdersView->value)
+            ->name('operations.repair-orders.history-overlay');
+
+        Route::get('/app/repair-orders/{repairOrder}/contacts-modal', RepairOrderContactsModalController::class)
+            ->middleware('permission:'.ArkCapability::RepairOrdersView->value)
+            ->name('operations.repair-orders.contacts-modal');
+
+        Route::delete('/app/repair-orders/{repairOrder}/history/notes/{note}/link', [RepairOrderHistoryNoteController::class, 'unlink'])
+            ->whereNumber('note')
+            ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)
+            ->name('operations.repair-orders.history.notes.unlink');
+
+        Route::post('/app/repair-orders/{repairOrder}/warranty', RepairOrderWarrantyController::class)
+            ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)
+            ->name('operations.repair-orders.warranty.update');
+
+        Route::post('/app/repair-orders/{repairOrder}/participants', [RepairOrderParticipantController::class, 'store'])
+            ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)
+            ->name('operations.repair-orders.participants.store');
+
+        Route::delete('/app/repair-orders/{repairOrder}/participants/{participant}', [RepairOrderParticipantController::class, 'destroy'])
+            ->whereNumber('participant')
+            ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)
+            ->name('operations.repair-orders.participants.destroy');
+
+        Route::post('/app/repair-orders/{repairOrder}/contact-overrides', [RepairOrderContactOverrideController::class, 'store'])
+            ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)
+            ->name('operations.repair-orders.contact-overrides.store');
+
+        Route::delete('/app/repair-orders/{repairOrder}/contact-overrides/{override}', [RepairOrderContactOverrideController::class, 'destroy'])
+            ->whereNumber('override')
+            ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)
+            ->name('operations.repair-orders.contact-overrides.destroy');
 
         Route::patch('/app/repair-orders/{repairOrder}/concerns/{concern}/move', RepairOrderConcernMoveController::class)
             ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)

@@ -36,6 +36,7 @@ final class StaffNavigation
         $produces = $can(ArkCapability::ProductionAccess);
         $managesSettings = $can(ArkCapability::SettingsManage);
         $managesCustomers = $can(ArkCapability::CustomersManage);
+        $managesDirectory = $can(ArkCapability::DirectoryManage);
         $viewsRepairOrders = $can(ArkCapability::RepairOrdersView);
         $usesBusinessWorkspace = BusinessWorkspaceAccess::allows($user);
         $usesOwnerWorkspace = $user?->canAccessOwnerWorkspace() ?? false;
@@ -68,6 +69,7 @@ final class StaffNavigation
                     self::item('repair-orders', 'Repair Orders', 'file-text', route('operations.repair-orders.index'), ['operations.repair-orders.*'], $viewsRepairOrders),
                     self::item('vehicles', 'Vehicles', 'car', route('operations.vehicles.search'), ['operations.vehicles.*'], $managesCustomers),
                     self::item('customers', 'Customers', 'users', route('operations.customers.search'), ['operations.customers.*'], $managesCustomers),
+                    self::item('contacts', 'Contacts', 'address-book', route('operations.directory.index'), ['operations.directory.*'], $managesDirectory),
                 ],
             ],
             [

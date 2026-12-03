@@ -3,6 +3,9 @@ import { dirtyAfterSaveAttempt, refreshPresentsAsSaving } from './ark-worksheet-
 import { adoptRenderedBaselines, adoptSnapshotAsBaseline, blockedPanelIds, cancelWouldReplace, captureFormBaselineSnapshot, draftNodesIn, versionToSubmit } from './ark-worksheet-draft';
 import { formHasChanges, isWorkspaceModalOpen } from './ark-form-unsaved';
 import { applyContinuityScopes, applyEditorPresentation, CONTINUITY_REFRESH_FAILED_MESSAGE, replaceSubmittedRegion } from './ark-worksheet-continuity-scope';
+import { formSubmitUrl } from './ark-form-submit-url';
+
+export { formSubmitUrl };
 
 const WORKSHEET_FETCH_INIT = {
     credentials: 'same-origin',
@@ -1121,7 +1124,7 @@ export const arkWorksheetContinuity = (config = {}) => {
                     body.set(versionField, token);
                 }
 
-                const response = await fetch(form.action, {
+                const response = await fetch(formSubmitUrl(form), {
                     ...WORKSHEET_FETCH_INIT,
                     method: 'POST',
                     body,

@@ -28,6 +28,16 @@ Phase 1 required bundles align with SaaS human CSV export (`ShopDataExport::TABL
 | `conversation_participants` | 1 | no | no | |
 | `conversation_messages` | 1 | no | no | |
 | `conversation_message_attachments` | 1 | no | yes | `storage_path` under `files/conversation_message_attachments/` |
+| `directory_organizations` | 1 | no | no | Contacts directory; `merged_into_id` not portable (audit in `directory_merge_events`) |
+| `directory_people` | 1 | no | no | |
+| `directory_endpoints` | 1 | no | no | Phone/email/address/website; `owner_type` is `person` or `organization` |
+| `directory_organization_memberships` | 1 | no | no | |
+| `customer_contact_assignments` | 1 | no | no | |
+| `repair_order_participants` | 1 | no | no | |
+| `repair_order_contact_overrides` | 1 | no | no | Per-RO recipient routing only |
+| `directory_merge_events` | 1 | no | no | Merge audit |
+| `scoped_notes` | 1 | no | no | |
+| `scoped_note_links` | 1 | no | no | |
 | `shop_settings` | 2 | no | no | Non-secret keys only |
 | `staff_users` | 2 | no | no | Passwords excluded; reset on import |
 

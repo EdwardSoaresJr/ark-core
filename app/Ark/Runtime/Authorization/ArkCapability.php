@@ -7,6 +7,7 @@ enum ArkCapability: string
     case ProductionAccess = 'production.access';
     case OperationsAccess = 'operations.access';
     case CustomersManage = 'customers.manage';
+    case DirectoryManage = 'directory.manage';
     case VehiclesManage = 'vehicles.manage';
     case RepairOrdersView = 'repair_orders.view';
     case RepairOrdersManage = 'repair_orders.manage';

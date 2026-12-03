@@ -68,6 +68,12 @@
             <path d="M3.5 17c.85-2.7 3.1-4.25 6.5-4.25S15.65 14.3 16.5 17" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
         </svg>
         @break
+    @case('contacts')
+        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+            <path d="M5.5 3.5h9v13h-9v-13z" stroke="currentColor" stroke-width="1.4" />
+            <path d="M10 9a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM7.5 13c.4-1.3 1.3-2 2.5-2s2.1.7 2.5 2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+        </svg>
+        @break
     @case('accounts-receivable')
         <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
             <path d="M5 2.5h10v15l-2-1.25-2 1.25-2-1.25-2 1.25-2-1.25V2.5z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />

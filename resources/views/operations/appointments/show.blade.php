@@ -144,6 +144,28 @@
                 </div>
             </div>
 
+            @if ($appointment->status !== App\Ark\Operations\Appointments\AppointmentStatus::Canceled && ($emailCanSend ?? false))
+                <div class="card" data-appointment-email-confirmation>
+                    <div class="card-body p-2 p-md-3">
+                        <div class="fw-medium mb-1">Email confirmation</div>
+                        <form method="POST" action="{{ route('operations.appointments.email.confirmation', $appointment) }}" class="d-flex flex-column gap-2">
+                            @csrf
+                            <label class="form-check mb-0">
+                                <input class="form-check-input" type="radio" name="recipient" value="default" checked>
+                                <span class="form-check-label small">Booking email: {{ $emailDefault }}</span>
+                            </label>
+                            @if ($suggestedRecipient ?? null)
+                                <label class="form-check mb-0" data-suggested-recipient>
+                                    <input class="form-check-input" type="radio" name="recipient" value="suggested">
+                                    <span class="form-check-label small">Suggested scheduling contact: {{ $suggestedRecipient->emailPreview() }}</span>
+                                </label>
+                            @endif
+                            <div><button type="submit" class="btn btn-outline-primary btn-sm">Email confirmation</button></div>
+                        </form>
+                    </div>
+                </div>
+            @endif
+
             @if ($appointment->status !== App\Ark\Operations\Appointments\AppointmentStatus::Canceled)
                 <details class="card" @if ($openCommsPrompt ?? false) open @endif data-appointment-sms>
                     <summary class="card-body p-2 p-md-3 fw-medium">Customer text - confirmation &amp; reminders</summary>
