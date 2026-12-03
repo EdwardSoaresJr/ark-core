@@ -28,21 +28,48 @@ final class DirectorySearchQuery
     public const TYPE_ORGANIZATION = 'organization';
 
     /**
-     * @param  array{q?: ?string, type?: ?string, kind?: ?string, tag?: ?string, include_archived?: bool}  $filters
+     * @param  array{q?: ?string, type?: ?string, kind?: ?string, tag?: ?string, include_archived?: bool, organization_id?: int|null, offset?: int}  $filters
+     * @return array{results: Collection<int, array<string, mixed>>, has_more: bool, next_offset: int}
+     */
+    public function page(array $filters = [], int $limit = 50): array
+    {
+        $limit = max(1, min(50, $limit));
+        $offset = max(0, (int) ($filters['offset'] ?? 0));
+        // Fetch one extra row so the picker can offer "Load more" without a separate count query.
+        $rows = $this->handle($filters, $limit + 1, $offset);
+        $hasMore = $rows->count() > $limit;
+        $results = $rows->take($limit)->values();
+
+        return [
+            'results' => $results,
+            'has_more' => $hasMore,
+            'next_offset' => $offset + $results->count(),
+        ];
+    }
+
+    /**
+     * @param  array{q?: ?string, type?: ?string, kind?: ?string, tag?: ?string, include_archived?: bool, organization_id?: int|null}  $filters
      * @return Collection<int, array<string, mixed>>
      */
-    public function handle(array $filters = [], int $limit = 50): Collection
+    public function handle(array $filters = [], int $limit = 50, int $offset = 0): Collection
     {
         $q = trim((string) ($filters['q'] ?? ''));
         $type = (string) ($filters['type'] ?? self::TYPE_ALL);
         $kind = OrganizationKind::tryFrom((string) ($filters['kind'] ?? ''));
         $tag = trim((string) ($filters['tag'] ?? ''));
         $includeArchived = (bool) ($filters['include_archived'] ?? false);
+        $organizationId = filled($filters['organization_id'] ?? null) ? (int) $filters['organization_id'] : null;
+        $offset = max(0, $offset);
+        $limit = max(1, min(50, $limit));
 
         $results = collect();
 
+        $typed = in_array($type, [self::TYPE_PERSON, self::TYPE_ORGANIZATION], true);
+        $sqlOffset = $typed ? $offset : 0;
+        $sqlLimit = $typed ? $limit : max($limit, $limit + $offset);
+
         // A kind filter only describes organizations.
-        if (in_array($type, [self::TYPE_ALL, self::TYPE_ORGANIZATION], true)) {
+        if (in_array($type, [self::TYPE_ALL, self::TYPE_ORGANIZATION], true) && $organizationId === null) {
             $organizations = DirectoryOrganization::query()
                 ->with(['endpoints'])
                 ->withCount('people')
@@ -51,7 +78,8 @@ final class DirectorySearchQuery
                 ->when($tag !== '', fn (Builder $query) => $query->whereJsonContains('tags', $tag))
                 ->when($q !== '', fn (Builder $query) => $this->constrainOrganizations($query, $q))
                 ->orderBy('name')
-                ->limit($limit)
+                ->offset($sqlOffset)
+                ->limit($sqlLimit)
                 ->get();
 
             $results = $results->concat($organizations->map(fn (DirectoryOrganization $organization): array => $this->organizationRow($organization)));
@@ -61,20 +89,31 @@ final class DirectorySearchQuery
             $people = DirectoryPerson::query()
                 ->with(['endpoints', 'organizations'])
                 ->when(! $includeArchived, fn (Builder $query) => $query->active())
+                ->when($organizationId !== null, fn (Builder $query) => $query->whereHas(
+                    'memberships',
+                    fn (Builder $memberships) => $memberships->where('organization_id', $organizationId)
+                ))
                 ->when($tag !== '', fn (Builder $query) => $query->whereJsonContains('tags', $tag))
                 ->when($q !== '', fn (Builder $query) => $this->constrainPeople($query, $q))
                 ->orderBy('last_name')
                 ->orderBy('first_name')
-                ->limit($limit)
+                ->offset($sqlOffset)
+                ->limit($sqlLimit)
                 ->get();
 
             $results = $results->concat($people->map(fn (DirectoryPerson $person): array => $this->personRow($person)));
         }
 
-        return $results
-            ->sortBy(fn (array $row): string => mb_strtolower((string) $row['name']))
-            ->take($limit)
-            ->values();
+        // Mixed "all" searches sort across types; typed browse keeps SQL order + offset for Load more.
+        if (! $typed) {
+            return $results
+                ->sortBy(fn (array $row): string => mb_strtolower((string) $row['name']))
+                ->skip($offset)
+                ->take($limit)
+                ->values();
+        }
+
+        return $results->take($limit)->values();
     }
 
     private function constrainOrganizations(Builder $query, string $q): void

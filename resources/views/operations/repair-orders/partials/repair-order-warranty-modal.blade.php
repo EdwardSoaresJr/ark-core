@@ -1,16 +1,25 @@
 {{--
-    In-context warranty management for the current RO. Opened from the compact Visit control.
-    Keeps claim, adjuster, messaging, and correspondence together so the header stays short.
+    In-context warranty management for the current RO. Compact Visit control opens this modal.
 --}}
 @php
     $warrantyOrg = $visitData['organization'];
     $warrantyAdjuster = $visitData['adjuster'];
     $warrantyEmail = $visitData['email'];
     $warrantyPhone = $visitData['phone'];
-    $otherParticipants = $visitData['participants'];
     $canLogActivity = $canManageRo && ! $repairOrder->isTerminal()
-        && ($warrantyOrg !== null || $visitData['warranty_participant'] !== null || $otherParticipants->isNotEmpty());
+        && ($warrantyOrg !== null || $visitData['warranty_participant'] !== null || $visitData['participants']->isNotEmpty());
     $submitWorksheet = 'data-refresh-scope="worksheet" @submit.prevent="window.arkWorksheetFormSubmit($event)"';
+    $savedOrg = $warrantyOrg ? [
+        'id' => $warrantyOrg->id,
+        'name' => $warrantyOrg->displayName(),
+        'phone' => $warrantyPhone,
+        'email' => $warrantyEmail,
+    ] : null;
+    $savedAdjuster = $warrantyAdjuster ? [
+        'id' => $warrantyAdjuster->id,
+        'name' => $warrantyAdjuster->name(),
+        'subtitle' => $warrantyOrg?->displayName() ?? '',
+    ] : null;
 @endphp
 
 <div
@@ -22,88 +31,113 @@
     aria-labelledby="ro-warranty-title"
     x-cloak
     data-ro-modal="warranty"
-    @keydown.escape.window="if ($store.roOverlay.is('warranty')) { $store.roOverlay.close() }"
+    data-ro-warranty-modal
+    x-data="arkRoWarrantyModal({
+        savedOrg: @js($savedOrg),
+        savedClaim: @js($repairOrder->warranty_claim_reference),
+        savedAdjusterId: @js($repairOrder->warranty_adjuster_person_id),
+        canManage: @js((bool) $canManageRo),
+    })"
+    @keydown.escape.window="if ($store.roOverlay.is('warranty')) { requestClose() }"
+    @directory-picked.window="onDirectoryPicked($event.detail)"
 >
     <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
-        <div class="modal-content" data-ro-warranty-modal>
+        <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="ro-warranty-title">Warranty for this visit</h5>
-                <button type="button" class="btn-close" aria-label="Close" @click="$store.roOverlay.close()"></button>
+                <h5 class="modal-title d-flex align-items-center gap-2" id="ro-warranty-title">
+                    <span>Warranty</span>
+                    <span
+                        class="text-secondary"
+                        data-bs-toggle="tooltip"
+                        title="Visit bookkeeping only. Does not change billing class, tax, authorization, or who pays."
+                        aria-label="Warranty assignment is visit bookkeeping only"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler" width="16" height="16" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+                            <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
+                            <path d="M12 9h.01" />
+                            <path d="M11 12h1v4h1" />
+                        </svg>
+                    </span>
+                </h5>
+                <button type="button" class="btn-close" aria-label="Close" @click="requestClose()"></button>
             </div>
+
             <div class="modal-body">
-                <p class="small text-secondary mb-3">
-                    Warranty assignment is visit bookkeeping only. It does not change billing class, tax, authorization, or who pays.
-                </p>
+                @if ($canManageRo && $canUseDirectory)
+                    <form
+                        method="POST"
+                        action="{{ route('operations.repair-orders.warranty.update', $repairOrder) }}"
+                        data-refresh-scope="worksheet"
+                        data-ro-warranty-form
+                        @submit.prevent="canSave && window.arkWorksheetFormSubmit($event)"
+                    >
+                        @csrf
+                        <input type="hidden" name="action" :value="submitAction">
+                        <input type="hidden" name="organization_id" :value="org ? org.id : ''">
 
-                @if ($warrantyOrg)
-                    <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
-                        <div>
-                            <div class="text-secondary small">Warranty company</div>
-                            <div class="fw-medium" data-ro-warranty-name>
-                                @if ($canUseDirectory)
-                                    <a href="{{ route('operations.directory.organizations.show', $warrantyOrg) }}" class="text-reset" target="_blank" rel="noopener">{{ $warrantyOrg->displayName() }}</a>
-                                @else
-                                    {{ $warrantyOrg->displayName() }}
-                                @endif
-                            </div>
-                            @if ($warrantyEmail || $warrantyPhone)
-                                <div class="small text-secondary mt-1">
-                                    @if ($warrantyPhone)<span>{{ $warrantyPhone }}</span>@endif
-                                    @if ($warrantyPhone && $warrantyEmail)<span class="mx-1">·</span>@endif
-                                    @if ($warrantyEmail)<span>{{ $warrantyEmail }}</span>@endif
+                        {{-- Company summary or picker --}}
+                        <div class="mb-3" x-show="org && ! changingCompany" x-cloak>
+                            <div class="d-flex flex-wrap align-items-start justify-content-between gap-2">
+                                <div class="min-w-0">
+                                    <div class="text-secondary small">Warranty company</div>
+                                    <div class="fw-medium text-truncate" data-ro-warranty-name x-text="org.name"></div>
+                                    <div class="small text-secondary mt-1" x-show="org.phone || org.email">
+                                        <span x-show="org.phone" x-text="org.phone"></span>
+                                        <span x-show="org.phone && org.email" class="mx-1">·</span>
+                                        <span x-show="org.email" x-text="org.email"></span>
+                                    </div>
                                 </div>
-                            @endif
+                                <button type="button" class="btn btn-sm" data-ro-warranty-change @click="startChangeCompany()">Change company</button>
+                            </div>
                         </div>
-                        @if ($canManageRo)
-                            <form method="POST" action="{{ route('operations.repair-orders.warranty.update', $repairOrder) }}" {!! $submitWorksheet !!} data-ro-warranty-clear-form>
-                                @csrf
-                                <input type="hidden" name="action" value="clear">
-                                <button type="submit" class="btn btn-sm btn-outline-danger" data-ro-warranty-clear>Remove company</button>
-                            </form>
-                        @endif
-                    </div>
 
-                    @if ($canManageRo)
-                        <form method="POST" action="{{ route('operations.repair-orders.warranty.update', $repairOrder) }}" class="border rounded p-3 mb-3" {!! $submitWorksheet !!} data-ro-warranty-update x-data="{ addAdjuster: false }">
-                            @csrf
-                            <input type="hidden" name="action" value="update">
-                            <div class="row g-2 align-items-end">
-                                <div class="col-12 col-md-5">
-                                    <label class="form-label" for="ro-warranty-claim">Claim #</label>
-                                    <input type="text" class="form-control" id="ro-warranty-claim" name="claim_reference" maxlength="120" value="{{ $repairOrder->warranty_claim_reference }}" placeholder="Claim or authorization #">
+                        <div class="mb-3" x-show="! org || changingCompany" x-cloak>
+                            @include('operations.directory.partials.ro-picker', [
+                                'type' => 'organization',
+                                'field' => 'picker_organization_id',
+                                'kind' => 'warranty',
+                                'label' => 'Warranty company',
+                                'placeholder' => 'Browse or search warranty companies',
+                                'createLabel' => 'company',
+                            ])
+                        </div>
+
+                        <div class="row g-3 align-items-end mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label" for="ro-warranty-claim">Claim #</label>
+                                <input
+                                    type="text"
+                                    class="form-control"
+                                    id="ro-warranty-claim"
+                                    name="claim_reference"
+                                    maxlength="120"
+                                    x-model="claim"
+                                    placeholder="Claim or authorization #"
+                                    data-ro-warranty-claim
+                                >
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Adjuster</label>
+                                <div x-show="org" x-cloak>
+                                    @include('operations.directory.partials.ro-picker', [
+                                        'type' => 'person',
+                                        'field' => 'adjuster_person_id',
+                                        'organizationId' => $warrantyOrg?->id,
+                                        'placeholder' => 'Browse or search adjusters',
+                                        'selected' => $warrantyAdjuster,
+                                        'selectedSubtitle' => $warrantyOrg?->displayName(),
+                                        'createLabel' => 'representative',
+                                    ])
                                 </div>
-                                <div class="col-12 col-md-5">
-                                    <label class="form-label" for="ro-warranty-adjuster">Adjuster</label>
-                                    <select class="form-select" id="ro-warranty-adjuster" name="adjuster_person_id" :disabled="addAdjuster">
-                                        <option value="">No adjuster</option>
-                                        @foreach ($visitData['adjuster_options'] as $adjusterOption)
-                                            <option value="{{ $adjusterOption->id }}" @selected((int) $repairOrder->warranty_adjuster_person_id === (int) $adjusterOption->id)>{{ $adjusterOption->name() }}</option>
-                                        @endforeach
-                                    </select>
-                                    @if ($canUseDirectory)
-                                        <button type="button" class="btn btn-link btn-sm p-0 mt-1" @click="addAdjuster = ! addAdjuster" x-text="addAdjuster ? 'Pick an existing adjuster' : 'New adjuster'"></button>
-                                        <template x-if="addAdjuster">
-                                            <div class="mt-1">
-                                                @include('operations.directory.partials.ro-picker', ['type' => 'person', 'field' => 'adjuster_person_id', 'placeholder' => 'Adjuster name', 'organizationId' => $warrantyOrg->id])
-                                            </div>
-                                        </template>
-                                    @endif
-                                </div>
-                                <div class="col-12 col-md-2">
-                                    <button type="submit" class="btn btn-primary w-100" data-ro-warranty-save>Save</button>
+                                <div class="form-control-plaintext text-secondary small" x-show="! org">
+                                    Select a warranty company first.
                                 </div>
                             </div>
-                        </form>
-                    @else
-                        <dl class="row g-1 small mb-3">
-                            <dt class="col-4 text-secondary fw-normal">Claim #</dt>
-                            <dd class="col-8 fw-medium">{{ $repairOrder->warranty_claim_reference ?: 'None' }}</dd>
-                            <dt class="col-4 text-secondary fw-normal">Adjuster</dt>
-                            <dd class="col-8 fw-medium">{{ $warrantyAdjuster?->name() ?? 'None' }}</dd>
-                        </dl>
-                    @endif
+                        </div>
+                    </form>
 
-                    <div class="d-flex flex-wrap gap-2 mb-1" data-ro-warranty-actions>
+                    <div class="d-flex flex-wrap gap-2" data-ro-warranty-actions x-show="savedOrg" x-cloak>
                         @if ($warrantyEmail || $warrantyPhone)
                             <form method="POST" action="{{ route('operations.communications.compose') }}" target="_blank" class="d-inline" data-ro-warranty-compose>
                                 @csrf
@@ -126,29 +160,44 @@
                             Correspondence{{ $visitData['activity']->isNotEmpty() ? ' ('.$visitData['activity']->count().')' : '' }}
                         </button>
                     </div>
-                @elseif ($canManageRo)
-                    @if ($canUseDirectory)
-                        <form method="POST" action="{{ route('operations.repair-orders.warranty.update', $repairOrder) }}" class="border rounded p-3" {!! $submitWorksheet !!} data-ro-warranty-assign>
-                            @csrf
-                            <input type="hidden" name="action" value="assign">
-                            @include('operations.directory.partials.ro-picker', ['type' => 'organization', 'field' => 'organization_id', 'kind' => 'warranty', 'placeholder' => 'Search warranty companies', 'label' => 'Warranty company'])
-                            <div class="mt-2">
-                                <label class="form-label" for="ro-warranty-claim-assign">Claim # <span class="text-secondary fw-normal">(optional)</span></label>
-                                <input type="text" class="form-control" id="ro-warranty-claim-assign" name="claim_reference" maxlength="120" placeholder="Claim or authorization #">
+                @elseif ($warrantyOrg)
+                    <div class="mb-3">
+                        <div class="text-secondary small">Warranty company</div>
+                        <div class="fw-medium" data-ro-warranty-name>{{ $warrantyOrg->displayName() }}</div>
+                        @if ($warrantyEmail || $warrantyPhone)
+                            <div class="small text-secondary mt-1">
+                                @if ($warrantyPhone)<span>{{ $warrantyPhone }}</span>@endif
+                                @if ($warrantyPhone && $warrantyEmail)<span class="mx-1">·</span>@endif
+                                @if ($warrantyEmail)<span>{{ $warrantyEmail }}</span>@endif
                             </div>
-                            <div class="text-end mt-3">
-                                <button type="submit" class="btn btn-primary" data-ro-warranty-assign-submit>Assign company</button>
-                            </div>
-                        </form>
-                    @else
-                        <p class="small text-secondary mb-0">Directory access is needed to assign a warranty company.</p>
-                    @endif
+                        @endif
+                    </div>
+                    <dl class="row g-1 small mb-0">
+                        <dt class="col-4 text-secondary fw-normal">Claim #</dt>
+                        <dd class="col-8 fw-medium">{{ $repairOrder->warranty_claim_reference ?: 'None' }}</dd>
+                        <dt class="col-4 text-secondary fw-normal">Adjuster</dt>
+                        <dd class="col-8 fw-medium">{{ $warrantyAdjuster?->name() ?? 'None' }}</dd>
+                    </dl>
                 @else
-                    <p class="small text-secondary mb-0">No warranty company on this visit.</p>
+                    <p class="small text-secondary mb-0">
+                        {{ $canManageRo ? 'Directory access is needed to assign a warranty company.' : 'No warranty company on this visit.' }}
+                    </p>
                 @endif
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn" @click="$store.roOverlay.close()">Done</button>
+
+            <div class="modal-footer flex-wrap gap-2">
+                @if ($canManageRo && $canUseDirectory && $warrantyOrg)
+                    <form method="POST" action="{{ route('operations.repair-orders.warranty.update', $repairOrder) }}" class="me-auto" {!! $submitWorksheet !!} data-ro-warranty-clear-form @submit="if (! confirm('Remove the warranty assignment from this visit? The company and history stay in the directory.')) { $event.preventDefault(); }">
+                        @csrf
+                        <input type="hidden" name="action" value="clear">
+                        <button type="submit" class="btn btn-outline-danger" data-ro-warranty-clear>Remove assignment</button>
+                    </form>
+                @endif
+
+                <button type="button" class="btn" @click="requestClose()" data-ro-warranty-cancel>Cancel</button>
+                @if ($canManageRo && $canUseDirectory)
+                    <button type="button" class="btn btn-primary" data-ro-warranty-save :disabled="! canSave" @click="save()">Save changes</button>
+                @endif
             </div>
         </div>
     </div>

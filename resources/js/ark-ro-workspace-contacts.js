@@ -46,6 +46,137 @@ export function registerRoOverlayStore(Alpine) {
 }
 
 /**
+ * Warranty modal: one cohesive form for company, claim, and adjuster with dirty close protection.
+ */
+export function arkRoWarrantyModal(config = {}) {
+    return {
+        savedOrg: config.savedOrg ?? null,
+        savedClaim: config.savedClaim ?? '',
+        savedAdjusterId: config.savedAdjusterId ?? null,
+        canManage: !! config.canManage,
+        org: config.savedOrg ? { ...config.savedOrg } : null,
+        claim: config.savedClaim ?? '',
+        adjusterId: config.savedAdjusterId ?? null,
+        changingCompany: false,
+
+        get submitAction() {
+            if (! this.org) {
+                return 'assign';
+            }
+
+            if (this.savedOrg && Number(this.savedOrg.id) === Number(this.org.id)) {
+                return 'update';
+            }
+
+            return 'assign';
+        },
+
+        get dirty() {
+            const orgId = this.org?.id ?? null;
+            const savedOrgId = this.savedOrg?.id ?? null;
+            const claim = (this.claim ?? '').trim();
+            const savedClaim = (this.savedClaim ?? '').trim();
+            const adjusterId = this.adjusterId ? Number(this.adjusterId) : null;
+            const savedAdjusterId = this.savedAdjusterId ? Number(this.savedAdjusterId) : null;
+
+            return Number(orgId || 0) !== Number(savedOrgId || 0)
+                || claim !== savedClaim
+                || adjusterId !== savedAdjusterId
+                || this.changingCompany;
+        },
+
+        get canSave() {
+            return this.canManage && !! this.org && ! this.changingCompany;
+        },
+
+        onDirectoryPicked(detail = {}) {
+            if (detail.field === 'picker_organization_id') {
+                if (detail.record) {
+                    this.org = {
+                        id: detail.record.id,
+                        name: detail.record.name,
+                        phone: detail.record.phone ?? '',
+                        email: detail.record.email ?? '',
+                    };
+                    this.changingCompany = false;
+                    this.adjusterId = null;
+                    this.$nextTick(() => this.syncAdjusterPicker({ clear: true }));
+                } else {
+                    this.org = null;
+                    this.adjusterId = null;
+                    this.$nextTick(() => this.syncAdjusterPicker({ clear: true }));
+                }
+
+                return;
+            }
+
+            if (detail.field === 'adjuster_person_id') {
+                this.adjusterId = detail.record?.id ?? null;
+            }
+        },
+
+        syncAdjusterPicker({ clear = false } = {}) {
+            const el = this.$el.querySelector('[data-directory-picker="person"]');
+
+            if (! el || ! window.Alpine) {
+                return;
+            }
+
+            const data = window.Alpine.$data(el);
+
+            if (! data) {
+                return;
+            }
+
+            data.setOrganizationId(this.org?.id ?? null);
+
+            if (clear && typeof data.clear === 'function') {
+                data.clear({ silent: true });
+            }
+        },
+
+        startChangeCompany() {
+            this.changingCompany = true;
+            this.$nextTick(() => {
+                const el = this.$el.querySelector('[data-directory-picker="organization"]');
+                const data = el && window.Alpine ? window.Alpine.$data(el) : null;
+
+                if (data) {
+                    data.clear({ silent: true });
+                    data.openMenu();
+                }
+            });
+        },
+
+        requestClose() {
+            if (this.dirty && ! window.confirm('Discard unsaved warranty changes?')) {
+                return;
+            }
+
+            window.Alpine?.store('roOverlay')?.close();
+        },
+
+        save() {
+            if (! this.canSave) {
+                return;
+            }
+
+            const form = this.$el.querySelector('[data-ro-warranty-form]');
+
+            if (! form) {
+                return;
+            }
+
+            if (typeof window.arkWorksheetFormSubmit === 'function') {
+                window.arkWorksheetFormSubmit(form);
+            } else {
+                form.requestSubmit();
+            }
+        },
+    };
+}
+
+/**
  * Lazy-load the Manage contacts modal body so RO show does not query assignments/overrides until opened.
  * Re-inits Alpine inside the fragment (directory pickers) via Alpine.initTree after insert.
  */
@@ -127,10 +258,12 @@ export async function arkRoOverlaySubmit(event, { close = false } = {}) {
 }
 
 /**
- * Searchable directory field with inline create. Writes the chosen record id into a hidden input named by
- * `field`, so it works inside any normal form post.
+ * Browsable searchable directory combobox with inline create.
+ * Empty / whitespace search browses the directory. Writes the chosen id into a hidden input named by `field`.
  */
 export function arkRoDirectoryPicker(config = {}) {
+    const pageSize = Number(config.limit ?? 25);
+
     return {
         type: config.type ?? 'person',
         kind: config.kind ?? '',
@@ -139,6 +272,8 @@ export function arkRoDirectoryPicker(config = {}) {
         organizationId: config.organizationId ?? null,
         csrf: config.csrf ?? '',
         field: config.field ?? 'person_id',
+        allowCreate: config.allowCreate !== false,
+        createLabel: config.createLabel ?? null,
         selected: config.selected ?? null,
         q: '',
         results: [],
@@ -147,71 +282,251 @@ export function arkRoDirectoryPicker(config = {}) {
         creating: false,
         saving: false,
         error: '',
+        hasMore: false,
+        nextOffset: 0,
+        highlight: -1,
+        matches: [],
+        createName: '',
         extra: { phone: '', email: '' },
         timer: null,
+        requestId: 0,
 
-        search() {
-            clearTimeout(this.timer);
-            this.error = '';
-            this.open = true;
+        get entityLabel() {
+            if (this.createLabel) {
+                return this.createLabel;
+            }
 
-            this.timer = setTimeout(async () => {
-                const term = this.q.trim();
+            if (this.type === 'organization') {
+                return this.kind === 'warranty' ? 'company' : 'organization';
+            }
 
-                if (term === '') {
-                    this.results = [];
+            return 'contact';
+        },
 
-                    return;
+        get newActionLabel() {
+            return this.type === 'organization' ? '+ New company' : '+ New contact';
+        },
+
+        init() {
+            this.$watch('organizationId', () => {
+                this.results = [];
+                this.nextOffset = 0;
+                this.hasMore = false;
+
+                if (this.open) {
+                    this.search({ immediate: true });
                 }
+            });
+        },
+
+        setOrganizationId(id) {
+            const next = id || null;
+
+            if (Number(this.organizationId || 0) === Number(next || 0)) {
+                return;
+            }
+
+            this.organizationId = next;
+        },
+
+        openMenu() {
+            this.open = true;
+            this.error = '';
+            this.search({ immediate: true });
+        },
+
+        onFocus() {
+            this.openMenu();
+        },
+
+        onInput() {
+            this.open = true;
+            this.highlight = -1;
+            this.search();
+        },
+
+        search({ immediate = false, append = false } = {}) {
+            clearTimeout(this.timer);
+
+            const run = async () => {
+                const term = (this.q ?? '').trim();
+                const requestId = ++this.requestId;
+                const offset = append ? this.nextOffset : 0;
 
                 this.loading = true;
+                this.error = '';
+
+                if (! append) {
+                    this.hasMore = false;
+                    this.nextOffset = 0;
+                }
 
                 try {
-                    const params = new URLSearchParams({ q: term, type: this.type, limit: '8' });
+                    const params = new URLSearchParams({
+                        q: term,
+                        type: this.type,
+                        limit: String(pageSize),
+                        offset: String(offset),
+                    });
 
                     if (this.kind) {
                         params.set('kind', this.kind);
+                    }
+
+                    if (this.organizationId) {
+                        params.set('organization_id', String(this.organizationId));
                     }
 
                     const response = await fetch(`${this.searchUrl}?${params}`, {
                         headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
                         credentials: 'same-origin',
                     });
+
+                    if (! response.ok) {
+                        throw new Error('search failed');
+                    }
+
                     const json = await response.json();
 
-                    this.results = json.results ?? [];
+                    if (requestId !== this.requestId) {
+                        return;
+                    }
+
+                    const rows = json.results ?? [];
+                    this.results = append ? [...this.results, ...rows] : rows;
+                    this.hasMore = !! json.has_more;
+                    this.nextOffset = Number(json.next_offset ?? (offset + rows.length));
+                    this.highlight = this.results.length > 0 ? 0 : -1;
                 } catch (error) {
+                    if (requestId !== this.requestId) {
+                        return;
+                    }
+
                     this.error = 'Search failed. Try again.';
+                    if (! append) {
+                        this.results = [];
+                    }
                 } finally {
-                    this.loading = false;
+                    if (requestId === this.requestId) {
+                        this.loading = false;
+                    }
                 }
-            }, 200);
+            };
+
+            if (immediate) {
+                run();
+            } else {
+                this.timer = setTimeout(run, 180);
+            }
+        },
+
+        loadMore() {
+            if (this.loading || ! this.hasMore) {
+                return;
+            }
+
+            this.search({ immediate: true, append: true });
+        },
+
+        onKeydown(event) {
+            if (event.key === 'Escape') {
+                if (this.creating) {
+                    this.cancelCreate();
+                    event.preventDefault();
+
+                    return;
+                }
+
+                if (this.open) {
+                    this.open = false;
+                    event.preventDefault();
+                }
+
+                return;
+            }
+
+            if (event.key === 'ArrowDown') {
+                event.preventDefault();
+                this.open = true;
+
+                if (this.results.length === 0 && ! this.loading) {
+                    this.search({ immediate: true });
+                }
+
+                this.highlight = Math.min(this.results.length - 1, this.highlight + 1);
+
+                return;
+            }
+
+            if (event.key === 'ArrowUp') {
+                event.preventDefault();
+                this.highlight = Math.max(0, this.highlight - 1);
+
+                return;
+            }
+
+            if (event.key === 'Enter') {
+                event.preventDefault();
+
+                if (this.open && this.highlight >= 0 && this.results[this.highlight]) {
+                    this.pick(this.results[this.highlight]);
+                } else if (this.allowCreate && (this.q ?? '').trim() !== '') {
+                    this.startCreate();
+                }
+            }
         },
 
         pick(row) {
-            this.selected = { id: row.id, name: row.name, subtitle: row.subtitle ?? '' };
+            this.selected = {
+                id: row.id,
+                name: row.name,
+                subtitle: row.subtitle ?? '',
+                phone: Array.isArray(row.phones) ? (row.phones[0] ?? '') : (row.phone ?? ''),
+                email: Array.isArray(row.emails) ? (row.emails[0] ?? '') : (row.email ?? ''),
+            };
             this.open = false;
             this.results = [];
             this.q = '';
             this.creating = false;
+            this.matches = [];
+            this.createName = '';
+            this.highlight = -1;
             this.$dispatch('directory-picked', { field: this.field, record: this.selected });
         },
 
-        clear() {
+        clear({ silent = false } = {}) {
             this.selected = null;
-            this.$dispatch('directory-picked', { field: this.field, record: null });
+            this.q = '';
+            this.creating = false;
+            this.matches = [];
+
+            if (! silent) {
+                this.$dispatch('directory-picked', { field: this.field, record: null });
+            }
         },
 
-        startCreate() {
+        startCreate(prefill = null) {
             this.creating = true;
             this.open = false;
             this.error = '';
+            this.matches = [];
+            this.createName = (prefill ?? this.q ?? '').trim();
+            this.extra = { phone: '', email: '' };
         },
 
-        async create() {
-            const name = this.q.trim();
+        cancelCreate() {
+            this.creating = false;
+            this.matches = [];
+            this.error = '';
+            this.openMenu();
+        },
+
+        async create({ confirmDuplicate = false } = {}) {
+            const name = (this.createName || this.q || '').trim();
 
             if (name === '' || this.saving) {
+                this.error = this.type === 'organization' ? 'Company name is required.' : 'Name is required.';
+
                 return;
             }
 
@@ -220,21 +535,27 @@ export function arkRoDirectoryPicker(config = {}) {
 
             const endpoints = [];
 
-            if (this.extra.phone.trim() !== '') {
+            if ((this.extra.phone ?? '').trim() !== '') {
                 endpoints.push({ channel: 'phone', label: 'main', value: this.extra.phone.trim(), is_primary: true });
             }
 
-            if (this.extra.email.trim() !== '') {
+            if ((this.extra.email ?? '').trim() !== '') {
                 endpoints.push({ channel: 'email', label: 'main', value: this.extra.email.trim(), is_primary: true });
             }
 
             const payload = this.type === 'organization'
-                ? { name, kind: this.kind || 'general', endpoints }
+                ? {
+                    name,
+                    kind: this.kind || 'general',
+                    endpoints,
+                    confirm_duplicate: confirmDuplicate,
+                }
                 : {
                     first_name: name.split(/\s+/)[0],
                     last_name: name.split(/\s+/).slice(1).join(' '),
                     organization_id: this.organizationId,
                     endpoints,
+                    confirm_duplicate: confirmDuplicate,
                 };
 
             try {
@@ -251,6 +572,13 @@ export function arkRoDirectoryPicker(config = {}) {
                 });
                 const json = await response.json();
 
+                if (response.status === 422 && Array.isArray(json.matches) && json.matches.length > 0) {
+                    this.matches = json.matches;
+                    this.error = json.message ?? 'A matching record already exists.';
+
+                    return;
+                }
+
                 if (! response.ok) {
                     this.error = Object.values(json.errors ?? {}).flat()[0] ?? json.message ?? 'Could not create.';
 
@@ -258,6 +586,7 @@ export function arkRoDirectoryPicker(config = {}) {
                 }
 
                 this.extra = { phone: '', email: '' };
+                this.matches = [];
                 this.pick(json);
             } catch (error) {
                 this.error = 'Could not create. Try again.';

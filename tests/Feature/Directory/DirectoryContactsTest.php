@@ -138,6 +138,14 @@ test('search finds people and organizations by formatted phone, email, org name,
     expect(collect($search(['tag' => 'field'])['results'])->pluck('id')->all())->toBe([$person->id]);
     expect(collect($search(['kind' => 'warranty'])['results'])->pluck('type')->unique()->all())->toBe(['organization']);
 
+    // Empty / whitespace browse returns directory rows without requiring a typed query.
+    $browse = $search(['q' => '   ', 'type' => 'organization', 'kind' => 'warranty', 'limit' => 25]);
+    expect($browse['results'])->not->toBeEmpty()
+        ->and($browse)->toHaveKeys(['has_more', 'next_offset']);
+
+    $byOrg = $search(['q' => '', 'type' => 'person', 'organization_id' => $organization->id]);
+    expect(collect($byOrg['people'])->pluck('id')->all())->toBe([$person->id]);
+
     $this->actingAs($this->advisor)->get(route('operations.directory.index', ['q' => '5553034040']))
         ->assertOk()->assertSee('Dana Adjuster')->assertDontSee('Unrelated Person');
 });
@@ -175,6 +183,24 @@ test('inline create endpoints return picker rows for a warranty organization and
     ])->assertCreated()->assertJsonPath('type', 'person')->assertJsonPath('organization_id', $org['id']);
 
     $this->actingAs($this->advisor)->postJson(route('operations.directory.inline.people.store'), [])->assertUnprocessable();
+});
+
+test('inline organization create surfaces existing matches instead of silently duplicating', function () {
+    directoryOrganization('Exact Match Warranty', ['kind' => 'warranty']);
+
+    $blocked = $this->actingAs($this->advisor)->postJson(route('operations.directory.inline.organizations.store'), [
+        'name' => 'Exact Match Warranty',
+        'kind' => 'warranty',
+    ])->assertUnprocessable()->json();
+
+    expect($blocked['matches'])->not->toBeEmpty()
+        ->and($blocked['matches'][0]['name'])->toBe('Exact Match Warranty');
+
+    $this->actingAs($this->advisor)->postJson(route('operations.directory.inline.organizations.store'), [
+        'name' => 'Exact Match Warranty',
+        'kind' => 'warranty',
+        'confirm_duplicate' => true,
+    ])->assertCreated();
 });
 
 test('membership attach and detach', function () {

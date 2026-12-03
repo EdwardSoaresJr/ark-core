@@ -68,7 +68,11 @@ test('the repair order header renders four sections with real service history co
         ->and($html)->toContain('data-ro-warranty-state="none"')
         ->and($html)->toContain('data-ro-warranty-open')
         ->and($html)->toContain('data-ro-warranty-modal')
-        ->and($html)->not->toContain('Save claim');
+        ->and($html)->toContain('>Warranty</span>')
+        ->and($html)->toContain('data-directory-new')
+        ->and($html)->toContain('data-ro-warranty-save')
+        ->and($html)->not->toContain('Save claim')
+        ->and($html)->not->toContain('Warranty assignment is visit bookkeeping only. It does not change billing class');
 });
 
 test('warranty company can be assigned from the directory, changed, and cleared', function () {
