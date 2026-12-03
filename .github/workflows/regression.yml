@@ -59,7 +59,7 @@ jobs:
 
       - name: Keep this run's failure list
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: regression-failures
           path: ${{ runner.temp }}/failures.txt
