@@ -13,6 +13,12 @@
     'publicSurfacePage' => null,
     /** Full-bleed public page sections; inner content keeps customer-page-inset */
     'editorialSections' => false,
+    /**
+     * Optional published website chrome HTML (scoped by the host). When non-empty, Core omits
+     * its own site-header for that region. Operational portal body stays in $slot.
+     */
+    'headerHtml' => '',
+    'footerHtml' => '',
     'vite' => ['resources/css/app.css', 'resources/js/app.js'],
 ])
 
@@ -20,6 +26,10 @@
     $headerData = \App\Ark\Customer\CustomerSurfaceHeaderData::viewData();
     $theme = \App\Ark\Customer\Theme\CustomerThemes::current();
     $appearance = in_array($defaultAppearance, ['light', 'dark', 'system'], true) ? $defaultAppearance : 'system';
+    $designedHeader = is_string($headerHtml) && trim($headerHtml) !== '';
+    $designedFooter = is_string($footerHtml) && trim($footerHtml) !== '';
+    $useCoreNav = $showNav && ! $designedHeader;
+    $useCoreFooter = $showFooter && ! $designedFooter;
 
     $mainClass = $layout === 'split'
         ? 'customer-shell__main customer-shell__main--split'
@@ -75,7 +85,9 @@
     >
         @include('partials.public-notice')
         <div class="customer-shell flex flex-1 flex-col">
-            @if ($showNav)
+            @if ($designedHeader)
+                {!! $headerHtml !!}
+            @elseif ($useCoreNav)
                 @include('partials.customer.site-header', $headerData + ['showThemeToggle' => $showThemeToggle])
             @endif
 
@@ -92,7 +104,9 @@
                 {{ $slot }}
             </main>
 
-            @if ($showFooter)
+            @if ($designedFooter)
+                {!! $footerHtml !!}
+            @elseif ($useCoreFooter)
                 @include('partials.customer.site-footer', $headerData)
             @endif
 
