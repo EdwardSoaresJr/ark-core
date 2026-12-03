@@ -73,7 +73,7 @@ final class StationCallsProjection
             'status' => $session->status?->value,
             'status_label' => $session->status?->operationalLabel(),
             'from_display' => $session->from_number,
-            'customer_label' => $customer !== null ? trim($customer->first_name.' '.$customer->last_name) : null,
+            'customer_label' => $customer?->name,
             'owned_by' => $session->owner?->name,
             'repair_order_id' => $repairOrder?->repair_order_id,
             'vehicle_label' => $repairOrder?->vehicle?->display_name,

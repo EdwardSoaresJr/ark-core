@@ -38,8 +38,12 @@ final class EnsureCustomerDirectoryPerson
             }
 
             $person = DirectoryPerson::query()->create([
-                'first_name' => trim((string) $customer->first_name) !== '' ? trim((string) $customer->first_name) : 'Customer',
-                'last_name' => trim((string) $customer->last_name),
+                'first_name' => $customer->isBusiness()
+                    ? (trim((string) $customer->business_name) !== '' ? trim((string) $customer->business_name) : 'Business')
+                    : (trim((string) $customer->first_name) !== '' ? trim((string) $customer->first_name) : 'Customer'),
+                'last_name' => $customer->isBusiness()
+                    ? 'Account'
+                    : trim((string) $customer->last_name),
                 'linked_customer_id' => $customer->id,
             ]);
 

@@ -36,7 +36,7 @@ final class KeyTagPrintContext
         $repairOrder->loadMissing(['customer', 'vehicle']);
 
         $customer = $repairOrder->customer;
-        $custRaw = trim(($customer?->first_name ?? '').' '.($customer?->last_name ?? '')) ?: 'Customer';
+        $custRaw = trim((string) ($customer?->name ?? '')) ?: 'Customer';
         $cust = Str::limit($custRaw, self::CUSTOMER_NAME_KEY_TAG_LIMIT);
 
         $vehicle = $repairOrder->vehicle;

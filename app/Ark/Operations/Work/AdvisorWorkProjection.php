@@ -262,9 +262,7 @@ final class AdvisorWorkProjection
             $customer = $repairOrder->customer;
         }
 
-        $customerName = $customer !== null
-            ? trim($customer->first_name.' '.$customer->last_name)
-            : null;
+        $customerName = $customer !== null ? $customer->name : null;
 
         $context = $this->contextLabel($item, $customer, $repairOrder);
         $dollarsAtRiskCents = $kind === 'follow_up' && $repairOrder !== null
@@ -307,7 +305,7 @@ final class AdvisorWorkProjection
         }
 
         if ($customer !== null) {
-            return trim($customer->first_name.' '.$customer->last_name);
+            return $customer->name;
         }
 
         if ($item->vehicle !== null) {

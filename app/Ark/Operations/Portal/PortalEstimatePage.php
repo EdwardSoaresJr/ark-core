@@ -127,7 +127,10 @@ final class PortalEstimatePage
             $this->recordEvidencePresented->handle($repairOrder, $presented);
         }
 
-        $customerFirstName = trim((string) ($repairOrder->customer->first_name ?? ''));
+        $customer = $repairOrder->customer;
+        $customerFirstName = $customer?->isBusiness()
+            ? trim((string) ($customer->business_name ?? ''))
+            : trim((string) ($customer->first_name ?? ''));
 
         return view('portal.estimate', [
             'repairOrder' => $repairOrder,
@@ -158,7 +161,7 @@ final class PortalEstimatePage
             'collectionSummary' => $collectionSummary,
             'paymentNotice' => $paymentNotice,
             'square' => $this->capture->publicConfig(),
-            'customerName' => trim($repairOrder->customer->first_name.' '.$repairOrder->customer->last_name),
+            'customerName' => $customer?->name ?? 'Customer',
             'customerFirstName' => $customerFirstName !== '' ? $customerFirstName : null,
             'shopDisplayName' => ShopSettings::current()->displayName(),
             'shopHeadline' => null,
