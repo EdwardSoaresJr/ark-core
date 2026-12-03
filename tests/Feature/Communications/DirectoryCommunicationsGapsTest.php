@@ -219,7 +219,8 @@ test('RO header Message is a compose deep link that ties only the repair order t
         ->toContain('data-ro-warranty-call')
         ->toContain('href="tel:')
         ->toContain('data-ro-warranty-log')
-        ->toContain('data-ro-warranty-threads');
+        ->toContain('data-ro-warranty-correspondence')
+        ->not->toContain('data-ro-warranty-threads');
 
     $response = $this->post(route('operations.communications.compose'), ['email' => 'claims@acme-warranty.test', 'repair_order_id' => $ro->id]);
     $conversation = Conversation::query()->where('contact_address', 'claims@acme-warranty.test')->firstOrFail();
