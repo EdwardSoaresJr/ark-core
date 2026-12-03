@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Ark\Operations\Directory\Acceptance;
 
+use App\Ark\Operations\Communications\OperationalCommunicationChannel;
+use App\Ark\Operations\Communications\OperationalCommunicationDirection;
+use App\Ark\Operations\Conversations\ConversationRecorder;
+use App\Ark\Operations\Conversations\ConversationResolver;
 use App\Ark\Operations\Customers\Customer;
 use App\Ark\Operations\Directory\Actions\UpsertDirectoryOrganization;
 use App\Ark\Operations\Directory\Actions\UpsertDirectoryPerson;
@@ -47,6 +51,8 @@ final class Seed337WorkspaceAcceptance
         private readonly SyncRepairOrderWarranty $warranty,
         private readonly CreateScopedNote $notes,
         private readonly LinkScopedNoteToRepairOrder $linkNotes,
+        private readonly ConversationRecorder $conversations,
+        private readonly ConversationResolver $conversationResolver,
     ) {}
 
     /** @return array{scenarios: array<string, array{label: string, urls: list<string>, actions: list<string>}>} */
@@ -111,13 +117,64 @@ final class Seed337WorkspaceAcceptance
         ], DirectoryPerson::query()->whereHas('endpoints', fn ($q) => $q->where('value', 'riley.rep+337acca@example.test'))->first());
 
         $customer = $this->customer('Jordan', 'Tacoma337A', 'jordan.tacoma+337acca@example.test', '719-555-3373');
-        $vehicle = $this->vehicle($customer, 2017, 'Toyota', 'Tacoma', '337ACC1', '1T337ACCATEST00001');
+        // VINs are varchar(17); keep synthetic markers inside that length.
+        $vehicle = $this->vehicle($customer, 2017, 'Toyota', 'Tacoma', '337ACC1', '1T337ACCATEST0001');
 
         $current = $this->repairOrder($customer, $vehicle, RepairOrderStatus::InProgress, '337-ACC-A engine replacement — editable', now()->subHours(2));
         $this->warranty->assign($current, (int) $org->id, 'PP-337-ENGINE-01', (int) $adjuster->id);
 
         $concern = $this->concern($current, 'Engine replacement (warranty)', RepairOrderConcernDisposition::Approved, 1, 'Internal knock; oil analysis pending.', 'Authorize short-block replacement under contract.');
         $this->line($current, $concern, RepairOrderLineType::Labor, 'Engine R&R labor (synthetic)', 185000);
+        $supplemental = $this->concern($current, 'Supplemental labor discussion', RepairOrderConcernDisposition::Recommended, 2, 'Labor hours may exceed authorization.', 'Discuss with adjuster before proceeding.');
+        $this->line($current, $supplemental, RepairOrderLineType::Labor, 'Supplemental diagnose/setup (synthetic)', 24000);
+
+        if ($actor !== null) {
+            // Recorded history only — never delivers externally.
+            $this->conversations->recordRepairOrderEmail(
+                $current,
+                $actor,
+                'claims+337acca@example.test',
+                '[337-ACC-A] Outbound: claim PP-337-ENGINE-01 opened for short-block authorization.',
+                OperationalCommunicationChannel::Email,
+                [
+                    'third_party' => true,
+                    'organization_id' => $org->id,
+                    'person_id' => $adjuster->id,
+                    'synthetic' => true,
+                    'acceptance_marker' => self::MARKER,
+                ],
+            );
+            $this->conversations->recordAdvisorLog(
+                $current,
+                $actor,
+                OperationalCommunicationChannel::Email,
+                OperationalCommunicationDirection::Inbound,
+                '[337-ACC-A] Inbound: claims desk requested oil analysis photos before approving supplemental labor.',
+                [
+                    'third_party' => true,
+                    'organization_id' => $org->id,
+                    'person_id' => $adjuster->id,
+                    'repair_order_id' => $current->id,
+                    'synthetic' => true,
+                    'acceptance_marker' => self::MARKER,
+                ],
+            );
+            $this->conversations->recordAdvisorLog(
+                $current,
+                $actor,
+                OperationalCommunicationChannel::Phone,
+                OperationalCommunicationDirection::Outbound,
+                '[337-ACC-A] Phone with Alex Adjuster337A: reviewed knock complaint, pending oil analysis, claim PP-337-ENGINE-01.',
+                [
+                    'third_party' => true,
+                    'organization_id' => $org->id,
+                    'person_id' => $adjuster->id,
+                    'repair_order_id' => $current->id,
+                    'synthetic' => true,
+                    'acceptance_marker' => self::MARKER,
+                ],
+            );
+        }
 
         $prior = $this->repairOrder($customer, $vehicle, RepairOrderStatus::Closed, '337-ACC-A prior claim different number', now()->subMonths(8));
         $this->warranty->assign($prior, (int) $org->id, 'PP-337-PRIOR-88', null);
@@ -133,6 +190,7 @@ final class Seed337WorkspaceAcceptance
                 'Assign/change adjuster and claim #; Message/Call/Log activity; Correspondence',
                 'Open Service History → Other (warranty) for prior claim PP-337-PRIOR-88',
                 'Manage contacts; inspect Premier Protect reps Alex + Riley',
+                'Review seeded inbound/outbound email + phone note on this RO and org correspondence',
             ],
         ];
     }
@@ -141,7 +199,7 @@ final class Seed337WorkspaceAcceptance
     private function scenarioReturningRetail(?User $actor): array
     {
         $customer = $this->customer('Morgan', 'Retail337B', 'morgan.retail+337accb@example.test', '719-555-3374');
-        $vehicle = $this->vehicle($customer, 2015, 'Honda', 'Civic', '337ACC2', '2H337ACCATEST00002');
+        $vehicle = $this->vehicle($customer, 2015, 'Honda', 'Civic', '337ACC2', '2H337ACCATEST0002');
 
         foreach ([
             ['summary' => 'Oil service', 'months' => 14, 'cents' => 8900],
@@ -196,7 +254,7 @@ final class Seed337WorkspaceAcceptance
     private function scenarioDiagnosticNotes(?User $actor): array
     {
         $customer = $this->customer('Casey', 'Diag337C', 'casey.diag+337accc@example.test', '719-555-3375');
-        $vehicle = $this->vehicle($customer, 2019, 'Ford', 'F-150', '337ACC3', '1F337ACCATEST00003');
+        $vehicle = $this->vehicle($customer, 2019, 'Ford', 'F-150', '337ACC3', '1F337ACCATEST0003');
 
         $pinned = $this->note($actor, $vehicle->id, '[337-ACC-C] PINNED: misfire on #5 — keep plug wires labeled.', pinned: true);
         $this->note($actor, $vehicle->id, '[337-ACC-C] Unresolved: intermittent P0305 after rain.');
@@ -224,8 +282,8 @@ final class Seed337WorkspaceAcceptance
     private function scenarioFleet(?User $actor): array
     {
         $customer = $this->customer('Summit', 'Fleet337D', 'ap+337accd@example.test', '719-555-3376', lastNameExtra: 'LLC');
-        $v1 = $this->vehicle($customer, 2021, 'Chevrolet', 'Express', 'FLT3371', '1G337ACCATEST00004');
-        $v2 = $this->vehicle($customer, 2020, 'Chevrolet', 'Express', 'FLT3372', '1G337ACCATEST00005');
+        $v1 = $this->vehicle($customer, 2021, 'Chevrolet', 'Express', 'FLT3371', '1G337ACCATEST0004');
+        $v2 = $this->vehicle($customer, 2020, 'Chevrolet', 'Express', 'FLT3372', '1G337ACCATEST0005');
 
         $manager = $this->people->handle([
             'first_name' => 'Fran',
@@ -325,6 +383,49 @@ final class Seed337WorkspaceAcceptance
             ],
         ], DirectoryPerson::query()->where('last_name', 'Endpoint337E')->first());
 
+        if ($actor !== null) {
+            // Linked synthetic email on the warranty org thread (recorded only).
+            $linkedCustomer = $this->customer('Dana', 'Dir337E', 'dana.dir+337acce@example.test', '719-555-3381');
+            $linkedVehicle = $this->vehicle($linkedCustomer, 2018, 'Nissan', 'Rogue', '337ACCE', '5N337ACCATEST000E');
+            $linkedRo = $this->repairOrder($linkedCustomer, $linkedVehicle, RepairOrderStatus::Closed, '337-ACC-E directory correspondence host', now()->subWeeks(3));
+            $this->conversations->recordRepairOrderEmail(
+                $linkedRo,
+                $actor,
+                'shared+337acce@example.test',
+                '[337-ACC-E] Linked email to Directory Warranty Hub about parts authorization follow-up.',
+                OperationalCommunicationChannel::Email,
+                [
+                    'third_party' => true,
+                    'organization_id' => $warranty->id,
+                    'synthetic' => true,
+                    'acceptance_marker' => self::MARKER,
+                ],
+            );
+            $this->conversations->recordOutboundSms(
+                $linkedCustomer,
+                $actor,
+                '[337-ACC-E] Synthetic SMS about supplier ETA — recorded only, not delivered.',
+                'SYN337ACCE0001',
+                $linkedRo,
+                [
+                    'synthetic' => true,
+                    'acceptance_marker' => self::MARKER,
+                    'delivery_suppressed' => true,
+                ],
+            );
+            // Unassigned / ambiguous contact surface: email conversation without a customer link beyond the address.
+            $this->conversations->recordSystemEmail(
+                $this->conversationResolver->forEmail('unassigned+337acce@example.test'),
+                'unassigned+337acce@example.test',
+                '[337-ACC-E] Unassigned inbound-looking synthetic note awaiting directory link.',
+                [
+                    'synthetic' => true,
+                    'acceptance_marker' => self::MARKER,
+                    'unassigned' => true,
+                ],
+            );
+        }
+
         return [
             'label' => 'Scenario E — Communications directory search set',
             'urls' => [
@@ -336,6 +437,7 @@ final class Seed337WorkspaceAcceptance
                 'Search 337-ACC-E: warranty + supplier orgs',
                 'Open shared+337acce@example.test as ambiguous/shared endpoint example',
                 'Filter Organizations → Warranty',
+                'Inspect linked email/SMS on Directory Warranty Hub and unassigned+337acce thread',
             ],
         ];
     }
