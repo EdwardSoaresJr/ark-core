@@ -163,6 +163,8 @@ use InvalidArgumentException;
     'shop_overhead_per_hour_cents',
     'shop_excellence_targets',
     'google_reviews_url',
+    'google_place_id',
+    'google_maps_url',
     'learn_training_gate_enabled',
     'appointments_enabled',
     'shop_memory',
@@ -587,6 +589,117 @@ TEXT;
         $unit = trim($unit);
 
         return $unit !== '' ? trim($line1.' '.$unit) : $line1;
+    }
+
+    /**
+     * Public Google Maps / Business Profile destination for directions and embeds.
+     * Prefer an explicit maps URL, then Place ID search, then business name + address.
+     */
+    public function googleMapsDestinationUrl(): string
+    {
+        $explicit = trim((string) ($this->google_maps_url ?? ''));
+        if ($explicit !== '' && self::isAllowedGoogleMapsUrl($explicit)) {
+            return $explicit;
+        }
+
+        $placeId = self::normalizeGooglePlaceId($this->google_place_id ?? null);
+        $label = trim($this->displayName().' '.$this->googleMatchedPostalAddress());
+
+        if ($placeId !== null) {
+            $query = [
+                'api' => '1',
+                'destination' => $label !== '' ? $label : $placeId,
+                'destination_place_id' => $placeId,
+            ];
+
+            return 'https://www.google.com/maps/dir/?'.http_build_query($query);
+        }
+
+        if ($label === '') {
+            return '';
+        }
+
+        // Name + address fallback until a Place ID is configured — still a directions destination.
+        return 'https://www.google.com/maps/dir/?api=1&destination='.rawurlencode($label);
+    }
+
+    /** Embeddable Google Maps URL that does not require a paid Places API key. */
+    public function googleMapsEmbedUrl(): string
+    {
+        $explicit = trim((string) ($this->google_maps_url ?? ''));
+        if ($explicit !== '' && self::isAllowedGoogleMapsUrl($explicit)) {
+            if (str_contains($explicit, 'output=embed')) {
+                return $explicit;
+            }
+            if (preg_match('#^https://(www\.)?(google\.[^/]+/maps|maps\.google\.[^/]+)#i', $explicit) === 1) {
+                return $explicit.(str_contains($explicit, '?') ? '&' : '?').'output=embed';
+            }
+        }
+
+        $placeId = self::normalizeGooglePlaceId($this->google_place_id ?? null);
+        $label = trim($this->displayName().' '.$this->googleMatchedPostalAddress());
+        $query = $label !== '' ? $label : (string) $placeId;
+
+        if ($query === '') {
+            return '';
+        }
+
+        return 'https://maps.google.com/maps?q='.rawurlencode($query).'&z=15&output=embed';
+    }
+
+    public static function isAllowedGoogleMapsUrl(string $url): bool
+    {
+        if (preg_match('#^https://#i', $url) !== 1) {
+            return false;
+        }
+
+        $host = strtolower((string) (parse_url($url, PHP_URL_HOST) ?: ''));
+        $path = strtolower((string) (parse_url($url, PHP_URL_PATH) ?: ''));
+
+        // maps.app.goo.gl is Google Maps' share host. Bare goo.gl is rejected (generic shortener).
+        if ($host === 'maps.google.com' || $host === 'maps.app.goo.gl') {
+            return true;
+        }
+
+        if (preg_match('#^(www\.)?google\.[a-z.]+$#', $host) === 1) {
+            return str_contains($path, '/maps') || str_contains(strtolower($url), '/maps');
+        }
+
+        return false;
+    }
+
+    public static function normalizeGooglePlaceId(mixed $value): ?string
+    {
+        if (! is_string($value)) {
+            return null;
+        }
+
+        $value = trim($value);
+        if ($value === '') {
+            return null;
+        }
+
+        // Google Place IDs are opaque tokens (commonly ChIJ…). Reject free-form URLs here.
+        if (preg_match('#^https?://#i', $value) === 1) {
+            return null;
+        }
+
+        return preg_match('#^[A-Za-z0-9_-]{10,255}$#', $value) === 1 ? $value : null;
+    }
+
+    public function googleMatchedPostalAddress(): string
+    {
+        $cityState = trim(implode(', ', array_filter([
+            trim((string) ($this->city ?? '')),
+            trim((string) ($this->state ?? '')),
+        ])));
+        $postal = trim((string) ($this->postal_code ?? ''));
+        $cityLine = trim($cityState.($postal !== '' ? ' '.$postal : ''));
+
+        return trim(implode(', ', array_filter([
+            $this->googleMatchedStreetAddress(),
+            $cityLine,
+        ])));
     }
 
     /**

@@ -25,7 +25,11 @@ test('a light brand color gets dark button text and a darkened link color that s
         ->and(ThemeColor::contrast($vars['light']['--public-link'], '#f4f1ea'))->toBeGreaterThanOrEqual(4.5)
         ->and(ThemeColor::contrast($vars['light']['--public-link'], '#ffffff'))->toBeGreaterThanOrEqual(4.5)
         ->and(ThemeColor::contrast($vars['dark']['--public-link'], '#121212'))->toBeGreaterThanOrEqual(4.5)
-        ->and($vars['dark']['--public-surface-shop-alt'])->toBe('#121212');
+        ->and($vars['dark']['--public-surface-shop-alt'])->toBe('#121212')
+        ->and($vars['dark']['--public-surface-elevated'])->toBe('#202222')
+        ->and($vars['dark']['--public-surface-input'])->toBe('#181818')
+        ->and($vars['dark']['--public-border'])->toBe('#383838')
+        ->and($vars['all']['--public-content-max'])->toBe('var(--arksites-content-max, 68rem)');
 });
 
 test('every brand color yields readable button text and links', function (string $brand) {
@@ -43,6 +47,16 @@ test('ARK Cerulean keeps dark button text because white on brand fails WCAG AA',
         ->and($vars['all']['--public-on-brand'])->not->toBe('#ffffff')
         ->and(ThemeColor::contrast($vars['all']['--public-brand'], $vars['all']['--public-on-brand']))->toBeGreaterThanOrEqual(4.5)
         ->and(ThemeColor::contrast('#0099cc', '#ffffff'))->toBeLessThan(4.5);
+});
+
+test('deeper cerulean primary buttons use white text at WCAG AA', function () {
+    $vars = CustomerTheme::fromArray(['brand' => '#007da6', 'accent' => '#0099cc'])->variables();
+
+    expect($vars['all']['--public-brand'])->toBe('#007da6')
+        ->and($vars['all']['--public-on-brand'])->toBe('#ffffff')
+        ->and($vars['all']['--public-accent'])->toBe('#0099cc')
+        ->and(ThemeColor::contrast('#007da6', '#ffffff'))->toBeGreaterThanOrEqual(4.5)
+        ->and(ThemeColor::contrast($vars['all']['--public-brand'], $vars['all']['--public-on-brand']))->toBeGreaterThanOrEqual(4.5);
 });
 
 test('invalid values fall back to the default one by one and nothing free-form reaches the stylesheet', function () {

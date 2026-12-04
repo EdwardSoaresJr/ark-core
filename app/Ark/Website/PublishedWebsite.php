@@ -120,17 +120,16 @@ final class PublishedWebsite
 
     public function mapEmbedUrl(): ?string
     {
-        $address = $this->address();
-        if ($address === '') {
-            return null;
-        }
+        $embed = $this->shop->googleMapsEmbedUrl();
 
-        $query = trim($this->shopName().' '.$address);
-        if ($query === '') {
-            return null;
-        }
+        return $embed !== '' ? $embed : null;
+    }
 
-        return 'https://maps.google.com/maps?q='.rawurlencode($query).'&z=15&output=embed';
+    public function mapDirectionsUrl(): ?string
+    {
+        $url = $this->shop->googleMapsDestinationUrl();
+
+        return $url !== '' ? $url : null;
     }
 
     public function googleReviewsUrl(): string

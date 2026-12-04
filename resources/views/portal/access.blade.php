@@ -2,6 +2,10 @@
     $shop = \App\Ark\Operations\Settings\ShopSettings::current();
     $shopName = $shop->displayName();
     $bookContinuation = (bool) ($bookContinuation ?? false);
+    $shopTel = \App\Ark\Operations\PhoneNumber::telUri($shop->phone);
+    $shopContactHref = $shopTel
+        ?: (filled($shop->email) ? 'mailto:'.rawurlencode((string) $shop->email) : url('/contact'));
+    $shopContactLabel = 'Contact our shop';
 @endphp
 
 <x-portal.app>
@@ -13,7 +17,7 @@
                     <h1 class="public-hero__title">Continue with your phone</h1>
 
                     <div class="public-hero__lede">
-                        <p class="font-semibold text-slate-900">
+                        <p class="font-semibold text-[color:var(--public-text)]">
                             We’ll look up your vehicle next.
                         </p>
                         <p>
@@ -26,7 +30,7 @@
                     <h1 class="public-hero__title">Sign in</h1>
 
                     <div class="public-hero__lede">
-                        <p class="font-semibold text-slate-900">
+                        <p class="font-semibold text-[color:var(--public-text)]">
                             See your estimates, invoices, and service history.
                         </p>
                         <p>
@@ -43,23 +47,11 @@
                 'formHeading' => $bookContinuation ? 'Confirm it’s you' : 'Sign in',
                 'formSubheading' => $bookContinuation
                     ? 'Mobile number or email on file with the shop.'
-                    : 'Use the email or mobile number on your estimate or invoice.',
-                'submitLabel' => 'Send code',
+                    : 'Use the email or mobile number associated with your account.',
+                'submitLabel' => 'Send Code',
+                'shopContactHref' => $shopContactHref,
+                'shopContactLabel' => $shopContactLabel,
             ])
-
-            <div class="public-panel">
-                @if ($bookContinuation)
-                    <p class="text-sm font-semibold text-slate-900">Prefer text?</p>
-                    <p class="mt-2 text-sm leading-relaxed text-slate-600">
-                        Enter the mobile number {{ $shopName }} has for you above - we’ll text a 6-digit code.
-                    </p>
-                @else
-                    <p class="text-sm font-semibold text-slate-900">Don’t have a code yet?</p>
-                    <p class="mt-2 text-sm leading-relaxed text-slate-600">
-                        Call {{ $shopName }} if you need help finding the right email or number on file.
-                    </p>
-                @endif
-            </div>
         </x-slot:rail>
     </x-customer.split-page>
 </x-portal.app>

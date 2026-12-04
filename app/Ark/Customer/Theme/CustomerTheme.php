@@ -199,6 +199,8 @@ final class CustomerTheme
                 '--public-radius-control' => $control,
                 '--public-radius' => $card,
                 '--public-radius-media' => $card,
+                // Sites chrome may override via --arksites-content-max; portal shells follow this.
+                '--public-content-max' => 'var(--arksites-content-max, 68rem)',
             ],
             'light' => [
                 '--public-link' => $link,
@@ -206,6 +208,8 @@ final class CustomerTheme
                 '--public-link-hover' => $linkHover,
                 '--public-surface-shop' => $surface,
                 '--public-surface-shop-alt' => ThemeColor::mix($surface, $ink, 0.035),
+                '--public-surface-elevated' => $surface,
+                '--public-surface-input' => $surface,
                 '--public-text' => $ink,
                 '--public-text-muted' => ThemeColor::mix($ink, $surface, 0.35),
                 '--public-border' => 'rgb('.ThemeColor::channels($ink).' / 0.12)',
@@ -217,15 +221,17 @@ final class CustomerTheme
                 '--public-link-rgb' => ThemeColor::channels($linkDark),
                 '--public-link-hover' => $linkDarkHover,
                 // Neutral charcoal surfaces for public websites — never administrative slate/navy.
-                '--public-surface-shop' => '#101010',
+                '--public-surface-shop' => self::DARK_SURFACE,
                 '--public-surface-shop-alt' => self::DARK_SURFACE,
+                '--public-surface-elevated' => '#202222',
+                '--public-surface-input' => '#181818',
                 '--public-text' => '#f5f5f5',
                 '--public-text-muted' => '#cccccc',
-                '--public-border' => 'rgb(255 255 255 / 0.14)',
+                '--public-border' => '#383838',
                 '--public-ink' => '#f5f5f5',
                 '--public-ink-rgb' => '245 245 245',
                 '--public-navy' => '#f5f5f5',
-                '--public-navy-soft' => '#1c1c1c',
+                '--public-navy-soft' => '#202222',
             ],
         ];
     }

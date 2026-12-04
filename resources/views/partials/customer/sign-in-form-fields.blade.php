@@ -1,16 +1,18 @@
 @php
     $formHeading = $formHeading ?? 'Sign in';
     $formSubheading = $formSubheading ?? 'Email address or mobile number on file with the shop.';
-    $submitLabel = $submitLabel ?? 'Send code';
-    $contactPlaceholder = 'name@example.com or 555-555-0100';
+    $submitLabel = $submitLabel ?? 'Send Code';
+    $contactPlaceholder = 'Email or mobile number';
+    $shopContactHref = $shopContactHref ?? null;
+    $shopContactLabel = $shopContactLabel ?? 'Contact our shop';
 @endphp
 
 <section class="public-panel public-panel--accent">
-    <h2 class="text-xl font-bold tracking-tight text-slate-950">{{ $formHeading }}</h2>
-    <p class="mt-1.5 text-sm leading-relaxed text-slate-600 sm:text-base">{{ $formSubheading }}</p>
+    <h2 class="text-xl font-bold tracking-tight text-[color:var(--public-text)]">{{ $formHeading }}</h2>
+    <p class="mt-1.5 text-sm leading-relaxed text-[color:var(--public-text-muted)] sm:text-base">{{ $formSubheading }}</p>
 
     @if (session('portal_access_easter_egg'))
-        <p class="mt-4 rounded-md border border-sky-200 bg-sky-50 px-3 py-2.5 text-sm leading-relaxed text-sky-950 dark:border-sky-800/60 dark:bg-sky-950/40 dark:text-sky-100">
+        <p class="mt-4 rounded-md border border-[color:var(--public-border)] bg-[color:var(--public-surface-input)] px-3 py-2.5 text-sm leading-relaxed text-[color:var(--public-text)]">
             {{ session('portal_access_easter_egg') }}
         </p>
     @endif
@@ -19,7 +21,7 @@
         @csrf
 
         <div>
-            <label for="contact" class="block text-sm font-semibold text-slate-900">Email or mobile number</label>
+            <label for="contact" class="block text-sm font-semibold text-[color:var(--public-text)]">Email or mobile number</label>
             <input
                 id="contact"
                 name="contact"
@@ -28,11 +30,11 @@
                 autocomplete="email tel"
                 value="{{ old('contact') }}"
                 required
-                class="mt-2 w-full rounded-md border border-slate-300 px-3 py-2.5 text-sm text-slate-950 shadow-sm focus:border-[color:var(--public-link)] focus:outline-none focus:ring-2 focus:ring-sky-100"
+                class="public-surface-input mt-2 w-full rounded-[var(--public-radius-control)] border border-[color:var(--public-border)] bg-[color:var(--public-surface-input,#fff)] px-3 py-2.5 text-sm text-[color:var(--public-text)] shadow-sm focus:border-[color:var(--public-link)] focus:outline-none focus:ring-2 focus:ring-[color:rgb(var(--public-link-rgb)/0.22)]"
                 placeholder="{{ $contactPlaceholder }}"
             >
             @error('contact')
-                <p class="mt-2 text-sm font-semibold text-red-700">{{ $message }}</p>
+                <p class="mt-2 text-sm font-semibold text-red-700 dark:text-red-300">{{ $message }}</p>
             @enderror
         </div>
 
@@ -40,4 +42,13 @@
             {{ $submitLabel }}
         </button>
     </form>
+
+    @if (filled($shopContactHref))
+        <p class="mt-5 text-center text-sm text-[color:var(--public-text-muted)]">
+            Need help signing in?
+            <a href="{{ $shopContactHref }}" class="font-semibold text-[color:var(--public-link)] no-underline hover:text-[color:var(--public-link-hover)]">
+                {{ $shopContactLabel }}
+            </a>
+        </p>
+    @endif
 </section>

@@ -26193,6 +26193,8 @@ html.dark .ops-printing-cmd,
         --public-gold: #fbbf24; /* available for stars; never mandatory decoration */
         --public-surface-shop: #ffffff;
         --public-surface-shop-alt: #f4f6f8;
+        --public-surface-elevated: #ffffff;
+        --public-surface-input: #ffffff;
         --public-surface-proof: var(--public-navy);
         --public-text: #0f172a;
         --public-text-muted: #475569;
@@ -26203,6 +26205,9 @@ html.dark .ops-printing-cmd,
         --public-space-section-md: 3.25rem;
         --public-space-band: 2rem;
         --public-read-max: 40rem;
+        /* Shared content width with published website chrome (Sites sets --arksites-content-max). */
+        --public-content-max: var(--arksites-content-max, 68rem);
+        --public-content-gutter: 1.25rem;
         overflow-x: clip;
         background: var(--public-surface-shop-alt);
         color: var(--public-text);
@@ -26592,21 +26597,21 @@ html.dark .ops-printing-cmd,
         position: sticky;
         top: 0;
         z-index: 40;
-        padding-left: max(1rem, calc(50vw - var(--customer-shell-half, 45rem) + 1rem));
-        padding-right: max(1rem, calc(50vw - var(--customer-shell-half, 45rem) + 1rem));
+        padding-left: max(1rem, calc(50vw - var(--customer-shell-half, 34rem) + 1rem));
+        padding-right: max(1rem, calc(50vw - var(--customer-shell-half, 34rem) + 1rem));
     }
 
     @media (min-width: 640px) {
         .public-surface .customer-header {
-            padding-left: max(1.5rem, calc(50vw - var(--customer-shell-half, 45rem) + 1.5rem));
-            padding-right: max(1.5rem, calc(50vw - var(--customer-shell-half, 45rem) + 1.5rem));
+            padding-left: max(1.5rem, calc(50vw - var(--customer-shell-half, 34rem) + 1.5rem));
+            padding-right: max(1.5rem, calc(50vw - var(--customer-shell-half, 34rem) + 1.5rem));
         }
     }
 
     @media (min-width: 1024px) {
         .public-surface .customer-header {
-            padding-left: max(2rem, calc(50vw - var(--customer-shell-half, 45rem) + 2rem));
-            padding-right: max(2rem, calc(50vw - var(--customer-shell-half, 45rem) + 2rem));
+            padding-left: max(2rem, calc(50vw - var(--customer-shell-half, 34rem) + 2rem));
+            padding-right: max(2rem, calc(50vw - var(--customer-shell-half, 34rem) + 2rem));
         }
     }
 
@@ -29648,9 +29653,9 @@ html.dark .ops-printing-cmd,
     }
 
     .public-panel {
-        border-radius: 1rem;
-        border: 1px solid rgb(15 23 42 / 0.08);
-        background: #fff;
+        border-radius: var(--public-radius, 1rem);
+        border: 1px solid var(--public-border, rgb(15 23 42 / 0.08));
+        background: var(--public-surface-elevated, #fff);
         padding: 1.25rem;
         box-shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 12px 32px -20px rgb(15 23 42 / 0.18);
     }
@@ -30887,8 +30892,8 @@ html.dark .ops-printing-cmd,
     }
 
     .customer-shell {
-        --customer-shell-max: 90rem;
-        --customer-shell-half: 45rem;
+        --customer-shell-max: var(--public-content-max, 68rem);
+        --customer-shell-half: calc(var(--public-content-max, 68rem) / 2);
         margin-left: auto;
         margin-right: auto;
         display: flex;
@@ -30897,6 +30902,13 @@ html.dark .ops-printing-cmd,
         max-width: var(--customer-shell-max);
         flex-direction: column;
         padding-bottom: 1.5rem;
+        box-sizing: border-box;
+    }
+
+    /* Wide portal tables / document viewers opt in explicitly. */
+    .customer-shell--wide {
+        --customer-shell-max: min(90rem, 100%);
+        --customer-shell-half: calc(var(--customer-shell-max) / 2);
     }
 
     .public-surface .customer-shell {
@@ -32025,16 +32037,16 @@ html.dark .ops-printing-cmd,
     }
 
     .customer-panel {
-        border-radius: 0.75rem;
-        border: 1px solid theme('colors.slate.200');
-        background: theme('colors.white');
+        border-radius: var(--public-radius, 0.75rem);
+        border: 1px solid var(--public-border, theme('colors.slate.200'));
+        background: var(--public-surface-elevated, theme('colors.white'));
         padding: 1.5rem;
         box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
     }
 
     .public-surface .customer-panel:not(.customer-panel--flush) {
-        border-radius: 1rem;
-        border-color: rgb(15 23 42 / 0.08);
+        border-radius: var(--public-radius, 1rem);
+        border-color: var(--public-border, rgb(15 23 42 / 0.08));
         box-shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 12px 32px -20px rgb(15 23 42 / 0.18);
     }
 
@@ -32252,17 +32264,19 @@ html.dark .ops-printing-cmd,
        Neutral charcoal/near-black only — never administrative slate/navy slabs. */
     html.dark .public-surface {
         color-scheme: dark;
-        --public-surface-shop: #101010;
+        --public-surface-shop: #121212;
         --public-surface-shop-alt: #121212;
+        --public-surface-elevated: #202222;
+        --public-surface-input: #181818;
         --public-text: #f5f5f5;
         --public-text-muted: #cccccc;
-        --public-border: rgb(255 255 255 / 0.14);
+        --public-border: #383838;
         /* Light-mode .public-surface sets a dark --public-ink; without this override, dark pages
            keep dark ink and shop chrome (headers, asides) can render invisible body text. */
         --public-ink: #f5f5f5;
         --public-ink-rgb: 245 245 245;
         --public-navy: #f5f5f5;
-        --public-navy-soft: #1c1c1c;
+        --public-navy-soft: #202222;
         color: var(--public-text);
         background: var(--public-surface-shop-alt);
     }
@@ -32457,8 +32471,8 @@ html.dark .ops-printing-cmd,
     html.dark .public-surface .public-panel,
     html.dark .public-surface .public-proof-list__item,
     html.dark .public-surface .public-trust-band__google {
-        border-color: rgb(148 163 184 / 0.14);
-        background: rgb(30 41 59 / 0.96);
+        border-color: var(--public-border, #383838);
+        background: var(--public-surface-elevated, #202222);
         box-shadow: 0 1px 2px rgb(0 0 0 / 0.25), 0 12px 32px -20px rgb(0 0 0 / 0.45);
     }
 
@@ -32557,9 +32571,9 @@ html.dark .ops-printing-cmd,
     }
 
     html.dark .public-surface .public-problem-search__input {
-        border-color: rgb(148 163 184 / 0.18);
-        background: rgb(15 23 42 / 0.72);
-        color: theme('colors.slate.100');
+        border-color: var(--public-border, #383838);
+        background: var(--public-surface-input, #181818);
+        color: var(--public-text, #f5f5f5);
         box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.02);
     }
 
@@ -32573,15 +32587,24 @@ html.dark .ops-printing-cmd,
     }
 
     html.dark .public-surface .public-form-section {
-        border: 1px solid rgb(148 163 184 / 0.12);
-        background: rgb(15 23 42 / 0.55);
+        border: 1px solid var(--public-border, #383838);
+        background: var(--public-surface-elevated, #202222);
     }
 
     html.dark .public-surface .public-action-card,
     html.dark .public-surface .customer-panel {
-        border-color: rgb(148 163 184 / 0.14);
-        background: rgb(30 41 59 / 0.96);
+        border-color: var(--public-border, #383838);
+        background: var(--public-surface-elevated, #202222);
         box-shadow: 0 1px 2px rgb(0 0 0 / 0.25), 0 12px 32px -20px rgb(0 0 0 / 0.45);
+    }
+
+    html.dark .public-surface .public-surface-input,
+    html.dark .public-surface input:not([type='checkbox']):not([type='radio']):not([type='hidden']):not([type='submit']):not([type='button']),
+    html.dark .public-surface select,
+    html.dark .public-surface textarea {
+        background: var(--public-surface-input, #181818);
+        border-color: var(--public-border, #383838);
+        color: var(--public-text, #f5f5f5);
     }
 
     html.dark .public-surface .public-page-hero-stack__quick-label {
@@ -32609,8 +32632,8 @@ html.dark .ops-printing-cmd,
     }
 
     html.dark .public-surface .public-shop-photo {
-        border-color: rgb(148 163 184 / 0.18);
-        background: rgb(15 23 42 / 0.85);
+        border-color: var(--public-border, #383838);
+        background: var(--public-surface-elevated, #202222);
     }
 
     html.dark .public-surface input::placeholder,

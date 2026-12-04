@@ -3,6 +3,7 @@
     $retryAccessUrl = $bookContinuation
         ? route('portal.access', ['return' => '/book'])
         : route('portal.access');
+    $codeWasRequested = (bool) ($hasPendingChallenge ?? false) || filled($destinationLabel ?? null) || session()->has('portal_access_notice');
 @endphp
 
 <x-portal.app>
@@ -20,14 +21,14 @@
                 <div class="public-hero__lede">
                     @if (filled($destinationLabel ?? null))
                         <p>
-                            We sent a code to <span class="font-semibold text-slate-900">{{ $destinationLabel }}</span>.
+                            We sent a code to <span class="font-semibold text-[color:var(--public-text)]">{{ $destinationLabel }}</span>.
                             Enter it below to continue.
                         </p>
                     @else
                         <p>Enter the 6-digit code we sent to your email or phone.</p>
                     @endif
-                    <p class="mt-2 text-sm text-slate-600">
-                        Don’t see it? Check texts or spam, wait a minute, then try again - or use a different email or number.
+                    <p class="mt-2 text-sm text-[color:var(--public-text-muted)]">
+                        Don’t see it? Check texts or spam, then wait a minute before trying again.
                     </p>
                 </div>
             </div>
@@ -36,7 +37,7 @@
         <x-slot:rail>
             <section class="public-panel public-panel--accent">
                 @if (session('portal_access_notice'))
-                    <p class="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-6 text-slate-700">
+                    <p class="rounded-lg border border-[color:var(--public-border)] bg-[color:var(--public-surface-input,#fff)] px-4 py-3 text-sm leading-6 text-[color:var(--public-text-muted)]">
                         {{ session('portal_access_notice') }}
                     </p>
                 @endif
@@ -45,7 +46,7 @@
                     @csrf
 
                     <div>
-                        <label for="code" class="block text-sm font-semibold text-slate-900">6-digit code</label>
+                        <label for="code" class="block text-sm font-semibold text-[color:var(--public-text)]">6-digit code</label>
                         <input
                             id="code"
                             name="code"
@@ -55,11 +56,11 @@
                             pattern="\d{6}"
                             maxlength="6"
                             required
-                            class="mt-2 w-full rounded-md border border-slate-300 px-3 py-2.5 text-center text-lg tracking-[0.35em] text-slate-950 shadow-sm focus:border-[color:var(--public-link)] focus:outline-none focus:ring-2 focus:ring-sky-100"
+                            class="public-surface-input mt-2 w-full rounded-[var(--public-radius-control)] border border-[color:var(--public-border)] bg-[color:var(--public-surface-input,#fff)] px-3 py-2.5 text-center text-lg tracking-[0.35em] text-[color:var(--public-text)] shadow-sm focus:border-[color:var(--public-link)] focus:outline-none focus:ring-2 focus:ring-[color:rgb(var(--public-link-rgb)/0.22)]"
                             placeholder="000000"
                         >
                         @error('code')
-                            <p class="mt-2 text-sm font-semibold text-red-700">{{ $message }}</p>
+                            <p class="mt-2 text-sm font-semibold text-red-700 dark:text-red-300">{{ $message }}</p>
                         @enderror
                     </div>
 
@@ -68,11 +69,20 @@
                     </button>
                 </form>
 
-                <p class="mt-4 text-center text-sm text-slate-600">
+                <p class="mt-4 text-center text-sm text-[color:var(--public-text-muted)]">
                     <a href="{{ $retryAccessUrl }}" class="font-semibold text-[color:var(--public-link)] no-underline hover:text-[color:var(--public-link-hover)]">
                         Use a different email or number
                     </a>
                 </p>
+
+                @if ($codeWasRequested)
+                    <p class="mt-3 text-center text-sm text-[color:var(--public-text-muted)]">
+                        Didn’t receive your code?
+                        <a href="{{ $retryAccessUrl }}" class="font-semibold text-[color:var(--public-link)] no-underline hover:text-[color:var(--public-link-hover)]">
+                            Resend code
+                        </a>
+                    </p>
+                @endif
             </section>
         </x-slot:rail>
     </x-customer.split-page>
