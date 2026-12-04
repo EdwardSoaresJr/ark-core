@@ -355,7 +355,7 @@ Evidence paths (this directory):
 | Tests | `local-tests/RESULTS.md` |
 | Defects | `defects/FINDINGS.md` |
 
-**Commit SHA:** filled after evidence commit on `evidence/book-apt-discovery-2026-12-04` (see git log / PR).
+**Commit SHA:**  on branch .
 
 ---
 
