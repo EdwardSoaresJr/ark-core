@@ -9,7 +9,7 @@ final class CustomerSurfaceNavigation
     /**
      * Shop pages. Sign-in stays on utilityLink() so it does not sit in this row.
      *
-     * @return list<array{label: string, href: string, active: bool, appointment?: bool}>
+     * @return list<array{label: string, href: string, active: bool, appointment?: bool, children?: list<array{label: string, href: string, active: bool}>}>
      */
     public function shopLinks(): array
     {
@@ -73,8 +73,9 @@ final class CustomerSurfaceNavigation
 
     /**
      * The host website's own pages (CustomerSiteNavigation), limited to paths on this host.
+     * Top-level count is capped; nested children stay under their parent (not flattened).
      *
-     * @return list<array{label: string, href: string, active: bool}>|null
+     * @return list<array{label: string, href: string, active: bool, children?: list<array{label: string, href: string, active: bool}>}>|null
      */
     private function siteLinks(): ?array
     {
@@ -97,10 +98,44 @@ final class CustomerSurfaceNavigation
         foreach (array_slice($links, 0, 8) as $link) {
             $href = (string) ($link['href'] ?? '');
             $label = trim((string) ($link['label'] ?? ''));
-            if ($label === '' || preg_match('#^/(?!/)[^\s\\\\]*$#', $href) !== 1) {
+            $children = [];
+            foreach (array_slice(is_array($link['children'] ?? null) ? $link['children'] : [], 0, 10) as $child) {
+                if (! is_array($child)) {
+                    continue;
+                }
+                $childHref = (string) ($child['href'] ?? '');
+                $childLabel = trim((string) ($child['label'] ?? ''));
+                if ($childLabel === '' || preg_match('#^/(?!/)[^\s\\\\]*$#', $childHref) !== 1) {
+                    continue;
+                }
+                $children[] = [
+                    'label' => mb_substr($childLabel, 0, 40),
+                    'href' => $childHref,
+                    'active' => (bool) ($child['active'] ?? false),
+                ];
+            }
+            $pathOk = preg_match('#^/(?!/)[^\s\\\\]*$#', $href) === 1;
+            $labelOnlyParent = $href === '#' && $children !== [];
+            if ($label === '' || (! $pathOk && ! $labelOnlyParent)) {
                 continue;
             }
-            $safe[] = ['label' => mb_substr($label, 0, 40), 'href' => $href, 'active' => (bool) ($link['active'] ?? false)];
+            $row = [
+                'label' => mb_substr($label, 0, 40),
+                'href' => $labelOnlyParent ? '#' : $href,
+                'active' => (bool) ($link['active'] ?? false),
+            ];
+            if ($children !== []) {
+                $row['children'] = $children;
+                if (! $row['active']) {
+                    foreach ($children as $child) {
+                        if ($child['active']) {
+                            $row['active'] = true;
+                            break;
+                        }
+                    }
+                }
+            }
+            $safe[] = $row;
         }
 
         return $safe;
