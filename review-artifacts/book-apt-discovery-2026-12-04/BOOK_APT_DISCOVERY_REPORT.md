@@ -355,7 +355,7 @@ Evidence paths (this directory):
 | Tests | `local-tests/RESULTS.md` |
 | Defects | `defects/FINDINGS.md` |
 
-**Commit SHA:**  on branch .
+**Commit SHA:** evidence bundle `dfec652a239d3667966bfc9fc1ebf94a05e35a45`; branch tip includes this note. Branch `evidence/book-apt-discovery-2026-12-04`.
 
 ---
 
