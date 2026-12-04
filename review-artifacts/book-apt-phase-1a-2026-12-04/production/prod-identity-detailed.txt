@@ -1,0 +1,42 @@
+HEAD=5c01b913071aedf44b8afccdf5a5c9bb69f43fbc
+5c01b913 Merge pull request #454 from EdwardSoaresJr/fix/sites-433-post-launch-corrections
+--- composer packages ---
+ark/core c59e07cc24490c5e289c7650ca54fbf4590d0a7f dev-pin
+ark/sites 38207eb14f0f9965bc9251e2822aef5f5c0fd47d dev-main
+ark/sites-cms 868ebb8633a899462b27d78734eaf440a1166820 dev-pin
+--- ark-shop ---
+5c01b913071aedf44b8afccdf5a5c9bb69f43fbc
+BOOKING_ROUTES=yes
+SUBMIT_PUBLIC_BOOKING=yes
+--- core files for 317/333 ---
+SERVICE_ADDRESS_MARKERS=present
+ApplyAppointmentStatus.php
+Appointment.php
+AppointmentAssignController.php
+AppointmentBookingIdentity.php
+AppointmentCapacityBasis.php
+AppointmentCapacityEnforcement.php
+AppointmentConfirmationEmailController.php
+AppointmentConfirmationSmsController.php
+AppointmentConflictDetector.php
+AppointmentCreateController.php
+AppointmentEmailCopy.php
+AppointmentEmailDelivery.php
+AppointmentExpectationFormatter.php
+AppointmentIndexController.php
+AppointmentKind.php
+AppointmentReminderSettingsController.php
+AppointmentRequestAvailability.php
+AppointmentRequestAvailabilityProjection.php
+AppointmentRequestException.php
+AppointmentRequestExceptionController.php
+--- LNP booking settings ---
+tenant=5a2384d9-0669-46eb-b747-2b851cb46262
+domains=lugsnplugs.arksms.com,autorepairkeeper.com,www.autorepairkeeper.com,lugsnplugs.com,www.lugsnplugs.com,portal.lugsnplugs.com
+appointments_enabled=true
+online_booking_mode=null
+visit_length=null
+booking_enabled=true
+header_color="#14304d"
+offer_describe=true
+services_offered=4

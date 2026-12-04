@@ -1,0 +1,56 @@
+saved desktop/new-customer/01-services.png
+saved desktop/new-customer/01b-service-options.png
+saved desktop/new-customer/02-verification.png
+verify status Demonstration shop: nothing was sent. Your code is 523572.
+saved desktop/new-customer/02b-demo-code.png
+saved desktop/new-customer/03-customer-details.png
+saved desktop/new-customer/04-vehicle.png
+saved desktop/new-customer/05-concern-details.png
+saved desktop/new-customer/06-appointment-preferences.png
+saved desktop/new-customer/06b-preferences-selected.png
+saved desktop/new-customer/07-review.png
+saved desktop/new-customer/08-request-confirmation.png
+receipt http://lnpreview.ark-demo-local.test/book/received/1643baa7-61d7-4de6-b5dd-b67badb93ed4?expires=1796432645&signature=80c6ee6a8704f55155d53019b1beba5a63e477274045d4a74e50bdeb83b65713
+saved mobile/new-customer/01-services.png
+saved mobile/new-customer/01b-service-options.png
+saved mobile/new-customer/02-verification.png
+verify status Demonstration shop: nothing was sent. Your code is 669774.
+saved mobile/new-customer/02b-demo-code.png
+saved mobile/new-customer/03-customer-details.png
+saved mobile/new-customer/04-vehicle.png
+saved mobile/new-customer/05-concern-details.png
+saved mobile/new-customer/06-appointment-preferences.png
+saved mobile/new-customer/06b-preferences-selected.png
+saved mobile/new-customer/07-review.png
+saved mobile/new-customer/08-request-confirmation.png
+receipt http://lnpreview.ark-demo-local.test/book/received/d47e7982-8d15-4364-932c-2741305629f9?expires=1796432699&signature=b3d5a7bd032574e774f801789e2f32d81c7660a9acd9a7bd42b1839d50a51c8a
+saved desktop/existing-customer/01-verification.png
+verify status Demonstration shop: nothing was sent. Your code is 316331.
+saved desktop/existing-customer/01b-demo-code.png
+saved desktop/existing-customer/02-recognition-or-details.png
+saved desktop/existing-customer/03-vehicle-selection.png
+saved desktop/mobile-service-address/01-mobile-service.png
+verify status Demonstration shop: nothing was sent. Your code is 288818.
+saved desktop/mobile-service-address/01b-demo-code.png
+saved desktop/mobile-service-address/02-service-address.png
+saved desktop/mobile-service-address/03-review-mobile.png
+saved desktop/mobile-service-address/04-receipt.png
+saved desktop/01-services-dark.png
+saved mobile/01-services-dark.png
+saved desktop/embed-mode.png
+saved shop-side/00-login.png
+saved shop-side/01-after-login.png
+saved shop-side/app-booking-builder.png
+shop /app/booking-builder 200
+saved shop-side/app-booking-builder-tab-branding.png
+shop /app/booking-builder?tab=branding 200
+saved shop-side/app-booking-builder-tab-templates.png
+shop /app/booking-builder?tab=templates 200
+saved shop-side/app-settings-booking.png
+shop /app/settings/booking 200
+saved shop-side/app-appointments.png
+shop /app/appointments 200
+saved shop-side/app-schedule.png
+shop /app/schedule 200
+saved shop-side/appointment-request-conversion.png
+CAPTURE_COMPLETE

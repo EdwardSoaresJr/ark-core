@@ -1,0 +1,23 @@
+PHPUnit 12.5.40 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.28
+Configuration: /Users/edwardsoares/Herd/ark-wt/ark-stancl-demo-comms/phpunit.xml
+
+[41;37mF[0m                                                                   1 / 1 (100%)
+
+Time: 00:13.079, Memory: 105.00 MB
+
+There was 1 failure:
+
+1) Tests\Feature\BookAppointmentProductTest::test_a_mobile_shop_confirms_an_open_time_at_the_customer_address_once
+Expected response status code [200] but received 422.
+Failed asserting that 422 is identical to 200.
+
+/Users/edwardsoares/Herd/ark-wt/ark-stancl-demo-comms/vendor/laravel/framework/src/Illuminate/Testing/TestResponseAssert.php:46
+/Users/edwardsoares/Herd/ark-wt/ark-stancl-demo-comms/vendor/laravel/framework/src/Illuminate/Testing/TestResponse.php:183
+/Users/edwardsoares/Herd/ark-wt/ark-stancl-demo-comms/vendor/laravel/framework/src/Illuminate/Testing/Concerns/AssertsStatusCodes.php:16
+/Users/edwardsoares/Herd/ark-wt/ark-stancl-demo-comms/tests/Feature/BookAppointmentProductTest.php:835
+/Users/edwardsoares/Herd/ark-wt/ark-stancl-demo-comms/tests/Feature/BookAppointmentProductTest.php:407
+
+[37;41mFAILURES![0m
+[37;41mTests: 1[0m[37;41m, Assertions: 5[0m[37;41m, Failures: 1[0m[37;41m.[0m

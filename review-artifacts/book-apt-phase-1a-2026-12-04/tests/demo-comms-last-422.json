@@ -1,0 +1,21 @@
+{
+    "url": "http:\/\/bookmobile.ark-stancl.test\/book\/verify",
+    "status": 422,
+    "body": {
+        "ok": false,
+        "message": "We cannot send a code that way right now. Choose another way or call the shop.",
+        "verified": null,
+        "customer": null,
+        "identity_token": ""
+    },
+    "data_keys": [
+        "intent",
+        "channel",
+        "contact_email"
+    ],
+    "central": [
+        "ark-stancl.test"
+    ],
+    "app_url": "http:\/\/ark-stancl.test",
+    "tenant": null
+}

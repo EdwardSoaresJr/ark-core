@@ -1,0 +1,50 @@
+services:
+- public Diagnosis: something is wrong loc=shop min=60
+- public Brakes loc=shop min=90
+- public Maintenance loc=shop min=60
+- public Pre-purchase inspection loc=shop min=90
+online_booking_raw=null
+booking_settings_normalized={"mode":"request","visit_length":"drop_off","service_area":{"postal_codes":[],"message":""},"limits":{"daily_requests":null,"respect_capacity":true,"concurrent_appointments":null}}
+--- ancestry checks ---
+core_has_OnlineBooking=yes
+core_has_service_address_migration=no
+317_lead_name_fix=search
+bash: line 17: rg: command not found
+2026_07_06_100000_growth_location_metrics.php
+2026_11_20_060000_add_ar_allocation_plan_to_payment_capture_attempts.php
+AppointmentRequest.php
+AppointmentRequestDecisions.php
+AppointmentRequestStatus.php
+BookingAvailability.php
+BookingConstraints.php
+BookingContext.php
+BookingMode.php
+BookingOutcome.php
+BookingRecognition.php
+BookingRefused.php
+BookingSettings.php
+BookingWorkItem.php
+Contracts
+Events
+Http
+OnlineBooking.php
+OnlineBookingRequest.php
+PendingAppointmentRequests.php
+ServiceAddress.php
+ServiceAreaConstraint.php
+ServiceLocationType.php
+vendor/ark/core/app/Ark/Operations/RepairOrders/RepairOrderTaxProfileStoreController.php
+vendor/ark/core/app/Ark/Operations/EstimatePricing/TaxSourcingLocationKind.php
+vendor/ark/core/app/Ark/Operations/Appointments/ValidatesAppointments.php
+vendor/ark/core/app/Ark/Operations/Appointments/Appointment.php
+vendor/ark/core/app/Ark/Operations/Booking/AppointmentRequest.php
+vendor/ark/core/app/Ark/Operations/Booking/BookingContext.php
+vendor/ark/core/app/Ark/Operations/Booking/ServiceLocationType.php
+vendor/ark/core/app/Ark/Operations/Booking/OnlineBooking.php
+vendor/ark/core/app/Ark/Operations/Booking/AppointmentRequestDecisions.php
+vendor/ark/core/app/Ark/Operations/Intake/VisitCheckInAction.php
+vendor/ark/core/docs/companion-v1/screens/check-in-arrival.md
+vendor/ark/core/resources/views/operations/learn/advisor/ark-mobile-check-in.blade.php
+vendor/ark/core/resources/views/operations/documents/sheets/_sheet-checkin-capture.blade.php
+vendor/ark/core/resources/views/operations/intake/partials/vehicle-checkin.blade.php
+vendor/ark/core/resources/js/ark-intake-vehicle-checkin.js

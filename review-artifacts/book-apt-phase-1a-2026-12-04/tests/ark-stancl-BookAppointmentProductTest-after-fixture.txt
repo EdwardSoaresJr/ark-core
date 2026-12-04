@@ -1,0 +1,884 @@
+PHPUnit 12.5.40 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.28
+Configuration: /Users/edwardsoares/Herd/ark-stancl/phpunit.xml
+
+[41;37mF[0m........[41;37mF[0m[41;37mF[0m[41;37mF[0m....                                                  16 / 16 (100%)
+
+Time: 03:13.424, Memory: 154.00 MB
+
+There were 4 failures:
+
+1) Tests\Feature\BookAppointmentProductTest::test_no_one_books_without_a_code_for_the_contact_they_submit
+Failed asserting that '<!DOCTYPE html>\n
+<html lang="en">\n
+    <head>\n
+        <meta charset="utf-8">\n
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n
+        <meta name="color-scheme" content="light dark">\n
+                <meta name="csrf-token" content="An0YbOGS2Xece1VDgPlALxHvbECYZHTPBgCZu6g6">\n
+\n
+        <title>Book Service Appointment · Verify Garage</title>\n
+\n
+                    <link rel="stylesheet" href="/book/assets/booking.css?v=0511b5393a">\n
+<style>\n
+    :root { --akb-brand: #0b5ed7; --akb-brand-2: #063a85; --akb-on-brand: #ffffff; }\n
+</style>\n
+        \n
+                    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%230b5ed7%27%2F%3E%3Ctext%20x%3D%2732%27%20y%3D%2745%27%20text-anchor%3D%27middle%27%20font-family%3D%27Arial%2CHelvetica%2Csans-serif%27%20font-size%3D%2738%27%20font-weight%3D%27700%27%20fill%3D%27%23ffffff%27%3EV%3C%2Ftext%3E%3C%2Fsvg%3E">\n
+        \n
+        <script>\n
+(function () {\n
+    var storageKey = 'ark-customer-theme';\n
+    var cookieName = 'ark_display_theme';\n
+    var cookieDomain = null;\n
+    var root = document.documentElement;\n
+\n
+    function normalizeTheme(value) {\n
+        return value === 'light' || value === 'dark' || value === 'system' ? value : null;\n
+    }\n
+\n
+    var siteDefault = normalizeTheme(root.getAttribute('data-default-appearance')) || 'system';\n
+    var allowVisitorChoice = root.getAttribute('data-appearance-toggle') !== '0';\n
+\n
+    function readCookie(name) {\n
+        var pattern = new RegExp('(?:^|; )' + name.replace(/([.$?*|{}()[\]\\/+^])/g, '\\$1') + '=([^;]*)', 'g');\n
+        var fallback = null;\n
+        var match;\n
+\n
+        // A host cookie and a parent-domain cookie can both be present.\n
+        // An explicit day/night choice wins over a leftover "system" value.\n
+        while ((match = pattern.exec(document.cookie)) !== null) {\n
+            var value = decodeURIComponent(match[1]);\n
+\n
+            if (value === 'light' || value === 'dark') {\n
+                return value;\n
+            }\n
+\n
+            fallback = value;\n
+        }\n
+\n
+        return fallback;\n
+    }\n
+\n
+    function writeCookie(name, value) {\n
+        var parts = [\n
+            name + '=' + encodeURIComponent(value),\n
+            'path=/',\n
+            'max-age=' + String(60 * 60 * 24 * 365),\n
+            'SameSite=Lax',\n
+        ];\n
+\n
+        if (cookieDomain) {\n
+            parts.push('domain=' + cookieDomain);\n
+        }\n
+\n
+        if (window.location.protocol === 'https:') {\n
+            parts.push('Secure');\n
+        }\n
+\n
+        document.cookie = parts.join('; ');\n
+    }\n
+\n
+    function resolveDark(preference) {\n
+        var systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;\n
+        if (preference === 'dark') {\n
+            return true;\n
+        }\n
+        if (preference === 'light') {\n
+            return false;\n
+        }\n
+        return systemDark;\n
+    }\n
+\n
+    function syncToggleButtons(dark, preference, stored) {\n
+        document.querySelectorAll('[data-public-surface-theme-toggle]').forEach(function (toggle) {\n
+            toggle.setAttribute('aria-pressed', dark ? 'true' : 'false');\n
+            toggle.setAttribute(\n
+                'aria-label',\n
+                dark ? 'Switch to light mode' : 'Switch to dark mode'\n
+            );\n
+\n
+            var followingDevice = stored === null && preference === 'system';\n
+            toggle.setAttribute(\n
+                'title',\n
+                followingDevice\n
+                    ? (dark ? 'Dark mode (device). Click for light.' : 'Light mode (device). Click for dark.')\n
+                    : (dark ? 'Switch to light mode' : 'Switch to dark mode')\n
+            );\n
+        });\n
+    }\n
+\n
+    function applyTheme(preference) {\n
+        var dark = resolveDark(preference);\n
+        var stored = preference === 'light' || preference === 'dark' ? preference : null;\n
+\n
+        root.classList.toggle('dark', dark);\n
+        root.dataset.customerTheme = stored || 'system';\n
+        root.dataset.defaultAppearance = siteDefault;\n
+        root.style.colorScheme = dark ? 'dark' : 'light';\n
+        syncToggleButtons(dark, preference, stored);\n
+    }\n
+\n
+    function persistTheme(theme) {\n
+        try {\n
+            localStorage.setItem(storageKey, theme);\n
+        } catch (error) {\n
+            // ignore\n
+        }\n
+\n
+        writeCookie(cookieName, theme);\n
+    }\n
+\n
+    var fromCookie = normalizeTheme(readCookie(cookieName));\n
+    var fromStorage = null;\n
+\n
+    try {\n
+        fromStorage = normalizeTheme(localStorage.getItem(storageKey));\n
+    } catch (error) {\n
+        fromStorage = null;\n
+    }\n
+\n
+    var explicitCookie = fromCookie === 'light' || fromCookie === 'dark' ? fromCookie : null;\n
+    var explicitStorage = fromStorage === 'light' || fromStorage === 'dark' ? fromStorage : null;\n
+    // Prefer localStorage over the shared cookie. A logged-in staff session syncs\n
+    // User.display_theme onto ark_display_theme on every response, which would\n
+    // otherwise stomp the public-site visitor choice (dark → refresh → light).\n
+    var visitorChoice = allowVisitorChoice ? (explicitStorage || explicitCookie) : null;\n
+    var preference = visitorChoice || siteDefault;\n
+\n
+    applyTheme(preference);\n
+\n
+    // Keep localStorage and shared cookie aligned across website + portal hosts.\n
+    if (visitorChoice === 'light' || visitorChoice === 'dark') {\n
+        persistTheme(visitorChoice);\n
+        if (fromCookie !== visitorChoice) {\n
+            writeCookie(cookieName, visitorChoice);\n
+        }\n
+    }\n
+\n
+    function bindThemeToggles() {\n
+        document.querySelectorAll('[data-public-surface-theme-toggle]').forEach(function (toggle) {\n
+            if (toggle.getAttribute('data-ark-theme-bound') === '1') {\n
+                return;\n
+            }\n
+\n
+            // app.js (legacy bundle) may already have attached a click handler before\n
+            // DOMContentLoaded. Cloning strips those listeners so a second toggle\n
+            // cannot run and leave html.dark out of sync with storage (stuck dark,\n
+            // refresh returns to light).\n
+            var clean = toggle.cloneNode(true);\n
+            clean.setAttribute('data-ark-theme-bound', '1');\n
+            toggle.parentNode.replaceChild(clean, toggle);\n
+\n
+            clean.addEventListener('click', function (event) {\n
+                event.preventDefault();\n
+                event.stopImmediatePropagation();\n
+\n
+                if (! allowVisitorChoice) {\n
+                    return;\n
+                }\n
+\n
+                var nextTheme = root.classList.contains('dark') ? 'light' : 'dark';\n
+                persistTheme(nextTheme);\n
+                applyTheme(nextTheme);\n
+            });\n
+        });\n
+\n
+        // Re-read localStorage here. Deferred app.js may have already run and\n
+        // re-applied a staff-stomped cookie (light) over the visitor choice.\n
+        reassertVisitorChoice();\n
+    }\n
+\n
+    function reassertVisitorChoice() {\n
+        if (! allowVisitorChoice) {\n
+            return;\n
+        }\n
+\n
+        var stored = null;\n
+        try {\n
+            stored = normalizeTheme(localStorage.getItem(storageKey));\n
+        } catch (error) {\n
+            stored = null;\n
+        }\n
+\n
+        if (stored === 'light' || stored === 'dark') {\n
+            applyTheme(stored);\n
+            writeCookie(cookieName, stored);\n
+            return;\n
+        }\n
+\n
+        applyTheme(visitorChoice || siteDefault);\n
+    }\n
+\n
+    window.__arkCustomerTheme = {\n
+        storageKey: storageKey,\n
+        cookieName: cookieName,\n
+        cookieDomain: cookieDomain,\n
+        readCookie: readCookie,\n
+        writeCookie: writeCookie,\n
+        normalizeTheme: normalizeTheme,\n
+        siteDefault: siteDefault,\n
+        allowVisitorChoice: allowVisitorChoice,\n
+        applyTheme: applyTheme,\n
+        persistTheme: persistTheme,\n
+        bindThemeToggles: bindThemeToggles,\n
+    };\n
+\n
+    // Head script runs before the toggle exists; bind after DOM is ready.\n
+    // Keep this independent of the app.js module so the control works even if\n
+    // the large public bundle fails to load or throws during staff-page inits.\n
+    if (document.readyState === 'loading') {\n
+        document.addEventListener('DOMContentLoaded', bindThemeToggles);\n
+    } else {\n
+        bindThemeToggles();\n
+    }\n
+\n
+    // Final pass after deferred modules (legacy cookie-first app.js).\n
+    window.addEventListener('load', reassertVisitorChoice);\n
+})();\n
+</script>\n
+\n
+                    <link rel="preconnect" href="https://fonts.bunny.net">\n
+                            <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800&amp;display=swap" rel="stylesheet">\n
+                    \n
+        <link rel="modulepreload" as="script" href="http://bookverify.ark-stancl.test/build-saas/assets/commercial-ClUS8Uyd.js" /><script type="module" src="http://bookverify.ark-stancl.test/build-saas/assets/commercial-ClUS8Uyd.js"></script>        <script>\n
+    window.arkShopChannel = (name) => 'shop.479d9748-c711-4f9e-8eea-7cae4d452fcb.' + name;\n
+</script>\n
+                <style data-customer-theme>.public-surface{--public-brand:#0b5ed7;--public-brand-rgb:11 94 215;--public-brand-hover:#0951b9;--public-on-brand:#ffffff;--public-on-brand-rgb:255 255 255;--public-accent:#f59f00;--public-accent-rgb:245 159 0;--public-on-accent:#0f172a;--public-ink:#0f172a;--public-ink-rgb:15 23 42;--public-on-ink:#ffffff;--public-font-body:'Figtree', ui-sans-serif, system-ui, sans-serif;--public-font-heading:'Figtree', ui-sans-serif, system-ui, sans-serif;--public-radius-control:0.375rem;--public-radius:0.5rem;--public-radius-media:0.5rem;}html:not(.dark) .public-surface{--public-link:#0b5ed7;--public-link-rgb:11 94 215;--public-link-hover:#094db0;--public-surface-shop:#ffffff;--public-surface-shop-alt:#f7f7f8;--public-text:#0f172a;--public-border:rgb(15 23 42 / 0.12);}html.dark .public-surface{--public-link:#4886e1;--public-link-rgb:72 134 225;--public-link-hover:#6d9ee7;--public-surface-shop:#0f172a;--public-surface-shop-alt:#1d2537;--public-text:#f1f5f9;--public-text-muted:#94a3b8;--public-border:rgb(148 163 184 / 0.2);--public-ink:#f8fafc;--public-ink-rgb:248 250 252;}</style>\n
+    </head>\n
+    <body\n
+        class="flex min-h-screen flex-col font-sans text-slate-950 antialiased public-surface"\n
+        data-customer-header="light"\n
+         data-public-surface-page="booking"     >\n
+                <div class="customer-shell flex flex-1 flex-col">\n
+                            <header\n
+    class="customer-header"\n
+    x-data="{ menuOpen: false }"\n
+    @keydown.escape.window="menuOpen = false"\n
+>\n
+    <div class="customer-header__bar">\n
+        <a href="http://bookverify.ark-stancl.test" class="customer-header__brand">\n
+                        <span class="customer-header__identity">\n
+                <span class="customer-header__name">Verify Garage</span>\n
+                <span class="customer-header__meta"></span>\n
+            </span>\n
+        </a>\n
+\n
+        <div class="customer-header__contact">\n
+                            <button\n
+    type="button"\n
+    class="customer-header__theme-toggle"\n
+    data-public-surface-theme-toggle\n
+    aria-pressed="false"\n
+    aria-label="Toggle color theme"\n
+>\n
+    <svg class="customer-header__theme-toggle-icon customer-header__theme-toggle-icon--sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">\n
+        <circle cx="12" cy="12" r="4"></circle>\n
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>\n
+    </svg>\n
+    <svg class="customer-header__theme-toggle-icon customer-header__theme-toggle-icon--moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">\n
+        <path d="M20 14.5A7.5 7.5 0 0 1 9.5 4 6.5 6.5 0 1 0 20 14.5Z"></path>\n
+    </svg>\n
+</button>\n
+            \n
+            \n
+                            <a href="http://bookverify.ark-stancl.test/book" class="customer-header__book"  aria-current="page" >\n
+                    <span class="customer-header__book-label-short">Book</span>\n
+                    <span class="customer-header__book-label-full">Request an appointment</span>\n
+                </a>\n
+            \n
+                            <button\n
+                    type="button"\n
+                    class="customer-header__menu-toggle"\n
+                    @click="menuOpen = ! menuOpen"\n
+                    :aria-expanded="menuOpen.toString()"\n
+                    aria-controls="customer-nav-mobile"\n
+                    aria-label="Menu"\n
+                >\n
+                    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">\n
+                        <path stroke-linecap="round" d="M3 5h14M3 10h14M3 15h14" />\n
+                    </svg>\n
+                </button>\n
+                    </div>\n
+    </div>\n
+\n
+            <nav class="customer-header__nav customer-header__nav--desktop" aria-label="Customer">\n
+            <a\n
+        href="http://bookverify.ark-stancl.test"\n
+        class="customer-header__nav-link"\n
+    >\n
+        Home\n
+    </a>\n
+    <a\n
+        href="http://bookverify.ark-stancl.test/services"\n
+        class="customer-header__nav-link"\n
+    >\n
+        Services\n
+    </a>\n
+    <a\n
+        href="http://bookverify.ark-stancl.test/common-problems"\n
+        class="customer-header__nav-link"\n
+    >\n
+        Problems\n
+    </a>\n
+    <a\n
+        href="http://bookverify.ark-stancl.test/warranty"\n
+        class="customer-header__nav-link"\n
+    >\n
+        Warranty\n
+    </a>\n
+    <a\n
+        href="http://bookverify.ark-stancl.test/financing"\n
+        class="customer-header__nav-link"\n
+    >\n
+        Financing\n
+    </a>\n
+    <a\n
+        href="http://bookverify.ark-stancl.test/about"\n
+        class="customer-header__nav-link"\n
+    >\n
+        About\n
+    </a>\n
+    <a\n
+        href="http://bookverify.ark-stancl.test/contact"\n
+        class="customer-header__nav-link"\n
+    >\n
+        Contact\n
+    </a>\n
+    <a\n
+        href="http://bookverify.ark-stancl.test/portal/access"\n
+        class="customer-header__nav-link customer-header__nav-link--utility"\n
+    >\n
+        Sign In\n
+    </a>\n
+\n
+        </nav>\n
+        <nav\n
+            id="customer-nav-mobile"\n
+            class="customer-header__nav customer-header__nav--mobile"\n
+            aria-label="Customer"\n
+            x-show="menuOpen"\n
+            x-cloak\n
+            @click="menuOpen = false"\n
+        >\n
+            <a\n
+        href="http://bookverify.ark-stancl.test"\n
+        class="customer-header__nav-link"\n
+    >\n
+        Home\n
+    </a>\n
+    <a\n
+        href="http://bookverify.ark-stancl.test/services"\n
+        class="customer-header__nav-link"\n
+    >\n
+        Services\n
+    </a>\n
+    <a\n
+        href="http://bookverify.ark-stancl.test/common-problems"\n
+        class="customer-header__nav-link"\n
+    >\n
+        Problems\n
+    </a>\n
+    <a\n
+        href="http://bookverify.ark-stancl.test/warranty"\n
+        class="customer-header__nav-link"\n
+    >\n
+        Warranty\n
+    </a>\n
+    <a\n
+        href="http://bookverify.ark-stancl.test/financing"\n
+        class="customer-header__nav-link"\n
+    >\n
+        Financing\n
+    </a>\n
+    <a\n
+        href="http://bookverify.ark-stancl.test/about"\n
+        class="customer-header__nav-link"\n
+    >\n
+        About\n
+    </a>\n
+    <a\n
+        href="http://bookverify.ark-stancl.test/contact"\n
+        class="customer-header__nav-link"\n
+    >\n
+        Contact\n
+    </a>\n
+    <a\n
+        href="http://bookverify.ark-stancl.test/portal/access"\n
+        class="customer-header__nav-link customer-header__nav-link--utility"\n
+    >\n
+        Sign In\n
+    </a>\n
+\n
+                    </nav>\n
+    </header>\n
+            \n
+            \n
+            <main class="customer-shell__main flex-1 customer-shell__main--editorial">\n
+                <div class="akb-site-frame">\n
+        <div class="akb-site-frame__wrap">\n
+            <div class="akb-site-frame__primary">\n
+                <div class="akb-doc akb-page akb-page--site">\n
+                    <div class="akb" data-akb>\n
+    <header class="akb-header">\n
+    <div class="akb-header__row">\n
+        <span class="akb-header__icon" aria-hidden="true">\n
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M16 2.5v4M8 2.5v4M3 10h18"/><path d="m9 15 2 2 4-4"/></svg>\n
+        </span>\n
+        <div>\n
+            <h1 class="akb-title" id="akb-title">Book Service Appointment</h1>\n
+            <p class="akb-subtitle">Verify Garage</p>\n
+        </div>\n
+    </div>\n
+            <div class="akb-progress" aria-live="polite">\n
+            <span data-akb-progress-text>Step 1</span>\n
+            <span class="akb-dots" data-akb-dots aria-hidden="true"></span>\n
+        </div>\n
+    </header>\n
+\n
+        <form class="akb-form" method="POST" action="/book" novalidate data-akb-form aria-labelledby="akb-title">\n
+        <main class="akb-main ">\n
+            <input type="hidden" name="embed" value="0">\n
+            <input type="hidden" name="source_page" value="">\n
+            <input type="hidden" name="source_host" value="">\n
+            <input type="hidden" name="form_rendered_at" value="eyJpdiI6ImVDd0xNenpmNnhYMUN3d2VMdUYvcWc9PSIsInZhbHVlIjoiYjR4Tk4yd1VrZjMyTllmc0d0ZUJXdz09IiwibWFjIjoiMzVkN2I5NTk4MGM3MzYwZDJmOTkzYmVmYWY1MTQ5NWRkZDgyYTBiYjhlOGMwZDY1Y2NiZjdjMzI4MmYzMzc2NyIsInRhZyI6IiJ9">\n
+            <input type="hidden" name="submission_key" value="43cekpwguiroKr1vJOxWbUWiXlfhJXGyQxuWAXeA">\n
+            <input type="hidden" name="identity_token" value="" data-akb-identity>\n
+            <div class="akb-sr" aria-hidden="true"><label>Company website <input name="company_website" tabindex="-1" autocomplete="off"></label></div>\n
+\n
+            <div class="akb-alert" data-akb-errors role="alert"  hidden >\n
+                            </div>\n
+\n
+            <div class="akb-basket" data-akb-basket hidden aria-label="Your visit">\n
+                <span class="akb-basket__label">Your visit</span>\n
+                <span class="akb-basket__items" data-akb-basket-items></span>\n
+                <button type="button" class="akb-basket__add" data-akb-add-more>+ Add a service</button>            </div>\n
+\n
+                            <section class="akb-step" data-step="services" data-label="Services" aria-labelledby="akb-step-services">\n
+                    <h2 class="akb-step__title" id="akb-step-services" tabindex="-1">What can we help with?</h2>\n
+                    <p class="akb-step__hint">Choose everything you need for this visit.</p>\n
+                    <fieldset class="akb-cards akb-cards--2">\n
+                        <legend class="akb-sr">Services</legend>\n
+                                                    <label class="akb-card">\n
+                                <input type="checkbox" name="services[]" value="1"  data-akb-service>\n
+                                <span class="akb-card__title">Oil change</span>\n
+                                                                                                <span class="akb-card__check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>\n
+                            </label>\n
+                                                                                                        <label class="akb-card akb-card--describe">\n
+                                <input type="checkbox" name="describe" value="1"  data-akb-describe>\n
+                                <span class="akb-card__title">Something else</span>\n
+                                <span class="akb-card__text">Describe a problem in your own words</span>\n
+                                <span class="akb-card__check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>\n
+                            </label>\n
+                                            </fieldset>\n
+                                    </section>\n
+            \n
+            <section class="akb-step" data-step="contact" data-label="Verify" aria-labelledby="akb-step-contact">\n
+                <h2 class="akb-step__title" id="akb-step-contact" tabindex="-1">Let&#039;s find your information</h2>\n
+                                    <p class="akb-step__hint">We send a 6-digit code so only you can book with your details.</p>\n
+                \n
+                <div class="akb-verify" data-akb-verify>\n
+                    <div data-akb-verify-start >\n
+                                                    <input type="hidden" name="verify_channel" value="email">\n
+                                                <div class="akb-field" data-akb-lookup="phone"  hidden ><label class="akb-label" for="akb-lookup-phone">Mobile phone</label><input class="akb-input" id="akb-lookup-phone" type="tel" maxlength="32" autocomplete="tel" required value="" data-akb-lookup-input="phone"></div>\n
+                        <div class="akb-field" data-akb-lookup="email" ><label class="akb-label" for="akb-lookup-email">Email</label><input class="akb-input" id="akb-lookup-email" type="email" maxlength="255" autocomplete="email" required value="" data-akb-lookup-input="email"></div>\n
+                        <div class="akb-verify__row">\n
+                            <button type="button" class="akb-btn akb-btn--ghost akb-btn--small" data-akb-send-code data-label-phone="Text me a code" data-label-email="Email me a code" data-label-demo="Show my demo code">Email me a code</button>\n
+                            <div class="akb-field" data-akb-code-field hidden><label class="akb-label" for="akb-code">6-digit code</label><input class="akb-input" id="akb-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" data-akb-code></div>\n
+                            <button type="button" class="akb-btn akb-btn--primary akb-btn--small" data-akb-check-code hidden>Confirm</button>\n
+                        </div>\n
+                    </div>\n
+                    <div data-akb-verified  hidden >\n
+                        <p class="akb-verified">✓ <span data-akb-verified-text>Phone confirmed</span></p>\n
+                        <button type="button" class="akb-link" data-akb-change-contact>Use a different phone or email</button>\n
+                    </div>\n
+                    <p class="akb-status" data-akb-verify-status role="status"></p>\n
+                </div>\n
+            </section>\n
+\n
+            <section class="akb-step" data-step="you" data-label="Your details" aria-labelledby="akb-step-you">\n
+                <p class="akb-verified akb-verified--badge" data-akb-you-verified>✓ <span data-akb-you-verified-text>Phone number verified</span></p>\n
+                <h2 class="akb-step__title" id="akb-step-you" tabindex="-1" data-akb-you-title>Nice to meet you</h2>\n
+                <p class="akb-step__hint" data-akb-you-hint>Tell us who you are.</p>\n
+                <div class="akb-grid akb-grid--2">\n
+                    <div class="akb-field"><label class="akb-label" for="akb-first">First name</label><input class="akb-input" id="akb-first" name="first_name" maxlength="60" autocomplete="given-name" required value="" data-akb-prefill="first_name" ></div>\n
+                    <div class="akb-field"><label class="akb-label" for="akb-last">Last name</label><input class="akb-input" id="akb-last" name="last_name" maxlength="60" autocomplete="family-name" value="" data-akb-prefill="last_name"></div>\n
+                    <div class="akb-field"><label class="akb-label" for="akb-phone">Mobile phone <span class="akb-trusted" data-akb-trusted="phone" hidden>✓</span></label><input class="akb-input" id="akb-phone" name="contact_phone" type="tel" maxlength="32" autocomplete="tel" required value="" data-akb-phone data-akb-prefill="phone" ><small class="akb-help" data-akb-trusted-note="phone" hidden>Verified number</small></div>\n
+                                        <div class="akb-field" data-akb-email-field ><label class="akb-label" for="akb-email">Email <span class="akb-trusted" data-akb-trusted="email" hidden>✓</span> <small data-akb-email-optional >(optional)</small></label><input class="akb-input" id="akb-email" name="contact_email" type="email" maxlength="255" autocomplete="email" value=""  data-akb-email data-akb-prefill="email"><small class="akb-help" data-akb-trusted-note="email" hidden>Verified email</small></div>\n
+                </div>\n
+                \n
+                <div class="akb-verify" data-akb-reverify hidden>\n
+                    <p class="akb-help" style="margin:0 0 10px" data-akb-reverify-text>This is not the number you verified. Confirm the new one with a code, or change it back.</p>\n
+                    <div class="akb-verify__row">\n
+                        <button type="button" class="akb-btn akb-btn--ghost akb-btn--small" data-akb-reverify-send>Send a code</button>\n
+                        <div class="akb-field" data-akb-reverify-code-field hidden><label class="akb-label" for="akb-reverify-code">6-digit code</label><input class="akb-input" id="akb-reverify-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" data-akb-reverify-code></div>\n
+                        <button type="button" class="akb-btn akb-btn--primary akb-btn--small" data-akb-reverify-check hidden>Confirm</button>\n
+                        <button type="button" class="akb-link" data-akb-reverify-undo>Change it back</button>\n
+                    </div>\n
+                    <p class="akb-status" data-akb-reverify-status role="status"></p>\n
+                </div>\n
+\n
+                                    <fieldset class="akb-field">\n
+                        <legend class="akb-label">Best way to reach you</legend>\n
+                        <div class="akb-chips">\n
+                                                            <label class="akb-chip"><input type="radio" name="contact_preference" value="text" checked> Text</label>\n
+                                                            <label class="akb-chip"><input type="radio" name="contact_preference" value="call" > Call</label>\n
+                                                            <label class="akb-chip"><input type="radio" name="contact_preference" value="email" > Email</label>\n
+                                                    </div>\n
+                    </fieldset>\n
+                            </section>\n
+\n
+            <section class="akb-step" data-step="vehicle" data-label="Vehicle" aria-labelledby="akb-step-vehicle">\n
+                <h2 class="akb-step__title" id="akb-step-vehicle" tabindex="-1">Which vehicle?</h2>\n
+                <p class="akb-step__hint" data-akb-vehicle-hint hidden></p>\n
+                <div data-akb-saved hidden>\n
+                    <fieldset class="akb-cards" data-akb-saved-list><legend class="akb-sr">Your vehicles</legend></fieldset>\n
+                                    </div>\n
+                                    <div data-akb-new-vehicles>\n
+                                                    <div class="akb-vehicle" data-akb-vehicle="0" >\n
+                                                                <div class="akb-grid akb-grid--3">\n
+                                    <div class="akb-field">\n
+                                        <label class="akb-label" for="akb-v0-year">Year</label>\n
+                                        <select class="akb-select" id="akb-v0-year" name="vehicles[0][year]"  required >\n
+                                            <option value="">Year</option>\n
+                                            <option value="2027" >2027</option><option value="2026" >2026</option><option value="2025" >2025</option><option value="2024" >2024</option><option value="2023" >2023</option><option value="2022" >2022</option><option value="2021" >2021</option><option value="2020" >2020</option><option value="2019" >2019</option><option value="2018" >2018</option><option value="2017" >2017</option><option value="2016" >2016</option><option value="2015" >2015</option><option value="2014" >2014</option><option value="2013" >2013</option><option value="2012" >2012</option><option value="2011" >2011</option><option value="2010" >2010</option><option value="2009" >2009</option><option value="2008" >2008</option><option value="2007" >2007</option><option value="2006" >2006</option><option value="2005" >2005</option><option value="2004" >2004</option><option value="2003" >2003</option><option value="2002" >2002</option><option value="2001" >2001</option><option value="2000" >2000</option><option value="1999" >1999</option><option value="1998" >1998</option><option value="1997" >1997</option><option value="1996" >1996</option><option value="1995" >1995</option><option value="1994" >1994</option><option value="1993" >1993</option><option value="1992" >1992</option><option value="1991" >1991</option><option value="1990" >1990</option><option value="1989" >1989</option><option value="1988" >1988</option><option value="1987" >1987</option><option value="1986" >1986</option><option value="1985" >1985</option><option value="1984" >1984</option><option value="1983" >1983</option><option value="1982" >1982</option><option value="1981" >1981</option><option value="1980" >1980</option>                                        </select>\n
+                                    </div>\n
+                                    <div class="akb-field">\n
+                                        <label class="akb-label" for="akb-v0-make">Make</label>\n
+                                        <input class="akb-input" id="akb-v0-make" name="vehicles[0][make]" maxlength="80" autocomplete="off" placeholder="Toyota" value=""  required >\n
+                                    </div>\n
+                                    <div class="akb-field">\n
+                                        <label class="akb-label" for="akb-v0-model">Model</label>\n
+                                        <input class="akb-input" id="akb-v0-model" name="vehicles[0][model]" maxlength="80" autocomplete="off" placeholder="Camry" value=""  required >\n
+                                    </div>\n
+                                </div>\n
+                                                                    <div class="akb-field akb-vehicle__vin">\n
+                                        <label class="akb-label" for="akb-v0-vin">VIN <small>(optional, 17 characters)</small></label>\n
+                                        <input class="akb-input" id="akb-v0-vin" name="vehicles[0][vin]" maxlength="17" autocomplete="off" value="" style="text-transform:uppercase">\n
+                                    </div>\n
+                                                            </div>\n
+                                                                    </div>\n
+                                    \n
+                <div data-akb-location hidden>\n
+                    <p class="akb-section-label">Where should we do the work?</p>\n
+                    <div class="akb-chips" data-akb-location-choice>\n
+                        <label class="akb-chip"><input type="radio" name="location" value="shop" checked> At the shop</label>\n
+                        <label class="akb-chip"><input type="radio" name="location" value="customer_site" > At my location</label>\n
+                        <label class="akb-chip"><input type="radio" name="location" value="fleet_site" > At our fleet yard</label>\n
+                    </div>\n
+                    <div data-akb-address hidden>\n
+                        <div class="akb-field"><label class="akb-label" for="akb-a1">Street address</label><input class="akb-input" id="akb-a1" name="address[line1]" maxlength="160" autocomplete="address-line1" value="" data-akb-onsite-required></div>\n
+                        <div class="akb-grid akb-grid--2">\n
+                            <div class="akb-field"><label class="akb-label" for="akb-a-city">City</label><input class="akb-input" id="akb-a-city" name="address[city]" maxlength="80" autocomplete="address-level2" value="" data-akb-onsite-required></div>\n
+                            <div class="akb-field"><label class="akb-label" for="akb-a-zip">ZIP code</label><input class="akb-input" id="akb-a-zip" name="address[postal_code]" maxlength="12" inputmode="numeric" autocomplete="postal-code" value="" data-akb-onsite-required></div>\n
+                        </div>\n
+                        <div class="akb-field"><label class="akb-label" for="akb-a-notes">Where is the vehicle parked? <small>(optional)</small></label><input class="akb-input" id="akb-a-notes" name="address[notes]" maxlength="500" placeholder="Driveway, gate code, space number…" value=""></div>\n
+                                            </div>\n
+                </div>\n
+            </section>\n
+\n
+            <section class="akb-step" data-step="details" data-label="Details" aria-labelledby="akb-step-details">\n
+                <h2 class="akb-step__title" id="akb-step-details" tabindex="-1">A few details</h2>\n
+\n
+                <div class="akb-recs" data-akb-recs hidden>\n
+                    <p class="akb-section-label" data-akb-recs-title>Recommended for your vehicle</p>\n
+                    <div data-akb-recs-list></div>\n
+                    <p class="akb-help">Choosing these tells the shop you would like to talk about them at this visit. Nothing is approved and no price is set until the shop speaks with you.</p>\n
+                </div>\n
+\n
+                                    <div class="akb-item" data-item="1" hidden>\n
+                        <div class="akb-item__head">\n
+                            <span class="akb-item__name" data-akb-item-name>Oil change</span>\n
+                            <button type="button" class="akb-item__remove" data-akb-remove="1" aria-label="Remove Oil change">Remove</button>\n
+                        </div>\n
+                        <div class="akb-questions">\n
+                                                    </div>\n
+                        <div class="akb-field" data-akb-item-details>\n
+                            <label class="akb-label" for="akb-item-1-details">Anything specific? <small data-akb-details-optional>(optional)</small></label>\n
+                            <input class="akb-input" id="akb-item-1-details" name="items[1][details]" maxlength="1000" value="" placeholder="When it happens, what you have noticed…">\n
+                                                    </div>\n
+                    </div>\n
+                \n
+                                    <div class="akb-item" data-item="describe" hidden>\n
+                        <div class="akb-item__head">\n
+                            <span class="akb-item__name">Something else</span>\n
+                            <button type="button" class="akb-item__remove" data-akb-remove="describe" aria-label="Remove something else">Remove</button>\n
+                        </div>\n
+                        <fieldset class="akb-field">\n
+        <legend class="akb-label">Pick the closest match <small>(optional)</small></legend>\n
+        <div class="akb-chips">\n
+                            <label class="akb-chip"><input type="radio" name="concern_choice" value="Check Engine Light" > Check Engine Light</label>\n
+                            <label class="akb-chip"><input type="radio" name="concern_choice" value="Diagnostics" > Diagnostics</label>\n
+                            <label class="akb-chip"><input type="radio" name="concern_choice" value="Strange Noise" > Strange Noise</label>\n
+                            <label class="akb-chip"><input type="radio" name="concern_choice" value="Brakes" > Brakes</label>\n
+                            <label class="akb-chip"><input type="radio" name="concern_choice" value="A/C" > A/C</label>\n
+                            <label class="akb-chip"><input type="radio" name="concern_choice" value="Maintenance" > Maintenance</label>\n
+                            <label class="akb-chip"><input type="radio" name="concern_choice" value="Electrical" > Electrical</label>\n
+                            <label class="akb-chip"><input type="radio" name="concern_choice" value="Suspension / Steering" > Suspension / Steering</label>\n
+                            <label class="akb-chip"><input type="radio" name="concern_choice" value="Pre-Purchase Inspection" > Pre-Purchase Inspection</label>\n
+                    </div>\n
+    </fieldset>\n
+<div class="akb-field">\n
+    <label class="akb-label" for="akb-concern">Describe it in your own words</label>\n
+    <textarea class="akb-textarea" id="akb-concern" name="concern" maxlength="2000" placeholder="Sounds, warning lights, when it started, what has been tried…" data-akb-concern ></textarea>\n
+    </div>\n
+                    </div>\n
+                \n
+                            </section>\n
+\n
+            <section class="akb-step" data-step="schedule" data-label="Day &amp; time" aria-labelledby="akb-step-schedule">\n
+                <h2 class="akb-step__title" id="akb-step-schedule" tabindex="-1">When works for you?</h2>\n
+                <p class="akb-note" data-akb-mode-note>This is a request, not a confirmed appointment. The shop will contact you to confirm the time.</p>\n
+                <p class="akb-note akb-note--warn" data-akb-notice  hidden ></p>\n
+                <p class="akb-note akb-note--warn" data-akb-closed  hidden > </p>\n
+                <fieldset class="akb-days" data-akb-days>\n
+                    <legend class="akb-sr">Day</legend>\n
+                                                                    <label class="akb-day" title="">\n
+                            <input type="radio" name="preferred_date" value="2026-11-09"  checked>\n
+                            <span class="akb-day__dow">Mon</span><span class="akb-day__date">Nov 9</span><span class="akb-day__note"></span>\n
+                        </label>\n
+                                                                    <label class="akb-day" title="">\n
+                            <input type="radio" name="preferred_date" value="2026-11-10"  >\n
+                            <span class="akb-day__dow">Tue</span><span class="akb-day__date">Nov 10</span><span class="akb-day__note"></span>\n
+                        </label>\n
+                                                                    <label class="akb-day" title="">\n
+                            <input type="radio" name="preferred_date" value="2026-11-11"  >\n
+                            <span class="akb-day__dow">Wed</span><span class="akb-day__date">Nov 11</span><span class="akb-day__note"></span>\n
+                        </label>\n
+                                                                    <label class="akb-day" title="">\n
+                            <input type="radio" name="preferred_date" value="2026-11-12"  >\n
+                            <span class="akb-day__dow">Thu</span><span class="akb-day__date">Nov 12</span><span class="akb-day__note"></span>\n
+                        </label>\n
+                                                                    <label class="akb-day" title="">\n
+                            <input type="radio" name="preferred_date" value="2026-11-13"  >\n
+                            <span class="akb-day__dow">Fri</span><span class="akb-day__date">Nov 13</span><span class="akb-day__note"></span>\n
+                        </label>\n
+                                                                    <label class="akb-day" title="">\n
+                            <input type="radio" name="preferred_date" value="2026-11-16"  >\n
+                            <span class="akb-day__dow">Mon</span><span class="akb-day__date">Nov 16</span><span class="akb-day__note"></span>\n
+                        </label>\n
+                                                                    <label class="akb-day" title="">\n
+                            <input type="radio" name="preferred_date" value="2026-11-17"  >\n
+                            <span class="akb-day__dow">Tue</span><span class="akb-day__date">Nov 17</span><span class="akb-day__note"></span>\n
+                        </label>\n
+                                                                    <label class="akb-day" title="">\n
+                            <input type="radio" name="preferred_date" value="2026-11-18"  >\n
+                            <span class="akb-day__dow">Wed</span><span class="akb-day__date">Nov 18</span><span class="akb-day__note"></span>\n
+                        </label>\n
+                                                                    <label class="akb-day" title="">\n
+                            <input type="radio" name="preferred_date" value="2026-11-19"  >\n
+                            <span class="akb-day__dow">Thu</span><span class="akb-day__date">Nov 19</span><span class="akb-day__note"></span>\n
+                        </label>\n
+                                                                    <label class="akb-day" title="">\n
+                            <input type="radio" name="preferred_date" value="2026-11-20"  >\n
+                            <span class="akb-day__dow">Fri</span><span class="akb-day__date">Nov 20</span><span class="akb-day__note"></span>\n
+                        </label>\n
+                                    </fieldset>\n
+                <div data-akb-periods-wrap>\n
+                    <p class="akb-section-label">Time of day</p>\n
+                    <div class="akb-chips" data-akb-periods>\n
+                                                    <label class="akb-chip"><input type="radio" name="preferred_period" value="morning" checked> Morning</label>\n
+                                                    <label class="akb-chip"><input type="radio" name="preferred_period" value="afternoon" > Afternoon</label>\n
+                                                    <label class="akb-chip"><input type="radio" name="preferred_period" value="any" > Flexible</label>\n
+                                            </div>\n
+                </div>\n
+                <div data-akb-slots-wrap hidden>\n
+                    <p class="akb-section-label">Open times <small data-akb-tz></small></p>\n
+                    <div class="akb-times" data-akb-slots></div>\n
+                    <p class="akb-help" data-akb-no-slots hidden>No open times that day. Pick another day.</p>\n
+                </div>\n
+                            </section>\n
+\n
+            <section class="akb-step" data-step="review" data-label="Review" aria-labelledby="akb-step-review">\n
+                <h2 class="akb-step__title" id="akb-step-review" tabindex="-1">Review and send</h2>\n
+                <dl class="akb-summary" data-akb-summary></dl>\n
+                <p class="akb-note akb-note--warn" data-akb-review-notice hidden></p>\n
+                <div class="akb-field">\n
+                    <label class="akb-label" for="akb-notes">Anything else we should know? <small >(optional)</small></label>\n
+                    <textarea class="akb-textarea akb-textarea--short" id="akb-notes" name="notes" maxlength="2000" ></textarea>\n
+                                    </div>\n
+                                    <label class="akb-check"><input type="checkbox" name="unsafe_to_drive" value="1" > It is not safe to drive</label>\n
+                    <label class="akb-check"><input type="checkbox" name="needs_tow" value="1" > It needs a tow</label>\n
+                                                <p class="akb-help" data-akb-final-note></p>\n
+            </section>\n
+        </main>\n
+\n
+        <footer class="akb-footer">\n
+            <button type="button" class="akb-link" data-akb-restart>Start over</button>\n
+            <span class="akb-footer__spacer"></span>\n
+            <button type="button" class="akb-btn akb-btn--ghost" data-akb-back>Back</button>\n
+            <button type="button" class="akb-btn akb-btn--primary" data-akb-next>Next</button>\n
+            <button type="submit" class="akb-btn akb-btn--primary" data-akb-submit hidden data-label-request="Send appointment request" data-label-instant="Book this appointment">Send appointment request</button>\n
+        </footer>\n
+    </form>\n
+    <script>window.ArkBookingForm = {"services":{"1":{"id":1,"name":"Oil change","location":"shop","minutes":45,"stage1":{"heading":"","items":[]},"stage2":{"heading":"","items":[]}}},"questions":[],"describeFirst":false,"describeLocation":"shop","describeName":"Something else","channels":["email"],"verified":null,"customer":null,"maxVehicles":1,"vehicleField":"required","offerRecommendations":true,"embed":false,"labels":{"open_button":"Book Appointment","next":"Next","back":"Back","start_over":"Start over","submit_request":"Send appointment request","submit_instant":"Book this appointment"},"messages":{"service":"What can we help with?","option1":"","option2":"","details":"A few details","vehicle":"Which vehicle?","contact":"Let\u0027s find your information","verify":"We send a 6-digit code so only you can book with your details.","schedule":"When works for you?","review":"Review and send"},"availability":{"accepting":true,"mode":"request","timezone":"America/Denver","dates":[{"date":"2026-11-09","label":"Monday, November 9","available":true,"reason":null},{"date":"2026-11-10","label":"Tuesday, November 10","available":true,"reason":null},{"date":"2026-11-11","label":"Wednesday, November 11","available":true,"reason":null},{"date":"2026-11-12","label":"Thursday, November 12","available":true,"reason":null},{"date":"2026-11-13","label":"Friday, November 13","available":true,"reason":null},{"date":"2026-11-16","label":"Monday, November 16","available":true,"reason":null},{"date":"2026-11-17","label":"Tuesday, November 17","available":true,"reason":null},{"date":"2026-11-18","label":"Wednesday, November 18","available":true,"reason":null},{"date":"2026-11-19","label":"Thursday, November 19","available":true,"reason":null},{"date":"2026-11-20","label":"Friday, November 20","available":true,"reason":null}],"periods":[{"value":"morning","label":"Morning"},{"value":"afternoon","label":"Afternoon"},{"value":"any","label":"Flexible"}],"message":null,"notice":null,"selected_date":"2026-11-09","slots":[]},"urls":{"availability":"/book/availability","verify":"/book/verify"},"modeNotes":{"request":"This is a request, not a confirmed appointment. The shop will contact you to confirm the time.","instant":"You are booking a confirmed appointment at an open time."}};</script>\n
+    <script src="/book/assets/booking.js?v=0511b5393a" defer></script>\n
+    </div>\n
+                </div>\n
+            </div>\n
+\n
+            <aside class="akb-site-frame__aside" aria-label="Shop details">\n
+                <div class="akb-aside">\n
+                    <p class="akb-aside__eyebrow">Visit</p>\n
+                    <h2 class="akb-aside__title">Verify Garage</h2>\n
+\n
+                    <dl class="akb-aside__facts">\n
+                                                                            <div>\n
+                                <dt>Hours</dt>\n
+                                <dd>Mon–Fri: 9:00 AM – 6:00 PM · Sat–Sun: Closed</dd>\n
+                            </div>\n
+                                                                    </dl>\n
+                </div>\n
+            </aside>\n
+        </div>\n
+    </div>\n
+            </main>\n
+\n
+                            <footer class="customer-footer mt-auto" aria-label="Site footer">\n
+    <div class="customer-footer__surface">\n
+        <div class="customer-footer__inner customer-page-inset mx-auto w-full">\n
+            <div class="customer-footer__grid">\n
+                <div class="customer-footer__brand">\n
+                    <p class="customer-footer__shop-name">Verify Garage</p>\n
+                    <div class="customer-footer__meta">\n
+                        <p class="customer-footer__address">Verify Garage</p>\n
+                                                    <p class="customer-footer__hours">Mon–Fri: 9:00 AM – 6:00 PM · Sat–Sun: Closed</p>\n
+                                            </div>\n
+                    <div class="customer-footer__contact">\n
+                                            </div>\n
+                </div>\n
+\n
+                                    <nav class="customer-footer__nav" aria-label="Footer">\n
+                        <ul class="customer-footer__links">\n
+                                                            <li><a href="http://bookverify.ark-stancl.test">Home</a></li>\n
+                                                            <li><a href="http://bookverify.ark-stancl.test/services">Services</a></li>\n
+                                                            <li><a href="http://bookverify.ark-stancl.test/common-problems">Problems</a></li>\n
+                                                            <li><a href="http://bookverify.ark-stancl.test/warranty">Warranty</a></li>\n
+                                                            <li><a href="http://bookverify.ark-stancl.test/financing">Financing</a></li>\n
+                                                            <li><a href="http://bookverify.ark-stancl.test/about">About</a></li>\n
+                                                            <li><a href="http://bookverify.ark-stancl.test/contact">Contact</a></li>\n
+                                                            <li><a href="http://bookverify.ark-stancl.test/book">Request an appointment</a></li>\n
+                                                            <li><a href="http://bookverify.ark-stancl.test/portal/access">Sign In</a></li>\n
+                                                    </ul>\n
+                    </nav>\n
+                            </div>\n
+\n
+            <div class="customer-footer__legal">\n
+                <p class="customer-footer__copyright">\n
+                    &copy; 2026 Verify Garage.\n
+                </p>\n
+            </div>\n
+        </div>\n
+    </div>\n
+</footer>\n
+            \n
+                    </div>\n
+\n
+        <div\n
+    x-data="arkImageLightbox()"\n
+    x-cloak\n
+    x-show="open"\n
+    x-transition.opacity.duration.150ms\n
+    @keydown.escape.window="close()"\n
+    class="ops-image-lightbox"\n
+    role="dialog"\n
+    aria-modal="true"\n
+    :aria-label="alt || 'Image preview'"\n
+>\n
+    <button\n
+        type="button"\n
+        class="ops-image-lightbox__backdrop"\n
+        @click="close()"\n
+        aria-label="Close image preview"\n
+    ></button>\n
+\n
+    <div class="ops-image-lightbox__frame">\n
+        <div class="ops-image-lightbox__toolbar">\n
+            <p class="ops-image-lightbox__label" x-text="alt || 'Attachment preview'"></p>\n
+            <div class="flex flex-wrap items-center gap-1.5">\n
+                <button\n
+                    type="button"\n
+                    class="ops-image-lightbox__control"\n
+                    @click="zoomOut()"\n
+                    :disabled="scale <= minScale + 0.001"\n
+                    aria-label="Zoom out"\n
+                >\n
+                    −\n
+                </button>\n
+                <button\n
+                    type="button"\n
+                    class="ops-image-lightbox__control ops-image-lightbox__control--wide"\n
+                    @click="fitToView()"\n
+                    x-text="zoomPercentLabel()"\n
+                    aria-label="Reset zoom to fit"\n
+                ></button>\n
+                <button\n
+                    type="button"\n
+                    class="ops-image-lightbox__control"\n
+                    @click="zoomIn()"\n
+                    :disabled="scale >= maxScale - 0.001"\n
+                    aria-label="Zoom in"\n
+                >\n
+                    +\n
+                </button>\n
+                <a\n
+                    :href="src"\n
+                    target="_blank"\n
+                    rel="noopener noreferrer"\n
+                    class="ops-image-lightbox__link"\n
+                    x-show="src"\n
+                >\n
+                    Open original\n
+                </a>\n
+                <button type="button" class="ops-image-lightbox__close" @click="close()">Close</button>\n
+            </div>\n
+        </div>\n
+\n
+        <div\n
+            x-ref="viewport"\n
+            class="ops-image-lightbox__viewport"\n
+            @wheel.prevent="onWheel($event)"\n
+            @mousemove.window="onPan($event)"\n
+            @mouseup.window="endPan()"\n
+        >\n
+            <img\n
+                :src="src"\n
+                :alt="alt || 'Attachment preview'"\n
+                class="ops-image-lightbox__image"\n
+                :style="imageTransform()"\n
+                @load="onImageLoad($event)"\n
+                @mousedown.prevent="startPan($event)"\n
+                @click.stop\n
+                draggable="false"\n
+            >\n
+        </div>\n
+    </div>\n
+</div>\n
+    <div data-ark-platform-attribution class="ark-platform-attribution">Powered by <a href="https://arksms.com">ARK</a></div><style data-ark-platform-attribution-css>.ark-platform-attribution{margin:0;padding:.35rem 1rem .65rem;text-align:center;font:500 .75rem/1.35 system-ui,sans-serif;color:#64748b}.ark-platform-attribution a{color:inherit;text-decoration:none;font-weight:600}html.dark .ark-platform-attribution{color:#94a3b8}</style></body>\n
+</html>\n
+' [UTF-8](length: 52592) contains "Online booking is not available right now" [ASCII](length: 41).
+
+/Users/edwardsoares/Herd/ark-stancl/vendor/laravel/framework/src/Illuminate/Testing/TestResponseAssert.php:46
+/Users/edwardsoares/Herd/ark-stancl/vendor/laravel/framework/src/Illuminate/Testing/TestResponse.php:720
+/Users/edwardsoares/Herd/ark-stancl/tests/Feature/BookAppointmentProductTest.php:64
+
+2) Tests\Feature\BookAppointmentProductTest::test_concurrent_submissions_holding_one_proof_make_one_booking
+[{"ok":false,"errors":["preferred_date"]},{"ok":false,"errors":["preferred_date"]},{"ok":false,"errors":["preferred_date"]},{"ok":false,"errors":["preferred_date"]},{"ok":false,"errors":["preferred_date"]}]
+Failed asserting that 0 is identical to 1.
+
+/Users/edwardsoares/Herd/ark-stancl/tests/Feature/BookAppointmentProductTest.php:478
+
+3) Tests\Feature\BookAppointmentProductTest::test_a_retry_gets_its_booking_and_a_failed_booking_leaves_the_proof_usable
+One acknowledgment.
+Failed asserting that actual size 2 matches expected size 1.
+
+/Users/edwardsoares/Herd/ark-stancl/tests/Feature/BookAppointmentProductTest.php:518
+
+4) Tests\Feature\BookAppointmentProductTest::test_the_customer_is_acknowledged_once_on_the_channel_they_verified
+Failed asserting that actual size 2 matches expected size 1.
+
+/Users/edwardsoares/Herd/ark-stancl/tests/Feature/BookAppointmentProductTest.php:539
+
+[37;41mFAILURES![0m
+[37;41mTests: 16[0m[37;41m, Assertions: 318[0m[37;41m, Failures: 4[0m[37;41m.[0m

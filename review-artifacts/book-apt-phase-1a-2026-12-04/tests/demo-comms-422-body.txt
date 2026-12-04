@@ -1,0 +1,20 @@
+PHPUnit 12.5.40 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.28
+Configuration: /Users/edwardsoares/Herd/ark-wt/ark-stancl-demo-comms/phpunit.xml
+
+[31;1mE[0m                                                                   1 / 1 (100%)
+
+Time: 00:12.084, Memory: 105.00 MB
+
+There was 1 error:
+
+1) Tests\Feature\BookAppointmentProductTest::test_a_mobile_shop_confirms_an_open_time_at_the_customer_address_once
+ErrorException: Array to string conversion
+
+/Users/edwardsoares/Herd/ark-wt/ark-stancl-demo-comms/vendor/laravel/framework/src/Illuminate/Foundation/Bootstrap/HandleExceptions.php:267
+/Users/edwardsoares/Herd/ark-wt/ark-stancl-demo-comms/tests/Feature/BookAppointmentProductTest.php:836
+/Users/edwardsoares/Herd/ark-wt/ark-stancl-demo-comms/tests/Feature/BookAppointmentProductTest.php:407
+
+[37;41mERRORS![0m
+[37;41mTests: 1[0m[37;41m, Assertions: 4[0m[37;41m, Errors: 1[0m[37;41m.[0m

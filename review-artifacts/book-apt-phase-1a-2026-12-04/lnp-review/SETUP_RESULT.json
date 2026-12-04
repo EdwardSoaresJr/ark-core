@@ -1,0 +1,23 @@
+{
+    "evidence": "book-apt-phase-1a-2026-12-04",
+    "tenant": "60c13f5a-b821-4e89-a243-f04df011e0f0",
+    "host": "lnpreview.ark-demo-local.test",
+    "review_url": "http://lnpreview.ark-demo-local.test/book",
+    "staff_url": "http://lnpreview.ark-demo-local.test/app/login",
+    "builder_url": "http://lnpreview.ark-demo-local.test/app/booking-builder",
+    "embed_url": "http://lnpreview.ark-demo-local.test/book?embed=1",
+    "owner_email": "lnpreview-owner@ark-demo-local.test",
+    "owner_password_hint": "lnp-phase1a-review-only (local synthetic only)",
+    "public_demo": true,
+    "data_class": "synthetic",
+    "services_offered": 10,
+    "verify_channels": "demo",
+    "brand": {
+        "header_color": "#007da6",
+        "marketing_accent_goldenrod": "#e6a000",
+        "marketing_ink_charcoal": "#171717",
+        "shop_name": "LugsNPlugs Automotive (Review)"
+    },
+    "mode": "appointment_request",
+    "comms": "PublicDemo simulated verification only \u2014 no SMS/email to real people"
+}

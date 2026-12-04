@@ -1,0 +1,131 @@
+diff --git a/packages/ark-shop/src/Mail/HostedShopMailClient.php b/packages/ark-shop/src/Mail/HostedShopMailClient.php
+index e20bd06a..6d05a387 100644
+--- a/packages/ark-shop/src/Mail/HostedShopMailClient.php
++++ b/packages/ark-shop/src/Mail/HostedShopMailClient.php
+@@ -14,6 +14,12 @@ class HostedShopMailClient extends \App\Ark\Mail\ArkMailClient
+ {
+     public function isConfigured(): bool
+     {
++        // Match HostedMailGate::sendEnabled so booking identity readiness honors the
++        // platform mail kill switch (services.ark_platform.mail_send).
++        if (! (bool) config('services.ark_platform.mail_send', true)) {
++            return false;
++        }
++
+         return LocalShop::connected('mail');
+     }
+ 
+diff --git a/tests/Feature/BookAppointmentProductTest.php b/tests/Feature/BookAppointmentProductTest.php
+index 8d70d298..eacc8428 100644
+--- a/tests/Feature/BookAppointmentProductTest.php
++++ b/tests/Feature/BookAppointmentProductTest.php
+@@ -466,7 +466,9 @@ final class BookAppointmentProductTest extends TestCase
+ 
+     public function test_concurrent_submissions_holding_one_proof_make_one_booking(): void
+     {
+-        $shop = $this->bookingShop('bookrace', 'Race Garage', travel: false);
++        // travelTo is required: preferred dates are fixed in November 2026. Child race
++        // processes receive the frozen clock via booking-race.php (Carbon::setTestNow).
++        $shop = $this->bookingShop('bookrace', 'Race Garage');
+         $this->connectBookingEmail();
+         $oil = $shop->run(fn (): int => BookingService::query()->create(['name' => 'Oil change', 'slug' => 'oil-change', 'duration_minutes' => 45, 'is_public' => true])->id);
+ 
+@@ -726,7 +728,10 @@ final class BookAppointmentProductTest extends TestCase
+         foreach ($submissions as $submission) {
+             $file = (string) tempnam(sys_get_temp_dir(), 'booking-race');
+             file_put_contents($file, json_encode($submission, JSON_THROW_ON_ERROR));
+-            $process = proc_open([PHP_BINARY, base_path('tests/Support/booking-race.php'), (string) $shop->getTenantKey(), $file, (string) $start], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
++            // Child processes do not inherit Carbon::setTestNow(); pass the frozen clock so
++            // preferred_date availability matches the parent bookingShop travelTo window.
++            $frozen = Carbon::getTestNow()?->toIso8601String() ?? '';
++            $process = proc_open([PHP_BINARY, base_path('tests/Support/booking-race.php'), (string) $shop->getTenantKey(), $file, (string) $start, $frozen], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+             $running[] = [$process, $pipes, $file];
+         }
+ 
+@@ -776,10 +781,19 @@ final class BookAppointmentProductTest extends TestCase
+ 
+     /**
+      * A shop whose managed email works; codes are kept here instead of delivered.
++     *
++     * Core booking identity codes now travel through CustomerOutboundMail →
++     * OutboundTransactionalMail → App\Ark\Mail\ArkMailClient (HostedShopMailClient on SaaS).
++     * The fixture must report isConfigured() so emailReady() is true, and must record the
++     * envelope variables so proveEmail() can read the 6-digit code. Platform ManagedMailGate
++     * alone is no longer sufficient after the Core #290 outbound-mail cutover.
+      */
+     private function connectBookingEmail(): void
+     {
+-        config(['mail.from.address' => 'shop@example.test']);
++        config([
++            'mail.from.address' => 'shop@example.test',
++            'services.ark_platform.mail_send' => true,
++        ]);
+         $this->mail = $sent = new ArrayObject;
+         $this->app->instance(ManagedMailGate::class, new class extends ManagedMailGate
+         {
+@@ -805,16 +819,39 @@ final class BookAppointmentProductTest extends TestCase
+             }
+         });
+         $this->shopMail = $shopMail = new ArrayObject;
+-        $this->app->instance(ShopMailClient::class, new class($shopMail, $this) extends ShopMailClient
++        $this->app->instance(ShopMailClient::class, new class($shopMail, $sent, $this) extends ShopMailClient
+         {
+-            public function __construct(private ArrayObject $sent, private object $test) {}
++            public function __construct(
++                private ArrayObject $ackSent,
++                private ArrayObject $identitySent,
++                private object $test,
++            ) {}
++
++            public function isConfigured(): bool
++            {
++                return true;
++            }
+ 
+             public function send(TransactionalMailEnvelope $envelope): TransactionalMailResult
+             {
+-                $this->sent[] = $envelope;
++                // Identity codes share this client but must not count as booking acknowledgments.
++                // shopMailFails only models acknowledgment delivery failure; proveEmail still needs codes.
++                if ($envelope->operation->value === 'booking.identity_code') {
++                    $this->identitySent[] = [
++                        'to' => $envelope->recipientEmail,
++                        'variables' => $envelope->variables,
++                        'operation' => $envelope->operation->value,
++                    ];
++
++                    return TransactionalMailResult::sent('mail-id-'.count($this->identitySent));
++                }
++
++                $this->ackSent[] = $envelope;
+                 $fails = (fn () => $this->shopMailFails)->call($this->test);
+ 
+-                return $fails !== null ? TransactionalMailResult::providerError($fails) : TransactionalMailResult::sent('mail-'.count($this->sent));
++                return $fails !== null
++                    ? TransactionalMailResult::providerError($fails)
++                    : TransactionalMailResult::sent('mail-'.count($this->ackSent));
+             }
+         });
+     }
+diff --git a/tests/Support/booking-race.php b/tests/Support/booking-race.php
+index 3ae0a85c..a30bfa95 100644
+--- a/tests/Support/booking-race.php
++++ b/tests/Support/booking-race.php
+@@ -8,13 +8,16 @@
+ 
+ declare(strict_types=1);
+ 
+-[, $shopId, $payloadFile, $startAt] = $argv;
++[, $shopId, $payloadFile, $startAt, $frozenAt] = array_pad($argv, 5, null);
+ 
+ require __DIR__.'/../../vendor/autoload.php';
+ $app = require __DIR__.'/../../bootstrap/app.php';
+ $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+ 
+ $input = json_decode((string) file_get_contents($payloadFile), true, 16, JSON_THROW_ON_ERROR);
++if (is_string($frozenAt) && $frozenAt !== '') {
++    Illuminate\Support\Carbon::setTestNow(Illuminate\Support\Carbon::parse($frozenAt));
++}
+ while (microtime(true) < (float) $startAt) {
+     usleep(500);
+ }
