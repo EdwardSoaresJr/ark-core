@@ -194,13 +194,13 @@ Index: `screenshots/README.md` (43 PNGs of the live wizard, dark/embed, and shop
 
 ## 17. Evidence commit SHA
 
-**Branch tip:** `8f67fbef` on `evidence/book-apt-phase-1a-2026-12-04` (screenshots landed in `84d4d6aa`).
+**Branch tip:** `5f26c106f4a96b392141badb86df772a49dce2e9` on `evidence/book-apt-phase-1a-2026-12-04` (screenshots landed in `84d4d6aa`).
 
 Screenshots tree:  
-https://github.com/EdwardSoaresJr/ark-core/tree/8f67fbef/review-artifacts/book-apt-phase-1a-2026-12-04/screenshots/
+https://github.com/EdwardSoaresJr/ark-core/tree/5f26c106f4a96b392141badb86df772a49dce2e9/review-artifacts/book-apt-phase-1a-2026-12-04/screenshots/
 
 Baseline report:  
-https://github.com/EdwardSoaresJr/ark-core/blob/8f67fbef/review-artifacts/book-apt-phase-1a-2026-12-04/BOOK_APT_PHASE_1A_BASELINE_REPORT.md
+https://github.com/EdwardSoaresJr/ark-core/blob/5f26c106f4a96b392141badb86df772a49dce2e9/review-artifacts/book-apt-phase-1a-2026-12-04/BOOK_APT_PHASE_1A_BASELINE_REPORT.md
 
 Discovery evidence branch remains intact.
 
