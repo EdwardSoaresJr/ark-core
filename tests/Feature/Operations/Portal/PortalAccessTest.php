@@ -19,6 +19,31 @@ beforeEach(function () {
     ]);
 });
 
+test('portal sign-in shows shop contact help without a secondary get-a-code card', function () {
+    $this->get(route('portal.access'))
+        ->assertOk()
+        ->assertSee('Send Code', false)
+        ->assertSee('Need help signing in?', false)
+        ->assertSee('Contact our shop', false)
+        ->assertDontSee("Don't have a code yet?", false)
+        ->assertDontSee('Resend code', false);
+});
+
+test('verify shows resend assistance only after a code was requested', function () {
+    usePlatformPortalMail();
+
+    portalAccessCustomer(email: 'resend-help@example.test');
+
+    $this->post(route('portal.access.challenges.store'), [
+        'contact' => 'resend-help@example.test',
+    ])->assertRedirect(route('portal.access.verify'));
+
+    $this->get(route('portal.access.verify'))
+        ->assertOk()
+        ->assertSee('Resend code', false)
+        ->assertDontSee("Don't have a code yet?", false);
+});
+
 test('customer can access portal with sms code', function () {
     Http::fake([
         'https://api.twilio.com/*' => Http::response([

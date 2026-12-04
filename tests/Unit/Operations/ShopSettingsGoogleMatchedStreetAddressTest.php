@@ -50,10 +50,15 @@ it('builds maps destination and embed urls from listing refs without a paid plac
     ]);
 
     expect($shop->googleMatchedPostalAddress())->toBe('3445 Chelton Loop N D, Colorado Springs, CO 80909')
-        ->and($shop->googleMapsDestinationUrl())->toContain('query_place_id=ChIJexampleplaceid000000000')
+        ->and($shop->googleMapsDestinationUrl())->toContain('https://www.google.com/maps/dir/')
+        ->and($shop->googleMapsDestinationUrl())->toContain('destination_place_id=ChIJexampleplaceid000000000')
         ->and($shop->googleMapsDestinationUrl())->toContain('LugsNPlugs')
         ->and($shop->googleMapsEmbedUrl())->toContain('output=embed')
         ->and($shop->googleMapsEmbedUrl())->toContain('LugsNPlugs');
+
+    $shop->google_place_id = null;
+    expect($shop->googleMapsDestinationUrl())->toStartWith('https://www.google.com/maps/dir/?api=1&destination=')
+        ->and($shop->googleMapsDestinationUrl())->toContain(rawurlencode('LugsNPlugs Automotive'));
 
     $shop->google_maps_url = 'https://maps.google.com/?cid=12345';
     expect($shop->googleMapsDestinationUrl())->toBe('https://maps.google.com/?cid=12345');

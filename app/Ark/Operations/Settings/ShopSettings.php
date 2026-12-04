@@ -608,18 +608,19 @@ TEXT;
         if ($placeId !== null) {
             $query = [
                 'api' => '1',
-                'query' => $label !== '' ? $label : $placeId,
-                'query_place_id' => $placeId,
+                'destination' => $label !== '' ? $label : $placeId,
+                'destination_place_id' => $placeId,
             ];
 
-            return 'https://www.google.com/maps/search/?'.http_build_query($query);
+            return 'https://www.google.com/maps/dir/?'.http_build_query($query);
         }
 
         if ($label === '') {
             return '';
         }
 
-        return 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($label);
+        // Name + address fallback until a Place ID is configured — still a directions destination.
+        return 'https://www.google.com/maps/dir/?api=1&destination='.rawurlencode($label);
     }
 
     /** Embeddable Google Maps URL that does not require a paid Places API key. */

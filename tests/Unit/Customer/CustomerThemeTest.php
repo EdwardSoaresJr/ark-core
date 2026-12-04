@@ -25,7 +25,11 @@ test('a light brand color gets dark button text and a darkened link color that s
         ->and(ThemeColor::contrast($vars['light']['--public-link'], '#f4f1ea'))->toBeGreaterThanOrEqual(4.5)
         ->and(ThemeColor::contrast($vars['light']['--public-link'], '#ffffff'))->toBeGreaterThanOrEqual(4.5)
         ->and(ThemeColor::contrast($vars['dark']['--public-link'], '#121212'))->toBeGreaterThanOrEqual(4.5)
-        ->and($vars['dark']['--public-surface-shop-alt'])->toBe('#121212');
+        ->and($vars['dark']['--public-surface-shop-alt'])->toBe('#121212')
+        ->and($vars['dark']['--public-surface-elevated'])->toBe('#202222')
+        ->and($vars['dark']['--public-surface-input'])->toBe('#181818')
+        ->and($vars['dark']['--public-border'])->toBe('#383838')
+        ->and($vars['all']['--public-content-max'])->toBe('var(--arksites-content-max, 68rem)');
 });
 
 test('every brand color yields readable button text and links', function (string $brand) {
