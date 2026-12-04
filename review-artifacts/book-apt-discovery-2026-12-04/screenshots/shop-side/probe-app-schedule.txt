@@ -1,0 +1,34 @@
+Dashboard
+Time clock
+OPERATIONS
+Shop Board
+Attention
+Schedule
+Communications
+18
+RECORDS
+Repair Orders
+Vehicles
+Customers
+FINANCIALS
+Accounts Receivable
+BUSINESS
+Cockpit
+Reports
+Day Review
+Tech production
+SYSTEM
+Settings
+Schedule appointment
+Book the visit first. Customer and vehicle can wait until arrival.
+Back to schedule
+Inbox
+18
+AL
+ARK Local Demo Owner
+Finish setting up your shop.
+Open shop setup
+Find an existing customer - or schedule a new caller
+Search by name, phone, email, plate, or VIN. Or book with name and phone only.
+Search
+New caller

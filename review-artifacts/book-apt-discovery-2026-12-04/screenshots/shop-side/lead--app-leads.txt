@@ -1,0 +1,199 @@
+Dashboard
+Time clock
+OPERATIONS
+Shop Board
+Attention
+Schedule
+Communications
+18
+RECORDS
+Repair Orders
+Vehicles
+Customers
+FINANCIALS
+Accounts Receivable
+BUSINESS
+Cockpit
+Reports
+Day Review
+Tech production
+SYSTEM
+Settings
+Inbox
+Notifications
+Search conversations
+Compose
+Inbox
+18
+AL
+ARK Local Demo Owner
+Finish setting up your shop.
+Open shop setup
+Texts are not sent from this environment. Incoming messages and calls are still recorded and shown here.
+Filters
+On
+All
+SMS
+Email
+Portal
+Calls & VM
+18 matching of 18 · Needs attention
+Show all
+Archive
+Spam
+Calls library
+History
+Inbox
+18
+18 matching
+18 unread
+50
+(555) 010-8888
+2m ago
+Preferred visit: Friday, December 4 Oil change at your location
+Portal
+Unassigned
+50
+(555) 010-7777
+3m ago
+Preferred visit: Friday, December 4 Diagnostics (Check engine light)
+Portal
+Unassigned
+50
+(555) 010-9999
+4m ago
+Preferred visit: Friday, December 4 Diagnostics (Check engine light)
+Portal
+Unassigned
+QA
+Quinn Anderson 7
+2d ago
+Vehicle is ready? I can pick up after work.
+SMS
+Assigned to Demo Advisor
+#21 · 2017 Hyundai Santa Fe · (719) 555-2007
+DA
+RK
+Robert Kim
+2d ago
+Vehicle is ready? I can pick up after work.
+SMS
+Assigned to Demo Advisor
+#6 · 2012 Chevrolet Tahoe · (719) 555-0113
+DA
+AM
+Avery Martinez 6
+2d ago
+Is my oil change finished? I am nearby.
+SMS
+Assigned to Demo Advisor
+(719) 555-2006
+DA
+MB
+Morgan Brown 3
+2d ago
+Missed call
+Phone
+SMS
+Assigned to Demo Advisor
+(719) 555-2003
+DA
+LP
+Linda Patel
+2d ago
+Missed call
+Phone
+SMS
+Assigned to Demo Advisor
+(719) 555-0111
+DA
+MS
+Maria Sanchez
+2d ago
+Missed call
+Phone
+SMS
+Assigned to Demo Advisor
+#1 · 2016 Honda Odyssey · (719) 555-0112
+DA
+AM
+Alex Miller 10
+2d ago
+Please reschedule my appointment to Thursday afternoon.
+SMS
+Assigned to Demo Advisor
+(719) 555-2010
+DA
+TJ
+Taylor Johnson 2
+3d ago
+Can you send photos from the inspection?
+SMS
+Phone
+Assigned to Demo Advisor
+(719) 555-2002
+DA
+JW
+James Walker
+3d ago
+Can you send photos from the inspection?
+SMS
+Phone
+Assigned to Demo Advisor
+#2 · 2014 Ford F-150 · (719) 555-0110
+DA
+RW
+Riley Wilson 5
+3d ago
+Parts delay again? I need the truck Friday.
+SMS
+Assigned to Demo Advisor
+(719) 555-2005
+DA
+CD
+Casey Davis 4
+3d ago
+Parts delay again? I need the truck Friday.
+SMS
+Assigned to Demo Advisor
+(719) 555-2004
+DA
+AR
+Alex Rivera
+3d ago
+Parts delay again? I need the truck Friday.
+SMS
+Assigned to Demo Advisor
+(719) 555-0199
+DA
+AM
+Alex Miller 20
+3d ago
+Voicemail
+Phone
+SMS
+Assigned to Demo Advisor
+(719) 555-2020
+DA
+JG
+Jordan Garcia 1
+3d ago
+Missed call
+Phone
+SMS
+Assigned to Demo Advisor
+(719) 555-2001
+DA
+RW
+Riley Wilson 15
+4d ago
+Missed call
+Phone
+SMS
+Assigned to Demo Advisor
+(719) 555-2015
+DA
+Select a conversation
+Select a conversation
+Select a conversation to reply
+Select a conversation

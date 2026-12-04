@@ -1,0 +1,145 @@
+Dashboard
+Time clock
+OPERATIONS
+Shop Board
+Attention
+Schedule
+Communications
+18
+RECORDS
+Repair Orders
+Vehicles
+Customers
+FINANCIALS
+Accounts Receivable
+BUSINESS
+Cockpit
+Reports
+Day Review
+Tech production
+SYSTEM
+Settings
+Schedule
+Friday, Dec 4, 2026
+4 appointments
+Day
+Week
+Month
+Today
+Schedule
+Inbox
+18
+AL
+ARK Local Demo Owner
+Finish setting up your shop.
+Open shop setup
+Agenda
+4
+Demo Technician
+4
+Bay 1
+2
+Bay 2
+1
+Bay 3
+1
+APPOINTMENT REQUESTS
+Accepting public requests this day
+Controls appointment request availability. Does not change Business Hours or staff scheduling. · Weekly default: on
+Reason (optional)
+Disable appointment requests
+Online requests waiting
+3
+3 for this day
+Not on the schedule until you pick a time
+Alex Synthetic
+(555) 010-9999
+Diagnostics · Check engine light
+Wants: Fri, Dec 4 · Flexible · received Dec 4, 1:31 PM
+Diagnostics (Check engine light)
+Vehicle: 2020 Toyota Camry
+Will you wait or drop off? Drop off
+Pick a time
+Decline
+Alex Synthetic
+(555) 010-7777
+Diagnostics · Check engine light
+Wants: Fri, Dec 4 · Flexible · received Dec 4, 1:32 PM
+Diagnostics (Check engine light)
+Vehicle: 2020 Toyota Camry
+Will you wait or drop off? Drop off
+Pick a time
+Decline
+Morgan Mobile
+(555) 010-8888
+Oil change at your location
+At the customer's location
+Wants: Fri, Dec 4 · Flexible · received Dec 4, 1:33 PM
+Oil change at your location
+Vehicle: 2016 Ford F-150
+Address: 123 Demo Lane, Denver, 80202
+Will you wait or drop off? Drop off
+Pick a time
+Decline
+CAPACITY
+Fri, Dec 4
+SCHEDULED
+6 hrs
+BASE
+9 hrs
+TARGET
+9 hrs · 100%
+3 hrs remaining to target.
+9:00 AM
+9:30 AM
+10:00 AM
+10:30 AM
+11:00 AM
+11:30 AM
+12:00 PM
+12:30 PM
+1:00 PM
+1:30 PM
+2:00 PM
+2:30 PM
+3:00 PM
+3:30 PM
+4:00 PM
+4:30 PM
+5:00 PM
+5:30 PM
+AGENDA
+Schedule 9:00 AM
+Schedule 9:30 AM
+Schedule 10:00 AM
+Schedule 10:30 AM
+Schedule 11:00 AM
+Schedule 11:30 AM
+Schedule 12:00 PM
+Schedule 12:30 PM
+Schedule 1:00 PM
+Schedule 1:30 PM
+Schedule 2:00 PM
+Schedule 2:30 PM
+Schedule 3:00 PM
+Schedule 3:30 PM
+Schedule 4:00 PM
+Schedule 4:30 PM
+Schedule 5:00 PM
+Schedule 5:30 PM
+#5 Linda Patel
+2017 Toyota Prius
+Hybrid battery fan noise
+9:00 AM–10:30 AM · 1.5h scheduled · Scheduled
+#7 Alex Rivera
+2016 RAM 2500
+Coolant smell
+10:00 AM–11:30 AM · 1.5h scheduled · Scheduled
+#9 Jordan Garcia 1
+2011 Honda Accord
+Check engine light bulk visit 1
+11:00 AM–12:30 PM · 1.5h scheduled · Scheduled
+#10 Jordan Garcia 1
+2011 Honda Accord
+Oil service bulk visit 2
+1:00 PM–2:30 PM · 1.5h scheduled · Scheduled

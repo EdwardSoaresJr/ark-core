@@ -1,0 +1,129 @@
+Dashboard
+Time clock
+OPERATIONS
+Shop Board
+Attention
+Schedule
+Communications
+18
+RECORDS
+Repair Orders
+Vehicles
+Customers
+FINANCIALS
+Accounts Receivable
+BUSINESS
+Cockpit
+Reports
+Day Review
+Tech production
+SYSTEM
+Settings
+Schedule appointment
+Book the visit first. Customer and vehicle can wait until arrival.
+Back to schedule
+Inbox
+18
+AL
+ARK Local Demo Owner
+Finish setting up your shop.
+Open shop setup
+ONLINE REQUEST · RECEIVED DEC 4, 1:33 PM
+Morgan Mobile · Oil change at your location
+Customer would like: Fri, Dec 4 · Flexible. Pick the exact time below; scheduling confirms the request.
+At the customer's location 123 Demo Lane, Denver, 80202
+CALLER
+Name
+Phone
+Email
+No customer record required. Link or create the customer at arrival.
+Vehicle noted: 2016 Ford F-150
+REQUESTED
+Friday · flexible
+Choose an exact appointment time. Preference guides the options - it is not the confirmed appointment.
+Day
+Time
+Select a time…
+12:00 AM
+12:30 AM
+1:00 AM
+1:30 AM
+2:00 AM
+2:30 AM
+3:00 AM
+3:30 AM
+4:00 AM
+4:30 AM
+5:00 AM
+5:30 AM
+6:00 AM
+6:30 AM
+7:00 AM
+7:30 AM
+8:00 AM
+8:30 AM
+9:00 AM
+9:30 AM
+10:00 AM
+10:30 AM
+11:00 AM
+11:30 AM
+12:00 PM
+12:30 PM
+1:00 PM
+1:30 PM
+2:00 PM
+2:30 PM
+3:00 PM
+3:30 PM
+4:00 PM
+4:30 PM
+5:00 PM
+5:30 PM
+6:00 PM
+6:30 PM
+7:00 PM
+7:30 PM
+8:00 PM
+8:30 PM
+9:00 PM
+9:30 PM
+10:00 PM
+10:30 PM
+11:00 PM
+11:30 PM
+Appointment length
+30 min
+1 hour
+1h 30m
+2 hours
+3 hours
+4 hours
+5 hours
+6 hours
+8 hours
+RESERVED LABOR
+0.6 hr · Manual
+Use this when the job will consume more or less shop capacity than the appointment block.
+Reset to appointment length
+SERVICE LOCATION
+Shop visits stay at the bay. On-site visits need a service address for this appointment — separate from the customer’s mailing / billing address.
+Where service happens
+At the shop
+At the customer's location
+At a fleet yard
+Street
+Apt / suite
+City
+State
+ZIP
+Gate / parking notes
+Concern
+Notes
+Advisor
+-
+ARK Admin
+ARK Local Demo Owner
+Demo Advisor
+Guest PLJJ
+Schedule

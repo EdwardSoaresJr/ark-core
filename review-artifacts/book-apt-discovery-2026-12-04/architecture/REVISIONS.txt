@@ -1,0 +1,9 @@
+collected_at=2026-12-04T20:40:51Z
+evidence_branch=evidence/book-apt-discovery-2026-12-04
+ark-core_HEAD_before_commit=c59e07cc24490c5e289c7650ca54fbf4590d0a7f
+ark-core_origin_main=0ee53f0c4c3f92304c336478a4a9f96339d8eb53
+ark-stancl_HEAD=7b41f78b8402d783322d8ce0ef0fa082bf8f8a33
+ark-stancl_origin_main=5c01b913071aedf44b8afccdf5a5c9bb69f43fbc
+demo_comms_HEAD=1951906d42cb05f11edb3d515bfa110acb4c2f0b
+local_book_apt_host=http://demo.ark-demo-local.test/book
+local_core_lead_host=https://demo-auto.test/book

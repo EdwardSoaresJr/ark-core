@@ -1,0 +1,74 @@
+Dashboard
+Time clock
+OPERATIONS
+Shop Board
+Attention
+Schedule
+Communications
+18
+RECORDS
+Repair Orders
+Vehicles
+Customers
+FINANCIALS
+Accounts Receivable
+BUSINESS
+Cockpit
+Reports
+Day Review
+Tech production
+SYSTEM
+Settings
+Check In
+Recognize customer and vehicle, capture why they're here, open the RO.
+Operations
+Customer Search
+Inbox
+18
+AL
+ARK Local Demo Owner
+Check In
+Recognize customer
+Finish setting up your shop.
+Open shop setup
+Recognize customer
+Quick check-in
+VIN or plate on file - open RO directly.
+Check In
+Search existing
+New customer
+First name
+Last name
+Phone
+Email
+Preferred contact
+Not set
+Text me
+Call me
+Email me
+Address
+Apt / unit / suite
+City
+State
+ZIP
+How they heard about us
+Choose one
+Walk-in
+Phone
+Website
+SMS
+Email
+RepairPal
+Tow
+Billing class
+?
+Retail
+Fleet
+Warranty
+RepairPal
+Internal
+Wholesale
+Comeback
+Business
+Military
+Add & continue

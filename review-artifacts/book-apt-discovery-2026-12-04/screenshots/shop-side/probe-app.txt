@@ -1,0 +1,202 @@
+Dashboard
+Time clock
+OPERATIONS
+Shop Board
+Attention
+Schedule
+Communications
+18
+RECORDS
+Repair Orders
+Vehicles
+Customers
+FINANCIALS
+Accounts Receivable
+BUSINESS
+Cockpit
+Reports
+Day Review
+Tech production
+SYSTEM
+Settings
+Shop Board
+Inbox
+18
+AL
+ARK Local Demo Owner
+Finish setting up your shop.
+Open shop setup
+Search shop board
+Employee
+All employees
+Demo Technician
+Search
+List
+Cards
+Check In
+
+20 on the board · Queue total 20
+
+Estimates 7
+RO #5
+$0
+2017 Toyota Prius
+Linda Patel
+Hybrid battery fan noise
+Draft
+Unassigned
+Next
+Diagnose
+2d ago
+RO #7
+$0
+2016 RAM 2500 Laramie
+Alex Rivera
+Coolant smell
+Draft
+Unassigned
+Next
+Diagnose
+2d ago
+RO #9
+$116
+2011 Honda Accord EX
+Jordan Garcia 1
+Check engine light bulk visit 1
+Draft
+Unassigned
+Next
+Diagnose
+2d ago
+RO #10
+$116
+2011 Honda Accord EX
+Jordan Garcia 1
+Oil service bulk visit 2
+Draft
+Unassigned
+Next
+Diagnose
+2d ago
+RO #2
+$520
+2014 Ford F-150 XLT
+James Walker
+Vibration under acceleration
+Building Estimate
+Unassigned
+Next
+Finish estimate
+2d ago
+RO #11
+$224
+2012 Ford F-150 Base
+Taylor Johnson 2
+No start bulk visit 3
+Building Estimate
+Unassigned
+Next
+Finish estimate
+2d ago
+RO #12
+$313
+2012 Ford F-150 Base
+Taylor Johnson 2
+Coolant leak bulk visit 4
+Building Estimate
+Unassigned
+Next
+Finish estimate
+2d ago
+Waiting Approval 4
+RO #14
+$255
+2013 Chevrolet Tahoe Limited
+Morgan Brown 3
+A/C not cold bulk visit 6
+Waiting Approval
+Unassigned
+Next
+Send estimate
+2d ago
+RO #1
+$584
+2016 Honda Odyssey EX-L
+Maria Sanchez
+Check engine light and rough idle
+Waiting Approval
+Unassigned
+Next
+Follow up
+2d ago
+RO #4
+$833
+2019 Toyota RAV4 XLE
+Linda Patel
+Maintenance inspection and oil service
+Waiting Approval
+Unassigned
+Next
+Respond
+2d ago
+RO #13
+$249
+2013 Chevrolet Tahoe Limited
+Morgan Brown 3
+Suspension clunk bulk visit 5
+Waiting Approval
+Unassigned
+Next
+Send estimate
+2d ago
+Waiting Parts 3
+RO #16
+$356
+2014 Subaru Outback EX
+Casey Davis 4
+Brake noise bulk visit 8
+Waiting Parts
+Demo Technician
+Next
+Check parts
+2d ago
+RO #17
+$276
+2015 Nissan Altima Base
+Riley Wilson 5
+Check engine light bulk visit 9
+Waiting Parts
+Demo Technician
+Next
+Check parts
+2d ago
+RO #8
+$940
+2016 RAM 2500 Laramie
+Alex Rivera
+Approved water pump replacement
+Waiting Parts
+Demo Technician
+Next
+Check parts
+2d ago
+Work in Progress 4
+RO #15
+$262
+2014 Subaru Outback EX
+Casey Davis 4
+Transmission service bulk visit 7
+Approved
+Unassigned
+Next
+Check parts
+2d ago
+RO #18
+$283
+2015 Nissan Altima Base
+Riley Wilson 5
+Oil service bulk visit 10
+Ready for Work
+Demo Technician
+Next
+Check parts
