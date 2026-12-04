@@ -194,7 +194,7 @@ Index: `screenshots/README.md` (43 PNGs of the live wizard, dark/embed, and shop
 
 ## 17. Evidence commit SHA
 
-**Branch tip:** `de83a14c25017e2574a1aaf0c207b5731fb6774a` on `evidence/book-apt-phase-1a-2026-12-04` (screenshots landed in `84d4d6aa`).
+**Branch tip:** `8c0e6a9d9f2cc0cada177289721b34739c4c4a26` (branch HEAD at closeout) on `evidence/book-apt-phase-1a-2026-12-04` (screenshots landed in `84d4d6aa`).
 
 Screenshots tree:  
 https://github.com/EdwardSoaresJr/ark-core/tree/evidence/book-apt-phase-1a-2026-12-04/review-artifacts/book-apt-phase-1a-2026-12-04/screenshots/
