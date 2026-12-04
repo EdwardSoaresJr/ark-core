@@ -13,10 +13,14 @@
         }
     }
     $chrome = is_array($chrome) ? $chrome : null;
+    // Published website header already links home; guest sign-in needs no second "Home / Sign In" trail.
+    $guestEntry = request()->routeIs('portal.index', 'portal.access', 'portal.access.verify');
+    $showBreadcrumb = ! ($guestEntry && trim((string) ($chrome['header_html'] ?? '')) !== '');
 @endphp
 
 <x-customer.shell
     :layout="$layout"
+    :show-breadcrumb="$showBreadcrumb"
     :show-nav="$chrome['show_nav'] ?? true"
     :show-footer="$chrome['show_footer'] ?? true"
     :show-theme-toggle="$chrome['show_theme_toggle'] ?? true"
