@@ -278,6 +278,10 @@ final class PublicWebsiteController
             return app(PublicBookSubmission::class)->store($request, $website);
         }
 
+        if ((string) $request->input('inquiry_kind') === 'general') {
+            return app(PublicWebsiteInquirySubmission::class)->store($request, $website);
+        }
+
         $this->normalizePublicLeadAliases($request);
 
         $data = $request->validate([

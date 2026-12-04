@@ -45,6 +45,16 @@ test('ARK Cerulean keeps dark button text because white on brand fails WCAG AA',
         ->and(ThemeColor::contrast('#0099cc', '#ffffff'))->toBeLessThan(4.5);
 });
 
+test('deeper cerulean primary buttons use white text at WCAG AA', function () {
+    $vars = CustomerTheme::fromArray(['brand' => '#007da6', 'accent' => '#0099cc'])->variables();
+
+    expect($vars['all']['--public-brand'])->toBe('#007da6')
+        ->and($vars['all']['--public-on-brand'])->toBe('#ffffff')
+        ->and($vars['all']['--public-accent'])->toBe('#0099cc')
+        ->and(ThemeColor::contrast('#007da6', '#ffffff'))->toBeGreaterThanOrEqual(4.5)
+        ->and(ThemeColor::contrast($vars['all']['--public-brand'], $vars['all']['--public-on-brand']))->toBeGreaterThanOrEqual(4.5);
+});
+
 test('invalid values fall back to the default one by one and nothing free-form reaches the stylesheet', function () {
     $theme = CustomerTheme::fromArray([
         'brand' => 'red;}</style><script>alert(1)</script>',

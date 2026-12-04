@@ -163,6 +163,8 @@ use InvalidArgumentException;
     'shop_overhead_per_hour_cents',
     'shop_excellence_targets',
     'google_reviews_url',
+    'google_place_id',
+    'google_maps_url',
     'learn_training_gate_enabled',
     'appointments_enabled',
     'shop_memory',
@@ -587,6 +589,66 @@ TEXT;
         $unit = trim($unit);
 
         return $unit !== '' ? trim($line1.' '.$unit) : $line1;
+    }
+
+    /**
+     * Public Google Maps / Business Profile destination for directions and embeds.
+     * Prefer an explicit maps URL, then Place ID search, then business name + address.
+     */
+    public function googleMapsDestinationUrl(): string
+    {
+        $explicit = trim((string) ($this->google_maps_url ?? ''));
+        if ($explicit !== '' && preg_match('#^https?://#i', $explicit) === 1) {
+            return $explicit;
+        }
+
+        $placeId = trim((string) ($this->google_place_id ?? ''));
+        $label = trim($this->displayName().' '.$this->googleMatchedPostalAddress());
+
+        if ($placeId !== '') {
+            $query = [
+                'api' => '1',
+                'query' => $label !== '' ? $label : $placeId,
+                'query_place_id' => $placeId,
+            ];
+
+            return 'https://www.google.com/maps/search/?'.http_build_query($query);
+        }
+
+        if ($label === '') {
+            return '';
+        }
+
+        return 'https://maps.google.com/?q='.rawurlencode($label);
+    }
+
+    /** Embeddable Google Maps URL that does not require a paid Places API key. */
+    public function googleMapsEmbedUrl(): string
+    {
+        $placeId = trim((string) ($this->google_place_id ?? ''));
+        $label = trim($this->displayName().' '.$this->googleMatchedPostalAddress());
+        $query = $label !== '' ? $label : $placeId;
+
+        if ($query === '') {
+            return '';
+        }
+
+        return 'https://maps.google.com/maps?q='.rawurlencode($query).'&z=15&output=embed';
+    }
+
+    public function googleMatchedPostalAddress(): string
+    {
+        $cityState = trim(implode(', ', array_filter([
+            trim((string) ($this->city ?? '')),
+            trim((string) ($this->state ?? '')),
+        ])));
+        $postal = trim((string) ($this->postal_code ?? ''));
+        $cityLine = trim($cityState.($postal !== '' ? ' '.$postal : ''));
+
+        return trim(implode(', ', array_filter([
+            $this->googleMatchedStreetAddress(),
+            $cityLine,
+        ])));
     }
 
     /**
