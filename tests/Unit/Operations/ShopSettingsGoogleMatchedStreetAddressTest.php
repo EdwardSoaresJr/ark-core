@@ -57,4 +57,9 @@ it('builds maps destination and embed urls from listing refs without a paid plac
 
     $shop->google_maps_url = 'https://maps.google.com/?cid=12345';
     expect($shop->googleMapsDestinationUrl())->toBe('https://maps.google.com/?cid=12345');
+
+    $shop->google_maps_url = 'https://evil.example/embed';
+    expect($shop->googleMapsDestinationUrl())->not->toContain('evil.example')
+        ->and(ShopSettings::isAllowedGoogleMapsUrl('https://evil.example/embed'))->toBeFalse()
+        ->and(ShopSettings::isAllowedGoogleMapsUrl('https://www.google.com/maps/place/LugsNPlugs'))->toBeTrue();
 });

@@ -81,20 +81,15 @@ final class PhoneNumber
 
     public static function telUri(?string $phone): ?string
     {
-        $digits = self::digits($phone);
+        $e164 = self::toE164($phone);
 
-        if ($digits === '') {
-            return null;
-        }
+        return $e164 !== null ? 'tel:'.$e164 : null;
+    }
 
-        if (strlen($digits) === 10) {
-            return 'tel:+1'.$digits;
-        }
+    public static function smsUri(?string $phone): ?string
+    {
+        $e164 = self::toE164($phone);
 
-        if (strlen($digits) === 11 && str_starts_with($digits, '1')) {
-            return 'tel:+'.$digits;
-        }
-
-        return 'tel:'.$digits;
+        return $e164 !== null ? 'sms:'.$e164 : null;
     }
 }
