@@ -194,7 +194,12 @@ Index: `screenshots/README.md` (43 PNGs of the live wizard, dark/embed, and shop
 
 ## 17. Evidence commit SHA
 
-Recorded at commit time in this section via git (see repository tip of `evidence/book-apt-phase-1a-2026-12-04` after push). Discovery evidence branch remains intact.
+**`84d4d6aa321963e20830e2e5b00d2890c479f3dd`** on branch `evidence/book-apt-phase-1a-2026-12-04`.
+
+Screenshots tree:  
+https://github.com/EdwardSoaresJr/ark-core/tree/84d4d6aa321963e20830e2e5b00d2890c479f3dd/review-artifacts/book-apt-phase-1a-2026-12-04/screenshots/
+
+Discovery evidence branch remains intact.
 
 ---
 
