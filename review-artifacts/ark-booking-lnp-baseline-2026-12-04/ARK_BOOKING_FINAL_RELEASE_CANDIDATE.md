@@ -20,7 +20,7 @@
 | --- | --- | --- | --- |
 | Core portal adoption + test boot | `feat/book-apt-portal-144-clean` | `0168489091f713ae7ba21cc8c6aac48194e93171` | Core #343 lineage + empty test `.env` + `.gitattributes` note |
 | Core product tip (terminology) | (ancestor) | `1ef30067dd6f162435b2435df545431accfed0e2` | Included in clean tip |
-| SaaS Phase 1C + harness + Builder IA | `feat/book-apt-phase-1c-clean` | `c29da05198e50e64db9a6339887ef5ac8f902bee` (+ Core pin bump commit if present) | Presentation, Builder IA, mail harness, pin |
+| SaaS Phase 1C + harness + Builder IA | `feat/book-apt-phase-1c-clean` | `9f0ffa61cbad9b4f6100b9592d4c771ed124307c` | Presentation, Builder IA, mail harness, Core pin `01684890` |
 | Phase 1A harness (landed into 1C clean) | `fix/book-apt-phase-1a-harness` | `f0dafa8e…` (cherry-picked) | HostedShopMailClient readiness + BookAppointmentProductTest fixtures |
 | sites-cms | package pin | `868ebb8633a899462b27d78734eaf440a1166820` | `PageDesignRenderer::scopeCss($css, $prefix, $allowFixed)` present — **no package PR required** |
 | Authoritative website archive | (immutable) | `lnp-baseline-revision-website-final-acceptance-20261204T202058Z` | Do not modify |
@@ -51,7 +51,7 @@ No production service catalog, CMS, or deploy steps in this sequence until an ex
 Worktrees used for acceptance:
 
 - Core: `/Users/edwardsoares/Herd/ark-wt/arkcore_booking_clean` @ `01684890`  
-- SaaS: `/Users/edwardsoares/Herd/ark-wt/arkstancl_booking_clean` @ `c29da051` (+ pin bump)  
+- SaaS: `/Users/edwardsoares/Herd/ark-wt/arkstancl_booking_clean` @ `9f0ffa61`  
 
 ### Install (reproducible)
 
