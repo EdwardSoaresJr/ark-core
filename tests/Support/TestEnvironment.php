@@ -75,6 +75,11 @@ final class TestEnvironment
 
         $app->useEnvironmentPath(self::root().'/environment');
         $app->loadEnvironmentFrom('.env');
+        // Laravel's env loader reads the file; keep an empty placeholder so boot does not warn.
+        $envFile = self::root().'/environment/.env';
+        if (! is_file($envFile)) {
+            file_put_contents($envFile, '');
+        }
         $app->useStoragePath(self::root().'/storage');
         $app->extend('db.factory', fn ($factory, $container) => new GuardedConnectionFactory($container, $mysql));
         $app->bind(\App\Ark\Install\DatabaseConnectionTester::class, fn () => new class extends \App\Ark\Install\DatabaseConnectionTester
