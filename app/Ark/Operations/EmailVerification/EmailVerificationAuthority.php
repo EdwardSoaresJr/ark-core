@@ -147,6 +147,41 @@ final class EmailVerificationAuthority
     }
 
     /**
+     * Mint a verified, unconsumed email proof from a trusted portal adoption (Core #144).
+     * Does not send mail. Returns the session slice for the booking identity store, or null.
+     *
+     * @return array{email: string, verified_at: int, verification_id: int}|null
+     */
+    public function adoptPortalVerification(string $email): ?array
+    {
+        $normalized = EmailVerification::normalizeEmail($email);
+
+        if ($normalized === null) {
+            return null;
+        }
+
+        $ttlMinutes = max(1, (int) config('email_verification.session_ttl_minutes', 30));
+        $record = EmailVerification::query()->create([
+            'email' => $normalized,
+            'code_hash' => EmailVerification::hashCode('portal-adopt-'.bin2hex(random_bytes(8))),
+            'expires_at' => now(),
+            'attempts_remaining' => 0,
+            'send_count' => 0,
+            'verified_at' => now(),
+            'consumed_at' => null,
+            'created_ip' => null,
+            'user_agent' => 'portal-booking-adoption',
+        ]);
+
+        return [
+            'email' => $normalized,
+            'verified_at' => now()->timestamp,
+            'verification_id' => (int) $record->id,
+            'session_ttl_minutes' => $ttlMinutes,
+        ];
+    }
+
+    /**
      * One-time consume of the verified session, atomic like the phone proof.
      */
     public function consumeVerifiedSession(Session $session, ?string $email = null): bool

@@ -63,10 +63,15 @@ final class CustomerSurfaceNavigation
             return [];
         }
 
+        // Already booking: keep navigation/help, suppress the redundant primary booking CTA.
+        if (request()->routeIs('public.book')) {
+            return [];
+        }
+
         return [[
             'label' => 'Request an appointment',
             'href' => route('public.book'),
-            'active' => request()->routeIs('public.book'),
+            'active' => false,
             'appointment' => true,
         ]];
     }

@@ -55,6 +55,14 @@ final class PortalAccessVerifyController
             'portal_access_destination_label',
         ]);
 
+        // Book APT (#144): record which consumed challenge established this login.
+        // Staff impersonation never writes a customer booking adoption proof.
+        if (! $request->session()->has(RepairOrderPortalSessionController::STAFF_ACTOR_SESSION_KEY)) {
+            PortalAccessProof::write($request->session(), $challenge);
+        } else {
+            PortalAccessProof::forget($request->session());
+        }
+
         $intended = PortalIntendedUrl::pull($request);
 
         return redirect($intended ?? route('portal.home'));

@@ -35,6 +35,9 @@ final class RepairOrderPortalSessionController
         $request->session()->regenerate();
         PortalObservationSession::start($request);
 
+        // Staff-assisted portal access must not mint Book APT adoption proofs (#144).
+        PortalAccessProof::forget($request->session());
+
         if ($request->user() !== null) {
             $request->session()->put(self::STAFF_ACTOR_SESSION_KEY, $request->user()->id);
         }
