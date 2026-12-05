@@ -2,7 +2,8 @@
 
 **Date:** 2026-12-05  
 **Evidence directory:** `review-artifacts/ark-booking-lnp-baseline-2026-12-04/`  
-**Prior evidence tip:** `059828eb` (preserved; this document extends it)  
+**Prior evidence tip:** `059828eb` (preserved)  
+**Evidence tip (this update):** `13f31b6e824513d23340dc88802256ceb8617082`  
 **Production deploy:** not performed  
 **PR merges:** not performed  
 
