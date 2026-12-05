@@ -82,7 +82,8 @@ Applied after application health:
 | Natural prose | “Requesting an appointment…” retained |
 | Other tenants | Not initialized / not mutated |
 | CMS backups | `/var/backups/ark-stancl/lnp-cms-cta-request-appointment-20261205T1931Z/` |
-| New baseline archive | `lnp-cms-cta-baseline-after-20261205T1932Z.tar.gz` sha256 `56a14bdcaced0af07e76bb5363f92a0f331a15018d7467387c08ce1a5276b36b` |
+| Partial CTA pack | `lnp-cms-cta-baseline-after-20261205T1932Z.tar.gz` sha256 `56a14bdc…` — **HTML fragments only**, not a full website restore |
+| Complete post-CTA baseline | `lnp-cms-post-cta-baseline-20261205T193849Z` (60 pages / 36 media) · tarball sha256 `832d169c4de2a1f6af4354e62c06d8381d878c64d2be5f6acb106fa0e384e690` · see [PRODUCTION_CLOSEOUT_2026-12-05.md](./PRODUCTION_CLOSEOUT_2026-12-05.md) |
 
 ---
 

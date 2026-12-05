@@ -1,0 +1,269 @@
+{
+    "tenant": "5a2384d9-0669-46eb-b747-2b851cb46262",
+    "booking_tables": [
+        "appointment_request_exceptions",
+        "appointment_requests",
+        "saas_booking_acknowledgments",
+        "saas_booking_questions",
+        "saas_booking_services",
+        "saas_booking_settings"
+    ],
+    "saas_booking_services_columns": [
+        "id",
+        "name",
+        "slug",
+        "description",
+        "duration_minutes",
+        "labor_hours",
+        "location_mode",
+        "requires_approval",
+        "is_public",
+        "stages",
+        "position",
+        "archived_at",
+        "created_at",
+        "updated_at"
+    ],
+    "saas_booking_questions_columns": [
+        "id",
+        "label",
+        "help",
+        "type",
+        "choices",
+        "required",
+        "service_ids",
+        "option_keys",
+        "position",
+        "archived_at",
+        "created_at",
+        "updated_at"
+    ],
+    "saas_booking_settings_columns": [
+        "id",
+        "settings",
+        "background_path",
+        "updated_by_user_id",
+        "created_at",
+        "updated_at"
+    ],
+    "services": [
+        {
+            "id": 1,
+            "name": "Diagnosis: something is wrong",
+            "slug": "diagnosis-something-is-wrong",
+            "description": "What it does, when it started, any warning lights, what has been tried.",
+            "duration_minutes": 60,
+            "labor_hours": "1.00",
+            "location_mode": "shop",
+            "requires_approval": 1,
+            "is_public": 1,
+            "stages": "{\"1\": {\"items\": [], \"heading\": \"\"}, \"2\": {\"items\": [], \"heading\": \"\"}}",
+            "position": 1,
+            "archived_at": null,
+            "created_at": "2026-11-07 15:53:23",
+            "updated_at": "2026-11-07 15:53:41"
+        },
+        {
+            "id": 2,
+            "name": "Brakes",
+            "slug": "brakes",
+            "description": "Noise, pulsing pedal, warning light.",
+            "duration_minutes": 90,
+            "labor_hours": "1.50",
+            "location_mode": "shop",
+            "requires_approval": 1,
+            "is_public": 1,
+            "stages": "{\"1\": {\"items\": [{\"key\": \"front\", \"label\": \"Front\", \"description\": \"\", \"labor_hours\": null, \"details_required\": false, \"duration_minutes\": null}, {\"key\": \"rear\", \"label\": \"Rear\", \"description\": \"\", \"labor_hours\": null, \"details_required\": false, \"duration_minutes\": null}, {\"key\": \"both\", \"label\": \"Both\", \"description\": \"\", \"labor_hours\": null, \"details_required\": false, \"duration_minutes\": null}, {\"key\": \"not-sure\", \"label\": \"Not sure\", \"description\": \"\", \"labor_hours\": null, \"details_required\": true, \"duration_minutes\": null}], \"heading\": \"\"}, \"2\": {\"items\": [], \"heading\": \"\"}}",
+            "position": 2,
+            "archived_at": null,
+            "created_at": "2026-11-07 15:53:54",
+            "updated_at": "2026-11-07 15:54:09"
+        },
+        {
+            "id": 3,
+            "name": "Maintenance",
+            "slug": "maintenance",
+            "description": "Mileage, last service.",
+            "duration_minutes": 60,
+            "labor_hours": "1.00",
+            "location_mode": "shop",
+            "requires_approval": 1,
+            "is_public": 1,
+            "stages": "{\"1\": {\"items\": [{\"key\": \"oil-change\", \"label\": \"Oil change\", \"description\": \"\", \"labor_hours\": null, \"details_required\": false, \"duration_minutes\": null}, {\"key\": \"fluid-service\", \"label\": \"Fluid service\", \"description\": \"\", \"labor_hours\": null, \"details_required\": false, \"duration_minutes\": null}, {\"key\": \"scheduled-maintenance\", \"label\": \"Scheduled maintenance\", \"description\": \"\", \"labor_hours\": null, \"details_required\": false, \"duration_minutes\": null}, {\"key\": \"tune-up\", \"label\": \"Tune-up\", \"description\": \"\", \"labor_hours\": null, \"details_required\": false, \"duration_minutes\": null}], \"heading\": \"\"}, \"2\": {\"items\": [], \"heading\": \"\"}}",
+            "position": 3,
+            "archived_at": null,
+            "created_at": "2026-11-07 15:54:19",
+            "updated_at": "2026-11-07 15:54:26"
+        },
+        {
+            "id": 4,
+            "name": "Pre-purchase inspection",
+            "slug": "pre-purchase-inspection",
+            "description": "Who is selling it and where it is.",
+            "duration_minutes": 90,
+            "labor_hours": "1.50",
+            "location_mode": "shop",
+            "requires_approval": 1,
+            "is_public": 1,
+            "stages": "{\"1\": {\"items\": [], \"heading\": \"\"}, \"2\": {\"items\": [], \"heading\": \"\"}}",
+            "position": 4,
+            "archived_at": null,
+            "created_at": "2026-11-07 15:54:35",
+            "updated_at": "2026-11-07 15:54:39"
+        }
+    ],
+    "questions": [
+        {
+            "id": 1,
+            "label": "Will you wait or drop it off?",
+            "help": null,
+            "type": "choice",
+            "choices": "[\"Drop off\", \"Wait at the shop\"]",
+            "required": 1,
+            "service_ids": null,
+            "option_keys": null,
+            "position": 1,
+            "archived_at": null,
+            "created_at": "2026-11-07 15:54:51",
+            "updated_at": "2026-11-07 15:54:51"
+        },
+        {
+            "id": 2,
+            "label": "Has another shop already looked at it?",
+            "help": null,
+            "type": "yes_no",
+            "choices": null,
+            "required": 0,
+            "service_ids": "[1]",
+            "option_keys": null,
+            "position": 2,
+            "archived_at": null,
+            "created_at": "2026-11-07 15:54:57",
+            "updated_at": "2026-11-07 15:54:57"
+        }
+    ],
+    "saas_booking_settings": {
+        "id": 1,
+        "settings": "{\"title\": \"Request an appointment\", \"fields\": {\"vin\": true, \"email\": \"optional\", \"concern\": \"required\", \"vehicle\": \"required\", \"drivability\": true, \"contact_preference\": true}, \"labels\": {\"back\": \"Back\", \"next\": \"Next\", \"start_over\": \"Start over\", \"open_button\": \"Book Appointment\", \"submit_instant\": \"Book this appointment\", \"submit_request\": \"Send appointment request\"}, \"enabled\": true, \"messages\": {\"review\": \"Review and send\", \"verify\": \"We send a 6-digit code so only you can book with your details.\", \"contact\": \"Confirm it is you\", \"details\": \"A few details\", \"option1\": \"\", \"option2\": \"\", \"service\": \"What can we help with?\", \"vehicle\": \"Which vehicle?\", \"schedule\": \"When works for you?\"}, \"subtitle\": \"\", \"template\": null, \"background\": \"none\", \"intake_mode\": \"service_first\", \"card_columns\": 2, \"header_color\": \"#14304d\", \"instructions\": \"Please tell us what your vehicle is doing and when you'd prefer to bring it in.\\r\\n\\r\\nSubmitting a request does not confirm your appointment. Our team will contact you by text or phone to confirm your drop-off time.\\r\\n\\r\\nIf your vehicle isn't safe to drive, please let us know so we can discuss towing or other arrangements.\", \"max_vehicles\": 1, \"offer_describe\": true, \"show_durations\": false, \"allowed_domains\": [], \"concern_choices\": [\"Check Engine Light\", \"Diagnostics\", \"Strange Noise\", \"Brakes\", \"A/C\", \"Maintenance\", \"Electrical\", \"Suspension / Steering\", \"Pre-Purchase Inspection\"], \"floating_button\": false, \"describe_service_id\": null, \"recommended_minutes\": 60, \"instant_confirmation\": \"We look forward to seeing you. If something comes up, call us and we will find another time.\", \"request_confirmation\": \"Thanks, your request is in. It is not booked yet: we will text or call you to confirm a drop-off time.\", \"offer_recommendations\": true}",
+        "background_path": null,
+        "updated_by_user_id": 1,
+        "created_at": "2026-11-07 15:55:15",
+        "updated_at": "2026-11-07 16:02:57"
+    },
+    "appointment_request_availability": {
+        "weekly": {
+            "friday": {
+                "enabled": true
+            },
+            "monday": {
+                "enabled": true
+            },
+            "sunday": {
+                "enabled": false
+            },
+            "tuesday": {
+                "enabled": true
+            },
+            "saturday": {
+                "enabled": false
+            },
+            "thursday": {
+                "enabled": true
+            },
+            "wednesday": {
+                "enabled": true
+            }
+        },
+        "horizon_days": 14,
+        "request_windows": {
+            "morning": {
+                "open": "09:00",
+                "close": "12:00",
+                "enabled": true
+            },
+            "afternoon": {
+                "open": "12:00",
+                "close": "16:00",
+                "enabled": true
+            },
+            "flexible_enabled": true,
+            "latest_appointment_arrival": null
+        },
+        "minimum_notice_days": 1
+    },
+    "capacity_related": [],
+    "appointment_request_exceptions_sample": [
+        {
+            "id": 1,
+            "date": "2026-09-05",
+            "mode": "disable",
+            "reason": null,
+            "created_by_user_id": 1,
+            "created_at": "2026-09-05 15:29:44",
+            "updated_at": "2026-09-05 15:29:44"
+        },
+        {
+            "id": 2,
+            "date": "2026-09-07",
+            "mode": "disable",
+            "reason": null,
+            "created_by_user_id": 1,
+            "created_at": "2026-09-05 18:57:33",
+            "updated_at": "2026-09-05 18:57:33"
+        },
+        {
+            "id": 3,
+            "date": "2026-09-08",
+            "mode": "disable",
+            "reason": null,
+            "created_by_user_id": 1,
+            "created_at": "2026-09-05 18:57:36",
+            "updated_at": "2026-09-05 18:57:36"
+        },
+        {
+            "id": 4,
+            "date": "2026-09-09",
+            "mode": "disable",
+            "reason": null,
+            "created_by_user_id": 1,
+            "created_at": "2026-09-05 18:57:51",
+            "updated_at": "2026-09-05 18:57:51"
+        },
+        {
+            "id": 5,
+            "date": "2026-09-15",
+            "mode": "disable",
+            "reason": null,
+            "created_by_user_id": 1,
+            "created_at": "2026-09-15 14:58:13",
+            "updated_at": "2026-09-15 14:58:13"
+        },
+        {
+            "id": 6,
+            "date": "2026-10-12",
+            "mode": "disable",
+            "reason": null,
+            "created_by_user_id": 1,
+            "created_at": "2026-10-12 15:41:30",
+            "updated_at": "2026-10-12 15:41:30"
+        },
+        {
+            "id": 7,
+            "date": "2026-10-17",
+            "mode": "enable",
+            "reason": null,
+            "created_by_user_id": 1,
+            "created_at": "2026-10-18 01:47:22",
+            "updated_at": "2026-10-18 01:47:29"
+        },
+        {
+            "id": 8,
+            "date": "2026-11-07",
+            "mode": "disable",
+            "reason": null,
+            "created_by_user_id": 1,
+            "created_at": "2026-11-07 21:40:32",
+            "updated_at": "2026-11-07 21:40:32"
+        }
+    ]
+}
