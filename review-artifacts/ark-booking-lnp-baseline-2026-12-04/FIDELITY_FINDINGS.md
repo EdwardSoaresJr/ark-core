@@ -49,6 +49,7 @@ These were **application/environment** issues — the website archive was not mo
 | Herd Studio overlay | Local-only developer chrome in screenshots. |
 | Booking product shell | `/book` correctly uses Sites chrome + cerulean; some form control borders still use slate `#0f172a` in booking CSS — product polish remaining (not marketing website). |
 | App revision mix | Serving Phase 1C Sites/Booking packages + production Vite build + production `scopeCss`. Compatible archive revision remains `5c01b913`. |
+| Dark-mode shell navy (fixed) | Served Core `CustomerTheme` still used administrative slate dark surfaces (`#0f172a` / `#1d2537`). Production / current Core uses charcoal `#121212`. Patched local served Core theme to charcoal so dark appearance matches live LNP — not a CMS archive issue. |
 
 ## Evidence tree
 
