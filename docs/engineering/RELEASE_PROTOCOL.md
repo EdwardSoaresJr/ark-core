@@ -27,9 +27,9 @@ Write it as `Release: PR OPEN`. Use the state that matches the repository, not t
 - ARK Landlord is the control plane. It publishes desired state and observes applied state. A shop request does not go through Landlord.
 - The target is one shared application release on a serving node, one database per shop, and tenancy resolved from the domain.
 - Do not make Docker-per-shop the standard.
-- LugsNPlugs is transitional. The current production target is `lugsnplugs.arksms.com`. On 20 October 2026 that name was served by container `ark-lugs-standard` on `143.110.199.236`, image `sha256:36e9ede9cd7ab9c5770f86a98cbb7bec1e2bd53ab8126a8a5b2545f5ea97fbdb`, Core `d926813`, Shop `04f31a7`.
-- `lnp.arksms.com` is an older separate deployment, container `ark-hosted-lnp`, Core `58f6f8a`. Do not update it when deploying the current shop. `lugsnplugs.com` and `app.lugsnplugs.com` are not this target.
-- Production protection in Core still governs Vultr `149.28.249.13` and DigitalOcean `143.110.199.236`.
+- LugsNPlugs is transitional. The current production target is `lugsnplugs.arksms.com` on shared SaaS `ark-saas-prod-1` (`165.22.174.183`), application `/var/www/ark-stancl`, deployed with `deploy/deploy.sh` (see SaaS `docs/ARK-SAAS-PRODUCTION.md`). That host also serves the other shops on the same application revision.
+- `lnp.arksms.com` is an older separate deployment. Do not update it when deploying the current shop. `lugsnplugs.com` and `app.lugsnplugs.com` are customer domains on the SaaS tenant, not a separate cutover target.
+- Legacy Docker on DigitalOcean `143.110.199.236` and Vultr `149.28.249.13` remain under production protection and are not the current LugsNPlugs application path.
 - Landlord `docs/node-agent.md` is a proposed procedure. It is not authorization to install or run the agent on ark-hosted-1.
 
 ## Where work goes
@@ -104,13 +104,12 @@ This command does not authorize a different digest, host, DNS change, database d
 
 Follow the topology already approved for that target.
 
-- A LugsNPlugs deploy names `lugsnplugs.arksms.com` unless the user names a different target. It does not change `lnp.arksms.com`. The publish script does not perform that cutover. The proposed node agent does not perform it. If the repository has no approved cutover for that digest, stop **BLOCKED BEFORE CUTOVER**. Do not invent SSH, Coolify, or a new container per shop.
-- Every hosted shop release uses Landlord `host/shop-release/shop-release.sh`, including a communications-only or one-line change. Run it through the `cursor-release` key with Landlord `host/shop-release/remote-release.sh`: receive the image and `release.env`, load and verify the image, `--preflight`, then `--deploy` (or `--resume-swap` after a payment stopped the swap). It keeps the live environment and managed texting, checks Square before and during the swap, takes a verified backup before any migration, applies only the named migrations, sets `unless-stopped`, rolls the application back on a failed start, and records the operator.
-- Do not write a per-release cutover script, `docker run` the shop container yourself, or deploy with the shared root key. A change to the shop's environment (for example turning texting on) is a configuration change with its own owner approval. It is not part of an application release.
-- A new shop on the shared release uses a Landlord release that `docker image inspect` has verified. Placement still requires the explicit target. Do not install the node agent while `docs/node-agent.md` says the procedure is not authorized.
-- Keep the existing shop database, storage, and DNS. Operational rollback returns the shop to the recorded previous artifact. It does not delete tenant data.
+- Current LugsNPlugs / ARK SaaS production is the shared Stancl host `ark-saas-prod-1` (`165.22.174.183`), app `/var/www/ark-stancl`, serving `lugsnplugs.arksms.com` and the other shops on that node. Authoritative procedure: SaaS `docs/ARK-SAAS-PRODUCTION.md`. Deploy with `bash /var/www/ark-stancl/deploy/deploy.sh <authorized-saas-sha>` as root via the designated integration-owner SSH identity already on that host. That script takes and verifies the encrypted multi-tenant backup, checks out the exact ref, installs pins, migrates, builds assets when needed, and restarts PHP-FPM / Horizon / Reverb. Do **not** treat DigitalOcean `143.110.199.236` / Landlord Docker / Coolify as the current LugsNPlugs path. Do not invent a single-tenant cutover for this shared application.
+- A LugsNPlugs deploy names `lugsnplugs.arksms.com` (or `ark-saas-prod-1`) unless the user names a different target. It does not change `lnp.arksms.com`. Shared-code deploys affect every tenant on that host; the owner message must authorize that shared impact when the target is this SaaS node. If the repository has no approved cutover for that artifact, stop **BLOCKED BEFORE CUTOVER**.
+- Landlord `host/shop-release/shop-release.sh` via `cursor-release` / `remote-release.sh` remains the cutover for shops that still run on the legacy hosted Docker pool. It does not deploy today's shared SaaS shops. Do not write a per-release cutover script, `docker run` a shop container on `ark-saas-prod-1`, or change DNS as part of an application release. A change to a shop's environment (for example turning texting on) is a configuration change with its own owner approval.
+- Keep the existing shop databases, storage, and DNS. Operational rollback returns the shared application to the recorded previous SaaS git ref (or the previous Docker image on the legacy pool). It does not delete tenant data.
 
-Before cutover, record the artifact in production and the rollback artifact. After cutover, check health for the named target: the public `/up` response and one authenticated application request that does not create a customer, lead, or verification code. Demo and any shop that was not the target still answer `/up`.
+Before cutover, record the artifact in production and the rollback artifact. After cutover, check health for the named target: the public `/up` response and one authenticated application request that does not create a customer, lead, or verification code. On shared SaaS, also confirm `/up` for the other shops on that host.
 
 If the named target is unhealthy, restore the recorded previous artifact and check `/up` again. End with one line:
 

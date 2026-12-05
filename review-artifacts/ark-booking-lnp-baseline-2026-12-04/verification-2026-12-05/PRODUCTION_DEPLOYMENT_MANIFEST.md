@@ -4,8 +4,9 @@
 **Production cutover:** NOT performed in this session.  
 **Live CMS / catalog:** NOT mutated.
 
-Target shop: `lugsnplugs.arksms.com` (Landlord shop-release via `cursor-release`).  
-Do **not** treat `lnp.arksms.com` as this target.
+Target shop: `lugsnplugs.arksms.com` on shared SaaS host `ark-saas-prod-1` (`165.22.174.183`), app `/var/www/ark-stancl`, via `deploy/deploy.sh`.  
+Shared-code impact covers every tenant on that host when the owner authorizes it.  
+Do **not** treat `lnp.arksms.com` or legacy Docker `143.110.199.236` as this target.
 
 ---
 
@@ -91,21 +92,22 @@ Before any production migrate/swap (shop-release `--deploy`):
 
 ## Deployment procedure (when authorized)
 
-Owner message must be: **Deploy the approved release** naming artifact `8ff70055…` (or image digest) and target `lugsnplugs.arksms.com`.
+Owner message must be: **Deploy the approved release** naming artifact `8ff70055…` and target `lugsnplugs.arksms.com` / `ark-saas-prod-1`, and must authorize shared-code impact on every tenant on that host.
 
-1. Landlord `host/shop-release/shop-release.sh` via `cursor-release` + `remote-release.sh`.  
-2. Receive image + `release.env` → load/verify image → `--preflight` → `--deploy` (or `--resume-swap` if payment stopped swap).  
-3. Do **not** hand-start containers, use shared root key, or freeze/unfreeze unless separately authorized.  
-4. After application healthy: execute **PRODUCTION_CMS_CTA_MANIFEST.md** as a separate reversible Sites CMS publish (backup `published_html` first).  
+1. As root on `ark-saas-prod-1` with the designated integration-owner SSH identity:  
+   `ARK_STANCL_BACKUP_VERIFY=integrity bash /var/www/ark-stancl/deploy/deploy.sh 8ff7005544c3e34fba4510d793318d706186a36b`  
+2. Confirm the fresh backup archive, checksum, and `tenants_complete=yes` before trusting the checkout.  
+3. Do **not** use Landlord Docker shop-release, Coolify, freeze/unfreeze, or hand-replace assets.  
+4. After shared application healthy: execute **PRODUCTION_CMS_CTA_MANIFEST.md** for the **LugsNPlugs tenant only** (backup `published_html` first).  
 5. Do **not** publish the synthetic LugsNPlugs service catalog.
 
 ---
 
 ## Rollback procedure
 
-1. Shop-release rollback to the previous verified image digest / release artifact recorded at cutover.  
-2. If CMS CTA was published: restore prior `sites_layout_parts` / `page_designs` `published_html` from backup/revision.  
-3. Confirm `/up`, `/book`, and header Request Appointment launcher.  
+1. Redeploy the recorded pre-cutover SaaS git ref with the same `deploy/deploy.sh` (migrations are forward-only — assess schema compatibility before any DB restore).  
+2. If CMS CTA was published: restore prior LugsNPlugs `sites_layout_parts` / `page_designs` `published_html` from backup/revision only.  
+3. Confirm `/up` for all shops on the host, plus LugsNPlugs `/book` and header Request Appointment launcher.  
 4. Do not use maintenance.php / `artisan down` / freeze scripts unless separately authorized.
 
 ---
