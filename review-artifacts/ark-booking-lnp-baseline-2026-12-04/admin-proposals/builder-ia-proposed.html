@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Booking Builder — proposed IA (review only)</title>
+  <style>
+    :root {
+      --ink: #1a1a1a;
+      --muted: #5c6570;
+      --line: #e4e7eb;
+      --surface: #f6f7f8;
+      --card: #fff;
+      --brand: #007da6;
+      --ok: #0f7a45;
+      --warn: #9a6b00;
+      --sidebar: #1c2430;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 14px/1.45 "Figtree", "Segoe UI", system-ui, sans-serif; color: var(--ink); background: #dfe3e8; }
+    .frame { max-width: 1280px; margin: 24px auto; background: var(--card); border: 1px solid #c9ced3; box-shadow: 0 12px 40px rgba(0,0,0,.08); display: grid; grid-template-columns: 220px 1fr; min-height: 820px; }
+    .side { background: var(--sidebar); color: #d7dde5; padding: 20px 14px; }
+    .side .mark { font-weight: 700; color: #fff; margin-bottom: 18px; letter-spacing: .02em; }
+    .side a { display: block; color: #aeb7c3; text-decoration: none; padding: 8px 10px; border-radius: 6px; margin-bottom: 2px; }
+    .side a.is-on { background: rgba(255,255,255,.08); color: #fff; }
+    .main { display: flex; flex-direction: column; min-width: 0; }
+    .top { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; padding: 20px 24px 12px; border-bottom: 1px solid var(--line); }
+    .top h1 { margin: 0 0 4px; font-size: 22px; }
+    .top p { margin: 0; color: var(--muted); }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 8px 12px; font-weight: 600; cursor: default; }
+    .btn-primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+    .status { margin: 16px 24px 0; padding: 14px 16px; border-radius: 10px; background: #e8f6ef; border: 1px solid #b7e0c8; display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+    .status strong { color: var(--ok); }
+    .nav { display: flex; gap: 6px; padding: 16px 24px 0; flex-wrap: wrap; }
+    .nav span { padding: 8px 12px; border-radius: 999px; background: var(--surface); color: var(--muted); font-weight: 600; font-size: 13px; }
+    .nav span.is-on { background: #e6f4f9; color: var(--brand); }
+    .body { padding: 16px 24px 28px; display: grid; grid-template-columns: 1.35fr .9fr; gap: 18px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+    .card h2 { margin: 0 0 4px; font-size: 16px; }
+    .card .lede { margin: 0 0 14px; color: var(--muted); font-size: 13px; }
+    .svc { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+    .svc:first-of-type { border-top: 0; }
+    .svc small { color: var(--muted); }
+    .pill { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+    .preview { background: #111; color: #f3f3f3; border-radius: 12px; overflow: hidden; border: 1px solid #000; min-height: 420px; }
+    .preview .chrome { background: #1a1a1a; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+    .preview .chrome .logo { font-weight: 800; letter-spacing: .04em; color: #f2c14e; }
+    .preview .inner { padding: 18px; background: #1b1b1b; }
+    .preview .title { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+    .preview .sub { color: #b7b7b7; margin-bottom: 14px; font-size: 13px; }
+    .preview .box { background: #242424; border: 1px solid #333; border-radius: 10px; padding: 12px; }
+    .preview .row { height: 36px; border: 1px solid #3a3a3a; border-radius: 8px; margin-bottom: 8px; background: #2a2a2a; }
+    .note { margin: 0 24px 24px; padding: 12px 14px; background: #fff8e8; border: 1px solid #f0d79a; border-radius: 10px; color: #6b5200; font-size: 13px; }
+    .groups { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
+    .groups div { background: var(--surface); border-radius: 8px; padding: 10px; }
+    .groups strong { display: block; margin-bottom: 2px; }
+    .groups span { color: var(--muted); font-size: 12px; }
+    .badge { display: inline-block; background: #fff; border: 1px dashed #b08900; color: #7a5a00; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+  <div class="frame" aria-label="Proposed Booking Builder information architecture">
+    <aside class="side">
+      <div class="mark">ARK shop</div>
+      <a href="#">Dashboard</a>
+      <a href="#">Schedule</a>
+      <a class="is-on" href="#">ARK Booking</a>
+      <a href="#">Customers</a>
+      <a href="#">Settings</a>
+    </aside>
+    <section class="main">
+      <div class="top">
+        <div>
+          <div class="badge">PROPOSAL — not implemented</div>
+          <h1>Booking Builder</h1>
+          <p>Services customers choose, how the form looks, and where it appears on your website.</p>
+        </div>
+        <div class="actions">
+          <span class="btn">Appointment requests</span>
+          <span class="btn">Booking Settings</span>
+          <span class="btn btn-primary">Preview booking page</span>
+        </div>
+      </div>
+
+      <div class="status">
+        <div>
+          <strong>Online booking is on</strong>
+          <div>Customers prove their contact details with a one-time code. Appointment confirmation still follows your scheduling rules.</div>
+        </div>
+        <span class="btn">Turn off</span>
+      </div>
+
+      <div class="nav">
+        <span class="is-on">Services</span>
+        <span>Booking form</span>
+        <span>Appearance</span>
+        <span>Customer messages</span>
+        <span>Scheduling →</span>
+        <span>Templates</span>
+        <span>Website</span>
+      </div>
+
+      <div class="body">
+        <div class="card">
+          <h2>Services</h2>
+          <p class="lede">Add, edit, and reorder the cards customers see first. Drag to change order.</p>
+          <div class="svc"><div><strong>Check engine light & diagnostics</strong><br><small>1 hr · Needs approval</small></div><span class="pill">Edit</span></div>
+          <div class="svc"><div><strong>Electrical & computer systems</strong><br><small>1 hr</small></div><span class="pill">Edit</span></div>
+          <div class="svc"><div><strong>Brakes</strong><br><small>1 hr</small></div><span class="pill">Edit</span></div>
+          <div class="svc"><div><strong>Something else / I’m not sure</strong><br><small>Describe in own words</small></div><span class="pill">Edit</span></div>
+          <div style="margin-top:14px"><span class="btn btn-primary">Add service</span></div>
+          <div class="groups">
+            <div><strong>Appearance</strong><span>Match website by default. Overrides stay optional.</span></div>
+            <div><strong>Customer messages</strong><span>Step titles and receipt copy — identity ≠ confirmation.</span></div>
+            <div><strong>Scheduling</strong><span>Opens Booking Settings (capacity, request vs instant).</span></div>
+          </div>
+        </div>
+        <div>
+          <div class="preview">
+            <div class="chrome"><span class="logo">LUGSNPLUGS</span><span>Services · Financing · Book</span></div>
+            <div class="inner">
+              <div class="title">Request an appointment</div>
+              <div class="sub">Tell us what your vehicle needs — we’ll help you find a time.</div>
+              <div class="box">
+                <div style="font-size:12px;color:#9aa;margin-bottom:8px">Services · 1 of 6</div>
+                <div class="row"></div>
+                <div class="row"></div>
+                <div class="row"></div>
+              </div>
+            </div>
+          </div>
+          <p class="lede" style="margin-top:10px">Live customer preview stays visible while editing. Website chrome is inherited automatically when Sites is published.</p>
+        </div>
+      </div>
+
+      <div class="note">
+        Review-only wireframe. Does not change the live Builder. Branding &amp; Messages density is split conceptually into Appearance + Customer messages; Scheduling links to existing Core Booking Settings rather than duplicating rules.
+      </div>
+    </section>
+  </div>
+</body>
+</html>

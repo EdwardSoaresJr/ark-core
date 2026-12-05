@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Booking Builder — Appearance & Messages proposal</title>
+  <style>
+    :root { --ink:#1a1a1a; --muted:#5c6570; --line:#e4e7eb; --surface:#f6f7f8; --brand:#007da6; --sidebar:#1c2430; }
+    * { box-sizing: border-box; }
+    body { margin:0; font:14px/1.45 Figtree,Segoe UI,system-ui,sans-serif; color:var(--ink); background:#dfe3e8; }
+    .frame { max-width:1280px; margin:24px auto; background:#fff; border:1px solid #c9ced3; box-shadow:0 12px 40px rgba(0,0,0,.08); display:grid; grid-template-columns:220px 1fr; min-height:820px; }
+    .side { background:var(--sidebar); color:#d7dde5; padding:20px 14px; }
+    .side .mark { font-weight:700; color:#fff; margin-bottom:18px; }
+    .side a { display:block; color:#aeb7c3; text-decoration:none; padding:8px 10px; border-radius:6px; }
+    .side a.is-on { background:rgba(255,255,255,.08); color:#fff; }
+    .top { padding:20px 24px 12px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; gap:12px; }
+    .top h1 { margin:0 0 4px; font-size:22px; }
+    .top p { margin:0; color:var(--muted); }
+    .badge { display:inline-block; background:#fff; border:1px dashed #b08900; color:#7a5a00; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; margin-bottom:10px; }
+    .nav { display:flex; gap:6px; padding:16px 24px 0; flex-wrap:wrap; }
+    .nav span { padding:8px 12px; border-radius:999px; background:var(--surface); color:var(--muted); font-weight:600; font-size:13px; }
+    .nav span.is-on { background:#e6f4f9; color:var(--brand); }
+    .body { padding:16px 24px 28px; display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+    .card { border:1px solid var(--line); border-radius:12px; padding:16px; }
+    .card h2 { margin:0 0 4px; font-size:16px; }
+    .lede { margin:0 0 14px; color:var(--muted); font-size:13px; }
+    .field { margin-bottom:12px; }
+    .field label { display:block; font-weight:600; margin-bottom:4px; font-size:13px; }
+    .field input, .field select, .field textarea { width:100%; border:1px solid var(--line); border-radius:8px; padding:8px 10px; }
+    .choice { display:flex; gap:8px; align-items:flex-start; padding:10px; border:1px solid var(--line); border-radius:8px; margin-bottom:8px; }
+    .choice.is-on { border-color:#9ad0e4; background:#f3fafd; }
+    .adv { margin-top:12px; border-top:1px dashed var(--line); padding-top:12px; }
+    .adv summary { cursor:pointer; font-weight:700; color:var(--muted); }
+    .callout { background:#eef7fb; border:1px solid #c5e3ef; border-radius:10px; padding:12px; margin-bottom:12px; font-size:13px; }
+    .note { margin:0 24px 24px; padding:12px 14px; background:#fff8e8; border:1px solid #f0d79a; border-radius:10px; color:#6b5200; font-size:13px; }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <aside class="side">
+      <div class="mark">ARK shop</div>
+      <a href="#">Dashboard</a>
+      <a class="is-on" href="#">ARK Booking</a>
+      <a href="#">Settings</a>
+    </aside>
+    <section>
+      <div class="top">
+        <div>
+          <div class="badge">PROPOSAL — not implemented</div>
+          <h1>Booking Builder</h1>
+          <p>Appearance and customer messages split out of today’s dense Branding &amp; Messages page.</p>
+        </div>
+      </div>
+      <div class="nav">
+        <span>Services</span>
+        <span>Booking form</span>
+        <span class="is-on">Appearance</span>
+        <span>Customer messages</span>
+        <span>Scheduling →</span>
+        <span>Templates</span>
+        <span>Website</span>
+      </div>
+      <div class="body">
+        <div class="card">
+          <h2>Appearance</h2>
+          <p class="lede">Match the website automatically. Only override when you need something different for booking.</p>
+          <div class="choice is-on"><div><strong>Match website / customer brand</strong><div class="lede" style="margin:4px 0 0">Uses your published Sites colours, logo, and fonts. Recommended.</div></div></div>
+          <div class="choice"><div><strong>Customize booking only</strong><div class="lede" style="margin:4px 0 0">Pick accent and text colours for the booking form.</div></div></div>
+          <div class="field"><label>Popup title</label><input value="Request an appointment"></div>
+          <div class="field"><label>Subtitle</label><input placeholder="Optional — leave blank to use a short default"></div>
+          <details class="adv">
+            <summary>Advanced layout</summary>
+            <div class="field" style="margin-top:10px"><label>Service cards</label><select><option>Two columns on wide screens</option></select></div>
+            <div class="field"><label>Background</label><select><option>Clean (no background)</option></select></div>
+          </details>
+        </div>
+        <div class="card">
+          <h2>Customer messages</h2>
+          <p class="lede">What customers read on each step. Keep identity verification separate from appointment confirmation.</p>
+          <div class="callout"><strong>Identity check:</strong> “We send a one-time code so only you can use your contact details.”<br><strong>Appointment confirmation:</strong> still follows request vs instant scheduling rules.</div>
+          <div class="field"><label>Service step heading</label><input value="What can we help with?"></div>
+          <div class="field"><label>Code explanation</label><textarea rows="2">We send a one-time code so only you can use your contact details.</textarea></div>
+          <div class="field"><label>After a request</label><textarea rows="2">Thanks — we received your appointment request and will contact you to confirm a time.</textarea></div>
+          <details class="adv">
+            <summary>Button labels &amp; less-used headings</summary>
+            <div class="field" style="margin-top:10px"><label>Next</label><input value="Next"></div>
+            <div class="field"><label>Send request</label><input value="Send request"></div>
+          </details>
+        </div>
+      </div>
+      <div class="note">No hexadecimal inheritance sentinels or “factory navy” language. Template apply remains a separate guarded flow with preview.</div>
+    </section>
+  </div>
+</body>
+</html>

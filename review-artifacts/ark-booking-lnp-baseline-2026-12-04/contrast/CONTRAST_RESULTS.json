@@ -1,0 +1,674 @@
+[
+  {
+    "stage": "01-services-light",
+    "name": "page-title",
+    "ratio": 16.73,
+    "passAA": true,
+    "color": "rgb(23, 23, 23)",
+    "bg": "rgb(247, 247, 247)"
+  },
+  {
+    "stage": "01-services-light",
+    "name": "step-title",
+    "ratio": 17.93,
+    "passAA": true,
+    "color": "rgb(23, 23, 23)",
+    "bg": "rgb(255, 255, 255)"
+  },
+  {
+    "stage": "01-services-light",
+    "name": "lede",
+    "ratio": 5.2,
+    "passAA": true,
+    "color": "rgb(104, 104, 104)",
+    "bg": "rgb(247, 247, 247)"
+  },
+  {
+    "stage": "01-services-light",
+    "name": "primary-btn",
+    "ratio": 4.68,
+    "passAA": true,
+    "color": "rgb(255, 255, 255)",
+    "bg": "rgb(0, 125, 166)"
+  },
+  {
+    "stage": "01-services-light",
+    "name": "aside-title",
+    "ratio": 17.93,
+    "passAA": true,
+    "color": "rgb(23, 23, 23)",
+    "bg": "rgb(255, 255, 255)"
+  },
+  {
+    "stage": "01-services-light",
+    "name": "service-card-title",
+    "ratio": 17.93,
+    "passAA": true,
+    "color": "rgb(23, 23, 23)",
+    "bg": "rgb(255, 255, 255)"
+  },
+  {
+    "stage": "01-services-dark",
+    "name": "page-title",
+    "ratio": 17.18,
+    "passAA": true,
+    "color": "rgb(245, 245, 245)",
+    "bg": "rgb(18, 18, 18)"
+  },
+  {
+    "stage": "01-services-dark",
+    "name": "step-title",
+    "ratio": 14.67,
+    "passAA": true,
+    "color": "rgb(245, 245, 245)",
+    "bg": "rgb(32, 34, 34)"
+  },
+  {
+    "stage": "01-services-dark",
+    "name": "lede",
+    "ratio": 11.67,
+    "passAA": true,
+    "color": "rgb(204, 204, 204)",
+    "bg": "rgb(18, 18, 18)"
+  },
+  {
+    "stage": "01-services-dark",
+    "name": "primary-btn",
+    "ratio": 4.68,
+    "passAA": true,
+    "color": "rgb(255, 255, 255)",
+    "bg": "rgb(0, 125, 166)"
+  },
+  {
+    "stage": "01-services-dark",
+    "name": "aside-title",
+    "ratio": 17.18,
+    "passAA": true,
+    "color": "rgb(245, 245, 245)",
+    "bg": "rgb(18, 18, 18)"
+  },
+  {
+    "stage": "01-services-dark",
+    "name": "service-card-title",
+    "ratio": 14.67,
+    "passAA": true,
+    "color": "rgb(245, 245, 245)",
+    "bg": "rgb(32, 34, 34)"
+  },
+  {
+    "stage": "02-contact-light",
+    "name": "page-title",
+    "ratio": 16.73,
+    "passAA": true,
+    "color": "rgb(23, 23, 23)",
+    "bg": "rgb(247, 247, 247)"
+  },
+  {
+    "stage": "02-contact-light",
+    "name": "step-title",
+    "ratio": 17.93,
+    "passAA": true,
+    "color": "rgb(23, 23, 23)",
+    "bg": "rgb(255, 255, 255)"
+  },
+  {
+    "stage": "02-contact-light",
+    "name": "lede",
+    "ratio": 5.2,
+    "passAA": true,
+    "color": "rgb(104, 104, 104)",
+    "bg": "rgb(247, 247, 247)"
+  },
+  {
+    "stage": "02-contact-light",
+    "name": "primary-btn",
+    "ratio": 4.68,
+    "passAA": true,
+    "color": "rgb(255, 255, 255)",
+    "bg": "rgb(0, 125, 166)"
+  },
+  {
+    "stage": "02-contact-light",
+    "name": "aside-title",
+    "ratio": 17.93,
+    "passAA": true,
+    "color": "rgb(23, 23, 23)",
+    "bg": "rgb(255, 255, 255)"
+  },
+  {
+    "stage": "02-contact-dark",
+    "name": "page-title",
+    "ratio": 17.18,
+    "passAA": true,
+    "color": "rgb(245, 245, 245)",
+    "bg": "rgb(18, 18, 18)"
+  },
+  {
+    "stage": "02-contact-dark",
+    "name": "step-title",
+    "ratio": 14.67,
+    "passAA": true,
+    "color": "rgb(245, 245, 245)",
+    "bg": "rgb(32, 34, 34)"
+  },
+  {
+    "stage": "02-contact-dark",
+    "name": "lede",
+    "ratio": 11.67,
+    "passAA": true,
+    "color": "rgb(204, 204, 204)",
+    "bg": "rgb(18, 18, 18)"
+  },
+  {
+    "stage": "02-contact-dark",
+    "name": "primary-btn",
+    "ratio": 4.68,
+    "passAA": true,
+    "color": "rgb(255, 255, 255)",
+    "bg": "rgb(0, 125, 166)"
+  },
+  {
+    "stage": "02-contact-dark",
+    "name": "aside-title",
+    "ratio": 17.18,
+    "passAA": true,
+    "color": "rgb(245, 245, 245)",
+    "bg": "rgb(18, 18, 18)"
+  },
+  {
+    "stage": "03-identity-verified-light",
+    "name": "page-title",
+    "ratio": 16.73,
+    "passAA": true,
+    "color": "rgb(23, 23, 23)",
+    "bg": "rgb(247, 247, 247)"
+  },
+  {
+    "stage": "03-identity-verified-light",
+    "name": "step-title",
+    "ratio": 17.93,
+    "passAA": true,
+    "color": "rgb(23, 23, 23)",
+    "bg": "rgb(255, 255, 255)"
+  },
+  {
+    "stage": "03-identity-verified-light",
+    "name": "lede",
+    "ratio": 5.2,
+    "passAA": true,
+    "color": "rgb(104, 104, 104)",
+    "bg": "rgb(247, 247, 247)"
+  },
+  {
+    "stage": "03-identity-verified-light",
+    "name": "primary-btn",
+    "ratio": 4.68,
+    "passAA": true,
+    "color": "rgb(255, 255, 255)",
+    "bg": "rgb(0, 125, 166)"
+  },
+  {
+    "stage": "03-identity-verified-light",
+    "name": "aside-title",
+    "ratio": 17.93,
+    "passAA": true,
+    "color": "rgb(23, 23, 23)",
+    "bg": "rgb(255, 255, 255)"
+  },
+  {
+    "stage": "03-identity-verified-dark",
+    "name": "page-title",
+    "ratio": 17.18,
+    "passAA": true,
+    "color": "rgb(245, 245, 245)",
+    "bg": "rgb(18, 18, 18)"
+  },
+  {
+    "stage": "03-identity-verified-dark",
+    "name": "step-title",
+    "ratio": 14.67,
+    "passAA": true,
+    "color": "rgb(245, 245, 245)",
+    "bg": "rgb(32, 34, 34)"
+  },
+  {
+    "stage": "03-identity-verified-dark",
+    "name": "lede",
+    "ratio": 11.67,
+    "passAA": true,
+    "color": "rgb(204, 204, 204)",
+    "bg": "rgb(18, 18, 18)"
+  },
+  {
+    "stage": "03-identity-verified-dark",
+    "name": "primary-btn",
+    "ratio": 4.68,
+    "passAA": true,
+    "color": "rgb(255, 255, 255)",
+    "bg": "rgb(0, 125, 166)"
+  },
+  {
+    "stage": "03-identity-verified-dark",
+    "name": "aside-title",
+    "ratio": 17.18,
+    "passAA": true,
+    "color": "rgb(245, 245, 245)",
+    "bg": "rgb(18, 18, 18)"
+  },
+  {
+    "stage": "04-you-light",
+    "name": "page-title",
+    "ratio": 16.73,
+    "passAA": true,
+    "color": "rgb(23, 23, 23)",
+    "bg": "rgb(247, 247, 247)"
+  },
+  {
+    "stage": "04-you-light",
+    "name": "step-title",
+    "ratio": 17.93,
+    "passAA": true,
+    "color": "rgb(23, 23, 23)",
+    "bg": "rgb(255, 255, 255)"
+  },
+  {
+    "stage": "04-you-light",
+    "name": "lede",
+    "ratio": 5.2,
+    "passAA": true,
+    "color": "rgb(104, 104, 104)",
+    "bg": "rgb(247, 247, 247)"
+  },
+  {
+    "stage": "04-you-light",
+    "name": "primary-btn",
+    "ratio": 4.68,
+    "passAA": true,
+    "color": "rgb(255, 255, 255)",
+    "bg": "rgb(0, 125, 166)"
+  },
+  {
+    "stage": "04-you-light",
+    "name": "aside-title",
+    "ratio": 17.93,
+    "passAA": true,
+    "color": "rgb(23, 23, 23)",
+    "bg": "rgb(255, 255, 255)"
+  },
+  {
+    "stage": "04-you-dark",
+    "name": "page-title",
+    "ratio": 17.18,
+    "passAA": true,
+    "color": "rgb(245, 245, 245)",
+    "bg": "rgb(18, 18, 18)"
+  },
+  {
+    "stage": "04-you-dark",
+    "name": "step-title",
+    "ratio": 14.67,
+    "passAA": true,
+    "color": "rgb(245, 245, 245)",
+    "bg": "rgb(32, 34, 34)"
+  },
+  {
+    "stage": "04-you-dark",
+    "name": "lede",
+    "ratio": 11.67,
+    "passAA": true,
+    "color": "rgb(204, 204, 204)",
+    "bg": "rgb(18, 18, 18)"
+  },
+  {
+    "stage": "04-you-dark",
+    "name": "primary-btn",
+    "ratio": 4.68,
+    "passAA": true,
+    "color": "rgb(255, 255, 255)",
+    "bg": "rgb(0, 125, 166)"
+  },
+  {
+    "stage": "04-you-dark",
+    "name": "aside-title",
+    "ratio": 17.18,
+    "passAA": true,
+    "color": "rgb(245, 245, 245)",
+    "bg": "rgb(18, 18, 18)"
+  },
+  {
+    "stage": "05-vehicle-light",
+    "name": "page-title",
+    "ratio": 16.73,
+    "passAA": true,
+    "color": "rgb(23, 23, 23)",
+    "bg": "rgb(247, 247, 247)"
+  },
+  {
+    "stage": "05-vehicle-light",
+    "name": "step-title",
+    "ratio": 17.93,
+    "passAA": true,
+    "color": "rgb(23, 23, 23)",
+    "bg": "rgb(255, 255, 255)"
+  },
+  {
+    "stage": "05-vehicle-light",
+    "name": "lede",
+    "ratio": 5.2,
+    "passAA": true,
+    "color": "rgb(104, 104, 104)",
+    "bg": "rgb(247, 247, 247)"
+  },
+  {
+    "stage": "05-vehicle-light",
+    "name": "primary-btn",
+    "ratio": 4.68,
+    "passAA": true,
+    "color": "rgb(255, 255, 255)",
+    "bg": "rgb(0, 125, 166)"
+  },
+  {
+    "stage": "05-vehicle-light",
+    "name": "aside-title",
+    "ratio": 17.93,
+    "passAA": true,
+    "color": "rgb(23, 23, 23)",
+    "bg": "rgb(255, 255, 255)"
+  },
+  {
+    "stage": "05-vehicle-dark",
+    "name": "page-title",
+    "ratio": 17.18,
+    "passAA": true,
+    "color": "rgb(245, 245, 245)",
+    "bg": "rgb(18, 18, 18)"
+  },
+  {
+    "stage": "05-vehicle-dark",
+    "name": "step-title",
+    "ratio": 14.67,
+    "passAA": true,
+    "color": "rgb(245, 245, 245)",
+    "bg": "rgb(32, 34, 34)"
+  },
+  {
+    "stage": "05-vehicle-dark",
+    "name": "lede",
+    "ratio": 11.67,
+    "passAA": true,
+    "color": "rgb(204, 204, 204)",
+    "bg": "rgb(18, 18, 18)"
+  },
+  {
+    "stage": "05-vehicle-dark",
+    "name": "primary-btn",
+    "ratio": 4.68,
+    "passAA": true,
+    "color": "rgb(255, 255, 255)",
+    "bg": "rgb(0, 125, 166)"
+  },
+  {
+    "stage": "05-vehicle-dark",
+    "name": "aside-title",
+    "ratio": 17.18,
+    "passAA": true,
+    "color": "rgb(245, 245, 245)",
+    "bg": "rgb(18, 18, 18)"
+  },
+  {
+    "stage": "07-schedule-preferences-light",
+    "name": "page-title",
+    "ratio": 16.73,
+    "passAA": true,
+    "color": "rgb(23, 23, 23)",
+    "bg": "rgb(247, 247, 247)"
+  },
+  {
+    "stage": "07-schedule-preferences-light",
+    "name": "step-title",
+    "ratio": 17.93,
+    "passAA": true,
+    "color": "rgb(23, 23, 23)",
+    "bg": "rgb(255, 255, 255)"
+  },
+  {
+    "stage": "07-schedule-preferences-light",
+    "name": "lede",
+    "ratio": 5.2,
+    "passAA": true,
+    "color": "rgb(104, 104, 104)",
+    "bg": "rgb(247, 247, 247)"
+  },
+  {
+    "stage": "07-schedule-preferences-light",
+    "name": "primary-btn",
+    "ratio": 4.68,
+    "passAA": true,
+    "color": "rgb(255, 255, 255)",
+    "bg": "rgb(0, 125, 166)"
+  },
+  {
+    "stage": "07-schedule-preferences-light",
+    "name": "aside-title",
+    "ratio": 17.93,
+    "passAA": true,
+    "color": "rgb(23, 23, 23)",
+    "bg": "rgb(255, 255, 255)"
+  },
+  {
+    "stage": "07-schedule-preferences-dark",
+    "name": "page-title",
+    "ratio": 17.18,
+    "passAA": true,
+    "color": "rgb(245, 245, 245)",
+    "bg": "rgb(18, 18, 18)"
+  },
+  {
+    "stage": "07-schedule-preferences-dark",
+    "name": "step-title",
+    "ratio": 14.67,
+    "passAA": true,
+    "color": "rgb(245, 245, 245)",
+    "bg": "rgb(32, 34, 34)"
+  },
+  {
+    "stage": "07-schedule-preferences-dark",
+    "name": "lede",
+    "ratio": 11.67,
+    "passAA": true,
+    "color": "rgb(204, 204, 204)",
+    "bg": "rgb(18, 18, 18)"
+  },
+  {
+    "stage": "07-schedule-preferences-dark",
+    "name": "primary-btn",
+    "ratio": 4.68,
+    "passAA": true,
+    "color": "rgb(255, 255, 255)",
+    "bg": "rgb(0, 125, 166)"
+  },
+  {
+    "stage": "07-schedule-preferences-dark",
+    "name": "aside-title",
+    "ratio": 17.18,
+    "passAA": true,
+    "color": "rgb(245, 245, 245)",
+    "bg": "rgb(18, 18, 18)"
+  },
+  {
+    "stage": "07b-schedule-selected-light",
+    "name": "page-title",
+    "ratio": 16.73,
+    "passAA": true,
+    "color": "rgb(23, 23, 23)",
+    "bg": "rgb(247, 247, 247)"
+  },
+  {
+    "stage": "07b-schedule-selected-light",
+    "name": "step-title",
+    "ratio": 17.93,
+    "passAA": true,
+    "color": "rgb(23, 23, 23)",
+    "bg": "rgb(255, 255, 255)"
+  },
+  {
+    "stage": "07b-schedule-selected-light",
+    "name": "lede",
+    "ratio": 5.2,
+    "passAA": true,
+    "color": "rgb(104, 104, 104)",
+    "bg": "rgb(247, 247, 247)"
+  },
+  {
+    "stage": "07b-schedule-selected-light",
+    "name": "primary-btn",
+    "ratio": 4.68,
+    "passAA": true,
+    "color": "rgb(255, 255, 255)",
+    "bg": "rgb(0, 125, 166)"
+  },
+  {
+    "stage": "07b-schedule-selected-light",
+    "name": "aside-title",
+    "ratio": 17.93,
+    "passAA": true,
+    "color": "rgb(23, 23, 23)",
+    "bg": "rgb(255, 255, 255)"
+  },
+  {
+    "stage": "07b-schedule-selected-dark",
+    "name": "page-title",
+    "ratio": 17.18,
+    "passAA": true,
+    "color": "rgb(245, 245, 245)",
+    "bg": "rgb(18, 18, 18)"
+  },
+  {
+    "stage": "07b-schedule-selected-dark",
+    "name": "step-title",
+    "ratio": 14.67,
+    "passAA": true,
+    "color": "rgb(245, 245, 245)",
+    "bg": "rgb(32, 34, 34)"
+  },
+  {
+    "stage": "07b-schedule-selected-dark",
+    "name": "lede",
+    "ratio": 11.67,
+    "passAA": true,
+    "color": "rgb(204, 204, 204)",
+    "bg": "rgb(18, 18, 18)"
+  },
+  {
+    "stage": "07b-schedule-selected-dark",
+    "name": "primary-btn",
+    "ratio": 4.68,
+    "passAA": true,
+    "color": "rgb(255, 255, 255)",
+    "bg": "rgb(0, 125, 166)"
+  },
+  {
+    "stage": "07b-schedule-selected-dark",
+    "name": "aside-title",
+    "ratio": 17.18,
+    "passAA": true,
+    "color": "rgb(245, 245, 245)",
+    "bg": "rgb(18, 18, 18)"
+  },
+  {
+    "stage": "08-review-light",
+    "name": "page-title",
+    "ratio": 16.73,
+    "passAA": true,
+    "color": "rgb(23, 23, 23)",
+    "bg": "rgb(247, 247, 247)"
+  },
+  {
+    "stage": "08-review-light",
+    "name": "step-title",
+    "ratio": 17.93,
+    "passAA": true,
+    "color": "rgb(23, 23, 23)",
+    "bg": "rgb(255, 255, 255)"
+  },
+  {
+    "stage": "08-review-light",
+    "name": "lede",
+    "ratio": 5.2,
+    "passAA": true,
+    "color": "rgb(104, 104, 104)",
+    "bg": "rgb(247, 247, 247)"
+  },
+  {
+    "stage": "08-review-light",
+    "name": "primary-btn",
+    "ratio": 4.68,
+    "passAA": true,
+    "color": "rgb(255, 255, 255)",
+    "bg": "rgb(0, 125, 166)"
+  },
+  {
+    "stage": "08-review-light",
+    "name": "aside-title",
+    "ratio": 17.93,
+    "passAA": true,
+    "color": "rgb(23, 23, 23)",
+    "bg": "rgb(255, 255, 255)"
+  },
+  {
+    "stage": "08-review-dark",
+    "name": "page-title",
+    "ratio": 17.18,
+    "passAA": true,
+    "color": "rgb(245, 245, 245)",
+    "bg": "rgb(18, 18, 18)"
+  },
+  {
+    "stage": "08-review-dark",
+    "name": "step-title",
+    "ratio": 14.67,
+    "passAA": true,
+    "color": "rgb(245, 245, 245)",
+    "bg": "rgb(32, 34, 34)"
+  },
+  {
+    "stage": "08-review-dark",
+    "name": "lede",
+    "ratio": 11.67,
+    "passAA": true,
+    "color": "rgb(204, 204, 204)",
+    "bg": "rgb(18, 18, 18)"
+  },
+  {
+    "stage": "08-review-dark",
+    "name": "primary-btn",
+    "ratio": 4.68,
+    "passAA": true,
+    "color": "rgb(255, 255, 255)",
+    "bg": "rgb(0, 125, 166)"
+  },
+  {
+    "stage": "08-review-dark",
+    "name": "aside-title",
+    "ratio": 17.18,
+    "passAA": true,
+    "color": "rgb(245, 245, 245)",
+    "bg": "rgb(18, 18, 18)"
+  },
+  {
+    "stage": "09-receipt-light",
+    "name": "aside-title",
+    "ratio": 17.93,
+    "passAA": true,
+    "color": "rgb(23, 23, 23)",
+    "bg": "rgb(255, 255, 255)"
+  },
+  {
+    "stage": "09-receipt-dark",
+    "name": "aside-title",
+    "ratio": 17.18,
+    "passAA": true,
+    "color": "rgb(245, 245, 245)",
+    "bg": "rgb(18, 18, 18)"
+  }
+]
