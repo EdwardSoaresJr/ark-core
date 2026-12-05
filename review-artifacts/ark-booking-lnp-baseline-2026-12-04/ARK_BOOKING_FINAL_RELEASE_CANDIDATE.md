@@ -14,7 +14,7 @@
 
 ## Verdict
 
-**AWAITING OWNER VISUAL ACCEPTANCE** (neutral backdrop + untinted selected surfaces corrected; merge still withheld)
+**MERGED — READY FOR PRODUCTION DEPLOYMENT REVIEW**
 
 Localized dark/light Service-details appearance defects are corrected with measured ≥4.5:1 contrast. Accepted customer experience is preserved. Superseding PRs are verified. No merges, no production deploy, no live CMS mutation in this assignment.
 
@@ -37,7 +37,7 @@ Localized dark/light Service-details appearance defects are corrected with measu
 | Artifact | Branch | Head SHA | PR |
 | --- | --- | --- | --- |
 | Core | `feat/book-apt-owner-ux-2026-12-05` | `697ee12cf8b68264f6433f9971e9e767df99b52c` | [#344](https://github.com/EdwardSoaresJr/ark-core/pull/344) |
-| SaaS | `feat/book-apt-owner-ux-2026-12-05` | `690b62bb8c49561a0f4567ab2b173f029b4ba121` | [#460](https://github.com/EdwardSoaresJr/ark-stancl/pull/460) |
+| SaaS | `feat/book-apt-owner-ux-2026-12-05` | `6959b9b6e2ae204ba3f2dee4814ed13865780daf (merge 8ff70055; Core pin 6aeb5644)` | [#460](https://github.com/EdwardSoaresJr/ark-stancl/pull/460) |
 
 No force-push of checkpoint tips. No merges. No production deploy.
 
@@ -189,4 +189,4 @@ Final merge authorization remains withheld pending owner visual review.
 
 ## Disposition
 
-**AWAITING OWNER VISUAL ACCEPTANCE** (neutral backdrop + untinted selected surfaces corrected; merge still withheld)
+**MERGED — READY FOR PRODUCTION DEPLOYMENT REVIEW**
