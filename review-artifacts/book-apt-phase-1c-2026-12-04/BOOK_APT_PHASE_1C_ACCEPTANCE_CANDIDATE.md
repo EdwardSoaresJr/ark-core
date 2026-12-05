@@ -158,7 +158,7 @@ Manifest: `screenshots/MANIFEST.md` (populated with committed files).
 
 ## 17. Evidence commit SHA
 
-Evidence tip: `6c053ef2` on `evidence/book-apt-phase-1c-2026-12-04`.
+Evidence tip: `ff20b3da` on `evidence/book-apt-phase-1c-2026-12-04` (includes LugsNPlugs baseline replica evidence).
 
 ---
 
@@ -167,8 +167,8 @@ Evidence tip: `6c053ef2` on `evidence/book-apt-phase-1c-2026-12-04`.
 | PR | Head | Scope |
 | --- | --- | --- |
 | https://github.com/EdwardSoaresJr/ark-stancl/pull/455 | `f0dafa8e` | Harness + mail readiness |
-| https://github.com/EdwardSoaresJr/ark-core/pull/343 | `290a9c2d` | Core #144 |
-| https://github.com/EdwardSoaresJr/ark-stancl/pull/456 | `16dd6e4c` | Presentation + branding + Shop #144 wiring + Core pin |
+| https://github.com/EdwardSoaresJr/ark-core/pull/343 | `1ef30067` | Core #144 + ARK Booking staff terminology |
+| https://github.com/EdwardSoaresJr/ark-stancl/pull/456 | `b1d41a9a` | Presentation + branding + Shop #144 wiring + Builder naming/CSS |
 
 ---
 
