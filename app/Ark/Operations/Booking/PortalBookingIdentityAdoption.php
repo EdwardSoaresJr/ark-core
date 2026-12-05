@@ -213,7 +213,8 @@ final class PortalBookingIdentityAdoption
             return null;
         }
 
-        $customer = Auth::guard('portal')->user();
+        $authId = Auth::guard('portal')->id();
+        $customer = is_numeric($authId) ? Customer::query()->find((int) $authId) : null;
         if (! $customer instanceof Customer) {
             return null;
         }
