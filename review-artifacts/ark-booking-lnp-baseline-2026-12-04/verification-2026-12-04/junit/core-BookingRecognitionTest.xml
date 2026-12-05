@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="Tests\Feature\Booking\BookingRecognitionTest" file="tests/Feature/Booking/BookingRecognitionTest.php" tests="3" assertions="31" errors="0" failures="0" skipped="0" time="17.785832">
+    <testcase name="a verified phone held by exactly one customer recognizes them, with their vehicles and open recommendations only" file="tests/Feature/Booking/BookingRecognitionTest.php::a verified phone held by exactly one customer recognizes them, with their vehicles and open recommendations only" class="Tests\Feature\Booking\BookingRecognitionTest" classname="Tests.Feature.Booking.BookingRecognitionTest" assertions="21" time="16.322517"/>
+    <testcase name="no match or more than one match discloses nothing" file="tests/Feature/Booking/BookingRecognitionTest.php::no match or more than one match discloses nothing" class="Tests\Feature\Booking\BookingRecognitionTest" classname="Tests.Feature.Booking.BookingRecognitionTest" assertions="8" time="0.731649"/>
+    <testcase name="a verified email recognizes the single customer who has it" file="tests/Feature/Booking/BookingRecognitionTest.php::a verified email recognizes the single customer who has it" class="Tests\Feature\Booking\BookingRecognitionTest" classname="Tests.Feature.Booking.BookingRecognitionTest" assertions="2" time="0.731666"/>
+  </testsuite>
+</testsuites>
