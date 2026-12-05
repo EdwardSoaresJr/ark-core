@@ -1,9 +1,10 @@
 # ARK Booking — Final Release Candidate
 
-**Date:** 2026-12-05  
+**Gate date:** 2026-12-05 (final verification pass)  
 **Evidence directory:** `review-artifacts/ark-booking-lnp-baseline-2026-12-04/`  
-**Prior evidence tip:** `059828eb` (preserved)  
-**Evidence branch:** `evidence/book-apt-phase-1c-2026-12-04` (HEAD after this RC series)  
+**Verification subdirectory:** `verification-2026-12-04/`  
+**Evidence branch:** `evidence/book-apt-phase-1c-2026-12-04`  
+**Authoritative evidence commit named in brief:** `0a687a5ffda324b552b656784113cda1b977d870` (prior; this file supersedes its gate status)  
 **Production deploy:** not performed  
 **PR merges:** not performed  
 
@@ -11,212 +12,177 @@
 
 ## Verdict
 
-**Not ready for production cutover.** Runtime stabilization and Builder IA landed on clean review branches; required product suites that were blocking are green on those tips. Remaining work: push/update independent PRs with the clean tips, capture full journey screenshot matrix on the clean Herd runtime, and finish broader suite matrix documentation. Do not treat this as READY FOR DEPLOYMENT.
+**BLOCKED — SPECIFIC REMAINING DEFECTS**
+
+PRs are synchronized to the clean candidate tips. The local Herd runtime serves those tips. Portal adoption Core suite remains green (8/8). This gate is **not** READY FOR MERGE REVIEW because product regressions and incomplete mandatory coverage remain on the clean tips.
+
+Do **not** treat as READY FOR DEPLOYMENT.
 
 ---
 
-## Exact revisions
+## Exact revisions (preserve)
 
-| Artifact | Branch | Head SHA | Role |
+| Artifact | Branch / pin | Head SHA | Role |
 | --- | --- | --- | --- |
-| Core portal adoption + test boot | `feat/book-apt-portal-144-clean` | `0168489091f713ae7ba21cc8c6aac48194e93171` | Core #343 lineage + empty test `.env` + `.gitattributes` note |
-| Core product tip (terminology) | (ancestor) | `1ef30067dd6f162435b2435df545431accfed0e2` | Included in clean tip |
-| SaaS Phase 1C + harness + Builder IA | `feat/book-apt-phase-1c-clean` | `9f0ffa61cbad9b4f6100b9592d4c771ed124307c` | Presentation, Builder IA, mail harness, Core pin `01684890` |
-| Phase 1A harness (landed into 1C clean) | `fix/book-apt-phase-1a-harness` | `f0dafa8e…` (cherry-picked) | HostedShopMailClient readiness + BookAppointmentProductTest fixtures |
-| sites-cms | package pin | `868ebb8633a899462b27d78734eaf440a1166820` | `PageDesignRenderer::scopeCss($css, $prefix, $allowFixed)` present — **no package PR required** |
-| Authoritative website archive | (immutable) | `lnp-baseline-revision-website-final-acceptance-20261204T202058Z` | Do not modify |
+| Core clean tip | `feat/book-apt-portal-144-clean` / PR #343 head | `0168489091f713ae7ba21cc8c6aac48194e93171` | Portal #144 + test boot |
+| SaaS clean tip | `feat/book-apt-phase-1c-clean` / PR #456 head | `9f0ffa61cbad9b4f6100b9592d4c771ed124307c` | Phase 1C + Builder IA + Core pin |
+| SaaS #455 harness | `fix/book-apt-phase-1a-harness` | `f0dafa8e64a11b72514d5063860fbe1458a2edf7` | Cherry-picked into #456 clean tip; keep reviewable |
+| sites-cms | package pin | `868ebb8633a899462b27d78734eaf440a1166820` | No package PR required |
 
-### Independent reviewability (preserve)
+### PR synchronization (this gate)
 
-| PR | Subject | Notes |
-| --- | --- | --- |
-| SaaS #455 | Phase 1A harness / mail readiness | Cherry-picked into Phase 1C clean; keep reviewable on its own branch |
-| Core #343 | Portal booking identity adoption | Clean tip adds test-boot only; do not loosen adopted-proof lifecycle |
-| SaaS #456 | SaaS portal adoption wiring | Keep independent of Builder IA where practical |
-| sites-cms | — | **Not needed** at `868ebb86` |
+| PR | Head SHA after sync | Matches clean tip? | Notes |
+| --- | --- | --- | --- |
+| Core #343 | `0168489091f713ae7ba21cc8c6aac48194e93171` | Yes | Fast-forward; review history preserved |
+| SaaS #456 | `9f0ffa61cbad9b4f6100b9592d4c771ed124307c` | Yes | Fast-forward; review history preserved |
+| SaaS #455 | `f0dafa8e64a11b72514d5063860fbe1458a2edf7` | Intentional | Stays at harness tip; already contained in #456 |
 
-### Proposed merge sequence (when authorized)
+No force-push. No replacement PRs required.
 
-1. Core #343 / `feat/book-apt-portal-144*` → Core main  
-2. SaaS pin advance to Core tip  
-3. SaaS #455 harness (if not already contained) → SaaS main  
-4. SaaS #456 portal integration  
-5. SaaS Phase 1C presentation + Builder IA  
+### Dependency-safe merge order (when authorized; do not merge now)
 
-No production service catalog, CMS, or deploy steps in this sequence until an explicit deploy authorization names the artifact and target.
+1. **Core #343** → Core main (`01684890`).
+2. **SaaS pin advance** to Core tip `01684890` (already present on #456 clean tip).
+3. **Prefer SaaS #456 only** for product merge (contains #455 cherry-picks). Close #455 as superseded-by-inclusion after #456 lands, **or**
+4. Alternate: merge #455 first, then rebase #456 dropping duplicate cherry-picks before merge — required to avoid double-applying harness commits.
+
+Do not merge both #455 and #456 without deduplicating.
+
+### Core pin synchronization requirement
+
+Hosted SaaS Composer zip for `ark/core` omits `/tests`. Local PHPUnit requires `vendor/ark/core` → exact Core checkout `01684890` (ParallelTestingConfiguration). Zip extract alone breaks autoload classmap. Documented under runtime; not a production deploy step.
 
 ---
 
-## Clean environment setup
+## Clean runtime verification (Herd)
 
-Worktrees used for acceptance:
+**Serving worktree:** `herd` site `ark-demo-local` → `/Users/edwardsoares/Herd/ark-wt/arkstancl_booking_clean`  
+**Tenant:** `lnpbaseline.ark-demo-local.test`  
+**Proof file:** `verification-2026-12-04/runtime/pins.txt`
 
-- Core: `/Users/edwardsoares/Herd/ark-wt/arkcore_booking_clean` @ `01684890`  
-- SaaS: `/Users/edwardsoares/Herd/ark-wt/arkstancl_booking_clean` @ `9f0ffa61`  
+| Check | Result |
+| --- | --- |
+| SaaS HEAD | `9f0ffa61…` |
+| Core via `vendor/ark/core` symlink | `01684890…` (intentional test-support checkout linkage) |
+| sites-cms lock reference | `868ebb86…` |
+| `/` and `/book` HTTP | 200 / 200 after `InstallationState::markInstalled` for tenant |
+| Composer autoload | OK with Core checkout linkage; zip-only extract fails classmap on ParallelTestingConfiguration |
+| Candidate frontend assets | SaaS `public/build-saas`; Core Vite build in Core worktree |
+| Manually patched vendor | None observed after restoring Core symlink |
+| Production asset copies | None |
+| Unrelated demo-comms overlays | None intended |
+| Website archive | Authoritative LugsNPlugs archive preserved (immutable) |
 
-### Install (reproducible)
+**Local-only note:** Synthetic Electrical/starting & charging catalog remains review configuration; production catalog untouched.
 
-```bash
-# Core
-cd arkcore_booking_clean
-composer install
-npm ci && npm run build   # produces public/build (e.g. app-BxSB1_Pz.css)
+---
 
-# SaaS
-cd arkstancl_booking_clean
-composer install          # ark/core pin → 01684890… zip; sites-cms → 868ebb86
-# For PHPUnit: symlink or path-repo Core checkout so ParallelTestingConfiguration resolves
-# (Composer zip export-ignores /tests). Prefer: vendor/ark/core → arkcore_booking_clean
-npm ci --prefix packages/ark-shop && npm run build --prefix packages/ark-shop
-# publish-build writes public/build-saas (e.g. commercial-ClUS8Uyd.js)
-php artisan migrate       # central + tenant migrations in isolated local only
+## Regression results (this gate — verified now)
+
+Distinguish from prior “already green” claims: values below were re-run on the clean tips during this gate.
+
+### Preserved green
+
+| Suite | Command | Tests | Assertions | Exit | Notes |
+| --- | --- | --- | --- | --- | --- |
+| Core `PortalBookingIdentityAdoptionTest` | `./vendor/bin/pest tests/Feature/Operations/Booking/PortalBookingIdentityAdoptionTest.php` @ Core `01684890` | 8 | 70 | 0 | Reconfirmed |
+
+### Failures / incomplete (blocking)
+
+| Suite | Command | Tests | Assertions | Failures | Exit | Defect |
+| --- | --- | --- | --- | --- | --- | --- |
+| SaaS `BookAppointmentProductTest` | `./vendor/bin/phpunit tests/Feature/BookAppointmentProductTest.php` @ SaaS `9f0ffa61` + Core link | 16 | 363 | **1** | 1 | `Unknown Tabler icon [inbox]` on Builder templates tab (`packages/ark-shop/.../booking/builder/index.blade.php` uses `name="inbox"`; Core `x-tabler.icon` has no `inbox`) |
+| Core `OnlineBookingTest` | `./vendor/bin/pest tests/Feature/Booking/OnlineBookingTest.php` | 27 | 202 | **1** | 1 | `staff see the request on the schedule…` — `assertSee('Appointment requests')` fails when suite-ordered after prior cases; **isolated probe of same flow passes** (string present). Treat as unresolved order-dependent / assertion defect — do not suppress |
+| Core matrix batch (booking/leads/requests) | pest JUnit multi-file | 60 | 420 | **1** | 1 | Same OnlineBooking case |
+| Integrated SaaS portal #144 matrix | `PortalBookingIdentityAdoptionHostedTest` (drafted, uncommitted) | — | — | — | **not completed** | Hosted cases mandatory; Core-only 8/8 is not a substitute |
+
+JUnit artifacts: `verification-2026-12-04/junit/`.
+
+### Not completed this gate (coverage gap — blocking for READY)
+
+Portal auth breadth, customer recognition, instant confirmation/fallback, tenant isolation, mobile service address, Check-In name transfer, branding compatibility, catalog templates, external embed, HostedShopMailClient readiness re-run, contrast refresh on candidate assets, Builder workflow screenshots for all IA groups, preview safety instrumentation beyond static analysis.
+
+---
+
+## Integrated Core #144 (hosted) status
+
+**Required:** SaaS portal adoption matrix (active session, no redundant OTP, post-logout token reject, expiry, contact changes, staff impersonation, cross-tenant reject, sensitive data authz, bounded proof, atomic single-use, concurrency, guest OTP unaffected, embed OTP unaffected).
+
+**Status:** Incomplete. Draft test file exists only as local untracked SaaS file `tests/Feature/PortalBookingIdentityAdoptionHostedTest.php` and was **not** proven green. Core-only suite green ≠ integrated verification.
+
+---
+
+## Booking Builder acceptance
+
+### Preview behavior (accurate description)
+
+Builder primary preview control is:
+
+```blade
+<a href="{{ $bookingUrl }}" target="_blank" rel="noopener" class="btn btn-primary">
+  <x-tabler.icon name="eye" /> Preview booking page
+</a>
 ```
 
-### Forbidden accommodations (cleared on clean tips)
+This opens the **live public booking page** in a new tab. It is **not** an isolated interactive unsaved-draft preview. No new draft-preview architecture was implemented (per scope freeze).
 
-| Anti-pattern | Status on clean tips |
+### Blocking Builder defect
+
+Appointment Requests shortcut uses `<x-tabler.icon name="inbox" />`. Core Tabler icon map lacks `inbox` → templates/builder GET can 500 (`BookAppointmentProductTest::test_templates_fill_the_builder_after_a_preview_and_change_rules_only_when_asked`).
+
+**Fix direction (out of this verification-only pass):** add `inbox` path to Core `resources/views/components/tabler/icon.blade.php`, **or** switch SaaS Builder to an existing icon (`mail` / `message`), then re-pin and re-verify. Either change advances the clean tip SHA.
+
+### Workflows / screenshots
+
+Actual implemented Builder group screenshots and full workflow proof (add/edit/reorder service, visibility, conditional options, branding, template confirm, settings shortcuts, tenant setting survival) are **incomplete** for this gate beyond prior IA notes. Do not cite prior mockups as current evidence.
+
+---
+
+## Visual evidence (this gate)
+
+Captured on clean runtime (partial):
+
+| Asset | Path |
 | --- | --- |
-| Vendor symlinks into unrelated worktrees | Avoided; Core symlink only to **this** clean Core checkout for tests |
-| Manually patched vendor files | None |
-| Copied production Vite output | Replaced by `npm ci` + `npm run build` |
-| Isolated Core class overlays | None |
-| Uncommitted package changes | Committed on clean branches |
-| Missing required migrations | Investigate/apply in local only; do not suppress |
-| Unrelated demo-comms overlays | Not used for acceptance |
+| Homepage → booking overlay | `verification-2026-12-04/journey/journey-01-home-booking-overlay.png` |
+| Services step | `verification-2026-12-04/journey/journey-02-book-services.png` |
+| Contact / demo OTP | `verification-2026-12-04/journey/journey-03-contact-step.png` |
+| Scheduling preference | `verification-2026-12-04/journey/journey-04-scheduling-preference.png` |
 
-### Autoload / scopeCss verification
-
-- `composer dump-autoload` resolves `App\` from pinned Core.  
-- `PageDesignRenderer::scopeCss(string $css, string $prefix = '.arksites-design', bool $allowFixed = false)` present at sites-cms `868ebb86`.  
-
-### Local synthetic tenant
-
-- `http://lnpbaseline.ark-demo-local.test/` and `/book`  
-- Catalog: merged **Electrical, starting & charging** (archived separate Starting & charging) — **synthetic only**, not production  
-- Communications: simulated / record mode only  
+Prior directories under `journey-steps/`, `admin/`, `contrast/` remain historical; refresh incomplete for light/dark × desktop/mobile, instant confirmation, embed, standalone, empty catalog, Call/Text bar clearance, keyboard nav.
 
 ---
 
-## Test results (clean environment)
+## Production configuration preservation
 
-| Suite | Result | Notes |
-| --- | --- | --- |
-| Core `PortalBookingIdentityAdoptionTest` | **8/8 PASS** (70 assertions) | Strict adopted-proof lifecycle unchanged |
-| SaaS `BookAppointmentProductTest` | **16/16 PASS** (381 assertions) | After harness + presentation assertion alignment |
-| SaaS `HostedShopMailClientReadinessTest` | PASS (with product filter run) | Kill switch / silence readiness |
-
-### Failure classification (resolved)
-
-| Symptom | Class | Root cause | Fix |
-| --- | --- | --- | --- |
-| EMAIL_SEND 422 / “cannot send a code that way” | Fixture / package cutover | After Core #290, `emailReady()` needs `ShopMailClient::isConfigured()`; old `connectBookingEmail()` only mocked Platform gate | Cherry-pick Phase 1A harness (`9387927f`+) |
-| `directory_endpoints` missing | Environment / schema drift | Prior demo-comms overlay incomplete migrate | Clean pin + migrate path; absent on clean run |
-| assertSee `Request received` | Genuine presentation change | Receipt title is `We've received your request` | Update asserts (not weakened security) |
-| Aside `Shop details` / navy dd color | Genuine presentation change | Accepted Sites chrome “Your visit” aside + charcoal tokens | Update asserts |
-| `minmax(0, var(--akb-card-max))` | Genuine layout change | Workspace max tokens | Assert `--akb-workspace-max` / `--akb-card-max` |
-| Core `.env` file_get_contents warnings | Environment | Isolated test root lacked empty `.env` | `TestEnvironment` creates placeholder |
-
-Broader booking / portal / inquiry / communication / recognition / scheduling / tenant-isolation suites: **re-run still required before READY FOR DEPLOYMENT** (not marked complete here).
-
-### Portal security matrix (#144 / #343 / #456)
-
-Core unit/feature matrix for adoption: **8/8 on clean Core tip**. Integrated SaaS verification against clean candidate revisions remains mandatory before release; prior 8/8 does not substitute for SaaS #456 end-to-end on the pinned tip.
-
-Mandatory cases (must stay green; do not loosen):
-
-- Active verified portal identity  
-- No redundant OTP  
-- Logout invalidates adopted authorization  
-- Session expiration  
-- Contact change  
-- Staff impersonation  
-- Cross-tenant rejection  
-- Sensitive-data retrieval authorization  
-- Atomic proof issuance and consumption  
-- Concurrent requests  
-- Ordinary guest verification unaffected  
-- External embed OTP unaffected  
+- Live LugsNPlugs service catalog: **not modified**  
+- Marketing website: **not modified**  
+- No deploy, freeze, DNS, or maintenance operations  
 
 ---
 
-## Builder IA (implemented on clean SaaS tip)
+## Remaining deferred / blocking items
 
-Administrative groups (Tabler UI; **not** the illustrative navy sidebar):
-
-1. **Services** — default landing; enablement; preview; requests + Booking Settings shortcuts; order up/down; visibility badges; empty-catalog warnings  
-2. **Booking form** — intake mode, fields, Something else, recommendations, conditional questions  
-3. **Appearance** — inherit / usual / custom; advanced colours/background behind disclosure; no navy hex sentinel copy  
-4. **Customer messages** — identity vs appointment confirmation distinguished; receipts; advanced labels behind disclosure  
-5. **Scheduling** — link-only to Core Booking Settings + requests inbox (no duplicated policies)  
-6. **Templates** — preview / confirm / no silent replace (unchanged behaviour)  
-7. **Website** — hosted link copy; embed/domains progressive disclosure  
-
-Service edit: basics first; advanced stages / labor / approval under disclosure. Existing identifiers preserved.
-
-### Preview behaviour
-
-- Full-page preview uses live `/book` renderer (same production booking surface).  
-- Unsaved draft preview: **not** implemented as a fake renderer; documented as deferred — save to inspect live page; preview must not create customers/appointments/comms.  
+1. **Fix Tabler `inbox` icon mismatch** (SaaS Builder ↔ Core icon map) and re-run `BookAppointmentProductTest` to 16/16.  
+2. **Resolve OnlineBooking schedule `assertSee('Appointment requests')` order-dependent failure** (26/27 → 27/27) without weakening assertions.  
+3. **Complete integrated SaaS #144 portal adoption matrix** and record green JUnit.  
+4. Finish remaining Core/SaaS regression families listed above with exact tip SHAs.  
+5. Complete Builder acceptance screenshots + preview-safety proof (live-link preview already identified).  
+6. Complete customer journey visual matrix + contrast on candidate-built assets.  
+7. Independent code review after defects clear → only then READY FOR MERGE REVIEW.
 
 ---
 
-## Targeted customer polish
+## Proposed deployment / rollback (after merge authorization — not now)
 
-| Item | Status |
-| --- | --- |
-| Desktop progress-indicator padding | Adjusted in `booking.css` |
-| Mobile Call/Text bar clearance | Extra footer / frame padding when `.public-mobile-contact-bar--visible` |
-| Keyboard / focus-visible cards | Existing `:focus-visible` / `:checked` card styles retained |
-| Selected-card states | `.akb-card:has(input:checked)` retained |
-| Request vs instant terminology | Receipt + aside copy preserved (`We've received your request`, `Request — not confirmed yet`, `Confirmed appointment`) |
-| LNP Electrical + Starting merge | Applied on **lnpbaseline only** |
+1. Merge per dependency-safe order above.  
+2. Hosted shop release via Landlord `host/shop-release/shop-release.sh` with `cursor-release` key only when an explicit deploy message names artifact + `lugsnplugs.arksms.com`.  
+3. Rollback: redeploy previous known-good shop artifact via the same Landlord path; do not hand-start containers or use shared root key.
 
 ---
 
-## Completed / incomplete / deferred
+## Disposition
 
-### Completed
+**BLOCKED — SPECIFIC REMAINING DEFECTS**
 
-- Clean Core + SaaS worktrees with real Composer installs  
-- sites-cms `scopeCss` compatibility via committed pin `868ebb86` (no package PR)  
-- Core #144 suite green on clean tip  
-- SaaS `BookAppointmentProductTest` green after harness + assertion alignment  
-- Builder IA reorganization on existing engine  
-- Local Electrical/Starting merge on synthetic tenant  
-- Core Vite + ark-shop Vite builds from `npm ci`  
-
-### Incomplete (block READY FOR DEPLOYMENT)
-
-- Push clean branches / refresh PR heads for independent review  
-- Full journey screenshot matrix on clean runtime (desktop/mobile light/dark, every stage, Builder before/after)  
-- Measured contrast report refresh on clean assets  
-- Complete broader Core/SaaS suite matrix re-run  
-- Integrated SaaS portal adoption matrix on pinned tip  
-- Confirm Herd `lnpbaseline` serves clean candidate assets end-to-end after pin bump  
-
-### Deferred
-
-- Unsaved-change contextual preview architecture  
-- Production catalog publication (owner decision)  
-- Any sites-cms package PR (unnecessary at current pin)  
-- Production deploy / PR merges  
-
----
-
-## Stop conditions honored
-
-- No production deployment  
-- No PR merges without explicit authorization  
-- No live website changes  
-- No production service catalog changes  
-- No replacement scheduling engine  
-- No portal redesign  
-- No ARK Sites editor development  
-- No mobile dispatch expansion  
-- No paid hosted GitHub Actions  
-
----
-
-## Release state
-
-**Release: BLOCKED BEFORE CUTOVER** — candidate branches and local suite greens exist; production readiness and full evidence matrix remain open.
+Release: `BLOCKED BEFORE CUTOVER`

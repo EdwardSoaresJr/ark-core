@@ -1,0 +1,9 @@
+saas_head=9f0ffa61cbad9b4f6100b9592d4c771ed124307c
+core_link=/Users/edwardsoares/Herd/ark-wt/arkcore_booking_clean
+core_head=0168489091f713ae7ba21cc8c6aac48194e93171
+ark/core_lock=0168489091f713ae7ba21cc8c6aac48194e93171
+ark/sites-cms_lock=868ebb8633a899462b27d78734eaf440a1166820
+home_http=200
+book_http=200
+working_tree_saas=## feat/book-apt-phase-1c-clean...origin/feat/book-apt-phase-1c-clean
+working_tree_core=## feat/book-apt-portal-144-clean...origin/feat/book-apt-portal-144-clean
