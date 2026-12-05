@@ -154,7 +154,7 @@ Manifest: `screenshots/MANIFEST.md`
 
 ## 16. Evidence commit SHA
 
-Evidence branch: `evidence/book-apt-phase-1b-2026-12-04` (branch-stable URLs below). Design SaaS SHA: `73d0d125`. Harness PR head on `fix/book-apt-phase-1a-harness`.
+Evidence tip: `74455cf4` on `evidence/book-apt-phase-1b-2026-12-04` (use branch-stable URLs below). Design SaaS SHA: `73d0d125`. Harness PR head on `fix/book-apt-phase-1a-harness`.
 
 ---
 
