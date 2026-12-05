@@ -37,7 +37,10 @@ final class PortalAccessProof
      *     adoption_generation: int
      * }|null
      */
-    public static function read(?\Illuminate\Contracts\Session\Session $session = null): ?array
+    /**
+     * @param  \Illuminate\Contracts\Session\Session|\Illuminate\Session\SessionManager|null  $session
+     */
+    public static function read(mixed $session = null): ?array
     {
         $session ??= session();
         $proof = $session->get(self::SESSION_KEY);
@@ -71,8 +74,11 @@ final class PortalAccessProof
         ];
     }
 
+    /**
+     * @param  \Illuminate\Contracts\Session\Session|\Illuminate\Session\SessionManager  $session
+     */
     public static function write(
-        \Illuminate\Contracts\Session\Session $session,
+        mixed $session,
         PortalAccessChallenge $challenge,
     ): void {
         $session->put(self::SESSION_KEY, [
@@ -87,7 +93,10 @@ final class PortalAccessProof
         ]);
     }
 
-    public static function forget(\Illuminate\Contracts\Session\Session $session): void
+    /**
+     * @param  \Illuminate\Contracts\Session\Session|\Illuminate\Session\SessionManager  $session
+     */
+    public static function forget(mixed $session): void
     {
         $session->forget(self::SESSION_KEY);
     }
