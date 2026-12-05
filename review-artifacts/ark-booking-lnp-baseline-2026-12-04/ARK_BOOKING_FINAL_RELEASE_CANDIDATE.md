@@ -117,7 +117,7 @@ Preserved prior hosted matrix; added `PortalBookingIdentityAdoptionHostedHttpSec
 
 ## Core Leads baseline comparison
 
-On preserved tip `2603f409` (HEAD == checkpoint): **63/70 pass, 5 fail** (`LeadThanksProjection` 404 routes, website lead SMS confirmation/interrupt, one timeline HTML assertion). Identical on checkpoint — **not introduced by owner UX**. Projection unit tests for appointment-request copy still pass. Booking `/book` receipt and SaaS ShopBooking acknowledgment unaffected. Report: `verification-2026-12-05/CORE_LEADS_BASELINE_COMPARISON.md`.
+On preserved tip `2603f409` (HEAD == checkpoint): **63/70 pass, 5 failures + 2 errors** (missing `LeadThanksProjection` class, thanks-page 404s, website-lead SMS confirmation/interrupt, one timeline HTML assertion). Identical on checkpoint and parent `01684890` — **not introduced by owner UX**. Booking `/book` receipt and SaaS ShopBooking acknowledgment unaffected (`OnlineBookingTest` 27/27). Report: `verification-2026-12-05/CORE_LEADS_BASELINE_COMPARISON.md`.
 
 ---
 
