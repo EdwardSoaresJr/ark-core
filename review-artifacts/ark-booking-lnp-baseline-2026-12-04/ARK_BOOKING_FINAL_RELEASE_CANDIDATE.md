@@ -35,9 +35,10 @@ Owner visual feedback (CTA consistency, pop-up branding/shared presentation, pro
 
 | Artifact | Branch | Head SHA |
 | --- | --- | --- |
-| Core | `feat/book-apt-owner-ux-2026-12-05` | `697ee12cf8b68264f6433f9971e9e767df99b52c` (ancestor `2603f409`) |
-| SaaS | `feat/book-apt-owner-ux-2026-12-05` | `a640cbeb8f2f8f19b6b457c82ce9913c67a3dae8` (ancestor `9d784adc`) |
-| Evidence | `evidence/book-apt-phase-1c-2026-12-04` | *(this commit — includes `verification-2026-12-05/`)* |
+| Core | `feat/book-apt-owner-ux-2026-12-05` → **PR #344** | `697ee12cf8b68264f6433f9971e9e767df99b52c` (ancestor `2603f409`) |
+| SaaS | `feat/book-apt-owner-ux-2026-12-05` → **PR #460** | `a640cbeb8f2f8f19b6b457c82ce9913c67a3dae8` (ancestor `9d784adc`) |
+| Evidence | `evidence/book-apt-phase-1c-2026-12-04` | `49a3d711591cc0bb67de5dd46c6e30788f127c0a` (+ follow-up for this PR table) |
+| Prior Core #343 / SaaS #456 | retained open | `2603f409` / `9d784adc` |
 | SaaS #455 / sites-cms | unchanged | `f0dafa8e…` / `868ebb86…` |
 
 No force-push of checkpoint tips. No merges. No production deploy.
