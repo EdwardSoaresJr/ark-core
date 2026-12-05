@@ -217,10 +217,21 @@ Owner direction superseded generic `lnpreview` navy demo as the LugsNPlugs visua
 |--|--|
 | Authoritative archive | `lnp-baseline-revision-website-final-acceptance-20261204T202058Z` |
 | SHA256 | `6b38019758ed839ef3901ff00694508323e7ff35473ff6bf1ecd8c42ba911987` |
+| Compatible app revision | `5c01b913071aedf44b8afccdf5a5c9bb69f43fbc` |
 | Local replica | http://lnpbaseline.ark-demo-local.test/ |
 | Booking on replica | http://lnpbaseline.ark-demo-local.test/book |
-| Evidence | [`review-artifacts/ark-booking-lnp-baseline-2026-12-04/`](../ark-booking-lnp-baseline-2026-12-04/) |
-| Fidelity report | [`FIDELITY_FINDINGS.md`](../ark-booking-lnp-baseline-2026-12-04/FIDELITY_FINDINGS.md) |
+| Evidence tree | [`review-artifacts/ark-booking-lnp-baseline-2026-12-04/`](../ark-booking-lnp-baseline-2026-12-04/) |
+| Fidelity | [`FIDELITY_FINDINGS.md`](../ark-booking-lnp-baseline-2026-12-04/FIDELITY_FINDINGS.md) |
+| Journey | `journey/` homepage → `/book` |
+| Admin UX | [`ADMIN_UX_FINDINGS.md`](../ark-booking-lnp-baseline-2026-12-04/ADMIN_UX_FINDINGS.md) (recommendations only) |
+| Original intent | [`ORIGINAL_DESIGN_INTENT.md`](../ark-booking-lnp-baseline-2026-12-04/ORIGINAL_DESIGN_INTENT.md) |
+| Naming / shared branding | [`PRODUCT_NAMING_AND_SHARED_BRANDING.md`](../ark-booking-lnp-baseline-2026-12-04/PRODUCT_NAMING_AND_SHARED_BRANDING.md) |
+| Non-Sites standalone | `standalone/` + [`STANDALONE_NON_SITES.md`](../ark-booking-lnp-baseline-2026-12-04/STANDALONE_NON_SITES.md) |
+
+No newer owner-accepted website baseline found. Website archive was not mutated; fidelity blockers were environment/app (media path, layout migrations, Vite build, `scopeCss` chrome prefix).
+
+Visible terminology adopted: **ARK Booking** / Booking Builder / Booking Settings / Appointment Requests (routes/packages unchanged).
 
 Generic demo tenants remain for functional non-Sites tests. They are not the LugsNPlugs visual acceptance baseline.
-Product naming in progress: **ARK Booking** / Booking Builder / Booking Settings / Appointment Requests.
+
+**Outstanding decision #4 revised:** accept visual composition on **`lnpbaseline`** (not `lnpreview`) for LugsNPlugs styling.
