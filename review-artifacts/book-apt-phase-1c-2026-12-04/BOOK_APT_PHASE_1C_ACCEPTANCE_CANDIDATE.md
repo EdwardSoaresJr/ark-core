@@ -158,7 +158,7 @@ Manifest: `screenshots/MANIFEST.md` (populated with committed files).
 
 ## 17. Evidence commit SHA
 
-Evidence branch: `evidence/book-apt-phase-1c-2026-12-04` (tip recorded after push).
+Evidence tip: `7b432757` on `evidence/book-apt-phase-1c-2026-12-04`.
 
 ---
 
