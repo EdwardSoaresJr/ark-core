@@ -196,8 +196,13 @@ test('staff see the request on the schedule, schedule it, and the request is ans
 
     Event::assertDispatched(AppointmentRequestDecided::class);
 
+    // The schedule still labels the day-availability control "Appointment requests".
+    // After answering, only the pending-request panel must be gone.
     $this->actingAs($this->admin)->get(route('operations.appointments.index', ['day' => '2026-11-10']))
-        ->assertDontSee('Appointment requests');
+        ->assertOk()
+        ->assertSee('Appointment requests')
+        ->assertDontSee('data-schedule-booking-requests', false)
+        ->assertDontSee('data-booking-request-row="'.$request->id.'"', false);
 });
 
 test('staff can decline a request and it closes the lead', function (): void {
