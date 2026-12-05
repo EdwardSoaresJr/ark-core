@@ -1,0 +1,2 @@
+published_pages=60
+source_of_record_pages=0

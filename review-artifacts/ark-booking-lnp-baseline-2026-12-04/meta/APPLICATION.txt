@@ -1,0 +1,10 @@
+exported_at_utc=2026-12-04T20:20:58Z
+archive_id=lnp-baseline-revision-website-final-acceptance-20261204T202058Z
+role=website_final_acceptance_candidate
+parent_baseline=lnp-baseline-revision-warranty-final-polish-20261204T191706Z
+checkpoint_before=lnp-pre-website-final-corrections-20261204T201711Z
+change=website_final_acceptance_p1_corrections
+compatible_app_revision=5c01b913071aedf44b8afccdf5a5c9bb69f43fbc
+compatible_app_describe=sites-stack-freeze-2026-11-24-488-g5c01b913
+host=lugsnplugs.com
+server=165.22.174.183

@@ -208,3 +208,19 @@ Rollback: revert SaaS release artifact; Core #144 is fail-closed (guest OTP rema
 ---
 
 **Release:** IMPLEMENTED (acceptance candidate only — not deployed).
+
+## Supplement — LugsNPlugs visual baseline correction
+
+Owner direction superseded generic `lnpreview` navy demo as the LugsNPlugs visual reference.
+
+| Item | Value |
+|--|--|
+| Authoritative archive | `lnp-baseline-revision-website-final-acceptance-20261204T202058Z` |
+| SHA256 | `6b38019758ed839ef3901ff00694508323e7ff35473ff6bf1ecd8c42ba911987` |
+| Local replica | http://lnpbaseline.ark-demo-local.test/ |
+| Booking on replica | http://lnpbaseline.ark-demo-local.test/book |
+| Evidence | [`review-artifacts/ark-booking-lnp-baseline-2026-12-04/`](../ark-booking-lnp-baseline-2026-12-04/) |
+| Fidelity report | [`FIDELITY_FINDINGS.md`](../ark-booking-lnp-baseline-2026-12-04/FIDELITY_FINDINGS.md) |
+
+Generic demo tenants remain for functional non-Sites tests. They are not the LugsNPlugs visual acceptance baseline.
+Product naming in progress: **ARK Booking** / Booking Builder / Booking Settings / Appointment Requests.
