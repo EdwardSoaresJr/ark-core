@@ -14,7 +14,7 @@
 
 ## Verdict
 
-**READY FOR FINAL MERGE AUTHORIZATION**
+**AWAITING OWNER VISUAL ACCEPTANCE** (neutral backdrop + untinted selected surfaces corrected; merge still withheld)
 
 Localized dark/light Service-details appearance defects are corrected with measured ≥4.5:1 contrast. Accepted customer experience is preserved. Superseding PRs are verified. No merges, no production deploy, no live CMS mutation in this assignment.
 
@@ -37,7 +37,7 @@ Localized dark/light Service-details appearance defects are corrected with measu
 | Artifact | Branch | Head SHA | PR |
 | --- | --- | --- | --- |
 | Core | `feat/book-apt-owner-ux-2026-12-05` | `697ee12cf8b68264f6433f9971e9e767df99b52c` | [#344](https://github.com/EdwardSoaresJr/ark-core/pull/344) |
-| SaaS | `feat/book-apt-owner-ux-2026-12-05` | `7fabd494860a6ce84ee3b15b3d826aa1a37c2f78` | [#460](https://github.com/EdwardSoaresJr/ark-stancl/pull/460) |
+| SaaS | `feat/book-apt-owner-ux-2026-12-05` | `690b62bb8c49561a0f4567ab2b173f029b4ba121` | [#460](https://github.com/EdwardSoaresJr/ark-stancl/pull/460) |
 
 No force-push of checkpoint tips. No merges. No production deploy.
 
@@ -176,6 +176,17 @@ Assertions not weakened. Artifacts: `verification-2026-12-05/REGRESSION_*.txt`, 
 
 ---
 
+
+## Neutral surfaces correction (post-contrast)
+
+Owner rejected remaining blue surfaces after contrast gate. Fixed in SaaS `690b62bb`:
+
+- Parent `dialog.ark-book-modal::backdrop` → `rgba(0,0,0,0.65)` + blur(4px) (was slate `rgb(15 23 42 / .58)`).
+- Selected service/day/recommendation/question surfaces share the same `--public-surface-shop` as unselected; brand on border, checkbox accent, primary button only.
+- Evidence: `verification-2026-12-05/metrics/NEUTRAL_SURFACES_SUMMARY.md` + `popup/*-backdrop.png`.
+
+Final merge authorization remains withheld pending owner visual review.
+
 ## Disposition
 
-**READY FOR FINAL MERGE AUTHORIZATION**
+**AWAITING OWNER VISUAL ACCEPTANCE** (neutral backdrop + untinted selected surfaces corrected; merge still withheld)

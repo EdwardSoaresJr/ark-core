@@ -1,5 +1,4 @@
-PortalBookingIdentityAdoptionHostedHttpSecurityTest + HostedTest @ SaaS 7fabd494
+PortalBookingIdentityAdoptionHostedHttpSecurityTest + HostedTest @ SaaS 690b62bb
 OK (11 tests, 227 assertions)
-JUnit: tests=11 assertions=227 errors=0 failures=0
 
-Limitation (unchanged): staff portal-session HTTP route on SaaS returned 404 for RO binding in this harness; staff takeover is proven via SubmitPublicBooking under STAFF_ACTOR (same authorization gate). Customer contact-change remains full HTTP. Do not claim broader staff-session HTTP coverage than this harness demonstrates.
+Limitation (unchanged): staff portal-session HTTP route on SaaS returned 404 for RO binding in this harness; staff takeover is proven via SubmitPublicBooking under STAFF_ACTOR.

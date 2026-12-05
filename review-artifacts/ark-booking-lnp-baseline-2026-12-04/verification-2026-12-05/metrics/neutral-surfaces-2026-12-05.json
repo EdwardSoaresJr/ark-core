@@ -1,0 +1,161 @@
+{
+  "captured_at": "2026-12-05T18:21:40.950Z",
+  "results": [
+    {
+      "appearance": "dark",
+      "metrics": {
+        "backdrop": "rgba(0, 0, 0, 0.65)",
+        "backdropFilter": "blur(4px)"
+      },
+      "cards": [
+        {
+          "checked": true,
+          "bg": "rgb(32, 34, 34)",
+          "border": "rgb(0, 125, 166)",
+          "accent": "rgb(0, 125, 166)",
+          "title": "Check engine light & diagnostics"
+        },
+        {
+          "checked": true,
+          "bg": "rgb(32, 34, 34)",
+          "border": "rgb(0, 125, 166)",
+          "accent": "rgb(0, 125, 166)",
+          "title": "Electrical, starting & charging"
+        },
+        {
+          "checked": true,
+          "bg": "rgb(32, 34, 34)",
+          "border": "rgb(0, 125, 166)",
+          "accent": "rgb(0, 125, 166)",
+          "title": "Brakes"
+        },
+        {
+          "checked": false,
+          "bg": "rgb(32, 34, 34)",
+          "border": "rgb(56, 56, 56)",
+          "accent": "rgb(0, 125, 166)",
+          "title": "Steering & suspension"
+        },
+        {
+          "checked": false,
+          "bg": "rgb(32, 34, 34)",
+          "border": "rgb(56, 56, 56)",
+          "accent": "rgb(0, 125, 166)",
+          "title": "Heating & A/C"
+        }
+      ],
+      "btn": {
+        "bg": "rgb(0, 125, 166)",
+        "color": "rgb(255, 255, 255)"
+      },
+      "chips": [
+        {
+          "checked": true,
+          "bg": "rgb(32, 34, 34)",
+          "border": "rgb(0, 125, 166)",
+          "color": "rgb(245, 245, 245)",
+          "text": "Check engine light"
+        },
+        {
+          "checked": false,
+          "bg": "rgb(32, 34, 34)",
+          "border": "rgb(56, 56, 56)",
+          "color": "rgb(245, 245, 245)",
+          "text": "Other warning light"
+        },
+        {
+          "checked": false,
+          "bg": "rgb(32, 34, 34)",
+          "border": "rgb(56, 56, 56)",
+          "color": "rgb(245, 245, 245)",
+          "text": "Runs rough or stalls"
+        },
+        {
+          "checked": false,
+          "bg": "rgb(32, 34, 34)",
+          "border": "rgb(56, 56, 56)",
+          "color": "rgb(245, 245, 245)",
+          "text": "Failed emissions"
+        }
+      ]
+    },
+    {
+      "appearance": "light",
+      "metrics": {
+        "backdrop": "rgba(0, 0, 0, 0.65)",
+        "backdropFilter": "blur(4px)"
+      },
+      "cards": [
+        {
+          "checked": true,
+          "bg": "rgb(255, 255, 255)",
+          "border": "rgb(0, 125, 166)",
+          "accent": "rgb(0, 125, 166)",
+          "title": "Check engine light & diagnostics"
+        },
+        {
+          "checked": true,
+          "bg": "rgb(255, 255, 255)",
+          "border": "rgb(0, 125, 166)",
+          "accent": "rgb(0, 125, 166)",
+          "title": "Electrical, starting & charging"
+        },
+        {
+          "checked": true,
+          "bg": "rgb(255, 255, 255)",
+          "border": "rgb(0, 125, 166)",
+          "accent": "rgb(0, 125, 166)",
+          "title": "Brakes"
+        },
+        {
+          "checked": false,
+          "bg": "rgb(255, 255, 255)",
+          "border": "rgba(23, 23, 23, 0.12)",
+          "accent": "rgb(0, 125, 166)",
+          "title": "Steering & suspension"
+        },
+        {
+          "checked": false,
+          "bg": "rgb(255, 255, 255)",
+          "border": "rgba(23, 23, 23, 0.12)",
+          "accent": "rgb(0, 125, 166)",
+          "title": "Heating & A/C"
+        }
+      ],
+      "btn": {
+        "bg": "rgb(0, 125, 166)",
+        "color": "rgb(255, 255, 255)"
+      },
+      "chips": [
+        {
+          "checked": true,
+          "bg": "rgb(255, 255, 255)",
+          "border": "rgb(0, 125, 166)",
+          "color": "rgb(23, 23, 23)",
+          "text": "Check engine light"
+        },
+        {
+          "checked": false,
+          "bg": "rgb(255, 255, 255)",
+          "border": "rgba(23, 23, 23, 0.12)",
+          "color": "rgb(23, 23, 23)",
+          "text": "Other warning light"
+        },
+        {
+          "checked": false,
+          "bg": "rgb(255, 255, 255)",
+          "border": "rgba(23, 23, 23, 0.12)",
+          "color": "rgb(23, 23, 23)",
+          "text": "Runs rough or stalls"
+        },
+        {
+          "checked": false,
+          "bg": "rgb(255, 255, 255)",
+          "border": "rgba(23, 23, 23, 0.12)",
+          "color": "rgb(23, 23, 23)",
+          "text": "Failed emissions"
+        }
+      ]
+    }
+  ]
+}
