@@ -1,0 +1,10 @@
+PHPUnit 12.5.40 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.28
+Configuration: /Users/edwardsoares/Herd/ark-stancl/phpunit.xml
+
+.                                                                   1 / 1 (100%)
+
+Time: 00:12.004, Memory: 131.00 MB
+
+[30;42mOK (1 test, 12 assertions)[0m
