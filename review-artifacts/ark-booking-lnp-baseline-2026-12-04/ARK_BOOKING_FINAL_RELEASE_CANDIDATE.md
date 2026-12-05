@@ -1,12 +1,13 @@
 # ARK Booking — Final Release Candidate
 
-**Gate date:** 2026-12-05 (defect remediation + verification completion)  
+**Gate date:** 2026-12-05 (owner UX corrections + hosted #144 security acceptance)  
 **Evidence directory:** `review-artifacts/ark-booking-lnp-baseline-2026-12-04/`  
-**Verification subdirectory:** `verification-2026-12-04/`  
+**Verification subdirectory:** `verification-2026-12-05/`  
 **Evidence branch:** `evidence/book-apt-phase-1c-2026-12-04`  
-**Prior evidence tip (recoverable):** `1c0163a5` / earlier gate `0a687a5f`  
+**Prior green engineering checkpoint:** Core `2603f409` / SaaS `9d784adc` / #455 `f0dafa8e` / sites `868ebb86` / evidence `20b3677e`  
 **Production deploy:** not performed  
 **PR merges:** not performed  
+**Live CMS mutation:** not performed  
 
 ---
 
@@ -14,198 +15,151 @@
 
 **READY FOR MERGE REVIEW**
 
-Authorized defects remediated. Mandatory hosted #144 security matrix green. Builder icon and View booking page terminology corrected. OnlineBooking suite-order failure root-caused and fixed. Broader booking regression families re-run on exact compatible tips. Do **not** treat as READY FOR DEPLOYMENT.
+Owner visual feedback (CTA consistency, pop-up branding/shared presentation, progressive service details, modal navigation) and expanded hosted #144 endpoint security acceptance are resolved on branches that preserve the green checkpoint as ancestors. Do **not** treat as READY FOR DEPLOYMENT.
 
 ---
 
-## Exact revisions (preserve)
+## Exact revisions
 
-| Artifact | Branch / pin | Head SHA | Role |
-| --- | --- | --- | --- |
-| Core PR #343 | `feat/book-apt-portal-144` (+ `-clean` mirror) | `2603f4096b564f9df9caf69b3787b3ab296d058e` | Portal #144 + OnlineBooking assertion fix |
-| SaaS PR #456 | `feat/book-apt-phase-1c` (+ `-clean` mirror) | `9d784adcf738763c406fd5098ecaa10d4987fc18` | Phase 1C + Builder fixes + hosted #144 + Core pin |
-| SaaS #455 harness | `fix/book-apt-phase-1a-harness` | `f0dafa8e64a11b72514d5063860fbe1458a2edf7` | Independently reviewable; already in #456 |
-| sites-cms | package pin | `868ebb8633a899462b27d78734eaf440a1166820` | Unchanged |
+### Preserved green engineering checkpoint (do not lose)
 
-### Recoverable prior candidate tips (this assignment brief)
-
-| Artifact | SHA |
+| Artifact | Head SHA |
 | --- | --- |
-| Core (pre-remediation) | `0168489091f713ae7ba21cc8c6aac48194e93171` |
-| SaaS (pre-remediation) | `9f0ffa61cbad9b4f6100b9592d4c771ed124307c` |
-| SaaS #455 | `f0dafa8e64a11b72514d5063860fbe1458a2edf7` |
+| Core #343 tip | `2603f4096b564f9df9caf69b3787b3ab296d058e` |
+| SaaS #456 tip | `9d784adcf738763c406fd5098ecaa10d4987fc18` |
+| SaaS #455 harness | `f0dafa8e64a11b72514d5063860fbe1458a2edf7` |
 | sites-cms | `868ebb8633a899462b27d78734eaf440a1166820` |
+| Evidence | `20b3677e0ce273d9903c3db2271dd7dc6f8264e8` |
 
-### PR synchronization (this gate)
+### Owner-UX + security acceptance heads (this gate)
 
-| PR | Head SHA after sync | Matches tip? | Notes |
-| --- | --- | --- | --- |
-| Core #343 | `2603f409…` | Yes | Fast-forward; review history preserved |
-| SaaS #456 | `9d784adc…` | Yes | Fast-forward; review history preserved |
-| SaaS #455 | `f0dafa8e…` | Intentional | Stays at harness tip; contained in #456 |
+| Artifact | Branch | Head SHA |
+| --- | --- | --- |
+| Core | `feat/book-apt-owner-ux-2026-12-05` | `697ee12cf8b68264f6433f9971e9e767df99b52c` (ancestor `2603f409`) |
+| SaaS | `feat/book-apt-owner-ux-2026-12-05` | `a640cbeb8f2f8f19b6b457c82ce9913c67a3dae8` (ancestor `9d784adc`) |
+| Evidence | `evidence/book-apt-phase-1c-2026-12-04` | *(this commit — includes `verification-2026-12-05/`)* |
+| SaaS #455 / sites-cms | unchanged | `f0dafa8e…` / `868ebb86…` |
 
-No force-push. No merges.
+No force-push of checkpoint tips. No merges. No production deploy.
 
 ### Dependency-safe merge sequence (when authorized; do not merge now)
 
-1. **Core #343** → Core main (`2603f409`).
-2. **Synchronize SaaS pin** to the actual merged Core revision (already `2603f409` on #456).
-3. **SaaS #456** (contains verified harness corrections + #455-equivalent changes).
-4. **Close #455** as superseded-by-inclusion after verifying equivalent changes landed.
-
-Do not independently merge duplicate harness changes from #455 and #456.
-
-### Core pin / runtime note
-
-Hosted SaaS Composer zip for `ark/core` omits `/tests`. Local PHPUnit requires `vendor/ark/core` → exact Core checkout `2603f409`. Documented under runtime; not a production deploy step.
+1. **Core** owner-UX branch (or fast-forward #343 equivalent) after review — includes `2603f409` + CTA nav label.  
+2. **Synchronize SaaS pin** to the merged Core revision.  
+3. **SaaS** owner-UX branch (or #456 successor) — booking presentation + hosted HTTP security.  
+4. **Close #455** as superseded-by-inclusion after verifying equivalent harness changes.  
+5. Apply **production CMS CTA manifest** only under a separate authorized CMS change (not this assignment).
 
 ---
 
-## Clean runtime verification (Herd)
+## CTA consistency audit
 
-**Serving worktree:** `herd` site `ark-demo-local` → `/Users/edwardsoares/Herd/ark-wt/arkstancl_booking_clean`  
+Approved request-mode CTA: **Request Appointment**.  
+Details: `verification-2026-12-05/CTA_CONSISTENCY_AUDIT.md`.
+
+**Application:** Core customer nav default; SaaS booking product defaults; mode-aware open-label normalization (request vs instant).  
+**CMS:** local `lnpbaseline` rewritten for verification only. Production changes listed in `verification-2026-12-05/PRODUCTION_CMS_CTA_MANIFEST.md` — **not applied to live**.
+
+Natural-language headings remain “Request an appointment.” Instant-mode shops keep **Book Appointment**.
+
+---
+
+## Pop-up root causes and corrections
+
+Reproduced from the restored LugsNPlugs site launcher (header **Request Appointment**), not by substituting `/book?embed=1` navigation.
+
+| Defect | Root cause | Correction |
+| --- | --- | --- |
+| Serif typography | Blade `{{ }}` HTML-escaped quotes in `font-family` (`&#039;Figtree&#039;`) | Raw sanitized `{!! $fontCss !!}` in embed assets; load Figtree when the inherited stack names it |
+| Light surfaces in dark site | Embed forced white; no appearance propagation across iframe | Parent passes `appearance=light\|dark`; embed document sets `html.dark` + surface tokens |
+| Oversized solid cerulean header | Embed used solid brand `akb-header` | Shared quiet `akb-header--progress` chrome for `/book` and popup |
+| Dense borders / highlighted panels | Service options expanded inline in the grid | Progressive disclosure: services → focused **details** step |
+| Next clipped | Notice + card not in a flex column; height posts ignored notice | `body.akb-embedded` flex column; scrollable `.akb-main`; sticky footer; `postHeight` includes notice |
+
+Shared presentation uses Builder/Sites tokens — Figtree is inherited for LugsNPlugs, not hardcoded for unrelated tenants. Frame protections / allowed-domain controls unchanged. Single booking renderer retained.
+
+Evidence: `verification-2026-12-05/popup/`, `fullpage/`, `metrics/`, `compare/README.md`.
+
+---
+
+## Service-selection UX
+
+Customers select all services first, then continue to **Service details** for conditional questions (existing Booking 2.0 engine). Multi-service, option dependencies, Not sure / Something else, mobile address, and concern-first paths preserved. Stage labels remain data-driven (no hardcoded misleading counts). Removing a service reconciles its answers via existing basket sync.
+
+---
+
+## Modal navigation verification
+
+Desktop + mobile (390×844): Next/Back reachable; `next_clipped=false`; Escape/close restores focus to the originating **Request Appointment** trigger; demo disclosure retained. Embed iframe height posts include noticebar.
+
+---
+
+## Expanded hosted #144 security
+
+Preserved prior hosted matrix; added `PortalBookingIdentityAdoptionHostedHttpSecurityTest` + shared fixtures + parallel consume race helper.
+
+| Requirement | Coverage |
+| --- | --- |
+| Email portal verification + booking adoption | Hosted email adopt + HTTP email submit / skip-redundant-OTP |
+| Public booking after logout | HTTP 422; no appointment/lead/customer growth |
+| After adoption deadline | HTTP 422 via travel |
+| Saved vehicles after revocation | Adopted `/book` shows vehicles; post-logout verify hides customer |
+| Contact change + staff takeover | HTTP contact mismatch refuse; staff actor refuse via SubmitPublicBooking with STAFF_ACTOR |
+| Race-safe proof consumption | **Parallel processes** (`portal-adoption-consume-race.php`) — not sequential |
+| Guest OTP via booking endpoints | `/book/verify` send/check + `/book` submit |
+| External embed OTP | embed page + embed submit |
+| No redundant outbound on adoption success | Mail/SMS counters unchanged |
+
+**Result:** **11 tests, 227 assertions**, exit 0.
+
+---
+
+## Core Leads baseline comparison
+
+On preserved tip `2603f409` (HEAD == checkpoint): **63/70 pass, 5 fail** (`LeadThanksProjection` 404 routes, website lead SMS confirmation/interrupt, one timeline HTML assertion). Identical on checkpoint — **not introduced by owner UX**. Projection unit tests for appointment-request copy still pass. Booking `/book` receipt and SaaS ShopBooking acknowledgment unaffected. Report: `verification-2026-12-05/CORE_LEADS_BASELINE_COMPARISON.md`.
+
+---
+
+## Regression results (this gate)
+
+| Suite | Result |
+| --- | --- |
+| Hosted #144 + HttpSecurity | OK 11 / 227 |
+| BookAppointmentProductTest | OK 17 / 423 |
+| Core Booking + Portal adoption | OK 38 / 306 |
+| ShopBooking + HostedShopMail + TenantIsolation | OK 14 / 160 |
+
+Artifacts: `verification-2026-12-05/REGRESSION_*.txt`, `REGRESSION_SUMMARY.md`.
+
+---
+
+## Visual evidence
+
+Captured from `http://lnpbaseline.ark-demo-local.test/` launching the real booking pop-up:
+
+- Desktop light/dark services, multi-service details, contact  
+- Mobile light services (full-viewport embed)  
+- Full-page light/dark `/book`  
+- Computed font **Figtree**; appearance query + `html.dark` verified  
+
+Production CMS unchanged. Unrelated tenants continue to inherit their own brand tokens.
+
+---
+
+## Outstanding limitations
+
+- Production Sites/CMS CTA rewrites require a separate authorized CMS change (`PRODUCTION_CMS_CTA_MANIFEST.md`).  
+- True isolated Builder draft preview remains deferred.  
+- Discretionary Core Leads suite gaps remain baseline defects outside booking product scope.  
+- Staff portal-session **HTTP route** on SaaS returned 404 for RO binding in this harness; staff takeover is proven via SubmitPublicBooking under STAFF_ACTOR (same authorization gate). Customer contact-change remains full HTTP.
+
+---
+
+## Clean runtime
+
+**Serving:** Herd `ark-demo-local` → `arkstancl_booking_clean`  
 **Tenant:** `lnpbaseline.ark-demo-local.test`  
-**Proof file:** `verification-2026-12-04/runtime/pins.txt`
-
-| Check | Result |
-| --- | --- |
-| SaaS HEAD | `9d784adc…` |
-| Core via `vendor/ark/core` symlink | `2603f409…` |
-| sites-cms lock reference | `868ebb86…` |
-| `/` and `/book` HTTP | 200 / 200 |
-| Candidate frontend assets | SaaS `public/build-saas`; Core Vite build in Core worktree |
-| Manually patched vendor | None |
-| Production asset copies | None |
-| Unrelated demo-comms overlays | None |
-| Website archive | Authoritative LugsNPlugs archive preserved (immutable) |
-
----
-
-## Defect remediation
-
-### 1. Unsupported Builder icon (`Unknown Tabler icon [inbox]`)
-
-**Cause:** Appointment Requests shortcut used `inbox`; View control used `eye`. Neither exists in Core `x-tabler.icon` map.
-
-**Fix (SaaS-local):** `list` for Appointment requests; `external-link` for View booking page. No Core icon inventory expansion.
-
-**Coverage:** `BookAppointmentProductTest` asserts all Builder tabs + navigation render without unsupported icon exceptions; asserts `View booking page` and absence of `Preview booking page`.
-
-**Result:** BookAppointmentProductTest **17/17** (prior required 16/16 + new icon/render regression). Builder filter re-run **2/2, 70 assertions**.
-
-### 2. OnlineBookingTest order-dependent failure (26/27)
-
-**Failing scenario:** “Staff see the request on the schedule” — suite-ordered failure; isolated probe passed.
-
-**Root cause:** After answering a request, the test used `assertDontSee('Appointment requests')`. The schedule **day-availability control still labels** that control “Appointment requests”, so the string remains visible even when the request panel/row is gone. Suite order only made the false-negative easier to hit after request-answer transitions.
-
-**Fix:** Keep seeing the availability label; assert absence of request-panel markers (`data-schedule-booking-requests`, `data-booking-request-row="{id}"`) instead of blanketing the label string. Equivalent behavioral coverage preserved (panel/row gone after answer).
-
-**Result:** OnlineBookingTest **27/27, 205 assertions**. Booking directory + portal adoption matrix **38/38, 306 assertions**. BookingRecognitionTest **3/3, 31 assertions**.
-
-### 3. Hosted SaaS portal adoption (#144)
-
-**Completed and committed:** `tests/Feature/PortalBookingIdentityAdoptionHostedTest.php` on SaaS #456.
-
-Covers: active verified portal session; SMS/email identity reuse; no redundant OTP; customer recognition; authorized saved vehicles; logout/expiry token reject; verified contact changes; staff impersonation exclusion; cross-tenant rejection; sensitive-data authz; bounded proof; concurrent adoption; atomic single-use consumption; concurrent booking submission; absolute adoption expiry; guest OTP unaffected; embed OTP unaffected; private/no-store identity-bearing responses.
-
-**Result:** **2/2 tests, 55 assertions**, exit 0 (included in post-fix and broad SaaS batches).
-
-### 4. Builder preview terminology
-
-Renamed visible live-page actions:
-
-- Header / Appearance: `Preview booking page` → **View booking page**
-- Status banner short control: `Preview` → **View booking page**
-- Supporting copy: “Opens the customer-facing booking page…”
-
-Preserves the actual public booking URL (`target=_blank`). Template catalog “Preview” controls (in-builder template diff before apply) remain Preview — those are not the live public page.
-
-**Deferred:** true non-mutating interactive draft preview / preview engine / publishing workflow.
-
-### 5. ShopBooking heading assertion
-
-Aligned `ShopBookingTest` with request-mode public heading `Request an appointment` (legacy default `Book Service Appointment` is rewritten by the page).
-
----
-
-## Regression results (this gate — exact tips)
-
-| Suite | Command | Tests | Assertions | Exit |
-| --- | --- | --- | --- | --- |
-| Core OnlineBookingTest | `./vendor/bin/pest tests/Feature/Booking/OnlineBookingTest.php` @ `2603f409` | 27 | 205 | 0 |
-| Core Booking + PortalAdoption | `pest tests/Feature/Booking` + PortalBookingIdentityAdoptionTest | 38 | 306 | 0 |
-| Core BookingRecognitionTest | pest | 3 | 31 | 0 |
-| Core PortalBookingIdentityAdoptionTest | pest (prior gate + retained) | 8 | 70 | 0 |
-| SaaS BookAppointment + ShopBooking + Hosted144 | phpunit | 21 | 514 | 0 |
-| SaaS HostedShopMail + TenantIsolation + SitesJourney | phpunit | 16 | 180 | 0 |
-| SaaS broad batch (above families combined) | phpunit | 37 | 694 | 0 |
-| SaaS Builder icon/View filter | phpunit `--filter` | 2 | 70 | 0 |
-
-JUnit: `verification-2026-12-04/junit/`.
-
-**Note:** A discretionary Core `tests/Feature/Leads` sweep hit pre-existing gaps (`LeadThanksProjection` class absent; SMS confirmation paths). General website inquiries for booking are covered by SaaS `ShopBookingTest`. Those Leads failures are outside this authorized booking remediation and were not introduced by the tip advances above.
-
----
-
-## Integrated Core #144 (hosted) status
-
-**Status:** Complete and green on SaaS tip `9d784adc` with Core `2603f409`.
-
-Core-only 8/8 remains necessary but not sufficient; hosted matrix is the security release gate and is now passing.
-
----
-
-## Booking Builder acceptance
-
-Captured on `lnpbaseline` against candidate tips:
-
-| Screen | Evidence |
-| --- | --- |
-| Services + View booking page / Appointment requests | `verification-2026-12-04/admin/builder-services-view-booking-page.png` |
-| Booking form | `…/admin/builder-form-tab.png` |
-| Appearance + live-page hint | `…/admin/builder-appearance-view-booking-page.png` |
-| Templates (renders; no icon exception) | `…/admin/builder-templates-tab.png` |
-| Prior IA tabs / settings | retained under `admin/` |
-
-Exercised: services list/reorder affordances, add-service form, conditional questions on Booking form, inherited branding, templates preview controls, Appointment Requests + Booking Settings shortcuts, **View booking page**. Pre-existing LugsNPlugs catalog survived IA changes.
-
----
-
-## Customer-facing acceptance
-
-Primary visual reference: `http://lnpbaseline.ark-demo-local.test/` and `/book`.
-
-| Capture | Path |
-| --- | --- |
-| Services light desktop (this gate) | `verification-2026-12-04/journey/journey-book-services-light-desktop.png` |
-| Services dark desktop (this gate) | `verification-2026-12-04/journey/journey-book-services-dark-desktop.png` |
-| Prior full journey / mobile / receipts | `journey-steps/`, `journey/`, `local/`, `standalone/`, `polish/` |
-
-Contrast: `contrast/CONTRAST_SUMMARY.md` + `CONTRAST_RESULTS.json` (AA pass across sampled stages; candidate assets unchanged for visual polish). Mobile fixed contact-bar clearance and selected-card states retained from prior measured captures; no visual redesign reopened.
-
----
-
-## View booking page behavior (accurate)
-
-Opens the **live customer-facing** `/book` page in a new tab. Not an isolated preview. Submissions on acceptance tenants use synthetic shops and simulated communication channels only.
-
----
-
-## Deferred enhancements
-
-- True non-mutating interactive draft preview / preview engine  
-- Additional publishing workflow  
-- Close #455 after #456 merge verification (process only)  
-- Any remaining Core Leads projection/SMS suite gaps outside booking product scope  
-
----
-
-## Unresolved release blockers
-
-**None for merge review.**
-
-No production deployment authorized. No PR merges authorized by this assignment.
+**Archive:** `lnp-baseline-revision-website-final-acceptance-20261204T202058Z`  
 
 ---
 

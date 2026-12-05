@@ -1,0 +1,15 @@
+{
+  "captured_at": "2026-12-05T17:15:48Z",
+  "launcher": "header Request Appointment on lnpbaseline homepage (not direct /book?embed=1)",
+  "iframe_src_appearance": "dark",
+  "font_family": "Figtree, ui-sans-serif, system-ui, sans-serif",
+  "font_resources": ["https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap"],
+  "background": "rgb(18, 18, 18)",
+  "color": "rgb(245, 245, 245)",
+  "html_dark": true,
+  "header_class": "akb-header akb-header--progress",
+  "iframe_height_px": 640,
+  "next_clipped": false,
+  "steps": ["services","details","contact","you","vehicle","schedule","review"],
+  "progressive_disclosure": "services selection then details step with conditional questions"
+}

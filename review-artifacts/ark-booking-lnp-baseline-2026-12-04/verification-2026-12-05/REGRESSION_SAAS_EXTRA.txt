@@ -1,0 +1,10 @@
+PHPUnit 12.5.40 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.28
+Configuration: /Users/edwardsoares/Herd/ark-wt/arkstancl_booking_clean/phpunit.xml
+
+..............                                                    14 / 14 (100%)
+
+Time: 06:31.307, Memory: 125.00 MB
+
+[30;42mOK (14 tests, 160 assertions)[0m
