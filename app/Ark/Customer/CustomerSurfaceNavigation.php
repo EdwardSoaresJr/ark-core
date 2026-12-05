@@ -69,7 +69,7 @@ final class CustomerSurfaceNavigation
         }
 
         return [[
-            'label' => 'Request an appointment',
+            'label' => 'Request Appointment',
             'href' => route('public.book'),
             'active' => false,
             'appointment' => true,
