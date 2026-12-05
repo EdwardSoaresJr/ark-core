@@ -1,7 +1,7 @@
 {{--
     The Shop Settings section menu. With no $current it switches sections inside the Shop Settings page
     (Alpine `active` / `setActive`). With $current set, it is shown on a settings page of its own and
-    every item is a link, the current one highlighted. Website and Book Service Builder are pages of a
+    every item is a link, the current one highlighted. Website and Booking Builder are pages of a
     hosting product (ARK Sites, ARK Shop); they appear only where that product registered the route.
 --}}
 @php
@@ -21,8 +21,8 @@
         ],
         'Optional' => [
             ['key' => 'website', 'label' => 'Website', 'href' => $productUrl('sites.settings.index'), 'hidden' => $productUrl('sites.settings.index') === null, 'can' => App\Ark\Runtime\Authorization\ArkCapability::SettingsManage->value],
-            ['key' => 'booking-builder', 'label' => 'Book Service Builder', 'href' => $productUrl('booking.builder'), 'hidden' => $productUrl('booking.builder') === null, 'can' => App\Ark\Runtime\Authorization\ArkCapability::SettingsManage->value],
-            ['key' => 'booking', 'label' => 'Online Requests', 'href' => route('operations.settings.booking')],
+            ['key' => 'booking-builder', 'label' => 'Booking Builder', 'href' => $productUrl('booking.builder'), 'hidden' => $productUrl('booking.builder') === null, 'can' => App\Ark\Runtime\Authorization\ArkCapability::SettingsManage->value],
+            ['key' => 'booking', 'label' => 'Booking Settings', 'href' => route('operations.settings.booking')],
             ['key' => 'payments', 'label' => 'Payment methods'],
             ['key' => 'partstech', 'label' => 'Parts catalogs'],
             ['key' => 'email', 'label' => 'Email', 'hidden' => $hostedShop],

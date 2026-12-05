@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\Rule;
 
 /**
- * Settings → Online requests: the scheduling rules every online booking passes, whichever booking
+ * Settings → Booking Settings: the scheduling rules every online booking passes, whichever booking
  * product collects it. A product registered under the route name booking.builder is linked here.
  */
 final class BookingSettingsController
@@ -81,7 +81,7 @@ final class BookingSettingsController
             ],
         );
 
-        return redirect()->route('operations.settings.booking')->with('status', 'Online requests closed on '.$data['date'].'.');
+        return redirect()->route('operations.settings.booking')->with('status', 'Appointment requests closed on '.$data['date'].'.');
     }
 
     public function destroyClosedDate(AppointmentRequestException $exception): RedirectResponse

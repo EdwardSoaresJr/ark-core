@@ -6,7 +6,7 @@
 @if ($rows !== [])
     <details class="card" data-schedule-booking-requests @if (($bookingRequests['for_day'] ?? 0) > 0 || count($rows) <= 5) open @endif>
         <summary class="card-header d-flex align-items-center gap-2" style="cursor: pointer; list-style: none">
-            <h3 class="card-title mb-0">Online requests waiting</h3>
+            <h3 class="card-title mb-0">Appointment requests</h3>
             <span class="badge bg-orange text-orange-fg" data-booking-request-count>{{ $bookingRequests['count'] }}</span>
             @if (($bookingRequests['for_day'] ?? 0) > 0)
                 <span class="text-secondary small">{{ $bookingRequests['for_day'] }} for this day</span>

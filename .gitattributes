@@ -1,6 +1,9 @@
 # Paths omitted from `git archive` / Release ZIP provenance exports.
 /review-artifacts export-ignore
 /tests export-ignore
+# SaaS composer autoloads this single Core test helper for suite DB isolation.
+# git attributes: escape the leading '!' so the negation is not dropped.
+\!/tests/ParallelTestingConfiguration.php
 /.github export-ignore
 /docs/review-artifacts export-ignore
 /AGENTS.md export-ignore

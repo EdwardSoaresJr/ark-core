@@ -174,6 +174,43 @@ final class PhoneVerificationAuthority
     }
 
     /**
+     * Mint a verified, unconsumed phone proof from a trusted portal adoption (Core #144).
+     * Does not send SMS. Returns the session slice for the booking identity store, or null.
+     *
+     * @return array{phone: string, verified_at: int, verification_id: int}|null
+     */
+    public function adoptPortalVerification(string $phone): ?array
+    {
+        $phoneE164 = PhoneNumber::toE164($phone);
+        $normalized = PhoneNumber::normalize($phone);
+
+        if ($phoneE164 === null || $normalized === null) {
+            return null;
+        }
+
+        $ttlMinutes = max(1, (int) config('phone_verification.session_ttl_minutes', 30));
+        $record = PhoneVerification::query()->create([
+            'phone_e164' => $phoneE164,
+            'code_hash' => PhoneVerification::hashCode('portal-adopt-'.bin2hex(random_bytes(8))),
+            'expires_at' => now(),
+            'attempts_remaining' => 0,
+            'send_count' => 0,
+            'verified_at' => now(),
+            'consumed_at' => null,
+            'created_ip' => null,
+            'user_agent' => 'portal-booking-adoption',
+        ]);
+
+        return [
+            'phone' => $normalized,
+            'verified_at' => now()->timestamp,
+            'verification_id' => (int) $record->id,
+            // Callers may clamp verified_at against an absolute adoption deadline.
+            'session_ttl_minutes' => $ttlMinutes,
+        ];
+    }
+
+    /**
      * One-time consume of the verified session for a matching phone. Atomic: of two requests holding
      * the same proof, only the one whose update changes the verification row succeeds.
      */
