@@ -1,0 +1,46 @@
+{
+  "dark_services": {
+    "introTitle": {
+      "sel": ".akb-intro__title",
+      "color": "rgb(248, 250, 252)",
+      "background": "rgba(0, 0, 0, 0)",
+      "fontSize": "28px",
+      "contrast": 20.071189561616038
+    },
+    "introLede": {
+      "sel": ".akb-intro__lede",
+      "color": "rgb(185, 185, 185)",
+      "background": "rgba(0, 0, 0, 0)",
+      "fontSize": "15.2px",
+      "contrast": 10.702998801121408
+    },
+    "stepTitle": {
+      "sel": ".akb-step__title",
+      "color": "rgb(245, 245, 245)",
+      "background": "rgba(0, 0, 0, 0)",
+      "fontSize": "18px",
+      "contrast": 19.261973035868383
+    },
+    "stepHint": {
+      "sel": ".akb-step__hint",
+      "color": "rgb(185, 185, 185)",
+      "background": "rgba(0, 0, 0, 0)",
+      "fontSize": "14px",
+      "contrast": 10.702998801121408
+    },
+    "card": {
+      "sel": ".akb-card",
+      "color": "rgb(245, 245, 245)",
+      "background": "rgb(32, 34, 34)",
+      "fontSize": "15px",
+      "contrast": 14.666571658037139
+    },
+    "primaryBtn": {
+      "sel": ".akb-btn--primary",
+      "color": "rgb(255, 255, 255)",
+      "background": "rgb(0, 125, 166)",
+      "fontSize": "13.5px",
+      "contrast": 4.6832338605547505
+    }
+  }
+}

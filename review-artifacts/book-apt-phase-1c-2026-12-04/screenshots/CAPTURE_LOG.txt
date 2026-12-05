@@ -1,0 +1,40 @@
+saved desktop/new-customer/01-services.png
+saved desktop/new-customer/01b-service-options.png
+saved desktop/new-customer/02-verification.png
+verify status Demonstration shop: nothing was sent. Your code is 910518.
+saved desktop/new-customer/02b-demo-code.png
+saved desktop/new-customer/03-customer-details.png
+saved desktop/new-customer/04-vehicle.png
+saved desktop/new-customer/05-concern-details.png
+saved desktop/new-customer/06-schedule-preferences.png
+saved desktop/new-customer/06b-schedule-preferences-selected.png
+saved desktop/new-customer/07-review.png
+saved desktop/new-customer/08-request-confirmation.png
+receipt http://lnpreview.ark-demo-local.test/book/received/1643baa7-61d7-4de6-b5dd-b67badb93ed4?expires=1796442368&signature=6a81013f45faa45c4627ae27851b6bbd63b9bc30d5ba3cb0e23bd59ec54562a6
+saved mobile/new-customer/01-services.png
+saved mobile/new-customer/01b-service-options.png
+saved mobile/new-customer/02-verification.png
+verify status Demonstration shop: nothing was sent. Your code is 434424.
+saved mobile/new-customer/02b-demo-code.png
+saved mobile/new-customer/03-customer-details.png
+saved mobile/new-customer/04-vehicle.png
+saved mobile/new-customer/05-concern-details.png
+saved mobile/new-customer/06-schedule-preferences.png
+saved mobile/new-customer/06b-schedule-preferences-selected.png
+saved mobile/new-customer/07-review.png
+saved mobile/new-customer/08-request-confirmation.png
+receipt http://lnpreview.ark-demo-local.test/book/received/d47e7982-8d15-4364-932c-2741305629f9?expires=1796442422&signature=b22cfc434eb1f437b95c9a38943f8498fdf300fce5f279067fb0a6df20852a9b
+saved desktop/existing-customer/01-verification.png
+verify status Demonstration shop: nothing was sent. Your code is 362525.
+saved desktop/existing-customer/01b-demo-code.png
+saved desktop/existing-customer/02-recognition-or-details.png
+saved desktop/existing-customer/03-vehicle-selection.png
+skip primary LNP mobile card — captured separately
+CAPTURE_ERROR Error: Protocol error: Connection closed.
+    at Connection._rawSend (file:///Users/edwardsoares/Herd/ark-core/review-artifacts/book-apt-discovery-2026-12-04/node_modules/puppeteer-core/lib/esm/puppeteer/cdp/Connection.js:87:35)
+    at Connection.send (file:///Users/edwardsoares/Herd/ark-core/review-artifacts/book-apt-discovery-2026-12-04/node_modules/puppeteer-core/lib/esm/puppeteer/cdp/Connection.js:80:21)
+    at CdpBrowser._createPageInContext (file:///Users/edwardsoares/Herd/ark-core/review-artifacts/book-apt-discovery-2026-12-04/node_modules/puppeteer-core/lib/esm/puppeteer/cdp/Browser.js:183:53)
+    at CdpBrowserContext.newPage (file:///Users/edwardsoares/Herd/ark-core/review-artifacts/book-apt-discovery-2026-12-04/node_modules/puppeteer-core/lib/esm/puppeteer/cdp/BrowserContext.js:120:40)
+    at async CdpBrowser.newPage (file:///Users/edwardsoares/Herd/ark-core/review-artifacts/book-apt-discovery-2026-12-04/node_modules/puppeteer-core/lib/esm/puppeteer/cdp/Browser.js:180:16)
+    at async runDarkAndEmbed (file:///Users/edwardsoares/Herd/ark-core/review-artifacts/book-apt-phase-1c-2026-12-04/capture-from-1b.mjs:240:16)
+    at async file:///Users/edwardsoares/Herd/ark-core/review-artifacts/book-apt-phase-1c-2026-12-04/capture-from-1b.mjs:314:3
