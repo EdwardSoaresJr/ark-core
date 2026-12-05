@@ -165,7 +165,7 @@ test('staff see the request on the schedule, schedule it, and the request is ans
 
     $this->actingAs($this->admin)->get(route('operations.appointments.index', ['day' => '2026-11-10']))
         ->assertOk()
-        ->assertSee('Online requests waiting')
+        ->assertSee('Appointment requests')
         ->assertSee('Pat Example')
         ->assertSee('Tue, Nov 10 · Morning');
 
@@ -197,7 +197,7 @@ test('staff see the request on the schedule, schedule it, and the request is ans
     Event::assertDispatched(AppointmentRequestDecided::class);
 
     $this->actingAs($this->admin)->get(route('operations.appointments.index', ['day' => '2026-11-10']))
-        ->assertDontSee('Online requests waiting');
+        ->assertDontSee('Appointment requests');
 });
 
 test('staff can decline a request and it closes the lead', function (): void {
@@ -354,7 +354,7 @@ test('spam is recorded as a quiet lead without a request', function (): void {
 
 test('settings hold only the scheduling policy, and staff without settings access cannot change it', function (): void {
     $this->actingAs($this->admin)->get(route('operations.settings.booking'))->assertOk()
-        ->assertSee('Online requests')
+        ->assertSee('Booking Settings')
         ->assertSee('Requests or confirmed appointments')
         ->assertSee('Several services in one visit')
         ->assertDontSee('Website popup');
@@ -378,7 +378,7 @@ test('settings hold only the scheduling policy, and staff without settings acces
     expect(BookingSettings::mode())->toBe(BookingMode::Instant);
 });
 
-test('online requests keeps the shop settings menu, with online requests current', function (): void {
+test('booking settings keeps the shop settings menu, with booking settings current', function (): void {
     $dom = new DOMDocument;
     @$dom->loadHTML($this->actingAs($this->admin)->get(route('operations.settings.booking'))->assertOk()->getContent());
     $xpath = new DOMXPath($dom);
@@ -386,7 +386,7 @@ test('online requests keeps the shop settings menu, with online requests current
     $current = $xpath->query($nav.'//a[@aria-current="page"]');
 
     expect($current->length)->toBe(1)
-        ->and(trim($current->item(0)->textContent))->toBe('Online Requests')
+        ->and(trim($current->item(0)->textContent))->toBe('Booking Settings')
         ->and($current->item(0)->getAttribute('href'))->toBe(route('operations.settings.booking'))
         ->and($xpath->query($nav.'//a[@href="'.route('operations.settings.shop.edit', ['section' => 'general']).'"]')->length)->toBe(1)
         ->and($xpath->query($nav.'//a[@href="'.route('operations.settings.shop.edit', ['section' => 'financial']).'"]')->length)->toBe(1)
@@ -397,7 +397,7 @@ test('online requests keeps the shop settings menu, with online requests current
 
     $settings = $this->actingAs($this->admin)->get(route('operations.settings.shop.edit'))->assertOk()->getContent();
 
-    expect($settings)->toContain('<a href="'.route('operations.settings.booking').'" class="list-group-item list-group-item-action">Online Requests</a>')
+    expect($settings)->toContain('<a href="'.route('operations.settings.booking').'" class="list-group-item list-group-item-action">Booking Settings</a>')
         ->toContain('@click="setActive(\'general\')"');
 });
 

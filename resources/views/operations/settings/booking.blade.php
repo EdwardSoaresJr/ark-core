@@ -1,16 +1,16 @@
 @php
     use App\Ark\Operations\Booking\BookingMode;
 @endphp
-<x-operations.app title="Online requests" ui="tabler">
+<x-operations.app title="Booking Settings" ui="tabler">
     @php
         $weekdays = ['monday' => 'Mon', 'tuesday' => 'Tue', 'wednesday' => 'Wed', 'thursday' => 'Thu', 'friday' => 'Fri', 'saturday' => 'Sat', 'sunday' => 'Sun'];
     @endphp
 
-    <x-tabler.page layout="fluid" title="Online requests" pretitle="Settings" subtitle="The scheduling rules every online booking passes before it reaches your Schedule.">
+    <x-tabler.page layout="fluid" title="Booking Settings" pretitle="Settings" subtitle="The scheduling rules every online booking passes before it reaches your Schedule.">
         <x-slot:actions>
             @if ($builderUrl)
                 <a href="{{ $builderUrl }}" class="btn btn-primary">
-                    <x-tabler.icon name="calendar" /> Book Service Builder
+                    <x-tabler.icon name="calendar" /> Booking Builder
                 </a>
             @endif
             <a href="{{ route('operations.settings.shop.edit', ['section' => 'operations']) }}" class="btn btn-ghost-secondary">Appointment settings</a>
@@ -61,7 +61,7 @@
 
                         <div class="border-top pt-3 mt-3">
                             <h3 class="mb-1">Holidays and closed dates</h3>
-                            <p class="text-secondary small">Online requests are closed on these dates. You can also open or close a day from the Schedule.</p>
+                            <p class="text-secondary small">Appointment requests are closed on these dates. You can also open or close a day from the Schedule.</p>
                             <div class="list-group mb-3">
                                 @forelse ($exceptions as $exception)
                                     <div class="list-group-item d-flex align-items-center gap-2" data-booking-exception="{{ $exception->date->toDateString() }}">
@@ -159,7 +159,7 @@
                                 </div>
                             </div>
                             <div class="d-flex justify-content-end mt-3">
-                                <button type="submit" class="btn btn-primary">Save online request rules</button>
+                                <button type="submit" class="btn btn-primary">Save booking settings</button>
                             </div>
                         </form>
                     </div>

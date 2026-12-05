@@ -56,7 +56,7 @@ test('admin can view operational shop settings defaults', function () {
         ->assertDontSee('Operational Domains')
         ->assertDontSee('Current outcomes')
         ->assertDontSee('Financial rules, estimate defaults, and document language')
-        ->assertSeeInOrder(['Basic', 'Shop Identity', 'Business Hours', 'Appointments &amp; Setup', 'Financial Rules', 'Documents / Disclaimers', 'Optional', 'Online Requests', 'Payment methods', 'Parts catalogs', 'Advanced', 'Shop Overhead', 'Owner Targets &amp; Reporting', 'Workflow Defaults', 'Label Printing'], false)
+        ->assertSeeInOrder(['Basic', 'Shop Identity', 'Business Hours', 'Appointments &amp; Setup', 'Financial Rules', 'Documents / Disclaimers', 'Optional', 'Booking Settings', 'Payment methods', 'Parts catalogs', 'Advanced', 'Shop Overhead', 'Owner Targets &amp; Reporting', 'Workflow Defaults', 'Label Printing'], false)
         ->assertSee('fw-semibold', false)
         ->assertDontSee("@click=\"setActive('communications')\"", false)
         ->assertDontSee('Square Payments')
