@@ -3,7 +3,7 @@
 **Gate date:** 2026-12-05 (final appearance correction + merge preparation)  
 **Evidence directory:** `review-artifacts/ark-booking-lnp-baseline-2026-12-04/`  
 **Verification subdirectory:** `verification-2026-12-05/`  
-**Evidence branch:** `evidence/book-apt-phase-1c-2026-12-04`  
+**Evidence branch:** `evidence/book-apt-phase-1c-2026-12-04` @ `10aa8241506176b5194845413362da03fa3a0978`  
 **Prior green engineering checkpoint:** Core `2603f409` / SaaS `9d784adc` / #455 `f0dafa8e` (equiv. `21a62089`) / sites `868ebb86` / evidence `20b3677e` → `6dd22513`  
 **Production deploy:** not performed  
 **PR merges:** not performed  
