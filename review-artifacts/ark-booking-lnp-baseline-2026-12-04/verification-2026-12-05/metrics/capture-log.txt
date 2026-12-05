@@ -1,0 +1,18 @@
+capture popup desktop-dark-details-multi dark
+  tokens {"publicText":"#f5f5f5","publicMuted":"#cccccc","publicSurfaceShop":"#202222","akbInk":"#f5f5f5"}
+  fails none
+capture popup desktop-light-details-multi light
+  tokens {"publicText":"#171717","publicMuted":"#686868","publicSurfaceShop":"#ffffff","akbInk":"#171717"}
+  fails add-a-service:4.37
+capture popup mobile-dark-details-multi dark
+  FAIL popup iframe not found
+capture popup mobile-light-details-multi light
+  FAIL popup iframe not found
+capture fullpage desktop-dark-details-multi dark
+  tokens {"publicText":"#f5f5f5","publicMuted":"#cccccc","publicSurfaceShop":"#202222","akbInk":"#f5f5f5"}
+  fails none
+capture fullpage desktop-light-details-multi light
+  tokens {"publicText":"#171717","publicMuted":"#686868","publicSurfaceShop":"#ffffff","akbInk":"#171717"}
+  fails add-a-service:4.37
+wrote /Users/edwardsoares/Herd/ark-core/review-artifacts/ark-booking-lnp-baseline-2026-12-04/verification-2026-12-05/metrics/details-contrast-2026-12-05.json
+wrote /Users/edwardsoares/Herd/ark-core/review-artifacts/ark-booking-lnp-baseline-2026-12-04/verification-2026-12-05/metrics/DETAILS_CONTRAST_SUMMARY.md

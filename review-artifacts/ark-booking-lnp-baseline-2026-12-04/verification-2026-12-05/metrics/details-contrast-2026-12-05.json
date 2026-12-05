@@ -1,0 +1,1009 @@
+{
+  "captured_at": "2026-12-05T18:06:56.845Z",
+  "results": [
+    {
+      "name": "desktop-dark-details-multi",
+      "appearance": "dark",
+      "mode": "popup",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "shotPath": "/Users/edwardsoares/Herd/ark-core/review-artifacts/ark-booking-lnp-baseline-2026-12-04/verification-2026-12-05/popup/desktop-dark-details-multi.png",
+      "scrollPath": "/Users/edwardsoares/Herd/ark-core/review-artifacts/ark-booking-lnp-baseline-2026-12-04/verification-2026-12-05/popup/desktop-dark-details-multi-scrolled-nav.png",
+      "metrics": {
+        "htmlDark": true,
+        "progress": "Service details · 2 of 7",
+        "step": "details",
+        "tokens": {
+          "publicText": "#f5f5f5",
+          "publicMuted": "#cccccc",
+          "publicSurfaceShop": "#202222",
+          "akbInk": "#f5f5f5",
+          "akbLink": "#3397b8"
+        },
+        "samples": [
+          {
+            "label": "basket-label-your-visit",
+            "found": true,
+            "text": "YOUR VISIT",
+            "color": "rgb(204, 204, 204)",
+            "background": "rgb(24, 24, 24)",
+            "ratio": 11.06,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "basket-chip",
+            "found": true,
+            "text": "Check engine light & diagnostics · Check engine light\n×",
+            "color": "rgb(245, 245, 245)",
+            "background": "rgb(24, 24, 24)",
+            "ratio": 16.29,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "basket-chip-remove",
+            "found": true,
+            "text": "×",
+            "color": "rgb(204, 204, 204)",
+            "background": "rgb(24, 24, 24)",
+            "ratio": 11.06,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "add-a-service",
+            "found": true,
+            "text": "+ Add a service",
+            "color": "rgb(51, 151, 184)",
+            "background": "rgb(24, 24, 24)",
+            "ratio": 5.29,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "service-detail-heading",
+            "found": true,
+            "text": "Check engine light & diagnostics · Check engine light",
+            "color": "rgb(245, 245, 245)",
+            "background": "rgb(32, 34, 34)",
+            "ratio": 14.67,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "remove-service",
+            "found": true,
+            "text": "Remove",
+            "color": "rgb(51, 151, 184)",
+            "background": "rgb(32, 34, 34)",
+            "ratio": 4.77,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "question-label",
+            "found": true,
+            "text": "What are you noticing?",
+            "color": "rgb(204, 204, 204)",
+            "background": "rgb(32, 34, 34)",
+            "ratio": 9.96,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "optional-field-label",
+            "found": true,
+            "text": "(optional)",
+            "color": "rgb(204, 204, 204)",
+            "background": "rgb(32, 34, 34)",
+            "ratio": 9.96,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "option-unselected",
+            "found": true,
+            "text": "Other warning light",
+            "color": "rgb(245, 245, 245)",
+            "background": "rgb(32, 34, 34)",
+            "ratio": 14.67,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "option-selected",
+            "found": true,
+            "text": "Check engine light",
+            "color": "rgb(255, 255, 255)",
+            "background": "rgb(0, 125, 166)",
+            "ratio": 4.68,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "progress-indicator",
+            "found": true,
+            "text": "Service details · 2 of 7",
+            "color": "rgb(204, 204, 204)",
+            "background": "rgb(32, 34, 34)",
+            "ratio": 9.96,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "back-action",
+            "found": true,
+            "text": "Back",
+            "color": "rgb(245, 245, 245)",
+            "background": "rgb(32, 34, 34)",
+            "ratio": 14.67,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "next-action",
+            "found": true,
+            "text": "Next",
+            "color": "rgb(255, 255, 255)",
+            "background": "rgb(0, 125, 166)",
+            "ratio": 4.68,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "step-title",
+            "found": true,
+            "text": "Request an appointment",
+            "color": "rgb(245, 245, 245)",
+            "background": "rgb(32, 34, 34)",
+            "ratio": 14.67,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "input-field",
+            "found": true,
+            "text": "When it happens, what you have noticed…",
+            "color": "rgb(245, 245, 245)",
+            "background": "rgb(32, 34, 34)",
+            "ratio": 14.67,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "input-placeholder",
+            "found": true,
+            "text": "When it happens, what you have noticed…",
+            "color": "rgb(204, 204, 204)",
+            "background": "rgb(32, 34, 34)",
+            "ratio": 9.96,
+            "pass_aa_normal": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "desktop-light-details-multi",
+      "appearance": "light",
+      "mode": "popup",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "shotPath": "/Users/edwardsoares/Herd/ark-core/review-artifacts/ark-booking-lnp-baseline-2026-12-04/verification-2026-12-05/popup/desktop-light-details-multi.png",
+      "scrollPath": null,
+      "metrics": {
+        "htmlDark": false,
+        "progress": "Service details · 2 of 7",
+        "step": "details",
+        "tokens": {
+          "publicText": "#171717",
+          "publicMuted": "#686868",
+          "publicSurfaceShop": "#ffffff",
+          "akbInk": "#171717",
+          "akbLink": "#00779e"
+        },
+        "samples": [
+          {
+            "label": "basket-label-your-visit",
+            "found": true,
+            "text": "YOUR VISIT",
+            "color": "rgb(104, 104, 104)",
+            "background": "rgb(247, 247, 247)",
+            "ratio": 5.2,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "basket-chip",
+            "found": true,
+            "text": "Check engine light & diagnostics · Check engine light\n×",
+            "color": "rgb(23, 23, 23)",
+            "background": "rgb(255, 255, 255)",
+            "ratio": 17.93,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "basket-chip-remove",
+            "found": true,
+            "text": "×",
+            "color": "rgb(104, 104, 104)",
+            "background": "rgb(255, 255, 255)",
+            "ratio": 5.57,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "add-a-service",
+            "found": true,
+            "text": "+ Add a service",
+            "color": "rgb(0, 119, 158)",
+            "background": "rgb(247, 247, 247)",
+            "ratio": 4.74,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "service-detail-heading",
+            "found": true,
+            "text": "Check engine light & diagnostics · Check engine light",
+            "color": "rgb(23, 23, 23)",
+            "background": "rgb(255, 255, 255)",
+            "ratio": 17.93,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "remove-service",
+            "found": true,
+            "text": "Remove",
+            "color": "rgb(104, 104, 104)",
+            "background": "rgb(255, 255, 255)",
+            "ratio": 5.57,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "question-label",
+            "found": true,
+            "text": "What are you noticing?",
+            "color": "rgb(23, 23, 23)",
+            "background": "rgb(255, 255, 255)",
+            "ratio": 17.93,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "optional-field-label",
+            "found": true,
+            "text": "(optional)",
+            "color": "rgb(104, 104, 104)",
+            "background": "rgb(255, 255, 255)",
+            "ratio": 5.57,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "option-unselected",
+            "found": true,
+            "text": "Other warning light",
+            "color": "rgb(23, 23, 23)",
+            "background": "rgb(255, 255, 255)",
+            "ratio": 17.93,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "option-selected",
+            "found": true,
+            "text": "Check engine light",
+            "color": "rgb(210, 210, 210)",
+            "background": "rgb(49, 150, 183)",
+            "ratio": 2.25,
+            "pass_aa_normal": false
+          },
+          {
+            "label": "progress-indicator",
+            "found": true,
+            "text": "Service details · 2 of 7",
+            "color": "rgb(104, 104, 104)",
+            "background": "rgb(255, 255, 255)",
+            "ratio": 5.57,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "back-action",
+            "found": true,
+            "text": "Back",
+            "color": "rgb(23, 23, 23)",
+            "background": "rgb(247, 247, 247)",
+            "ratio": 16.73,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "next-action",
+            "found": true,
+            "text": "Next",
+            "color": "rgb(255, 255, 255)",
+            "background": "rgb(0, 120, 159)",
+            "ratio": 5.02,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "step-title",
+            "found": true,
+            "text": "Request an appointment",
+            "color": "rgb(23, 23, 23)",
+            "background": "rgb(255, 255, 255)",
+            "ratio": 17.93,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "input-field",
+            "found": true,
+            "text": "When it happens, what you have noticed…",
+            "color": "rgb(23, 23, 23)",
+            "background": "rgb(255, 255, 255)",
+            "ratio": 17.93,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "input-placeholder",
+            "found": true,
+            "text": "When it happens, what you have noticed…",
+            "color": "rgb(104, 104, 104)",
+            "background": "rgb(255, 255, 255)",
+            "ratio": 5.57,
+            "pass_aa_normal": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "mobile-dark-details-multi",
+      "appearance": "dark",
+      "mode": "popup",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "shotPath": "/Users/edwardsoares/Herd/ark-core/review-artifacts/ark-booking-lnp-baseline-2026-12-04/verification-2026-12-05/popup/mobile-dark-details-multi.png",
+      "scrollPath": null,
+      "metrics": {
+        "htmlDark": true,
+        "progress": "Service details · 2 of 7",
+        "step": "details",
+        "tokens": {
+          "publicText": "#f5f5f5",
+          "publicMuted": "#cccccc",
+          "publicSurfaceShop": "#202222",
+          "akbInk": "#f5f5f5",
+          "akbLink": "#3397b8"
+        },
+        "samples": [
+          {
+            "label": "basket-label-your-visit",
+            "found": true,
+            "text": "YOUR VISIT",
+            "color": "rgb(204, 204, 204)",
+            "background": "rgb(24, 24, 24)",
+            "ratio": 11.06,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "basket-chip",
+            "found": true,
+            "text": "Check engine light & diagnostics · Check engine light\n×",
+            "color": "rgb(245, 245, 245)",
+            "background": "rgb(24, 24, 24)",
+            "ratio": 16.29,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "basket-chip-remove",
+            "found": true,
+            "text": "×",
+            "color": "rgb(204, 204, 204)",
+            "background": "rgb(24, 24, 24)",
+            "ratio": 11.06,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "add-a-service",
+            "found": true,
+            "text": "+ Add a service",
+            "color": "rgb(51, 151, 184)",
+            "background": "rgb(24, 24, 24)",
+            "ratio": 5.29,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "service-detail-heading",
+            "found": true,
+            "text": "Check engine light & diagnostics · Check engine light",
+            "color": "rgb(245, 245, 245)",
+            "background": "rgb(32, 34, 34)",
+            "ratio": 14.67,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "remove-service",
+            "found": true,
+            "text": "Remove",
+            "color": "rgb(51, 151, 184)",
+            "background": "rgb(32, 34, 34)",
+            "ratio": 4.77,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "question-label",
+            "found": true,
+            "text": "What are you noticing?",
+            "color": "rgb(204, 204, 204)",
+            "background": "rgb(32, 34, 34)",
+            "ratio": 9.96,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "optional-field-label",
+            "found": true,
+            "text": "(optional)",
+            "color": "rgb(204, 204, 204)",
+            "background": "rgb(32, 34, 34)",
+            "ratio": 9.96,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "option-unselected",
+            "found": true,
+            "text": "Other warning light",
+            "color": "rgb(245, 245, 245)",
+            "background": "rgb(32, 34, 34)",
+            "ratio": 14.67,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "option-selected",
+            "found": true,
+            "text": "Check engine light",
+            "color": "rgb(255, 255, 255)",
+            "background": "rgb(1, 122, 162)",
+            "ratio": 4.88,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "progress-indicator",
+            "found": true,
+            "text": "Service details · 2 of 7",
+            "color": "rgb(204, 204, 204)",
+            "background": "rgb(32, 34, 34)",
+            "ratio": 9.96,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "back-action",
+            "found": true,
+            "text": "Back",
+            "color": "rgb(245, 245, 245)",
+            "background": "rgb(32, 34, 34)",
+            "ratio": 14.67,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "next-action",
+            "found": true,
+            "text": "Next",
+            "color": "rgb(255, 255, 255)",
+            "background": "rgb(0, 124, 165)",
+            "ratio": 4.74,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "step-title",
+            "found": true,
+            "text": "Request an appointment",
+            "color": "rgb(245, 245, 245)",
+            "background": "rgb(32, 34, 34)",
+            "ratio": 14.67,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "input-field",
+            "found": true,
+            "text": "When it happens, what you have noticed…",
+            "color": "rgb(245, 245, 245)",
+            "background": "rgb(32, 34, 34)",
+            "ratio": 14.67,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "input-placeholder",
+            "found": true,
+            "text": "When it happens, what you have noticed…",
+            "color": "rgb(204, 204, 204)",
+            "background": "rgb(32, 34, 34)",
+            "ratio": 9.96,
+            "pass_aa_normal": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "mobile-light-details-multi",
+      "appearance": "light",
+      "mode": "popup",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "shotPath": "/Users/edwardsoares/Herd/ark-core/review-artifacts/ark-booking-lnp-baseline-2026-12-04/verification-2026-12-05/popup/mobile-light-details-multi.png",
+      "scrollPath": null,
+      "metrics": {
+        "htmlDark": false,
+        "progress": "Service details · 2 of 7",
+        "step": "details",
+        "tokens": {
+          "publicText": "#171717",
+          "publicMuted": "#686868",
+          "publicSurfaceShop": "#ffffff",
+          "akbInk": "#171717",
+          "akbLink": "#00779e"
+        },
+        "samples": [
+          {
+            "label": "basket-label-your-visit",
+            "found": true,
+            "text": "YOUR VISIT",
+            "color": "rgb(104, 104, 104)",
+            "background": "rgb(247, 247, 247)",
+            "ratio": 5.2,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "basket-chip",
+            "found": true,
+            "text": "Check engine light & diagnostics · Check engine light\n×",
+            "color": "rgb(23, 23, 23)",
+            "background": "rgb(255, 255, 255)",
+            "ratio": 17.93,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "basket-chip-remove",
+            "found": true,
+            "text": "×",
+            "color": "rgb(104, 104, 104)",
+            "background": "rgb(255, 255, 255)",
+            "ratio": 5.57,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "add-a-service",
+            "found": true,
+            "text": "+ Add a service",
+            "color": "rgb(0, 119, 158)",
+            "background": "rgb(247, 247, 247)",
+            "ratio": 4.74,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "service-detail-heading",
+            "found": true,
+            "text": "Check engine light & diagnostics · Check engine light",
+            "color": "rgb(23, 23, 23)",
+            "background": "rgb(255, 255, 255)",
+            "ratio": 17.93,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "remove-service",
+            "found": true,
+            "text": "Remove",
+            "color": "rgb(104, 104, 104)",
+            "background": "rgb(255, 255, 255)",
+            "ratio": 5.57,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "question-label",
+            "found": true,
+            "text": "What are you noticing?",
+            "color": "rgb(23, 23, 23)",
+            "background": "rgb(255, 255, 255)",
+            "ratio": 17.93,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "optional-field-label",
+            "found": true,
+            "text": "(optional)",
+            "color": "rgb(104, 104, 104)",
+            "background": "rgb(255, 255, 255)",
+            "ratio": 5.57,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "option-unselected",
+            "found": true,
+            "text": "Other warning light",
+            "color": "rgb(23, 23, 23)",
+            "background": "rgb(255, 255, 255)",
+            "ratio": 17.93,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "option-selected",
+            "found": true,
+            "text": "Check engine light",
+            "color": "rgb(238, 238, 238)",
+            "background": "rgb(18, 134, 172)",
+            "ratio": 3.6,
+            "pass_aa_normal": false
+          },
+          {
+            "label": "progress-indicator",
+            "found": true,
+            "text": "Service details · 2 of 7",
+            "color": "rgb(104, 104, 104)",
+            "background": "rgb(255, 255, 255)",
+            "ratio": 5.57,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "back-action",
+            "found": true,
+            "text": "Back",
+            "color": "rgb(23, 23, 23)",
+            "background": "rgb(247, 247, 247)",
+            "ratio": 16.73,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "next-action",
+            "found": true,
+            "text": "Next",
+            "color": "rgb(255, 255, 255)",
+            "background": "rgb(0, 123, 163)",
+            "ratio": 4.81,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "step-title",
+            "found": true,
+            "text": "Request an appointment",
+            "color": "rgb(23, 23, 23)",
+            "background": "rgb(255, 255, 255)",
+            "ratio": 17.93,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "input-field",
+            "found": true,
+            "text": "When it happens, what you have noticed…",
+            "color": "rgb(23, 23, 23)",
+            "background": "rgb(255, 255, 255)",
+            "ratio": 17.93,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "input-placeholder",
+            "found": true,
+            "text": "When it happens, what you have noticed…",
+            "color": "rgb(104, 104, 104)",
+            "background": "rgb(255, 255, 255)",
+            "ratio": 5.57,
+            "pass_aa_normal": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "desktop-dark-details-multi",
+      "appearance": "dark",
+      "mode": "fullpage",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "shotPath": "/Users/edwardsoares/Herd/ark-core/review-artifacts/ark-booking-lnp-baseline-2026-12-04/verification-2026-12-05/fullpage/desktop-dark-details-multi.png",
+      "scrollPath": null,
+      "metrics": {
+        "htmlDark": true,
+        "progress": "Service details · 2 of 7",
+        "step": "details",
+        "tokens": {
+          "publicText": "#f5f5f5",
+          "publicMuted": "#cccccc",
+          "publicSurfaceShop": "#202222",
+          "akbInk": "#f5f5f5",
+          "akbLink": "#3397b8"
+        },
+        "samples": [
+          {
+            "label": "basket-label-your-visit",
+            "found": true,
+            "text": "YOUR VISIT",
+            "color": "rgb(204, 204, 204)",
+            "background": "rgb(24, 24, 24)",
+            "ratio": 11.06,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "basket-chip",
+            "found": true,
+            "text": "Check engine light & diagnostics · Check engine light\n×",
+            "color": "rgb(245, 245, 245)",
+            "background": "rgb(24, 24, 24)",
+            "ratio": 16.29,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "basket-chip-remove",
+            "found": true,
+            "text": "×",
+            "color": "rgb(204, 204, 204)",
+            "background": "rgb(24, 24, 24)",
+            "ratio": 11.06,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "add-a-service",
+            "found": true,
+            "text": "+ Add a service",
+            "color": "rgb(51, 151, 184)",
+            "background": "rgb(24, 24, 24)",
+            "ratio": 5.29,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "service-detail-heading",
+            "found": true,
+            "text": "Check engine light & diagnostics · Check engine light",
+            "color": "rgb(245, 245, 245)",
+            "background": "rgb(32, 34, 34)",
+            "ratio": 14.67,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "remove-service",
+            "found": true,
+            "text": "Remove",
+            "color": "rgb(51, 151, 184)",
+            "background": "rgb(32, 34, 34)",
+            "ratio": 4.77,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "question-label",
+            "found": true,
+            "text": "What are you noticing?",
+            "color": "rgb(204, 204, 204)",
+            "background": "rgb(32, 34, 34)",
+            "ratio": 9.96,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "optional-field-label",
+            "found": true,
+            "text": "(optional)",
+            "color": "rgb(204, 204, 204)",
+            "background": "rgb(32, 34, 34)",
+            "ratio": 9.96,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "option-unselected",
+            "found": true,
+            "text": "Other warning light",
+            "color": "rgb(245, 245, 245)",
+            "background": "rgb(18, 18, 18)",
+            "ratio": 17.18,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "option-selected",
+            "found": true,
+            "text": "Check engine light",
+            "color": "rgb(252, 252, 252)",
+            "background": "rgb(5, 97, 127)",
+            "ratio": 6.77,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "progress-indicator",
+            "found": true,
+            "text": "Service details · 2 of 7",
+            "color": "rgb(204, 204, 204)",
+            "background": "rgb(32, 34, 34)",
+            "ratio": 9.96,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "back-action",
+            "found": true,
+            "text": "Back",
+            "color": "rgb(245, 245, 245)",
+            "background": "rgb(32, 34, 34)",
+            "ratio": 14.67,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "next-action",
+            "found": true,
+            "text": "Next",
+            "color": "rgb(255, 255, 255)",
+            "background": "rgb(0, 125, 166)",
+            "ratio": 4.68,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "step-title",
+            "found": false
+          },
+          {
+            "label": "input-field",
+            "found": true,
+            "text": "When it happens, what you have noticed…",
+            "color": "rgb(245, 245, 245)",
+            "background": "rgb(24, 24, 24)",
+            "ratio": 16.29,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "input-placeholder",
+            "found": true,
+            "text": "When it happens, what you have noticed…",
+            "color": "rgb(204, 204, 204)",
+            "background": "rgb(24, 24, 24)",
+            "ratio": 11.06,
+            "pass_aa_normal": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "desktop-light-details-multi",
+      "appearance": "light",
+      "mode": "fullpage",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "shotPath": "/Users/edwardsoares/Herd/ark-core/review-artifacts/ark-booking-lnp-baseline-2026-12-04/verification-2026-12-05/fullpage/desktop-light-details-multi.png",
+      "scrollPath": null,
+      "metrics": {
+        "htmlDark": false,
+        "progress": "Service details · 2 of 7",
+        "step": "details",
+        "tokens": {
+          "publicText": "#171717",
+          "publicMuted": "#686868",
+          "publicSurfaceShop": "#ffffff",
+          "akbInk": "#171717",
+          "akbLink": "#00779e"
+        },
+        "samples": [
+          {
+            "label": "basket-label-your-visit",
+            "found": true,
+            "text": "YOUR VISIT",
+            "color": "rgb(104, 104, 104)",
+            "background": "rgb(247, 247, 247)",
+            "ratio": 5.2,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "basket-chip",
+            "found": true,
+            "text": "Check engine light & diagnostics · Check engine light\n×",
+            "color": "rgb(23, 23, 23)",
+            "background": "rgb(255, 255, 255)",
+            "ratio": 17.93,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "basket-chip-remove",
+            "found": true,
+            "text": "×",
+            "color": "rgb(104, 104, 104)",
+            "background": "rgb(255, 255, 255)",
+            "ratio": 5.57,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "add-a-service",
+            "found": true,
+            "text": "+ Add a service",
+            "color": "rgb(0, 119, 158)",
+            "background": "rgb(247, 247, 247)",
+            "ratio": 4.74,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "service-detail-heading",
+            "found": true,
+            "text": "Check engine light & diagnostics · Check engine light",
+            "color": "rgb(23, 23, 23)",
+            "background": "rgb(255, 255, 255)",
+            "ratio": 17.93,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "remove-service",
+            "found": true,
+            "text": "Remove",
+            "color": "rgb(104, 104, 104)",
+            "background": "rgb(255, 255, 255)",
+            "ratio": 5.57,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "question-label",
+            "found": true,
+            "text": "What are you noticing?",
+            "color": "rgb(23, 23, 23)",
+            "background": "rgb(255, 255, 255)",
+            "ratio": 17.93,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "optional-field-label",
+            "found": true,
+            "text": "(optional)",
+            "color": "rgb(104, 104, 104)",
+            "background": "rgb(255, 255, 255)",
+            "ratio": 5.57,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "option-unselected",
+            "found": true,
+            "text": "Other warning light",
+            "color": "rgb(23, 23, 23)",
+            "background": "rgb(255, 255, 255)",
+            "ratio": 17.93,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "option-selected",
+            "found": true,
+            "text": "Check engine light",
+            "color": "rgb(195, 195, 195)",
+            "background": "rgb(66, 159, 189)",
+            "ratio": 1.72,
+            "pass_aa_normal": false
+          },
+          {
+            "label": "progress-indicator",
+            "found": true,
+            "text": "Service details · 2 of 7",
+            "color": "rgb(104, 104, 104)",
+            "background": "rgb(255, 255, 255)",
+            "ratio": 5.57,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "back-action",
+            "found": true,
+            "text": "Back",
+            "color": "rgb(23, 23, 23)",
+            "background": "rgb(247, 247, 247)",
+            "ratio": 16.73,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "next-action",
+            "found": true,
+            "text": "Next",
+            "color": "rgb(255, 255, 255)",
+            "background": "rgb(0, 125, 166)",
+            "ratio": 4.68,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "step-title",
+            "found": false
+          },
+          {
+            "label": "input-field",
+            "found": true,
+            "text": "When it happens, what you have noticed…",
+            "color": "rgb(23, 23, 23)",
+            "background": "rgb(255, 255, 255)",
+            "ratio": 17.93,
+            "pass_aa_normal": true
+          },
+          {
+            "label": "input-placeholder",
+            "found": true,
+            "text": "When it happens, what you have noticed…",
+            "color": "rgb(104, 104, 104)",
+            "background": "rgb(255, 255, 255)",
+            "ratio": 5.57,
+            "pass_aa_normal": true
+          }
+        ]
+      }
+    }
+  ]
+}

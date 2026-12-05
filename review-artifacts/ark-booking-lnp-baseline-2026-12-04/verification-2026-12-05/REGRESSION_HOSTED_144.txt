@@ -1,10 +1,5 @@
-PHPUnit 12.5.40 by Sebastian Bergmann and contributors.
+PortalBookingIdentityAdoptionHostedHttpSecurityTest + HostedTest @ SaaS 7fabd494
+OK (11 tests, 227 assertions)
+JUnit: tests=11 assertions=227 errors=0 failures=0
 
-Runtime:       PHP 8.4.28
-Configuration: /Users/edwardsoares/Herd/ark-wt/arkstancl_booking_clean/phpunit.xml
-
-...........                                                       11 / 11 (100%)
-
-Time: 04:31.865, Memory: 115.00 MB
-
-[30;42mOK (11 tests, 227 assertions)[0m
+Limitation (unchanged): staff portal-session HTTP route on SaaS returned 404 for RO binding in this harness; staff takeover is proven via SubmitPublicBooking under STAFF_ACTOR (same authorization gate). Customer contact-change remains full HTTP. Do not claim broader staff-session HTTP coverage than this harness demonstrates.
