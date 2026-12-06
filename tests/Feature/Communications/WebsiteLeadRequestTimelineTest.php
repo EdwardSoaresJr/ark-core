@@ -65,6 +65,32 @@ test('appointment request card is built from the lead record', function (): void
         ->and($card['attribution'])->toBe('Submitted from lugsnplugs.com · '.$when);
 });
 
+test('appointment request card surfaces referring cms path in attribution', function (): void {
+    $lead = websiteRequestLead(
+        phone: '7195550122',
+        name: 'Riley Chen',
+        email: 'riley.chen@example.com',
+        concern: PublicAppointmentRequest::composeConcern(
+            'Grinding noise when braking.',
+            'Monday, October 5 · Morning',
+        ),
+        vehicle: [2016, 'Honda', 'Civic'],
+        metadata: PublicAppointmentRequest::metadataWithAvailability([
+            'public_page' => 'book',
+            'canonical_host' => 'lugsnplugs.com',
+            'source_page' => '/brakes',
+        ], '2026-10-05', 'morning', 'Monday, October 5 · Morning'),
+        at: '2026-09-27T08:08:00Z',
+    );
+
+    $card = app(WebsiteLeadRequestPresentation::class)->card($lead);
+    $when = Carbon::parse('2026-09-27T08:08:00Z')
+        ->timezone(config('app.display_timezone') ?: config('app.timezone'))
+        ->format('M j, g:i A');
+
+    expect($card['attribution'])->toBe('Submitted from lugsnplugs.com · /brakes · '.$when);
+});
+
 test('website message card keeps the submitted message when there is no visit window', function (): void {
     $lead = websiteRequestLead(
         phone: '2025550111',
