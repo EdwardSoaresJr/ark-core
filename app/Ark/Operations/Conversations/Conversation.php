@@ -141,22 +141,28 @@ class Conversation extends Model
 
     /**
      * Whether this conversation is with that customer. Customer-surface hubs and stamped customer_id
-     * win. Email threads remain recipient-keyed so a warranty/vendor send stays that recipient's.
+     * win for non-email surfaces. Email threads remain recipient-keyed so a historical address
+     * cannot override the customer's current email, and warranty/vendor sends stay that recipient's.
      */
     public function isWithCustomer(Customer $customer): bool
     {
+        if ($this->contact_surface === ConversationContactSurface::Email) {
+            $email = strtolower(trim((string) $customer->email));
+            if ($email !== '') {
+                // Current customer email wins — a stamped historical recipient cannot override it.
+                return $email === strtolower(trim((string) $this->contact_address));
+            }
+
+            // No primary email: stamped ownership still allows explicit destination selection.
+            return $this->customer_id !== null && (int) $this->customer_id === (int) $customer->id;
+        }
+
         if ($this->customer_id !== null) {
             return (int) $this->customer_id === (int) $customer->id;
         }
 
         if ($this->contact_surface === ConversationContactSurface::Customer) {
             return $this->contact_address === 'customer:'.$customer->id;
-        }
-
-        if ($this->contact_surface === ConversationContactSurface::Email) {
-            $email = strtolower(trim((string) $customer->email));
-
-            return $email !== '' && $email === strtolower(trim((string) $this->contact_address));
         }
 
         return true;

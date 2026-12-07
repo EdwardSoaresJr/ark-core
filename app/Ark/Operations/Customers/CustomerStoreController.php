@@ -2,6 +2,7 @@
 
 namespace App\Ark\Operations\Customers;
 
+use App\Ark\Operations\Conversations\EnsureCustomerConversationHub;
 use App\Ark\Operations\Encounters\EncounterSource;
 use App\Ark\Operations\EstimatePricing\CanonicalBillingClassCatalog;
 use App\Ark\Operations\Intake\IntakeWorkspaceSession;
@@ -65,6 +66,7 @@ class CustomerStoreController
         unset($data['intake'], $data['return_to']);
 
         $customer = Customer::query()->create($data);
+        app(EnsureCustomerConversationHub::class)->whenEligibleEmailPresent($customer);
 
         if ($returnToSchedule) {
             $scheduleContext = array_filter([
