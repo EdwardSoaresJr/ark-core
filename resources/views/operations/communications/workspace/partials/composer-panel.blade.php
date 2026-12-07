@@ -4,7 +4,7 @@
     $kind = $composer['kind'] ?? null;
 @endphp
 
-<footer class="card-footer p-0" data-comms-composer>
+<footer class="card-footer p-0 flex-shrink-0" data-comms-composer>
     @if ($kind === 'platform_conversation')
         @php
             $canSend = \App\Ark\Platform\Communications\ManagedCommunicationsGate::platformSend();
@@ -140,22 +140,6 @@
         @php
             $emailUrl = $composer['email_reply_url'] ?? null;
             $emailAddress = trim((string) ($composer['email_address'] ?? ''));
-            $composeTargetsEarly = is_array($composer['compose_targets'] ?? null) ? $composer['compose_targets'] : [];
-            $emailNeedsDestinationChoiceEarly = collect($composeTargetsEarly)->contains(
-                fn (array $target): bool => ($target['channel'] ?? null) === 'email' && ! empty($target['requires_selection']),
-            );
-            $emailReason = match (true) {
-                $emailNeedsDestinationChoiceEarly => 'Choose which email address to use.',
-                filled($emailUrl) => null,
-                $conversation->acceptsSmsComposer() => 'This conversation is by text. Email the customer from the Customer panel.',
-                $emailAddress === '' => 'No email address on file.',
-                default => 'Email replies are not set up for this shop.',
-            };
-            $smsReason = $composer['sms_unavailable'] ?? null;
-            $smsConversation = $composer['sms_conversation'] ?? null;
-            $smsConversation = $smsConversation instanceof \App\Ark\Operations\Conversations\Conversation
-                ? $smsConversation
-                : $conversation;
             $composeTargets = is_array($composer['compose_targets'] ?? null) ? $composer['compose_targets'] : [];
             $smsTargets = collect($composeTargets)->where('channel', 'sms')->values();
             $emailTargets = collect($composeTargets)->where('channel', 'email')->values();
@@ -167,6 +151,19 @@
                 ?? null;
             $smsNeedsDestinationChoice = $smsTargets->contains(fn (array $target): bool => ! empty($target['requires_selection']));
             $emailNeedsDestinationChoice = $emailTargets->contains(fn (array $target): bool => ! empty($target['requires_selection']));
+            // Email stays enabled when the customer has an eligible address; destination choice
+            // and send URL availability are handled inside the Email panel (same pattern as SMS).
+            $emailReason = match (true) {
+                $emailNeedsDestinationChoice => null,
+                filled($emailUrl) => null,
+                $emailTargets->isNotEmpty() || $emailAddress !== '' => 'Email replies are not set up for this shop.',
+                default => 'No email address on file.',
+            };
+            $smsReason = $composer['sms_unavailable'] ?? null;
+            $smsConversation = $composer['sms_conversation'] ?? null;
+            $smsConversation = $smsConversation instanceof \App\Ark\Operations\Conversations\Conversation
+                ? $smsConversation
+                : $conversation;
             $permissionTexting = $thread['identity']['permission']['texting'] ?? null;
             $permissionDetail = trim((string) ($thread['identity']['permission']['detail'] ?? ''));
             if ($smsReason === null && in_array($permissionTexting, ['unavailable', 'opted_out'], true)) {
@@ -343,32 +340,47 @@
 
             @endif
 
-            @if ($canReplyToCustomer && filled($emailUrl))
-                <form
+            @if ($canReplyToCustomer && ($emailNeedsDestinationChoice || filled($emailUrl)))
+                <div
                     id="comms-composer-panel-email"
                     role="tabpanel"
                     aria-labelledby="comms-composer-tab-email"
                     x-show="tab === 'email'"
                     x-cloak
-                    method="POST"
-                    action="{{ $emailUrl }}"
                     data-comms-email-composer
                 >
-                    @csrf
-                    <input type="hidden" name="idempotency_key" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
-                    <input type="hidden" name="return_to" value="{{ request()->fullUrl() }}">
-                    <div class="px-3 py-2">
-                        <div class="small text-secondary mb-1" data-comms-compose-destination="email">{{ $emailDestinationLabel ?: ('To '.$emailAddress) }}</div>
-                        <label class="visually-hidden" for="comms-email-body">Email</label>
-                        <textarea id="comms-email-body" name="body" rows="4" required maxlength="20000" class="form-control" placeholder="Write an email reply"></textarea>
-                    </div>
-                    <div class="d-flex justify-content-end px-3 py-2 border-top">
-                        <button type="submit" class="btn btn-primary">
-                            <x-tabler.icon name="mail" />
-                            Send email
-                        </button>
-                    </div>
-                </form>
+                    @if ($emailNeedsDestinationChoice)
+                        <div class="px-3 py-2" data-comms-compose-destination-choice="email">
+                            <div class="small text-secondary mb-1">Choose which email address to use</div>
+                            <div class="list-group list-group-flush">
+                                @foreach ($emailTargets as $emailChoice)
+                                    <a
+                                        href="{{ route('operations.communications.inbox', ['filter' => request('filter', 'all'), 'conversation' => $emailChoice['conversation_id']]) }}"
+                                        class="list-group-item list-group-item-action py-2 px-0"
+                                        data-comms-compose-destination-option="email"
+                                    >{{ $emailChoice['label'] }}</a>
+                                @endforeach
+                            </div>
+                        </div>
+                    @else
+                        <form method="POST" action="{{ $emailUrl }}">
+                            @csrf
+                            <input type="hidden" name="idempotency_key" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
+                            <input type="hidden" name="return_to" value="{{ request()->fullUrl() }}">
+                            <div class="px-3 py-2">
+                                <div class="small text-secondary mb-1" data-comms-compose-destination="email">{{ $emailDestinationLabel ?: ('To '.$emailAddress) }}</div>
+                                <label class="visually-hidden" for="comms-email-body">Email</label>
+                                <textarea id="comms-email-body" name="body" rows="4" required maxlength="20000" class="form-control" placeholder="Write an email reply"></textarea>
+                            </div>
+                            <div class="d-flex justify-content-end px-3 py-2 border-top">
+                                <button type="submit" class="btn btn-primary">
+                                    <x-tabler.icon name="mail" />
+                                    Send email
+                                </button>
+                            </div>
+                        </form>
+                    @endif
+                </div>
             @endif
 
             <form

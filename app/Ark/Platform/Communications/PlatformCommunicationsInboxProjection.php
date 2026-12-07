@@ -1305,7 +1305,18 @@ final class PlatformCommunicationsInboxProjection
             }
 
             if (is_array($thread['composer'] ?? null)) {
-                $thread['composer']['email_reply_url'] = $this->signals->emailReplyUrl($core);
+                // Prefer the resolved email endpoint (customer hub or email surface), not the
+                // opened phone conversation — otherwise Email stays disabled on SMS threads.
+                $emailEndpoint = $thread['composer']['email_conversation'] ?? null;
+                $emailReplyConversation = $emailEndpoint instanceof Conversation
+                    ? $emailEndpoint
+                    : (in_array($core->contact_surface, [
+                        ConversationContactSurface::Email,
+                        ConversationContactSurface::Customer,
+                    ], true) ? $core : null);
+                $thread['composer']['email_reply_url'] = $emailReplyConversation instanceof Conversation
+                    ? $this->signals->emailReplyUrl($emailReplyConversation)
+                    : null;
                 if (($thread['composer']['sms_unavailable'] ?? null) === null && ! CoreCommunicationsWorkspaceSignals::messagingReady()) {
                     $thread['composer']['sms_unavailable'] = 'Texting is not set up for this shop.';
                 }

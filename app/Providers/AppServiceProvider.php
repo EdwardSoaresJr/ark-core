@@ -93,7 +93,14 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->singleton(RepairOrderReadCache::class);
         $this->app->bind(LinkedPartsQuotes::class, UnavailableLinkedPartsQuotes::class);
-        $this->app->bind(CommunicationsWorkspaceSignals::class, CoreCommunicationsWorkspaceSignals::class);
+        // Disposable local acceptance only. Hosted SaaS / production must leave this unset
+        // so ARK Shop (or Core defaults) own CommunicationsWorkspaceSignals.
+        $this->app->bind(
+            CommunicationsWorkspaceSignals::class,
+            (bool) env('COMMS_INBOX_FIX_REVIEW', false)
+                ? \App\Ark\Operations\Communications\LocalReviewCommunicationsWorkspaceSignals::class
+                : CoreCommunicationsWorkspaceSignals::class,
+        );
         // Request-scoped so a host binding cannot leak across HTTP requests or tenants.
         $this->app->scoped(StaffNavigationAugmentor::class, NullStaffNavigationAugmentor::class);
         $this->app->scoped(\App\Ark\Operations\Communications\DirectoryConversationNames::class);

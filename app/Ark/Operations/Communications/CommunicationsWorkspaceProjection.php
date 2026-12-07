@@ -16,6 +16,7 @@ use App\Ark\Operations\Conversations\ConversationStatus;
 use App\Ark\Operations\Conversations\ConversationWaitingOn;
 use App\Ark\Operations\Conversations\ConversationPin;
 use App\Ark\Operations\Conversations\ConversationPinning;
+use App\Ark\Operations\Conversations\ConversationResolver;
 use App\Ark\Operations\Conversations\ConversationWork;
 use App\Ark\Operations\Conversations\CustomerCallContext;
 use App\Ark\Operations\Conversations\CustomerCallContextResolver;
@@ -1314,18 +1315,33 @@ final class CommunicationsWorkspaceProjection
         $customerIsThreadOwner = $customer instanceof \App\Ark\Operations\Customers\Customer
             && $conversation->isWithCustomer($customer);
         $unified = app(UnifiedCustomerConversationProjection::class);
-        // Phone-first threads: reuse timeline-evidenced endpoints (no ConversationLink scan on
-        // SMS-only budgets). Own-email threads: load linked endpoints so SMS destinations remain
-        // complete even before a phone message appears in the page window.
-        // Warranty/vendor email stays single-endpoint (not customerIsThreadOwner).
+        // Customer-owned threads need the full endpoint set so Email/SMS composers resolve from
+        // authoritative customer contact data even when the other channel has no messages in the
+        // loaded timeline page. Warranty/vendor email stays single-endpoint.
         $knownEndpoints = match (true) {
-            $customerIsThreadOwner
-                && $conversation->contact_surface === ConversationContactSurface::Email => $unified
-                    ->endpointsForCustomer($customer)
-                    ->whenEmpty(fn () => $unified->endpointsFromEvents($conversation, $events)),
-            $customerIsThreadOwner => $unified->endpointsFromEvents($conversation, $events),
+            $customerIsThreadOwner => $unified
+                ->endpointsForCustomer($customer)
+                ->whenEmpty(fn () => $unified->endpointsFromEvents($conversation, $events)),
             default => collect([$conversation]),
         };
+        // When the customer has an email on file but no hub/email endpoint is linked yet,
+        // ensure the customer hub so composeTargets can expose Email without inventing a
+        // parallel contact-keyed email conversation.
+        if (
+            $customerIsThreadOwner
+            && filled(trim((string) $customer->email))
+            && ! $knownEndpoints->contains(
+                fn (Conversation $endpoint): bool => in_array($endpoint->contact_surface, [
+                    ConversationContactSurface::Email,
+                    ConversationContactSurface::Customer,
+                ], true),
+            )
+        ) {
+            $hub = app(ConversationResolver::class)->forCustomer($customer);
+            if (! $knownEndpoints->contains(fn (Conversation $endpoint): bool => (int) $endpoint->id === (int) $hub->id)) {
+                $knownEndpoints = $knownEndpoints->push($hub)->values();
+            }
+        }
         $composeTargets = $customerIsThreadOwner
             ? $unified->composeTargets($customer, $conversation, $knownEndpoints)
             : $unified->composeTargets(null, $conversation, $knownEndpoints);
@@ -1351,10 +1367,15 @@ final class CommunicationsWorkspaceProjection
         $emailConversation = (! $emailNeedsSelection && $emailTarget !== null)
             ? ($endpointsById->get((int) $emailTarget['conversation_id'])
                 ?? Conversation::query()->find((int) $emailTarget['conversation_id']))
-            : ((! $emailNeedsSelection && $conversation->contact_surface === ConversationContactSurface::Email)
+            : ((! $emailNeedsSelection && in_array($conversation->contact_surface, [
+                ConversationContactSurface::Email,
+                ConversationContactSurface::Customer,
+            ], true))
                 ? $conversation
                 : null);
-        $emailReplyConversation = $emailConversation ?? $conversation;
+        // Prefer the selected email endpoint (hub or email surface). Never fall back to a phone
+        // endpoint — Shop email replies reject phone-surface conversations.
+        $emailReplyConversation = $emailConversation;
         $channelBadges = $customerIsThreadOwner
             ? array_values(array_unique(array_map(
                 fn (array $target): string => $target['channel'] === 'sms' ? 'SMS' : 'Email',
@@ -1394,7 +1415,7 @@ final class CommunicationsWorkspaceProjection
                 'customer' => $composerContext['customer'],
                 'repair_order' => $composerContext['repair_order'],
                 'open_repair_orders' => $composerContext['open_repair_orders'],
-                'email_reply_url' => $emailNeedsSelection
+                'email_reply_url' => ($emailNeedsSelection || ! $emailReplyConversation instanceof Conversation)
                     ? null
                     : $this->signals->emailReplyUrl($emailReplyConversation),
                 'sms_unavailable' => match (true) {

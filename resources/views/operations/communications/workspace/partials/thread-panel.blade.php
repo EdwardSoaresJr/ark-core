@@ -39,8 +39,8 @@
     };
 @endphp
 
-<div class="card chat flex-fill overflow-hidden" data-comms-thread-card>
-    <div class="card-header d-block py-2 ark-comms-thread-header" data-comms-thread-identity>
+<div class="card chat d-flex flex-column flex-fill overflow-hidden" data-comms-thread-card>
+    <div class="card-header d-block py-2 flex-shrink-0 ark-comms-thread-header" data-comms-thread-identity>
         @if ($backHref !== null && $identity === null)
             <a class="btn btn-sm btn-ghost-secondary d-lg-none mb-1 ps-0" href="{{ $backHref }}">
                 <x-tabler.icon name="arrow-left" />
@@ -121,11 +121,13 @@
         );
     @endphp
     @if ($showDecision)
-        @include('operations.communications.workspace.partials.decision-panel', ['decision' => $decision])
+        <div class="flex-shrink-0">
+            @include('operations.communications.workspace.partials.decision-panel', ['decision' => $decision])
+        </div>
     @endif
 
     @if (! empty($thread['out_of_filter']) || ! empty($selected['out_of_filter']))
-        <div class="alert alert-info py-2 px-3 mb-0 rounded-0 border-0 border-bottom small" role="status" data-comms-out-of-filter>
+        <div class="alert alert-info py-2 px-3 mb-0 rounded-0 border-0 border-bottom small flex-shrink-0" role="status" data-comms-out-of-filter>
             This conversation no longer matches your current filters. It is still open here.
             <a
                 href="{{ $thread['show_in_all_url'] ?? route('operations.communications.inbox', ['filter' => 'all']) }}"
@@ -179,7 +181,7 @@
             'thread' => $thread,
         ])
     @else
-        <footer class="card-footer text-secondary small" data-comms-composer-idle>
+        <footer class="card-footer text-secondary small flex-shrink-0" data-comms-composer-idle>
             {{ $thread === null ? 'Select a conversation to reply' : 'Reply is not available' }}
         </footer>
     @endif

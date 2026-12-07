@@ -1,0 +1,416 @@
+{
+  "generated_at": "2026-12-07T22:28:49.176Z",
+  "review_url": "https://ark-comms-inbox-fix.test",
+  "results": [
+    {
+      "browser": "chromium",
+      "viewport": "desktop",
+      "case": "long-history-mark",
+      "file": "chromium-desktop-long-history-mark.png",
+      "metrics": {
+        "viewport": {
+          "w": 1440,
+          "h": 900
+        },
+        "card": {
+          "top": 147.5,
+          "bottom": 892,
+          "height": 744.5,
+          "visible": true
+        },
+        "composer": {
+          "top": 653.5,
+          "bottom": 891,
+          "height": 237.5,
+          "visible": true
+        },
+        "input": {
+          "top": 0,
+          "bottom": 0,
+          "height": 0,
+          "visible": false
+        },
+        "send": {
+          "top": 0,
+          "bottom": 0,
+          "height": 0,
+          "visible": false
+        },
+        "emailTab": {
+          "disabled": false,
+          "unavailable": null,
+          "text": "Email"
+        },
+        "emailComposerPresent": true
+      }
+    },
+    {
+      "browser": "chromium",
+      "viewport": "desktop",
+      "case": "short-history-steven",
+      "file": "chromium-desktop-short-history-steven.png",
+      "metrics": {
+        "viewport": {
+          "w": 1440,
+          "h": 900
+        },
+        "card": {
+          "top": 147.5,
+          "bottom": 892,
+          "height": 744.5,
+          "visible": true
+        },
+        "composer": {
+          "top": 653.5,
+          "bottom": 891,
+          "height": 237.5,
+          "visible": true
+        },
+        "input": {
+          "top": 0,
+          "bottom": 0,
+          "height": 0,
+          "visible": false
+        },
+        "send": {
+          "top": 0,
+          "bottom": 0,
+          "height": 0,
+          "visible": false
+        },
+        "emailTab": {
+          "disabled": false,
+          "unavailable": null,
+          "text": "Email"
+        },
+        "emailComposerPresent": true
+      }
+    },
+    {
+      "browser": "chromium",
+      "viewport": "mobile",
+      "case": "long-history-mark",
+      "file": "chromium-mobile-long-history-mark.png",
+      "metrics": {
+        "viewport": {
+          "w": 390,
+          "h": 844
+        },
+        "card": {
+          "top": 221,
+          "bottom": 828,
+          "height": 607,
+          "visible": true
+        },
+        "composer": {
+          "top": 633.5,
+          "bottom": 827,
+          "height": 193.5,
+          "visible": true
+        },
+        "input": {
+          "top": 0,
+          "bottom": 0,
+          "height": 0,
+          "visible": false
+        },
+        "send": {
+          "top": 0,
+          "bottom": 0,
+          "height": 0,
+          "visible": false
+        },
+        "emailTab": {
+          "disabled": false,
+          "unavailable": null,
+          "text": "Email"
+        },
+        "emailComposerPresent": true
+      }
+    },
+    {
+      "browser": "chromium",
+      "viewport": "mobile",
+      "case": "short-history-steven",
+      "file": "chromium-mobile-short-history-steven.png",
+      "metrics": {
+        "viewport": {
+          "w": 390,
+          "h": 844
+        },
+        "card": {
+          "top": 221,
+          "bottom": 820,
+          "height": 599,
+          "visible": true
+        },
+        "composer": {
+          "top": 625.5,
+          "bottom": 819,
+          "height": 193.5,
+          "visible": true
+        },
+        "input": {
+          "top": 0,
+          "bottom": 0,
+          "height": 0,
+          "visible": false
+        },
+        "send": {
+          "top": 0,
+          "bottom": 0,
+          "height": 0,
+          "visible": false
+        },
+        "emailTab": {
+          "disabled": false,
+          "unavailable": null,
+          "text": "Email"
+        },
+        "emailComposerPresent": true
+      }
+    },
+    {
+      "browser": "webkit",
+      "viewport": "desktop",
+      "case": "long-history-mark",
+      "file": "webkit-desktop-long-history-mark.png",
+      "metrics": {
+        "viewport": {
+          "w": 1440,
+          "h": 900
+        },
+        "card": {
+          "top": -6792.078125,
+          "bottom": 1081.15625,
+          "height": 7873.234375,
+          "visible": true
+        },
+        "composer": {
+          "top": 376.78125,
+          "bottom": 1081.15625,
+          "height": 704.375,
+          "visible": true
+        },
+        "input": {
+          "top": 599.28125,
+          "bottom": 644.28125,
+          "height": 45,
+          "visible": true
+        },
+        "send": {
+          "top": 667.625,
+          "bottom": 685.625,
+          "height": 18,
+          "visible": true
+        },
+        "emailTab": {
+          "disabled": false,
+          "unavailable": null,
+          "text": "Email"
+        },
+        "emailComposerPresent": true
+      }
+    },
+    {
+      "browser": "webkit",
+      "viewport": "desktop",
+      "case": "short-history-steven",
+      "file": "webkit-desktop-short-history-steven.png",
+      "metrics": {
+        "viewport": {
+          "w": 1440,
+          "h": 900
+        },
+        "card": {
+          "top": -3559.078125,
+          "bottom": 1080.8125,
+          "height": 4639.890625,
+          "visible": true
+        },
+        "composer": {
+          "top": 376.4375,
+          "bottom": 1080.8125,
+          "height": 704.375,
+          "visible": true
+        },
+        "input": {
+          "top": 598.9375,
+          "bottom": 643.9375,
+          "height": 45,
+          "visible": true
+        },
+        "send": {
+          "top": 667.28125,
+          "bottom": 685.28125,
+          "height": 18,
+          "visible": true
+        },
+        "emailTab": {
+          "disabled": false,
+          "unavailable": null,
+          "text": "Email"
+        },
+        "emailComposerPresent": true
+      }
+    },
+    {
+      "browser": "webkit",
+      "viewport": "mobile",
+      "case": "long-history-mark",
+      "file": "webkit-mobile-long-history-mark.png",
+      "metrics": {
+        "viewport": {
+          "w": 390,
+          "h": 844
+        },
+        "card": {
+          "top": -6466.078125,
+          "bottom": 1071.15625,
+          "height": 7537.234375,
+          "visible": true
+        },
+        "composer": {
+          "top": 348.78125,
+          "bottom": 1071.15625,
+          "height": 722.375,
+          "visible": true
+        },
+        "input": {
+          "top": 571.28125,
+          "bottom": 616.28125,
+          "height": 45,
+          "visible": true
+        },
+        "send": {
+          "top": 639.625,
+          "bottom": 657.625,
+          "height": 18,
+          "visible": true
+        },
+        "emailTab": {
+          "disabled": false,
+          "unavailable": null,
+          "text": "Email"
+        },
+        "emailComposerPresent": true
+      }
+    },
+    {
+      "browser": "webkit",
+      "viewport": "mobile",
+      "case": "short-history-steven",
+      "file": "webkit-mobile-short-history-steven.png",
+      "metrics": {
+        "viewport": {
+          "w": 390,
+          "h": 844
+        },
+        "card": {
+          "top": -1487.078125,
+          "bottom": 1070.8125,
+          "height": 2557.890625,
+          "visible": true
+        },
+        "composer": {
+          "top": 348.4375,
+          "bottom": 1070.8125,
+          "height": 722.375,
+          "visible": true
+        },
+        "input": {
+          "top": 570.9375,
+          "bottom": 615.9375,
+          "height": 45,
+          "visible": true
+        },
+        "send": {
+          "top": 639.28125,
+          "bottom": 657.28125,
+          "height": 18,
+          "visible": true
+        },
+        "emailTab": {
+          "disabled": false,
+          "unavailable": null,
+          "text": "Email"
+        },
+        "emailComposerPresent": true
+      }
+    }
+  ],
+  "summary": [
+    {
+      "id": "chromium/desktop/long-history-mark",
+      "composerVisible": true,
+      "inputVisible": false,
+      "sendVisible": false,
+      "emailEnabled": true,
+      "emailUnavailableReason": null,
+      "emailComposerPresent": true
+    },
+    {
+      "id": "chromium/desktop/short-history-steven",
+      "composerVisible": true,
+      "inputVisible": false,
+      "sendVisible": false,
+      "emailEnabled": true,
+      "emailUnavailableReason": null,
+      "emailComposerPresent": true
+    },
+    {
+      "id": "chromium/mobile/long-history-mark",
+      "composerVisible": true,
+      "inputVisible": false,
+      "sendVisible": false,
+      "emailEnabled": true,
+      "emailUnavailableReason": null,
+      "emailComposerPresent": true
+    },
+    {
+      "id": "chromium/mobile/short-history-steven",
+      "composerVisible": true,
+      "inputVisible": false,
+      "sendVisible": false,
+      "emailEnabled": true,
+      "emailUnavailableReason": null,
+      "emailComposerPresent": true
+    },
+    {
+      "id": "webkit/desktop/long-history-mark",
+      "composerVisible": true,
+      "inputVisible": true,
+      "sendVisible": true,
+      "emailEnabled": true,
+      "emailUnavailableReason": null,
+      "emailComposerPresent": true
+    },
+    {
+      "id": "webkit/desktop/short-history-steven",
+      "composerVisible": true,
+      "inputVisible": true,
+      "sendVisible": true,
+      "emailEnabled": true,
+      "emailUnavailableReason": null,
+      "emailComposerPresent": true
+    },
+    {
+      "id": "webkit/mobile/long-history-mark",
+      "composerVisible": true,
+      "inputVisible": true,
+      "sendVisible": true,
+      "emailEnabled": true,
+      "emailUnavailableReason": null,
+      "emailComposerPresent": true
+    },
+    {
+      "id": "webkit/mobile/short-history-steven",
+      "composerVisible": true,
+      "inputVisible": true,
+      "sendVisible": true,
+      "emailEnabled": true,
+      "emailUnavailableReason": null,
+      "emailComposerPresent": true
+    }
+  ]
+}
