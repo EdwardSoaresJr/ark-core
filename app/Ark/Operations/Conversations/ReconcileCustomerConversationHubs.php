@@ -8,13 +8,16 @@ use Throwable;
 
 /**
  * Tenant-scoped backfill for established customers who have a valid email and a linked
- * phone conversation but no customer hub. Does not send mail, reopen work, or change ROs.
+ * phone conversation but no customer hub. Apply uses ConversationResolver::forCustomer,
+ * which may also stamp/link unambiguous historical phone/email endpoints (never overwrites
+ * conflicting ownership). Does not send mail, reopen work, or change RO links.
  */
 final class ReconcileCustomerConversationHubs
 {
     public function __construct(
         private readonly ConversationResolver $resolver,
         private readonly UnambiguousCustomerLookup $customers,
+        private readonly ClaimableCustomerEndpoints $claimableEndpoints,
     ) {}
 
     /**
@@ -23,13 +26,16 @@ final class ReconcileCustomerConversationHubs
      *     missing: int,
      *     created: int,
      *     would_create: int,
+     *     would_claim_endpoints: int,
+     *     claimed_endpoints: int,
      *     skipped_ambiguous: int,
      *     skipped_no_phone_link: int,
      *     already_had_hub: int,
      *     errors: list<array{customer_id: int, message: string}>,
      *     would_create_ids: list<int>,
      *     created_ids: list<int>,
-     *     skipped_ambiguous_ids: list<int>
+     *     skipped_ambiguous_ids: list<int>,
+     *     would_claim: list<array{customer_id: int, conversation_id: int, contact_surface: string, contact_address: string}>
      * }
      */
     public function run(bool $dryRun = true): array
@@ -39,6 +45,8 @@ final class ReconcileCustomerConversationHubs
             'missing' => 0,
             'created' => 0,
             'would_create' => 0,
+            'would_claim_endpoints' => 0,
+            'claimed_endpoints' => 0,
             'skipped_ambiguous' => 0,
             'skipped_no_phone_link' => 0,
             'already_had_hub' => 0,
@@ -46,6 +54,7 @@ final class ReconcileCustomerConversationHubs
             'would_create_ids' => [],
             'created_ids' => [],
             'skipped_ambiguous_ids' => [],
+            'would_claim' => [],
         ];
 
         $customerMorph = (new Customer)->getMorphClass();
@@ -80,19 +89,31 @@ final class ReconcileCustomerConversationHubs
                     }
 
                     $report['missing']++;
+                    $claimable = $this->claimableEndpoints->forCustomer($customer);
 
                     if ($dryRun) {
                         $report['would_create']++;
                         $report['would_create_ids'][] = (int) $customer->id;
+                        $report['would_claim_endpoints'] += $claimable->count();
+                        foreach ($claimable as $conversation) {
+                            $report['would_claim'][] = [
+                                'customer_id' => (int) $customer->id,
+                                'conversation_id' => (int) $conversation->id,
+                                'contact_surface' => $conversation->contact_surface->value,
+                                'contact_address' => (string) $conversation->contact_address,
+                            ];
+                        }
 
                         continue;
                     }
 
                     try {
+                        $beforeClaimed = $claimable->pluck('id')->all();
                         $hub = $this->resolver->forCustomer($customer);
                         if ($hub instanceof Conversation) {
                             $report['created']++;
                             $report['created_ids'][] = (int) $customer->id;
+                            $report['claimed_endpoints'] += count($beforeClaimed);
                         }
                     } catch (Throwable $exception) {
                         $report['errors'][] = [

@@ -2,6 +2,21 @@
 
 Lifecycle writes provision customer hubs via `EnsureCustomerConversationHub` (phone↔customer link when email is eligible; customer create/update when email is added or changed). Inbox reads stay mutation-free.
 
+## What apply mutates
+
+`communications:reconcile-customer-hubs --apply` calls `ConversationResolver::forCustomer` for each eligible customer. That:
+
+1. Creates the customer hub if missing (idempotent, locked).
+2. May **claim unambiguous historical phone/email endpoints** that already match the customer's current phone/email: stamp `customer_id` when null, add a customer conversation link, and attach a customer participant when needed.
+
+It does **not**:
+
+- Overwrite a conflicting non-null `customer_id` or a foreign customer link (`ConversationAdoption::canClaim` refuses).
+- Send messages, reopen resolved conversations, change assignments/owners, or alter repair-order links.
+- Adopt historical email addresses that are not the customer's current email, or shared/ambiguous contacts.
+
+Dry-run reports hubs that would be created **and** historical endpoints that would be claimed, without writing.
+
 ## Authorized read-only production inspection
 
 Do **not** run apply on production without a separate owner authorization that names the shop and the command.
@@ -17,10 +32,11 @@ Optional SQL (read-only) to count the missing-hub condition inside the shop data
 
 ```sql
 -- Customers with a valid-looking email, a linked phone conversation, and no customer hub.
+-- Adjust linkable_type if the shop uses a morph map alias.
 SELECT COUNT(DISTINCT c.id) AS missing_hubs
 FROM customers c
 INNER JOIN conversation_links cl
-  ON cl.linkable_type = 'customer' AND cl.linkable_id = c.id
+  ON cl.linkable_id = c.id
 INNER JOIN conversations phone
   ON phone.id = cl.conversation_id AND phone.contact_surface = 'phone'
 LEFT JOIN conversations hub
@@ -30,7 +46,7 @@ WHERE c.email IS NOT NULL AND TRIM(c.email) <> ''
   AND hub.id IS NULL;
 ```
 
-Record: inspected, missing, would_create, skipped_ambiguous, errors. Attach dry-run output to the release record.
+Record: inspected, missing, would_create, would_claim_endpoints, skipped_ambiguous, errors. Attach dry-run output to the release record.
 
 ## Reconciliation (data change — separate authorization)
 
@@ -38,11 +54,9 @@ Record: inspected, missing, would_create, skipped_ambiguous, errors. Attach dry-
 # Dry-run first (default).
 php artisan tenants:run "communications:reconcile-customer-hubs --dry-run" --tenants=<tenant-id>
 
-# Apply only after owner names this shop and authorizes hub creation.
+# Apply only after owner names this shop and authorizes hub creation + unambiguous endpoint claims.
 php artisan tenants:run "communications:reconcile-customer-hubs --apply" --tenants=<tenant-id>
 ```
-
-The command does not send messages, reopen resolved threads, change assignments, or alter repair-order links. It only ensures hubs through `ConversationResolver::forCustomer`.
 
 ## Coordinated release note
 

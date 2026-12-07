@@ -40,8 +40,8 @@ class ReconcileCustomerConversationHubsCommand extends Command
         }
 
         $this->components->info($dryRun
-            ? 'Dry run — no hubs will be created.'
-            : 'Applying — missing hubs will be created via ConversationResolver::forCustomer.');
+            ? 'Dry run — no hubs or endpoint claims will be written.'
+            : 'Applying — ConversationResolver::forCustomer creates hubs and may claim unambiguous historical endpoints.');
 
         $report = $reconcile->run(dryRun: $dryRun);
 
@@ -54,6 +54,7 @@ class ReconcileCustomerConversationHubsCommand extends Command
                 ['Skipped (ambiguous identity)', $report['skipped_ambiguous']],
                 ['Missing required hub', $report['missing']],
                 [$dryRun ? 'Hubs that would be created' : 'Hubs created', $dryRun ? $report['would_create'] : $report['created']],
+                [$dryRun ? 'Historical endpoints that would be claimed' : 'Historical endpoints claimed', $dryRun ? $report['would_claim_endpoints'] : $report['claimed_endpoints']],
                 ['Errors', count($report['errors'])],
             ],
         );
@@ -63,6 +64,18 @@ class ReconcileCustomerConversationHubsCommand extends Command
         }
         if ($report['created_ids'] !== []) {
             $this->components->info('Created hubs for customer ids: '.implode(', ', $report['created_ids']));
+        }
+        if ($report['would_claim'] !== []) {
+            $this->components->info('Would claim unambiguous historical endpoints (stamp/link only; no ownership overwrite):');
+            $this->table(
+                ['Customer', 'Conversation', 'Surface', 'Address'],
+                collect($report['would_claim'])->map(fn (array $row): array => [
+                    $row['customer_id'],
+                    $row['conversation_id'],
+                    $row['contact_surface'],
+                    $row['contact_address'],
+                ])->all(),
+            );
         }
         if ($report['skipped_ambiguous_ids'] !== []) {
             $this->components->warn('Ambiguous customer ids skipped: '.implode(', ', $report['skipped_ambiguous_ids']));
