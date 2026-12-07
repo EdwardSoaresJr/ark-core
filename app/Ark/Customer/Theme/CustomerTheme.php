@@ -175,9 +175,22 @@ final class CustomerTheme
             $onBrand = '#ffffff';
         }
         $brandHover = ThemeColor::mix($brand, $onBrand === '#ffffff' ? '#000000' : '#ffffff', 0.14);
-        $link = ThemeColor::untilContrast($brand, '#000000', [$surface, '#ffffff'], 4.5);
+        // Surface-alt matches Sites footer/chrome bands (≈#f7f7f7 on white shops). Link text must
+        // clear AA on those bands as well as the primary surface — not only pure white.
+        $surfaceAlt = ThemeColor::mix($surface, $ink, 0.035);
+        $linkBackgrounds = array_values(array_unique([
+            $surface,
+            $surfaceAlt,
+            '#ffffff',
+            '#f7f7f7',
+            '#f5f5f5',
+            '#f5f5f3',
+            '#efefef',
+            '#eef1f2',
+        ]));
+        $link = ThemeColor::untilContrast($brand, '#000000', $linkBackgrounds, 4.5);
         $linkHover = ThemeColor::mix($link, '#000000', 0.18);
-        $linkDark = ThemeColor::untilContrast($brand, '#ffffff', [self::DARK_SURFACE, '#1c1c1c'], 4.5);
+        $linkDark = ThemeColor::untilContrast($brand, '#ffffff', [self::DARK_SURFACE, '#1c1c1c', '#202222'], 4.5);
         $linkDarkHover = ThemeColor::mix($linkDark, '#ffffff', 0.2);
         [$control, $card] = self::RADII[$v['radius']];
 
@@ -207,7 +220,7 @@ final class CustomerTheme
                 '--public-link-rgb' => ThemeColor::channels($link),
                 '--public-link-hover' => $linkHover,
                 '--public-surface-shop' => $surface,
-                '--public-surface-shop-alt' => ThemeColor::mix($surface, $ink, 0.035),
+                '--public-surface-shop-alt' => $surfaceAlt,
                 '--public-surface-elevated' => $surface,
                 '--public-surface-input' => $surface,
                 '--public-text' => $ink,

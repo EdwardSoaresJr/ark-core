@@ -59,6 +59,28 @@ test('deeper cerulean primary buttons use white text at WCAG AA', function () {
         ->and(ThemeColor::contrast($vars['all']['--public-brand'], $vars['all']['--public-on-brand']))->toBeGreaterThanOrEqual(4.5);
 });
 
+test('LugsNPlugs cerulean links clear AA on footer and chrome alt surfaces without leaving the brand family', function () {
+    $vars = CustomerTheme::fromArray(['brand' => '#007da6', 'accent' => '#0099cc', 'ink' => '#171717', 'surface' => '#ffffff'])->variables();
+    $link = $vars['light']['--public-link'];
+
+    expect($link)->not->toBe('#007da6')
+        ->and($link)->toStartWith('#007') // stays in the cerulean family (not generic #0b5ed7)
+        ->and(ThemeColor::contrast($link, '#ffffff'))->toBeGreaterThanOrEqual(4.5)
+        ->and(ThemeColor::contrast($link, '#f7f7f7'))->toBeGreaterThanOrEqual(4.5)
+        ->and(ThemeColor::contrast($link, '#f5f5f3'))->toBeGreaterThanOrEqual(4.5)
+        ->and(ThemeColor::contrast($link, $vars['light']['--public-surface-shop-alt']))->toBeGreaterThanOrEqual(4.5)
+        ->and(ThemeColor::contrast($vars['dark']['--public-link'], '#121212'))->toBeGreaterThanOrEqual(4.5);
+});
+
+test('every brand color yields readable links on chrome alt surfaces', function (string $brand) {
+    $vars = CustomerTheme::fromArray(['brand' => $brand])->variables();
+    $link = $vars['light']['--public-link'];
+
+    expect(ThemeColor::contrast($link, '#ffffff'))->toBeGreaterThanOrEqual(4.5)
+        ->and(ThemeColor::contrast($link, '#f7f7f7'))->toBeGreaterThanOrEqual(4.5)
+        ->and(ThemeColor::contrast($link, $vars['light']['--public-surface-shop-alt']))->toBeGreaterThanOrEqual(4.5);
+})->with(['#007da6', '#0099cc', '#e37b24', '#0b5ed7']);
+
 test('invalid values fall back to the default one by one and nothing free-form reaches the stylesheet', function () {
     $theme = CustomerTheme::fromArray([
         'brand' => 'red;}</style><script>alert(1)</script>',
