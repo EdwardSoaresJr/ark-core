@@ -100,6 +100,11 @@ Inventory before adding tools. Preferred stack for browser UI:
 - No paid hosted GitHub Actions requirement.
 - No mandatory third-party accessibility SaaS subscription.
 - Machine-readable reports (JSON) plus human-readable violation summaries that identify screen/component context.
+- Full-document scans and targeted component scans.
+- **Enforce** vs **audit** modes: enforce gates new WCAG A/AA failures against a reviewed baseline; audit is report-only.
+- Reviewed baseline exceptions require rationale, owner, and remediation tracking. Impact labels do not waive failures.
+- Configured audit URLs must hard-fail on unreachable hosts, error pages, login redirects, and missing screen markers (unset optional URLs may skip explicitly).
+- Sanitize tokens, credentials, and personal information before committing reports; use synthetic data for authenticated flows.
 
 Automated results **do not** establish WCAG conformance by themselves.
 
