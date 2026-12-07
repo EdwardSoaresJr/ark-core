@@ -115,6 +115,12 @@ Metric: median first-response time (lead submitted → advisor first outbound). 
 
 **Operational rule:** Every conversation always has someone whose turn it is. Advisor's turn → Needs Attention. Customer's turn → off attention.
 
+## Accessibility
+
+Customer-facing and staff-facing UI targets [WCAG 2.2 Level AA](https://www.w3.org/TR/WCAG22/). Canonical standard: [ACCESSIBILITY.md](ACCESSIBILITY.md). Mapping, manual checklist, and release acceptance: [ACCESSIBILITY_WCAG_MAPPING.md](ACCESSIBILITY_WCAG_MAPPING.md), [ACCESSIBILITY_MANUAL_CHECKLIST.md](ACCESSIBILITY_MANUAL_CHECKLIST.md), [ACCESSIBILITY_RELEASE.md](ACCESSIBILITY_RELEASE.md).
+
+Do not claim ADA compliance or full WCAG conformance without evidenced evaluation. Automated checks are required where harnesses exist; they are not sufficient alone.
+
 ## Naming
 
 - Prefer authority terminology over CRUD terminology.

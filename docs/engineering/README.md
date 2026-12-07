@@ -10,6 +10,10 @@
 | [EMAIL_BOUNDARY.md](EMAIL_BOUNDARY.md) | Core emits typed email intents. Delivery stays outside Core. |
 | [RELEASE_PROTOCOL.md](RELEASE_PROTOCOL.md) | Implement, prepare, and deploy commands |
 | [OPERATING_DIRECTIVE.md](OPERATING_DIRECTIVE.md) | How we work: finish, stabilize, ship |
+| [ACCESSIBILITY.md](ACCESSIBILITY.md) | Canonical WCAG 2.2 AA accessibility engineering standard (A01) |
+| [ACCESSIBILITY_WCAG_MAPPING.md](ACCESSIBILITY_WCAG_MAPPING.md) | Mandatory vs recommended WCAG criteria mapping |
+| [ACCESSIBILITY_MANUAL_CHECKLIST.md](ACCESSIBILITY_MANUAL_CHECKLIST.md) | Repeatable manual a11y verification |
+| [ACCESSIBILITY_RELEASE.md](ACCESSIBILITY_RELEASE.md) | Accessibility release acceptance and regression policy |
 | [TABLER.md](TABLER.md) | Tabler UI: opt-in shell, conventions, and the per-view migration log |
 
 Confirm this tree with `./scripts/assert-canonical-core-repo.sh`. Production images require `SOURCE_COMMIT`.
