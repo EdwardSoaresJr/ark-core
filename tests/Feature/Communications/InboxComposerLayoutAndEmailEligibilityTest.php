@@ -152,6 +152,47 @@ test('opening a conversation thread does not create customer hubs or conversatio
         ->toBe($beforeHubs);
 });
 
+test('linked phone customers with email but no hub have no email compose target until lifecycle forCustomer', function (): void {
+    $customer = Customer::query()->create([
+        'first_name' => 'Legacy',
+        'last_name' => 'NoHub',
+        'phone' => '7195553210',
+        'email' => 'legacy.nohub@example.test',
+    ]);
+    $phone = Conversation::query()->create([
+        'contact_surface' => ConversationContactSurface::Phone,
+        'contact_address' => '7195553210',
+        'status' => ConversationStatus::Open,
+    ]);
+    ConversationLink::query()->create([
+        'conversation_id' => $phone->id,
+        'linkable_type' => $customer->getMorphClass(),
+        'linkable_id' => $customer->id,
+    ]);
+
+    $unified = app(UnifiedCustomerConversationProjection::class);
+    $before = $unified->composeTargets($customer, $phone);
+    expect(collect($before)->where('channel', 'email'))->toBeEmpty();
+
+    $this->actingAs($this->advisor);
+    $payload = invokeConversationThread((int) $phone->id);
+    expect(collect($payload['composer']['compose_targets'] ?? [])->where('channel', 'email'))->toBeEmpty()
+        ->and(Conversation::query()
+            ->where('contact_surface', ConversationContactSurface::Customer)
+            ->where('customer_id', $customer->id)
+            ->exists())->toBeFalse();
+
+    // Lifecycle write (compose start / recorder / linker paths), not Inbox reads.
+    $hub = app(ConversationResolver::class)->forCustomer($customer);
+    // Fresh projection: endpointsForCustomer is request-cached on the instance.
+    $after = app(UnifiedCustomerConversationProjection::class)->composeTargets($customer, $phone);
+    $email = collect($after)->where('channel', 'email');
+
+    expect($email)->toHaveCount(1)
+        ->and($email->first()['conversation_id'])->toBe($hub->id)
+        ->and($email->first()['destination'])->toBe('legacy.nohub@example.test');
+});
+
 test('Email composer tab is enabled on an SMS thread when a host provides emailReplyUrl for the customer hub', function (): void {
     $fixture = composerEligibilityFixture($this->advisor, 4);
     $hub = $fixture['hub'];
