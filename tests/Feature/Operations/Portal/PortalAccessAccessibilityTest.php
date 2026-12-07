@@ -17,4 +17,6 @@ it('portal access sign-in contact field uses a valid autocomplete token', functi
     expect($html)->toContain('id="contact"');
     expect($html)->toContain('autocomplete="username"');
     expect($html)->not->toContain('autocomplete="email tel"');
+    expect($html)->toContain('class="customer-skip-link"');
+    expect($html)->toContain('id="customer-main"');
 });

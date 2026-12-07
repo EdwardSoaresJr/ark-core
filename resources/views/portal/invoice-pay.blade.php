@@ -56,14 +56,15 @@
                     type="button"
                     class="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-slate-950 px-4 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
                     :disabled="busy || ! attempt"
+                    :aria-busy="busy ? 'true' : 'false'"
                     @click="submitPayment()"
                 >
                     <span x-show="! busy">{{ $payButtonLabel ?? 'Pay '.$balanceDue }}</span>
                     <span x-show="busy" x-cloak>Processing…</span>
                 </button>
 
-                <p x-show="message" x-text="message" x-cloak class="text-sm font-semibold text-emerald-800" aria-live="polite"></p>
-                <p x-show="error" x-text="error" x-cloak class="text-sm font-semibold text-red-700" aria-live="polite"></p>
+                <p x-show="message" x-text="message" x-cloak class="text-sm font-semibold text-emerald-800" role="status" aria-live="polite"></p>
+                <p x-show="error" x-text="error" x-cloak class="text-sm font-semibold text-red-700" role="alert"></p>
             </div>
         @endunless
 

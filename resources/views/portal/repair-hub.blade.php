@@ -1,4 +1,4 @@
-<x-portal.app>
+<x-portal.app a11y-screen="portal-repair-hub">
     @php
         $shopPhone = $shop['phone_display'] ?? $shop['phone'] ?? null;
         $concerns = $concerns ?? collect();

@@ -70,7 +70,7 @@
                 </form>
 
                 <p class="mt-4 text-center text-sm text-[color:var(--public-text-muted)]">
-                    <a href="{{ $retryAccessUrl }}" class="font-semibold text-[color:var(--public-link)] no-underline hover:text-[color:var(--public-link-hover)]">
+                    <a href="{{ $retryAccessUrl }}" class="font-semibold text-[color:var(--public-link)] underline underline-offset-2 decoration-[color:var(--public-link)]/40 hover:text-[color:var(--public-link-hover)] hover:decoration-[color:var(--public-link-hover)]">
                         Use a different email or number
                     </a>
                 </p>
@@ -78,7 +78,7 @@
                 @if ($codeWasRequested)
                     <p class="mt-3 text-center text-sm text-[color:var(--public-text-muted)]">
                         Didn’t receive your code?
-                        <a href="{{ $retryAccessUrl }}" class="font-semibold text-[color:var(--public-link)] no-underline hover:text-[color:var(--public-link-hover)]">
+                        <a href="{{ $retryAccessUrl }}" class="font-semibold text-[color:var(--public-link)] underline underline-offset-2 decoration-[color:var(--public-link)]/40 hover:text-[color:var(--public-link-hover)] hover:decoration-[color:var(--public-link-hover)]">
                             Resend code
                         </a>
                     </p>

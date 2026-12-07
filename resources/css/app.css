@@ -30891,6 +30891,31 @@ html.dark .ops-printing-cmd,
         transform: scale(1.03);
     }
 
+    .customer-skip-link {
+        position: absolute;
+        left: 0.75rem;
+        top: 0.75rem;
+        z-index: 1000;
+        padding: 0.55rem 0.9rem;
+        border-radius: var(--public-radius-control, 0.5rem);
+        background: var(--public-brand, #0b5ed7);
+        color: var(--public-on-brand, #ffffff);
+        font: 650 0.95rem/1.2 var(--public-font-body, system-ui, sans-serif);
+        text-decoration: none;
+        transform: translateY(-200%);
+    }
+
+    .customer-skip-link:focus,
+    .customer-skip-link:focus-visible {
+        transform: translateY(0);
+        outline: 3px solid var(--public-on-brand, #ffffff);
+        outline-offset: 2px;
+    }
+
+    .public-surface .customer-shell__main:focus {
+        outline: none;
+    }
+
     .customer-shell {
         --customer-shell-max: var(--public-content-max, 68rem);
         --customer-shell-half: calc(var(--public-content-max, 68rem) / 2);

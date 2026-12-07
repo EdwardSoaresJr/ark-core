@@ -12,7 +12,7 @@
     $needsAttentionOnly = (int) ($summary['needs_attention_count'] ?? 0);
 @endphp
 
-<x-portal.app>
+<x-portal.app a11y-screen="portal-inspection-report">
     <section class="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-sm">
         <div class="border-b border-slate-200/80 bg-gradient-to-b from-slate-50 to-white px-4 py-6 sm:px-6">
             @if ($staffPreview ?? false)
