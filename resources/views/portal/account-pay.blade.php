@@ -1,4 +1,4 @@
-<x-portal.app>
+<x-portal.app a11y-screen="portal-account-pay">
     <div class="container py-4">
         <h1 class="h3 mb-2">Pay your account</h1>
         <p class="text-secondary mb-4">Select invoices and pay securely with one card charge. Card details are tokenized by ARK Pay.</p>

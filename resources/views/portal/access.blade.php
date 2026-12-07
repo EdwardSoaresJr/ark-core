@@ -8,7 +8,7 @@
     $shopContactLabel = 'Contact our shop';
 @endphp
 
-<x-portal.app>
+<x-portal.app a11y-screen="portal-access">
     <x-customer.split-page variant="public">
         <x-slot:primary>
             <div class="public-hero">

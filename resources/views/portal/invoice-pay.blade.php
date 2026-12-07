@@ -6,7 +6,7 @@
         || str_contains(strtolower((string) ($pageTitle ?? '')), 'deposit');
 @endphp
 
-<x-portal.app>
+<x-portal.app a11y-screen="portal-invoice-pay">
     <section
         class="customer-panel"
         @unless ($staffPreview ?? false)

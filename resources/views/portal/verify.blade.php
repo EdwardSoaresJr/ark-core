@@ -6,7 +6,7 @@
     $codeWasRequested = (bool) ($hasPendingChallenge ?? false) || filled($destinationLabel ?? null) || session()->has('portal_access_notice');
 @endphp
 
-<x-portal.app>
+<x-portal.app a11y-screen="portal-verify">
     <x-customer.split-page variant="public" :sticky-rail="false">
         <x-slot:primary>
             <div class="public-hero">

@@ -29561,7 +29561,7 @@ html.dark .ops-printing-cmd,
         font-weight: 700;
         letter-spacing: 0.04em;
         text-transform: uppercase;
-        color: var(--public-link);
+        color: var(--public-text-muted);
     }
 
     .public-hero__title {
