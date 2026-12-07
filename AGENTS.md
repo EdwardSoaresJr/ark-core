@@ -4,7 +4,7 @@ Public Core runs the shop. Private ARK Shop sells the extras. Private Landlord r
 
 The policy is [docs/PRODUCT_BOUNDARY.md](docs/PRODUCT_BOUNDARY.md). Do not copy it into another instruction file.
 
-How we work: [docs/engineering/OPERATING_DIRECTIVE.md](docs/engineering/OPERATING_DIRECTIVE.md). The product boundary, release protocol, and production-protection rule take precedence.
+How we work: [docs/engineering/OPERATING_DIRECTIVE.md](docs/engineering/OPERATING_DIRECTIVE.md). The product boundary, release protocol, and production-protection rule take precedence. Accessibility targets WCAG 2.2 AA: [docs/engineering/ACCESSIBILITY.md](docs/engineering/ACCESSIBILITY.md).
 
 A change belongs here when a shop needs it to operate with no ARK Shop account. If that is unclear, stop and ask the project owner. Do not add SMS, MMS, voice, SIP, voicemail, recordings, proprietary provider SDKs, commercial credential stores, Square, PartsTech, or the legacy Platform texting client. Native customer email via installation-controlled SMTP/sendmail is allowed in standalone Core (never as a hosted SaaS fallback). `scripts/assert-no-communications.php` enforces the communications rule.
 

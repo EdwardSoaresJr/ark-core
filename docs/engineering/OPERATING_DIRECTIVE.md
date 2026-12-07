@@ -4,7 +4,7 @@ Effective 23 October 2026. Applies to ARK Core, ARK Shop, ARK Landlord, and ever
 
 Deliver a stable, useful, commercially viable ARK SaaS platform to real automotive repair shops. Quality and operational safety remain essential, but documentation, architecture and infrastructure exist to support delivery, not to postpone it.
 
-This directive does not replace [PRODUCT_BOUNDARY.md](../PRODUCT_BOUNDARY.md), [RELEASE_PROTOCOL.md](RELEASE_PROTOCOL.md), the [production-protection rule](../../.cursor/rules/production-protection.mdc), or the architectural rules in [STANDARDS.md](STANDARDS.md). Where they apply, they win.
+This directive does not replace [PRODUCT_BOUNDARY.md](../PRODUCT_BOUNDARY.md), [RELEASE_PROTOCOL.md](RELEASE_PROTOCOL.md), the [production-protection rule](../../.cursor/rules/production-protection.mdc), the architectural rules in [STANDARDS.md](STANDARDS.md), or the accessibility standard in [ACCESSIBILITY.md](ACCESSIBILITY.md). Where they apply, they win.
 
 ## Rules
 
@@ -14,7 +14,7 @@ This directive does not replace [PRODUCT_BOUNDARY.md](../PRODUCT_BOUNDARY.md), [
 4. Distinguish release blockers from nonblocking improvements.
 5. Record unrelated discoveries as follow-up issues. Expand the current task only for an immediate security, data-integrity, or production risk.
 6. Use existing documentation and test evidence. Do not repeat an investigation unless something material changed.
-7. Separate genuine regressions from known baseline failures, with evidence. Never hide a failure or weaken a security control to ship faster.
+7. Separate genuine regressions from known baseline failures, with evidence. Never hide a failure or weaken a security control to ship faster. Accessibility debt follows the same honesty rule: record it; do not silently suppress violations ([ACCESSIBILITY_RELEASE.md](ACCESSIBILITY_RELEASE.md)).
 8. Preserve production functionality and tenant isolation.
 9. Finish what you start: implementation, tests, PR, CI. Delivery stops at the authorized boundary.
 10. Stop when the acceptance criteria are met.

@@ -52,6 +52,7 @@ Never deploy. Never publish an image. Never change a live host, DNS, or tenant d
    - Core: `php bin/pest` for the affected tests. Do not use `vendor/bin/pest` when `vendor` is a symlink to another checkout. The overnight backlog is not a release gate.
    - Shop: the contract, package, and `php guard/self-test.php --core <ark-core>` checks that the change touches. Shop CI is `.github/workflows/boundary.yml`.
    - Landlord: the test files that cover the change. Do not point a test at a live shop.
+   - UI changes: applicable accessibility verification per [ACCESSIBILITY_RELEASE.md](ACCESSIBILITY_RELEASE.md) (automated axe where harness exists + relevant manual checklist sections). Do not disable unrelated release gates for accessibility work.
 4. Review the diff. Leave unrelated edits unstaged.
 5. Commit and push the feature branch. Open one pull request for one change.
 6. If the change visibly alters a screen, add a `## Visual Review` section to the pull request description:
