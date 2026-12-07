@@ -13,11 +13,11 @@ use App\Ark\Operations\Conversations\ConversationRecorder;
 use App\Ark\Operations\Conversations\ConversationResolver;
 use App\Ark\Operations\Conversations\ConversationStatus;
 use App\Ark\Operations\Customers\Customer;
+use App\Ark\Platform\Communications\PlatformCommunicationsInboxProjection;
 use App\Ark\Runtime\Authorization\ArkRole;
 use App\Models\User;
 use Database\Seeders\ArkAuthorizationSeeder;
 use Illuminate\Support\Carbon;
-
 beforeEach(function (): void {
     $this->seed(ArkAuthorizationSeeder::class);
     $this->advisor = User::factory()->create();
@@ -25,9 +25,9 @@ beforeEach(function (): void {
 });
 
 /**
- * Long SMS history on a phone endpoint linked to a customer who also has email on file.
+ * Established customer: phone endpoint + customer hub (lifecycle), optional long SMS history.
  *
- * @return array{customer: Customer, phone: Conversation}
+ * @return array{customer: Customer, phone: Conversation, hub: Conversation}
  */
 function composerEligibilityFixture(User $advisor, int $messageCount = 40): array
 {
@@ -47,6 +47,8 @@ function composerEligibilityFixture(User $advisor, int $messageCount = 40): arra
         'linkable_type' => $customer->getMorphClass(),
         'linkable_id' => $customer->id,
     ]);
+    // Hub creation belongs to the customer lifecycle, not Inbox reads.
+    $hub = app(ConversationResolver::class)->forCustomer($customer);
 
     $participants = app(ConversationParticipantResolver::class);
     $recorder = app(ConversationRecorder::class);
@@ -66,7 +68,19 @@ function composerEligibilityFixture(User $advisor, int $messageCount = 40): arra
         );
     }
 
-    return compact('customer', 'phone');
+    return compact('customer', 'phone', 'hub');
+}
+
+function invokeConversationThread(int $conversationId, string $section = 'inbox'): ?array
+{
+    $method = (new ReflectionClass(CommunicationsWorkspaceProjection::class))->getMethod('conversationThread');
+    $method->setAccessible(true);
+
+    return $method->invoke(
+        app(CommunicationsWorkspaceProjection::class),
+        $conversationId,
+        $section,
+    );
 }
 
 test('thread card pins the composer with a column flex layout so long histories cannot clip Send', function (): void {
@@ -86,18 +100,11 @@ test('thread card pins the composer with a column flex layout so long histories 
         ->and($html)->toContain('ark-comms-thread-wrap');
 });
 
-test('customer with email on file gets an Email compose target from a phone-only thread', function (): void {
+test('customer with email on file gets an Email compose target from a phone thread when the hub already exists', function (): void {
     $fixture = composerEligibilityFixture($this->advisor, 6);
     $this->actingAs($this->advisor);
 
-    $method = (new ReflectionClass(CommunicationsWorkspaceProjection::class))->getMethod('conversationThread');
-    $method->setAccessible(true);
-    $payload = $method->invoke(
-        app(CommunicationsWorkspaceProjection::class),
-        (int) $fixture['phone']->id,
-        'inbox',
-    );
-
+    $payload = invokeConversationThread((int) $fixture['phone']->id);
     $emailTargets = collect($payload['composer']['compose_targets'] ?? [])->where('channel', 'email');
 
     expect($payload)->not->toBeNull()
@@ -106,13 +113,48 @@ test('customer with email on file gets an Email compose target from a phone-only
         ->and($emailTargets->firstWhere('selected', true)['destination'] ?? null)
         ->toBe('mark.wilson.fixture@example.test')
         ->and($payload['composer']['email_conversation'])->toBeInstanceOf(Conversation::class)
+        ->and($payload['composer']['email_conversation']->id)->toBe($fixture['hub']->id)
         ->and($payload['composer']['email_conversation']->contact_surface)
         ->toBe(ConversationContactSurface::Customer);
 });
 
+test('opening a conversation thread does not create customer hubs or conversation links', function (): void {
+    $customer = Customer::query()->create([
+        'first_name' => 'Read',
+        'last_name' => 'Only',
+        'phone' => '7195553333',
+        'email' => 'read.only@example.test',
+    ]);
+    $phone = Conversation::query()->create([
+        'contact_surface' => ConversationContactSurface::Phone,
+        'contact_address' => '7195553333',
+        'status' => ConversationStatus::Open,
+    ]);
+    ConversationLink::query()->create([
+        'conversation_id' => $phone->id,
+        'linkable_type' => $customer->getMorphClass(),
+        'linkable_id' => $customer->id,
+    ]);
+
+    $beforeConversations = Conversation::query()->count();
+    $beforeLinks = ConversationLink::query()->count();
+    $beforeHubs = Conversation::query()
+        ->where('contact_surface', ConversationContactSurface::Customer)
+        ->count();
+
+    $this->actingAs($this->advisor);
+    invokeConversationThread((int) $phone->id);
+    invokeConversationThread((int) $phone->id);
+
+    expect(Conversation::query()->count())->toBe($beforeConversations)
+        ->and(ConversationLink::query()->count())->toBe($beforeLinks)
+        ->and(Conversation::query()->where('contact_surface', ConversationContactSurface::Customer)->count())
+        ->toBe($beforeHubs);
+});
+
 test('Email composer tab is enabled on an SMS thread when a host provides emailReplyUrl for the customer hub', function (): void {
     $fixture = composerEligibilityFixture($this->advisor, 4);
-    $hub = app(ConversationResolver::class)->forCustomer($fixture['customer']);
+    $hub = $fixture['hub'];
 
     app()->instance(CommunicationsWorkspaceSignals::class, new class($hub->id) implements CommunicationsWorkspaceSignals
     {
@@ -222,7 +264,6 @@ test('composeTargets exposes hub email when a dedicated phone endpoint already c
         'linkable_type' => $customer->getMorphClass(),
         'linkable_id' => $customer->id,
     ]);
-    // forCustomer claims/links the phone endpoint; do not create a duplicate link after.
     $hub = app(ConversationResolver::class)->forCustomer($customer);
 
     $targets = app(UnifiedCustomerConversationProjection::class)
@@ -233,4 +274,182 @@ test('composeTargets exposes hub email when a dedicated phone endpoint already c
         ->and(collect($targets)->firstWhere('channel', 'email')['conversation_id'])->toBe($hub->id)
         ->and(collect($targets)->firstWhere('channel', 'email')['destination'])
         ->toBe('both.channels@example.test');
+});
+
+test('customer email identity excludes a linked historical email that is not the customer address', function (): void {
+    $customer = Customer::query()->create([
+        'first_name' => 'Primary',
+        'last_name' => 'Mail',
+        'phone' => '7195554444',
+        'email' => 'primary.mail@example.test',
+    ]);
+    $phone = Conversation::query()->create([
+        'contact_surface' => ConversationContactSurface::Phone,
+        'contact_address' => '7195554444',
+        'status' => ConversationStatus::Open,
+    ]);
+    $historical = Conversation::query()->create([
+        'contact_surface' => ConversationContactSurface::Email,
+        'contact_address' => 'old.mail@example.test',
+        'status' => ConversationStatus::Open,
+    ]);
+    foreach ([$phone, $historical] as $endpoint) {
+        ConversationLink::query()->create([
+            'conversation_id' => $endpoint->id,
+            'linkable_type' => $customer->getMorphClass(),
+            'linkable_id' => $customer->id,
+        ]);
+    }
+    $hub = app(ConversationResolver::class)->forCustomer($customer);
+
+    $endpoints = app(UnifiedCustomerConversationProjection::class)->endpointsForCustomer($customer);
+    $targets = app(UnifiedCustomerConversationProjection::class)
+        ->composeTargets($customer, $phone);
+    $email = collect($targets)->where('channel', 'email');
+
+    // Email-surface rows must match the customer address (isWithCustomer); old.mail stays isolated.
+    expect($endpoints->contains(fn (Conversation $c): bool => (int) $c->id === (int) $historical->id))->toBeFalse()
+        ->and($email)->toHaveCount(1)
+        ->and($email->first()['destination'])->toBe('primary.mail@example.test')
+        ->and($email->first()['conversation_id'])->toBe($hub->id)
+        ->and($email->first()['selected'])->toBeTrue();
+});
+
+test('ambiguous email destinations keep email_reply_url null in Core and Platform', function (): void {
+    $customer = Customer::query()->create([
+        'first_name' => 'Ambiguous',
+        'last_name' => 'Mail',
+        'phone' => '7195555555',
+        // No single primary email — two stamped email endpoints require an explicit choice.
+        'email' => null,
+    ]);
+    $phone = Conversation::query()->create([
+        'contact_surface' => ConversationContactSurface::Phone,
+        'contact_address' => '7195555555',
+        'status' => ConversationStatus::Open,
+        'customer_id' => $customer->id,
+    ]);
+    $emailA = Conversation::query()->create([
+        'contact_surface' => ConversationContactSurface::Email,
+        'contact_address' => 'a.mail@example.test',
+        'status' => ConversationStatus::Open,
+        'customer_id' => $customer->id,
+    ]);
+    $emailB = Conversation::query()->create([
+        'contact_surface' => ConversationContactSurface::Email,
+        'contact_address' => 'b.mail@example.test',
+        'status' => ConversationStatus::Open,
+        'customer_id' => $customer->id,
+    ]);
+    foreach ([$phone, $emailA, $emailB] as $endpoint) {
+        ConversationLink::query()->create([
+            'conversation_id' => $endpoint->id,
+            'linkable_type' => $customer->getMorphClass(),
+            'linkable_id' => $customer->id,
+        ]);
+    }
+    app(ConversationResolver::class)->forCustomer($customer);
+
+    $payload = invokeConversationThread((int) $phone->id);
+    expect($payload)->not->toBeNull()
+        ->and($payload['composer'])->toHaveKey('email_reply_url')
+        ->and($payload['composer']['email_reply_url'])->toBeNull()
+        ->and($payload['composer']['email_conversation'])->toBeNull()
+        ->and(collect($payload['composer']['compose_targets'])->where('channel', 'email'))
+        ->toHaveCount(2)
+        ->and(collect($payload['composer']['compose_targets'])->where('channel', 'email')
+            ->every(fn (array $t): bool => ! empty($t['requires_selection'])))->toBeTrue();
+
+    app()->instance(CommunicationsWorkspaceSignals::class, new class implements CommunicationsWorkspaceSignals
+    {
+        public function deliveries(iterable $messages): array
+        {
+            return [];
+        }
+
+        public function contactPermission(Conversation $conversation, ?Customer $customer): ?array
+        {
+            return null;
+        }
+
+        public function messageNotes(iterable $messages): array
+        {
+            return [];
+        }
+
+        public function notices(): array
+        {
+            return [];
+        }
+
+        public function emailReplyUrl(Conversation $conversation): ?string
+        {
+            return 'https://host.test/email-replies/'.$conversation->id;
+        }
+
+        public function signature(?int $conversationId): string
+        {
+            return '';
+        }
+
+        public function liveEvents(): array
+        {
+            return [];
+        }
+    });
+
+    // Simulate Platform overwrite path against a Customer-surface opened thread with selection required.
+    $hub = Conversation::query()
+        ->where('customer_id', $customer->id)
+        ->where('contact_surface', ConversationContactSurface::Customer)
+        ->firstOrFail();
+    $thread = [
+        'events' => [],
+        'identity' => [],
+        'composer' => [
+            'conversation' => $hub,
+            'customer' => $customer,
+            'compose_targets' => $payload['composer']['compose_targets'],
+            'email_conversation' => null,
+            'email_reply_url' => null,
+            'sms_unavailable' => null,
+        ],
+    ];
+
+    $method = new ReflectionMethod(PlatformCommunicationsInboxProjection::class, 'applyWorkspaceSignals');
+    $method->setAccessible(true);
+    [$out] = $method->invoke(
+        app(PlatformCommunicationsInboxProjection::class),
+        $thread,
+        null,
+    );
+
+    expect($out['composer'])->toHaveKey('email_reply_url')
+        ->and($out['composer']['email_reply_url'])->toBeNull();
+});
+
+test('shared phone between two customers does not attach the wrong email destination', function (): void {
+    $a = Customer::query()->create([
+        'first_name' => 'Ada',
+        'last_name' => 'One',
+        'phone' => '7195556666',
+        'email' => 'ada.one@example.test',
+    ]);
+    $b = Customer::query()->create([
+        'first_name' => 'Bea',
+        'last_name' => 'Two',
+        'phone' => '7195556666',
+        'email' => 'bea.two@example.test',
+    ]);
+    $shared = Conversation::query()->create([
+        'contact_surface' => ConversationContactSurface::Phone,
+        'contact_address' => '7195556666',
+        'status' => ConversationStatus::Open,
+    ]);
+
+    $targets = app(UnifiedCustomerConversationProjection::class)
+        ->composeTargets($a, $shared, collect([$shared]));
+
+    expect(collect($targets)->where('channel', 'email'))->toBeEmpty()
+        ->and(collect($targets)->pluck('channel')->all())->toBe(['sms']);
 });

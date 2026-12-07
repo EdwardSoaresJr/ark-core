@@ -16,7 +16,6 @@ use App\Ark\Operations\Conversations\ConversationStatus;
 use App\Ark\Operations\Conversations\ConversationWaitingOn;
 use App\Ark\Operations\Conversations\ConversationPin;
 use App\Ark\Operations\Conversations\ConversationPinning;
-use App\Ark\Operations\Conversations\ConversationResolver;
 use App\Ark\Operations\Conversations\ConversationWork;
 use App\Ark\Operations\Conversations\CustomerCallContext;
 use App\Ark\Operations\Conversations\CustomerCallContextResolver;
@@ -1318,30 +1317,14 @@ final class CommunicationsWorkspaceProjection
         // Customer-owned threads need the full endpoint set so Email/SMS composers resolve from
         // authoritative customer contact data even when the other channel has no messages in the
         // loaded timeline page. Warranty/vendor email stays single-endpoint.
+        // Read-only: never create hubs or claim endpoints here — ConversationResolver::forCustomer
+        // remains a lifecycle write. Existing hubs/email endpoints are discovered via the query.
         $knownEndpoints = match (true) {
             $customerIsThreadOwner => $unified
                 ->endpointsForCustomer($customer)
                 ->whenEmpty(fn () => $unified->endpointsFromEvents($conversation, $events)),
             default => collect([$conversation]),
         };
-        // When the customer has an email on file but no hub/email endpoint is linked yet,
-        // ensure the customer hub so composeTargets can expose Email without inventing a
-        // parallel contact-keyed email conversation.
-        if (
-            $customerIsThreadOwner
-            && filled(trim((string) $customer->email))
-            && ! $knownEndpoints->contains(
-                fn (Conversation $endpoint): bool => in_array($endpoint->contact_surface, [
-                    ConversationContactSurface::Email,
-                    ConversationContactSurface::Customer,
-                ], true),
-            )
-        ) {
-            $hub = app(ConversationResolver::class)->forCustomer($customer);
-            if (! $knownEndpoints->contains(fn (Conversation $endpoint): bool => (int) $endpoint->id === (int) $hub->id)) {
-                $knownEndpoints = $knownEndpoints->push($hub)->values();
-            }
-        }
         $composeTargets = $customerIsThreadOwner
             ? $unified->composeTargets($customer, $conversation, $knownEndpoints)
             : $unified->composeTargets(null, $conversation, $knownEndpoints);

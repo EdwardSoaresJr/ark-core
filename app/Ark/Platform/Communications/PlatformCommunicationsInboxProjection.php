@@ -1307,13 +1307,23 @@ final class PlatformCommunicationsInboxProjection
             if (is_array($thread['composer'] ?? null)) {
                 // Prefer the resolved email endpoint (customer hub or email surface), not the
                 // opened phone conversation — otherwise Email stays disabled on SMS threads.
+                // When Core requires explicit destination selection, keep the send URL null so
+                // Platform cannot restore a premature reply action.
+                $emailNeedsSelection = collect($thread['composer']['compose_targets'] ?? [])->contains(
+                    fn (mixed $target): bool => is_array($target)
+                        && ($target['channel'] ?? null) === 'email'
+                        && ! empty($target['requires_selection']),
+                );
                 $emailEndpoint = $thread['composer']['email_conversation'] ?? null;
-                $emailReplyConversation = $emailEndpoint instanceof Conversation
-                    ? $emailEndpoint
-                    : (in_array($core->contact_surface, [
+                $emailReplyConversation = match (true) {
+                    $emailNeedsSelection => null,
+                    $emailEndpoint instanceof Conversation => $emailEndpoint,
+                    in_array($core->contact_surface, [
                         ConversationContactSurface::Email,
                         ConversationContactSurface::Customer,
-                    ], true) ? $core : null);
+                    ], true) => $core,
+                    default => null,
+                };
                 $thread['composer']['email_reply_url'] = $emailReplyConversation instanceof Conversation
                     ? $this->signals->emailReplyUrl($emailReplyConversation)
                     : null;
