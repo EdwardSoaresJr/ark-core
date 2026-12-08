@@ -93,19 +93,17 @@ No production migrate / reconcile / deploy.
 
 ## Final candidate SHAs
 
-- Stage 1 (#355): `7f00359a1e40f32b730a01d737a4e5fd9b94520f`
-- Stage 2 (#356): `eb32cdcc8145d6ecd2f5799a7bb0cd99aaeb252b`
-- Stage 3 (#357): tip after this evidence commit (see `git rev-parse origin/feat/comms-alt-a-stage3-mentions-deeplinks`)
-
-Working tip at write time: `23e37db00f03ee14158dcd516b9aafc8ef041951`
+- Stage 1 (#355): 
+- Stage 2 (#356): 
+- Stage 3 (#357): 
 
 Preview: https://lnpa031.ark-a03-1.test/app/communications/inbox
 
-Evidence index: `docs/communications/evidence/alt-a-stabilization-2026-12/`
+Evidence: 
 
 ## Remaining focused CI blockers (Stage 1 vs main)
 
 Not skipped — still failing on tip and must clear before merge:
 
-- `CommunicationsContextIntegrityTest::ann cox historical call on RO 1563…` (call event not found with visit RO #1563)
-- `CommunicationsWorkspaceThreadPagingTest::a long thread opens…` (older page count 51 vs OLDER_PAGE 100)
+-  (call event not found with visit RO #1563)
+-  (older page count 51 vs OLDER_PAGE 100)
