@@ -2208,7 +2208,7 @@ final class CommunicationsWorkspaceProjection
     }
 
     /**
-     * Align conversation sort_at with the SQL activity clock (max message/call/updated_at).
+     * Align conversation sort_at with the SQL activity clock (max message/call).
      * Remapped call rows otherwise keep an older call timestamp and reappear on later pages.
      *
      * @param  list<array<string, mixed>>  $items
@@ -2523,6 +2523,10 @@ final class CommunicationsWorkspaceProjection
         });
     }
 
+    /**
+     * Latest message or call time only. Intentionally omits conversations.updated_at so
+     * identity stamps, hub provision, and administrative saves cannot promote Inbox rows.
+     */
     private function latestCommunicationActivitySql(): string
     {
         $hasMessages = SchemaPresence::hasTable('conversation_messages');
@@ -2530,14 +2534,12 @@ final class CommunicationsWorkspaceProjection
         $messageAt = $hasMessages ? 'comms_last_message.last_message_at' : 'NULL';
         $callAt = $hasCalls ? 'comms_last_call.last_call_at' : 'NULL';
 
-        return 'COALESCE('
-            .'CASE'
+        return 'CASE'
             ." WHEN {$messageAt} IS NULL THEN {$callAt}"
             ." WHEN {$callAt} IS NULL THEN {$messageAt}"
             ." WHEN {$callAt} > {$messageAt} THEN {$callAt}"
             ." ELSE {$messageAt}"
-            .' END,'
-            .' conversations.updated_at)';
+            .' END';
     }
 
     private function normalizeListCursorSortAt(string $afterSortAt): string
@@ -2876,7 +2878,8 @@ final class CommunicationsWorkspaceProjection
         $hasCalls = SchemaPresence::hasTable('call_sessions');
 
         if (! $hasMessages && ! $hasCalls) {
-            $query->orderByDesc('conversations.updated_at')->orderByDesc('conversations.id');
+            // No communication tables: stable id order only (never updated_at).
+            $query->orderByDesc('conversations.id');
 
             return;
         }
@@ -2915,20 +2918,12 @@ final class CommunicationsWorkspaceProjection
             });
         }
 
-        $messageAt = $hasMessages ? 'comms_last_message.last_message_at' : 'NULL';
-        $callAt = $hasCalls ? 'comms_last_call.last_call_at' : 'NULL';
+        $activity = $this->latestCommunicationActivitySql();
 
+        // Null activity sorts last; then newest communication; id is deterministic tie-break.
         $query
-            ->orderByRaw(
-                'COALESCE('
-                .'CASE'
-                ." WHEN {$messageAt} IS NULL THEN {$callAt}"
-                ." WHEN {$callAt} IS NULL THEN {$messageAt}"
-                ." WHEN {$callAt} > {$messageAt} THEN {$callAt}"
-                ." ELSE {$messageAt}"
-                .' END,'
-                .' conversations.updated_at) DESC',
-            )
+            ->orderByRaw("({$activity} IS NULL) ASC")
+            ->orderByRaw("({$activity}) DESC")
             ->orderByDesc('conversations.id');
     }
 
@@ -2937,7 +2932,7 @@ final class CommunicationsWorkspaceProjection
      */
     private function lastCommunicationActivityOrderSql(): string
     {
-        return 'COALESCE((SELECT MAX(occurred_at) FROM conversation_messages WHERE conversation_messages.conversation_id = conversations.id), conversations.updated_at)';
+        return '(SELECT MAX(occurred_at) FROM conversation_messages WHERE conversation_messages.conversation_id = conversations.id)';
     }
 
     /**
@@ -3077,8 +3072,9 @@ final class CommunicationsWorkspaceProjection
             : null;
         $headline = $phone ?: ((string) $conversation->contact_address !== '' ? (string) $conversation->contact_address : 'Unmatched');
         $originLabel = $lead instanceof Lead ? $lead->source->opportunityLabel() : null;
-        // Inbox age/sort track last communication activity, not assignment/status posture.
-        $activityAt = $latest?->occurred_at ?? $conversation->created_at;
+        // Inbox sort tracks communication activity only (messages here; calls overlay later).
+        $activityAt = $latest?->occurred_at;
+        $ageAt = $activityAt ?? $conversation->created_at;
 
         return [
             'key' => $key,
@@ -3094,7 +3090,7 @@ final class CommunicationsWorkspaceProjection
             'reason' => $resolved ? 'Resolved' : ($conversation->waiting_on?->label() ?? 'Open'),
             'turn' => $turn,
             'needs_attention' => ! $resolved && $turn === 'shop',
-            'age_label' => $activityAt?->diffForHumans(short: true) ?? '',
+            'age_label' => $ageAt?->diffForHumans(short: true) ?? '',
             'pressure_score' => null,
             'assigned_label' => filled($ownerName) ? (string) $ownerName : null,
             'customer_id' => $conversation->customer_id !== null ? (int) $conversation->customer_id : null,

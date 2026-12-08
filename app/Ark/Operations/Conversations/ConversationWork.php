@@ -131,7 +131,7 @@ final class ConversationWork
         $customer = ConversationWaitingOn::Customer->value;
         $now = now();
 
-        return match ($lane) {
+        $query = match ($lane) {
             // Active Inbox: open + resolved. Archive and Spam are separate folders.
             'all' => $query->whereIn('status', [
                 ConversationStatus::Open->value,
@@ -147,6 +147,8 @@ final class ConversationWork
                     $due->whereNull('follow_up_due_at')
                         ->orWhere('follow_up_due_at', '>', $now);
                 }),
+            // Needs Attention: open shop-turn, or overdue customer follow-up.
+            // Authoritative Inbox lane definition (Advisor badge shop-turn aligns to this).
             default => $query
                 ->where('status', $open)
                 ->where(function (Builder $needs) use ($customer, $now): void {
@@ -159,6 +161,28 @@ final class ConversationWork
                         });
                 }),
         };
+
+        // Customer hubs are identity/routing structures. Without messages they must not
+        // occupy All / Needs / Waiting / Resolved as if they were communications.
+        // Compose can still open them via selection synthesize / out_of_filter.
+        if (! in_array($lane, ['archived', 'spam'], true)) {
+            $this->excludeIdentityOnlyCustomerHubs($query);
+        }
+
+        return $query;
+    }
+
+    /**
+     * @param  Builder<Conversation>  $query
+     */
+    private function excludeIdentityOnlyCustomerHubs(Builder $query): void
+    {
+        $customerSurface = ConversationContactSurface::Customer->value;
+
+        $query->where(function (Builder $visible) use ($customerSurface): void {
+            $visible->where('contact_surface', '!=', $customerSurface)
+                ->orWhereHas('messages');
+        });
     }
 
     /**
