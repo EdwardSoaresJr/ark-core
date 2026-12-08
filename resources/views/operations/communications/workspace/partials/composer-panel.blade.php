@@ -238,8 +238,9 @@
                 @php
                     $composerCustomer = $composer['customer'] ?? $composer['repair_order']?->customer;
                     $primaryRepairOrder = $composer['repair_order'] ?? null;
-                    // SMS always sends through the phone endpoint conversation, even when the opened thread is email.
-                    $textsThisThread = $smsConversation->contact_surface === \App\Ark\Operations\Conversations\ConversationContactSurface::Phone;
+                    // SMS may send from a phone endpoint or from the customer hub when that hub
+                    // accepts SMS (phone on file, no dedicated phone row). Email-only threads stay out.
+                    $textsThisThread = $smsConversation->acceptsSmsComposer();
                 @endphp
 
                 @if ($smsBlocked)
