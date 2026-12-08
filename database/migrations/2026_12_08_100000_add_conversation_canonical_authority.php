@@ -34,9 +34,16 @@ return new class extends Migration
                 $table->string('normalized_address', 191);
                 $table->timestamp('valid_from');
                 $table->timestamp('valid_to')->nullable();
+                // 1 while active (valid_to null); null when ended — unique allows one active owner
+                // (MySQL/SQLite both allow multiple NULLs in a unique index).
+                $table->unsignedTinyInteger('active_slot')->nullable();
                 $table->string('source', 32)->default('resolver');
                 $table->timestamps();
 
+                $table->unique(
+                    ['channel_surface', 'normalized_address', 'active_slot'],
+                    'conv_bind_one_active_addr',
+                );
                 $table->index(
                     ['channel_surface', 'normalized_address', 'valid_to'],
                     'conv_bind_addr_active_idx',

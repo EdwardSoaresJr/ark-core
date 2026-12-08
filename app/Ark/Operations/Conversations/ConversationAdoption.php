@@ -17,6 +17,7 @@ final class ConversationAdoption
         private readonly UnambiguousCustomerLookup $customers,
         private readonly ConversationCanonical $canonical,
         private readonly ConversationChannelBindings $bindings,
+        private readonly ConversationCommunicationActivity $activity,
     ) {}
 
     /**
@@ -42,6 +43,17 @@ final class ConversationAdoption
 
         if ($foreignOwner) {
             return false;
+        }
+
+        // Redirected historical storage is already owned — do not re-claim via mutable fields.
+        if ($conversation->canonical_conversation_id !== null) {
+            return (int) $conversation->canonical_conversation_id === (int) (
+                Conversation::query()
+                    ->where('customer_id', $customer->id)
+                    ->where('contact_surface', ConversationContactSurface::Customer)
+                    ->orderBy('id')
+                    ->value('id') ?? 0
+            );
         }
 
         return match ($conversation->contact_surface) {
@@ -97,13 +109,12 @@ final class ConversationAdoption
             if ($hub instanceof Conversation
                 && $locked->contact_surface !== ConversationContactSurface::Customer
                 && (int) $locked->id !== (int) $hub->id) {
+                $surface = $locked->contact_surface;
+                $address = (string) $locked->contact_address;
+
                 $this->canonical->redirect($locked, $hub, 'adoption');
-                $this->bindings->bind(
-                    $hub,
-                    $locked->contact_surface,
-                    (string) $locked->contact_address,
-                    'adoption',
-                );
+                $this->bindings->adoptFromEndpoint($hub, $locked, $surface, $address, 'adoption');
+                $this->activity->preserveFrom($hub, $locked);
             }
 
             return $locked->fresh() ?? $locked;

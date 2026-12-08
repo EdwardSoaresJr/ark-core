@@ -8,17 +8,27 @@ use RuntimeException;
 /**
  * Cycle-free, tenant-scoped canonical redirect resolution.
  * Historical messages stay on the storage conversation; authority follows the redirect chain.
+ *
+ * Reads always honor existing redirects (even if the write gate is off) so ownership of
+ * communications received while canonical authority was enabled is never compromised.
  */
 final class ConversationCanonical
 {
-    public function enabled(): bool
+    /** Whether new redirects / bindings / activity writes are enabled. */
+    public function writesEnabled(): bool
     {
         return (bool) config('ark-communications.canonical_authority', true);
     }
 
+    /** @deprecated Use writesEnabled(); kept for call-site compatibility. */
+    public function enabled(): bool
+    {
+        return $this->writesEnabled();
+    }
+
     public function resolve(Conversation $conversation): Conversation
     {
-        if (! $this->enabled() || $conversation->canonical_conversation_id === null) {
+        if ($conversation->canonical_conversation_id === null) {
             return $conversation;
         }
 
@@ -42,13 +52,20 @@ final class ConversationCanonical
         return $current;
     }
 
+    public function resolveId(int $conversationId): ?Conversation
+    {
+        $conversation = Conversation::query()->find($conversationId);
+
+        return $conversation instanceof Conversation ? $this->resolve($conversation) : null;
+    }
+
     /**
      * Point $from at $to as canonical authority. Both rows stay; messages are not moved.
      * Refuses cross-customer stamped ownership and self/cycles.
      */
     public function redirect(Conversation $from, Conversation $to, string $source = 'adoption'): Conversation
     {
-        if (! $this->enabled()) {
+        if (! $this->writesEnabled()) {
             return $from;
         }
 
@@ -58,7 +75,7 @@ final class ConversationCanonical
             return $from;
         }
 
-        return DB::transaction(function () use ($from, $target, $source): Conversation {
+        return DB::transaction(function () use ($from, $target): Conversation {
             /** @var Conversation $locked */
             $locked = Conversation::query()->whereKey($from->id)->lockForUpdate()->firstOrFail();
             $canonical = $this->resolve(
@@ -89,16 +106,27 @@ final class ConversationCanonical
     }
 
     /**
-     * Clear redirect so the endpoint may again be an unmatched authority (e.g. phone reassigned away).
+     * Archive a redirected endpoint's surface address so the normalized address can be
+     * reused for a new unmatched authority without clearing historical ownership/redirect.
+     * Format: {normalized}#hist:{endpointId} — keeps conv_surface_addr_unique intact.
      */
-    public function clearRedirect(Conversation $conversation): Conversation
+    public function archiveSurfaceAddressForReuse(Conversation $endpoint, string $normalizedAddress): Conversation
     {
-        if ($conversation->canonical_conversation_id === null) {
-            return $conversation;
+        if ($endpoint->canonical_conversation_id === null) {
+            return $endpoint;
         }
 
-        $conversation->forceFill(['canonical_conversation_id' => null])->save();
+        if ((string) $endpoint->contact_address !== $normalizedAddress) {
+            return $endpoint;
+        }
 
-        return $conversation->fresh() ?? $conversation;
+        $archived = $normalizedAddress.'#hist:'.$endpoint->id;
+        if (strlen($archived) > 191) {
+            $archived = substr($normalizedAddress, 0, max(1, 191 - 20)).'#hist:'.$endpoint->id;
+        }
+
+        $endpoint->forceFill(['contact_address' => $archived])->save();
+
+        return $endpoint->fresh() ?? $endpoint;
     }
 }

@@ -31,11 +31,15 @@ final class StaffNotifier
             return null;
         }
 
+        $canonicalId = $conversation !== null
+            ? app(ConversationCanonical::class)->resolve($conversation)->id
+            : null;
+
         try {
             return StaffNotification::query()->create([
                 'user_id' => $user->id,
                 'kind' => $kind,
-                'conversation_id' => $conversation?->id,
+                'conversation_id' => $canonicalId,
                 'subject_type' => $subject?->getMorphClass(),
                 'subject_id' => $subject?->getKey(),
                 'title' => $title,

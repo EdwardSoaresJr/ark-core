@@ -17,6 +17,7 @@ class ConversationChannelBinding extends Model
         'normalized_address',
         'valid_from',
         'valid_to',
+        'active_slot',
         'source',
     ];
 

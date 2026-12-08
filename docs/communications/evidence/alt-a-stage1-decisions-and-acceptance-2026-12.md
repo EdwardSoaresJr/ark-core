@@ -51,8 +51,18 @@ Lifecycle coverage in `CanonicalConversationAuthorityStage1Test`:
 See [alt-a-stage1-performance-baseline-2026-12.md](alt-a-stage1-performance-baseline-2026-12.md).  
 500ms is a ceiling, not permission to regress faster measured operations. Stage 2 must re-measure equivalent fixtures.
 
+## Corrections (pre-merge)
+
+Independent review defects fixed on this branch — see [alt-a-stage1-corrections-2026-12.md](alt-a-stage1-corrections-2026-12.md).
+
+Additional command:
+
+```bash
+php artisan test --filter='CanonicalConversationAuthorityStage1|CanonicalAuthorityCorrections'
+```
+
 ## Remaining blockers before Stage 2 product PR
 
 - Stage 1 PR review + merge to main (docs+code), still **no production migrate**.
-- Stage 2 must eliminate call Inbox list kind and permanent `CommunicationsWorkspaceListDedupe`.
-- Hosted Stancl-specific lifecycle still needs an explicit Feature case against FakeStancl / platform inbox gate in Stage 2 prep (Core resolver paths covered here).
+- Stage 2 must eliminate call Inbox list kind and permanent `CommunicationsWorkspaceListDedupe`, add identity-first SQL pagination, unified timeline/composer, hosted Stancl coverage, and re-measure performance.
+
