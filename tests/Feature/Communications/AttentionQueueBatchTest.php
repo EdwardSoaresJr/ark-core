@@ -33,6 +33,19 @@ test('shop attention batches customer lead and advisor lookups', function () {
             'phone' => $phone,
         ]);
         $conversation = $work->ensureForPhone($phone, $customer);
+        $customerParticipant = ConversationParticipant::query()->create([
+            'conversation_id' => $conversation->id,
+            'participant_type' => ConversationParticipantType::Customer,
+            'customer_id' => $customer->id,
+        ]);
+        ConversationMessage::query()->create([
+            'conversation_id' => $conversation->id,
+            'conversation_participant_id' => $customerParticipant->id,
+            'channel' => OperationalCommunicationChannel::Sms,
+            'direction' => OperationalCommunicationDirection::Inbound,
+            'body' => 'Batch inbound '.$index,
+            'occurred_at' => now()->subMinutes(5),
+        ]);
         $work->markNeedsAttention($conversation);
     }
 
@@ -122,7 +135,21 @@ test('a request builds the attention queue once', function () {
         'last_name' => 'Per Request',
         'phone' => '7195552110',
     ]);
-    $work->markNeedsAttention($work->ensureForPhone('7195552110', $customer));
+    $conversation = $work->ensureForPhone('7195552110', $customer);
+    $customerParticipant = ConversationParticipant::query()->create([
+        'conversation_id' => $conversation->id,
+        'participant_type' => ConversationParticipantType::Customer,
+        'customer_id' => $customer->id,
+    ]);
+    ConversationMessage::query()->create([
+        'conversation_id' => $conversation->id,
+        'conversation_participant_id' => $customerParticipant->id,
+        'channel' => OperationalCommunicationChannel::Sms,
+        'direction' => OperationalCommunicationDirection::Inbound,
+        'body' => 'Once inbound',
+        'occurred_at' => now()->subMinutes(5),
+    ]);
+    $work->markNeedsAttention($conversation);
 
     $resolver = app(CommunicationsQueueResolver::class);
     $full = $resolver->resolve($advisor);

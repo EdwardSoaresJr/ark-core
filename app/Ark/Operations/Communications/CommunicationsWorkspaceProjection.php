@@ -2208,7 +2208,7 @@ final class CommunicationsWorkspaceProjection
     }
 
     /**
-     * Align conversation sort_at with the SQL activity clock (max message/call/updated_at).
+     * Align conversation sort_at with the SQL activity clock (max message/call).
      * Remapped call rows otherwise keep an older call timestamp and reappear on later pages.
      *
      * @param  list<array<string, mixed>>  $items
@@ -2297,14 +2297,24 @@ final class CommunicationsWorkspaceProjection
             function (array $item) use ($afterSortAt, $afterKey): bool {
                 $sortAt = (string) ($item['sort_at'] ?? '');
                 $key = (string) ($item['key'] ?? '');
-                if ($sortAt === '' || $key === '') {
+                if ($key === '') {
                     return false;
                 }
+
+                // Null activity sorts after every timestamp — never "already delivered" vs a real cursor.
+                if ($sortAt === '') {
+                    if (trim($afterSortAt) === '') {
+                        return $this->listKeySortsAfterCursor($key, $afterKey);
+                    }
+
+                    return true;
+                }
+
                 // Newer than cursor → already on a prior page.
                 if ($sortAt > $afterSortAt) {
                     return false;
                 }
-                if ($sortAt === $afterSortAt && strcmp($key, $afterKey) >= 0) {
+                if ($sortAt === $afterSortAt && ! $this->listKeySortsAfterCursor($key, $afterKey)) {
                     return false;
                 }
 
@@ -2396,8 +2406,17 @@ final class CommunicationsWorkspaceProjection
             function (array $item) use ($afterSortAt, $afterKey): bool {
                 $sortAt = (string) ($item['sort_at'] ?? '');
                 $key = (string) ($item['key'] ?? '');
-                if ($sortAt === '' || $key === '' || $key === $afterKey) {
+                if ($key === '' || $key === $afterKey) {
                     return false;
+                }
+
+                // Null/empty activity sorts after every timestamp (same as SQL nulls-last).
+                if (trim($afterSortAt) === '') {
+                    return $sortAt === '' && $this->listKeySortsAfterCursor($key, $afterKey);
+                }
+
+                if ($sortAt === '') {
+                    return true;
                 }
                 if ($sortAt < $afterSortAt) {
                     return true;
@@ -2406,8 +2425,8 @@ final class CommunicationsWorkspaceProjection
                     return false;
                 }
 
-                // Same timestamp: keep rows that sort after the cursor key (DESC order → lexicographically smaller keys).
-                return strcmp($key, $afterKey) < 0;
+                // Same timestamp: keep rows that sort after the cursor (numeric id DESC for conversations).
+                return $this->listKeySortsAfterCursor($key, $afterKey);
             },
         ));
     }
@@ -2439,7 +2458,7 @@ final class CommunicationsWorkspaceProjection
                     return false;
                 }
 
-                return strcmp($key, $afterKey) < 0;
+                return $this->listKeySortsAfterCursor($key, $afterKey);
             },
         ));
         $listItems = $this->threadCallRowsIntoConversations(array_merge($calls, $items));
@@ -2506,14 +2525,30 @@ final class CommunicationsWorkspaceProjection
             ? (int) substr($afterKey, strlen('conversation:'))
             : null;
 
+        // Null-activity cursor: only older null-activity rows (smaller id). Matches
+        // orderByLatestCommunicationActivity nulls-last + id DESC tie-break.
+        if (trim($afterSortAt) === '') {
+            $query->where(function (Builder $outer) use ($activity, $afterId): void {
+                $outer->whereRaw("({$activity}) IS NULL");
+                if ($afterId !== null && $afterId > 0) {
+                    $outer->where('conversations.id', '<', $afterId);
+                }
+            });
+
+            return;
+        }
+
         try {
             $sqlSortAt = Carbon::parse($afterSortAt)->utc()->format('Y-m-d H:i:s');
         } catch (\Throwable) {
             $sqlSortAt = $afterSortAt;
         }
 
+        // Null activity sorts after every timestamp, so include IS NULL when paging
+        // forward from a real activity cursor.
         $query->where(function (Builder $outer) use ($activity, $sqlSortAt, $afterId): void {
-            $outer->whereRaw("({$activity}) < ?", [$sqlSortAt]);
+            $outer->whereRaw("({$activity}) < ?", [$sqlSortAt])
+                ->orWhereRaw("({$activity}) IS NULL");
             if ($afterId !== null && $afterId > 0) {
                 $outer->orWhere(function (Builder $tie) use ($activity, $sqlSortAt, $afterId): void {
                     $tie->whereRaw("({$activity}) = ?", [$sqlSortAt])
@@ -2523,21 +2558,33 @@ final class CommunicationsWorkspaceProjection
         });
     }
 
+    /**
+     * Latest message or call time only. Intentionally omits conversations.updated_at so
+     * identity stamps, hub provision, and administrative saves cannot promote Inbox rows.
+     * Phone rows use phone-keyed calls; customer hubs also use customer-keyed calls.
+     */
     private function latestCommunicationActivitySql(): string
     {
         $hasMessages = SchemaPresence::hasTable('conversation_messages');
         $hasCalls = SchemaPresence::hasTable('call_sessions');
         $messageAt = $hasMessages ? 'comms_last_message.last_message_at' : 'NULL';
-        $callAt = $hasCalls ? 'comms_last_call.last_call_at' : 'NULL';
+        $phoneCallAt = $hasCalls ? 'comms_last_call.last_call_at' : 'NULL';
+        $hubCallAt = $hasCalls ? 'comms_last_call_customer.last_call_at' : 'NULL';
+        $callAt = $hasCalls
+            ? 'CASE'
+                ." WHEN {$phoneCallAt} IS NULL THEN {$hubCallAt}"
+                ." WHEN {$hubCallAt} IS NULL THEN {$phoneCallAt}"
+                ." WHEN {$hubCallAt} > {$phoneCallAt} THEN {$hubCallAt}"
+                ." ELSE {$phoneCallAt}"
+                .' END'
+            : 'NULL';
 
-        return 'COALESCE('
-            .'CASE'
-            ." WHEN {$messageAt} IS NULL THEN {$callAt}"
-            ." WHEN {$callAt} IS NULL THEN {$messageAt}"
-            ." WHEN {$callAt} > {$messageAt} THEN {$callAt}"
+        return 'CASE'
+            ." WHEN {$messageAt} IS NULL THEN ({$callAt})"
+            ." WHEN ({$callAt}) IS NULL THEN {$messageAt}"
+            ." WHEN ({$callAt}) > {$messageAt} THEN ({$callAt})"
             ." ELSE {$messageAt}"
-            .' END,'
-            .' conversations.updated_at)';
+            .' END';
     }
 
     private function normalizeListCursorSortAt(string $afterSortAt): string
@@ -2561,7 +2608,56 @@ final class CommunicationsWorkspaceProjection
             return $byTime;
         }
 
-        return strcmp((string) ($right['key'] ?? ''), (string) ($left['key'] ?? ''));
+        // Match SQL orderByDesc(conversations.id): numeric id DESC, never lexicographic key strings
+        // (conversation:9 must sort after conversation:10).
+        return $this->compareListKeysDescending(
+            (string) ($left['key'] ?? ''),
+            (string) ($right['key'] ?? ''),
+        );
+    }
+
+    /**
+     * Conversation list keys use numeric id order (same as SQL). Other keys keep string DESC.
+     *
+     * @return int Negative when $left should sort before $right in descending order.
+     */
+    private function compareListKeysDescending(string $leftKey, string $rightKey): int
+    {
+        $leftId = $this->conversationIdFromListKey($leftKey);
+        $rightId = $this->conversationIdFromListKey($rightKey);
+        if ($leftId !== null && $rightId !== null) {
+            return $rightId <=> $leftId;
+        }
+
+        return strcmp($rightKey, $leftKey);
+    }
+
+    /**
+     * True when $key sorts after $afterKey under the same DESC id/key rule as SQL+PHP list order.
+     */
+    private function listKeySortsAfterCursor(string $key, string $afterKey): bool
+    {
+        $id = $this->conversationIdFromListKey($key);
+        $afterId = $this->conversationIdFromListKey($afterKey);
+        if ($id !== null && $afterId !== null) {
+            return $id < $afterId;
+        }
+
+        return strcmp($key, $afterKey) < 0;
+    }
+
+    private function conversationIdFromListKey(string $key): ?int
+    {
+        if (! str_starts_with($key, 'conversation:')) {
+            return null;
+        }
+
+        $raw = substr($key, strlen('conversation:'));
+        if ($raw === '' || ! ctype_digit($raw)) {
+            return null;
+        }
+
+        return (int) $raw;
     }
 
     /**
@@ -2876,7 +2972,8 @@ final class CommunicationsWorkspaceProjection
         $hasCalls = SchemaPresence::hasTable('call_sessions');
 
         if (! $hasMessages && ! $hasCalls) {
-            $query->orderByDesc('conversations.updated_at')->orderByDesc('conversations.id');
+            // No communication tables: stable id order only (never updated_at).
+            $query->orderByDesc('conversations.id');
 
             return;
         }
@@ -2913,22 +3010,26 @@ final class CommunicationsWorkspaceProjection
                 $join->on('conversations.contact_address', '=', 'comms_last_call.phone')
                     ->where('conversations.contact_surface', '=', 'phone');
             });
+
+            // Customer hubs: call activity stamped to the customer (not phone-surface rows).
+            $latestCallsByCustomer = DB::table('call_sessions')
+                ->select('customer_id')
+                ->selectRaw('MAX(started_at) as last_call_at')
+                ->whereNotNull('customer_id')
+                ->groupBy('customer_id');
+
+            $query->leftJoinSub($latestCallsByCustomer, 'comms_last_call_customer', function ($join): void {
+                $join->on('comms_last_call_customer.customer_id', '=', 'conversations.customer_id')
+                    ->where('conversations.contact_surface', '=', 'customer');
+            });
         }
 
-        $messageAt = $hasMessages ? 'comms_last_message.last_message_at' : 'NULL';
-        $callAt = $hasCalls ? 'comms_last_call.last_call_at' : 'NULL';
+        $activity = $this->latestCommunicationActivitySql();
 
+        // Null activity sorts last; then newest communication; id is deterministic tie-break.
         $query
-            ->orderByRaw(
-                'COALESCE('
-                .'CASE'
-                ." WHEN {$messageAt} IS NULL THEN {$callAt}"
-                ." WHEN {$callAt} IS NULL THEN {$messageAt}"
-                ." WHEN {$callAt} > {$messageAt} THEN {$callAt}"
-                ." ELSE {$messageAt}"
-                .' END,'
-                .' conversations.updated_at) DESC',
-            )
+            ->orderByRaw("({$activity} IS NULL) ASC")
+            ->orderByRaw("({$activity}) DESC")
             ->orderByDesc('conversations.id');
     }
 
@@ -2937,7 +3038,7 @@ final class CommunicationsWorkspaceProjection
      */
     private function lastCommunicationActivityOrderSql(): string
     {
-        return 'COALESCE((SELECT MAX(occurred_at) FROM conversation_messages WHERE conversation_messages.conversation_id = conversations.id), conversations.updated_at)';
+        return '(SELECT MAX(occurred_at) FROM conversation_messages WHERE conversation_messages.conversation_id = conversations.id)';
     }
 
     /**
@@ -3077,8 +3178,9 @@ final class CommunicationsWorkspaceProjection
             : null;
         $headline = $phone ?: ((string) $conversation->contact_address !== '' ? (string) $conversation->contact_address : 'Unmatched');
         $originLabel = $lead instanceof Lead ? $lead->source->opportunityLabel() : null;
-        // Inbox age/sort track last communication activity, not assignment/status posture.
-        $activityAt = $latest?->occurred_at ?? $conversation->created_at;
+        // Inbox sort tracks communication activity only (messages here; calls overlay later).
+        $activityAt = $latest?->occurred_at;
+        $ageAt = $activityAt ?? $conversation->created_at;
 
         return [
             'key' => $key,
@@ -3094,7 +3196,7 @@ final class CommunicationsWorkspaceProjection
             'reason' => $resolved ? 'Resolved' : ($conversation->waiting_on?->label() ?? 'Open'),
             'turn' => $turn,
             'needs_attention' => ! $resolved && $turn === 'shop',
-            'age_label' => $activityAt?->diffForHumans(short: true) ?? '',
+            'age_label' => $ageAt?->diffForHumans(short: true) ?? '',
             'pressure_score' => null,
             'assigned_label' => filled($ownerName) ? (string) $ownerName : null,
             'customer_id' => $conversation->customer_id !== null ? (int) $conversation->customer_id : null,

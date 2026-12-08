@@ -131,7 +131,7 @@ final class ConversationWork
         $customer = ConversationWaitingOn::Customer->value;
         $now = now();
 
-        return match ($lane) {
+        $query = match ($lane) {
             // Active Inbox: open + resolved. Archive and Spam are separate folders.
             'all' => $query->whereIn('status', [
                 ConversationStatus::Open->value,
@@ -147,6 +147,8 @@ final class ConversationWork
                     $due->whereNull('follow_up_due_at')
                         ->orWhere('follow_up_due_at', '>', $now);
                 }),
+            // Needs Attention: open shop-turn, or overdue customer follow-up.
+            // Authoritative Inbox lane definition (Advisor badge shop-turn aligns to this).
             default => $query
                 ->where('status', $open)
                 ->where(function (Builder $needs) use ($customer, $now): void {
@@ -159,6 +161,58 @@ final class ConversationWork
                         });
                 }),
         };
+
+        // Customer hubs are identity/routing structures. Without messages they must not
+        // occupy All / Needs / Waiting / Resolved as if they were communications.
+        // Compose can still open them via selection synthesize / out_of_filter.
+        if (! in_array($lane, ['archived', 'spam'], true)) {
+            $this->excludeIdentityOnlyCustomerHubs($query);
+        }
+
+        return $query;
+    }
+
+    /**
+     * Keep hubs that already carry real communication (messages or calls) or an
+     * explicit staff follow-up. Pure identity hubs stay out of discoverable lanes.
+     *
+     * @param  Builder<Conversation>  $query
+     */
+    private function excludeIdentityOnlyCustomerHubs(Builder $query): void
+    {
+        $customerSurface = ConversationContactSurface::Customer->value;
+        $hasCalls = \App\Ark\Runtime\Database\SchemaPresence::hasTable('call_sessions');
+
+        $query->where(function (Builder $visible) use ($customerSurface, $hasCalls): void {
+            $visible->where('contact_surface', '!=', $customerSurface)
+                ->orWhereHas('messages')
+                ->orWhereNotNull('follow_up_due_at');
+
+            if ($hasCalls) {
+                $visible->orWhere(function (Builder $hub) use ($customerSurface): void {
+                    $hub->where('contact_surface', $customerSurface)
+                        ->where(function (Builder $calls): void {
+                            // Same ownership rule as call list identity: stamped customer_id wins;
+                            // phone match only applies to calls that are not owned by another customer.
+                            $calls->whereExists(function ($exists): void {
+                                $exists->selectRaw('1')
+                                    ->from('call_sessions')
+                                    ->whereNotNull('call_sessions.customer_id')
+                                    ->whereColumn('call_sessions.customer_id', 'conversations.customer_id');
+                            })->orWhereExists(function ($exists): void {
+                                $exists->selectRaw('1')
+                                    ->from('call_sessions')
+                                    ->join('customers', 'customers.id', '=', 'conversations.customer_id')
+                                    ->whereNull('call_sessions.customer_id')
+                                    ->where(function ($phone): void {
+                                        $phone->whereColumn('call_sessions.normalized_from', 'customers.phone')
+                                            ->orWhereColumn('call_sessions.normalized_to', 'customers.phone');
+                                    });
+                            });
+                        });
+                });
+            }
+        });
     }
 
     /**

@@ -3,7 +3,7 @@
 namespace App\Ark\Operations\Communications;
 
 use App\Ark\Operations\Conversations\Conversation;
-use App\Ark\Operations\Conversations\ConversationWaitingOn;
+use App\Ark\Operations\Conversations\ConversationWork;
 use App\Ark\Operations\Conversations\CustomerCallContextResolver;
 use App\Ark\Operations\Leads\ConversationLeadResolver;
 use App\Ark\Operations\PhoneNumber;
@@ -38,18 +38,9 @@ final class ShopTurnAttentionQueue
             return [];
         }
 
-        $conversations = Conversation::query()
-            ->openPosture()
-            ->where(function ($query): void {
-                $query->where(function ($shop): void {
-                    $shop->where('waiting_on', ConversationWaitingOn::Shop->value)
-                        ->whereNotNull('posture_changed_at');
-                })->orWhere(function ($overdue): void {
-                    $overdue->where('waiting_on', ConversationWaitingOn::Customer->value)
-                        ->whereNotNull('follow_up_due_at')
-                        ->where('follow_up_due_at', '<=', now());
-                });
-            })
+        // Same Needs membership as the Inbox lane (ConversationWork), including empty-hub exclusion.
+        $conversations = app(ConversationWork::class)
+            ->applyLane(Conversation::query(), 'needs')
             ->with([
                 'customer:id,first_name,last_name,phone,email',
                 'messages' => fn ($query) => $query
@@ -60,7 +51,9 @@ final class ShopTurnAttentionQueue
                 'latestInboundMessage',
                 'owner:id,name',
             ])
+            // Oldest posture first — preserve prior Advisor queue prioritization.
             ->orderBy('posture_changed_at')
+            ->orderBy('id')
             ->limit(100)
             ->get();
 
