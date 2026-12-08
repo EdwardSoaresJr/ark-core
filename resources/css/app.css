@@ -29561,7 +29561,7 @@ html.dark .ops-printing-cmd,
         font-weight: 700;
         letter-spacing: 0.04em;
         text-transform: uppercase;
-        color: var(--public-link);
+        color: var(--public-text-muted);
     }
 
     .public-hero__title {
@@ -30889,6 +30889,31 @@ html.dark .ops-printing-cmd,
 
     .public-shop-photo:hover .public-shop-photo__image {
         transform: scale(1.03);
+    }
+
+    .customer-skip-link {
+        position: absolute;
+        left: 0.75rem;
+        top: 0.75rem;
+        z-index: 1000;
+        padding: 0.55rem 0.9rem;
+        border-radius: var(--public-radius-control, 0.5rem);
+        background: var(--public-brand, #0b5ed7);
+        color: var(--public-on-brand, #ffffff);
+        font: 650 0.95rem/1.2 var(--public-font-body, system-ui, sans-serif);
+        text-decoration: none;
+        transform: translateY(-200%);
+    }
+
+    .customer-skip-link:focus,
+    .customer-skip-link:focus-visible {
+        transform: translateY(0);
+        outline: 3px solid var(--public-on-brand, #ffffff);
+        outline-offset: 2px;
+    }
+
+    .public-surface .customer-shell__main:focus {
+        outline: none;
     }
 
     .customer-shell {

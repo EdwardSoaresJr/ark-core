@@ -37,7 +37,7 @@
 
     <div class="space-y-4 px-4 py-4 sm:px-5">
         @if (($errors ?? null)?->any())
-            <div class="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+            <div class="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
                 {{ $errors->first() }}
             </div>
         @endif

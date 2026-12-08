@@ -27,7 +27,7 @@
                 name="contact"
                 type="text"
                 inputmode="email"
-                autocomplete="email tel"
+                autocomplete="username"
                 value="{{ old('contact') }}"
                 required
                 class="public-surface-input mt-2 w-full rounded-[var(--public-radius-control)] border border-[color:var(--public-border)] bg-[color:var(--public-surface-input,#fff)] px-3 py-2.5 text-sm text-[color:var(--public-text)] shadow-sm focus:border-[color:var(--public-link)] focus:outline-none focus:ring-2 focus:ring-[color:rgb(var(--public-link-rgb)/0.22)]"
@@ -46,7 +46,7 @@
     @if (filled($shopContactHref))
         <p class="mt-5 text-center text-sm text-[color:var(--public-text-muted)]">
             Need help signing in?
-            <a href="{{ $shopContactHref }}" class="font-semibold text-[color:var(--public-link)] no-underline hover:text-[color:var(--public-link-hover)]">
+            <a href="{{ $shopContactHref }}" class="font-semibold text-[color:var(--public-link)] underline underline-offset-2 decoration-[color:var(--public-link)]/40 hover:text-[color:var(--public-link-hover)] hover:decoration-[color:var(--public-link-hover)]">
                 {{ $shopContactLabel }}
             </a>
         </p>

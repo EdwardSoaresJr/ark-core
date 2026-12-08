@@ -1,6 +1,8 @@
 {{-- Portal application shell. Optional published website chrome via CustomerSurfacePublishedChrome. --}}
 @props([
     'layout' => 'stack',
+    /** Stable axe/Playwright screen marker (data-ark-a11y-screen). Required on customer portal surfaces. */
+    'a11yScreen' => null,
 ])
 
 @php
@@ -29,5 +31,11 @@
     :footer-html="$chrome['footer_html'] ?? ''"
     public-surface-page="portal"
 >
-    {{ $slot }}
+    @if (filled($a11yScreen))
+        <div data-ark-a11y-screen="{{ $a11yScreen }}">
+            {{ $slot }}
+        </div>
+    @else
+        {{ $slot }}
+    @endif
 </x-customer.shell>
