@@ -2297,9 +2297,19 @@ final class CommunicationsWorkspaceProjection
             function (array $item) use ($afterSortAt, $afterKey): bool {
                 $sortAt = (string) ($item['sort_at'] ?? '');
                 $key = (string) ($item['key'] ?? '');
-                if ($sortAt === '' || $key === '') {
+                if ($key === '') {
                     return false;
                 }
+
+                // Null activity sorts after every timestamp — never "already delivered" vs a real cursor.
+                if ($sortAt === '') {
+                    if (trim($afterSortAt) === '') {
+                        return strcmp($key, $afterKey) < 0;
+                    }
+
+                    return true;
+                }
+
                 // Newer than cursor → already on a prior page.
                 if ($sortAt > $afterSortAt) {
                     return false;
@@ -2396,8 +2406,17 @@ final class CommunicationsWorkspaceProjection
             function (array $item) use ($afterSortAt, $afterKey): bool {
                 $sortAt = (string) ($item['sort_at'] ?? '');
                 $key = (string) ($item['key'] ?? '');
-                if ($sortAt === '' || $key === '' || $key === $afterKey) {
+                if ($key === '' || $key === $afterKey) {
                     return false;
+                }
+
+                // Null/empty activity sorts after every timestamp (same as SQL nulls-last).
+                if (trim($afterSortAt) === '') {
+                    return $sortAt === '' && strcmp($key, $afterKey) < 0;
+                }
+
+                if ($sortAt === '') {
+                    return true;
                 }
                 if ($sortAt < $afterSortAt) {
                     return true;
@@ -2506,14 +2525,30 @@ final class CommunicationsWorkspaceProjection
             ? (int) substr($afterKey, strlen('conversation:'))
             : null;
 
+        // Null-activity cursor: only older null-activity rows (smaller id). Matches
+        // orderByLatestCommunicationActivity nulls-last + id DESC tie-break.
+        if (trim($afterSortAt) === '') {
+            $query->where(function (Builder $outer) use ($activity, $afterId): void {
+                $outer->whereRaw("({$activity}) IS NULL");
+                if ($afterId !== null && $afterId > 0) {
+                    $outer->where('conversations.id', '<', $afterId);
+                }
+            });
+
+            return;
+        }
+
         try {
             $sqlSortAt = Carbon::parse($afterSortAt)->utc()->format('Y-m-d H:i:s');
         } catch (\Throwable) {
             $sqlSortAt = $afterSortAt;
         }
 
+        // Null activity sorts after every timestamp, so include IS NULL when paging
+        // forward from a real activity cursor.
         $query->where(function (Builder $outer) use ($activity, $sqlSortAt, $afterId): void {
-            $outer->whereRaw("({$activity}) < ?", [$sqlSortAt]);
+            $outer->whereRaw("({$activity}) < ?", [$sqlSortAt])
+                ->orWhereRaw("({$activity}) IS NULL");
             if ($afterId !== null && $afterId > 0) {
                 $outer->orWhere(function (Builder $tie) use ($activity, $sqlSortAt, $afterId): void {
                     $tie->whereRaw("({$activity}) = ?", [$sqlSortAt])
@@ -2526,18 +2561,28 @@ final class CommunicationsWorkspaceProjection
     /**
      * Latest message or call time only. Intentionally omits conversations.updated_at so
      * identity stamps, hub provision, and administrative saves cannot promote Inbox rows.
+     * Phone rows use phone-keyed calls; customer hubs also use customer-keyed calls.
      */
     private function latestCommunicationActivitySql(): string
     {
         $hasMessages = SchemaPresence::hasTable('conversation_messages');
         $hasCalls = SchemaPresence::hasTable('call_sessions');
         $messageAt = $hasMessages ? 'comms_last_message.last_message_at' : 'NULL';
-        $callAt = $hasCalls ? 'comms_last_call.last_call_at' : 'NULL';
+        $phoneCallAt = $hasCalls ? 'comms_last_call.last_call_at' : 'NULL';
+        $hubCallAt = $hasCalls ? 'comms_last_call_customer.last_call_at' : 'NULL';
+        $callAt = $hasCalls
+            ? 'CASE'
+                ." WHEN {$phoneCallAt} IS NULL THEN {$hubCallAt}"
+                ." WHEN {$hubCallAt} IS NULL THEN {$phoneCallAt}"
+                ." WHEN {$hubCallAt} > {$phoneCallAt} THEN {$hubCallAt}"
+                ." ELSE {$phoneCallAt}"
+                .' END'
+            : 'NULL';
 
         return 'CASE'
-            ." WHEN {$messageAt} IS NULL THEN {$callAt}"
-            ." WHEN {$callAt} IS NULL THEN {$messageAt}"
-            ." WHEN {$callAt} > {$messageAt} THEN {$callAt}"
+            ." WHEN {$messageAt} IS NULL THEN ({$callAt})"
+            ." WHEN ({$callAt}) IS NULL THEN {$messageAt}"
+            ." WHEN ({$callAt}) > {$messageAt} THEN ({$callAt})"
             ." ELSE {$messageAt}"
             .' END';
     }
@@ -2915,6 +2960,18 @@ final class CommunicationsWorkspaceProjection
             $query->leftJoinSub($latestCalls, 'comms_last_call', function ($join): void {
                 $join->on('conversations.contact_address', '=', 'comms_last_call.phone')
                     ->where('conversations.contact_surface', '=', 'phone');
+            });
+
+            // Customer hubs: call activity stamped to the customer (not phone-surface rows).
+            $latestCallsByCustomer = DB::table('call_sessions')
+                ->select('customer_id')
+                ->selectRaw('MAX(started_at) as last_call_at')
+                ->whereNotNull('customer_id')
+                ->groupBy('customer_id');
+
+            $query->leftJoinSub($latestCallsByCustomer, 'comms_last_call_customer', function ($join): void {
+                $join->on('comms_last_call_customer.customer_id', '=', 'conversations.customer_id')
+                    ->where('conversations.contact_surface', '=', 'customer');
             });
         }
 

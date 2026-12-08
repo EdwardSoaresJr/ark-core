@@ -51,8 +51,9 @@ final class ShopTurnAttentionQueue
                 'latestInboundMessage',
                 'owner:id,name',
             ])
-            ->orderByDesc('posture_changed_at')
-            ->orderByDesc('id')
+            // Oldest posture first — preserve prior Advisor queue prioritization.
+            ->orderBy('posture_changed_at')
+            ->orderBy('id')
             ->limit(100)
             ->get();
 

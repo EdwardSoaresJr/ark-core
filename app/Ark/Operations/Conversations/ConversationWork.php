@@ -173,15 +173,42 @@ final class ConversationWork
     }
 
     /**
+     * Keep hubs that already carry real communication (messages or calls) or an
+     * explicit staff follow-up. Pure identity hubs stay out of discoverable lanes.
+     *
      * @param  Builder<Conversation>  $query
      */
     private function excludeIdentityOnlyCustomerHubs(Builder $query): void
     {
         $customerSurface = ConversationContactSurface::Customer->value;
+        $hasCalls = \App\Ark\Runtime\Database\SchemaPresence::hasTable('call_sessions');
 
-        $query->where(function (Builder $visible) use ($customerSurface): void {
+        $query->where(function (Builder $visible) use ($customerSurface, $hasCalls): void {
             $visible->where('contact_surface', '!=', $customerSurface)
-                ->orWhereHas('messages');
+                ->orWhereHas('messages')
+                ->orWhereNotNull('follow_up_due_at');
+
+            if ($hasCalls) {
+                $visible->orWhere(function (Builder $hub) use ($customerSurface): void {
+                    $hub->where('contact_surface', $customerSurface)
+                        ->where(function (Builder $calls): void {
+                            $calls->whereExists(function ($exists): void {
+                                $exists->selectRaw('1')
+                                    ->from('call_sessions')
+                                    ->whereNotNull('call_sessions.customer_id')
+                                    ->whereColumn('call_sessions.customer_id', 'conversations.customer_id');
+                            })->orWhereExists(function ($exists): void {
+                                $exists->selectRaw('1')
+                                    ->from('call_sessions')
+                                    ->join('customers', 'customers.id', '=', 'conversations.customer_id')
+                                    ->where(function ($phone): void {
+                                        $phone->whereColumn('call_sessions.normalized_from', 'customers.phone')
+                                            ->orWhereColumn('call_sessions.normalized_to', 'customers.phone');
+                                    });
+                            });
+                        });
+                });
+            }
         });
     }
 
