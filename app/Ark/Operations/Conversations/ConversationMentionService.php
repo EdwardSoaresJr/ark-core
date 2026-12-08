@@ -15,6 +15,7 @@ final class ConversationMentionService
         private readonly ConversationCollaborationAccess $access,
         private readonly ConversationCollaborationAudit $audit,
         private readonly StaffNotifier $notifier,
+        private readonly ConversationCanonical $canonical,
     ) {}
 
     /**
@@ -52,6 +53,7 @@ final class ConversationMentionService
         User $actor,
         Collection $mentioned,
     ): void {
+        $authority = $this->canonical->resolve($conversation);
         $excerpt = Str::limit(trim((string) $message->body), 140);
         $notified = [];
 
@@ -65,36 +67,37 @@ final class ConversationMentionService
             );
 
             if ($mention->wasRecentlyCreated) {
-                $this->audit->record($conversation, 'mentioned', $actor, $mention, [
+                $this->audit->record($authority, 'mentioned', $actor, $mention, [
                     'mentioned_user_id' => $user->id,
                     'message_id' => $message->id,
                 ]);
             }
 
-            $this->includeStaff($conversation, $user, $actor);
+            $this->includeStaff($authority, $user, $actor);
 
             $this->notifier->notifyOnce(
                 $user,
                 'mention',
                 $actor->name.' mentioned you',
                 $excerpt,
-                $conversation,
+                $authority,
                 $mention,
                 'mention:'.$message->id.':'.$user->id,
             );
             $notified[] = (int) $user->id;
         }
 
-        $this->notifyReplyRecipients($conversation, $message, $actor, $excerpt, $notified);
+        $this->notifyReplyRecipients($authority, $message, $actor, $excerpt, $notified);
     }
 
     public function includeStaff(Conversation $conversation, User $user, ?User $actor): ConversationCollaborator
     {
+        $authority = $this->canonical->resolve($conversation);
+
         $collaborator = ConversationCollaborator::query()->firstOrNew([
-            'conversation_id' => $conversation->id,
+            'conversation_id' => $authority->id,
             'user_id' => $user->id,
         ]);
-
         $changed = ! $collaborator->exists || $collaborator->revoked_at !== null;
 
         $collaborator->included_by_user_id = $actor?->id ?? $collaborator->included_by_user_id;
@@ -102,7 +105,7 @@ final class ConversationMentionService
         $collaborator->save();
 
         if ($changed) {
-            $this->audit->record($conversation, 'staff_included', $actor, $collaborator, [
+            $this->audit->record($authority, 'staff_included', $actor, $collaborator, [
                 'user_id' => $user->id,
             ]);
         }
@@ -115,8 +118,10 @@ final class ConversationMentionService
      */
     public function revokeStaff(Conversation $conversation, User $user, ?User $actor): bool
     {
+        $authority = $this->canonical->resolve($conversation);
+
         $collaborator = ConversationCollaborator::query()
-            ->where('conversation_id', $conversation->id)
+            ->where('conversation_id', $authority->id)
             ->where('user_id', $user->id)
             ->whereNull('revoked_at')
             ->first();
@@ -126,7 +131,7 @@ final class ConversationMentionService
         }
 
         $collaborator->forceFill(['revoked_at' => now()])->save();
-        $this->audit->record($conversation, 'staff_removed', $actor, $collaborator, [
+        $this->audit->record($authority, 'staff_removed', $actor, $collaborator, [
             'user_id' => $user->id,
         ]);
 
@@ -146,25 +151,27 @@ final class ConversationMentionService
         string $excerpt,
         array $alreadyNotified,
     ): void {
+        $authority = $this->canonical->resolve($conversation);
+
         $recipientIds = ConversationCollaborationEvent::query()
-            ->where('conversation_id', $conversation->id)
+            ->where('conversation_id', $authority->id)
             ->where('event_type', 'internal_note')
             ->whereNotNull('actor_user_id')
             ->pluck('actor_user_id')
-            ->push($conversation->owned_by_user_id)
+            ->push($authority->owned_by_user_id)
             ->filter()
             ->map(fn (mixed $id): int => (int) $id)
             ->unique()
             ->reject(fn (int $id): bool => $id === (int) $actor->id || in_array($id, $alreadyNotified, true));
 
         foreach (User::query()->whereIn('id', $recipientIds)->get() as $recipient) {
-            if (! $this->access->canViewConversation($recipient, $conversation)) {
+            if (! $this->access->canViewConversation($recipient, $authority)) {
                 continue;
             }
 
             $hasUnread = StaffNotification::query()
                 ->where('user_id', $recipient->id)
-                ->where('conversation_id', $conversation->id)
+                ->where('conversation_id', $authority->id)
                 ->where('kind', 'internal_reply')
                 ->whereNull('read_at')
                 ->exists();
@@ -178,7 +185,7 @@ final class ConversationMentionService
                 'internal_reply',
                 $actor->name.' added an internal note',
                 $excerpt,
-                $conversation,
+                $authority,
                 $message,
                 'internal_reply:'.$message->id.':'.$recipient->id,
             );

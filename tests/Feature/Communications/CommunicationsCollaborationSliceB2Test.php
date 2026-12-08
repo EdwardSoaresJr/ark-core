@@ -291,8 +291,12 @@ test('notifications can be listed and marked read, and only by their owner', fun
 
     $this->actingAs($advisor)->post(route('operations.staff-notifications.read', $notification))->assertNotFound();
 
+    $messageId = ConversationMessage::query()->where('conversation_id', $conversation->id)->value('id');
     $this->actingAs($technician)->post(route('operations.staff-notifications.read', $notification))
-        ->assertRedirect(route('operations.communications.involved', ['conversation' => $conversation->id]));
+        ->assertRedirect(route('operations.communications.involved', array_filter([
+            'conversation' => $conversation->id,
+            'message' => $messageId,
+        ])));
     expect($notification->refresh()->read_at)->not->toBeNull();
 
     $this->actingAs($technician)->post(route('operations.staff-notifications.read-all'))->assertRedirect();
