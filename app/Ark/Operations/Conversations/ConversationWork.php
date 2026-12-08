@@ -192,11 +192,32 @@ final class ConversationWork
     {
         $customerSurface = ConversationContactSurface::Customer->value;
         $hasCalls = \App\Ark\Runtime\Database\SchemaPresence::hasTable('call_sessions');
+        $hasActivityClock = \App\Ark\Runtime\Database\SchemaPresence::hasColumn('conversations', 'last_communication_at');
 
-        $query->where(function (Builder $visible) use ($customerSurface, $hasCalls): void {
+        $query->where(function (Builder $visible) use ($customerSurface, $hasCalls, $hasActivityClock): void {
             $visible->where('contact_surface', '!=', $customerSurface)
                 ->orWhereHas('messages')
-                ->orWhereNotNull('follow_up_due_at');
+                ->orWhereNotNull('follow_up_due_at')
+                // Stage 1 redirects leave messages on endpoints; activity clock / redirected
+                // storage mark the hub as a real communication authority.
+                // Channel bindings alone are routing identity (forCustomer always binds phone/email)
+                // and must not promote empty hubs into discoverable Inbox lanes.
+                ->orWhere(function (Builder $redirected) use ($customerSurface): void {
+                    $redirected->where('contact_surface', $customerSurface)
+                        ->whereExists(function ($exists): void {
+                            $exists->selectRaw('1')
+                                ->from('conversation_messages')
+                                ->join('conversations as storage', 'storage.id', '=', 'conversation_messages.conversation_id')
+                                ->whereColumn('storage.canonical_conversation_id', 'conversations.id');
+                        });
+                });
+
+            if ($hasActivityClock) {
+                $visible->orWhere(function (Builder $hub) use ($customerSurface): void {
+                    $hub->where('contact_surface', $customerSurface)
+                        ->whereNotNull('last_communication_at');
+                });
+            }
 
             if ($hasCalls) {
                 $visible->orWhere(function (Builder $hub) use ($customerSurface): void {

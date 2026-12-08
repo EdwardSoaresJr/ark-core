@@ -260,6 +260,7 @@ const WORKSPACE_EXCEPTION = [
     'database/migrations/2026_12_08_110000_add_conversation_binding_active_slot.php' => 'Unique active channel-address owner (active_slot) for MySQL/SQLite',
     'docs/communications/evidence/alt-a-stage1-performance-baseline-2026-12.md' => 'Pre-change Inbox performance baseline for Alternative A Stage 1',
     'docs/communications/evidence/alt-a-stage1-decisions-and-acceptance-2026-12.md' => 'Stage 1 decision record and local acceptance evidence',
+    'docs/communications/evidence/alt-a-stage1-corrections-2026-12.md' => 'Stage 1 pre-merge ownership/routing/activity corrections evidence',
     'tests/Feature/Communications/CanonicalTimelineOwnershipAcceptanceTest.php' => 'Canonical timeline ownership vs mutable phone/customer stamps, including pre-migration rows',
     'tests/Support/CommunicationsInboxPerformanceBaseline.php' => 'Shared fixtures for Inbox performance baseline capture (no providers)',
     'scripts/capture-communications-inbox-performance-baseline.php' => 'CLI capture of Inbox projection query/wall-clock baseline JSON',
