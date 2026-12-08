@@ -1,0 +1,20 @@
+== Candidate (tip overlay) ==
+inbox-list 0.223001
+inbox-open 0.313066
+inbox-switch 0.268414
+inbox-older-fragment 0.271929
+inbox-needs 0.224542
+== Baseline (composer pin, no Alt-A overlay) ==
+inbox-list 0.203219
+inbox-open 0.326135
+inbox-switch 0.253474
+inbox-older-fragment 0.264397
+inbox-needs 0.209805
+== Restore candidate overlay ==
+label baseline_s candidate_s delta_ms
+inbox-list 0.203 0.223 19.8
+inbox-open 0.326 0.313 -13.1
+inbox-switch 0.253 0.268 14.9
+inbox-older-fragment 0.264 0.272 7.5
+inbox-needs 0.210 0.225 14.7
+PASS candidate remains well under 500ms
