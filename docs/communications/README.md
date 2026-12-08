@@ -9,7 +9,9 @@ Product boundary and the shared workspace exception remain in [docs/PRODUCT_BOUN
 | Document | Role |
 | --- | --- |
 | [Owner Inbox architectural contract](owner-inbox-architectural-contract.md) | **Owner-approved behavioral requirements** for the unified Inbox. Binding for product and engineering decisions. |
-| [Alternative A implementation plan](alternative-a-implementation-plan.md) | **Concrete Stage 1–3 plan** for consolidation (preferred direction). Awaiting owner acceptance before product implementation. |
+| [Alternative A implementation plan](alternative-a-implementation-plan.md) | **Concrete Stage 1–3 plan** (accepted). Stage 1 in progress under owner authorization; production migrate/deploy still gated. |
+| [Stage 1 decisions & acceptance](evidence/alt-a-stage1-decisions-and-acceptance-2026-12.md) | Decision record + local test evidence for Stage 1 |
+| [Stage 1 performance baseline](evidence/alt-a-stage1-performance-baseline-2026-12.md) | Pre/post performance measurements |
 | [Comparative architecture study (2026-12)](comparative-architecture-study-2026-12.md) | Research evidence vs Chatwoot CE, Respond.io, and Quo/OpenPhone. Alternative A is the preferred direction; see the implementation plan for scope. |
 
 ## Frozen doctrine (companions)

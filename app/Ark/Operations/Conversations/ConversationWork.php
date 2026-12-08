@@ -131,6 +131,9 @@ final class ConversationWork
         $customer = ConversationWaitingOn::Customer->value;
         $now = now();
 
+        // Redirected endpoint rows are historical storage — never independent Inbox authorities.
+        $query->authorities();
+
         $query = match ($lane) {
             // Active Inbox: open + resolved. Archive and Spam are separate folders.
             'all' => $query->whereIn('status', [
@@ -192,9 +195,12 @@ final class ConversationWork
                 $visible->orWhere(function (Builder $hub) use ($customerSurface): void {
                     $hub->where('contact_surface', $customerSurface)
                         ->where(function (Builder $calls): void {
-                            // Same ownership rule as call list identity: stamped customer_id wins;
-                            // phone match only applies to calls that are not owned by another customer.
+                            // Prefer Stage 1 authoritative FK; fall back to customer/phone match.
                             $calls->whereExists(function ($exists): void {
+                                $exists->selectRaw('1')
+                                    ->from('call_sessions')
+                                    ->whereColumn('call_sessions.conversation_id', 'conversations.id');
+                            })->orWhereExists(function ($exists): void {
                                 $exists->selectRaw('1')
                                     ->from('call_sessions')
                                     ->whereNotNull('call_sessions.customer_id')

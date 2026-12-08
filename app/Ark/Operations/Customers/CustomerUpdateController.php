@@ -2,6 +2,7 @@
 
 namespace App\Ark\Operations\Customers;
 
+use App\Ark\Operations\Conversations\ConversationAddressReassignment;
 use App\Ark\Operations\Conversations\ConversationContactSurface;
 use App\Ark\Operations\Conversations\EnsureCustomerConversationHub;
 use App\Ark\Operations\EstimatePricing\CanonicalBillingClassCatalog;
@@ -86,11 +87,25 @@ class CustomerUpdateController
         }
 
         $previousEmail = strtolower(trim((string) $customer->email));
+        $previousPhone = (string) $customer->phone;
 
         $customer->update($attributes);
         $customer->refresh();
 
         $nextEmail = strtolower(trim((string) $customer->email));
+        $nextPhone = (string) $customer->phone;
+
+        app(ConversationAddressReassignment::class)->customerPhoneChanged(
+            $customer,
+            $previousPhone !== '' ? $previousPhone : null,
+            $nextPhone !== '' ? $nextPhone : null,
+        );
+        app(ConversationAddressReassignment::class)->customerEmailChanged(
+            $customer,
+            $previousEmail !== '' ? $previousEmail : null,
+            $nextEmail !== '' ? $nextEmail : null,
+        );
+
         if ($nextEmail !== '' && $nextEmail !== $previousEmail) {
             app(EnsureCustomerConversationHub::class)->whenEligibleEmailPresent($customer);
         }

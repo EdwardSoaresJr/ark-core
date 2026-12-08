@@ -6,8 +6,8 @@ use App\Ark\Operations\Customers\Customer;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Stamps an unresolved conversation with a known customer without overwriting
- * an existing owner and without moving or promoting messages (reconciliation is separate).
+ * Associates an unresolved endpoint conversation with a known customer.
+ * Stage 1: stamp + link + canonical redirect + channel binding. Messages are not moved.
  */
 final class ConversationAdoption
 {
@@ -15,10 +15,12 @@ final class ConversationAdoption
         private readonly ConversationLinker $linker,
         private readonly ConversationParticipantResolver $participants,
         private readonly UnambiguousCustomerLookup $customers,
+        private readonly ConversationCanonical $canonical,
+        private readonly ConversationChannelBindings $bindings,
     ) {}
 
     /**
-     * Whether this contact-keyed conversation may be stamped for the customer.
+     * Whether this contact-keyed conversation may be associated with the customer.
      * Shared or foreign endpoints never claim.
      */
     public function canClaim(Conversation $conversation, Customer $customer): bool
@@ -83,6 +85,25 @@ final class ConversationAdoption
                 ])->save();
             } else {
                 $this->participants->customer($locked, $customer, displayName: $customer->name);
+            }
+
+            $hub = Conversation::query()
+                ->where('customer_id', $customer->id)
+                ->where('contact_surface', ConversationContactSurface::Customer)
+                ->lockForUpdate()
+                ->orderBy('id')
+                ->first();
+
+            if ($hub instanceof Conversation
+                && $locked->contact_surface !== ConversationContactSurface::Customer
+                && (int) $locked->id !== (int) $hub->id) {
+                $this->canonical->redirect($locked, $hub, 'adoption');
+                $this->bindings->bind(
+                    $hub,
+                    $locked->contact_surface,
+                    (string) $locked->contact_address,
+                    'adoption',
+                );
             }
 
             return $locked->fresh() ?? $locked;

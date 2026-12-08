@@ -2,6 +2,7 @@
 
 namespace App\Ark\Operations\Telephony;
 
+use App\Ark\Operations\Conversations\Conversation;
 use App\Ark\Operations\Conversations\SyncConversationTurnAction;
 use App\Ark\Operations\Customers\Customer;
 use App\Ark\Operations\Realtime\SessionEvent;
@@ -25,6 +26,7 @@ class CallSession extends Model
         'status',
         'hosted_outcome',
         'customer_id',
+        'conversation_id',
         'repair_order_id',
         'started_at',
         'answered_at',
@@ -94,6 +96,11 @@ class CallSession extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    public function conversation(): BelongsTo
+    {
+        return $this->belongsTo(Conversation::class);
     }
 
     public function repairOrder(): BelongsTo

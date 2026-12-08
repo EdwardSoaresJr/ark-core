@@ -43,6 +43,11 @@ class ConversationRecorder
             'metadata' => $metadata,
         ]);
 
+        app(ConversationCommunicationActivity::class)->touch(
+            $conversation,
+            $message->occurred_at,
+        );
+
         $this->applyPosture($conversation, $channel, $direction, $participant, $metadata);
 
         if ($direction === OperationalCommunicationDirection::Inbound) {
