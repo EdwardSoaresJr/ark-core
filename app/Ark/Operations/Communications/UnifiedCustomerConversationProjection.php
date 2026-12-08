@@ -174,14 +174,19 @@ final class UnifiedCustomerConversationProjection
         foreach ($endpoints as $endpoint) {
             // Prefer contact-keyed phone/email destinations over the customer hub for the same
             // channel so historical endpoints stay addressable without duplicate composer rows.
+            // The hub still contributes any channel that lacks a dedicated endpoint — otherwise a
+            // customer with email on file but only a phone endpoint never gets an Email composer.
             if ($endpoint->contact_surface === ConversationContactSurface::Customer) {
-                $hubPhone = $endpoint->smsPhone();
-                if ($hubPhone !== null && $hasDedicatedSms) {
-                    continue;
+                foreach ($this->targetsForCustomerHubChannels(
+                    $endpoint,
+                    $customer,
+                    includeSms: ! $hasDedicatedSms,
+                    includeEmail: ! $hasDedicatedEmail,
+                ) as $hubTarget) {
+                    $targets[] = $hubTarget;
                 }
-                if ($hubPhone === null && $hasDedicatedEmail) {
-                    continue;
-                }
+
+                continue;
             }
 
             $target = $this->targetForEndpoint($endpoint, $customer);
@@ -286,7 +291,12 @@ final class UnifiedCustomerConversationProjection
                     && PhoneNumber::normalize((string) $customer->phone)
                         === PhoneNumber::normalize((string) $endpoint->contact_address),
             ],
-            ConversationContactSurface::Customer => $this->targetsForCustomerHub($endpoint, $customer),
+            ConversationContactSurface::Customer => $this->targetsForCustomerHubChannels(
+                $endpoint,
+                $customer,
+                includeSms: true,
+                includeEmail: true,
+            )[0] ?? null,
             ConversationContactSurface::Email => [
                 'channel' => 'email',
                 'conversation_id' => (int) $endpoint->id,
@@ -304,39 +314,50 @@ final class UnifiedCustomerConversationProjection
     }
 
     /**
-     * @return array{channel: string, conversation_id: int, destination: string, label: string, selected: bool, requires_selection: bool, is_primary_contact: bool}|null
+     * Customer-hub destinations for channels not already covered by a dedicated endpoint.
+     *
+     * @return list<array{channel: string, conversation_id: int, destination: string, label: string, selected: bool, requires_selection: bool, is_primary_contact: bool}>
      */
-    private function targetsForCustomerHub(Conversation $endpoint, ?Customer $customer): ?array
-    {
-        $phone = $endpoint->smsPhone();
-        if ($phone === null) {
-            $email = strtolower(trim((string) ($customer?->email ?? '')));
-            if ($email === '') {
-                return null;
-            }
+    private function targetsForCustomerHubChannels(
+        Conversation $endpoint,
+        ?Customer $customer,
+        bool $includeSms,
+        bool $includeEmail,
+    ): array {
+        $targets = [];
 
-            return [
-                'channel' => 'email',
-                'conversation_id' => (int) $endpoint->id,
-                'destination' => $email,
-                'label' => 'Email to '.$this->maskEmail($email),
-                'selected' => false,
-                'requires_selection' => false,
-                'is_primary_contact' => true,
-            ];
+        if ($includeSms) {
+            $phone = $endpoint->smsPhone();
+            if ($phone !== null) {
+                $display = PhoneNumber::display($phone) ?? $phone;
+                $targets[] = [
+                    'channel' => 'sms',
+                    'conversation_id' => (int) $endpoint->id,
+                    'destination' => $display,
+                    'label' => 'SMS to '.$display,
+                    'selected' => false,
+                    'requires_selection' => false,
+                    'is_primary_contact' => true,
+                ];
+            }
         }
 
-        $display = PhoneNumber::display($phone) ?? $phone;
+        if ($includeEmail) {
+            $email = strtolower(trim((string) ($customer?->email ?? '')));
+            if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) !== false) {
+                $targets[] = [
+                    'channel' => 'email',
+                    'conversation_id' => (int) $endpoint->id,
+                    'destination' => $email,
+                    'label' => 'Email to '.$this->maskEmail($email),
+                    'selected' => false,
+                    'requires_selection' => false,
+                    'is_primary_contact' => true,
+                ];
+            }
+        }
 
-        return [
-            'channel' => 'sms',
-            'conversation_id' => (int) $endpoint->id,
-            'destination' => $display,
-            'label' => 'SMS to '.$display,
-            'selected' => false,
-            'requires_selection' => false,
-            'is_primary_contact' => true,
-        ];
+        return $targets;
     }
 
     /**

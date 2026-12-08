@@ -220,6 +220,21 @@ const WORKSPACE_EXCEPTION = [
     'tests/Feature/Communications/CustomerCentricConversationIdentityTest.php' => 'Regression: one customer conversation across SMS/email; shared contacts; no-phone customers',
     'tests/Feature/Communications/CustomerConversationConcurrencyTest.php' => 'Regression: concurrent MySQL hub creation, shared-phone claim isolation, reassigned-number history ownership',
     'tests/Feature/Communications/CustomerConversationContinuityWorkspaceTest.php' => 'Regression: unified timeline, unread, RO-scoped messages, search/deep-link continuity for customer hubs',
+    // Owner-authorized customer hub lifecycle + identity safety (Core #351, 2026-12-07): provision hubs on
+    // phone-link/email changes; dry-run reconcile may claim unambiguous endpoints; stamped ownership beats address match.
+    // No SMS/MMS/voice providers, no production apply without separate owner authorization.
+    'app/Ark/Operations/Conversations/EnsureCustomerConversationHub.php' => 'Lifecycle ensure of customer hubs when phone is linked or eligible email is present (Inbox reads stay mutation-free)',
+    'app/Ark/Operations/Conversations/ClaimableCustomerEndpoints.php' => 'Read-only preview of historical phone/email endpoints forCustomer would claim under ConversationAdoption::canClaim',
+    'app/Ark/Operations/Conversations/ReconcileCustomerConversationHubs.php' => 'Tenant-scoped hub backfill with dry-run claim reporting; apply uses forCustomer and never overwrites foreign ownership',
+    'app/Console/Commands/ReconcileCustomerConversationHubsCommand.php' => 'Artisan dry-run/apply entry for customer hub reconciliation (default dry-run)',
+    'docs/engineering/COMMS_CUSTOMER_HUB_RECONCILE.md' => 'Inspection and reconciliation procedure for missing customer hubs (apply requires separate owner authorization)',
+    'tests/Feature/Communications/CustomerConversationHubLifecycleTest.php' => 'Regression: hub ensure on link/email, shared-email ownership, dry-run claims, foreign ownership preservation',
+    'tests/Feature/Communications/InboxComposerLayoutAndEmailEligibilityTest.php' => 'Regression: Inbox composer Email eligibility and hub compose targets without Inbox-read mutations',
+    'app/Ark/Operations/Customers/CustomerStoreController.php' => 'Customer create lifecycle calls EnsureCustomerConversationHub when an eligible email is present (no messaging providers)',
+    'app/Ark/Operations/Customers/CustomerUpdateController.php' => 'Customer email change lifecycle calls EnsureCustomerConversationHub (no messaging providers)',
+    // Pre-existing main hole: portal booking adoption references EmailVerification/PhoneVerification namespaces.
+    'app/Ark/Operations/Booking/PortalBookingIdentityAdoption.php' => 'Portal booking identity adoption reuses verification authorities; not a messaging transport',
+    'tests/Feature/Operations/Booking/PortalBookingIdentityAdoptionTest.php' => 'Regression for portal booking identity adoption proofs',
     'docs/engineering/ENGINEERING_PHILOSOPHY.md' => 'Directional OSS/self-hosted/deterministic-algorithm guidance (docs only; no routing or commercial changes)',
     'docs/communications/customer-conversation-reconciliation.md' => 'Safe idempotent reconciliation proposal for duplicate contact-keyed threads (no production merge)',
     'resources/views/operations/communications/purge-requests/index.blade.php' => 'Moderation queue for pending permanent-deletion requests',

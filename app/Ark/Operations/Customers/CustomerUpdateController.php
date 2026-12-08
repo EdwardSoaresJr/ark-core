@@ -3,6 +3,7 @@
 namespace App\Ark\Operations\Customers;
 
 use App\Ark\Operations\Conversations\ConversationContactSurface;
+use App\Ark\Operations\Conversations\EnsureCustomerConversationHub;
 use App\Ark\Operations\EstimatePricing\CanonicalBillingClassCatalog;
 use App\Ark\Operations\Conversations\ConversationLinker;
 use App\Ark\Operations\Conversations\ConversationResolver;
@@ -84,8 +85,15 @@ class CustomerUpdateController
             unset($attributes['billing_class_key']);
         }
 
+        $previousEmail = strtolower(trim((string) $customer->email));
+
         $customer->update($attributes);
         $customer->refresh();
+
+        $nextEmail = strtolower(trim((string) $customer->email));
+        if ($nextEmail !== '' && $nextEmail !== $previousEmail) {
+            app(EnsureCustomerConversationHub::class)->whenEligibleEmailPresent($customer);
+        }
 
         $linkedPsid = trim((string) $customer->messenger_psid);
 

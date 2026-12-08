@@ -231,12 +231,13 @@ test('communications selected inbox stays within query budget', function () {
         ]);
 
     // Thin-shell ceiling (messages only). Realistic RO/note fixture is a separate gate below.
+    // Email-capable customers pay hub-aware compose projection (~201 locally after customer-hub lifecycle).
     assertOkWithinQueryBudget(
         route('operations.communications.inbox', [
             'filter' => 'needs',
             'conversation' => $conversation->id,
         ]),
-        200,
+        210,
     );
 });
 

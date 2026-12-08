@@ -10,11 +10,21 @@ class ConversationLinker
 {
     public function link(Conversation $conversation, Model $target): ConversationLink
     {
-        return ConversationLink::query()->firstOrCreate([
+        $link = ConversationLink::query()->firstOrCreate([
             'conversation_id' => $conversation->id,
             'linkable_type' => $target->getMorphClass(),
             'linkable_id' => $target->getKey(),
         ]);
+
+        // Lifecycle write only on a newly created customer link. Skip re-entry when
+        // ConversationResolver::forCustomer claims historical endpoints through adopt→link.
+        // Lazy resolve avoids a ConversationResolver ↔ ConversationLinker constructor cycle.
+        if ($link->wasRecentlyCreated && $target instanceof Customer) {
+            app(EnsureCustomerConversationHub::class)
+                ->afterCustomerLinkedToPhone($conversation, $target);
+        }
+
+        return $link;
     }
 
     public function linkRepairOrderContext(Conversation $conversation, RepairOrder $repairOrder): void

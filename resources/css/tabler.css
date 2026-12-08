@@ -3239,12 +3239,40 @@ body:is(.ops-deposit-modal-open, :has(.ops-review-rail--payment-open)) .ark-topb
     gap: 0.5rem;
 }
 
+/*
+ * Thread card is a column flex: header and composer stay pinned; the message list
+ * owns overflow. Without this, long histories grow the card and overflow:hidden
+ * clips the composer (channel tabs visible, input/Send gone).
+ */
+.ark-split #ops-comms-workspace-thread {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    max-height: 100%;
+}
+
+.ark-split [data-comms-thread-card] {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-height: 0;
+    max-height: 100%;
+}
+
+.ark-split [data-comms-composer],
+.ark-split [data-comms-composer-idle] {
+    flex-shrink: 0;
+}
+
 /* The timeline keeps room for a few messages however much the header and composer need. */
 .ark-split .ark-comms-thread {
+    flex: 1 1 0;
     min-height: 7rem;
+    min-width: 0;
 }
 
 .ark-split .ark-comms-thread-wrap {
+    flex: 1 1 0;
     min-height: 0;
 }
 

@@ -140,23 +140,36 @@ class Conversation extends Model
     }
 
     /**
-     * Whether this conversation is with that customer. Customer-surface hubs and stamped customer_id
-     * win. Email threads remain recipient-keyed so a warranty/vendor send stays that recipient's.
+     * Whether this conversation is with that customer.
+     *
+     * Explicit stamped customer_id is authoritative ownership and is never overridden by a
+     * matching contact address. For email surfaces with a current customer email, the recipient
+     * address must also match so historical recipients stay out of compose eligibility.
      */
     public function isWithCustomer(Customer $customer): bool
     {
+        if ($this->contact_surface === ConversationContactSurface::Email) {
+            // Ownership first: a matching address must never claim a conversation owned by someone else.
+            if ($this->customer_id !== null && (int) $this->customer_id !== (int) $customer->id) {
+                return false;
+            }
+
+            $email = strtolower(trim((string) $customer->email));
+            if ($email !== '') {
+                // Compose eligibility: current customer email must match this recipient address.
+                return $email === strtolower(trim((string) $this->contact_address));
+            }
+
+            // No primary email: stamped ownership still allows explicit destination selection.
+            return $this->customer_id !== null && (int) $this->customer_id === (int) $customer->id;
+        }
+
         if ($this->customer_id !== null) {
             return (int) $this->customer_id === (int) $customer->id;
         }
 
         if ($this->contact_surface === ConversationContactSurface::Customer) {
             return $this->contact_address === 'customer:'.$customer->id;
-        }
-
-        if ($this->contact_surface === ConversationContactSurface::Email) {
-            $email = strtolower(trim((string) $customer->email));
-
-            return $email !== '' && $email === strtolower(trim((string) $this->contact_address));
         }
 
         return true;
