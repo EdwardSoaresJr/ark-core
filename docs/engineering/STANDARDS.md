@@ -12,7 +12,7 @@ Architecture documents are **reviewed**. Implementation documents are **updated*
 
 Treat `docs/engineering/adr/` and permanent architecture docs like a core domain model: almost never change without intentional architecture review. A CODEOWNERS rule (or team convention) should protect these paths.
 
-Domain canonical architecture (e.g. `docs/communications/ark-voice-endpoint-architecture-v1.md`) follows the same review discipline - it does not live under `docs/engineering/`.
+Domain canonical architecture (e.g. `docs/communications/ark-voice-endpoint-architecture-v1.md`) follows the same review discipline - it does not live under `docs/engineering/`. Communications architecture entry point: [docs/communications/README.md](../communications/README.md) (owner Inbox contract + comparative study).
 
 ## Architectural Rules
 
@@ -110,6 +110,8 @@ No other customer-shell or doctrine refinement without compelling production rea
 **Communications Workspace v1** - lead → reply → revenue slice. Not Communications v2.
 
 Contract: [communications-workspace-sprint-v1.md](../communications/communications-workspace-sprint-v1.md)
+
+Owner Inbox behavioral contract, Alternative A implementation plan, and architecture research: [docs/communications/README.md](../communications/README.md). Product Stage work waits on plan acceptance.
 
 Metric: median first-response time (lead submitted → advisor first outbound). Advisor effort target ≤ 30s (click → send). Growth is parallel maintenance, not primary lane.
 

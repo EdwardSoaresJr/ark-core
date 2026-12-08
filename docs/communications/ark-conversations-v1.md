@@ -8,9 +8,9 @@
 >
 > **Conversations is the operational memory of the repair shop.** Everything else is implementation.
 
-**Companions:** [communications-foundational-doctrine-v1.md](communications-foundational-doctrine-v1.md) · [communications-authority.md](../communications-authority.md) · Attention Queue doctrine (`ark-attention-queue`)
+**Companions:** [README.md](README.md) (architecture index) · [owner-inbox-architectural-contract.md](owner-inbox-architectural-contract.md) · [communications-foundational-doctrine-v1.md](communications-foundational-doctrine-v1.md) · [communications-authority.md](../communications-authority.md) · Attention Queue doctrine (`ark-attention-queue`)
 
-**Do not** name external products in this document. Build from ARK principles only.
+**Do not** name external products in this document. Build from ARK principles only. Owner behavioral requirements for the unified Inbox live in the owner contract; comparative research evidence lives in [comparative-architecture-study-2026-12.md](comparative-architecture-study-2026-12.md).
 
 ---
 
