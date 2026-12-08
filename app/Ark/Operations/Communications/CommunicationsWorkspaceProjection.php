@@ -999,6 +999,12 @@ final class CommunicationsWorkspaceProjection
      */
     private function inboxCallItems(): array
     {
+        // Alternative A Stage 2: calls are timeline events on canonical Conversations.
+        // Live ringing/answered pressure stays on the interrupt panel — not Inbox list kinds.
+        if ((bool) config('ark-communications.canonical_authority', true)) {
+            return [];
+        }
+
         if (! SchemaPresence::hasTable('call_sessions')) {
             return [];
         }
@@ -1006,8 +1012,7 @@ final class CommunicationsWorkspaceProjection
         return CallSession::query()
             ->with(['customer', 'owner:id,name'])
             ->excludingFeatureCodeDials()
-            // No retention window: conversation pagination covers history; this batch
-            // surfaces recent unmatched/live call rows that still need a list presence.
+            // Legacy path only when canonical authority is disabled.
             ->whereIn('status', [
                 CallSessionStatus::Ringing,
                 CallSessionStatus::Missed,

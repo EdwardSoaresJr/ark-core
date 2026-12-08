@@ -19,6 +19,12 @@ final class CommunicationsWorkspaceListDedupe
      */
     public function dedupe(array $items): array
     {
+        // Alternative A Stage 2: canonical Conversation authorities are unique before
+        // pagination. Presentation dedupe is no longer an architectural mechanism.
+        if ((bool) config('ark-communications.canonical_authority', true)) {
+            return array_values($items);
+        }
+
         $customerByPhone = $this->buildCustomerByPhone($items);
         $winners = [];
         $members = [];

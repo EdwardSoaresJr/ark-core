@@ -256,6 +256,7 @@ const WORKSPACE_EXCEPTION = [
     'app/Ark/Operations/Conversations/ConversationAddressReassignment.php' => 'Ends bindings and clears redirects when customer phone/email changes',
     'conversation_channel_bindings' => 'Historical and current channel address ownership on canonical Conversations',
     'tests/Feature/Communications/CanonicalConversationAuthorityStage1Test.php' => 'Stage 1 lifecycle: unmatched phone, redirect, reassignment, warranty email, directory link, ambiguous share',
+    'tests/Feature/Communications/UnifiedInboxStage2Test.php' => 'Stage 2: no call list kinds under canonical authority; dedupe pass-through; call deep links to conversation',
     'docs/communications/evidence/alt-a-stage1-performance-baseline-2026-12.md' => 'Pre-change Inbox performance baseline for Alternative A Stage 1',
     'docs/communications/evidence/alt-a-stage1-decisions-and-acceptance-2026-12.md' => 'Stage 1 decision record and local acceptance evidence',
     'tests/Support/CommunicationsInboxPerformanceBaseline.php' => 'Shared fixtures for Inbox performance baseline capture (no providers)',
