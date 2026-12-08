@@ -1,8 +1,9 @@
 # ARK Communications — Comparative Architecture Study
 
-**Status:** Research published to ark-core for review (2026-12). Documentation only.  
+**Status:** Research published to ark-core (2026-12). Documentation only.  
 **Does not authorize:** product implementation, migrations, reconciliation, deployment, or production changes.  
 **Owner behavioral contract:** [owner-inbox-architectural-contract.md](owner-inbox-architectural-contract.md)  
+**Implementation plan:** [alternative-a-implementation-plan.md](alternative-a-implementation-plan.md) (Alternative A preferred; plan acceptance required before Stage work)  
 **Index:** [README.md](README.md)
 
 Repeated Inbox fixes have failed to establish a consistently unified communications experience. This study compares proven external implementations to the deployed ARK communications architecture and recommends a direction that prioritizes fewer moving parts and fewer competing sources of truth.
@@ -237,9 +238,9 @@ Assessment: **feasible without immediate destructive merge** by making the Inbox
 
 ## 9. Alternatives
 
-### A. Retain / refactor — **current recommended approach**
+### A. Retain / refactor — **preferred direction**
 
-Pending detailed implementation approval.
+Concrete stages: [alternative-a-implementation-plan.md](alternative-a-implementation-plan.md). Product work waits on plan acceptance.
 
 - Keep the ARK domain; extract the Projection god-object; make Customer hub (or unmatched address) the sole list identity; calls become timeline events; Platform stays transport/timeline.
 - Replaces: Projection mega-class responsibilities + ListDedupe as permanent architecture + call list kind.
@@ -275,8 +276,10 @@ Pending detailed implementation approval.
 | --- | --- |
 | Owner behavioral contract | Recorded in [owner-inbox-architectural-contract.md](owner-inbox-architectural-contract.md) |
 | Target UX (one Inbox identity) | Consistent with owner contract |
-| Alternative A | **Recommended**, pending detailed implementation approval |
-| Chatwoot embed / new tables / destructive reconciliation | **Not authorized** by this publication |
+| Alternative A | **Preferred**; see implementation plan |
+| Implementation plan | Awaiting owner acceptance before Stage 1 product PRs |
+| Chatwoot embed / destructive reconciliation | **Not authorized** by this publication |
+| Additive schema | Justified in the implementation plan; approve per migration pack |
 
 ---
 

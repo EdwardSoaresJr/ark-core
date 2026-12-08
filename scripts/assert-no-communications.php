@@ -238,6 +238,12 @@ const WORKSPACE_EXCEPTION = [
     'tests/Feature/Operations/Booking/PortalBookingIdentityAdoptionTest.php' => 'Regression for portal booking identity adoption proofs',
     'docs/engineering/ENGINEERING_PHILOSOPHY.md' => 'Directional OSS/self-hosted/deterministic-algorithm guidance (docs only; no routing or commercial changes)',
     'docs/communications/customer-conversation-reconciliation.md' => 'Safe idempotent reconciliation proposal for duplicate contact-keyed threads (no production merge)',
+    // Owner-authorized architecture documentation (2026-12): Inbox contract, comparative study, Alternative A plan.
+    // Docs only — no product implementation, migrations, or production reconcile by publishing these files.
+    'docs/communications/README.md' => 'Communications architecture index (owner contract, Alternative A plan, doctrine companions)',
+    'docs/communications/owner-inbox-architectural-contract.md' => 'Owner-approved unified Inbox behavioral requirements (docs only)',
+    'docs/communications/comparative-architecture-study-2026-12.md' => 'Comparative architecture research vs Chatwoot/Respond.io/Quo (docs only; Chatwoot not vendored)',
+    'docs/communications/alternative-a-implementation-plan.md' => 'Stage 1–3 Alternative A consolidation plan awaiting owner acceptance before product work',
     'resources/views/operations/communications/purge-requests/index.blade.php' => 'Moderation queue for pending permanent-deletion requests',
     'resources/views/operations/communications/partials/message-deletion-controls.blade.php' => 'Soft-delete, tombstone, restore, and purge-request controls on message bubbles',
     'app/Ark/Operations/RepairOrders/StoreRepairOrderInternalNoteController.php' => 'RO Team-mode internal note store reusing ConversationRecorder and mentions',

@@ -111,7 +111,7 @@ No other customer-shell or doctrine refinement without compelling production rea
 
 Contract: [communications-workspace-sprint-v1.md](../communications/communications-workspace-sprint-v1.md)
 
-Owner Inbox behavioral contract and architecture research (Alternative A recommended, pending implementation approval): [docs/communications/README.md](../communications/README.md).
+Owner Inbox behavioral contract, Alternative A implementation plan, and architecture research: [docs/communications/README.md](../communications/README.md). Product Stage work waits on plan acceptance.
 
 Metric: median first-response time (lead submitted → advisor first outbound). Advisor effort target ≤ 30s (click → send). Growth is parallel maintenance, not primary lane.
 

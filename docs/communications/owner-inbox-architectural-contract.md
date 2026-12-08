@@ -2,7 +2,7 @@
 
 **Status:** Owner-established behavioral requirements (2026-12).  
 **Authority:** Project owner.  
-**Implementation:** Not authorized by this document alone. See [comparative-architecture-study-2026-12.md](comparative-architecture-study-2026-12.md) for research and the recommended approach (**Alternative A**, pending detailed implementation approval).  
+**Implementation:** Not authorized by this document alone. Preferred direction is Alternative A; concrete stages live in [alternative-a-implementation-plan.md](alternative-a-implementation-plan.md) (awaiting owner acceptance before product work). Research evidence: [comparative-architecture-study-2026-12.md](comparative-architecture-study-2026-12.md).  
 **Index:** [README.md](README.md)
 
 This document records **behavioral requirements**. It does not prescribe schema migrations, new tables, or a specific refactor sequence.
@@ -40,8 +40,9 @@ This document records **behavioral requirements**. It does not prescribe schema 
 | Behavioral musts (this file) | Owner contract | Binding for design review; does not by itself authorize code |
 | Frozen doctrine (Six Ones, foundational doctrine) | Existing `docs/communications/*` doctrine files | Remains in force; owner contract aligns product intent with those principles |
 | Research evidence and alternatives | [comparative-architecture-study-2026-12.md](comparative-architecture-study-2026-12.md) | Informational |
-| **Alternative A** (retain/refactor, identity-first read model) | Comparative study §9–10 | **Recommended**, pending detailed implementation approval |
-| Destructive reconciliation / new tables / Chatwoot embed | Explicitly out of scope until separately authorized | Not approved by publishing these docs |
+| **Alternative A** (retain infrastructure; consolidate conversation authority) | [alternative-a-implementation-plan.md](alternative-a-implementation-plan.md) | **Preferred direction**; plan awaits owner acceptance before Stage 1 product PRs |
+| Additive schema justified in the plan | Implementation plan Stage 1 | Requires explicit approval per migration pack |
+| Destructive reconciliation / Chatwoot embed | Explicitly out of scope until separately authorized | Not approved by documentation alone |
 
 ---
 

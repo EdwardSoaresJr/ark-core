@@ -9,7 +9,8 @@ Product boundary and the shared workspace exception remain in [docs/PRODUCT_BOUN
 | Document | Role |
 | --- | --- |
 | [Owner Inbox architectural contract](owner-inbox-architectural-contract.md) | **Owner-approved behavioral requirements** for the unified Inbox. Binding for product and engineering decisions. |
-| [Comparative architecture study (2026-12)](comparative-architecture-study-2026-12.md) | Research evidence vs Chatwoot CE, Respond.io, and Quo/OpenPhone. Records **Alternative A** as the current recommended approach (pending detailed implementation approval). |
+| [Alternative A implementation plan](alternative-a-implementation-plan.md) | **Concrete Stage 1–3 plan** for consolidation (preferred direction). Awaiting owner acceptance before product implementation. |
+| [Comparative architecture study (2026-12)](comparative-architecture-study-2026-12.md) | Research evidence vs Chatwoot CE, Respond.io, and Quo/OpenPhone. Alternative A is the preferred direction; see the implementation plan for scope. |
 
 ## Frozen doctrine (companions)
 
@@ -33,8 +34,9 @@ These documents remain in force. The owner contract and comparative study explai
 ## How to use these docs
 
 1. Behavioral “must” language → [owner-inbox-architectural-contract.md](owner-inbox-architectural-contract.md).
-2. Evidence, ERDs, alternatives, risks → [comparative-architecture-study-2026-12.md](comparative-architecture-study-2026-12.md).
-3. Implementation programs need a separate, explicit authorization. Documentation here does not authorize migrations, reconciliation, deployment, or product code.
+2. Implementation sequence and gates → [alternative-a-implementation-plan.md](alternative-a-implementation-plan.md) (after owner acceptance of that plan).
+3. Evidence, ERDs, alternatives, risks → [comparative-architecture-study-2026-12.md](comparative-architecture-study-2026-12.md).
+4. Documentation alone does not authorize migrations, reconciliation, deployment, or product code. Stage work requires acceptance of the implementation plan, then stage-scoped PRs.
 
 ## Agent guidance
 
