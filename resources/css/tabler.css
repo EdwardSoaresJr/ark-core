@@ -3260,14 +3260,19 @@ body:is(.ops-deposit-modal-open, :has(.ops-review-rail--payment-open)) .ark-topb
 }
 
 .ark-split [data-comms-composer],
-.ark-split [data-comms-composer-idle] {
+.ark-split [data-comms-composer-idle],
+.ark-split .ark-comms-thread-header,
+.ark-split [data-comms-out-of-filter] {
     flex-shrink: 0;
 }
 
-/* The timeline keeps room for a few messages however much the header and composer need. */
+/*
+ * Timeline takes remaining height only. A fixed min-height here can starve the
+ * composer when the header grows (RO context + filter mismatch banner).
+ */
 .ark-split .ark-comms-thread {
     flex: 1 1 0;
-    min-height: 7rem;
+    min-height: 0;
     min-width: 0;
 }
 

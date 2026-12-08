@@ -152,6 +152,118 @@ test('opening a conversation thread does not create customer hubs or conversatio
         ->toBe($beforeHubs);
 });
 
+test('customer hub without a dedicated phone row still mounts SMS textarea and Send (Brandon Workman case)', function (): void {
+    // Production: hub-only conversation with phone on the customer record, RO in the header,
+    // Needs filter mismatch — SMS tab enabled but Blade previously required Phone surface.
+    $customer = Customer::query()->create([
+        'first_name' => 'Brandon',
+        'last_name' => 'Workman',
+        'phone' => '7196664669',
+        'email' => 'bworks719@example.test',
+    ]);
+    $hub = Conversation::query()->create([
+        'customer_id' => $customer->id,
+        'contact_surface' => ConversationContactSurface::Customer,
+        'contact_address' => 'customer:'.$customer->id,
+        'status' => ConversationStatus::Open,
+    ]);
+    ConversationLink::query()->create([
+        'conversation_id' => $hub->id,
+        'linkable_type' => $customer->getMorphClass(),
+        'linkable_id' => $customer->id,
+    ]);
+
+    $this->actingAs($this->advisor);
+
+    $payload = invokeConversationThread((int) $hub->id);
+    expect($payload)->not->toBeNull()
+        ->and($payload['composer']['sms_conversation'])->toBeInstanceOf(Conversation::class)
+        ->and($payload['composer']['sms_conversation']->contact_surface)->toBe(ConversationContactSurface::Customer)
+        ->and($payload['composer']['sms_conversation']->acceptsSmsComposer())->toBeTrue();
+
+    // Open under Waiting while the hub is shop-turn → out_of_filter banner (Brandon production).
+    $html = (string) $this->get(route('operations.communications.inbox', [
+        'filter' => 'waiting',
+        'conversation' => $hub->id,
+    ]))->assertOk()->getContent();
+
+    // Before the fix, Phone-surface gating left the SMS tab empty (tabs only, no input/Send).
+    expect($html)->toContain('data-comms-composer-tabs')
+        ->and($html)->toContain('id="comms-thread-composer"')
+        ->and($html)->toMatch('/id="comms-(thread-composer-body|sms-unavailable-body)"/')
+        ->and($html)->toContain('>Send<')
+        ->and($html)->toContain('data-comms-out-of-filter')
+        ->and($html)->not->toContain('data-comms-composer-unavailable="This conversation is not by phone.');
+});
+
+test('Luke-equivalent dedicated phone endpoint keeps SMS composer mounted', function (): void {
+    $fixture = composerEligibilityFixture($this->advisor, 3);
+    $this->actingAs($this->advisor);
+
+    $html = (string) $this->get(route('operations.communications.inbox', [
+        'filter' => 'all',
+        'conversation' => $fixture['phone']->id,
+    ]))->assertOk()->getContent();
+
+    expect($html)->toContain('id="comms-thread-composer"')
+        ->and($html)->toMatch('/id="comms-(thread-composer-body|sms-unavailable-body)"/')
+        ->and($html)->toContain('>Send<');
+});
+
+test('resolved conversation still mounts eligible SMS composer controls', function (): void {
+    $fixture = composerEligibilityFixture($this->advisor, 2);
+    $fixture['phone']->forceFill([
+        'status' => ConversationStatus::Resolved,
+        'waiting_on' => \App\Ark\Operations\Conversations\ConversationWaitingOn::Customer,
+        'resolved_at' => now(),
+    ])->save();
+
+    $this->actingAs($this->advisor);
+
+    $html = (string) $this->get(route('operations.communications.inbox', [
+        'filter' => 'resolved',
+        'conversation' => $fixture['phone']->id,
+    ]))->assertOk()->getContent();
+
+    expect($html)->toContain('data-comms-composer')
+        ->and($html)->toContain('id="comms-thread-composer"')
+        ->and($html)->toMatch('/id="comms-(thread-composer-body|sms-unavailable-body)"/');
+});
+
+test('switching between hub-only and phone threads keeps composer landmarks on each response', function (): void {
+    $luke = composerEligibilityFixture($this->advisor, 2);
+    $brandon = Customer::query()->create([
+        'first_name' => 'Brandon',
+        'last_name' => 'Switch',
+        'phone' => '7196664001',
+        'email' => 'brandon.switch@example.test',
+    ]);
+    $hub = Conversation::query()->create([
+        'customer_id' => $brandon->id,
+        'contact_surface' => ConversationContactSurface::Customer,
+        'contact_address' => 'customer:'.$brandon->id,
+        'status' => ConversationStatus::Open,
+    ]);
+    ConversationLink::query()->create([
+        'conversation_id' => $hub->id,
+        'linkable_type' => $brandon->getMorphClass(),
+        'linkable_id' => $brandon->id,
+    ]);
+
+    $this->actingAs($this->advisor);
+
+    foreach ([$hub->id, $luke['phone']->id, $hub->id] as $conversationId) {
+        $html = (string) $this->get(route('operations.communications.inbox', [
+            'filter' => 'all',
+            'conversation' => $conversationId,
+        ]))->assertOk()->getContent();
+
+        expect($html)->toContain('data-comms-composer')
+            ->and($html)->toContain('id="comms-thread-composer"')
+            ->and($html)->toMatch('/id="comms-(thread-composer-body|sms-unavailable-body)"/');
+    }
+});
+
 test('Email composer tab is enabled on an SMS thread when a host provides emailReplyUrl for the customer hub', function (): void {
     $fixture = composerEligibilityFixture($this->advisor, 4);
     $hub = $fixture['hub'];
