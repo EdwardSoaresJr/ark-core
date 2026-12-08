@@ -127,7 +127,30 @@ class ConversationTimeline
      */
     public function forConversation(Conversation $conversation, int $limit = 12): Collection
     {
-        return $this->messagesForConversations(collect([$conversation->id]), $limit);
+        return $this->messagesForConversations(
+            collect($this->canonicalStorageIds($conversation)),
+            $limit,
+        );
+    }
+
+    /**
+     * Canonical authority id plus redirected endpoint storage rows (messages stay on endpoints).
+     *
+     * @return list<int>
+     */
+    public function canonicalStorageIds(Conversation $conversation): array
+    {
+        $canonical = app(ConversationCanonical::class)->resolve($conversation);
+
+        return Conversation::query()
+            ->where(function (Builder $query) use ($canonical): void {
+                $query->whereKey($canonical->id)
+                    ->orWhere('canonical_conversation_id', $canonical->id);
+            })
+            ->orderBy('id')
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->all();
     }
 
     /**

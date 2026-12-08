@@ -18,6 +18,7 @@ final class ConversationWork
         private readonly ConversationResolver $resolver,
         private readonly ConversationLinker $linker,
         private readonly ConversationPosture $posture,
+        private readonly ConversationCanonical $canonical,
     ) {}
 
     public function ensureForPhone(string $phone, ?Customer $customer = null): Conversation
@@ -31,29 +32,35 @@ final class ConversationWork
         return $conversation;
     }
 
+    /** Status / assignment / unread posture always mutate the canonical authority. */
+    private function authority(Conversation $conversation): Conversation
+    {
+        return $this->canonical->resolve($conversation);
+    }
+
     public function markNeedsAttention(Conversation $conversation): Conversation
     {
-        return $this->posture->recordInbound($conversation);
+        return $this->posture->recordInbound($this->authority($conversation));
     }
 
     public function recordOutboundOwner(Conversation $conversation, User $actor): Conversation
     {
-        return $this->posture->recordOutbound($conversation, $actor);
+        return $this->posture->recordOutbound($this->authority($conversation), $actor);
     }
 
     public function followUp(Conversation $conversation, ?User $actor = null, ?Carbon $dueAt = null): Conversation
     {
-        return $this->posture->waitOnCustomer($conversation, $actor, $dueAt);
+        return $this->posture->waitOnCustomer($this->authority($conversation), $actor, $dueAt);
     }
 
     public function resolve(Conversation $conversation, User $actor): Conversation
     {
-        return $this->posture->resolve($conversation, $actor);
+        return $this->posture->resolve($this->authority($conversation), $actor);
     }
 
     public function assign(Conversation $conversation, ?User $owner, ?User $actor = null): Conversation
     {
-        return $this->posture->assign($conversation, $owner, $actor);
+        return $this->posture->assign($this->authority($conversation), $owner, $actor);
     }
 
     public function assertCurrent(Conversation $conversation, ?string $expectedPostureChangedAt): void
@@ -77,22 +84,22 @@ final class ConversationWork
 
     public function archive(Conversation $conversation, User $actor): Conversation
     {
-        return $this->posture->archive($conversation, $actor);
+        return $this->posture->archive($this->authority($conversation), $actor);
     }
 
     public function restoreFromArchive(Conversation $conversation, User $actor): Conversation
     {
-        return $this->posture->restoreFromArchive($conversation, $actor);
+        return $this->posture->restoreFromArchive($this->authority($conversation), $actor);
     }
 
     public function markSpam(Conversation $conversation, User $actor): Conversation
     {
-        return $this->posture->markSpam($conversation, $actor);
+        return $this->posture->markSpam($this->authority($conversation), $actor);
     }
 
     public function restoreFromSpam(Conversation $conversation, User $actor): Conversation
     {
-        return $this->posture->restoreFromSpam($conversation, $actor);
+        return $this->posture->restoreFromSpam($this->authority($conversation), $actor);
     }
 
     public function lane(Conversation $conversation): string

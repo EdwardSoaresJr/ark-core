@@ -76,7 +76,12 @@ final class CommunicationsWorkspaceRedirect
 
     public static function forConversationId(int $conversationId, string $section = 'inbox', ?string $status = null): RedirectResponse
     {
-        return self::toSelection($section, 'conversation:'.$conversationId, $status);
+        $canonical = app(\App\Ark\Operations\Conversations\ConversationCanonical::class)
+            ->resolveId($conversationId);
+
+        $id = $canonical?->id ?? $conversationId;
+
+        return self::toSelection($section, 'conversation:'.$id, $status);
     }
 
     public static function forCallSession(CallSession $callSession, string $section = 'inbox', ?string $status = null): RedirectResponse
