@@ -18,4 +18,5 @@ paths = [
   '''docs/releases/traditional-hosting-runtime-profiles\.md''',
   '''review-artifacts/portable-shop-archive-rich/screenshots/http-dumps-.*/''',
   '''review-artifacts/portable-shop-archive-rich/stranger-serve\.env''',
+  '''docs/communications/evidence/alt-a-final-acceptance-2026-12/http/.*headers\.txt''',
 ]
