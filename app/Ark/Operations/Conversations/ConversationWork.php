@@ -194,6 +194,7 @@ final class ConversationWork
         $hasCalls = \App\Ark\Runtime\Database\SchemaPresence::hasTable('call_sessions');
         $hasActivityClock = \App\Ark\Runtime\Database\SchemaPresence::hasColumn('conversations', 'last_communication_at');
 
+
         $query->where(function (Builder $visible) use ($customerSurface, $hasCalls, $hasActivityClock): void {
             $visible->where('contact_surface', '!=', $customerSurface)
                 ->orWhereHas('messages')
@@ -218,6 +219,7 @@ final class ConversationWork
                         ->whereNotNull('last_communication_at');
                 });
             }
+
 
             if ($hasCalls) {
                 $visible->orWhere(function (Builder $hub) use ($customerSurface): void {

@@ -93,11 +93,9 @@ No production migrate / reconcile / deploy.
 
 ## Final candidate SHAs
 
-Recorded after ownership discoverability stabilization (bindings are routing, not Inbox activity):
-
-- Stage 1 tip: see `origin/feat/comms-alt-a-stage1-canonical-authority` (post-push)
-- Stage 2 tip: see `origin/feat/comms-alt-a-stage2-unified-inbox` (post-push)
-- Stage 3 tip: see `origin/feat/comms-alt-a-stage3-mentions-deeplinks` (post-push)
+- Stage 1 (#355): 
+- Stage 2 (#356): 
+- Stage 3 (#357): 
 
 Preview: https://lnpa031.ark-a03-1.test/app/communications/inbox
 
@@ -105,6 +103,5 @@ Preview: https://lnpa031.ark-a03-1.test/app/communications/inbox
 
 Not skipped — still failing on tip and must clear before merge:
 
-- `CommunicationsContextIntegrityTest::ann cox historical call on RO 1563…` (call event not found with visit RO #1563)
-- `CommunicationsWorkspaceThreadPagingTest::a long thread opens…` (older page count 51 vs OLDER_PAGE 100)
-
+-  (call event not found with visit RO #1563)
+-  (older page count 51 vs OLDER_PAGE 100)
