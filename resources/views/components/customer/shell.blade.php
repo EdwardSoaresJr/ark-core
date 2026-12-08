@@ -58,8 +58,16 @@
         @endisset
 
         @if (filled($theme->faviconUrl()))
-            <link rel="icon" href="{{ $theme->faviconUrl() }}">
-            <link rel="apple-touch-icon" href="{{ $theme->faviconUrl() }}">
+            @if (str_ends_with($theme->faviconUrl(), '.svg'))
+                <link rel="icon" href="{{ substr($theme->faviconUrl(), 0, -4) }}.ico" sizes="any">
+                <link rel="icon" type="image/svg+xml" href="{{ $theme->faviconUrl() }}">
+                <link rel="icon" type="image/png" sizes="32x32" href="{{ substr($theme->faviconUrl(), 0, -4) }}-32.png">
+                <link rel="icon" type="image/png" sizes="16x16" href="{{ substr($theme->faviconUrl(), 0, -4) }}-16.png">
+                <link rel="apple-touch-icon" href="{{ substr($theme->faviconUrl(), 0, -4) }}-32.png">
+            @else
+                <link rel="icon" href="{{ $theme->faviconUrl() }}">
+                <link rel="apple-touch-icon" href="{{ $theme->faviconUrl() }}">
+            @endif
         @else
             <link rel="icon" type="image/svg+xml" href="{{ $theme->monogramIcon($headerData['shop']->displayName()) }}">
         @endif
