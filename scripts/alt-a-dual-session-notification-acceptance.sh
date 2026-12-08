@@ -211,11 +211,14 @@ measure inbox-all "$BASE/app/communications/inbox?filter=all"
 
 # Optional RO Team note mention when RO_ID provided
 if [[ -n "$RO_ID" ]]; then
-  RO_URL="$BASE/app/repair-orders/$RO_ID/communications?mode=team"
+  RO_URL="$BASE/app/repair-orders/$RO_ID?tab=communications&mode=team"
   RO_CSRF=$(csrf_from "$ED_JAR" "$RO_URL")
+  echo "edward_ro_csrf_len=${#RO_CSRF}"
   RO_CODE=$(curl -sk -c "$ED_JAR" -b "$ED_JAR" -X POST \
     "$BASE/app/repair-orders/$RO_ID/communications/internal-note" \
     -H 'Content-Type: application/x-www-form-urlencoded' \
+    -H "X-CSRF-TOKEN: $RO_CSRF" \
+    -H "Referer: $RO_URL" \
     --data-urlencode "_token=$RO_CSRF" \
     --data-urlencode "body=RO Team Alt-A @Molly $(date -u +%s)" \
     --data-urlencode "mentioned_user_ids[]=$MOLLY_ID" \
@@ -223,10 +226,20 @@ if [[ -n "$RO_ID" ]]; then
     -o "$EVIDENCE_DIR/edward-ro-note-body.html" \
     -w "%{http_code}")
   echo "edward_ro_note_http=$RO_CODE"
+  if [[ "$RO_CODE" != "302" && "$RO_CODE" != "303" && "$RO_CODE" != "200" ]]; then
+    echo "FAIL: RO Team internal note post returned $RO_CODE" >&2
+    head -c 400 "$EVIDENCE_DIR/edward-ro-note-body.html" >&2 || true
+    exit 1
+  fi
   sleep 1
   RO_AFTER=$(unread_count "$MO_JAR")
   echo "molly_unread_after_ro=$RO_AFTER"
   printf '%s\n' "$RO_AFTER" > "$EVIDENCE_DIR/molly-unread-after-ro.json"
+  RO_COUNT=$(printf '%s' "$RO_AFTER" | sed -n 's/.*"count"[[:space:]]*:[[:space:]]*\([0-9]*\).*/\1/p')
+  if [[ "${RO_COUNT:-0}" -lt 1 ]]; then
+    echo "FAIL: Molly unread did not reflect RO Team mention" >&2
+    exit 1
+  fi
 fi
 
 echo "PASS dual-session notification + timings"

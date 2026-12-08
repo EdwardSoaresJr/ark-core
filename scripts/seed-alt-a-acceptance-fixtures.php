@@ -37,17 +37,28 @@ $app = require dirname(__DIR__).'/bootstrap/app.php';
 $kernel = $app->make(Kernel::class);
 $kernel->bootstrap();
 
+// Development / local acceptance only. Never create known-password advisors in production.
+$env = (string) $app->environment();
+$allow = filter_var(env('ARK_ALLOW_ACCEPTANCE_SEED', false), FILTER_VALIDATE_BOOL);
+if (in_array($env, ['production', 'prod'], true) || (! $allow && ! in_array($env, ['local', 'testing'], true))) {
+    fwrite(STDERR, "Refusing alt-a acceptance seed outside local/testing (set ARK_ALLOW_ACCEPTANCE_SEED=true to override non-prod).\n");
+    exit(1);
+}
+
 config(['ark-communications.canonical_authority' => true]);
 
-$ensureUser = function (string $email, string $name, string $role): User {
-    $user = User::query()->firstOrCreate(
-        ['email' => $email],
-        [
-            'name' => $name,
-            'password' => Hash::make('password'),
-            'email_verified_at' => now(),
-        ],
-    );
+$acceptancePassword = (string) env('ARK_ALT_A_ACCEPTANCE_PASSWORD', 'password');
+
+$ensureUser = function (string $email, string $name, string $role) use ($acceptancePassword): User {
+    $user = User::query()->where('email', $email)->first() ?? new User;
+    $user->forceFill([
+        'email' => $email,
+        'name' => $name,
+        'password' => Hash::make($acceptancePassword),
+        'email_verified_at' => now(),
+        'password_set_at' => now(),
+        'is_active' => true,
+    ])->save();
     if (method_exists($user, 'assignRole')) {
         try {
             $user->assignRole($role);
@@ -56,7 +67,7 @@ $ensureUser = function (string $email, string $name, string $role): User {
         }
     }
 
-    return $user;
+    return $user->fresh() ?? $user;
 };
 
 $edward = $ensureUser('edward@alt-a-acceptance.test', 'Edward Soares', ArkRole::Advisor->value);

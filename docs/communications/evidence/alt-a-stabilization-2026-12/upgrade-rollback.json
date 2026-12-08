@@ -1,0 +1,26 @@
+Tenant: acbe964a-abef-47ab-ac65-d129bd160052
+{
+    "before": {
+        "messages": 16,
+        "calls": 3,
+        "bindings": 12
+    },
+    "after_gate_on": {
+        "messages": 17,
+        "msg_id": 17,
+        "hub_id": 4,
+        "last_at": "2026-12-08 20:35:02"
+    },
+    "gate_off": {
+        "hub_id": 4,
+        "same_hub": true,
+        "msg2_id": 18,
+        "msg2_conversation_id": 4,
+        "pre_mig_call_preserved": true,
+        "pre_mig_still_on_customer_timeline": true,
+        "customer_canonical_authorities": 1,
+        "messages": 18,
+        "calls": 3,
+        "bindings": 12
+    }
+}

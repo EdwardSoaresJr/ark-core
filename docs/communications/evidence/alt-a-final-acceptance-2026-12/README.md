@@ -3,7 +3,7 @@
 Date: 2026-12-08  
 Hosted shop: `https://lnpa031.ark-a03-1.test` (Stancl tenant `acbe964a-abef-47ab-ac65-d129bd160052`)  
 Gate: `ARK_COMMS_CANONICAL_AUTHORITY=true`  
-Staff: `edward@alt-a-acceptance.test` / `molly@alt-a-acceptance.test` (password `password`)
+Staff: `edward@alt-a-acceptance.test` / `molly@alt-a-acceptance.test` (local acceptance password via seed script; not committed)
 
 ## Candidate tips (stacked)
 
@@ -71,7 +71,7 @@ RO Team mention path: covered by Stage 3 Pest (`CanonicalMentionDeepLinksStage3T
 
 ## 4. Integrated browser scenarios
 
-Seed: `php artisan tenants:run alt-a:seed-acceptance --tenants=acbe964a-abef-47ab-ac65-d129bd160052`
+Seed: `ARK_ALLOW_ACCEPTANCE_SEED=true php scripts/seed-alt-a-acceptance-fixtures.php (local/non-prod only)`
 
 Observed on hosted Inbox list + threads:
 

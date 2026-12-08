@@ -6,7 +6,7 @@ x-powered-by: PHP/8.4.28
 cache-control: no-cache, private
 date: Tue, 08 Dec 2026 19:55:15 GMT
 x-robots-tag: noindex, nofollow, noarchive
-set-cookie: ark_display_theme=light; expires=Wed, 08 Dec 2027 19:55:15 GMT; Max-Age=31536000; path=/; samesite=lax
-set-cookie: XSRF-TOKEN=eyJpdiI6ImNZdVJvakFNeXh5eXczSDR0WERkd0E9PSIsInZhbHVlIjoiRVJOaFBEbUwzMVJndVpoYkJjMXltS0MrSVp3WkdVbys0eHJKMTJRd0NlQllwMVJYT292R0ZtNXNmRWVZMXFla1NGNjRwbHk5czBxaWFUNVozMVNSQmlJNk9Uc3ZCMTNpRkppYVhmeE4vRVJFaTZVUmRIUlFSdkh3SWt0SHBGM0YiLCJtYWMiOiI0MmZhMmVkZjY3MjI5OTNmYjEzMWExMmM0ODliYzY3ZTA5MzdkYTkxOWEwODU0MDY3YzEwYjZlYTNkNjU5OGM5IiwidGFnIjoiIn0%3D; expires=Tue, 08 Dec 2026 21:55:15 GMT; Max-Age=7200; path=/; secure; samesite=lax
-set-cookie: ark-session=eyJpdiI6ImpidFRzU3hEcUNKNERBZ2k0dDljT3c9PSIsInZhbHVlIjoiMDRUc3BSYk42M3RFY28vQ2JyVDRGRTBSMHNTTnVSdTlpSjJjbUJQM1NzaSsrUDQ5VjUrc2NJYUpUSTBSTUx6UTRkVk5pSDBYVU9jUkdWVnVFSStoVTdjS1dUQjU1MkVJWGphSHFUYis2RHlRSzgybkkvQkJZZU5LdWVnN0dnaWQiLCJtYWMiOiI4YTkyM2YxMjBkM2FiNzJmMzNkYmU5NWE1NTE2NDdhZmIyNzIyODVmNTA4NjMzNWUzYTM4YzBjNjkwMDI5MDM5IiwidGFnIjoiIn0%3D; expires=Tue, 08 Dec 2026 21:55:15 GMT; Max-Age=7200; path=/; secure; httponly; samesite=lax
+set-cookie: [REDACTED]
+set-cookie: [REDACTED]
+set-cookie: [REDACTED]
 
