@@ -3199,6 +3199,12 @@ final class CommunicationsWorkspaceProjection
                 return $item;
             }
 
+            // Established historical ownership must not be overridden by shared/reassigned phones.
+            $itemCustomerId = isset($item['customer_id']) ? (int) $item['customer_id'] : null;
+            if ($session->customer_id !== null && $itemCustomerId !== null && (int) $session->customer_id !== $itemCustomerId) {
+                return $item;
+            }
+
             $callAt = $session->started_at;
             // Snippet is set only for message-backed rows. Call-only threads and call rows
             // folded into conversations have an empty snippet and use created_at as sort

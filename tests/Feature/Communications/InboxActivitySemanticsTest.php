@@ -127,22 +127,39 @@ test('historical endpoint claim does not change communication ordering', functio
         $before,
         fn (string $key): bool => in_array($key, ['conversation:'.$oldPhone->id, 'conversation:'.$newPhone->id], true),
     ));
+    expect($beforePos)->toBe([
+        'conversation:'.$newPhone->id,
+        'conversation:'.$oldPhone->id,
+    ]);
 
-    // Claim stamps customer_id and bumps updated_at — must not reorder by that stamp.
+    // Claim stamps customer_id and may redirect the endpoint to a customer hub —
+    // that must not reorder by updated_at (newer message stays first).
     app(ConversationAdoption::class)->adopt($oldPhone->fresh(), $older);
     $oldPhone->refresh();
     expect($oldPhone->customer_id)->toBe($older->id)
         ->and($oldPhone->updated_at->greaterThan(Carbon::parse('2026-11-10 10:00:00')))->toBeTrue();
 
+    $olderHub = Conversation::query()
+        ->where('customer_id', $older->id)
+        ->where('contact_surface', ConversationContactSurface::Customer)
+        ->orderBy('id')
+        ->first();
+    expect($olderHub)->not->toBeNull();
+    if ($oldPhone->canonical_conversation_id !== null) {
+        expect((int) $oldPhone->canonical_conversation_id)->toBe((int) $olderHub->id);
+    }
+
     $after = inboxListKeys($this->advisor, 'all');
+    $olderAuthorityKey = 'conversation:'.(int) ($oldPhone->canonical_conversation_id ?? $oldPhone->id);
     $afterPos = array_values(array_filter(
         $after,
-        fn (string $key): bool => in_array($key, ['conversation:'.$oldPhone->id, 'conversation:'.$newPhone->id], true),
+        fn (string $key): bool => in_array($key, [$olderAuthorityKey, 'conversation:'.$newPhone->id], true),
     ));
 
-    expect($afterPos)->toBe($beforePos)
-        ->and($afterPos[0] ?? null)->toBe('conversation:'.$newPhone->id)
-        ->and($afterPos[1] ?? null)->toBe('conversation:'.$oldPhone->id);
+    expect($afterPos)->toBe([
+        'conversation:'.$newPhone->id,
+        $olderAuthorityKey,
+    ]);
 });
 
 test('resolved conversation stays resolved and does not resurface from identity claim', function (): void {
@@ -380,13 +397,18 @@ test('hub plus historical phone endpoint does not duplicate and keeps the phone 
     );
 
     $this->actingAs($this->advisor);
+    $phone->refresh();
+    expect($phone->canonical_conversation_id)->not->toBeNull()
+        ->and((int) $phone->canonical_conversation_id)->toBe((int) $hub->id);
+
     $keys = collect(inboxListKeys($this->advisor, 'all'))
         ->filter(fn (string $key): bool => in_array($key, ['conversation:'.$phone->id, 'conversation:'.$hub->id], true))
         ->values()
         ->all();
 
+    // Canonical authority: redirected phone is storage; the customer hub is the Inbox row.
     expect($keys)->toHaveCount(1)
-        ->and($keys[0])->toBe('conversation:'.$phone->id);
+        ->and($keys[0])->toBe('conversation:'.$hub->id);
 });
 
 test('explicit staff follow-up keeps an otherwise empty hub in Waiting', function (): void {
@@ -756,12 +778,16 @@ test('unified customer discussion does not duplicate Inbox rows for hub plus pho
     );
 
     $this->actingAs($this->advisor);
+    $phone->refresh();
+    expect($phone->canonical_conversation_id)->not->toBeNull()
+        ->and((int) $phone->canonical_conversation_id)->toBe((int) $hub->id);
+
     $keys = inboxListKeys($this->advisor, 'all');
     $customerRows = collect($keys)->filter(function (string $key) use ($phone, $hub): bool {
         return in_array($key, ['conversation:'.$phone->id, 'conversation:'.$hub->id], true);
     })->values()->all();
 
-    // Empty hub excluded; phone with history remains — at most one row for this customer discussion.
+    // One canonical Inbox row for the customer discussion (hub), not hub+phone duplicates.
     expect($customerRows)->toHaveCount(1)
-        ->and($customerRows[0])->toBe('conversation:'.$phone->id);
+        ->and($customerRows[0])->toBe('conversation:'.$hub->id);
 });
