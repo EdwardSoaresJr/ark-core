@@ -212,10 +212,19 @@ class ConversationResolver
                 $this->bindings->bind($hub, ConversationContactSurface::Email, $preferred, 'customer');
             }
         }
+
+        if (filled($customer->messenger_psid)) {
+            $this->bindings->bind(
+                $hub,
+                ConversationContactSurface::Messenger,
+                (string) $customer->messenger_psid,
+                'customer',
+            );
+        }
     }
 
     /**
-     * Redirect and bind historical phone/email conversations that unambiguously belong
+     * Redirect and bind historical phone/email/Messenger conversations that unambiguously belong
      * to this customer. Messages stay on endpoint storage rows.
      */
     private function claimUnambiguousHistoricalEndpoints(Customer $customer, ?string $preferredEmail): void
@@ -248,6 +257,21 @@ class ConversationResolver
                     Conversation::query()
                         ->where('contact_surface', ConversationContactSurface::Email)
                         ->where('contact_address', $preferred)
+                        ->first()
+                );
+            }
+        }
+
+        if (filled($customer->messenger_psid)) {
+            $psid = $this->keys->normalize(
+                ConversationContactSurface::Messenger,
+                (string) $customer->messenger_psid,
+            );
+            if ($psid !== null) {
+                $candidates->push(
+                    Conversation::query()
+                        ->where('contact_surface', ConversationContactSurface::Messenger)
+                        ->where('contact_address', $psid)
                         ->first()
                 );
             }

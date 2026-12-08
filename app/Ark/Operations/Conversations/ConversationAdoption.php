@@ -59,6 +59,7 @@ final class ConversationAdoption
         return match ($conversation->contact_surface) {
             ConversationContactSurface::Phone => $this->phoneOwnedUnambiguously($conversation, $customer),
             ConversationContactSurface::Email => $this->emailOwnedUnambiguously($conversation, $customer),
+            ConversationContactSurface::Messenger => $this->messengerOwnedUnambiguously($conversation, $customer),
             default => false,
         };
     }
@@ -133,5 +134,13 @@ final class ConversationAdoption
         $owner = $this->customers->forEmail((string) $conversation->contact_address);
 
         return $owner instanceof Customer && (int) $owner->id === (int) $customer->id;
+    }
+
+    private function messengerOwnedUnambiguously(Conversation $conversation, Customer $customer): bool
+    {
+        $psid = trim((string) $conversation->contact_address);
+        $owned = trim((string) ($customer->messenger_psid ?? ''));
+
+        return $psid !== '' && $owned !== '' && hash_equals($owned, $psid);
     }
 }

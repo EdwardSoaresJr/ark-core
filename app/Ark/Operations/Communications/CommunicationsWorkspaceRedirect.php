@@ -86,11 +86,21 @@ final class CommunicationsWorkspaceRedirect
 
     public static function forCallSession(CallSession $callSession, string $section = 'inbox', ?string $status = null): RedirectResponse
     {
+        // Stage 2: deep-link into the canonical conversation when associated.
+        if ((bool) config('ark-communications.canonical_authority', true)
+            && filled($callSession->conversation_id)) {
+            return self::forConversationId((int) $callSession->conversation_id, $section, $status);
+        }
+
         return self::toSelection($section, 'call:'.$callSession->id, $status);
     }
 
     public static function forCallSessionId(int $callSessionId, string $section = 'inbox', ?string $status = null): RedirectResponse
     {
-        return self::toSelection($section, 'call:'.$callSessionId, $status);
+        $session = CallSession::query()->find($callSessionId);
+
+        return $session instanceof CallSession
+            ? self::forCallSession($session, $section, $status)
+            : self::toSelection($section, 'call:'.$callSessionId, $status);
     }
 }

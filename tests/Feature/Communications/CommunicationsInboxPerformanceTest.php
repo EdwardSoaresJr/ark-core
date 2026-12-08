@@ -170,7 +170,7 @@ test('selected inbox thread stays under a stable query budget', function (): voi
         ->and(count($measured['result']['thread']['events'] ?? []))->toBeGreaterThan(0)
         // List + relationship timeline may batch attachments a few times; never once-per-message.
         ->and(count($attachmentQueries))->toBeLessThan(15)
-        // Verified baseline ~146 queries; ceiling ~146 + margin (not the old 300+ path).
+        // Owner contract: restore original ≤160 selected-thread budget (Stage 1 verified ~146–153).
         ->and($measured['count'])->toBeLessThanOrEqual(160);
 });
 

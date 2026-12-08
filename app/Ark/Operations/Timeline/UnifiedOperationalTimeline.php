@@ -44,8 +44,15 @@ final class UnifiedOperationalTimeline
      */
     public function forConversation(Conversation $conversation, int $limit = 50): Collection
     {
+        $storageIds = app(\App\Ark\Operations\Conversations\ConversationTimeline::class)
+            ->canonicalStorageIds($conversation);
+
+        if ($storageIds === []) {
+            $storageIds = [(int) $conversation->id];
+        }
+
         $messageQuery = ConversationMessage::query()
-            ->where('conversation_id', $conversation->id)
+            ->whereIn('conversation_id', $storageIds)
             ->with(['participant.user', 'participant.customer', 'attachments', 'deletedBy:id,name']);
 
         $viewer = auth()->user();
