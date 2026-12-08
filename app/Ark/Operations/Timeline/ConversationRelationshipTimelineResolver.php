@@ -5,6 +5,7 @@ namespace App\Ark\Operations\Timeline;
 use App\Ark\Operations\Approvals\ApprovalEvent;
 use App\Ark\Operations\Communications\CommunicationEvent;
 use App\Ark\Operations\Conversations\Conversation;
+use App\Ark\Operations\Conversations\ConversationCanonical;
 use App\Ark\Operations\Conversations\ConversationContactSurface;
 use App\Ark\Operations\Conversations\ConversationParticipant;
 use App\Ark\Operations\Conversations\ConversationParticipantType;
@@ -18,16 +19,19 @@ use App\Ark\Operations\Telephony\CallSessionTimeline;
 use App\Ark\Operations\Timeline\Mappers\OperationalEventEntryMapper;
 use App\Ark\Operations\Vehicles\Vehicle;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
  * Resolves every authority store that belongs on a customer conversation timeline.
+ * Canonical ownership (conversation_id / redirected storage) precedes mutable phone matching.
  */
 final class ConversationRelationshipTimelineResolver
 {
     public function __construct(
         private readonly ConversationTimeline $conversationTimeline,
         private readonly CallSessionTimeline $callSessionTimeline,
+        private readonly ConversationCanonical $canonical,
     ) {}
 
     /**
@@ -41,29 +45,29 @@ final class ConversationRelationshipTimelineResolver
      */
     public function resolve(Conversation $conversation, int $limit): array
     {
-        $normalizedPhone = $conversation->contact_surface === ConversationContactSurface::Phone
-            ? PhoneNumber::normalize((string) $conversation->contact_address)
-            : null;
-
-        $customer = $this->customerForConversation($conversation, $normalizedPhone);
+        $authority = $this->canonical->resolve($conversation);
+        $normalizedPhone = $this->phoneFor($authority);
+        $customer = $this->customerForConversation($authority, $normalizedPhone);
+        $storageIds = $this->conversationTimeline->canonicalStorageIds($authority);
+        $calls = $this->callSessionTimeline->forAuthority(
+            $authority,
+            $storageIds,
+            $normalizedPhone,
+            $customer?->id,
+            $limit,
+        );
 
         if ($customer instanceof Customer) {
-            return $this->resolveForCustomer($customer, $normalizedPhone, $limit);
-        }
+            $resolved = $this->resolveForCustomer($customer, $normalizedPhone, $limit, $authority, $storageIds);
+            $resolved['call_sessions'] = $calls;
 
-        if ($normalizedPhone !== null) {
-            return [
-                'messages' => $this->conversationTimeline->forPhone($normalizedPhone, $limit),
-                'call_sessions' => $this->callSessionsForPhone($normalizedPhone, $limit),
-                'communication_events' => new EloquentCollection,
-                'operational_events' => new EloquentCollection,
-                'approval_events' => new EloquentCollection,
-            ];
+            return $resolved;
         }
 
         return [
-            'messages' => $this->conversationTimeline->forConversation($conversation, $limit),
-            'call_sessions' => new EloquentCollection,
+            // Prefer canonical storage (includes archived #hist: endpoints) over mutable phone lookup.
+            'messages' => $this->conversationTimeline->forConversation($authority, $limit),
+            'call_sessions' => $calls,
             'communication_events' => new EloquentCollection,
             'operational_events' => new EloquentCollection,
             'approval_events' => new EloquentCollection,
@@ -81,37 +85,40 @@ final class ConversationRelationshipTimelineResolver
      *     approval_events: EloquentCollection<int, ApprovalEvent>,
      * }
      */
-    public function resolveBefore(Conversation $conversation, \Illuminate\Support\Carbon $before, int $limit): array
+    public function resolveBefore(Conversation $conversation, Carbon $before, int $limit): array
     {
-        $normalizedPhone = $conversation->contact_surface === ConversationContactSurface::Phone
-            ? PhoneNumber::normalize((string) $conversation->contact_address)
-            : null;
-
-        $customer = $this->customerForConversation($conversation, $normalizedPhone);
+        $authority = $this->canonical->resolve($conversation);
+        $normalizedPhone = $this->phoneFor($authority);
+        $customer = $this->customerForConversation($authority, $normalizedPhone);
+        $storageIds = $this->conversationTimeline->canonicalStorageIds($authority);
+        $calls = $this->callSessionTimeline->forAuthority(
+            $authority,
+            $storageIds,
+            $normalizedPhone,
+            $customer?->id,
+            $limit,
+            $before,
+        );
 
         if ($customer instanceof Customer) {
-            return $this->resolveForCustomerBefore($customer, $normalizedPhone, $before, $limit);
-        }
+            $resolved = $this->resolveForCustomerBefore(
+                $customer,
+                $normalizedPhone,
+                $before,
+                $limit,
+                $authority,
+                $storageIds,
+            );
+            $resolved['call_sessions'] = $calls;
 
-        if ($normalizedPhone !== null) {
-            return [
-                'messages' => $this->conversationTimeline->forPhone($normalizedPhone, $limit)
-                    ->filter(fn ($message) => $message->occurred_at !== null && $message->occurred_at->lt($before))
-                    ->values(),
-                'call_sessions' => $this->callSessionsForPhone($normalizedPhone, $limit)
-                    ->filter(fn (CallSession $session) => $session->started_at !== null && $session->started_at->lt($before))
-                    ->values(),
-                'communication_events' => new EloquentCollection,
-                'operational_events' => new EloquentCollection,
-                'approval_events' => new EloquentCollection,
-            ];
+            return $resolved;
         }
 
         return [
-            'messages' => $this->conversationTimeline->forConversation($conversation, $limit)
+            'messages' => $this->conversationTimeline->forConversation($authority, $limit)
                 ->filter(fn ($message) => $message->occurred_at !== null && $message->occurred_at->lt($before))
                 ->values(),
-            'call_sessions' => new EloquentCollection,
+            'call_sessions' => $calls,
             'communication_events' => new EloquentCollection,
             'operational_events' => new EloquentCollection,
             'approval_events' => new EloquentCollection,
@@ -161,6 +168,7 @@ final class ConversationRelationshipTimelineResolver
     }
 
     /**
+     * @param  list<int>|null  $storageIds
      * @return array{
      *     messages: Collection<int, \App\Ark\Operations\Conversations\ConversationMessage>,
      *     call_sessions: EloquentCollection<int, CallSession>,
@@ -169,8 +177,13 @@ final class ConversationRelationshipTimelineResolver
      *     approval_events: EloquentCollection<int, ApprovalEvent>,
      * }
      */
-    public function resolveForCustomer(Customer $customer, ?string $normalizedPhone, int $limit): array
-    {
+    public function resolveForCustomer(
+        Customer $customer,
+        ?string $normalizedPhone,
+        int $limit,
+        ?Conversation $authority = null,
+        ?array $storageIds = null,
+    ): array {
         $repairOrderIds = RepairOrder::query()
             ->where('customer_id', $customer->id)
             ->pluck('id');
@@ -182,9 +195,23 @@ final class ConversationRelationshipTimelineResolver
             ->unique()
             ->values();
 
+        $messages = $authority instanceof Conversation
+            ? $this->conversationTimeline->forConversation($authority, $limit)
+            : $this->conversationTimeline->forCustomerRelationship($customer, $normalizedPhone, $limit);
+
+        $calls = $authority instanceof Conversation
+            ? $this->callSessionTimeline->forAuthority(
+                $authority,
+                $storageIds ?? $this->conversationTimeline->canonicalStorageIds($authority),
+                $normalizedPhone,
+                $customer->id,
+                $limit,
+            )
+            : $this->callSessionTimeline->forCustomer($customer, $limit);
+
         return [
-            'messages' => $this->conversationTimeline->forCustomerRelationship($customer, $normalizedPhone, $limit),
-            'call_sessions' => $this->callSessionTimeline->forCustomer($customer, $limit),
+            'messages' => $messages,
+            'call_sessions' => $calls,
             'communication_events' => CommunicationEvent::query()
                 ->with(['repairOrder.vehicle', 'repairOrder.customer', 'creator'])
                 ->whereHas('repairOrder', fn ($query) => $query->where('customer_id', $customer->id))
@@ -204,6 +231,7 @@ final class ConversationRelationshipTimelineResolver
     }
 
     /**
+     * @param  list<int>|null  $storageIds
      * @return array{
      *     messages: Collection<int, \App\Ark\Operations\Conversations\ConversationMessage>,
      *     call_sessions: EloquentCollection<int, CallSession>,
@@ -215,8 +243,10 @@ final class ConversationRelationshipTimelineResolver
     public function resolveForCustomerBefore(
         Customer $customer,
         ?string $normalizedPhone,
-        \Illuminate\Support\Carbon $before,
+        Carbon $before,
         int $limit,
+        ?Conversation $authority = null,
+        ?array $storageIds = null,
     ): array {
         $repairOrderIds = RepairOrder::query()
             ->where('customer_id', $customer->id)
@@ -229,9 +259,26 @@ final class ConversationRelationshipTimelineResolver
             ->unique()
             ->values();
 
+        $messages = $authority instanceof Conversation
+            ? $this->conversationTimeline->forConversation($authority, $limit)
+                ->filter(fn ($message) => $message->occurred_at !== null && $message->occurred_at->lt($before))
+                ->values()
+            : $this->conversationTimeline->forCustomerRelationshipBefore($customer, $before, $normalizedPhone, $limit);
+
+        $calls = $authority instanceof Conversation
+            ? $this->callSessionTimeline->forAuthority(
+                $authority,
+                $storageIds ?? $this->conversationTimeline->canonicalStorageIds($authority),
+                $normalizedPhone,
+                $customer->id,
+                $limit,
+                $before,
+            )
+            : $this->callSessionTimeline->forCustomerBefore($customer, $before, $limit);
+
         return [
-            'messages' => $this->conversationTimeline->forCustomerRelationshipBefore($customer, $before, $normalizedPhone, $limit),
-            'call_sessions' => $this->callSessionTimeline->forCustomerBefore($customer, $before, $limit),
+            'messages' => $messages,
+            'call_sessions' => $calls,
             'communication_events' => CommunicationEvent::query()
                 ->with(['repairOrder.vehicle', 'repairOrder.customer', 'creator'])
                 ->whereHas('repairOrder', fn ($query) => $query->where('customer_id', $customer->id))
@@ -297,7 +344,7 @@ final class ConversationRelationshipTimelineResolver
     private function operationalEventsForCustomerBefore(
         Collection $repairOrderIds,
         Collection $vehicleIds,
-        \Illuminate\Support\Carbon $before,
+        Carbon $before,
         int $limit,
     ): EloquentCollection {
         if ($repairOrderIds->isEmpty() && $vehicleIds->isEmpty()) {
@@ -331,8 +378,29 @@ final class ConversationRelationshipTimelineResolver
             ->get();
     }
 
+    private function phoneFor(Conversation $conversation): ?string
+    {
+        if ($conversation->contact_surface === ConversationContactSurface::Phone) {
+            $raw = (string) $conversation->contact_address;
+            // Archived release addresses are not live routing keys.
+            if (str_contains($raw, '#hist:')) {
+                return null;
+            }
+
+            return PhoneNumber::normalize($raw);
+        }
+
+        $sms = $conversation->smsPhone();
+
+        return $sms !== null ? PhoneNumber::normalize((string) $sms) : null;
+    }
+
     private function customerForConversation(Conversation $conversation, ?string $normalizedPhone): ?Customer
     {
+        if ($conversation->customer_id !== null) {
+            return Customer::query()->find($conversation->customer_id);
+        }
+
         $participantCustomerId = ConversationParticipant::query()
             ->where('conversation_id', $conversation->id)
             ->where('participant_type', ConversationParticipantType::Customer)
@@ -349,25 +417,12 @@ final class ConversationRelationshipTimelineResolver
             return Customer::query()->find($linkedCustomerId);
         }
 
-        if ($normalizedPhone === null) {
+        // Do not resolve customer from mutable phone alone for redirected storage —
+        // shared/reassigned numbers must not inherit via contact matching.
+        if ($conversation->canonical_conversation_id !== null || $normalizedPhone === null) {
             return null;
         }
 
         return Customer::query()->where('phone', $normalizedPhone)->first();
-    }
-
-    /**
-     * @return EloquentCollection<int, CallSession>
-     */
-    private function callSessionsForPhone(string $normalizedPhone, int $limit): EloquentCollection
-    {
-        return CallSession::query()
-            ->where('normalized_from', $normalizedPhone)
-            ->excludingExtensionLegArtifacts()
-            ->with(['owner:id,name', 'customer:id,first_name,last_name', 'repairOrder.vehicle'])
-            ->orderByDesc('started_at')
-            ->orderByDesc('id')
-            ->limit($limit)
-            ->get();
     }
 }
