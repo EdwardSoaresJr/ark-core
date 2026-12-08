@@ -173,11 +173,55 @@ class ConversationTimeline
                 ->whereIn('linkable_id', $repairOrderIds)))
             ->select('conversation_id');
 
+        // Include customer hubs + redirected historical storage. Do not attach an unrelated
+        // live phone thread solely because mutable customer.phone currently matches — that
+        // leaks reassigned-number history across owners.
+        $hubIds = Conversation::query()
+            ->where('customer_id', $customer->id)
+            ->where('contact_surface', ConversationContactSurface::Customer)
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->all();
+
         $conversations = Conversation::query()
-            ->whereIn('id', $linked)
-            ->when($normalizedPhone !== null, fn ($query) => $query->orWhere(fn ($query) => $query
-                ->where('contact_surface', ConversationContactSurface::Phone)
-                ->where('contact_address', $normalizedPhone)))
+            ->where(function ($query) use ($linked, $hubIds, $customer): void {
+                $query->whereIn('id', $linked)
+                    ->orWhere(function ($owned) use ($customer): void {
+                        $owned->where('customer_id', $customer->id);
+                    });
+                if ($hubIds !== []) {
+                    $query->orWhereIn('canonical_conversation_id', $hubIds);
+                }
+            })
+            ->when($normalizedPhone !== null, function ($query) use ($normalizedPhone, $hubIds, $customer): void {
+                // Unowned/live phone rows only when still bound/owned by this customer.
+                $query->orWhere(function ($phoneRow) use ($normalizedPhone, $hubIds, $customer): void {
+                    $phoneRow->where('contact_surface', ConversationContactSurface::Phone)
+                        ->where('contact_address', $normalizedPhone)
+                        ->where(function ($owner) use ($hubIds, $customer): void {
+                            $owner->where('customer_id', $customer->id);
+                            if ($hubIds !== []) {
+                                $owner->orWhereIn('canonical_conversation_id', $hubIds)
+                                    ->orWhereIn('id', $hubIds);
+                            }
+                            if (\App\Ark\Runtime\Database\SchemaPresence::hasTable('conversation_channel_bindings')) {
+                                $owner->orWhere(function ($unmatched) use ($customer): void {
+                                    $unmatched->whereNull('customer_id')
+                                        ->whereNull('canonical_conversation_id')
+                                        ->whereExists(function ($binding) use ($customer): void {
+                                            $binding->selectRaw('1')
+                                                ->from('conversation_channel_bindings')
+                                                ->join('conversations as hub', 'hub.id', '=', 'conversation_channel_bindings.conversation_id')
+                                                ->whereColumn('conversation_channel_bindings.normalized_address', 'conversations.contact_address')
+                                                ->where('conversation_channel_bindings.channel_surface', 'phone')
+                                                ->whereNull('conversation_channel_bindings.valid_to')
+                                                ->where('hub.customer_id', $customer->id);
+                                        });
+                                });
+                            }
+                        });
+                });
+            })
             ->get();
 
         if ($conversations->isEmpty()) {
@@ -224,9 +268,29 @@ class ConversationTimeline
             ->all();
 
         return $conversations
-            ->filter(fn (Conversation $conversation): bool => in_array($conversation->id, $participating, true)
-                || ($phone !== null && $conversation->contact_surface === ConversationContactSurface::Phone && $conversation->contact_address === $phone)
-                || (in_array($conversation->id, $linked, true) && $conversation->isWithCustomer($customer)))
+            ->filter(function (Conversation $conversation) use ($participating, $linked, $customer, $phone): bool {
+                if (in_array($conversation->id, $participating, true)) {
+                    return true;
+                }
+                if (in_array($conversation->id, $linked, true) && $conversation->isWithCustomer($customer)) {
+                    return true;
+                }
+                if ((int) ($conversation->customer_id ?? 0) === (int) $customer->id) {
+                    return true;
+                }
+                // Historical redirected storage of this customer's hub.
+                if ($conversation->canonical_conversation_id !== null) {
+                    return Conversation::query()
+                        ->whereKey($conversation->canonical_conversation_id)
+                        ->where('customer_id', $customer->id)
+                        ->exists();
+                }
+                // Live phone match only when this customer still unambiguously owns the address.
+                return $phone !== null
+                    && $conversation->contact_surface === ConversationContactSurface::Phone
+                    && $conversation->contact_address === $phone
+                    && (int) ($conversation->customer_id ?? 0) === (int) $customer->id;
+            })
             ->map(fn (Conversation $conversation): int => $conversation->id)
             ->values();
     }
