@@ -230,6 +230,7 @@ const WORKSPACE_EXCEPTION = [
     'docs/engineering/COMMS_CUSTOMER_HUB_RECONCILE.md' => 'Inspection and reconciliation procedure for missing customer hubs (apply requires separate owner authorization)',
     'tests/Feature/Communications/CustomerConversationHubLifecycleTest.php' => 'Regression: hub ensure on link/email, shared-email ownership, dry-run claims, foreign ownership preservation',
     'tests/Feature/Communications/InboxComposerLayoutAndEmailEligibilityTest.php' => 'Regression: Inbox composer Email eligibility and hub compose targets without Inbox-read mutations',
+    'tests/Feature/Communications/InboxActivitySemanticsTest.php' => 'Regression: Inbox activity-only sort, empty-hub exclusion, call-aware visibility, and null-activity pagination',
     'app/Ark/Operations/Customers/CustomerStoreController.php' => 'Customer create lifecycle calls EnsureCustomerConversationHub when an eligible email is present (no messaging providers)',
     'app/Ark/Operations/Customers/CustomerUpdateController.php' => 'Customer email change lifecycle calls EnsureCustomerConversationHub (no messaging providers)',
     // Pre-existing main hole: portal booking adoption references EmailVerification/PhoneVerification namespaces.
