@@ -94,6 +94,9 @@ const ALLOWED = [
     'app/Ark/Operations/Appointments/AppointmentEmailCopy.php' => 'Copy for standalone appointment confirmation, reminder, cancel, reschedule email',
     'docs/releases/native-email-remaining-workflows.md' => 'Release notes for remaining native standalone email workflows',
     'tests/Feature/Installation/NativeEmailAuthAcceptanceTest.php' => 'Booking identity and staff verification acceptance for native email',
+    // Core #144 (owner-approved 2026-12-04): reuse portal login proofs for Book APT without SMS/MMS senders or parallel verification products.
+    'app/Ark/Operations/Booking/PortalBookingIdentityAdoption.php' => 'Bridges live portal session into Book APT verification store; references existing Phone/Email verification authorities only',
+    'tests/Feature/Operations/Booking/PortalBookingIdentityAdoptionTest.php' => 'Regression coverage for portal adoption gates, logout/contact-change fail-closed behavior, and ordinary guest OTP unchanged',
     // Portable Shop Archive v1 (2026-12-01): export/import catalog names provider credential column patterns for scrubbing only — no SDKs or transports.
     'config/shop-archive.php' => 'Portable archive coverage and restricted-category catalog; excludes hosted communications provider secrets from payloads',
     'config/shop-archive-fields.php' => 'Portable archive per-table field allowlist; column names may match comms settings excluded at import',
