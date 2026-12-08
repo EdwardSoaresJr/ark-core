@@ -180,3 +180,77 @@ it('does not attach foreign-owned phone calls to an unmatched authority timeline
 
     expect($freshCallIds)->not->toContain($foreignId);
 });
+
+it('keeps pre-migration customer-owned calls off a later unmatched phone thread', function (): void {
+    $phone = PhoneNumber::normalize('7195556003');
+    $owner = Customer::query()->create([
+        'first_name' => 'Legacy',
+        'last_name' => 'Owner',
+        'phone' => $phone,
+        'email' => 'legacy-owner@example.test',
+    ]);
+    $hub = app(ConversationResolver::class)->forCustomer($owner);
+
+    // Pre-migration shape: customer_id set, conversation_id null (no canonical association yet).
+    $legacyCall = CallSession::query()->create([
+        'provider' => TelephonyProviderType::Twilio,
+        'provider_call_sid' => 'CA-pre-migration-customer-owned',
+        'direction' => CallSessionDirection::Inbound,
+        'from_number' => $phone,
+        'to_number' => '+17195550000',
+        'normalized_from' => $phone,
+        'normalized_to' => PhoneNumber::normalize('7195550000'),
+        'status' => CallSessionStatus::Completed,
+        'started_at' => now()->subHour(),
+        'ended_at' => now()->subHour()->addMinutes(2),
+        'customer_id' => $owner->id,
+        'conversation_id' => null,
+    ]);
+
+    $ownedOnHub = app(\App\Ark\Operations\Telephony\CallSessionTimeline::class)->forAuthority(
+        $hub,
+        [(int) $hub->id],
+        $phone,
+        (int) $owner->id,
+        20,
+    );
+    expect($ownedOnHub->pluck('id')->all())->toContain($legacyCall->id);
+
+    // Phone moves to a new unmatched thread; historical customer ownership must still win.
+    app(ConversationAddressReassignment::class)->customerPhoneChanged(
+        $owner,
+        $phone,
+        PhoneNumber::normalize('7195556777'),
+    );
+    $owner->forceFill(['phone' => PhoneNumber::normalize('7195556777')])->save();
+
+    $fresh = app(ConversationResolver::class)->forPhone($phone);
+    $freshCalls = app(\App\Ark\Operations\Telephony\CallSessionTimeline::class)->forAuthority(
+        $fresh,
+        [(int) $fresh->id],
+        $phone,
+        null,
+        20,
+    );
+    $freshEvents = collect(app(UnifiedOperationalTimeline::class)->forConversationRelationship($fresh, 50)->all());
+    $freshCallIds = $freshEvents->map(fn ($e) => (int) ($e->metadata['call_session_id'] ?? 0))->filter()->values()->all();
+
+    expect($fresh->id)->not->toBe($hub->id)
+        ->and($freshCalls->pluck('id')->all())->not->toContain($legacyCall->id)
+        ->and($freshCallIds)->not->toContain($legacyCall->id);
+
+    // Older-history pagination on the fresh thread must also exclude the legacy row.
+    $older = app(\App\Ark\Operations\Telephony\CallSessionTimeline::class)->forAuthority(
+        $fresh,
+        [(int) $fresh->id],
+        $phone,
+        null,
+        20,
+        now()->addMinute(),
+    );
+    expect($older->pluck('id')->all())->not->toContain($legacyCall->id);
+
+    // Original customer relationship still sees the pre-migration call.
+    $stillOwned = app(\App\Ark\Operations\Telephony\CallSessionTimeline::class)->forCustomer($owner, 20);
+    expect($stillOwned->pluck('id')->all())->toContain($legacyCall->id);
+});

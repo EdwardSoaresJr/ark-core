@@ -67,8 +67,13 @@ class CallSessionTimeline
 
     /**
      * Calls for a canonical conversation authority.
-     * Owned rows (conversation_id in storage) win; legacy fallback is only unowned rows
-     * that match phone/customer identity — never another conversation's owned calls.
+     *
+     * Ownership precedence (a missing conversation_id is not "unowned"):
+     * 1. Established canonical conversation ownership (`conversation_id` in storage).
+     * 2. Established historical customer ownership (`customer_id` for this customer).
+     * 3. Unambiguous unmatched identity (null conversation_id AND null customer_id + phone).
+     *
+     * Mutable phone/email matching must never attach a call already owned by another customer.
      *
      * @param  list<int>  $storageIds
      * @return EloquentCollection<int, CallSession>
@@ -82,56 +87,77 @@ class CallSessionTimeline
         ?Carbon $before = null,
     ): EloquentCollection {
         $ids = array_values(array_unique(array_filter(array_map('intval', $storageIds))));
-        if ($ids === [] && $normalizedPhone === null && $customerId === null) {
+        $phone = ($normalizedPhone !== null && $normalizedPhone !== '') ? $normalizedPhone : null;
+        $ownedCustomerId = ($customerId !== null && $customerId > 0) ? $customerId : null;
+
+        if ($ids === [] && $phone === null && $ownedCustomerId === null) {
             return new EloquentCollection;
         }
 
         $query = $this->query();
 
         if (Schema::hasColumn('call_sessions', 'conversation_id')) {
-            $query->where(function (Builder $scope) use ($ids, $normalizedPhone, $customerId): void {
+            $query->where(function (Builder $scope) use ($ids, $phone, $ownedCustomerId): void {
                 if ($ids !== []) {
                     $scope->whereIn('conversation_id', $ids);
                 }
 
-                $scope->orWhere(function (Builder $legacy) use ($normalizedPhone, $customerId): void {
+                // Legacy pre-migration rows: conversation_id null.
+                $scope->orWhere(function (Builder $legacy) use ($phone, $ownedCustomerId): void {
                     $legacy->whereNull('conversation_id');
-                    $legacy->where(function (Builder $identity) use ($normalizedPhone, $customerId): void {
-                        $matched = false;
-                        if ($normalizedPhone !== null && $normalizedPhone !== '') {
-                            $matched = true;
-                            $identity->where(function (Builder $phone) use ($normalizedPhone): void {
-                                $phone->where('normalized_from', $normalizedPhone)
-                                    ->orWhere('normalized_to', $normalizedPhone);
-                            });
+                    $legacy->where(function (Builder $eligible) use ($phone, $ownedCustomerId): void {
+                        $hasClause = false;
+
+                        // 2. Historical customer ownership for THIS customer.
+                        if ($ownedCustomerId !== null) {
+                            $hasClause = true;
+                            $eligible->where('customer_id', $ownedCustomerId);
                         }
-                        if ($customerId !== null && $customerId > 0) {
-                            if ($matched) {
-                                $identity->orWhere('customer_id', $customerId);
+
+                        // 3. Unmatched eligible identity only (no customer ownership stamp).
+                        if ($phone !== null) {
+                            $unmatched = function (Builder $row) use ($phone): void {
+                                $row->whereNull('customer_id')
+                                    ->where(function (Builder $match) use ($phone): void {
+                                        $match->where('normalized_from', $phone)
+                                            ->orWhere('normalized_to', $phone);
+                                    });
+                            };
+                            if ($hasClause) {
+                                $eligible->orWhere($unmatched);
                             } else {
-                                $identity->where('customer_id', $customerId);
-                                $matched = true;
+                                $eligible->where($unmatched);
+                                $hasClause = true;
                             }
                         }
-                        if (! $matched) {
-                            $identity->whereRaw('0 = 1');
+
+                        if (! $hasClause) {
+                            $eligible->whereRaw('0 = 1');
                         }
                     });
                 });
             });
-        } elseif ($normalizedPhone !== null || ($customerId !== null && $customerId > 0)) {
-            $query->where(function (Builder $identity) use ($normalizedPhone, $customerId): void {
-                if ($normalizedPhone !== null && $normalizedPhone !== '') {
-                    $identity->where(function (Builder $phone) use ($normalizedPhone): void {
-                        $phone->where('normalized_from', $normalizedPhone)
-                            ->orWhere('normalized_to', $normalizedPhone);
-                    });
+        } elseif ($phone !== null || $ownedCustomerId !== null) {
+            // Pre-schema shops: still refuse foreign customer ownership via phone alone.
+            $query->where(function (Builder $identity) use ($phone, $ownedCustomerId): void {
+                $hasClause = false;
+                if ($ownedCustomerId !== null) {
+                    $hasClause = true;
+                    $identity->where('customer_id', $ownedCustomerId);
                 }
-                if ($customerId !== null && $customerId > 0) {
-                    if ($normalizedPhone !== null && $normalizedPhone !== '') {
-                        $identity->orWhere('customer_id', $customerId);
+                if ($phone !== null) {
+                    $unmatched = function (Builder $row) use ($phone): void {
+                        $row->where(function (Builder $owner) {
+                            $owner->whereNull('customer_id');
+                        })->where(function (Builder $match) use ($phone): void {
+                            $match->where('normalized_from', $phone)
+                                ->orWhere('normalized_to', $phone);
+                        });
+                    };
+                    if ($hasClause) {
+                        $identity->orWhere($unmatched);
                     } else {
-                        $identity->where('customer_id', $customerId);
+                        $identity->where($unmatched);
                     }
                 }
             });
