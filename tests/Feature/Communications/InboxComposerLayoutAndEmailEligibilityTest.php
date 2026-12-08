@@ -210,6 +210,42 @@ test('Luke-equivalent dedicated phone endpoint keeps SMS composer mounted', func
         ->and($html)->toContain('>Send<');
 });
 
+test('hub-only customer SMS send uses captured transport through the conversation message endpoint', function (): void {
+    $transport = bindFakeOutboundSms('SMhubbrandon0001');
+    $customer = Customer::query()->create([
+        'first_name' => 'Brandon',
+        'last_name' => 'Send',
+        'phone' => '7196664669',
+        'email' => 'brandon.send@example.test',
+    ]);
+    $hub = Conversation::query()->create([
+        'customer_id' => $customer->id,
+        'contact_surface' => ConversationContactSurface::Customer,
+        'contact_address' => 'customer:'.$customer->id,
+        'status' => ConversationStatus::Open,
+    ]);
+    ConversationLink::query()->create([
+        'conversation_id' => $hub->id,
+        'linkable_type' => $customer->getMorphClass(),
+        'linkable_id' => $customer->id,
+    ]);
+
+    expect($hub->acceptsSmsComposer())->toBeTrue();
+
+    $this->actingAs($this->advisor)
+        ->postJson(route('operations.conversations.messages.store', $hub), [
+            'body' => 'Hub SMS from Brandon-equivalent fixture',
+            'idempotency_key' => 'hub-brandon-send-1',
+        ])
+        ->assertOk()
+        ->assertJsonPath('provider_message_sid', 'SMhubbrandon0001');
+
+    expect($transport->sent)->toHaveCount(1)
+        ->and($transport->sent[0]['to'])->toBe('7196664669')
+        ->and($transport->sent[0]['body'])->toBe('Hub SMS from Brandon-equivalent fixture')
+        ->and($hub->messages()->where('body', 'Hub SMS from Brandon-equivalent fixture')->exists())->toBeTrue();
+});
+
 test('resolved conversation still mounts eligible SMS composer controls', function (): void {
     $fixture = composerEligibilityFixture($this->advisor, 2);
     $fixture['phone']->forceFill([
