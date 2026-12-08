@@ -329,9 +329,12 @@ test('unused email endpoint without timeline activity stays reachable via custom
     $thread->setAccessible(true);
     $payload = $thread->invoke(app(CommunicationsWorkspaceProjection::class), (int) $phone->id, 'inbox');
 
-    // Phone-first without email timeline activity may omit the unused email compose target.
+    // Phone-first threads still expose Email compose when a linked email endpoint matches the
+    // customer's current address (hub-aware eligibility). Opening that endpoint remains reachable.
     $emailTargets = collect($payload['composer']['compose_targets'] ?? [])->where('channel', 'email');
-    expect($emailTargets)->toHaveCount(0);
+    expect($emailTargets)->toHaveCount(1)
+        ->and($emailTargets->first()['conversation_id'] ?? null)->toBe($email->id)
+        ->and($emailTargets->first()['destination'] ?? null)->toBe('unused.email@example.test');
 
     // Customer record still exposes the authoritative email, and opening the email endpoint works.
     $this->actingAs($this->advisor)
