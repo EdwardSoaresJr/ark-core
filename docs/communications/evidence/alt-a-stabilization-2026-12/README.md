@@ -95,15 +95,23 @@ No production migrate / reconcile / deploy.
 
 - Stage 1 (#355): `7f00359a1e40f32b730a01d737a4e5fd9b94520f`
 - Stage 2 (#356): `eb32cdcc8145d6ecd2f5799a7bb0cd99aaeb252b`
-- Stage 3 (#357): `adcde306c90e3de7057172951de5a2607b1d5241`
+- Stage 3 (#357): `f2ae12451b83a02bb93e2f62655e17b6d9847b12`
 
 Preview: https://lnpa031.ark-a03-1.test/app/communications/inbox
 
 Evidence: `docs/communications/evidence/alt-a-stabilization-2026-12/`
 
-## Remaining focused CI blockers (Stage 1 vs main)
+## Required checks (latest tip runs)
 
-Not skipped — still failing on tip and must clear before merge:
+- Stage 3 (#357): communications-boundary, focused, gitleaks, lint, security, targeted — pass
+- Stage 1 (#355): communications-boundary, gitleaks — pass; focused still exercises main-delta regressions
+- Stage 2 (#356): communications-boundary, gitleaks — pass; focused regressions remain (below)
 
-- `CommunicationsContextIntegrityTest::ann cox historical call on RO 1563…` (call event not found with visit RO #1563)
-- `CommunicationsWorkspaceThreadPagingTest::a long thread opens…` (older page count 51 vs OLDER_PAGE 100)
+## Remaining focused CI blockers (not skipped)
+
+- `CommunicationsContextIntegrityTest::ann cox historical call on RO 1563…` — historical call event with visit RO #1563 not found on relationship timeline
+- `CommunicationsWorkspaceThreadPagingTest::a long thread opens…` — older page count 51 vs OLDER_PAGE 100 (Stage 1 vs main when still failing)
+- `UnifiedCustomerConversationProjectionTest::Inbox list dedupe groups Conti…` — projection still yields 2 Conti rows before Stage 2 identity-first list expectations
+- `UnifiedCustomerDiscussionAcceptanceTest::authenticated Conti acceptance…` — HTML has one Conti row but missing legacy `data-comms-row-channel-badge` (markup now `data-comms-row-channel`)
+
+No production migrate / reconcile / deploy. No merge until owner acceptance.
