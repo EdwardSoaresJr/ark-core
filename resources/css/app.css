@@ -26884,6 +26884,68 @@ html.dark .ops-printing-cmd,
         padding: 0.75rem 0.125rem;
     }
 
+    .public-surface .customer-header__nav-group {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .public-surface .customer-header__nav--desktop .customer-header__nav-group {
+        flex-direction: row;
+        align-items: center;
+    }
+
+    .public-surface .customer-header__nav--desktop .customer-header__nav-children {
+        display: none;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        z-index: 40;
+        min-width: 12rem;
+        padding: 0.5rem 0;
+        border: 1px solid rgb(15 23 42 / 0.08);
+        border-radius: 0.5rem;
+        background: var(--public-surface-shop, #fff);
+        box-shadow: 0 12px 28px -18px rgb(15 23 42 / 0.45);
+    }
+
+    .public-surface .customer-header__nav--desktop .customer-header__nav-group:hover .customer-header__nav-children,
+    .public-surface .customer-header__nav--desktop .customer-header__nav-group:focus-within .customer-header__nav-children {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .public-surface .customer-header__nav--desktop .customer-header__nav-link--child {
+        display: block;
+        padding: 0.5rem 0.875rem;
+        white-space: nowrap;
+    }
+
+    .public-surface .customer-header__nav--mobile .customer-header__nav-children {
+        display: flex;
+        flex-direction: column;
+        padding: 0 0 0.35rem 0.85rem;
+        border-left: 2px solid rgb(15 23 42 / 0.08);
+        margin: 0 0 0.25rem 0.25rem;
+    }
+
+    .public-surface .customer-header__nav--mobile .customer-header__nav-link--child {
+        padding: 0.45rem 0.125rem;
+        font-weight: 550;
+        opacity: 0.92;
+    }
+
+    html.dark .public-surface .customer-header__nav--desktop .customer-header__nav-children {
+        background: var(--public-surface-shop, #1e293b);
+        border-color: rgb(255 255 255 / 0.12);
+        box-shadow: 0 12px 28px -16px rgb(0 0 0 / 0.65);
+    }
+
+    html.dark .public-surface .customer-header__nav--mobile .customer-header__nav-children {
+        border-left-color: rgb(255 255 255 / 0.14);
+    }
+
     .public-services__links {
         display: flex;
         flex-wrap: wrap;
