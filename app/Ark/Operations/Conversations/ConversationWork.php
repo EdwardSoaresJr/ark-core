@@ -192,6 +192,8 @@ final class ConversationWork
                 $visible->orWhere(function (Builder $hub) use ($customerSurface): void {
                     $hub->where('contact_surface', $customerSurface)
                         ->where(function (Builder $calls): void {
+                            // Same ownership rule as call list identity: stamped customer_id wins;
+                            // phone match only applies to calls that are not owned by another customer.
                             $calls->whereExists(function ($exists): void {
                                 $exists->selectRaw('1')
                                     ->from('call_sessions')
@@ -201,6 +203,7 @@ final class ConversationWork
                                 $exists->selectRaw('1')
                                     ->from('call_sessions')
                                     ->join('customers', 'customers.id', '=', 'conversations.customer_id')
+                                    ->whereNull('call_sessions.customer_id')
                                     ->where(function ($phone): void {
                                         $phone->whereColumn('call_sessions.normalized_from', 'customers.phone')
                                             ->orWhereColumn('call_sessions.normalized_to', 'customers.phone');

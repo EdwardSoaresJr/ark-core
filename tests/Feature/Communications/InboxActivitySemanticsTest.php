@@ -244,6 +244,71 @@ test('call-only customer hubs remain discoverable for missed and answered calls'
     }
 });
 
+test('phone fallback does not attach a call explicitly owned by another customer', function (): void {
+    $owner = Customer::query()->create([
+        'first_name' => 'Owner',
+        'last_name' => 'OfCall',
+        'phone' => '7195558701',
+        'email' => 'owner.ofcall@example.test',
+    ]);
+    $other = Customer::query()->create([
+        'first_name' => 'Other',
+        'last_name' => 'SharedPhone',
+        'phone' => '7195558701', // shared / reassigned number
+        'email' => 'other.shared@example.test',
+    ]);
+    $ownerHub = app(ConversationResolver::class)->forCustomer($owner);
+    $otherHub = app(ConversationResolver::class)->forCustomer($other);
+    expect($ownerHub->messages()->count())->toBe(0)
+        ->and($otherHub->messages()->count())->toBe(0);
+
+    CallSession::query()->create([
+        'provider' => 'twilio',
+        'provider_call_sid' => 'CAowned-other-customer',
+        'direction' => CallSessionDirection::Inbound,
+        'from_number' => '+17195558701',
+        'to_number' => '+17195559999',
+        'normalized_from' => '7195558701',
+        'normalized_to' => '7195559999',
+        'status' => CallSessionStatus::Missed,
+        'customer_id' => $owner->id, // explicit owner — must not surface the other hub
+        'started_at' => now()->subMinutes(3),
+        'ended_at' => now()->subMinutes(2),
+    ]);
+
+    $this->actingAs($this->advisor);
+    $all = inboxListKeys($this->advisor, 'all');
+    expect($all)->toContain('conversation:'.$ownerHub->id)
+        ->and($all)->not->toContain('conversation:'.$otherHub->id);
+});
+
+test('unowned call by phone still surfaces the matching customer hub', function (): void {
+    $customer = Customer::query()->create([
+        'first_name' => 'Unowned',
+        'last_name' => 'CallMatch',
+        'phone' => '7195558702',
+        'email' => 'unowned.call@example.test',
+    ]);
+    $hub = app(ConversationResolver::class)->forCustomer($customer);
+
+    CallSession::query()->create([
+        'provider' => 'twilio',
+        'provider_call_sid' => 'CAunowned-phone-match',
+        'direction' => CallSessionDirection::Inbound,
+        'from_number' => '+17195558702',
+        'to_number' => '+17195559999',
+        'normalized_from' => '7195558702',
+        'normalized_to' => '7195559999',
+        'status' => CallSessionStatus::Missed,
+        'customer_id' => null,
+        'started_at' => now()->subMinutes(3),
+        'ended_at' => now()->subMinutes(2),
+    ]);
+
+    $this->actingAs($this->advisor);
+    expect(inboxListKeys($this->advisor, 'all'))->toContain('conversation:'.$hub->id);
+});
+
 test('SMS-only and email-only hubs with messages remain discoverable', function (): void {
     $smsCustomer = Customer::query()->create([
         'first_name' => 'Sms',
@@ -424,6 +489,89 @@ test('pagination after an activity cursor includes later null-activity rows with
         expect($seen)->toContain($activeKey);
     }
     expect(array_values(array_unique($seen)))->toBe($seen);
+});
+
+test('equal-activity pagination uses numeric conversation ids across digit lengths', function (): void {
+    $this->actingAs($this->advisor);
+    $workspace = app(CommunicationsWorkspaceProjection::class);
+    $participants = app(ConversationParticipantResolver::class);
+    $occurredAt = now()->subMinutes(30);
+    $created = [];
+
+    // Enough rows to include both 1-digit and 2-digit ids in a fresh test database.
+    for ($i = 0; $i < 12; $i++) {
+        $phoneDigits = '719555'.str_pad((string) (8900 + $i), 4, '0', STR_PAD_LEFT);
+        $customer = Customer::query()->create([
+            'first_name' => 'Digit',
+            'last_name' => 'Len'.$i,
+            'phone' => $phoneDigits,
+            'email' => 'digit.len'.$i.'@example.test',
+        ]);
+        $phone = Conversation::query()->create([
+            'customer_id' => $customer->id,
+            'contact_surface' => ConversationContactSurface::Phone,
+            'contact_address' => $phoneDigits,
+            'status' => ConversationStatus::Open,
+            'waiting_on' => ConversationWaitingOn::Shop,
+        ]);
+        app(ConversationRecorder::class)->record(
+            $phone,
+            $participants->customer($phone, $customer),
+            OperationalCommunicationChannel::Sms,
+            OperationalCommunicationDirection::Inbound,
+            'Same activity clock',
+            occurredAt: $occurredAt,
+        );
+        $created[] = $phone->id;
+    }
+
+    sort($created);
+    expect(min($created))->toBeLessThan(10)
+        ->and(max($created))->toBeGreaterThanOrEqual(10);
+
+    $page = $workspace->inbox($this->advisor, null, null, null, null, null, 'all', 'everyone');
+    $equalKeys = collect($page['list_items'] ?? [])
+        ->filter(fn (array $item): bool => str_starts_with((string) ($item['key'] ?? ''), 'conversation:')
+            && in_array((int) substr((string) $item['key'], strlen('conversation:')), $created, true))
+        ->values();
+
+    $idsInListOrder = $equalKeys
+        ->map(fn (array $item): int => (int) substr((string) $item['key'], strlen('conversation:')))
+        ->all();
+    $expectedDesc = $created;
+    rsort($expectedDesc);
+    expect($idsInListOrder)->toBe($expectedDesc);
+
+    // Cursor after the highest equal-activity id (2 digits) must still deliver lower 1-digit ids.
+    $highId = max($created);
+    $lowId = min($created);
+    $cursorKey = 'conversation:'.$highId;
+    $cursorSort = (string) ($equalKeys->firstWhere('key', $cursorKey)['sort_at']
+        ?? $equalKeys->first()['sort_at']
+        ?? '');
+
+    $append = $workspace->inboxAppendPage(
+        $this->advisor,
+        'all',
+        'everyone',
+        null,
+        $cursorKey,
+        $cursorSort,
+    );
+    $appendIds = collect($append['list_items'] ?? [])
+        ->pluck('key')
+        ->map(function (string $key): ?int {
+            return str_starts_with($key, 'conversation:')
+                ? (int) substr($key, strlen('conversation:'))
+                : null;
+        })
+        ->filter()
+        ->values()
+        ->all();
+
+    expect($appendIds)->toContain($lowId)
+        ->and($appendIds)->not->toContain($highId)
+        ->and(array_values(array_unique($appendIds)))->toBe(array_values($appendIds));
 });
 
 test('explicit resolve and reopen preserve staff decisions', function (): void {

@@ -2304,7 +2304,7 @@ final class CommunicationsWorkspaceProjection
                 // Null activity sorts after every timestamp — never "already delivered" vs a real cursor.
                 if ($sortAt === '') {
                     if (trim($afterSortAt) === '') {
-                        return strcmp($key, $afterKey) < 0;
+                        return $this->listKeySortsAfterCursor($key, $afterKey);
                     }
 
                     return true;
@@ -2314,7 +2314,7 @@ final class CommunicationsWorkspaceProjection
                 if ($sortAt > $afterSortAt) {
                     return false;
                 }
-                if ($sortAt === $afterSortAt && strcmp($key, $afterKey) >= 0) {
+                if ($sortAt === $afterSortAt && ! $this->listKeySortsAfterCursor($key, $afterKey)) {
                     return false;
                 }
 
@@ -2412,7 +2412,7 @@ final class CommunicationsWorkspaceProjection
 
                 // Null/empty activity sorts after every timestamp (same as SQL nulls-last).
                 if (trim($afterSortAt) === '') {
-                    return $sortAt === '' && strcmp($key, $afterKey) < 0;
+                    return $sortAt === '' && $this->listKeySortsAfterCursor($key, $afterKey);
                 }
 
                 if ($sortAt === '') {
@@ -2425,8 +2425,8 @@ final class CommunicationsWorkspaceProjection
                     return false;
                 }
 
-                // Same timestamp: keep rows that sort after the cursor key (DESC order → lexicographically smaller keys).
-                return strcmp($key, $afterKey) < 0;
+                // Same timestamp: keep rows that sort after the cursor (numeric id DESC for conversations).
+                return $this->listKeySortsAfterCursor($key, $afterKey);
             },
         ));
     }
@@ -2458,7 +2458,7 @@ final class CommunicationsWorkspaceProjection
                     return false;
                 }
 
-                return strcmp($key, $afterKey) < 0;
+                return $this->listKeySortsAfterCursor($key, $afterKey);
             },
         ));
         $listItems = $this->threadCallRowsIntoConversations(array_merge($calls, $items));
@@ -2608,7 +2608,56 @@ final class CommunicationsWorkspaceProjection
             return $byTime;
         }
 
-        return strcmp((string) ($right['key'] ?? ''), (string) ($left['key'] ?? ''));
+        // Match SQL orderByDesc(conversations.id): numeric id DESC, never lexicographic key strings
+        // (conversation:9 must sort after conversation:10).
+        return $this->compareListKeysDescending(
+            (string) ($left['key'] ?? ''),
+            (string) ($right['key'] ?? ''),
+        );
+    }
+
+    /**
+     * Conversation list keys use numeric id order (same as SQL). Other keys keep string DESC.
+     *
+     * @return int Negative when $left should sort before $right in descending order.
+     */
+    private function compareListKeysDescending(string $leftKey, string $rightKey): int
+    {
+        $leftId = $this->conversationIdFromListKey($leftKey);
+        $rightId = $this->conversationIdFromListKey($rightKey);
+        if ($leftId !== null && $rightId !== null) {
+            return $rightId <=> $leftId;
+        }
+
+        return strcmp($rightKey, $leftKey);
+    }
+
+    /**
+     * True when $key sorts after $afterKey under the same DESC id/key rule as SQL+PHP list order.
+     */
+    private function listKeySortsAfterCursor(string $key, string $afterKey): bool
+    {
+        $id = $this->conversationIdFromListKey($key);
+        $afterId = $this->conversationIdFromListKey($afterKey);
+        if ($id !== null && $afterId !== null) {
+            return $id < $afterId;
+        }
+
+        return strcmp($key, $afterKey) < 0;
+    }
+
+    private function conversationIdFromListKey(string $key): ?int
+    {
+        if (! str_starts_with($key, 'conversation:')) {
+            return null;
+        }
+
+        $raw = substr($key, strlen('conversation:'));
+        if ($raw === '' || ! ctype_digit($raw)) {
+            return null;
+        }
+
+        return (int) $raw;
     }
 
     /**
