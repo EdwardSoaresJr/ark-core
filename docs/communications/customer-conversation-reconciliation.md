@@ -2,7 +2,9 @@
 
 **Status:** proposal only. No production merge, destructive migration, or automated rewrite is authorized.
 
-**Owner direction (2026-12-01):** Conversations are customer-centric and tenant-scoped. SMS, email, and telephone calls are channels on one customer conversation. Contact-keyed rows remain for unresolved inbound until identity is established.
+**Architecture index:** [README.md](README.md) · **Owner Inbox contract:** [owner-inbox-architectural-contract.md](owner-inbox-architectural-contract.md) · **Comparative study (Alternative A recommended):** [comparative-architecture-study-2026-12.md](comparative-architecture-study-2026-12.md)
+
+**Owner direction (2026-12-01):** Conversations are customer-centric and tenant-scoped. SMS, email, and telephone calls are channels on one customer conversation. Contact-keyed rows remain for unresolved inbound until identity is established. The later owner Inbox contract (2026-12) strengthens the same direction: one unified thread per unambiguous identity, grouping before pagination, and no destructive merge without separate authorization.
 
 ## Current forward path (implemented)
 

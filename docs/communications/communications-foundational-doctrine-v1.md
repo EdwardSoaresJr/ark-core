@@ -2,7 +2,7 @@
 
 **Status:** Locked - post Twilio-native transport reset (2026-07-05)  
 **Supersedes:** transport-specific mental models (Asterisk PBX, shop SIP bridge, legacy third-party voice routing)  
-**Companions:** [ark-conversations-v1.md](ark-conversations-v1.md) · [communications-authority.md](../communications-authority.md) · [communications-bounded-context-v1.md](communications-bounded-context-v1.md) · [ADR-0005](../engineering/adr/ADR-0005-twilio-native-voice-transport.md)
+**Companions:** [README.md](README.md) (architecture index) · [owner-inbox-architectural-contract.md](owner-inbox-architectural-contract.md) · [ark-conversations-v1.md](ark-conversations-v1.md) · [communications-authority.md](../communications-authority.md) · [communications-bounded-context-v1.md](communications-bounded-context-v1.md) · [ADR-0005](../engineering/adr/ADR-0005-twilio-native-voice-transport.md)
 
 > **Product surface:** Conversations doctrine is frozen in [ark-conversations-v1.md](ark-conversations-v1.md). Do not refine that document for wording - next changes come from floor validation of The Six Ones.
 
