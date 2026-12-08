@@ -193,14 +193,16 @@ final class ConversationWork
         $customerSurface = ConversationContactSurface::Customer->value;
         $hasCalls = \App\Ark\Runtime\Database\SchemaPresence::hasTable('call_sessions');
         $hasActivityClock = \App\Ark\Runtime\Database\SchemaPresence::hasColumn('conversations', 'last_communication_at');
-        $hasBindings = \App\Ark\Runtime\Database\SchemaPresence::hasTable('conversation_channel_bindings');
 
-        $query->where(function (Builder $visible) use ($customerSurface, $hasCalls, $hasActivityClock, $hasBindings): void {
+
+        $query->where(function (Builder $visible) use ($customerSurface, $hasCalls, $hasActivityClock): void {
             $visible->where('contact_surface', '!=', $customerSurface)
                 ->orWhereHas('messages')
                 ->orWhereNotNull('follow_up_due_at')
-                // Stage 1 redirects leave messages on endpoints; activity clock / bindings
-                // mark the hub as a real communication authority.
+                // Stage 1 redirects leave messages on endpoints; activity clock / redirected
+                // storage mark the hub as a real communication authority.
+                // Channel bindings alone are routing identity (forCustomer always binds phone/email)
+                // and must not promote empty hubs into discoverable Inbox lanes.
                 ->orWhere(function (Builder $redirected) use ($customerSurface): void {
                     $redirected->where('contact_surface', $customerSurface)
                         ->whereExists(function ($exists): void {
@@ -218,17 +220,6 @@ final class ConversationWork
                 });
             }
 
-            if ($hasBindings) {
-                $visible->orWhere(function (Builder $hub) use ($customerSurface): void {
-                    $hub->where('contact_surface', $customerSurface)
-                        ->whereExists(function ($exists): void {
-                            $exists->selectRaw('1')
-                                ->from('conversation_channel_bindings')
-                                ->whereColumn('conversation_channel_bindings.conversation_id', 'conversations.id')
-                                ->whereNull('conversation_channel_bindings.valid_to');
-                        });
-                });
-            }
 
             if ($hasCalls) {
                 $visible->orWhere(function (Builder $hub) use ($customerSurface): void {
