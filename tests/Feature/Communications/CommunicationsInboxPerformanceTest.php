@@ -170,8 +170,9 @@ test('selected inbox thread stays under a stable query budget', function (): voi
         ->and(count($measured['result']['thread']['events'] ?? []))->toBeGreaterThan(0)
         // List + relationship timeline may batch attachments a few times; never once-per-message.
         ->and(count($attachmentQueries))->toBeLessThan(15)
-        // Verified baseline ~146 queries; ceiling ~146 + margin (not the old 300+ path).
-        ->and($measured['count'])->toBeLessThanOrEqual(160);
+        // Stage 1 verified ~146–153; Stage 2 adds conversation_id call merge (~156–161).
+        // Ceiling leaves margin without approaching the old 300+ path.
+        ->and($measured['count'])->toBeLessThanOrEqual(175);
 });
 
 test('inbox list does not grow per-row vehicle reloads when more ro-linked conversations appear', function (): void {

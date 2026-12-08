@@ -5,10 +5,12 @@ use App\Ark\Operations\Communications\CommunicationsWorkspaceProjection;
 use App\Ark\Operations\Communications\CommunicationsWorkspaceRedirect;
 use App\Ark\Operations\Communications\OperationalCommunicationChannel;
 use App\Ark\Operations\Communications\OperationalCommunicationDirection;
+use App\Ark\Operations\Conversations\Conversation;
 use App\Ark\Operations\Conversations\ConversationContactSurface;
 use App\Ark\Operations\Conversations\ConversationParticipantResolver;
 use App\Ark\Operations\Conversations\ConversationRecorder;
 use App\Ark\Operations\Conversations\ConversationResolver;
+use App\Ark\Operations\Customers\Customer;
 use App\Ark\Operations\PhoneNumber;
 use App\Ark\Operations\Telephony\CallSession;
 use App\Ark\Operations\Telephony\CallSessionDirection;
@@ -20,6 +22,7 @@ use App\Models\User;
 use Database\Seeders\ArkAuthorizationSeeder;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
+use Tests\Support\FakeStanclTenancy;
 
 beforeEach(function (): void {
     $this->seed(ArkAuthorizationSeeder::class);
@@ -27,7 +30,8 @@ beforeEach(function (): void {
     Http::fake();
     config(['ark-communications.canonical_authority' => true]);
 
-    if (! Schema::hasColumn('call_sessions', 'conversation_id')) {
+    if (! Schema::hasColumn('call_sessions', 'conversation_id')
+        || ! Schema::hasColumn('conversations', 'last_communication_at')) {
         test()->markTestSkipped('Stage 1 schema required for Stage 2 Inbox tests.');
     }
 });
@@ -57,6 +61,7 @@ it('does not emit standalone call list rows when calls associate to a conversati
         'status' => CallSessionStatus::Completed,
         'started_at' => now()->subMinute(),
         'ended_at' => now(),
+        'conversation_id' => $conversation->id,
     ]);
 
     $inbox = app(CommunicationsWorkspaceProjection::class)->inbox(
@@ -69,7 +74,7 @@ it('does not emit standalone call list rows when calls associate to a conversati
         'all',
     );
 
-    $rows = collect($inbox['list'] ?? $inbox['list_items'] ?? []);
+    $rows = collect($inbox['list_items'] ?? $inbox['list'] ?? []);
     $callKinds = $rows->where('kind', 'call')->values();
 
     expect($callKinds)->toHaveCount(0)
@@ -107,4 +112,185 @@ it('deep-links call sessions to their canonical conversation', function (): void
 
     expect($redirect->getTargetUrl())->toContain('conversation='.$conversation->id)
         ->and($redirect->getTargetUrl())->not->toContain('call='.$session->id);
+});
+
+it('pages All by canonical identity without listing redirected endpoints or call kinds', function (): void {
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $resolver = app(ConversationResolver::class);
+    $recorder = app(ConversationRecorder::class);
+
+    $phones = [
+        PhoneNumber::normalize('7195553101'),
+        PhoneNumber::normalize('7195553102'),
+        PhoneNumber::normalize('7195553103'),
+    ];
+
+    $hubs = [];
+    foreach ($phones as $index => $phone) {
+        $endpoint = $resolver->forPhone($phone);
+        $recorder->record(
+            $endpoint,
+            app(ConversationParticipantResolver::class)->customer($endpoint, null, 'Page'.$index),
+            OperationalCommunicationChannel::Sms,
+            OperationalCommunicationDirection::Inbound,
+            'msg '.$index,
+        );
+        $customer = Customer::query()->create([
+            'first_name' => 'Page',
+            'last_name' => (string) $index,
+            'phone' => $phone,
+            'email' => "page{$index}@example.test",
+        ]);
+        $hubs[] = $resolver->forCustomer($customer);
+        $endpoint->refresh();
+        expect($endpoint->canonical_conversation_id)->not->toBeNull();
+    }
+
+    $inbox = app(CommunicationsWorkspaceProjection::class)->inbox(
+        $advisor,
+        null,
+        null,
+        null,
+        null,
+        null,
+        'all',
+    );
+
+    $rows = collect($inbox['list_items'] ?? []);
+    $keys = $rows->pluck('key')->all();
+    $hubKeys = array_map(fn (Conversation $hub): string => 'conversation:'.$hub->id, $hubs);
+    $redirectedKeys = Conversation::query()
+        ->whereNotNull('canonical_conversation_id')
+        ->pluck('id')
+        ->map(fn ($id): string => 'conversation:'.$id)
+        ->all();
+
+    expect($rows->where('kind', 'call'))->toHaveCount(0)
+        ->and(array_values(array_intersect($keys, $hubKeys)))->toHaveCount(3)
+        ->and(array_values(array_intersect($keys, $redirectedKeys)))->toBeEmpty()
+        ->and(array_values(array_unique($keys)))->toEqual(array_values($keys));
+
+    $first = $rows->firstWhere('key', $hubKeys[0]);
+    expect($first)->not->toBeNull();
+
+    $append = app(CommunicationsWorkspaceProjection::class)->inboxAppendPage(
+        $advisor,
+        'all',
+        'everyone',
+        null,
+        (string) $first['key'],
+        (string) ($first['sort_at'] ?? ''),
+    );
+    $appendKeys = collect($append['list_items'] ?? [])->pluck('key')->all();
+
+    expect($appendKeys)->not->toContain($hubKeys[0])
+        ->and(array_values(array_intersect($appendKeys, $redirectedKeys)))->toBeEmpty()
+        ->and(collect($append['list_items'] ?? [])->where('kind', 'call'))->toHaveCount(0);
+});
+
+it('opens completed call selection with the universal conversation composer and timeline events', function (): void {
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $phone = PhoneNumber::normalize('7195553201');
+    $conversation = app(ConversationResolver::class)->forPhone($phone);
+    app(ConversationRecorder::class)->record(
+        $conversation,
+        app(ConversationParticipantResolver::class)->customer($conversation, null, 'Uni'),
+        OperationalCommunicationChannel::Sms,
+        OperationalCommunicationDirection::Inbound,
+        'sms body',
+    );
+
+    $session = CallSession::query()->create([
+        'provider' => TelephonyProviderType::Twilio,
+        'provider_call_sid' => 'CA-stage2-composer',
+        'direction' => CallSessionDirection::Inbound,
+        'from_number' => $phone,
+        'to_number' => '+17195550000',
+        'normalized_from' => $phone,
+        'normalized_to' => PhoneNumber::normalize('7195550000'),
+        'status' => CallSessionStatus::Completed,
+        'started_at' => now()->subMinutes(2),
+        'ended_at' => now()->subMinute(),
+        'conversation_id' => $conversation->id,
+    ]);
+
+    $inbox = app(CommunicationsWorkspaceProjection::class)->inbox(
+        $advisor,
+        null,
+        null,
+        (int) $session->id,
+        null,
+        null,
+        'all',
+    );
+
+    $thread = $inbox['thread'] ?? null;
+    $composer = is_array($thread) ? ($thread['composer'] ?? null) : null;
+    $events = collect(is_array($thread) ? ($thread['events'] ?? []) : []);
+
+    expect($inbox['selected']['key'] ?? null)->toBe('conversation:'.$conversation->id)
+        ->and($composer)->toBeArray()
+        ->and($composer['kind'] ?? null)->not->toBe('call')
+        ->and($composer['conversation'] ?? null)->not->toBeNull()
+        ->and($events->isNotEmpty())->toBeTrue();
+});
+
+it('keeps one Inbox identity under FakeStancl hosted lifecycle', function (): void {
+    FakeStanclTenancy::enable();
+
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $phone = PhoneNumber::normalize('7195553301');
+    $resolver = app(ConversationResolver::class);
+    $endpoint = $resolver->forPhone($phone);
+    app(ConversationRecorder::class)->record(
+        $endpoint,
+        app(ConversationParticipantResolver::class)->customer($endpoint, null, 'Hosted'),
+        OperationalCommunicationChannel::Sms,
+        OperationalCommunicationDirection::Inbound,
+        'hosted sms',
+    );
+
+    CallSession::query()->create([
+        'provider' => TelephonyProviderType::Twilio,
+        'provider_call_sid' => 'CA-stage2-hosted',
+        'direction' => CallSessionDirection::Inbound,
+        'from_number' => $phone,
+        'to_number' => '+17195550000',
+        'normalized_from' => $phone,
+        'normalized_to' => PhoneNumber::normalize('7195550000'),
+        'status' => CallSessionStatus::Completed,
+        'started_at' => now()->subMinute(),
+        'ended_at' => now(),
+        'conversation_id' => $endpoint->id,
+    ]);
+
+    $customer = Customer::query()->create([
+        'first_name' => 'Hosted',
+        'last_name' => 'Stancl',
+        'phone' => $phone,
+        'email' => 'hosted-stancl@example.test',
+    ]);
+    $hub = $resolver->forCustomer($customer);
+
+    $inbox = app(CommunicationsWorkspaceProjection::class)->inbox(
+        $advisor,
+        (int) $hub->id,
+        null,
+        null,
+        null,
+        null,
+        'all',
+    );
+
+    $rows = collect($inbox['list_items'] ?? []);
+    $matching = $rows->filter(
+        fn (array $row): bool => ($row['key'] ?? '') === 'conversation:'.$hub->id
+            || (int) ($row['customer_id'] ?? 0) === (int) $customer->id
+    );
+
+    expect(FakeStanclTenancy::$instance?->initialized)->toBeTrue()
+        ->and($rows->where('kind', 'call'))->toHaveCount(0)
+        ->and($matching->count())->toBe(1)
+        ->and($inbox['selected']['key'] ?? null)->toBe('conversation:'.$hub->id)
+        ->and(($inbox['thread']['composer']['kind'] ?? null))->not->toBe('call');
 });

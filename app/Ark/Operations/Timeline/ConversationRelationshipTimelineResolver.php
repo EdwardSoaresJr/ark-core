@@ -43,18 +43,33 @@ final class ConversationRelationshipTimelineResolver
     {
         $normalizedPhone = $conversation->contact_surface === ConversationContactSurface::Phone
             ? PhoneNumber::normalize((string) $conversation->contact_address)
-            : null;
+            : ($conversation->smsPhone() !== null ? PhoneNumber::normalize((string) $conversation->smsPhone()) : null);
 
         $customer = $this->customerForConversation($conversation, $normalizedPhone);
+        $storageIds = method_exists($this->conversationTimeline, 'canonicalStorageIds')
+            ? $this->conversationTimeline->canonicalStorageIds($conversation)
+            : [(int) $conversation->id];
+        $linkedCalls = $this->callSessionTimeline->forConversation($conversation, $limit, $storageIds);
 
         if ($customer instanceof Customer) {
-            return $this->resolveForCustomer($customer, $normalizedPhone, $limit);
+            $resolved = $this->resolveForCustomer($customer, $normalizedPhone, $limit);
+            $resolved['call_sessions'] = $this->mergeCallSessions(
+                $resolved['call_sessions'],
+                $linkedCalls,
+                $limit,
+            );
+
+            return $resolved;
         }
 
         if ($normalizedPhone !== null) {
             return [
                 'messages' => $this->conversationTimeline->forPhone($normalizedPhone, $limit),
-                'call_sessions' => $this->callSessionsForPhone($normalizedPhone, $limit),
+                'call_sessions' => $this->mergeCallSessions(
+                    $this->callSessionsForPhone($normalizedPhone, $limit),
+                    $linkedCalls,
+                    $limit,
+                ),
                 'communication_events' => new EloquentCollection,
                 'operational_events' => new EloquentCollection,
                 'approval_events' => new EloquentCollection,
@@ -63,7 +78,7 @@ final class ConversationRelationshipTimelineResolver
 
         return [
             'messages' => $this->conversationTimeline->forConversation($conversation, $limit),
-            'call_sessions' => new EloquentCollection,
+            'call_sessions' => $linkedCalls,
             'communication_events' => new EloquentCollection,
             'operational_events' => new EloquentCollection,
             'approval_events' => new EloquentCollection,
@@ -85,12 +100,23 @@ final class ConversationRelationshipTimelineResolver
     {
         $normalizedPhone = $conversation->contact_surface === ConversationContactSurface::Phone
             ? PhoneNumber::normalize((string) $conversation->contact_address)
-            : null;
+            : ($conversation->smsPhone() !== null ? PhoneNumber::normalize((string) $conversation->smsPhone()) : null);
 
         $customer = $this->customerForConversation($conversation, $normalizedPhone);
+        $storageIds = method_exists($this->conversationTimeline, 'canonicalStorageIds')
+            ? $this->conversationTimeline->canonicalStorageIds($conversation)
+            : [(int) $conversation->id];
+        $linkedCalls = $this->callSessionTimeline->forConversationBefore($conversation, $before, $limit, $storageIds);
 
         if ($customer instanceof Customer) {
-            return $this->resolveForCustomerBefore($customer, $normalizedPhone, $before, $limit);
+            $resolved = $this->resolveForCustomerBefore($customer, $normalizedPhone, $before, $limit);
+            $resolved['call_sessions'] = $this->mergeCallSessions(
+                $resolved['call_sessions'],
+                $linkedCalls,
+                $limit,
+            );
+
+            return $resolved;
         }
 
         if ($normalizedPhone !== null) {
@@ -98,9 +124,13 @@ final class ConversationRelationshipTimelineResolver
                 'messages' => $this->conversationTimeline->forPhone($normalizedPhone, $limit)
                     ->filter(fn ($message) => $message->occurred_at !== null && $message->occurred_at->lt($before))
                     ->values(),
-                'call_sessions' => $this->callSessionsForPhone($normalizedPhone, $limit)
-                    ->filter(fn (CallSession $session) => $session->started_at !== null && $session->started_at->lt($before))
-                    ->values(),
+                'call_sessions' => $this->mergeCallSessions(
+                    $this->callSessionsForPhone($normalizedPhone, $limit)
+                        ->filter(fn (CallSession $session) => $session->started_at !== null && $session->started_at->lt($before))
+                        ->values(),
+                    $linkedCalls,
+                    $limit,
+                ),
                 'communication_events' => new EloquentCollection,
                 'operational_events' => new EloquentCollection,
                 'approval_events' => new EloquentCollection,
@@ -111,11 +141,37 @@ final class ConversationRelationshipTimelineResolver
             'messages' => $this->conversationTimeline->forConversation($conversation, $limit)
                 ->filter(fn ($message) => $message->occurred_at !== null && $message->occurred_at->lt($before))
                 ->values(),
-            'call_sessions' => new EloquentCollection,
+            'call_sessions' => $linkedCalls,
             'communication_events' => new EloquentCollection,
             'operational_events' => new EloquentCollection,
             'approval_events' => new EloquentCollection,
         ];
+    }
+
+    /**
+     * @param  EloquentCollection<int, CallSession>|Collection<int, CallSession>  $primary
+     * @param  EloquentCollection<int, CallSession>|Collection<int, CallSession>  $secondary
+     * @return EloquentCollection<int, CallSession>
+     */
+    private function mergeCallSessions($primary, $secondary, int $limit): EloquentCollection
+    {
+        $merged = new EloquentCollection;
+        foreach ([$primary, $secondary] as $group) {
+            foreach ($group as $session) {
+                if (! $session instanceof CallSession) {
+                    continue;
+                }
+                if ($merged->contains(fn (CallSession $existing): bool => (int) $existing->id === (int) $session->id)) {
+                    continue;
+                }
+                $merged->push($session);
+            }
+        }
+
+        return $merged
+            ->sortByDesc(fn (CallSession $session): string => ($session->started_at?->toIso8601String() ?? '').':'.$session->id)
+            ->take($limit)
+            ->values();
     }
 
     /**
