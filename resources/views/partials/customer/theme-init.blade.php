@@ -12,27 +12,92 @@
     var siteDefault = normalizeTheme(root.getAttribute('data-default-appearance')) || 'system';
     var allowVisitorChoice = root.getAttribute('data-appearance-toggle') !== '0';
 
-    function readCookie(name) {
+    function cookieValues(name) {
         var pattern = new RegExp('(?:^|; )' + name.replace(/([.$?*|{}()[\]\\/+^])/g, '\\$1') + '=([^;]*)', 'g');
-        var fallback = null;
+        var values = [];
         var match;
 
-        // A host cookie and a parent-domain cookie can both be present.
-        // An explicit day/night choice wins over a leftover "system" value.
         while ((match = pattern.exec(document.cookie)) !== null) {
-            var value = decodeURIComponent(match[1]);
-
-            if (value === 'light' || value === 'dark') {
-                return value;
-            }
-
-            fallback = value;
+            values.push(decodeURIComponent(match[1]));
         }
 
-        return fallback;
+        return values;
+    }
+
+    function readCookie(name) {
+        var values = cookieValues(name);
+        var explicit = [];
+        var fallback = null;
+
+        for (var i = 0; i < values.length; i++) {
+            if (values[i] === 'light' || values[i] === 'dark') {
+                explicit.push(values[i]);
+            } else {
+                fallback = values[i];
+            }
+        }
+
+        if (explicit.length === 0) {
+            return fallback;
+        }
+
+        var distinct = explicit.filter(function (value, index) {
+            return explicit.indexOf(value) === index;
+        });
+
+        // One explicit choice, even if a leftover "system" cookie is also present.
+        if (distinct.length === 1) {
+            return distinct[0];
+        }
+
+        // Host and parent-domain cookies disagree. The visitor toggle writes localStorage
+        // on every click; that value wins so a stale Domain cookie cannot freeze the theme.
+        try {
+            var stored = localStorage.getItem(storageKey);
+
+            if (stored === 'light' || stored === 'dark') {
+                return stored;
+            }
+        } catch (error) {
+            // ignore
+        }
+
+        return explicit[explicit.length - 1];
+    }
+
+    function expireCookie(name, domain) {
+        var parts = [name + '=', 'path=/', 'max-age=0', 'SameSite=Lax'];
+
+        if (domain) {
+            parts.push('domain=' + domain);
+        }
+
+        if (window.location.protocol === 'https:') {
+            parts.push('Secure');
+        }
+
+        document.cookie = parts.join('; ');
     }
 
     function writeCookie(name, value) {
+        var domains = [];
+        var host = window.location.hostname || '';
+
+        if (cookieDomain) {
+            domains.push(cookieDomain);
+        }
+
+        if (host.indexOf('.') !== -1) {
+            domains.push('.' + host);
+            domains.push(host);
+        }
+
+        expireCookie(name, '');
+
+        for (var i = 0; i < domains.length; i++) {
+            expireCookie(name, domains[i]);
+        }
+
         var parts = [
             name + '=' + encodeURIComponent(value),
             'path=/',
