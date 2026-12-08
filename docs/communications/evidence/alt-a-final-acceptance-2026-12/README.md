@@ -11,9 +11,9 @@ Recorded after this acceptance commit lands on Stage 3; Stage 1/2 SHAs update wh
 
 | Stage | PR | Branch tip (pre-acceptance reference) |
 |-------|-----|----------------------------------------|
-| 1 | #355 | `2f988b40` |
-| 2 | #356 | `e8e08468` |
-| 3 | #357 | `3710ef9a` + acceptance commit(s) |
+| 1 | #355 | `d7ad0a6a78e4efe5303d2a32f30d5ee35c696112` |
+| 2 | #356 | `680a6811dda7d619073d4723d8c7acec4d31fd99` |
+| 3 | #357 | `d4c6175d798de753d9d0789643cc773a901845e8` |
 
 Local preview URL for owner acceptance:
 
