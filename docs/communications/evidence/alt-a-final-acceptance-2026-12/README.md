@@ -13,7 +13,7 @@ Recorded after this acceptance commit lands on Stage 3; Stage 1/2 SHAs update wh
 |-------|-----|----------------------------------------|
 | 1 | #355 | `d7ad0a6a78e4efe5303d2a32f30d5ee35c696112` |
 | 2 | #356 | `680a6811dda7d619073d4723d8c7acec4d31fd99` |
-| 3 | #357 | `d4c6175d798de753d9d0789643cc773a901845e8` |
+| 3 | #357 | `ec8098218a92d13818deea8117f07300def2339d` |
 
 Local preview URL for owner acceptance:
 
