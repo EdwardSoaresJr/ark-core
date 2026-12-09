@@ -277,6 +277,18 @@ class ConversationResolver
             }
         }
 
+        $candidates = $candidates->merge(
+            Conversation::query()
+                ->where('customer_id', $customer->id)
+                ->whereIn('contact_surface', [
+                    ConversationContactSurface::Phone,
+                    ConversationContactSurface::Email,
+                    ConversationContactSurface::Messenger,
+                ])
+                ->whereNull('canonical_conversation_id')
+                ->get()
+        );
+
         $candidates->filter()
             ->unique('id')
             ->each(function (Conversation $conversation) use ($customer): void {

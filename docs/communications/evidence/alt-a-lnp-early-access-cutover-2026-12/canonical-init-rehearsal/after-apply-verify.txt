@@ -1,0 +1,38 @@
+section
+AFTER_COUNTS
+k	v
+conversations	1339
+messages	2504
+calls	2198
+bindings_active	1334
+bindings_all	1334
+redirects	263
+visible_authorities	1072
+call_sessions_with_conversation	1764
+section
+NAMED_CUSTOMERS
+id	customer_id	contact_surface	contact_address	status	canonical_conversation_id	msgs	msgs_in_authority_tree
+860	464	phone	8056742959	resolved	938	4	4
+938	464	customer	customer:464	resolved	NULL	4	8
+935	499	phone	7192872571	resolved	954	4	4
+954	499	customer	customer:499	resolved	NULL	6	10
+1048	504	phone	7027715384	resolved	1049	1	1
+1049	504	customer	customer:504	open	NULL	2	3
+customer_id	visible_authorities
+464	1
+499	1
+504	1
+message_count_unchanged	COUNT(*)
+message_count_unchanged	2504
+attachment_count	COUNT(*)
+attachment_count	47
+recording_count	COUNT(*)
+recording_count	4
+id	status	waiting_on
+1049	open	shop
+id	contact_surface	contact_address	customer_id	canonical_conversation_id
+192	phone	7202995253	NULL	NULL
+494	phone	7192297894	NULL	NULL
+755	phone	7192002623	NULL	NULL
+922	phone	7193238976	NULL	NULL
+923	email	mpeel67@gmail.com	NULL	NULL

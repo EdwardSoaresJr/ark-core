@@ -57,9 +57,12 @@ final class ConversationAdoption
         }
 
         return match ($conversation->contact_surface) {
-            ConversationContactSurface::Phone => $this->phoneOwnedUnambiguously($conversation, $customer),
-            ConversationContactSurface::Email => $this->emailOwnedUnambiguously($conversation, $customer),
-            ConversationContactSurface::Messenger => $this->messengerOwnedUnambiguously($conversation, $customer),
+            ConversationContactSurface::Phone => $this->stampedEndpointOwned($conversation, $customer)
+                || $this->phoneOwnedUnambiguously($conversation, $customer),
+            ConversationContactSurface::Email => $this->stampedEndpointOwned($conversation, $customer)
+                || $this->emailOwnedUnambiguously($conversation, $customer),
+            ConversationContactSurface::Messenger => $this->stampedEndpointOwned($conversation, $customer)
+                || $this->messengerOwnedUnambiguously($conversation, $customer),
             default => false,
         };
     }
@@ -120,6 +123,19 @@ final class ConversationAdoption
 
             return $locked->fresh() ?? $locked;
         });
+    }
+
+    /**
+     * Stamped customer_id on a contact-keyed row is authoritative; address rematch may disagree
+     * after CRM edits or ambiguous shared contacts on file.
+     */
+    private function stampedEndpointOwned(Conversation $conversation, Customer $customer): bool
+    {
+        if ($conversation->customer_id === null) {
+            return false;
+        }
+
+        return (int) $conversation->customer_id === (int) $customer->id;
     }
 
     private function phoneOwnedUnambiguously(Conversation $conversation, Customer $customer): bool
