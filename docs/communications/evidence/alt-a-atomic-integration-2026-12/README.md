@@ -4,10 +4,10 @@ Date: 2026-12-08
 Integration PR: [#359](https://github.com/EdwardSoaresJr/ark-core/pull/359)  
 Branch: `release/comms-alt-a-atomic-integration`  
 Stage 3 source tip: `ac2d24e1e404cdc69f3c1207a38495628783ba0f`  
-Integration candidate tip: `273b11fb478e97b8d6a19bae917706ba7cffe9f1`  
+Integration candidate tip: `3420630f1c548bd0e67329678b2d4657cc474069`  
 Stacked history preserved (do not merge independently): #355 / #356 / #357
 
-Gate: **BLOCKED** until required checks are green on #359 and owner accepts.  
+Gate: **BLOCKED** until owner accepts. Required checks on #359 are green.  
 No production migrate / reconcile / deploy / merge.
 
 ## Tree integrity
@@ -20,7 +20,7 @@ Re-ran the Stage 1 focused failing suites and Stage 2 focused failing suites loc
 
 ### Stage 1 suite set (28 files from CI FAIL headers)
 
-| | main | candidate (pre-nudge-fix-fix) |
+| | main | candidate (pre-nudge-assertion-fix) |
 | --- | ---: | ---: |
 | tests | 298 | 298 |
 | passed | 216 | 214 |
@@ -45,18 +45,20 @@ Details: `main-vs-candidate-stage1-comparison.json`
 
 Details: `main-vs-candidate-stage2-comparison.json`
 
-### Focused CI vs known-failure baseline (post main-merge tip)
+### Focused CI vs known-failure baseline
 
-On tip `8a45a337` before the WorkspaceActions assertion fix:
+On tip `8a45a337` (pre WorkspaceActions fix):
 
 - 1158 focused tests, 82 failing; known baseline lists 81 in these files  
 - **Regressions (not in baseline):** 1 — `CommunicationsWorkspaceActionsTest::advisor can log call note against phone conversation`  
 - Evidence: expected `call=1`, actual `conversation=1` (`call-note-regression.log`)  
-- Main still redirects unassociated/`call=` deep links via `CommunicationsWorkspaceRedirect::forCallSession` without the Stage 2 conversation association path; candidate associates the session and redirects to the conversation authority (same class of fix as the nudge tests). Assertion corrected; association asserted.
+- Main `CommunicationsWorkspaceRedirect::forCallSession` stays on `call=`; candidate associates the session and redirects to the conversation authority. Assertion aligned in `273b11fb` (`call-note-fixed.log`).
+
+On tip `3420630f`: focused **pass** (known baseline failures remain listed internally; not treated as regressions).
 
 ### Pre-existing failures (documented, not dismissed)
 
-Local attention-workspace HTML tests that still fail on **both** main and candidate (call list-kind presentation / mark-handled nudges in Attention UI) remain classified as pre-existing vs this candidate. CI known baseline retains 81 entries including station/Dragon/shop-workspace suites that fail identically without this branch.
+Local attention-workspace HTML tests that still fail on **both** main and candidate (call list-kind presentation / mark-handled nudges in Attention UI) remain classified as pre-existing vs this candidate. CI known baseline retains station/Dragon/shop-workspace suites that fail identically without this branch.
 
 ## Existing-data activity and pagination
 
@@ -98,15 +100,15 @@ Dual-session notification + filter timings (`http/notif-run.log`): **PASS**
 
 Perf compare vs composer pin (`perf/run.log`): candidate remains well under 500ms on all measured routes.
 
-## Required checks (#359 vs main)
+## Required checks (#359 vs main) — tip `3420630f`
 
-| Check | Result on `8a45a337` (pre WorkspaceActions fix) | Expected on `273b11fb` |
-| --- | --- | --- |
-| communications-boundary | pass | pass |
-| gitleaks | pass | pass |
-| lint | pass | pass |
-| security | pass | pass |
-| targeted | pass | pass |
-| focused | **fail** — 1 candidate-induced call-note redirect assertion | **pass** after assertion alignment (known baseline failures remain listed, not regressions) |
+| Check | Result |
+| --- | --- |
+| communications-boundary | pass |
+| gitleaks | pass |
+| lint | pass |
+| security | pass |
+| targeted | pass |
+| focused | pass |
 
-Re-verify `gh pr checks 359` on tip `273b11fb` after push.
+Workflow: https://github.com/EdwardSoaresJr/ark-core/actions/runs/48200892265
