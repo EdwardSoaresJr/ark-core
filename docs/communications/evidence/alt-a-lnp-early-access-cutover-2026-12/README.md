@@ -13,7 +13,7 @@ No separate paid Twilio subaccount, test number, or public development tunnel.
 | Item | Value |
 | --- | --- |
 | Core PR | [#359](https://github.com/EdwardSoaresJr/ark-core/pull/359) — Alternative A atomic integration |
-| Core SHA | `e9da770ec699b770091a845cb934def5b273fb13` |
+| Core SHA | `30fc79f1e3adbb3c68f28174511d3a135e04ed8b` |
 | Included on tip | SMS hub ownership false-negative fix; Communications workspace product refinements (header / compact contacts / multi vehicle-RO rail); Release ZIP CI PDO smoke fix |
 | Mergeable | Yes (open; **not merged**) |
 | Proposed Stancl pin | Same SHA (`ark/core` composer reference) |
