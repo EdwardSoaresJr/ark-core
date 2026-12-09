@@ -280,6 +280,7 @@ const WORKSPACE_EXCEPTION = [
     'docs/communications/evidence/alt-a-lnp-early-access-cutover-2026-12/DEPLOYED_AND_HEALTHY.md' => 'Post-cutover live revision and health evidence for LugsNPlugs early access',
     'docs/communications/evidence/alt-a-lnp-early-access-cutover-2026-12/CANONICAL_INIT_ACCEPTANCE_FAILURE.md' => 'Acceptance failure: missing existing-data canonical initialization; isolated dry-run evidence',
     'docs/communications/evidence/alt-a-lnp-early-access-cutover-2026-12/INBOX_PERF_RECOVERY.md' => 'Post-init Inbox projection performance root cause and recovery evidence',
+    'docs/communications/evidence/alt-a-lnp-early-access-cutover-2026-12/INBOX_PERF_DEPLOYED.md' => 'Production deploy and acceptance evidence for Inbox performance recovery',
     'docs/communications/evidence/alt-a-lnp-early-access-cutover-2026-12/inbox-perf-recovery/before-prod-readonly.txt' => 'Production read-only Inbox SQL profile before recovery',
     'docs/communications/evidence/alt-a-lnp-early-access-cutover-2026-12/inbox-perf-recovery/before-local-restore.txt' => 'Isolated post-init restore Inbox timings before recovery',
     'docs/communications/evidence/alt-a-lnp-early-access-cutover-2026-12/inbox-perf-recovery/after-local-restore.txt' => 'Isolated post-init restore Inbox timings after recovery',
