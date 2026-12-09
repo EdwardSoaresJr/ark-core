@@ -2,16 +2,21 @@
 
 namespace App\Ark\Operations\Telephony;
 
+use App\Ark\Operations\Communications\CommunicationsRequestMemo;
 use App\Ark\Operations\Conversations\Conversation;
 use App\Ark\Operations\Customers\Customer;
 use App\Ark\Operations\RepairOrders\RepairOrder;
+use App\Ark\Runtime\Database\SchemaPresence;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Schema;
 
 class CallSessionTimeline
 {
+    public function __construct(
+        private readonly CommunicationsRequestMemo $memo,
+    ) {}
+
     /**
      * @return EloquentCollection<int, CallSession>
      */
@@ -47,7 +52,7 @@ class CallSessionTimeline
         $query = $this->query()->where('customer_id', $customer->id);
 
         // Canonical ownership wins: drop calls stamped to a foreign conversation.
-        if (Schema::hasColumn('call_sessions', 'conversation_id')) {
+        if (SchemaPresence::hasColumn('call_sessions', 'conversation_id')) {
             $ownedIds = Conversation::query()
                 ->where('customer_id', $customer->id)
                 ->pluck('id')
@@ -94,9 +99,35 @@ class CallSessionTimeline
             return new EloquentCollection;
         }
 
+        $memoKey = 'calls.authority.'.(int) $conversation->id
+            .'|'.implode(',', $ids)
+            .'|'.($phone ?? '')
+            .'|'.($ownedCustomerId ?? 0)
+            .'|'.$limit
+            .'|'.($before?->getTimestampMs() ?? 0);
+
+        /** @var EloquentCollection<int, CallSession> $sessions */
+        $sessions = $this->memo->remember($memoKey, function () use ($ids, $phone, $ownedCustomerId, $limit, $before): EloquentCollection {
+            return $this->queryForAuthority($ids, $phone, $ownedCustomerId, $limit, $before);
+        });
+
+        return $sessions;
+    }
+
+    /**
+     * @param  list<int>  $ids
+     * @return EloquentCollection<int, CallSession>
+     */
+    private function queryForAuthority(
+        array $ids,
+        ?string $phone,
+        ?int $ownedCustomerId,
+        int $limit,
+        ?Carbon $before,
+    ): EloquentCollection {
         $query = $this->query();
 
-        if (Schema::hasColumn('call_sessions', 'conversation_id')) {
+        if (SchemaPresence::hasColumn('call_sessions', 'conversation_id')) {
             $query->where(function (Builder $scope) use ($ids, $phone, $ownedCustomerId): void {
                 if ($ids !== []) {
                     $scope->whereIn('conversation_id', $ids);

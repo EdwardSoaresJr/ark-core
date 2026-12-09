@@ -4,6 +4,7 @@ namespace App\Ark\Operations\Timeline;
 
 use App\Ark\Operations\Approvals\ApprovalEvent;
 use App\Ark\Operations\Communications\CommunicationEvent;
+use App\Ark\Operations\Communications\CommunicationsRequestMemo;
 use App\Ark\Operations\Conversations\Conversation;
 use App\Ark\Operations\Conversations\ConversationCanonical;
 use App\Ark\Operations\Conversations\ConversationContactSurface;
@@ -32,6 +33,7 @@ final class ConversationRelationshipTimelineResolver
         private readonly ConversationTimeline $conversationTimeline,
         private readonly CallSessionTimeline $callSessionTimeline,
         private readonly ConversationCanonical $canonical,
+        private readonly CommunicationsRequestMemo $memo,
     ) {}
 
     /**
@@ -182,29 +184,16 @@ final class ConversationRelationshipTimelineResolver
         ?Conversation $authority = null,
         ?array $storageIds = null,
     ): array {
-        $repairOrderIds = RepairOrder::query()
-            ->where('customer_id', $customer->id)
-            ->pluck('id');
-
-        $vehicleIds = RepairOrder::query()
-            ->where('customer_id', $customer->id)
-            ->whereNotNull('vehicle_id')
-            ->pluck('vehicle_id')
-            ->unique()
-            ->values();
+        [$repairOrderIds, $vehicleIds] = $this->repairOrderAndVehicleIdsForCustomer($customer);
 
         $messages = $authority instanceof Conversation
             ? $this->conversationTimeline->forConversation($authority, $limit)
             : $this->conversationTimeline->forCustomerRelationship($customer, $normalizedPhone, $limit);
 
+        // When $authority is set, resolve()/resolveBefore() already loaded calls via forAuthority
+        // and overwrite call_sessions. Skip a second identical forAuthority scan here.
         $calls = $authority instanceof Conversation
-            ? $this->callSessionTimeline->forAuthority(
-                $authority,
-                $storageIds ?? $this->conversationTimeline->canonicalStorageIds($authority),
-                $normalizedPhone,
-                $customer->id,
-                $limit,
-            )
+            ? new EloquentCollection
             : $this->callSessionTimeline->forCustomer($customer, $limit);
 
         return [
@@ -246,30 +235,15 @@ final class ConversationRelationshipTimelineResolver
         ?Conversation $authority = null,
         ?array $storageIds = null,
     ): array {
-        $repairOrderIds = RepairOrder::query()
-            ->where('customer_id', $customer->id)
-            ->pluck('id');
-
-        $vehicleIds = RepairOrder::query()
-            ->where('customer_id', $customer->id)
-            ->whereNotNull('vehicle_id')
-            ->pluck('vehicle_id')
-            ->unique()
-            ->values();
+        [$repairOrderIds, $vehicleIds] = $this->repairOrderAndVehicleIdsForCustomer($customer);
 
         $messages = $authority instanceof Conversation
             ? $this->conversationTimeline->forConversationBefore($authority, $before, $limit)
             : $this->conversationTimeline->forCustomerRelationshipBefore($customer, $before, $normalizedPhone, $limit);
 
+        // Same as resolveForCustomer: authority callers supply calls; do not double-scan.
         $calls = $authority instanceof Conversation
-            ? $this->callSessionTimeline->forAuthority(
-                $authority,
-                $storageIds ?? $this->conversationTimeline->canonicalStorageIds($authority),
-                $normalizedPhone,
-                $customer->id,
-                $limit,
-                $before,
-            )
+            ? new EloquentCollection
             : $this->callSessionTimeline->forCustomerBefore($customer, $before, $limit);
 
         return [
@@ -393,32 +367,59 @@ final class ConversationRelationshipTimelineResolver
 
     private function customerForConversation(Conversation $conversation, ?string $normalizedPhone): ?Customer
     {
-        if ($conversation->customer_id !== null) {
-            return Customer::query()->find($conversation->customer_id);
-        }
+        $memoKey = 'timeline.customer.'.(int) $conversation->id.'|'.($normalizedPhone ?? '');
 
-        $participantCustomerId = ConversationParticipant::query()
-            ->where('conversation_id', $conversation->id)
-            ->where('participant_type', ConversationParticipantType::Customer)
-            ->whereNotNull('customer_id')
-            ->value('customer_id');
+        /** @var Customer|null $customer */
+        $customer = $this->memo->remember($memoKey, function () use ($conversation, $normalizedPhone): ?Customer {
+            if ($conversation->customer_id !== null) {
+                return Customer::query()->find($conversation->customer_id);
+            }
 
-        if ($participantCustomerId !== null) {
-            return Customer::query()->find($participantCustomerId);
-        }
+            $participantCustomerId = ConversationParticipant::query()
+                ->where('conversation_id', $conversation->id)
+                ->where('participant_type', ConversationParticipantType::Customer)
+                ->whereNotNull('customer_id')
+                ->value('customer_id');
 
-        $linkedCustomerId = $conversation->linkedCustomerId();
+            if ($participantCustomerId !== null) {
+                return Customer::query()->find($participantCustomerId);
+            }
 
-        if ($linkedCustomerId !== null) {
-            return Customer::query()->find($linkedCustomerId);
-        }
+            $linkedCustomerId = $conversation->linkedCustomerId();
 
-        // Do not resolve customer from mutable phone alone for redirected storage —
-        // shared/reassigned numbers must not inherit via contact matching.
-        if ($conversation->canonical_conversation_id !== null || $normalizedPhone === null) {
-            return null;
-        }
+            if ($linkedCustomerId !== null) {
+                return Customer::query()->find($linkedCustomerId);
+            }
 
-        return Customer::query()->where('phone', $normalizedPhone)->first();
+            // Do not resolve customer from mutable phone alone for redirected storage —
+            // shared/reassigned numbers must not inherit via contact matching.
+            if ($conversation->canonical_conversation_id !== null || $normalizedPhone === null) {
+                return null;
+            }
+
+            return Customer::query()->where('phone', $normalizedPhone)->first();
+        });
+
+        return $customer;
+    }
+
+    /**
+     * @return array{0: \Illuminate\Support\Collection<int, mixed>, 1: \Illuminate\Support\Collection<int, mixed>}
+     */
+    private function repairOrderAndVehicleIdsForCustomer(Customer $customer): array
+    {
+        /** @var array{0: \Illuminate\Support\Collection<int, mixed>, 1: \Illuminate\Support\Collection<int, mixed>} $pair */
+        $pair = $this->memo->remember('timeline.ro_vehicle.'.$customer->id, function () use ($customer): array {
+            $rows = RepairOrder::query()
+                ->where('customer_id', $customer->id)
+                ->get(['id', 'vehicle_id']);
+
+            return [
+                $rows->pluck('id'),
+                $rows->pluck('vehicle_id')->filter()->unique()->values(),
+            ];
+        });
+
+        return $pair;
     }
 }

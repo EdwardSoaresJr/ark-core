@@ -14,6 +14,7 @@ use App\Ark\Mobile\Push\Transport\Firebase\FirebasePushTransport;
 use App\Ark\Operations\Approvals\ApprovalEvent;
 use App\Ark\Operations\Commands\OperationsCommandRegistry;
 use App\Ark\Operations\Commands\RegisterCoreOperationsCommands;
+use App\Ark\Operations\Communications\CommunicationsRequestMemo;
 use App\Ark\Operations\Communications\CommunicationsWorkspaceSignals;
 use App\Ark\Operations\Communications\CoreCommunicationsWorkspaceSignals;
 use App\Ark\Operations\Documents\PdfRenderer;
@@ -92,11 +93,17 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(RepairOrderReadCache::class);
+        // Unit-of-work memo for Inbox/timeline hot paths; flushed with RepairOrderReadCache.
+        $this->app->singleton(CommunicationsRequestMemo::class);
         $this->app->bind(LinkedPartsQuotes::class, UnavailableLinkedPartsQuotes::class);
         $this->app->bind(CommunicationsWorkspaceSignals::class, CoreCommunicationsWorkspaceSignals::class);
         // Request-scoped so a host binding cannot leak across HTTP requests or tenants.
         $this->app->scoped(StaffNavigationAugmentor::class, NullStaffNavigationAugmentor::class);
         $this->app->scoped(\App\Ark\Operations\Communications\DirectoryConversationNames::class);
+        $this->app->scoped(\App\Ark\Operations\Conversations\ConversationCanonical::class);
+        $this->app->scoped(\App\Ark\Operations\Conversations\ConversationTimeline::class);
+        $this->app->scoped(\App\Ark\Operations\Telephony\CallSessionTimeline::class);
+        $this->app->scoped(\App\Ark\Operations\Conversations\ConversationWork::class);
 
         // Pre-DB first-run: avoid database session/cache before installer configures MySQL.
         // A hosted shop's install marker lives in tenant storage, which is not active yet.
@@ -194,12 +201,15 @@ class AppServiceProvider extends ServiceProvider
         RepairOrderReadCache::registerFlushListeners();
         $this->app['events']->listen(JobProcessing::class, static function (): void {
             RepairOrderReadCache::beginUnitOfWork();
+            CommunicationsRequestMemo::beginUnitOfWork();
         });
         $this->app['events']->listen(JobProcessed::class, static function (): void {
             RepairOrderReadCache::beginUnitOfWork();
+            CommunicationsRequestMemo::beginUnitOfWork();
         });
         $this->app['events']->listen(JobExceptionOccurred::class, static function (): void {
             RepairOrderReadCache::beginUnitOfWork();
+            CommunicationsRequestMemo::beginUnitOfWork();
         });
         $this->app['events']->listen(MigrationsEnded::class, static function (): void {
             ShopSettingsSchema::flush();
@@ -216,6 +226,7 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->terminating(function (): void {
             RepairOrderReadCache::beginUnitOfWork();
+            CommunicationsRequestMemo::beginUnitOfWork();
 
             if ($this->app->resolved(RepairOrderConcurrency::class)) {
                 $this->app->make(RepairOrderConcurrency::class)->abandonIfStillHolding();

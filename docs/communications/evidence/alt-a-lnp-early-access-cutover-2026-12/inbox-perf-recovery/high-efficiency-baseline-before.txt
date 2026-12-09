@@ -1,0 +1,7 @@
+list_all wall_p50= 78.1 wall_p95= 80.9 sql_p50= 43.5 q_p50= 50 dupe_p50= 8 php_est= 34.6
+needs wall_p50= 96.7 wall_p95= 97.7 sql_p50= 45.1 q_p50= 50 dupe_p50= 9 php_est= 51.6
+attention wall_p50= 28.2 wall_p95= 31.6 sql_p50= 14.8 q_p50= 93 dupe_p50= 49 php_est= 13.3
+sel_thread wall_p50= 27.2 wall_p95= 28.3 sql_p50= 17.0 q_p50= 78 dupe_p50= 27 php_est= 10.2
+sel_switch wall_p50= 22.1 wall_p95= 22.5 sql_p50= 14.4 q_p50= 61 dupe_p50= 19 php_est= 7.7
+sel_both wall_p50= 44.2 wall_p95= 44.9 sql_p50= 25.8 q_p50=142 dupe_p50= 77 php_est= 18.4
+channel_sms wall_p50= 79.0 wall_p95= 80.3 sql_p50= 44.1 q_p50= 50 dupe_p50= 8 php_est= 35.0

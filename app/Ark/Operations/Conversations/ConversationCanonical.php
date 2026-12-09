@@ -2,6 +2,7 @@
 
 namespace App\Ark\Operations\Conversations;
 
+use App\Ark\Operations\Communications\CommunicationsRequestMemo;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -14,6 +15,10 @@ use RuntimeException;
  */
 final class ConversationCanonical
 {
+    public function __construct(
+        private readonly CommunicationsRequestMemo $memo,
+    ) {}
+
     /**
      * Whether Stage 1 writes and Stage 2 canonical presentation are active for this request.
      *
@@ -83,6 +88,22 @@ final class ConversationCanonical
     }
 
     public function resolve(Conversation $conversation): Conversation
+    {
+        if (! $conversation->exists) {
+            return $this->resolveUncached($conversation);
+        }
+
+        $id = (int) $conversation->id;
+
+        /** @var Conversation $resolved */
+        $resolved = $this->memo->remember('canonical.resolve.'.$id, function () use ($conversation): Conversation {
+            return $this->resolveUncached($conversation);
+        });
+
+        return $resolved;
+    }
+
+    private function resolveUncached(Conversation $conversation): Conversation
     {
         // Callers often hold a pre-redirect Eloquent instance after forCustomer/adoption
         // mutated the row. Always honor the stored redirect so timeline/list ownership
@@ -173,6 +194,11 @@ final class ConversationCanonical
             $locked->forceFill([
                 'canonical_conversation_id' => $canonical->id,
             ])->save();
+
+            // Redirect mutated authority; drop request memos that keyed the old chain.
+            $this->memo->forget('canonical.resolve.'.(int) $locked->id);
+            $this->memo->forget('canonical.storage.'.(int) $locked->id);
+            $this->memo->forget('canonical.storage.'.(int) $canonical->id);
 
             return $locked->fresh() ?? $locked;
         });
