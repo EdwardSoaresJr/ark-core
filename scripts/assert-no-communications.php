@@ -274,6 +274,7 @@ const WORKSPACE_EXCEPTION = [
     'docs/communications/evidence/alt-a-operational-acceptance-2026-12/README.md' => 'Packaged Stancl acceptance host: Check In fix, pin procedure, transport owner actions',
     'docs/communications/evidence/alt-a-lnp-early-access-cutover-2026-12/README.md' => 'LugsNPlugs early-access cutover preparation evidence (no deploy)',
     'docs/communications/evidence/alt-a-lnp-early-access-cutover-2026-12/sms-ownership-false-negative-2026-12-08.md' => 'Hub SMS ownership false-negative investigation and correction evidence',
+    'docs/communications/evidence/alt-a-lnp-early-access-cutover-2026-12/READY_FOR_DEPLOYMENT.md' => 'Prepare-for-release inventory, package, topology, and gate status (no deploy)',
     'docs/communications/evidence/alt-a-lnp-early-access-cutover-2026-12/screenshots/comms-workspace-refined.png' => 'Cutover evidence screenshot: refined Communications workspace',
     'docs/communications/evidence/alt-a-lnp-early-access-cutover-2026-12/screenshots/comms-header-name-state.png' => 'Cutover evidence screenshot: conversation header name and state',
     'docs/communications/evidence/alt-a-lnp-early-access-cutover-2026-12/screenshots/comms-context-compact-contacts.png' => 'Cutover evidence screenshot: compact contacts and multi vehicle/RO rail',

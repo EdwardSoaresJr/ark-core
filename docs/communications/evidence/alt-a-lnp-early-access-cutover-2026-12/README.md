@@ -13,7 +13,7 @@ No separate paid Twilio subaccount, test number, or public development tunnel.
 | Item | Value |
 | --- | --- |
 | Core PR | [#359](https://github.com/EdwardSoaresJr/ark-core/pull/359) — Alternative A atomic integration |
-| Core SHA | `30fc79f1e3adbb3c68f28174511d3a135e04ed8b` |
+| Core SHA | `a9ba6e3867672300d325ef40795037efb19f196a` |
 | Included on tip | SMS hub ownership false-negative fix; Communications workspace product refinements (header / compact contacts / multi vehicle-RO rail); Release ZIP CI PDO smoke fix |
 | Mergeable | Yes (open; **not merged**) |
 | Proposed Stancl pin | Same SHA (`ark/core` composer reference) |
@@ -184,11 +184,12 @@ Cutover uses Landlord `host/shop-release/shop-release.sh` through the `cursor-re
 | # | Requirement | Status |
 | --- | --- |
 | 1 | Tip includes SMS ownership fix + UI refinements + package CI fix | **Done on this tip** |
-| 2 | PR #359 checks green on tip (incl. package) | **Remaining** — re-run after push |
-| 3 | Owner: “Prepare this for release.” → READY FOR DEPLOYMENT artifact | **Remaining** |
-| 4 | Preflight inventory + encrypted dump + isolated migrate rehearsal | **Remaining** (authorized prepare) |
-| 5 | Confirm `EXPECTED_MIGRATIONS` pending on live LNP | **Remaining** (cursor-comms diagnostics) |
-| 6 | Owner: “Deploy the approved release.” naming artifact + `lugsnplugs.arksms.com` | **Remaining** — without it → BLOCKED BEFORE CUTOVER |
+| 2 | PR #359 checks green on tip (incl. package) | **Pass** on `a9ba6e38` |
+| 3 | Owner: “Prepare this for release.” → READY FOR DEPLOYMENT | **BLOCKED** — see `READY_FOR_DEPLOYMENT.md` |
+| 4 | Preflight inventory + encrypted dump | **Pass** (shared Stancl `165.22.174.183`; backup `20261209T033002Z`) |
+| 5 | Tip-schema migrate rehearsal on LNP dump + Stancl pin SHA | **Remaining** |
+| 6 | Owner: “Deploy the approved release.” naming Stancl artifact + `lugsnplugs.arksms.com` | **Remaining** |
+| 9 | Shared-host gate isolation / tip on `main` | **Remaining** — blockers in prepare doc |
 | 7 | No separate paid Twilio / tunnel | Satisfied (LNP early-access) |
 | 8 | Architecture freeze | Observed — no reopen |
 
