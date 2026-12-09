@@ -1,0 +1,14 @@
+gate=ON db=ark_lnp_inbox_perf_1796834515
+redirects=263 bindings=1334
+list_all cold=581.4 cold_sql=494.7 cold_q=50 warm_p50=527.4 warm_p95=534.6 sql_p50=457.4 q_p50=43 list=50
+needs cold=496.1 cold_sql=896.7 cold_q=86 warm_p50=512.0 warm_p95=515.3 sql_p50=903.3 q_p50=86 list=50
+open_garrett cold=587.4 cold_sql=1464.8 cold_q=582 warm_p50=577.1 warm_p95=582.3 sql_p50=1466.7 q_p50=570 list=50
+open_posson cold=584.5 cold_sql=1956.8 cold_q=864 warm_p50=588.4 warm_p95=589.9 sql_p50=1962.1 q_p50=848 list=50
+switch_bradt cold=560.9 cold_sql=2405.1 cold_q=690 warm_p50=566.8 warm_p95=572.8 sql_p50=2403.3 q_p50=680 list=50
+channel_sms cold=532.3 cold_sql=2768.7 cold_q=258 warm_p50=528.7 warm_p95=535.9 sql_p50=2755.3 q_p50=258 list=20
+authority_938 count_on_page=1
+authority_954 count_on_page=1
+authority_1049 count_on_page=1
+endpoint_860 count_on_page=0
+endpoint_935 count_on_page=0
+endpoint_1048 count_on_page=0

@@ -2925,20 +2925,29 @@ final class CommunicationsWorkspaceProjection
      */
     private function ownerCounts(string $filter, array $filterCounts, User $viewer, array $listItems): array
     {
-        $lanes = $filter === 'all' ? ['all'] : [$filter];
-        $work = app(ConversationWork::class);
-        $laneCount = fn (string $ownerFilter): int => array_sum(array_map(
-            fn (string $lane): int => $ownerFilter === 'everyone'
-                ? (int) ($filterCounts[$lane === 'all' ? 'all' : $lane] ?? 0)
-                : $work->applyLane($this->scopeToOwner(Conversation::query(), $ownerFilter, $viewer), $lane)->count(),
-            $lanes,
-        ));
+        $lane = $filter === 'all' ? 'all' : $filter;
+        $everyoneConversations = (int) ($filterCounts[$lane === 'all' ? 'all' : $lane] ?? 0);
         $callRows = array_values(array_filter($listItems, fn (array $item): bool => ($item['kind'] ?? '') !== 'conversation'));
 
+        // Single lane scan with conditional owner aggregates — avoids repeating the
+        // discoverability filter once for mine and again for unassigned (~1s each on LNP).
+        $owned = Conversation::query();
+        app(ConversationWork::class)->applyLane($owned, $lane);
+        $row = $owned
+            ->toBase()
+            ->selectRaw(
+                'SUM(CASE WHEN owned_by_user_id = ? THEN 1 ELSE 0 END) as mine_count',
+                [$viewer->id],
+            )
+            ->selectRaw('SUM(CASE WHEN owned_by_user_id IS NULL THEN 1 ELSE 0 END) as unassigned_count')
+            ->first();
+
         return [
-            'everyone' => $laneCount('everyone') + count($callRows),
-            'mine' => $laneCount('mine') + count(array_filter($callRows, fn (array $item): bool => (int) ($item['owner_id'] ?? 0) === (int) $viewer->id)),
-            'unassigned' => $laneCount('unassigned') + count(array_filter($callRows, fn (array $item): bool => (int) ($item['owner_id'] ?? 0) === 0)),
+            'everyone' => $everyoneConversations + count($callRows),
+            'mine' => (int) ($row->mine_count ?? 0)
+                + count(array_filter($callRows, fn (array $item): bool => (int) ($item['owner_id'] ?? 0) === (int) $viewer->id)),
+            'unassigned' => (int) ($row->unassigned_count ?? 0)
+                + count(array_filter($callRows, fn (array $item): bool => (int) ($item['owner_id'] ?? 0) === 0)),
         ];
     }
 
