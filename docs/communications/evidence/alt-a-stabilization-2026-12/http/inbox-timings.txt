@@ -1,0 +1,8 @@
+inbox-list 0.135318
+inbox-open-hub 0.135447
+inbox-switch-adopted 0.139371
+inbox-switch-warranty 0.139255
+inbox-needs 0.201004
+inbox-waiting 0.188883
+inbox-resolved 0.216013
+inbox-all 0.222608

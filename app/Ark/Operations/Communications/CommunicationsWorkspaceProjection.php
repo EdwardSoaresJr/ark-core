@@ -6,6 +6,7 @@ use App\Ark\Mobile\MobileStaffAccess;
 use App\Ark\Operations\Attention\CommunicationsAttentionNudgeProjection;
 use App\Ark\Operations\Attention\ConversationAttentionCandidateBuilder;
 use App\Ark\Operations\Conversations\Conversation;
+use App\Ark\Operations\Conversations\ConversationCanonical;
 use App\Ark\Operations\Conversations\ConversationCollaborationAccess;
 use App\Ark\Operations\Conversations\ConversationCollaborationPanel;
 use App\Ark\Operations\Conversations\ConversationCollaborator;
@@ -183,7 +184,13 @@ final class CommunicationsWorkspaceProjection
         // Identity enrichment must precede customer-discussion grouping so sibling SMS/email
         // rows share customer:{id} before CommunicationsWorkspaceListDedupe runs.
         $listItems = $this->enrichListIdentities($listItems);
-        $listItems = $this->listDedupe->dedupe($listItems);
+        // Stage 2: under canonical authority, list rows are unique by construction (authorities()).
+        if (! $this->usesCanonicalAuthorityList()) {
+            $listItems = $this->listDedupe->dedupe($listItems);
+        } else {
+            // Channel presence lives on the authority row (not presentation dedupe).
+            $listItems = $this->attachCanonicalChannelBadges($listItems);
+        }
         // Call sessions are communication events. Apply them before channel filtering so
         // Calls & VM can see phone-latest rows even when no SMS/email message exists.
         $listItems = $this->applyLatestCallCommunicationActivity($listItems);
@@ -637,8 +644,10 @@ final class CommunicationsWorkspaceProjection
     private function needsAttentionListItems(User $viewer, ?Carbon $previousLastSeenAt, string $ownerFilter, int $limit): array
     {
         $items = $this->inboxConversationItems('needs', $viewer, $ownerFilter, $limit);
-        // Include call/voicemail rows (not only live ringing) so missed/unknown callers stay visible.
-        $listItems = $this->threadCallRowsIntoConversations(array_merge($this->inboxCallItems(), $items));
+        // Stage 2 canonical: calls are timeline events, not Inbox list kinds.
+        $listItems = $this->usesCanonicalAuthorityList()
+            ? $items
+            : $this->threadCallRowsIntoConversations(array_merge($this->inboxCallItems(), $items));
 
         usort($listItems, fn (array $left, array $right): int => strcmp(
             (string) ($right['sort_at'] ?? ''),
@@ -733,8 +742,10 @@ final class CommunicationsWorkspaceProjection
     private function allDiscoverableListItems(User $viewer, ?Carbon $previousLastSeenAt, string $ownerFilter, int $limit): array
     {
         $items = $this->inboxConversationItems('all', $viewer, $ownerFilter, $limit);
-        // Historical missed/completed/voicemail call rows fold into conversations; live rows stay call-shaped.
-        $listItems = $this->threadCallRowsIntoConversations(array_merge($this->inboxCallItems(), $items));
+        // Stage 2 canonical: authorities() + last_communication_at page identities before PHP.
+        $listItems = $this->usesCanonicalAuthorityList()
+            ? $items
+            : $this->threadCallRowsIntoConversations(array_merge($this->inboxCallItems(), $items));
 
         usort($listItems, $this->listItemSortDescending(...));
 
@@ -999,6 +1010,12 @@ final class CommunicationsWorkspaceProjection
      */
     private function inboxCallItems(): array
     {
+        // Alternative A Stage 2: calls are timeline events on canonical Conversations.
+        // Live ringing/answered pressure stays on the interrupt panel — not Inbox list kinds.
+        if (app(ConversationCanonical::class)->writesEnabled()) {
+            return [];
+        }
+
         if (! SchemaPresence::hasTable('call_sessions')) {
             return [];
         }
@@ -1006,8 +1023,7 @@ final class CommunicationsWorkspaceProjection
         return CallSession::query()
             ->with(['customer', 'owner:id,name'])
             ->excludingFeatureCodeDials()
-            // No retention window: conversation pagination covers history; this batch
-            // surfaces recent unmatched/live call rows that still need a list presence.
+            // Legacy path only when canonical authority is disabled.
             ->whereIn('status', [
                 CallSessionStatus::Ringing,
                 CallSessionStatus::Missed,
@@ -1632,6 +1648,12 @@ final class CommunicationsWorkspaceProjection
             return null;
         }
 
+        // Stage 2: completed/historical calls open the universal conversation composer.
+        $conversationKey = $this->conversationKeyForCallSession($callSessionId);
+        if ($conversationKey !== null && str_starts_with($conversationKey, 'conversation:')) {
+            return $this->conversationThread((int) Str::after($conversationKey, 'conversation:'), $section);
+        }
+
         $presented = $this->presentCallSession($session);
         $events = array_reverse($this->timeline->forCallSession($session, 50)->all());
         $identity = $this->identityProjection->forCallSession($session);
@@ -2083,6 +2105,78 @@ final class CommunicationsWorkspaceProjection
     }
 
     /**
+     * Multi-channel discussion badges for canonical authorities.
+     *
+     * Stage 2 retired presentation ListDedupe; SMS/Email presence is derived from the
+     * authority plus redirected endpoint surfaces in one batched query (no N+1).
+     *
+     * @param  list<array<string, mixed>>  $listItems
+     * @return list<array<string, mixed>>
+     */
+    private function attachCanonicalChannelBadges(array $listItems): array
+    {
+        $authorityIds = [];
+        foreach ($listItems as $item) {
+            if (($item['kind'] ?? '') !== 'conversation') {
+                continue;
+            }
+            $id = (int) Str::after((string) ($item['key'] ?? ''), 'conversation:');
+            if ($id > 0) {
+                $authorityIds[] = $id;
+            }
+        }
+        $authorityIds = array_values(array_unique($authorityIds));
+        if ($authorityIds === []) {
+            return $listItems;
+        }
+
+        $surfaces = Conversation::query()
+            ->where(function (Builder $query) use ($authorityIds): void {
+                $query->whereIn('id', $authorityIds)
+                    ->orWhereIn('canonical_conversation_id', $authorityIds);
+            })
+            ->get(['id', 'canonical_conversation_id', 'contact_surface']);
+
+        /** @var array<int, \Illuminate\Support\Collection<int, Conversation>> $byAuthority */
+        $byAuthority = [];
+        foreach ($surfaces as $surface) {
+            $authorityId = $surface->canonical_conversation_id !== null
+                ? (int) $surface->canonical_conversation_id
+                : (int) $surface->id;
+            if (! in_array($authorityId, $authorityIds, true)) {
+                continue;
+            }
+            $byAuthority[$authorityId] ??= collect();
+            $byAuthority[$authorityId]->push($surface);
+        }
+
+        $unified = app(UnifiedCustomerConversationProjection::class);
+
+        return array_map(function (array $item) use ($byAuthority, $unified): array {
+            if (($item['kind'] ?? '') !== 'conversation') {
+                return $item;
+            }
+            $id = (int) Str::after((string) ($item['key'] ?? ''), 'conversation:');
+            $endpoints = $byAuthority[$id] ?? collect();
+            if ($endpoints->isEmpty()) {
+                return $item;
+            }
+
+            $labels = array_values(array_filter(
+                $unified->channelLabelsForEndpoints($endpoints),
+                static fn (string $label): bool => $label !== 'Customer',
+            ));
+            if (count($labels) > 1) {
+                $item['channel_badges'] = $labels;
+                $item['grouped'] = true;
+                $item['channel_text'] = implode(' · ', $labels);
+            }
+
+            return $item;
+        }, $listItems);
+    }
+
+    /**
      * A linked directory person or organization names the row instead of a raw phone or email (then customer
      * name, then endpoint). Two batched lookups per list; calls borrow the name from the phone thread.
      *
@@ -2260,8 +2354,8 @@ final class CommunicationsWorkspaceProjection
         }
 
         $query = Conversation::query()->whereIn('conversations.id', $conversationIds);
-        $this->orderByLatestCommunicationActivity($query);
-        $activity = $this->latestCommunicationActivitySql();
+        $this->joinLatestCommunicationActivityAggregates($query);
+        $activity = $this->effectiveCommunicationActivitySql();
         $rows = $query
             ->select('conversations.id')
             ->selectRaw("({$activity}) as canonical_activity_at")
@@ -2281,6 +2375,11 @@ final class CommunicationsWorkspaceProjection
         }
 
         return $out;
+    }
+
+    private function usesCanonicalAuthorityList(): bool
+    {
+        return app(ConversationCanonical::class)->writesEnabled();
     }
 
     /**
@@ -2359,7 +2458,11 @@ final class CommunicationsWorkspaceProjection
         $items = $this->discoverableListItemsAfter($viewer, $filter, $ownerFilter, $cursorSort, $afterKey, ($pageSize + 1) * 2);
         $items = $this->dedupeByListKey($items);
         $items = $this->enrichListIdentities($items);
-        $items = $this->listDedupe->dedupe($items);
+        if (! $this->usesCanonicalAuthorityList()) {
+            $items = $this->listDedupe->dedupe($items);
+        } else {
+            $items = $this->attachCanonicalChannelBadges($items);
+        }
         // Must match first-page inbox(): SQL keyset and PHP sort_at use the same activity clock.
         $items = $this->applyLatestCallCommunicationActivity($items);
         $items = $this->applyCanonicalConversationSortAt($items);
@@ -2443,6 +2546,12 @@ final class CommunicationsWorkspaceProjection
         int $limit,
     ): array {
         $items = $this->inboxConversationItemsAfter($lane, $viewer, $ownerFilter, $afterSortAt, $afterKey, $limit);
+        if ($this->usesCanonicalAuthorityList()) {
+            usort($items, $this->listItemSortDescending(...));
+
+            return array_slice($items, 0, $limit);
+        }
+
         $calls = array_values(array_filter(
             $this->inboxCallItems(),
             function (array $item) use ($afterSortAt, $afterKey): bool {
@@ -2520,10 +2629,13 @@ final class CommunicationsWorkspaceProjection
      */
     private function constrainToActivityAfterCursor(Builder $query, string $afterSortAt, string $afterKey): void
     {
-        $activity = $this->latestCommunicationActivitySql();
         $afterId = str_starts_with($afterKey, 'conversation:')
             ? (int) substr($afterKey, strlen('conversation:'))
             : null;
+
+        // Must match orderByLatestCommunicationActivity: stamped clock coalesced with
+        // historical message/call maxima (pre-migration null last_communication_at).
+        $activity = $this->effectiveCommunicationActivitySql();
 
         // Null-activity cursor: only older null-activity rows (smaller id). Matches
         // orderByLatestCommunicationActivity nulls-last + id DESC tie-break.
@@ -2853,6 +2965,12 @@ final class CommunicationsWorkspaceProjection
             return null;
         }
 
+        if ($this->usesCanonicalAuthorityList() && filled($session->conversation_id)) {
+            $canonical = app(ConversationCanonical::class)->resolveId((int) $session->conversation_id);
+
+            return $canonical !== null ? 'conversation:'.$canonical->id : 'conversation:'.(int) $session->conversation_id;
+        }
+
         $phone = $this->callerDisplayPhone->normalizedForSession($session)
             ?? $session->normalized_from
             ?? PhoneNumber::normalize((string) $session->from_number);
@@ -2971,10 +3089,38 @@ final class CommunicationsWorkspaceProjection
         $hasMessages = SchemaPresence::hasTable('conversation_messages');
         $hasCalls = SchemaPresence::hasTable('call_sessions');
 
-        if (! $hasMessages && ! $hasCalls) {
+        if (! $hasMessages && ! $hasCalls
+            && ! ($this->usesCanonicalAuthorityList()
+                && SchemaPresence::hasColumn('conversations', 'last_communication_at'))) {
             // No communication tables: stable id order only (never updated_at).
             $query->orderByDesc('conversations.id');
 
+            return;
+        }
+
+        $this->joinLatestCommunicationActivityAggregates($query);
+
+        // Stamped Stage 1 clock when present; otherwise real message/call history so
+        // pre-migration rows (null last_communication_at) stay discoverable and pageable.
+        $activity = $this->effectiveCommunicationActivitySql();
+
+        $query
+            ->orderByRaw("({$activity} IS NULL) ASC")
+            ->orderByRaw("({$activity}) DESC")
+            ->orderByDesc('conversations.id');
+    }
+
+    /**
+     * Dual aggregate joins for message/call activity (shared by order + keyset cursor).
+     *
+     * @param  Builder<Conversation>  $query
+     */
+    private function joinLatestCommunicationActivityAggregates(Builder $query): void
+    {
+        $hasMessages = SchemaPresence::hasTable('conversation_messages');
+        $hasCalls = SchemaPresence::hasTable('call_sessions');
+
+        if (! $hasMessages && ! $hasCalls) {
             return;
         }
 
@@ -3023,14 +3169,22 @@ final class CommunicationsWorkspaceProjection
                     ->where('conversations.contact_surface', '=', 'customer');
             });
         }
+    }
 
-        $activity = $this->latestCommunicationActivitySql();
+    /**
+     * Prefer conversations.last_communication_at; fall back to joined message/call maxima
+     * for rows that predate the Stage 1 activity column.
+     */
+    private function effectiveCommunicationActivitySql(): string
+    {
+        $historical = $this->latestCommunicationActivitySql();
 
-        // Null activity sorts last; then newest communication; id is deterministic tie-break.
-        $query
-            ->orderByRaw("({$activity} IS NULL) ASC")
-            ->orderByRaw("({$activity}) DESC")
-            ->orderByDesc('conversations.id');
+        if ($this->usesCanonicalAuthorityList()
+            && SchemaPresence::hasColumn('conversations', 'last_communication_at')) {
+            return "COALESCE(conversations.last_communication_at, ({$historical}))";
+        }
+
+        return $historical;
     }
 
     /**
@@ -3100,6 +3254,12 @@ final class CommunicationsWorkspaceProjection
             $phone = (string) ($item['normalized_phone'] ?? '');
             $session = $phone !== '' ? $latestByPhone->get($phone) : null;
             if (! $session instanceof CallSession || $session->started_at === null) {
+                return $item;
+            }
+
+            // Established historical ownership must not be overridden by shared/reassigned phones.
+            $itemCustomerId = isset($item['customer_id']) ? (int) $item['customer_id'] : null;
+            if ($session->customer_id !== null && $itemCustomerId !== null && (int) $session->customer_id !== $itemCustomerId) {
                 return $item;
             }
 
@@ -3178,8 +3338,8 @@ final class CommunicationsWorkspaceProjection
             : null;
         $headline = $phone ?: ((string) $conversation->contact_address !== '' ? (string) $conversation->contact_address : 'Unmatched');
         $originLabel = $lead instanceof Lead ? $lead->source->opportunityLabel() : null;
-        // Inbox sort tracks communication activity only (messages here; calls overlay later).
-        $activityAt = $latest?->occurred_at;
+        // Inbox sort tracks communication activity only (Stage 1 clock when present).
+        $activityAt = $conversation->last_communication_at ?? $latest?->occurred_at;
         $ageAt = $activityAt ?? $conversation->created_at;
 
         return [

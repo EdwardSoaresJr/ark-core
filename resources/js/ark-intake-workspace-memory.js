@@ -71,7 +71,8 @@ export function intakeRouteDepth(search = '') {
         return 2;
     }
 
-    if (params.has('q')) {
+    // Unmatched conversation Check In carries phone/email/name without selecting a customer.
+    if (params.has('q') || params.has('phone') || params.has('email') || params.has('first_name')) {
         return 1;
     }
 

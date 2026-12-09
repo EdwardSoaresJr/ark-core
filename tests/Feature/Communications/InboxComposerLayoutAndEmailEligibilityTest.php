@@ -246,6 +246,79 @@ test('hub-only customer SMS send uses captured transport through the conversatio
         ->and($hub->messages()->where('body', 'Hub SMS from Brandon-equivalent fixture')->exists())->toBeTrue();
 });
 
+test('inbox customer-route SMS send succeeds for a hub-only conversation (Dec 8 ownership false-negative)', function (): void {
+    // Production Communications workspace posts to customers/{id}/conversation-messages with the
+    // opened hub conversation_id. The customer-route controller used to require Phone surface and
+    // returned "This conversation is not with this customer" for legitimate hub-only SMS.
+    $transport = bindFakeOutboundSms('SMhubcustomerroute0001');
+    $customer = Customer::query()->create([
+        'first_name' => 'Edward',
+        'last_name' => 'Owner',
+        'phone' => '7195550108',
+        'email' => 'edward.hub.send@example.test',
+    ]);
+    $hub = Conversation::query()->create([
+        'customer_id' => $customer->id,
+        'contact_surface' => ConversationContactSurface::Customer,
+        'contact_address' => 'customer:'.$customer->id,
+        'status' => ConversationStatus::Open,
+    ]);
+    ConversationLink::query()->create([
+        'conversation_id' => $hub->id,
+        'linkable_type' => $customer->getMorphClass(),
+        'linkable_id' => $customer->id,
+    ]);
+
+    $this->actingAs($this->advisor)
+        ->postJson(route('operations.customers.conversation-messages.store', $customer), [
+            'channel' => 'sms',
+            'body' => 'Hub SMS via customer conversation-messages route',
+            'conversation_id' => $hub->id,
+        ])
+        ->assertOk()
+        ->assertJsonPath('provider_message_sid', 'SMhubcustomerroute0001');
+
+    expect($transport->sent)->toHaveCount(1)
+        ->and($transport->sent[0]['to'])->toBe('7195550108')
+        ->and($hub->messages()->where('body', 'Hub SMS via customer conversation-messages route')->exists())->toBeTrue();
+});
+
+test('customer-route SMS send still refuses a foreign customer hub', function (): void {
+    bindFakeOutboundSms('SMhubforeignrefuse0001');
+    $owner = Customer::query()->create([
+        'first_name' => 'Owner',
+        'last_name' => 'Customer',
+        'phone' => '7195550201',
+        'email' => 'owner.hub@example.test',
+    ]);
+    $other = Customer::query()->create([
+        'first_name' => 'Other',
+        'last_name' => 'Customer',
+        'phone' => '7195550202',
+        'email' => 'other.hub@example.test',
+    ]);
+    $foreignHub = Conversation::query()->create([
+        'customer_id' => $other->id,
+        'contact_surface' => ConversationContactSurface::Customer,
+        'contact_address' => 'customer:'.$other->id,
+        'status' => ConversationStatus::Open,
+    ]);
+    ConversationLink::query()->create([
+        'conversation_id' => $foreignHub->id,
+        'linkable_type' => $other->getMorphClass(),
+        'linkable_id' => $other->id,
+    ]);
+
+    $this->actingAs($this->advisor)
+        ->postJson(route('operations.customers.conversation-messages.store', $owner), [
+            'channel' => 'sms',
+            'body' => 'Must not send on foreign hub',
+            'conversation_id' => $foreignHub->id,
+        ])
+        ->assertStatus(422)
+        ->assertJsonPath('message', 'This conversation is not with this customer. Reload it and try again.');
+});
+
 test('resolved conversation still mounts eligible SMS composer controls', function (): void {
     $fixture = composerEligibilityFixture($this->advisor, 2);
     $fixture['phone']->forceFill([

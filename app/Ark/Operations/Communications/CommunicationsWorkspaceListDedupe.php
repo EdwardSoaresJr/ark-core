@@ -2,6 +2,7 @@
 
 namespace App\Ark\Operations\Communications;
 
+use App\Ark\Operations\Conversations\ConversationCanonical;
 use App\Ark\Operations\PhoneNumber;
 
 /**
@@ -19,6 +20,12 @@ final class CommunicationsWorkspaceListDedupe
      */
     public function dedupe(array $items): array
     {
+        // Alternative A Stage 2: canonical Conversation authorities are unique before
+        // pagination. Presentation dedupe is no longer an architectural mechanism.
+        if (app(ConversationCanonical::class)->writesEnabled()) {
+            return array_values($items);
+        }
+
         $customerByPhone = $this->buildCustomerByPhone($items);
         $winners = [];
         $members = [];

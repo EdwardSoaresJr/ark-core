@@ -18,6 +18,7 @@ final class ConversationWork
         private readonly ConversationResolver $resolver,
         private readonly ConversationLinker $linker,
         private readonly ConversationPosture $posture,
+        private readonly ConversationCanonical $canonical,
     ) {}
 
     public function ensureForPhone(string $phone, ?Customer $customer = null): Conversation
@@ -31,29 +32,35 @@ final class ConversationWork
         return $conversation;
     }
 
+    /** Status / assignment / unread posture always mutate the canonical authority. */
+    private function authority(Conversation $conversation): Conversation
+    {
+        return $this->canonical->resolve($conversation);
+    }
+
     public function markNeedsAttention(Conversation $conversation): Conversation
     {
-        return $this->posture->recordInbound($conversation);
+        return $this->posture->recordInbound($this->authority($conversation));
     }
 
     public function recordOutboundOwner(Conversation $conversation, User $actor): Conversation
     {
-        return $this->posture->recordOutbound($conversation, $actor);
+        return $this->posture->recordOutbound($this->authority($conversation), $actor);
     }
 
     public function followUp(Conversation $conversation, ?User $actor = null, ?Carbon $dueAt = null): Conversation
     {
-        return $this->posture->waitOnCustomer($conversation, $actor, $dueAt);
+        return $this->posture->waitOnCustomer($this->authority($conversation), $actor, $dueAt);
     }
 
     public function resolve(Conversation $conversation, User $actor): Conversation
     {
-        return $this->posture->resolve($conversation, $actor);
+        return $this->posture->resolve($this->authority($conversation), $actor);
     }
 
     public function assign(Conversation $conversation, ?User $owner, ?User $actor = null): Conversation
     {
-        return $this->posture->assign($conversation, $owner, $actor);
+        return $this->posture->assign($this->authority($conversation), $owner, $actor);
     }
 
     public function assertCurrent(Conversation $conversation, ?string $expectedPostureChangedAt): void
@@ -77,22 +84,22 @@ final class ConversationWork
 
     public function archive(Conversation $conversation, User $actor): Conversation
     {
-        return $this->posture->archive($conversation, $actor);
+        return $this->posture->archive($this->authority($conversation), $actor);
     }
 
     public function restoreFromArchive(Conversation $conversation, User $actor): Conversation
     {
-        return $this->posture->restoreFromArchive($conversation, $actor);
+        return $this->posture->restoreFromArchive($this->authority($conversation), $actor);
     }
 
     public function markSpam(Conversation $conversation, User $actor): Conversation
     {
-        return $this->posture->markSpam($conversation, $actor);
+        return $this->posture->markSpam($this->authority($conversation), $actor);
     }
 
     public function restoreFromSpam(Conversation $conversation, User $actor): Conversation
     {
-        return $this->posture->restoreFromSpam($conversation, $actor);
+        return $this->posture->restoreFromSpam($this->authority($conversation), $actor);
     }
 
     public function lane(Conversation $conversation): string
@@ -130,6 +137,9 @@ final class ConversationWork
         $open = ConversationStatus::Open->value;
         $customer = ConversationWaitingOn::Customer->value;
         $now = now();
+
+        // Redirected endpoint rows are historical storage — never independent Inbox authorities.
+        $query->authorities();
 
         $query = match ($lane) {
             // Active Inbox: open + resolved. Archive and Spam are separate folders.
@@ -182,19 +192,45 @@ final class ConversationWork
     {
         $customerSurface = ConversationContactSurface::Customer->value;
         $hasCalls = \App\Ark\Runtime\Database\SchemaPresence::hasTable('call_sessions');
+        $hasActivityClock = \App\Ark\Runtime\Database\SchemaPresence::hasColumn('conversations', 'last_communication_at');
 
-        $query->where(function (Builder $visible) use ($customerSurface, $hasCalls): void {
+
+        $query->where(function (Builder $visible) use ($customerSurface, $hasCalls, $hasActivityClock): void {
             $visible->where('contact_surface', '!=', $customerSurface)
                 ->orWhereHas('messages')
-                ->orWhereNotNull('follow_up_due_at');
+                ->orWhereNotNull('follow_up_due_at')
+                // Stage 1 redirects leave messages on endpoints; activity clock / redirected
+                // storage mark the hub as a real communication authority.
+                // Channel bindings alone are routing identity (forCustomer always binds phone/email)
+                // and must not promote empty hubs into discoverable Inbox lanes.
+                ->orWhere(function (Builder $redirected) use ($customerSurface): void {
+                    $redirected->where('contact_surface', $customerSurface)
+                        ->whereExists(function ($exists): void {
+                            $exists->selectRaw('1')
+                                ->from('conversation_messages')
+                                ->join('conversations as storage', 'storage.id', '=', 'conversation_messages.conversation_id')
+                                ->whereColumn('storage.canonical_conversation_id', 'conversations.id');
+                        });
+                });
+
+            if ($hasActivityClock) {
+                $visible->orWhere(function (Builder $hub) use ($customerSurface): void {
+                    $hub->where('contact_surface', $customerSurface)
+                        ->whereNotNull('last_communication_at');
+                });
+            }
+
 
             if ($hasCalls) {
                 $visible->orWhere(function (Builder $hub) use ($customerSurface): void {
                     $hub->where('contact_surface', $customerSurface)
                         ->where(function (Builder $calls): void {
-                            // Same ownership rule as call list identity: stamped customer_id wins;
-                            // phone match only applies to calls that are not owned by another customer.
+                            // Prefer Stage 1 authoritative FK; fall back to customer/phone match.
                             $calls->whereExists(function ($exists): void {
+                                $exists->selectRaw('1')
+                                    ->from('call_sessions')
+                                    ->whereColumn('call_sessions.conversation_id', 'conversations.id');
+                            })->orWhereExists(function ($exists): void {
                                 $exists->selectRaw('1')
                                     ->from('call_sessions')
                                     ->whereNotNull('call_sessions.customer_id')

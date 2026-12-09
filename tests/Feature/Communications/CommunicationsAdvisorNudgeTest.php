@@ -147,6 +147,8 @@ test('logging call note from analysis nudge records call analysis follow up resp
 
     $entityKey = 'call:'.$session->id;
 
+    // Alternative A Stage 2: logging a call note associates the session to its canonical
+    // conversation and redirects there. Prior expectation call={id} is retired.
     $this->actingAs($advisor)
         ->post(route('operations.communications.calls.note', $session), [
             'body' => 'Jean - I will email the brake quote before we close today.',
@@ -154,7 +156,9 @@ test('logging call note from analysis nudge records call analysis follow up resp
             'entity_key' => $entityKey,
             'nudge_key' => 'call.analysis_follow_up',
         ])
-        ->assertRedirect(CommunicationsInbox::url(['call' => $session->id]))
+        ->assertRedirect(CommunicationsInbox::url([
+            'conversation' => $session->fresh()->conversation_id,
+        ]))
         ->assertSessionHas('status', 'Call note logged.');
 
     expect(AdvisorNudgeResponse::query()->sole())
@@ -178,6 +182,7 @@ test('logging call note marks call handled and records nudge response', function
 
     $entityKey = 'call:'.$session->id;
 
+    // Alternative A Stage 2: redirect targets the associated conversation authority, not call=.
     $this->actingAs($advisor)
         ->post(route('operations.communications.calls.note', $session), [
             'body' => 'Customer asked about brake quote - will text estimate link.',
@@ -185,7 +190,9 @@ test('logging call note marks call handled and records nudge response', function
             'entity_key' => $entityKey,
             'nudge_key' => 'call.log_note',
         ])
-        ->assertRedirect(CommunicationsInbox::url(['call' => $session->id]))
+        ->assertRedirect(CommunicationsInbox::url([
+            'conversation' => $session->fresh()->conversation_id,
+        ]))
         ->assertSessionHas('status', 'Call note logged.');
 
     expect($session->refresh()->worked_at)->not->toBeNull();

@@ -38,6 +38,12 @@ abstract class TestCase extends BaseTestCase
         );
         \App\Ark\Operations\Inspections\DefaultInspectionTemplateCatalog::forgetSeededCache();
 
+        // Production defaults the write gate off; Core Pest is standalone (empty allowlist) with the gate on.
+        config([
+            'ark-communications.canonical_authority' => true,
+            'ark-communications.canonical_authority_tenants' => [],
+        ]);
+
         // Existing suites assume a running shop - not the first-run wizard.
         InstallationState::markInstalled();
 

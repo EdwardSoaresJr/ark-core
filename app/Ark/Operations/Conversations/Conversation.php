@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 #[Fillable([
     'growth_session_id',
     'customer_id',
+    'canonical_conversation_id',
     'contact_surface',
     'contact_address',
     'status',
@@ -27,6 +28,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'archived_at',
     'spam_at',
     'follow_up_due_at',
+    'last_communication_at',
     'reopen_count',
 ])]
 class Conversation extends Model
@@ -52,8 +54,36 @@ class Conversation extends Model
             'archived_at' => 'datetime',
             'spam_at' => 'datetime',
             'follow_up_due_at' => 'datetime',
+            'last_communication_at' => 'datetime',
             'reopen_count' => 'integer',
         ];
+    }
+
+    public function canonicalConversation(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'canonical_conversation_id');
+    }
+
+    /** @return HasMany<ConversationChannelBinding, $this> */
+    public function channelBindings(): HasMany
+    {
+        return $this->hasMany(ConversationChannelBinding::class);
+    }
+
+    public function isAuthority(): bool
+    {
+        return $this->canonical_conversation_id === null;
+    }
+
+    /**
+     * Inbox / work queues list only canonical authorities (redirected endpoints are storage).
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeAuthorities(Builder $query): Builder
+    {
+        return $query->whereNull('canonical_conversation_id');
     }
 
     /** @return HasMany<ConversationPin, $this> */

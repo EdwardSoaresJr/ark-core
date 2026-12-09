@@ -17,6 +17,8 @@ final class SyncConversationTurnAction
         private readonly ConversationResolver $resolver,
         private readonly ConversationLinker $linker,
         private readonly ConversationPosture $posture,
+        private readonly ConversationCanonical $canonical,
+        private readonly ConversationCommunicationActivity $activity,
     ) {}
 
     public function execute(Conversation $conversation): Conversation
@@ -100,6 +102,18 @@ final class SyncConversationTurnAction
 
             $conversation ??= $this->resolver->forPhone($phone);
         }
+
+        $conversation = $this->canonical->resolve($conversation);
+
+        if ($this->canonical->enabled()
+            && (int) ($session->conversation_id ?? 0) !== (int) $conversation->id) {
+            $session->forceFill(['conversation_id' => $conversation->id])->saveQuietly();
+        }
+
+        $this->activity->touch(
+            $conversation,
+            $session->started_at ?? $session->answered_at ?? $session->ended_at ?? now(),
+        );
 
         if ($session->opensShopWork()) {
             $this->posture->recordInbound($conversation);

@@ -1,0 +1,31 @@
+== Dual-session notification acceptance ==
+BASE=https://lnpa031.ark-a03-1.test HUB=4 MOLLY_ID=3
+edward login inbox_http=200
+molly login inbox_http=200
+molly_unread_before={"count":3}
+edward_csrf_len=40
+edward_internal_note_http=302
+molly_poll_1={"count":4}
+molly_notif_action=https://lnpa031.ark-a03-1.test/app/communications/notifications/9/read
+molly_deep_link_http=302 location=https://lnpa031.ark-a03-1.test/app/repair-orders/1?comms_mode=team&message=24#comms
+deep_link_surface=ro_team
+molly_thread_http=200
+edward_second_note_http=302
+molly_unread_final={"count":4}
+inbox-list 0.140369
+inbox-open-hub 0.138130
+inbox-switch-adopted 0.138424
+inbox-switch-warranty 0.138764
+inbox-needs 0.205160
+inbox-waiting 0.190940
+inbox-resolved 0.204903
+inbox-all 0.212556
+PASS dual-session notification + timings
+inbox-list 0.140369
+inbox-open-hub 0.138130
+inbox-switch-adopted 0.138424
+inbox-switch-warranty 0.138764
+inbox-needs 0.205160
+inbox-waiting 0.190940
+inbox-resolved 0.204903
+inbox-all 0.212556

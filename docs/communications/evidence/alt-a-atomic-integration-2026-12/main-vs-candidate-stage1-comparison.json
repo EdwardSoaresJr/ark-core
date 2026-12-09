@@ -1,0 +1,275 @@
+{
+  "main": {
+    "result": "failed",
+    "tests": 298,
+    "passed": 216,
+    "failed": 63,
+    "errors": 17,
+    "duration_ms": 258842
+  },
+  "candidate": {
+    "result": "failed",
+    "tests": 298,
+    "passed": 214,
+    "failed": 65,
+    "errors": 17,
+    "duration_ms": 254273
+  },
+  "preexisting_both_count": 80,
+  "candidate_induced_count": 2,
+  "fixed_on_candidate_count": 0,
+  "candidate_induced": [
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsAdvisorNudgeTest::__pest_evaluable_logging_call_note_from_analysis_nudge_records_call_analysis_follow_up_response",
+      "message": "Failed asserting that two strings are equal."
+    },
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsAdvisorNudgeTest::__pest_evaluable_logging_call_note_marks_call_handled_and_records_nudge_response",
+      "message": "Failed asserting that two strings are equal."
+    }
+  ],
+  "preexisting_sample": [
+    {
+      "test": "P\\Tests\\Feature\\Cloud\\FabricIngressTest::__pest_evaluable_fabric_ingress_accepts_voice_incoming_started_and_broadcasts_interrupts",
+      "message": "Expected response status code [200] but received 422."
+    },
+    {
+      "test": "P\\Tests\\Feature\\Cloud\\FabricIngressTest::__pest_evaluable_fabric_ingress_rejects_replay_nonce",
+      "message": "Expected response status code [200] but received 422."
+    },
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsAdvisorNudgeTest::__pest_evaluable_attention_list_shows_call_channel_label_for_unhandled_calls",
+      "message": "Failed asserting that '<!DOCTYPE html>\\n"
+    },
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsAdvisorNudgeTest::__pest_evaluable_attention_workspace_shows_mark_handled_nudge_for_unhandled_completed_call",
+      "message": "Failed asserting that '<!DOCTYPE html>\\n"
+    },
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsAdvisorNudgeTest::__pest_evaluable_dismissed_nudge_stays_hidden_for_eight_hours_then_reappears",
+      "message": "Failed asserting that '<!DOCTYPE html>\\n"
+    },
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsAdvisorNudgeTest::__pest_evaluable_missed_call_shows_mark_handled_nudge_with_higher_priority_than_completed_call_analysis",
+      "message": "Failed asserting that '<!DOCTYPE html>\\n"
+    },
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsAttentionTuningTest::__pest_evaluable_analysis_insight_panel_shows_when_mark_handled_blocks_call_analysis_nudge",
+      "message": "Failed asserting that '<!DOCTYPE html>\\n"
+    },
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsAttentionTuningTest::__pest_evaluable_assigned_conversation_with_sms_analysis_shows_follow_up_nudge_and_draft",
+      "message": "Failed asserting that '<!DOCTYPE html>\\n"
+    },
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsAttentionTuningTest::__pest_evaluable_dismissed_mark_handled_nudge_reveals_call_analysis_nudge_with_draft",
+      "message": "Failed asserting that two strings are equal."
+    },
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsQueueWorkspaceCutTest::__pest_evaluable_explicit_open_loads_the_existing_relationship_workspace",
+      "message": "Failed asserting that '<!DOCTYPE html>\\n"
+    },
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsQueueWorkspaceCutTest::__pest_evaluable_waiting_queue_does_not_auto_open_the_relationship_workspace",
+      "message": "Failed asserting that '<!DOCTYPE html>\\n"
+    },
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsShopWorkspaceTest::__pest_evaluable_adding_phone_to_legacy_workstation_without_extension_assigns_extension_automatically",
+      "message": "Failed asserting that null is identical to '101'."
+    },
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsShopWorkspaceTest::__pest_evaluable_adding_phone_to_workstation_opens_device_workspace_without_server_error",
+      "message": "No query results for model [App\\Ark\\Operations\\Communications\\CommunicationDevice]."
+    },
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsShopWorkspaceTest::__pest_evaluable_assign_extension_rejects_real_conflict_without_mutating_either_workstation",
+      "message": "Failed asserting that '<!DOCTYPE html>\\n"
+    },
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsShopWorkspaceTest::__pest_evaluable_creating_workstation_auto_assigns_extension_and_advances_to_phone_step",
+      "message": "Failed asserting that '<!DOCTYPE html>\\n"
+    },
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsShopWorkspaceTest::__pest_evaluable_device_projection_preview_stays_hidden_from_non_master_admins",
+      "message": "VOICE_SIP_REGISTRAR is not configured for this deployment."
+    },
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsShopWorkspaceTest::__pest_evaluable_device_provisioning_controls_stay_hidden_from_non_master_admins",
+      "message": "Expected response status code [200] but received 302."
+    },
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsShopWorkspaceTest::__pest_evaluable_device_provisioning_generates_downloadable_config_without_exposing_credentials_in_ui",
+      "message": "Failed asserting that two strings are equal."
+    },
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsShopWorkspaceTest::__pest_evaluable_device_workspace_surfaces_provisioning_observability_for_bench_certification",
+      "message": "VOICE_SIP_REGISTRAR is not configured for this deployment."
+    },
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsShopWorkspaceTest::__pest_evaluable_device_workspace_tells_operational_truth_without_transport_details",
+      "message": "Expected response status code [200] but received 302."
+    },
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsShopWorkspaceTest::__pest_evaluable_ensure_extension_reclaims_legacy_orphan_extension_row_for_same_number",
+      "message": "Failed asserting that '<!DOCTYPE html>\\n"
+    },
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsShopWorkspaceTest::__pest_evaluable_incoming_routing_updates_ring_targets_by_person_not_extension",
+      "message": "Failed asserting that true is false."
+    },
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsShopWorkspaceTest::__pest_evaluable_person_workspace_lists_assigned_devices_with_name_only_add_form",
+      "message": "Expected response status code [200] but received 302."
+    },
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsShopWorkspaceTest::__pest_evaluable_settings_manager_can_remove_a_communication_device_and_return_to_voice_setup",
+      "message": "Failed asserting that true is false."
+    },
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsShopWorkspaceTest::__pest_evaluable_shop_communications_answers_whether_the_shop_can_communicate",
+      "message": "Failed asserting that '<!DOCTYPE html>\\n"
+    },
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsShopWorkspaceTest::__pest_evaluable_shop_communications_manual_device_entry_is_limited_to_master_admin_support",
+      "message": "Failed asserting that '<!DOCTYPE html>\\n"
+    },
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsShopWorkspaceTest::__pest_evaluable_shop_communications_projects_live_calls_in_todays_coverage",
+      "message": "Failed asserting that '<!DOCTYPE html>\\n"
+    },
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsShopWorkspaceTest::__pest_evaluable_shop_communications_shows_setup_in_progress_when_workstation_lacks_phone_path",
+      "message": "Failed asserting that '<!DOCTYPE html>\\n"
+    },
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsShopWorkspaceTest::__pest_evaluable_shop_communications_surfaces_attention_when_a_device_is_offline",
+      "message": "Failed asserting that '<!DOCTYPE html>\\n"
+    },
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsShopWorkspaceTest::__pest_evaluable_store_communication_device_persists_normalized_mac_and_resolved_model",
+      "message": "No query results for model [App\\Ark\\Operations\\Communications\\CommunicationDevice]."
+    },
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsShopWorkspaceTest::__pest_evaluable_store_communication_device_rejects_duplicate_mac_with_validation_error",
+      "message": "Session is missing expected key [errors]."
+    },
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsShopWorkspaceTest::__pest_evaluable_store_communication_device_rejects_invalid_mac_with_validation_error",
+      "message": "Session is missing expected key [errors]."
+    },
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsWorkspaceOutboundCallTest::__pest_evaluable_handled_call_stays_in_inbox_with_full_thread_including_outbound_messages",
+      "message": "No query results for model [App\\Ark\\Operations\\Conversations\\Conversation]."
+    },
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsWorkspaceShellTest::__pest_evaluable_attention_workspace_thread_renders_inbound_mms_image_attachments",
+      "message": "Expected response status code [200] but received 401."
+    },
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsWorkspaceShellTest::__pest_evaluable_stations_and_phones_pages_render_in_the_Tabler_shell_with_their_forms",
+      "message": "Failed asserting that '<!DOCTYPE html>\\n"
+    },
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsWorkspaceSprintTest::__pest_evaluable_advisor_reply_records_first_contact_and_keeps_Needs_attention_until_follow_up",
+      "message": "Expected response status code [201, 301, 302, 303, 307, 308] but received 404."
+    },
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsWorkspaceSprintTest::__pest_evaluable_conversation_thread_send_payment_records_sms_on_the_active_conversation",
+      "message": "Expected response status code [200] but received 422."
+    },
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsWorkspaceSprintTest::__pest_evaluable_customer_inbound_sms_returns_conversation_to_needs_attention",
+      "message": "Expected response status code [201, 301, 302, 303, 307, 308] but received 404."
+    },
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsWorkspaceSprintTest::__pest_evaluable_lead_selection_redirects_to_conversation_thread",
+      "message": "Expected response status code [201, 301, 302, 303, 307, 308] but received 404."
+    },
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsWorkspaceSprintTest::__pest_evaluable_new_ro_from_unmatched_website_lead_carries_lead__id_so_intake_prefills_name",
+      "message": "Expected response status code [201, 301, 302, 303, 307, 308] but received 404."
+    }
+  ],
+  "preexisting_all": [
+    "P\\Tests\\Feature\\Cloud\\FabricIngressTest::__pest_evaluable_fabric_ingress_accepts_voice_incoming_started_and_broadcasts_interrupts",
+    "P\\Tests\\Feature\\Cloud\\FabricIngressTest::__pest_evaluable_fabric_ingress_rejects_replay_nonce",
+    "P\\Tests\\Feature\\Communications\\CommunicationsAdvisorNudgeTest::__pest_evaluable_attention_list_shows_call_channel_label_for_unhandled_calls",
+    "P\\Tests\\Feature\\Communications\\CommunicationsAdvisorNudgeTest::__pest_evaluable_attention_workspace_shows_mark_handled_nudge_for_unhandled_completed_call",
+    "P\\Tests\\Feature\\Communications\\CommunicationsAdvisorNudgeTest::__pest_evaluable_dismissed_nudge_stays_hidden_for_eight_hours_then_reappears",
+    "P\\Tests\\Feature\\Communications\\CommunicationsAdvisorNudgeTest::__pest_evaluable_missed_call_shows_mark_handled_nudge_with_higher_priority_than_completed_call_analysis",
+    "P\\Tests\\Feature\\Communications\\CommunicationsAttentionTuningTest::__pest_evaluable_analysis_insight_panel_shows_when_mark_handled_blocks_call_analysis_nudge",
+    "P\\Tests\\Feature\\Communications\\CommunicationsAttentionTuningTest::__pest_evaluable_assigned_conversation_with_sms_analysis_shows_follow_up_nudge_and_draft",
+    "P\\Tests\\Feature\\Communications\\CommunicationsAttentionTuningTest::__pest_evaluable_dismissed_mark_handled_nudge_reveals_call_analysis_nudge_with_draft",
+    "P\\Tests\\Feature\\Communications\\CommunicationsQueueWorkspaceCutTest::__pest_evaluable_explicit_open_loads_the_existing_relationship_workspace",
+    "P\\Tests\\Feature\\Communications\\CommunicationsQueueWorkspaceCutTest::__pest_evaluable_waiting_queue_does_not_auto_open_the_relationship_workspace",
+    "P\\Tests\\Feature\\Communications\\CommunicationsShopWorkspaceTest::__pest_evaluable_adding_phone_to_legacy_workstation_without_extension_assigns_extension_automatically",
+    "P\\Tests\\Feature\\Communications\\CommunicationsShopWorkspaceTest::__pest_evaluable_adding_phone_to_workstation_opens_device_workspace_without_server_error",
+    "P\\Tests\\Feature\\Communications\\CommunicationsShopWorkspaceTest::__pest_evaluable_assign_extension_rejects_real_conflict_without_mutating_either_workstation",
+    "P\\Tests\\Feature\\Communications\\CommunicationsShopWorkspaceTest::__pest_evaluable_creating_workstation_auto_assigns_extension_and_advances_to_phone_step",
+    "P\\Tests\\Feature\\Communications\\CommunicationsShopWorkspaceTest::__pest_evaluable_device_projection_preview_stays_hidden_from_non_master_admins",
+    "P\\Tests\\Feature\\Communications\\CommunicationsShopWorkspaceTest::__pest_evaluable_device_provisioning_controls_stay_hidden_from_non_master_admins",
+    "P\\Tests\\Feature\\Communications\\CommunicationsShopWorkspaceTest::__pest_evaluable_device_provisioning_generates_downloadable_config_without_exposing_credentials_in_ui",
+    "P\\Tests\\Feature\\Communications\\CommunicationsShopWorkspaceTest::__pest_evaluable_device_workspace_surfaces_provisioning_observability_for_bench_certification",
+    "P\\Tests\\Feature\\Communications\\CommunicationsShopWorkspaceTest::__pest_evaluable_device_workspace_tells_operational_truth_without_transport_details",
+    "P\\Tests\\Feature\\Communications\\CommunicationsShopWorkspaceTest::__pest_evaluable_ensure_extension_reclaims_legacy_orphan_extension_row_for_same_number",
+    "P\\Tests\\Feature\\Communications\\CommunicationsShopWorkspaceTest::__pest_evaluable_incoming_routing_updates_ring_targets_by_person_not_extension",
+    "P\\Tests\\Feature\\Communications\\CommunicationsShopWorkspaceTest::__pest_evaluable_person_workspace_lists_assigned_devices_with_name_only_add_form",
+    "P\\Tests\\Feature\\Communications\\CommunicationsShopWorkspaceTest::__pest_evaluable_settings_manager_can_remove_a_communication_device_and_return_to_voice_setup",
+    "P\\Tests\\Feature\\Communications\\CommunicationsShopWorkspaceTest::__pest_evaluable_shop_communications_answers_whether_the_shop_can_communicate",
+    "P\\Tests\\Feature\\Communications\\CommunicationsShopWorkspaceTest::__pest_evaluable_shop_communications_manual_device_entry_is_limited_to_master_admin_support",
+    "P\\Tests\\Feature\\Communications\\CommunicationsShopWorkspaceTest::__pest_evaluable_shop_communications_projects_live_calls_in_todays_coverage",
+    "P\\Tests\\Feature\\Communications\\CommunicationsShopWorkspaceTest::__pest_evaluable_shop_communications_shows_setup_in_progress_when_workstation_lacks_phone_path",
+    "P\\Tests\\Feature\\Communications\\CommunicationsShopWorkspaceTest::__pest_evaluable_shop_communications_surfaces_attention_when_a_device_is_offline",
+    "P\\Tests\\Feature\\Communications\\CommunicationsShopWorkspaceTest::__pest_evaluable_store_communication_device_persists_normalized_mac_and_resolved_model",
+    "P\\Tests\\Feature\\Communications\\CommunicationsShopWorkspaceTest::__pest_evaluable_store_communication_device_rejects_duplicate_mac_with_validation_error",
+    "P\\Tests\\Feature\\Communications\\CommunicationsShopWorkspaceTest::__pest_evaluable_store_communication_device_rejects_invalid_mac_with_validation_error",
+    "P\\Tests\\Feature\\Communications\\CommunicationsWorkspaceOutboundCallTest::__pest_evaluable_handled_call_stays_in_inbox_with_full_thread_including_outbound_messages",
+    "P\\Tests\\Feature\\Communications\\CommunicationsWorkspaceShellTest::__pest_evaluable_attention_workspace_thread_renders_inbound_mms_image_attachments",
+    "P\\Tests\\Feature\\Communications\\CommunicationsWorkspaceShellTest::__pest_evaluable_stations_and_phones_pages_render_in_the_Tabler_shell_with_their_forms",
+    "P\\Tests\\Feature\\Communications\\CommunicationsWorkspaceSprintTest::__pest_evaluable_advisor_reply_records_first_contact_and_keeps_Needs_attention_until_follow_up",
+    "P\\Tests\\Feature\\Communications\\CommunicationsWorkspaceSprintTest::__pest_evaluable_conversation_thread_send_payment_records_sms_on_the_active_conversation",
+    "P\\Tests\\Feature\\Communications\\CommunicationsWorkspaceSprintTest::__pest_evaluable_customer_inbound_sms_returns_conversation_to_needs_attention",
+    "P\\Tests\\Feature\\Communications\\CommunicationsWorkspaceSprintTest::__pest_evaluable_lead_selection_redirects_to_conversation_thread",
+    "P\\Tests\\Feature\\Communications\\CommunicationsWorkspaceSprintTest::__pest_evaluable_new_ro_from_unmatched_website_lead_carries_lead__id_so_intake_prefills_name",
+    "P\\Tests\\Feature\\Communications\\CommunicationsWorkspaceSprintTest::__pest_evaluable_send_estimate_from_conversation_thread_stays_on_same_conversation",
+    "P\\Tests\\Feature\\Communications\\CommunicationsWorkspaceSprintTest::__pest_evaluable_website_lead_appears_in_needs_attention_with_turn_label",
+    "P\\Tests\\Feature\\Communications\\MissedCallRescueTest::__pest_evaluable_admin_can_save_missed_call_rescue_settings_on_hours_tab",
+    "P\\Tests\\Feature\\Communications\\MissedCallRescueTest::__pest_evaluable_hosted_missed_call_rescue_sends_through_platform_without_a_core_sms_row",
+    "P\\Tests\\Feature\\Communications\\MissedCallRescueTest::__pest_evaluable_missed_call_rescue_cooldown_follows_the_shop_setting",
+    "P\\Tests\\Feature\\Communications\\MissedCallRescueTest::__pest_evaluable_missed_call_rescue_respects_cooldown_after_a_prior_rescue",
+    "P\\Tests\\Feature\\Communications\\MissedCallRescueTest::__pest_evaluable_missed_call_rescue_sends_system_sms_into_conversation_when_enabled",
+    "P\\Tests\\Feature\\Communications\\MissedCallRescueTest::__pest_evaluable_voicemail_without_a_call_recording_can_still_send_a_rescue",
+    "P\\Tests\\Feature\\Desk\\ArkDeskApiTest::__pest_evaluable_desk_dragon_uses_staff_hosted_chat_and_stays_useful_when_Dragon_is_down",
+    "P\\Tests\\Feature\\Observations\\CustomerRepliedObservationStreamTest::__pest_evaluable_continuity_badge_counts_unresolved_observations_not_unread_messages",
+    "P\\Tests\\Feature\\Observations\\CustomerRepliedObservationStreamTest::__pest_evaluable_shop_reply_resolves_customer__replied_observation_for_conversation",
+    "P\\Tests\\Feature\\Operations\\CommunicationsQueueTest::__pest_evaluable_handled_call_disappears_from_needs_attention",
+    "P\\Tests\\Feature\\Operations\\CommunicationsQueueTest::__pest_evaluable_sidebar_does_not_show_retired_intake_queue_nav",
+    "P\\Tests\\Feature\\Operations\\CommunicationsQueueTest::__pest_evaluable_work_home_shows_communications_metric_without_queue_sections",
+    "P\\Tests\\Feature\\Operations\\ConversationContextPanelTest::__pest_evaluable_estimate_review_renders_relationship_context_with_fleet_open_ros",
+    "P\\Tests\\Feature\\Operations\\CustomerHubCommsTimelineTest::__pest_evaluable_customer_hub_comms_tab_renders_unified_timeline_filters",
+    "P\\Tests\\Feature\\Operations\\IndependentAppointmentOwnershipTest::__pest_evaluable_brand_new_caller_confirmation_creates_conversation_when_none_exists",
+    "P\\Tests\\Feature\\Operations\\IndependentAppointmentOwnershipTest::__pest_evaluable_sms_confirmation_resolves_snapshot_phone_without_customer",
+    "P\\Tests\\Feature\\Operations\\OutboundSmsVisibilityTest::__pest_evaluable_mobile_conversation_send_records_on_the_viewed_conversation_thread",
+    "P\\Tests\\Feature\\Operations\\OutboundSmsVisibilityTest::__pest_evaluable_outbound_sms_appears_on_customer_hub_timeline_after_send",
+    "P\\Tests\\Feature\\Operations\\OwnerCallIntelligenceTest::__pest_evaluable_core_settings_no_longer_expose_call_intelligence_provider_configuration",
+    "P\\Tests\\Feature\\Operations\\PortalCustomerActivityInterruptTest::__pest_evaluable_record_portal_estimate_view_action_broadcasts_interrupt_once",
+    "P\\Tests\\Feature\\Operations\\RepairOrderRelationshipTimelineTest::__pest_evaluable_ro_comms_tab_uses_event_bubble_and_conversation_message_history_for_reply_label",
+    "P\\Tests\\Feature\\Operations\\ScheduledOutboundSmsReplyTest::__pest_evaluable_advisor_can_schedule_sms_reply_for_a_chosen_open_morning",
+    "P\\Tests\\Feature\\Operations\\ScheduledOutboundSmsReplyTest::__pest_evaluable_saturday_night_schedules_monday_morning_when_weekend_is_closed",
+    "P\\Tests\\Feature\\Operations\\ScheduledOutboundSmsReplyTest::__pest_evaluable_send_now_cancels_pending_scheduled_sms_reply_before_sending",
+    "P\\Tests\\Feature\\Operations\\ScheduledOutboundSmsReplyTest::__pest_evaluable_tomorrow_morning_schedules_sms_reply_without_sending",
+    "P\\Tests\\Feature\\Operations\\WorkspaceSurfacePrunePhase1Test::__pest_evaluable_communications_section_nav_lists_inbox_calls_and_history_in_that_order",
+    "P\\Tests\\Feature\\Operations\\WorkspaceSurfacePrunePhase1Test::__pest_evaluable_staff_with_admin_permissions_see_full_operations_left_rail_destinations",
+    "P\\Tests\\Feature\\Station\\AdvisorStationApiTest::__pest_evaluable_Dragon_unavailable_returns_503_and_the_glass_dashboard_still_loads",
+    "P\\Tests\\Feature\\Station\\AdvisorStationApiTest::__pest_evaluable_advisor__tasks_query_tool_is_read_only",
+    "P\\Tests\\Feature\\Station\\AdvisorStationApiTest::__pest_evaluable_dragon_service_principal_cannot_use_station_Ask_Dragon",
+    "P\\Tests\\Feature\\Station\\AdvisorStationApiTest::__pest_evaluable_staff_Sanctum_cannot_use_the_station_Dragon_chat_route",
+    "P\\Tests\\Feature\\Station\\AdvisorStationApiTest::__pest_evaluable_station_Ask_Dragon_can_answer_an_open_RO_count_without_a_staff_PAT",
+    "P\\Tests\\Feature\\Station\\AdvisorStationApiTest::__pest_evaluable_station_Dragon_conversation__id_continues_the_same_hosted_thread",
+    "P\\Tests\\Feature\\Station\\AdvisorStationApiTest::__pest_evaluable_station_Dragon_keeps_the_live_Glass_thread_even_without_conversation__id",
+    "P\\Tests\\Feature\\Station\\AdvisorStationApiTest::__pest_evaluable_station_dashboard_rejects_Dragon_machine_tokens",
+    "P\\Tests\\Feature\\Station\\AdvisorStationApiTest::__pest_evaluable_station_token_can_start_a_hosted_Dragon_conversation_without_a_staff_PAT",
+    "P\\Tests\\Unit\\Operations\\TelephonyHealthTest::__pest_evaluable_connection_tone_is_success_when_transport_endpoints_and_shop_number_are_ready",
+    "P\\Tests\\Unit\\Operations\\TelephonyHealthTest::__pest_evaluable_connection_tone_is_warning_when_shop_number_is_saved_but_no_ring_targets_exist"
+  ]
+}

@@ -161,9 +161,12 @@ class SendOutboundMessageAction
     ): ConversationMessage {
         if ($conversation !== null) {
             abort_unless(
-                $conversation->contact_surface === ConversationContactSurface::Phone,
+                in_array($conversation->contact_surface, [
+                    ConversationContactSurface::Phone,
+                    ConversationContactSurface::Customer,
+                ], true),
                 422,
-                'Only phone conversations can receive SMS replies.',
+                'Only phone or customer conversations can receive SMS replies.',
             );
 
             $this->linker->link($conversation, $customer);

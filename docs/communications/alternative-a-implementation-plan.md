@@ -1,7 +1,8 @@
 # Alternative A — Coordinated implementation plan
 
-**Status:** Proposed plan for owner acceptance. **No product implementation, production reconciliation, or deployment is authorized until this plan is accepted.**  
-**Direction:** Alternative A (retain working infrastructure; consolidate conversation authority). Accepted as preferred direction; this document is the concrete plan.  
+**Status:** Plan accepted. Stage 1 implementation authorized under the six owner decisions (canonical redirects; ConversationLink for directory; Platform SMS retained; Calls & VM evidence surface; explicit staff association for ambiguous contacts; schema pack A+B+C for local/non-prod).  
+**Production migrate / reconcile / deploy remain unauthorized until separately approved.**  
+**Direction:** Alternative A (retain working infrastructure; consolidate conversation authority).  
 **Behavioral authority:** [owner-inbox-architectural-contract.md](owner-inbox-architectural-contract.md)  
 **Evidence:** [comparative-architecture-study-2026-12.md](comparative-architecture-study-2026-12.md)  
 **Index:** [README.md](README.md)

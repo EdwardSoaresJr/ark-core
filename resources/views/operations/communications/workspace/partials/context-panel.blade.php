@@ -23,22 +23,54 @@
                 $primaryPhone = $context['customer_primary_phone'] ?? null;
                 // An email thread's address is an email, never a phone number; its customer is called on their own phone.
                 $threadEmail = data_get($context, 'thread.surface') === 'email' ? trim((string) data_get($context, 'thread.address')) : '';
+                $isInternalAddress = static fn (?string $value): bool => filled($value)
+                    && preg_match('/^(customer|person|organization|user):/i', trim((string) $value)) === 1;
                 $customerPhone = $threadEmail !== ''
                     ? ($customer['phone'] ?? data_get($context, 'phone') ?? $primaryPhone)
                     : ($customer['phone'] ?? data_get($context, 'phone') ?? data_get($context, 'thread.phone'));
-                $phoneHref = \App\Ark\Operations\PhoneNumber::telUri((string) $customerPhone);
+                // Hub addresses like customer:{id} are not dialable contact info.
+                if ($isInternalAddress(is_string($customerPhone) ? $customerPhone : null)) {
+                    $customerPhone = null;
+                }
+                if (! filled($customerPhone) && filled($primaryPhone)) {
+                    $customerPhone = $primaryPhone;
+                }
                 $permission = is_array($context['permission'] ?? null) ? $context['permission'] : null;
-                // Replies and calls use this conversation's number; say so when it is not the customer's main phone.
+                // Replies and calls use this conversation's number when it differs from the customer's main phone.
                 $otherNumber = $threadEmail === '' && filled($customerPhone) && filled($primaryPhone)
                     && \App\Ark\Operations\PhoneNumber::normalize((string) $customerPhone) !== \App\Ark\Operations\PhoneNumber::normalize((string) $primaryPhone);
-                // Replies by email go to this thread's address; say so when it is not the customer's email.
-                $otherEmail = $threadEmail !== '' && strcasecmp($threadEmail, trim((string) ($customer['email'] ?? ''))) !== 0;
-                // Texting the customer from an email thread starts from their own record, not this thread's composer.
+                // Texting from an email thread starts on the customer record; phone threads use the composer.
                 $textHref = $threadEmail === ''
                     ? '#comms-thread-composer'
                     : (filled($context['customer_url'] ?? null) && filled($customerPhone) ? $context['customer_url'].'?compose=text#customer-communication' : null);
             @endphp
             <section class="p-3 border-bottom" aria-labelledby="comms-context-customer">
+                @php
+                    $displayPhone = static fn (?string $value): ?string => filled($value)
+                        ? (\App\Ark\Operations\PhoneNumber::display((string) $value) ?? trim((string) $value))
+                        : null;
+                    $threadPhoneDisplay = $displayPhone(is_string($customerPhone) ? $customerPhone : null);
+                    $primaryPhoneDisplay = $displayPhone(is_string($primaryPhone) ? $primaryPhone : null);
+                    $textingAllowed = ($permission['texting'] ?? null) === 'allowed';
+                    $threadCallHref = $threadPhoneDisplay !== null
+                        ? \App\Ark\Operations\PhoneNumber::telUri((string) $customerPhone)
+                        : null;
+                    $primaryCallHref = $primaryPhoneDisplay !== null
+                        ? \App\Ark\Operations\PhoneNumber::telUri((string) $primaryPhone)
+                        : null;
+                    $threadTextHref = $textingAllowed && $threadPhoneDisplay !== null ? $textHref : null;
+                    $primaryTextHref = $textingAllowed && $otherNumber && $primaryPhoneDisplay !== null && filled($context['customer_url'] ?? null)
+                        ? $context['customer_url'].'?compose=text#customer-communication'
+                        : null;
+                    $customerEmail = filled($customer['email'] ?? null) ? trim((string) $customer['email']) : '';
+                    $emails = [];
+                    if ($threadEmail !== '' && ! $isInternalAddress($threadEmail)) {
+                        $emails[] = ['value' => $threadEmail, 'attr' => 'data-comms-context-thread-email'];
+                    }
+                    if ($customerEmail !== '' && ($threadEmail === '' || strcasecmp($customerEmail, $threadEmail) !== 0)) {
+                        $emails[] = ['value' => $customerEmail, 'attr' => 'data-comms-context-customer-email'];
+                    }
+                @endphp
                 <div class="subheader mb-2" id="comms-context-customer">Customer</div>
                 <div class="d-flex align-items-center gap-2">
                     <x-tabler.avatar :name="$customerName" class="flex-shrink-0" />
@@ -47,16 +79,38 @@
                         <div class="text-secondary small">{{ $customer['status'] ?? data_get($context, 'link_status') }}</div>
                     </div>
                 </div>
+                <div class="mt-2 small" data-comms-context-contacts>
+                    @if ($threadPhoneDisplay !== null)
+                        <div class="d-flex align-items-center gap-1 flex-wrap" @if ($otherNumber) data-comms-context-thread-phone @endif>
+                            <span class="text-body">{{ $threadPhoneDisplay }}</span>
+                            @if ($threadCallHref !== null)
+                                <a href="{{ $threadCallHref }}" class="btn btn-icon btn-sm" aria-label="Call {{ $threadPhoneDisplay }}" title="Call {{ $threadPhoneDisplay }}"><x-tabler.icon name="phone" /></a>
+                            @endif
+                            @if ($threadTextHref !== null)
+                                <a href="{{ $threadTextHref }}" class="btn btn-icon btn-sm" aria-label="Text {{ $threadPhoneDisplay }}" title="Text {{ $threadPhoneDisplay }}" @click="contextOpen = false"><x-tabler.icon name="message" /></a>
+                            @endif
+                        </div>
+                    @endif
+                    @if ($otherNumber && $primaryPhoneDisplay !== null)
+                        <div class="d-flex align-items-center gap-1 flex-wrap mt-1" data-comms-context-primary-phone>
+                            <span class="text-body">{{ $primaryPhoneDisplay }}</span>
+                            @if ($primaryCallHref !== null)
+                                <a href="{{ $primaryCallHref }}" class="btn btn-icon btn-sm" aria-label="Call {{ $primaryPhoneDisplay }}" title="Call {{ $primaryPhoneDisplay }}"><x-tabler.icon name="phone" /></a>
+                            @endif
+                            @if ($primaryTextHref !== null)
+                                <a href="{{ $primaryTextHref }}" class="btn btn-icon btn-sm" aria-label="Text {{ $primaryPhoneDisplay }}" title="Text {{ $primaryPhoneDisplay }}"><x-tabler.icon name="message" /></a>
+                            @endif
+                        </div>
+                    @endif
+                    @foreach ($emails as $emailRow)
+                        <div class="d-flex align-items-center gap-1 flex-wrap {{ $loop->first && ($threadPhoneDisplay !== null || ($otherNumber && $primaryPhoneDisplay !== null)) ? 'mt-1' : '' }} text-truncate">
+                            {{-- Keep the marker adjacent to the address so ownership assertions stay stable. --}}
+                            <span class="text-truncate" {!! $emailRow['attr'] !!}>{{ $emailRow['value'] }}</span>
+                            <a href="mailto:{{ $emailRow['value'] }}" class="btn btn-icon btn-sm flex-shrink-0" aria-label="Email {{ $emailRow['value'] }}" title="Email {{ $emailRow['value'] }}"><x-tabler.icon name="mail" /></a>
+                        </div>
+                    @endforeach
+                </div>
                 <div class="btn-list mt-2">
-                    @if ($phoneHref !== null)
-                        <a href="{{ $phoneHref }}" class="btn btn-icon btn-sm" aria-label="Call" title="Call"><x-tabler.icon name="phone" /></a>
-                    @endif
-                    @if ($textHref !== null)
-                        <a href="{{ $textHref }}" class="btn btn-icon btn-sm" aria-label="Text" title="Text" @click="contextOpen = false"><x-tabler.icon name="message" /></a>
-                    @endif
-                    @if (filled($customer['email'] ?? null))
-                        <a href="mailto:{{ $customer['email'] }}" class="btn btn-icon btn-sm" aria-label="Email" title="Email"><x-tabler.icon name="mail" /></a>
-                    @endif
                     @if (filled($context['customer_url'] ?? null))
                         <a href="{{ $context['customer_url'] }}" class="btn btn-sm" title="View full profile">
                             <x-tabler.icon name="user" />
@@ -66,43 +120,23 @@
                         <a href="{{ $match['url'] }}" class="btn btn-sm">{{ $match['label'] }}</a>
                     @endif
                 </div>
-                <dl class="row g-0 small mt-3 mb-0">
-                    @if ($otherNumber)
-                        <dt class="col-4 text-secondary fw-normal">Phones</dt>
-                        <dd class="col-8 mb-1">
-                            <div data-comms-context-thread-phone>{{ $customerPhone }}<div class="text-secondary">This conversation</div></div>
-                            <div class="mt-1" data-comms-context-primary-phone>{{ $primaryPhone }}<div class="text-secondary">Main phone</div></div>
-                        </dd>
-                    @elseif (filled($customerPhone))
-                        <dt class="col-4 text-secondary fw-normal">Phone</dt>
-                        <dd class="col-8 mb-1">{{ $customerPhone }}</dd>
-                    @endif
-                    @if ($otherEmail)
-                        <dt class="col-4 text-secondary fw-normal">Email</dt>
-                        <dd class="col-8 mb-1 text-truncate">
-                            <div class="text-truncate" data-comms-context-thread-email>{{ $threadEmail }}<div class="text-secondary">This conversation</div></div>
-                            @if (filled($customer['email'] ?? null))
-                                <div class="mt-1 text-truncate" data-comms-context-customer-email>{{ $customer['email'] }}<div class="text-secondary">Customer's email</div></div>
-                            @endif
-                        </dd>
-                    @elseif (filled($customer['email'] ?? null))
-                        <dt class="col-4 text-secondary fw-normal">Email</dt>
-                        <dd class="col-8 mb-1 text-truncate">{{ $customer['email'] }}</dd>
-                    @endif
-                    @if ($permission !== null)
-                        <dt class="col-4 text-secondary fw-normal">Texting</dt>
-                        <dd class="col-8 mb-1">
-                            <span class="badge bg-{{ $permission['tone'] }}-lt" data-comms-context-texting="{{ $permission['texting'] }}">{{ $permission['label'] }}</span>
-                            {{-- Unavailable/opt-out detail lives only in the SMS composer input. --}}
-                            @if (filled($permission['detail'] ?? null) && ! in_array($permission['texting'] ?? '', ['unavailable', 'opted_out'], true))
-                                <div class="text-secondary mt-1">{{ $permission['detail'] }}</div>
-                            @endif
-                            @foreach ($permission['notes'] ?? [] as $note)
-                                <div class="text-secondary mt-1" data-comms-context-consent-note>{{ $note }}</div>
-                            @endforeach
-                        </dd>
-                    @endif
-                </dl>
+                @if ($permission !== null)
+                    <div class="small mt-2" data-comms-context-texting="{{ $permission['texting'] }}">
+                        @if (($permission['texting'] ?? null) === 'allowed')
+                            {{-- Keep the eligibility marker without the redundant visible "Texting allowed" label. --}}
+                            <span class="visually-hidden">{{ $permission['label'] }}</span>
+                        @else
+                            <span class="badge bg-{{ $permission['tone'] }}-lt">{{ $permission['label'] }}</span>
+                        @endif
+                        {{-- Consent / eligibility notes stay visible; unavailable/opt-out detail stays in the composer. --}}
+                        @if (filled($permission['detail'] ?? null) && ! in_array($permission['texting'] ?? '', ['unavailable', 'opted_out'], true))
+                            <div class="text-secondary mt-1">{{ $permission['detail'] }}</div>
+                        @endif
+                        @foreach ($permission['notes'] ?? [] as $note)
+                            <div class="text-secondary mt-1" data-comms-context-consent-note>{{ $note }}</div>
+                        @endforeach
+                    </div>
+                @endif
             </section>
 
             @include('operations.directory.partials.contact-link-panel', ['conversationId' => $context['conversation_id'] ?? null])
@@ -179,6 +213,7 @@
                     $openOrders = is_array($context['open_repair_orders'] ?? null) ? $context['open_repair_orders'] : [];
                     $shop = is_array($context['shop'] ?? null) ? $context['shop'] : [];
                 @endphp
+                {{-- Open vehicles/ROs are contact context, not a single permanent conversation header. --}}
                 @if ($openOrders !== [])
                     @foreach ($openOrders as $order)
                         <div @class(['small', 'mt-2' => ! $loop->first]) data-open-ro="{{ $order['number'] ?? '' }}">

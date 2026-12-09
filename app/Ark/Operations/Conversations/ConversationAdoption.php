@@ -6,8 +6,8 @@ use App\Ark\Operations\Customers\Customer;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Stamps an unresolved conversation with a known customer without overwriting
- * an existing owner and without moving or promoting messages (reconciliation is separate).
+ * Associates an unresolved endpoint conversation with a known customer.
+ * Stage 1: stamp + link + canonical redirect + channel binding. Messages are not moved.
  */
 final class ConversationAdoption
 {
@@ -15,10 +15,13 @@ final class ConversationAdoption
         private readonly ConversationLinker $linker,
         private readonly ConversationParticipantResolver $participants,
         private readonly UnambiguousCustomerLookup $customers,
+        private readonly ConversationCanonical $canonical,
+        private readonly ConversationChannelBindings $bindings,
+        private readonly ConversationCommunicationActivity $activity,
     ) {}
 
     /**
-     * Whether this contact-keyed conversation may be stamped for the customer.
+     * Whether this contact-keyed conversation may be associated with the customer.
      * Shared or foreign endpoints never claim.
      */
     public function canClaim(Conversation $conversation, Customer $customer): bool
@@ -42,9 +45,21 @@ final class ConversationAdoption
             return false;
         }
 
+        // Redirected historical storage is already owned — do not re-claim via mutable fields.
+        if ($conversation->canonical_conversation_id !== null) {
+            return (int) $conversation->canonical_conversation_id === (int) (
+                Conversation::query()
+                    ->where('customer_id', $customer->id)
+                    ->where('contact_surface', ConversationContactSurface::Customer)
+                    ->orderBy('id')
+                    ->value('id') ?? 0
+            );
+        }
+
         return match ($conversation->contact_surface) {
             ConversationContactSurface::Phone => $this->phoneOwnedUnambiguously($conversation, $customer),
             ConversationContactSurface::Email => $this->emailOwnedUnambiguously($conversation, $customer),
+            ConversationContactSurface::Messenger => $this->messengerOwnedUnambiguously($conversation, $customer),
             default => false,
         };
     }
@@ -85,6 +100,24 @@ final class ConversationAdoption
                 $this->participants->customer($locked, $customer, displayName: $customer->name);
             }
 
+            $hub = Conversation::query()
+                ->where('customer_id', $customer->id)
+                ->where('contact_surface', ConversationContactSurface::Customer)
+                ->lockForUpdate()
+                ->orderBy('id')
+                ->first();
+
+            if ($hub instanceof Conversation
+                && $locked->contact_surface !== ConversationContactSurface::Customer
+                && (int) $locked->id !== (int) $hub->id) {
+                $surface = $locked->contact_surface;
+                $address = (string) $locked->contact_address;
+
+                $this->canonical->redirect($locked, $hub, 'adoption');
+                $this->bindings->adoptFromEndpoint($hub, $locked, $surface, $address, 'adoption');
+                $this->activity->preserveFrom($hub, $locked);
+            }
+
             return $locked->fresh() ?? $locked;
         });
     }
@@ -101,5 +134,13 @@ final class ConversationAdoption
         $owner = $this->customers->forEmail((string) $conversation->contact_address);
 
         return $owner instanceof Customer && (int) $owner->id === (int) $customer->id;
+    }
+
+    private function messengerOwnedUnambiguously(Conversation $conversation, Customer $customer): bool
+    {
+        $psid = trim((string) $conversation->contact_address);
+        $owned = trim((string) ($customer->messenger_psid ?? ''));
+
+        return $psid !== '' && $owned !== '' && hash_equals($owned, $psid);
     }
 }

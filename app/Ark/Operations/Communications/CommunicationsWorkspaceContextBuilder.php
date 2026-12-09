@@ -64,8 +64,12 @@ final class CommunicationsWorkspaceContextBuilder
             ? (string) $relationship['customer']['name']
             : ($phone ?? 'Unmatched');
 
+        $contactAddress = trim((string) $conversation->contact_address);
         $fields = array_filter([
-            'Phone' => $phone ?? Str::limit((string) $conversation->contact_address, 40),
+            // Internal hub keys (customer:{id}) are not dialable contact information.
+            'Phone' => $phone ?? (preg_match('/^(customer|person|organization|user):/i', $contactAddress) === 1
+                ? (PhoneNumber::display((string) ($customer?->phone ?? '')) ?? null)
+                : ($contactAddress !== '' ? Str::limit($contactAddress, 40) : null)),
             'Email' => filled($relationship['customer']['email'] ?? null)
                 ? (string) $relationship['customer']['email']
                 : 'No email',

@@ -3,6 +3,7 @@
 namespace App\Ark\Operations\Communications;
 
 use App\Ark\Operations\Conversations\Conversation;
+use App\Ark\Operations\Conversations\ConversationCanonical;
 use App\Ark\Operations\Telephony\CallSession;
 use Illuminate\Http\RedirectResponse;
 
@@ -76,16 +77,31 @@ final class CommunicationsWorkspaceRedirect
 
     public static function forConversationId(int $conversationId, string $section = 'inbox', ?string $status = null): RedirectResponse
     {
-        return self::toSelection($section, 'conversation:'.$conversationId, $status);
+        $canonical = app(\App\Ark\Operations\Conversations\ConversationCanonical::class)
+            ->resolveId($conversationId);
+
+        $id = $canonical?->id ?? $conversationId;
+
+        return self::toSelection($section, 'conversation:'.$id, $status);
     }
 
     public static function forCallSession(CallSession $callSession, string $section = 'inbox', ?string $status = null): RedirectResponse
     {
+        // Stage 2: deep-link into the canonical conversation when associated.
+        if (app(ConversationCanonical::class)->writesEnabled()
+            && filled($callSession->conversation_id)) {
+            return self::forConversationId((int) $callSession->conversation_id, $section, $status);
+        }
+
         return self::toSelection($section, 'call:'.$callSession->id, $status);
     }
 
     public static function forCallSessionId(int $callSessionId, string $section = 'inbox', ?string $status = null): RedirectResponse
     {
-        return self::toSelection($section, 'call:'.$callSessionId, $status);
+        $session = CallSession::query()->find($callSessionId);
+
+        return $session instanceof CallSession
+            ? self::forCallSession($session, $section, $status)
+            : self::toSelection($section, 'call:'.$callSessionId, $status);
     }
 }

@@ -99,17 +99,22 @@ test('advisor can log call note against phone conversation', function (): void {
         'answered_at' => now()->subMinutes(4),
     ]);
 
+    // Alternative A Stage 2: logging a call note associates the session to its canonical
+    // conversation and redirects there. Prior expectation call={id} is retired.
     $this->actingAs($advisor)
         ->post(route('operations.communications.calls.note', $session), [
             'body' => 'Voicemail - wants oil change quote.',
         ])
-        ->assertRedirect(CommunicationsInbox::url(['call' => $session->id]))
+        ->assertRedirect(CommunicationsInbox::url([
+            'conversation' => $session->fresh()->conversation_id,
+        ]))
         ->assertSessionHas('status', 'Call note logged.');
 
     $conversation = Conversation::query()->where('contact_address', '7195558083')->sole();
     $message = ConversationMessage::query()->where('conversation_id', $conversation->id)->sole();
 
-    expect($message->direction)->toBe(OperationalCommunicationDirection::Internal)
+    expect($session->fresh()->conversation_id)->toBe($conversation->id)
+        ->and($message->direction)->toBe(OperationalCommunicationDirection::Internal)
         ->and($message->metadata['call_note'] ?? false)->toBeTrue()
         ->and($message->metadata['call_session_id'] ?? null)->toBe($session->id)
         ->and($message->body)->toBe('Voicemail - wants oil change quote.');
@@ -343,7 +348,7 @@ test('a resolved conversation keeps assign, follow-up and mark unread beside reo
         ->and($conversation->owned_by_user_id)->toBe($advisor->id);
 });
 
-test('the context lane names the conversation number apart from the customer main phone', function (): void {
+test('the context lane shows both conversation and main phones without redundant labels', function (): void {
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
     $pair = function (string $mainPhone, string $conversationPhone): Conversation {
         $customer = Customer::query()->create(['first_name' => 'Two', 'last_name' => 'Numbers', 'phone' => $mainPhone]);
@@ -370,14 +375,23 @@ test('the context lane names the conversation number apart from the customer mai
     $this->actingAs($advisor)
         ->get(route('operations.communications.inbox', ['filter' => 'all', 'conversation' => $other->id]))
         ->assertOk()
-        ->assertSeeInOrder(['(719) 555-8202', 'This conversation', '(719) 555-8201', 'Main phone'], false);
+        ->assertSeeInOrder(['(719) 555-8202', '(719) 555-8201'], false)
+        ->assertSee('data-comms-context-thread-phone', false)
+        ->assertSee('data-comms-context-primary-phone', false)
+        ->assertDontSee('>This conversation</', false)
+        ->assertDontSee('>Main phone</', false)
+        ->assertDontSee('>Phones</', false)
+        ->assertDontSee('>Texting</', false)
+        ->assertDontSee('Texting allowed', false);
 
     $same = $pair('7195558203', '7195558203');
     $this->actingAs($advisor)
         ->get(route('operations.communications.inbox', ['filter' => 'all', 'conversation' => $same->id]))
         ->assertOk()
+        ->assertSee('(719) 555-8203', false)
         ->assertDontSee('data-comms-context-primary-phone', false)
-        ->assertDontSee('data-comms-context-thread-phone', false);
+        ->assertDontSee('data-comms-context-thread-phone', false)
+        ->assertDontSee('Main phone', false);
 });
 
 test('a workspace action answered in place says whether the conversation stays in the lane being worked', function (): void {

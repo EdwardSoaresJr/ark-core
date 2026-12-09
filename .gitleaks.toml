@@ -18,5 +18,7 @@ paths = [
   '''docs/releases/traditional-hosting-runtime-profiles\.md''',
   '''review-artifacts/portable-shop-archive-rich/screenshots/http-dumps-.*/''',
   '''review-artifacts/portable-shop-archive-rich/stranger-serve\.env''',
+  # Local acceptance HTTP header dumps (session cookies later redacted; historical commits still scanned).
+  '''docs/communications/evidence/alt-a-.*/http/.*-headers\.txt''',
   '''docs/communications/evidence/alt-a-final-acceptance-2026-12/http/.*headers\.txt''',
 ]
