@@ -2,6 +2,7 @@
 
 namespace App\Ark\Operations\Conversations;
 
+use App\Ark\Operations\Communications\CommunicationsRequestMemo;
 use App\Ark\Operations\Customers\Customer;
 use App\Models\User;
 use DateTimeInterface;
@@ -20,6 +21,7 @@ final class ConversationWork
         private readonly ConversationLinker $linker,
         private readonly ConversationPosture $posture,
         private readonly ConversationCanonical $canonical,
+        private readonly CommunicationsRequestMemo $memo,
     ) {}
 
     public function ensureForPhone(string $phone, ?Customer $customer = null): Conversation
@@ -262,30 +264,34 @@ final class ConversationWork
             return [];
         }
 
-        $from = DB::table('customers')
-            ->select('customers.id')
-            ->join('call_sessions', function ($join): void {
-                $join->on('call_sessions.normalized_from', '=', 'customers.phone')
-                    ->whereNull('call_sessions.customer_id');
-            })
-            ->whereNotNull('customers.phone')
-            ->where('customers.phone', '!=', '');
+        /** @var list<int> $ids */
+        $ids = $this->memo->remember('work.unowned_call_phone_customer_ids', function (): array {
+            // EXISTS + LIMIT 1 per customer beats JOIN+UNION over the full unowned call history.
+            return DB::table('customers')
+                ->select('customers.id')
+                ->whereNotNull('customers.phone')
+                ->where('customers.phone', '!=', '')
+                ->where(function ($query): void {
+                    $query->whereExists(function ($exists): void {
+                        $exists->selectRaw('1')
+                            ->from('call_sessions')
+                            ->whereColumn('call_sessions.normalized_from', 'customers.phone')
+                            ->whereNull('call_sessions.customer_id')
+                            ->limit(1);
+                    })->orWhereExists(function ($exists): void {
+                        $exists->selectRaw('1')
+                            ->from('call_sessions')
+                            ->whereColumn('call_sessions.normalized_to', 'customers.phone')
+                            ->whereNull('call_sessions.customer_id')
+                            ->limit(1);
+                    });
+                })
+                ->pluck('id')
+                ->map(fn ($id): int => (int) $id)
+                ->all();
+        });
 
-        $to = DB::table('customers')
-            ->select('customers.id')
-            ->join('call_sessions', function ($join): void {
-                $join->on('call_sessions.normalized_to', '=', 'customers.phone')
-                    ->whereNull('call_sessions.customer_id');
-            })
-            ->whereNotNull('customers.phone')
-            ->where('customers.phone', '!=', '');
-
-        return $from->union($to)
-            ->pluck('id')
-            ->map(fn ($id): int => (int) $id)
-            ->unique()
-            ->values()
-            ->all();
+        return $ids;
     }
 
     /**

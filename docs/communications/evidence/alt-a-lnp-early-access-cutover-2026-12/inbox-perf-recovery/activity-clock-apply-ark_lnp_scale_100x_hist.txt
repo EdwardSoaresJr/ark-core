@@ -1,0 +1,16 @@
+
+ WARN --force-writes enabled canonical writes for this run only (rehearsal). 
+
+ INFO Applying — monotonic stamps only; newer live clocks are preserved. 
+
++-------------------------------+-------+
+| Metric | Count |
++-------------------------------+-------+
+| Authorities inspected | 1076 |
+| Already stamped | 196 |
+| Stamped | 667 |
+| Skipped empty (no history) | 265 |
+| Skipped newer already present | 0 |
+| Unchanged (equal stamp) | 144 |
+| Errors | 0 |
++-------------------------------+-------+

@@ -1,0 +1,21 @@
+===== 1x_after_clock =====
+fallback=no writes=yes
+list_all wall_p50= 75.1 wall_p95= 77.0 sql_p50= 27.1 q_p50= 41 dupe_p50= 5 peak_mb_p50= 0.0
+needs wall_p50= 60.5 wall_p95= 60.7 sql_p50= 22.6 q_p50= 41 dupe_p50= 6 peak_mb_p50= 0.0
+sel_thread wall_p50= 21.5 wall_p95= 21.9 sql_p50= 12.6 q_p50= 65 dupe_p50= 17 peak_mb_p50= 0.0
+sel_both wall_p50= 34.3 wall_p95= 44.5 sql_p50= 15.6 q_p50= 125 dupe_p50= 63 peak_mb_p50= 0.0
+channel_sms wall_p50= 72.4 wall_p95= 74.3 sql_p50= 25.3 q_p50= 41 dupe_p50= 5 peak_mb_p50= 0.0
+===== 10x_after_clock =====
+fallback=no writes=yes
+list_all wall_p50= 359.1 wall_p95= 370.0 sql_p50= 127.1 q_p50= 41 dupe_p50= 5 peak_mb_p50= 0.0
+needs wall_p50= 236.0 wall_p95= 239.9 sql_p50= 92.3 q_p50= 41 dupe_p50= 6 peak_mb_p50= 0.0
+sel_thread wall_p50= 57.3 wall_p95= 59.3 sql_p50= 34.7 q_p50= 108 dupe_p50= 17 peak_mb_p50= 0.0
+sel_both wall_p50= 81.2 wall_p95= 84.0 sql_p50= 43.8 q_p50= 168 dupe_p50= 63 peak_mb_p50= 0.0
+channel_sms wall_p50= 351.1 wall_p95= 351.7 sql_p50= 119.7 q_p50= 41 dupe_p50= 5 peak_mb_p50= 0.0
+===== 100x_after_clock =====
+fallback=no writes=yes
+list_all wall_p50= 3135.6 wall_p95= 3158.8 sql_p50= 1122.8 q_p50= 41 dupe_p50= 5 peak_mb_p50= 0.0
+needs wall_p50= 1903.7 wall_p95= 1923.6 sql_p50= 793.0 q_p50= 41 dupe_p50= 6 peak_mb_p50= 0.0
+sel_thread wall_p50= 164.8 wall_p95= 167.5 sql_p50= 140.2 q_p50= 108 dupe_p50= 17 peak_mb_p50= 0.0
+sel_both wall_p50= 191.9 wall_p95= 193.3 sql_p50= 148.3 q_p50= 168 dupe_p50= 62 peak_mb_p50= 0.0
+channel_sms wall_p50= 3114.7 wall_p95= 3133.2 sql_p50= 1097.0 q_p50= 41 dupe_p50= 5 peak_mb_p50= 0.0

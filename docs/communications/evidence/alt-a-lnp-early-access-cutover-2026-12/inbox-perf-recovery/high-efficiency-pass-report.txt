@@ -1,0 +1,80 @@
+# ARK Communications — High-Efficiency Performance Pass (local only)
+date=2026-12-09
+live_core_untouched=9517196346ff9e716ef0421900ccef1d14e4a22d
+live_stancl_untouched=d01b4315c8642c75e2c1664b1797b03d8a4c4bed
+restore_db=ark_lnp_inbox_perf_1796834515
+scale_10x=ark_lnp_scale_10x_hist (msgs=25050 calls=22000)
+scale_100x=ark_lnp_scale_100x_hist (msgs=250500 calls=220000)
+no_production_mutation=true
+no_deploy=true
+
+## Paths measured (actual UI contracts)
+- list_all / needs / channel_sms → Projection::inbox(...) without selected id
+- sel_thread / sel_switch → selectionPanels(..., includeThread=true, includeContext=false)
+- sel_both → selectionPanels(..., thread+context)
+- attention → Projection::attention(...)
+Not measured as selection: full inbox($id) (known mis-measure from prior acceptance).
+
+Harness separates wall vs SQL sum vs query count vs duplicate SQL shapes vs PHP estimate (wall−sql).
+Blade/HTTP/browser not instrumented in this PHP harness; fragment already splits thread then context.
+
+## Bottlenecks found
+1. Duplicate CallSessionTimeline::forAuthority inside resolveForCustomer while resolve() discarded the second result.
+2. Repeated canonical resolve / storage-id / customer / extension / unowned-phone-id work across app() instances.
+3. Schema::hasColumn information_schema hits in CallSessionTimeline (vs SchemaPresence).
+4. listPollStamp issued two call_sessions MAX aggregates; pollSignature recomputed freely.
+5. applyLatestCallCommunicationActivity →get() loaded every historical call matching page phones (OOM at ~100×).
+6. Inbox order aggregates scanned all call legs; phone-leg aggregate can prefer conversation_id + legacy-null only.
+7. ~880/1076 LNP authorities still have NULL last_communication_at → list ORDER BY must coalesce historical aggregates (scales with history until clocks are backfilled).
+
+## Corrections implemented
+- CommunicationsRequestMemo (DatabaseReadScope-keyed; flushed on HTTP terminate + queue job boundaries with RepairOrderReadCache).
+- Scoped ConversationCanonical / ConversationTimeline / CallSessionTimeline / ConversationWork.
+- Skip discarded forAuthority in resolveForCustomer(Before) when authority supplied.
+- SchemaPresence in CallSessionTimeline; forAuthority request memo.
+- Memo: canonical resolve/storage ids, enabled extensions, unowned call-phone customer ids, customer+RO ids for timeline, poll stamps.
+- applyLatestCallCommunicationActivity: newest-first cursor, break when all page phones filled (memory-bounded).
+- joinLatestCommunicationActivityAggregates: conversation_id MAX join + phone legs only where conversation_id IS NULL.
+- Portable null-safe timestamp max (SQLite-safe).
+- Migration 2026_12_09_180000_add_call_session_activity_lookup_indexes
+  (normalized_from,started_at), (normalized_to,started_at), (customer_id,started_at)
+  EXPLAIN on 10×: phone-leg derived scans Using index; customer GROUP BY Using index for group-by.
+
+## Before → after (1× restore, warm p50)
+metric               before              after
+list_all             78.1 / q50 / d8     71.4 / q46 / d5
+needs                96.7 / q50 / d9     90.6 / q46 / d6
+attention            28.2 / q93 / d49    25.6 / q81 / d39
+sel_thread           27.2 / q78 / d27    21.4 / q65 / d17
+sel_switch           22.1 / q61 / d19    18.5 / q52 / d13
+sel_both             44.2 / q142 / d77   38.1 / q125 / d63
+channel_sms          79.0 / q50 / d8     67.4 / q46 / d5
+Duplicate call_sessions timeline query on selection: eliminated.
+
+## Targets (engineering) vs 1× after
+Inbox list 200ms:        71 ✓
+Needs 150ms:             91 ✓
+Selection 75ms:          21 ✓
+Switching 75ms:          19 ✓
+Thread+context 125ms:    38 ✓
+Channel 200ms:           67 ✓
+
+## Scalability (history× only; same conversation/customer cardinality)
+           list_all   needs   sel_thread  sel_both  channel   q(sel_thread)
+1×         71         93      24          39        68        65
+10×        228        377     58          82        216       108
+100×       2374       3893    163         190       2303      108
+Memory: no OOM after cursor fix (previously 100× needs exhausted 256MB).
+Selection query count bounded 10×→100× (108). List wall still grows with
+message/call aggregate scans while last_communication_at remains sparse.
+Follow-up (not done): backfill authority last_communication_at so ORDER BY
+can prefer the stamped clock and skip full-history aggregates.
+
+## Regression
+56 Pest tests passed (progressive loading, canonical timeline ownership,
+inbox activity semantics, canonical corrections, thread context, feature codes).
+
+## Non-goals honored
+No UI redesign, no new architecture/grouping, no extra infra, no production
+writes/deploy, realtime poll contract preserved, selection_only/list/context
+independence preserved.

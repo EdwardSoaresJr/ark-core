@@ -2,6 +2,7 @@
 
 namespace App\Ark\Operations\Conversations;
 
+use App\Ark\Operations\Communications\CommunicationsRequestMemo;
 use App\Ark\Operations\Customers\Customer;
 use App\Ark\Operations\PhoneNumber;
 use App\Ark\Operations\RepairOrders\RepairOrder;
@@ -13,6 +14,11 @@ use Illuminate\Support\Collection;
 
 class ConversationTimeline
 {
+    public function __construct(
+        private readonly ConversationCanonical $canonical,
+        private readonly CommunicationsRequestMemo $memo,
+    ) {}
+
     /**
      * @return Collection<int, ConversationMessage>
      */
@@ -166,17 +172,23 @@ class ConversationTimeline
      */
     public function canonicalStorageIds(Conversation $conversation): array
     {
-        $canonical = app(ConversationCanonical::class)->resolve($conversation);
+        $canonical = $this->canonical->resolve($conversation);
+        $authorityId = (int) $canonical->id;
 
-        return Conversation::query()
-            ->where(function (Builder $query) use ($canonical): void {
-                $query->whereKey($canonical->id)
-                    ->orWhere('canonical_conversation_id', $canonical->id);
-            })
-            ->orderBy('id')
-            ->pluck('id')
-            ->map(fn ($id): int => (int) $id)
-            ->all();
+        /** @var list<int> $ids */
+        $ids = $this->memo->remember('canonical.storage.'.$authorityId, function () use ($canonical): array {
+            return Conversation::query()
+                ->where(function (Builder $query) use ($canonical): void {
+                    $query->whereKey($canonical->id)
+                        ->orWhere('canonical_conversation_id', $canonical->id);
+                })
+                ->orderBy('id')
+                ->pluck('id')
+                ->map(fn ($id): int => (int) $id)
+                ->all();
+        });
+
+        return $ids;
     }
 
     /**

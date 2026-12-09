@@ -591,7 +591,7 @@ final class InitializeCanonicalAuthorities
             return false;
         }
 
-        return $this->maxMessageOccurredAt($storageIds) !== null;
+        return $this->activity->latestLegitimateAt($hub) !== null;
     }
 
     /**
@@ -604,7 +604,8 @@ final class InitializeCanonicalAuthorities
             return false;
         }
 
-        $at = $this->maxMessageOccurredAt($storageIds);
+        // Messages on redirected storage + bound/legacy calls — same calculator as the dedicated backfill.
+        $at = $this->activity->latestLegitimateAt($hub);
         if ($at === null) {
             return false;
         }
@@ -612,18 +613,6 @@ final class InitializeCanonicalAuthorities
         $this->activity->touch($hub, $at);
 
         return $hub->fresh()?->last_communication_at !== null;
-    }
-
-    /**
-     * @param  list<int>  $storageIds
-     */
-    private function maxMessageOccurredAt(array $storageIds): ?Carbon
-    {
-        $value = DB::table('conversation_messages')
-            ->whereIn('conversation_id', $storageIds)
-            ->max('occurred_at');
-
-        return $value !== null ? Carbon::parse($value) : null;
     }
 
     private function isAmbiguousUnmatchedEndpoint(Conversation $conversation): bool

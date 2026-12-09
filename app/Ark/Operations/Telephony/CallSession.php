@@ -313,13 +313,17 @@ class CallSession extends Model
      */
     public function scopeExcludingExtensionLegArtifacts(Builder $query): Builder
     {
-        $extensions = TelephonyExtension::query()
-            ->where('enabled', true)
-            ->pluck('extension')
-            ->map(fn (mixed $extension): string => trim((string) $extension))
-            ->filter()
-            ->values()
-            ->all();
+        /** @var list<string> $extensions */
+        $extensions = app(\App\Ark\Operations\Communications\CommunicationsRequestMemo::class)
+            ->remember('telephony.enabled_extensions', function (): array {
+                return TelephonyExtension::query()
+                    ->where('enabled', true)
+                    ->pluck('extension')
+                    ->map(fn (mixed $extension): string => trim((string) $extension))
+                    ->filter()
+                    ->values()
+                    ->all();
+            });
 
         if ($extensions === []) {
             return $query;

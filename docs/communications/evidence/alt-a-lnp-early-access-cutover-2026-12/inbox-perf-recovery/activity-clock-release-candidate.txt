@@ -1,0 +1,81 @@
+# ARK Communications — Activity Clock Optimization (release candidate)
+date=2026-12-09
+production_deploy=NOT_AUTHORIZED
+production_backfill=NOT_AUTHORIZED
+live_core_untouched=9517196346ff9e716ef0421900ccef1d14e4a22d
+live_stancl_untouched=d01b4315c8642c75e2c1664b1797b03d8a4c4bed
+local_restore=ark_lnp_inbox_perf_1796834515 (mutated for backfill rehearsal only)
+
+## 1. Audit findings
+
+Authorities: 1076. Null clock before backfill: 880. Stamped: 196.
+
+Null-clock breakdown (pre-backfill):
+- 268 genuinely empty (no messages on self/redirects, no bound/customer calls) — correctly stay null.
+- ~612 with legitimate history but null clock.
+
+Why incomplete:
+- Migration added nullable last_communication_at without historical stamp.
+- InitializeCanonicalAuthorities only backfilled customer hubs via max(message occurred_at) — omitted calls and unmatched phone/email authorities that remain authorities.
+- Live ingestion already maintains the clock: ConversationRecorder::record (SMS/MMS/email/Messenger/website/internal notes/call notes) and SyncConversationTurnAction::forCallSession (calls/voicemail). Admin resolve/assign do not touch.
+- Administrative updates do not advance the clock (ConversationCommunicationActivity contract).
+
+List queries previously always joined full-history message/call aggregates via COALESCE(last_communication_at, historical), even when stamps existed.
+
+## 2. Backfill
+
+Command: `php artisan communications:backfill-activity-clocks` (default dry-run; `--apply`; `--force-writes` rehearsal-only).
+
+Calculator: ConversationCommunicationActivity::latestLegitimateAt
+- messages on authority + redirected storage (deleted_at null)
+- calls by conversation_id on storage ids
+- customer hubs: max started_at by customer_id
+- phone authorities: bound + unmatched legacy legs for contact_address
+- no artificial stamps for empty identities
+- monotonic UPDATE (null or older only) so concurrent newer inbound wins
+- idempotent: second apply stamps 0
+
+Local dry-run (1×): would_stamp=667, skipped_empty=265, already_stamped=196, errors=0
+Local apply (1×/10×/100×): stamped=667 each; re-dry-run would_stamp=0; fallback probe=no; null_clock=265 (empty only)
+
+## 3. List read path
+
+When canonical writes enabled and needsHistoricalActivityFallback() is false:
+- ORDER BY / keyset / canonicalActivityByConversationId use conversations.last_communication_at only (no O(history) joins).
+- Fallback probe is request-memoized and forgotten on touch()/backfill.
+- applyLatestCallCommunicationActivity: per-phone LIMIT 1 (not full-history get/cursor filesort).
+- Unowned phone-match customer ids: EXISTS LIMIT 1 (not JOIN+UNION over all unowned legs).
+- Prior high-efficiency memos/indexes retained.
+
+EXPLAIN (100×, stamped order): conversations list ~3–4ms via conv_canonical_idx; remaining cost is poll MAX(call_sessions) and bounded per-phone lookups.
+
+## 4. Scalability (canonical gate on, after backfill)
+
+History growth (same 1076 authorities):
+           list_p50  needs_p50  sel_p50  both_p50  channel_p50  list_q
+1×         72        72         21       37        71           86
+10×        109       98         58       82        104          86
+100×       536       437        160      189       501          86
+(Pre-clock 100× list was ~3135ms / OOM risk; selection q stays bounded 108.)
+
+Population growth (pop_10×: 5594 authorities, shallow history):
+list_p50=80  sel_p50=21  — nearly flat vs 1×. History volume, not population, dominates.
+
+## 5. Regression
+
+41 Pest passed: ConversationActivityClockBackfillTest, InboxActivitySemanticsTest,
+CommunicationsProgressiveLoadingTest, CanonicalAuthorityCorrectionsTest.
+
+## Release candidate contents
+- CommunicationsRequestMemo + high-efficiency corrections (prior pass)
+- ConversationCommunicationActivity::latestLegitimateAt / needsHistoricalActivityFallback
+- BackfillConversationActivityClocks + artisan command
+- InitializeCanonicalAuthorities hub activity uses full calculator (messages+calls)
+- Stamped-only list ordering when clocks complete
+- Per-phone latest call + EXISTS phone-match
+- call_sess_*_started_idx migration (prior)
+- Evidence under docs/communications/evidence/.../inbox-perf-recovery/activity-clock-*
+
+## Explicitly NOT done
+- Production migrate / backfill / deploy
+- UI redesign / new architecture / new infra

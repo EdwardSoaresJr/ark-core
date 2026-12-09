@@ -1,0 +1,14 @@
+
+ INFO Dry run — no last_communication_at values will be written. 
+
++-------------------------------+-------+
+| Metric | Count |
++-------------------------------+-------+
+| Authorities inspected | 1076 |
+| Already stamped | 196 |
+| Would stamp | 667 |
+| Skipped empty (no history) | 265 |
+| Skipped newer already present | 0 |
+| Unchanged (equal stamp) | 144 |
+| Errors | 0 |
++-------------------------------+-------+

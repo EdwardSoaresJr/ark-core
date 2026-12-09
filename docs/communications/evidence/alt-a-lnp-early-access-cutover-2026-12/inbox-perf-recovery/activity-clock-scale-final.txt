@@ -1,0 +1,18 @@
+===== 1x =====
+list_all wall_p50= 72.3 wall_p95= 74.5 sql_p50= 34.3 q_p50= 86 dupe_p50= 50
+needs wall_p50= 72.0 wall_p95= 74.0 sql_p50= 32.8 q_p50= 89 dupe_p50= 54
+sel_thread wall_p50= 21.1 wall_p95= 21.5 sql_p50= 12.1 q_p50= 65 dupe_p50= 17
+sel_both wall_p50= 37.2 wall_p95= 37.8 sql_p50= 18.5 q_p50= 125 dupe_p50= 63
+channel_sms wall_p50= 71.2 wall_p95= 72.6 sql_p50= 32.9 q_p50= 86 dupe_p50= 50
+===== 10x =====
+list_all wall_p50= 109.1 wall_p95= 118.1 sql_p50= 62.1 q_p50= 86 dupe_p50= 50
+needs wall_p50= 97.5 wall_p95= 101.1 sql_p50= 52.3 q_p50= 89 dupe_p50= 54
+sel_thread wall_p50= 57.7 wall_p95= 60.5 sql_p50= 35.3 q_p50= 108 dupe_p50= 17
+sel_both wall_p50= 82.4 wall_p95= 84.4 sql_p50= 44.8 q_p50= 168 dupe_p50= 63
+channel_sms wall_p50= 103.6 wall_p95= 105.7 sql_p50= 58.6 q_p50= 86 dupe_p50= 50
+===== 100x =====
+list_all wall_p50= 536.0 wall_p95= 554.7 sql_p50= 477.3 q_p50= 86 dupe_p50= 50
+needs wall_p50= 437.1 wall_p95= 445.3 sql_p50= 371.1 q_p50= 89 dupe_p50= 54
+sel_thread wall_p50= 159.7 wall_p95= 160.4 sql_p50= 134.2 q_p50= 108 dupe_p50= 17
+sel_both wall_p50= 188.9 wall_p95= 190.2 sql_p50= 144.8 q_p50= 168 dupe_p50= 62
+channel_sms wall_p50= 500.8 wall_p95= 501.3 sql_p50= 424.9 q_p50= 86 dupe_p50= 50

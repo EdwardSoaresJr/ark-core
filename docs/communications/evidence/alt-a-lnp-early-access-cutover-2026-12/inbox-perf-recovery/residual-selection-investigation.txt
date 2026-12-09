@@ -1,0 +1,65 @@
+# Residual selection performance investigation (read-only)
+date=2026-12-09
+live_core=9517196346ff9e716ef0421900ccef1d14e4a22d
+live_stancl=d01b4315c8642c75e2c1664b1797b03d8a4c4bed
+restore_db=ark_lnp_inbox_perf_1796834515
+prod_tenant=5a2384d9-0669-46eb-b747-2b851cb46262
+conversation=1049 (Garrett open); switch=954 (Bradt)
+
+## Verdict
+Acceptance "open/switch ~720–800ms / ~180q" measured full inbox(viewer, conversationId), which rebuilds list + owner/lane counts + selected panels.
+Live row click already uses fragment selection_only → selectionPanels (list_items=[]), then panels=thread then panels=context.
+Do not rebuild list/counts on ordinary selection. SMS filter intentionally rebuilds the list (channel filter).
+
+## Production (read-only tinker, warm p50)
+selection_thread     p50=159–173ms   (UI first request)
+selection_both       p50=242ms
+selection_context    p50=130ms
+selection_switch     p50=186ms
+full_open_mismeasure p50=712ms       ← matches acceptance "conversation opening"
+list_all             p50=555ms
+channel_sms          p50=501ms       ← matches acceptance "SMS filter" (~538ms)
+poll_only            p50=18ms
+thread_breakdown     wall~154ms q=94 sql~98ms
+
+## Local restore (DB_DATABASE=ark_lnp_inbox_perf_1796834515)
+selection_thread p50=27.3ms  q=78   sql~19ms
+selection_both   p50=50.7ms  q=142  sql~29ms
+selection_switch p50=33.4ms
+full_open        p50=118.7ms q=173  sql~69ms
+channel_sms      p50=82.8ms
+list_all         p50=81.0ms
+pollSignature    wall~2.7ms  q=9
+
+## Why selection looked like a list rebuild
+1. Acceptance path = CommunicationsWorkspaceProjection::inbox($user, $id) — builds list, counts, then thread/context.
+2. UI path = CommunicationsWorkspaceFragmentController selection_only → selectionPanels (empty list_items/list_count=0; poll_signature only).
+3. ark-comms-workspace.js openSelection: selection_only + panels=thread, then second request panels=context; replaceList=false.
+4. refreshList=true only for pin/archive/spam/work actions and initial URL sync — those correctly rebuild the list.
+5. Channel/SMS filter never uses selection_only; it must re-project the list.
+
+## Partial mechanisms (already present; preserve realtime)
+- selectionPanels(includeThread/includeContext) independent of list/counts
+- Fragment poll: hash_equals(pollSignature) → unchanged; threadStampUnchanged → list refresh without remounting thread
+- markOpenConversationRead() is a separate POST + ark:call-queue-refresh (not a list rebuild)
+- Work actions pass refreshList so assignment/pin/archive reorder immediately
+- Background poll/mergeList keeps unread + attention without click-path list rebuild
+
+## Residual hotspots on selectionPanels (not list rebuild)
+1. Dense relationship timeline: call_sessions excludingExtensionLegArtifacts appears 2× (~5ms each local; dominant on prod thread SQL).
+2. Repeated Conversation/Customer/canonical id lookups (selection_both: customers by id ~13×, conversation find ~7×) across synthesize + thread + context + attention.
+3. Schema introspection (information_schema column_name) still fires inside CallSessionTimeline (Schema::hasColumn).
+4. pollSignature always runs listPollStamp+threadPollStamp on selection (~9q / ~18ms prod). Needed for lastSignature continuity; not a list projection.
+5. selection_both ~142q is thread∪context overlap, not Inbox lane/owner aggregates.
+
+## SMS filter
+Full inbox(..., channel=sms). Prod ~501–538ms, ~45q, sql~284ms — list path cost, not selection. No selectionPanels involvement.
+
+## Smallest practical corrections (do not implement until authorized)
+A. Re-measure open/switch acceptance against selection_only (panels=thread then context). Expected live: ~160–190ms first paint, ~240ms both; not 720ms.
+B. Optional micro-trim (no UI redesign): request-scoped memo of CallSessionTimeline::forAuthority + SchemaPresence for call_sessions.conversation_id; drop duplicate Conversation::find between thread and context. Expected: cut ~1 duplicate call_sessions (~5–40ms) and some N+1 finds; keep pollSignature intact.
+C. Optional: on selectionPanels, reuse client-supplied list half of poll signature when present so listPollStamp is skipped (~18ms / 5–6q). Must preserve compound signature format so fragment poll + threadStampUnchanged keep working.
+D. Do not change SMS/channel to selection_only; list rebuild is required. Further SMS gains would be list/SQL work, out of residual-selection scope.
+
+## Constraints honored
+No production writes, no deploy, no frontend architecture, no workspace redesign, no new grouping/dedup system, realtime poll contract preserved, working release untouched.

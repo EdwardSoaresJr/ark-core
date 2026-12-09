@@ -2354,12 +2354,21 @@ final class CommunicationsWorkspaceProjection
         }
 
         $query = Conversation::query()->whereIn('conversations.id', $conversationIds);
-        $this->joinLatestCommunicationActivityAggregates($query);
-        $activity = $this->effectiveCommunicationActivitySql();
-        $rows = $query
-            ->select('conversations.id')
-            ->selectRaw("({$activity}) as canonical_activity_at")
-            ->get();
+        if ($this->usesCanonicalAuthorityList()
+            && SchemaPresence::hasColumn('conversations', 'last_communication_at')
+            && ! $this->needsHistoricalActivityFallback()) {
+            $rows = $query
+                ->select('conversations.id')
+                ->selectRaw('conversations.last_communication_at as canonical_activity_at')
+                ->get();
+        } else {
+            $this->joinLatestCommunicationActivityAggregates($query);
+            $activity = $this->effectiveCommunicationActivitySql();
+            $rows = $query
+                ->select('conversations.id')
+                ->selectRaw("({$activity}) as canonical_activity_at")
+                ->get();
+        }
 
         $out = [];
         foreach ($rows as $row) {
@@ -2633,9 +2642,12 @@ final class CommunicationsWorkspaceProjection
             ? (int) substr($afterKey, strlen('conversation:'))
             : null;
 
-        // Must match orderByLatestCommunicationActivity: stamped clock coalesced with
-        // historical message/call maxima (pre-migration null last_communication_at).
-        $activity = $this->effectiveCommunicationActivitySql();
+        // Must match orderByLatestCommunicationActivity (stamped-only or coalesce fallback).
+        $activity = $this->usesCanonicalAuthorityList()
+            && SchemaPresence::hasColumn('conversations', 'last_communication_at')
+            && ! $this->needsHistoricalActivityFallback()
+            ? 'conversations.last_communication_at'
+            : $this->effectiveCommunicationActivitySql();
 
         // Null-activity cursor: only older null-activity rows (smaller id). Matches
         // orderByLatestCommunicationActivity nulls-last + id DESC tie-break.
@@ -2679,16 +2691,17 @@ final class CommunicationsWorkspaceProjection
     {
         $hasMessages = SchemaPresence::hasTable('conversation_messages');
         $hasCalls = SchemaPresence::hasTable('call_sessions');
+        $hasCallConversation = $hasCalls && SchemaPresence::hasColumn('call_sessions', 'conversation_id');
         $messageAt = $hasMessages ? 'comms_last_message.last_message_at' : 'NULL';
         $phoneCallAt = $hasCalls ? 'comms_last_call.last_call_at' : 'NULL';
         $hubCallAt = $hasCalls ? 'comms_last_call_customer.last_call_at' : 'NULL';
+        $conversationCallAt = $hasCallConversation ? 'comms_last_call_conversation.last_call_at' : 'NULL';
+        // Portable null-safe max (SQLite has no GREATEST).
         $callAt = $hasCalls
-            ? 'CASE'
-                ." WHEN {$phoneCallAt} IS NULL THEN {$hubCallAt}"
-                ." WHEN {$hubCallAt} IS NULL THEN {$phoneCallAt}"
-                ." WHEN {$hubCallAt} > {$phoneCallAt} THEN {$hubCallAt}"
-                ." ELSE {$phoneCallAt}"
-                .' END'
+            ? $this->sqlNullableTimestampMax(
+                $this->sqlNullableTimestampMax($conversationCallAt, $phoneCallAt),
+                $hubCallAt,
+            )
             : 'NULL';
 
         return 'CASE'
@@ -2696,6 +2709,19 @@ final class CommunicationsWorkspaceProjection
             ." WHEN ({$callAt}) IS NULL THEN {$messageAt}"
             ." WHEN ({$callAt}) > {$messageAt} THEN ({$callAt})"
             ." ELSE {$messageAt}"
+            .' END';
+    }
+
+    /**
+     * Null-safe timestamp max that works on MySQL and SQLite.
+     */
+    private function sqlNullableTimestampMax(string $left, string $right): string
+    {
+        return 'CASE'
+            ." WHEN ({$left}) IS NULL THEN ({$right})"
+            ." WHEN ({$right}) IS NULL THEN ({$left})"
+            ." WHEN ({$left}) > ({$right}) THEN ({$left})"
+            ." ELSE ({$right})"
             .' END';
     }
 
@@ -3097,12 +3123,23 @@ final class CommunicationsWorkspaceProjection
     {
         $hasMessages = SchemaPresence::hasTable('conversation_messages');
         $hasCalls = SchemaPresence::hasTable('call_sessions');
+        $hasClock = $this->usesCanonicalAuthorityList()
+            && SchemaPresence::hasColumn('conversations', 'last_communication_at');
 
-        if (! $hasMessages && ! $hasCalls
-            && ! ($this->usesCanonicalAuthorityList()
-                && SchemaPresence::hasColumn('conversations', 'last_communication_at'))) {
+        if (! $hasMessages && ! $hasCalls && ! $hasClock) {
             // No communication tables: stable id order only (never updated_at).
             $query->orderByDesc('conversations.id');
+
+            return;
+        }
+
+        // After activity-clock backfill, stamped timestamps are equivalent to historical
+        // aggregates — skip O(history) joins. Incomplete clocks keep the coalesce fallback.
+        if ($hasClock && ! $this->needsHistoricalActivityFallback()) {
+            $query
+                ->orderByRaw('(conversations.last_communication_at IS NULL) ASC')
+                ->orderByDesc('conversations.last_communication_at')
+                ->orderByDesc('conversations.id');
 
             return;
         }
@@ -3117,6 +3154,12 @@ final class CommunicationsWorkspaceProjection
             ->orderByRaw("({$activity} IS NULL) ASC")
             ->orderByRaw("({$activity}) DESC")
             ->orderByDesc('conversations.id');
+    }
+
+    private function needsHistoricalActivityFallback(): bool
+    {
+        return app(\App\Ark\Operations\Conversations\ConversationCommunicationActivity::class)
+            ->needsHistoricalActivityFallback();
     }
 
     /**
@@ -3147,14 +3190,37 @@ final class CommunicationsWorkspaceProjection
         }
 
         if ($hasCalls) {
+            // Prefer Stage 1 conversation_id aggregates (indexed, grows with bindings not raw legs).
+            if (SchemaPresence::hasColumn('call_sessions', 'conversation_id')) {
+                $latestCallsByConversation = DB::table('call_sessions')
+                    ->select('conversation_id')
+                    ->selectRaw('MAX(started_at) as last_call_at')
+                    ->whereNotNull('conversation_id')
+                    ->groupBy('conversation_id');
+
+                $query->leftJoinSub($latestCallsByConversation, 'comms_last_call_conversation', function ($join): void {
+                    $join->on('comms_last_call_conversation.conversation_id', '=', 'conversations.id');
+                });
+            }
+
+            // Legacy / unmatched legs only (null conversation_id) — keeps phone-surface ordering
+            // correct without rescanning every historically bound call row as volume grows.
             $fromLegs = DB::table('call_sessions')
                 ->selectRaw('normalized_from as phone, started_at')
                 ->whereNotNull('normalized_from')
-                ->where('normalized_from', '!=', '');
+                ->where('normalized_from', '!=', '')
+                ->when(
+                    SchemaPresence::hasColumn('call_sessions', 'conversation_id'),
+                    fn ($query) => $query->whereNull('conversation_id'),
+                );
             $toLegs = DB::table('call_sessions')
                 ->selectRaw('normalized_to as phone, started_at')
                 ->whereNotNull('normalized_to')
-                ->where('normalized_to', '!=', '');
+                ->where('normalized_to', '!=', '')
+                ->when(
+                    SchemaPresence::hasColumn('call_sessions', 'conversation_id'),
+                    fn ($query) => $query->whereNull('conversation_id'),
+                );
             $latestCalls = DB::query()
                 ->fromSub($fromLegs->unionAll($toLegs), 'comms_call_legs')
                 ->select('phone')
@@ -3233,27 +3299,37 @@ final class CommunicationsWorkspaceProjection
             return $listItems;
         }
 
-        /** @var Collection<string, CallSession> $latestByPhone */
-        $latestByPhone = CallSession::query()
-            ->excludingFeatureCodeDials()
-            ->where(function ($query) use ($phones): void {
-                $query->whereIn('normalized_from', $phones)
-                    ->orWhereIn('normalized_to', $phones);
-            })
-            ->orderByDesc('started_at')
-            ->orderByDesc('id')
-            ->get()
-            ->reject(fn (CallSession $session): bool => TelephonyExtensionLegDial::isInboxGhostSession($session))
-            ->reduce(function (Collection $carry, CallSession $session) use ($phones): Collection {
-                foreach ([$session->normalized_from, $session->normalized_to] as $candidate) {
-                    $phone = (string) $candidate;
-                    if ($phone !== '' && in_array($phone, $phones, true) && ! $carry->has($phone)) {
-                        $carry->put($phone, $session);
-                    }
-                }
+        // One round-trip: UNION ALL of indexed LIMIT 1 lookups (not N queries, not full-history OR).
+        $union = null;
+        foreach ($phones as $phone) {
+            $branch = CallSession::query()
+                ->excludingFeatureCodeDials()
+                ->select('call_sessions.*')
+                ->selectRaw('? as ark_match_phone', [$phone])
+                ->where(function ($query) use ($phone): void {
+                    $query->where('normalized_from', $phone)
+                        ->orWhere('normalized_to', $phone);
+                })
+                ->orderByDesc('started_at')
+                ->orderByDesc('id')
+                ->limit(1);
+            $union = $union === null ? $branch : $union->unionAll($branch);
+        }
 
-                return $carry;
-            }, collect());
+        /** @var Collection<string, CallSession> $latestByPhone */
+        $latestByPhone = collect();
+        if ($union !== null) {
+            foreach ($union->get() as $session) {
+                if (! $session instanceof CallSession
+                    || TelephonyExtensionLegDial::isInboxGhostSession($session)) {
+                    continue;
+                }
+                $phone = (string) ($session->getAttribute('ark_match_phone') ?? '');
+                if ($phone !== '' && ! $latestByPhone->has($phone)) {
+                    $latestByPhone->put($phone, $session);
+                }
+            }
+        }
 
         return array_map(function (array $item) use ($latestByPhone): array {
             if (($item['kind'] ?? '') !== 'conversation') {
@@ -3441,6 +3517,9 @@ final class CommunicationsWorkspaceProjection
         ?int $leadId = null,
         ?int $callSessionId = null,
     ): string {
+        // Never request-memoize poll stamps — they exist to observe mutations in this
+        // unit of work (and tests that mutate then re-read). Duplicate reads in one
+        // poll HTTP request are cheap aggregate queries.
         return $this->listPollStamp($filter).'.'.$this->threadPollStamp($conversationId, $leadId, $callSessionId);
     }
 
@@ -3486,12 +3565,18 @@ final class CommunicationsWorkspaceProjection
             SchemaPresence::hasTable('conversation_messages')
                 ? (string) (ConversationMessage::query()->max('id') ?? 0)
                 : '0',
-            SchemaPresence::hasTable('call_sessions')
-                ? (string) (CallSession::query()->max('id') ?? 0)
-                : '0',
-            SchemaPresence::hasTable('call_sessions')
-                ? (string) (CallSession::query()->max('updated_at') ?? '')
-                : '',
+            ...(SchemaPresence::hasTable('call_sessions')
+                ? (static function (): array {
+                    $row = CallSession::query()
+                        ->selectRaw('max(id) as max_id, max(updated_at) as max_updated_at')
+                        ->first();
+
+                    return [
+                        (string) ($row?->max_id ?? 0),
+                        (string) ($row?->max_updated_at ?? ''),
+                    ];
+                })()
+                : ['0', '']),
             // Shop/personal pin changes must invalidate list polls for other advisors.
             $pinStamp,
             $this->signals->signature(null),
