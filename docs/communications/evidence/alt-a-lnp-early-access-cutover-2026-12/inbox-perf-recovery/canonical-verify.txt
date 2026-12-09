@@ -1,0 +1,6 @@
+counts={"needs":247,"waiting":24,"resolved":548,"archived":0,"spam":4,"all":819}
+lane needs=247 waiting=24 resolved=548 all=819 sum=819
+Posson id=938 status=resolved waiting=customer events=50 selected=conversation:938
+Bradt id=954 status=resolved waiting=customer events=18 selected=conversation:954
+Garrett id=1049 status=open waiting=shop events=22 selected=conversation:1049
+garrett_in_needs=yes

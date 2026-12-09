@@ -1,0 +1,26 @@
+=== list_all wall=96.3 q=43 sql=50.4 ===
+1) 11.85ms select `conversations`.* from `conversations` left join (select `conversation_id`, MAX(occurred_at) as last_message_at from `conversation_messages` where `conversation_messages`.`d
+2) 7.61ms select `conversations`.`id`, (COALESCE(conversations.last_communication_at, (CASE WHEN comms_last_message.last_message_at IS NULL THEN (CASE WHEN comms_last_call.last_call_at IS NU
+3) 4.33ms select * from `call_sessions` where (`to_number` is null or (`to_number` not like ? and `to_number` not in (?, ?))) and (`normalized_to` is null or (`normalized_to` not like ? and 
+4) 3.63ms (select `customers`.`id` from `customers` inner join `call_sessions` on `call_sessions`.`normalized_from` = `customers`.`phone` and `call_sessions`.`customer_id` is null where `cus
+5) 3.53ms (select `customers`.`id` from `customers` inner join `call_sessions` on `call_sessions`.`normalized_from` = `customers`.`phone` and `call_sessions`.`customer_id` is null where `cus
+6) 3.15ms (select `customers`.`id` from `customers` inner join `call_sessions` on `call_sessions`.`normalized_from` = `customers`.`phone` and `call_sessions`.`customer_id` is null where `cus
+7) 2.17ms select SUM(CASE WHEN owned_by_user_id = ? THEN 1 ELSE 0 END) as mine_count, SUM(CASE WHEN owned_by_user_id IS NULL THEN 1 ELSE 0 END) as unassigned_count from `conversations` where
+8) 2.13ms select SUM(CASE WHEN status = ? AND (waiting_on != ? OR waiting_on IS NULL OR (waiting_on = ? AND follow_up_due_at IS NOT NULL AND follow_up_due_at <= ?)) THEN 1 ELSE 0 END) as nee
+9) 1.63ms select * from `repair_orders` where `customer_id` in (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) and `status` in (?, ?, ?, ?, ?, ?, ?, ?, ?
+10) 0.83ms select * from (select *, row_number() over (partition by `conversation_messages`.`conversation_id` order by `occurred_at` desc, `id` desc) as `laravel_row` from `conversation_messa
+11) 0.79ms select * from `repair_orders` where `repair_orders`.`id` in (451, 467, 486, 548, 585, 693, 721, 724, 681, 728, 731, 733, 734, 701, 683, 730, 739, 736, 738, 740)
+12) 0.76ms select status, count(*) as aggregate_count, max(updated_at) as latest_updated_at from `conversations` where `status` in (?, ?, ?) group by `status`
+=== open_garrett wall=138.7 q=190 sql=74.2 ===
+1) 10.61ms select `conversations`.* from `conversations` left join (select `conversation_id`, MAX(occurred_at) as last_message_at from `conversation_messages` where `conversation_messages`.`d
+2) 6.61ms select `conversations`.`id`, (COALESCE(conversations.last_communication_at, (CASE WHEN comms_last_message.last_message_at IS NULL THEN (CASE WHEN comms_last_call.last_call_at IS NU
+3) 4.05ms select * from `call_sessions` where (`to_number` is null or (`to_number` not like ? and `to_number` not in (?, ?))) and (`normalized_to` is null or (`normalized_to` not like ? and 
+4) 3.11ms (select `customers`.`id` from `customers` inner join `call_sessions` on `call_sessions`.`normalized_from` = `customers`.`phone` and `call_sessions`.`customer_id` is null where `cus
+5) 2.87ms (select `customers`.`id` from `customers` inner join `call_sessions` on `call_sessions`.`normalized_from` = `customers`.`phone` and `call_sessions`.`customer_id` is null where `cus
+6) 2.85ms (select `customers`.`id` from `customers` inner join `call_sessions` on `call_sessions`.`normalized_from` = `customers`.`phone` and `call_sessions`.`customer_id` is null where `cus
+7) 2.65ms select * from `call_sessions` where not (`customer_id` is null and (((`normalized_to` in (?, ?, ?, ?, ?, ?) or `to_number` in (?, ?, ?, ?, ?, ?)) and (`normalized_from` is null or 
+8) 2.64ms select * from `call_sessions` where not (`customer_id` is null and (((`normalized_to` in (?, ?, ?, ?, ?, ?) or `to_number` in (?, ?, ?, ?, ?, ?)) and (`normalized_from` is null or 
+9) 2.02ms select SUM(CASE WHEN status = ? AND (waiting_on != ? OR waiting_on IS NULL OR (waiting_on = ? AND follow_up_due_at IS NOT NULL AND follow_up_due_at <= ?)) THEN 1 ELSE 0 END) as nee
+10) 1.98ms select SUM(CASE WHEN owned_by_user_id = ? THEN 1 ELSE 0 END) as mine_count, SUM(CASE WHEN owned_by_user_id IS NULL THEN 1 ELSE 0 END) as unassigned_count from `conversations` where
+11) 1.55ms select * from `repair_orders` where `customer_id` in (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) and `status` in (?, ?, ?, ?, ?, ?, ?, ?, ?
+12) 0.82ms select * from `repair_orders` where `repair_orders`.`id` in (451, 467, 486, 548, 585, 693, 721, 724, 681, 728, 731, 733, 734, 701, 683, 730, 739, 736, 738, 740)

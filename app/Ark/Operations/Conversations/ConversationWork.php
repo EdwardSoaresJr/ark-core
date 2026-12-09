@@ -7,6 +7,7 @@ use App\Models\User;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Durable communication work on Core Conversation.
@@ -235,16 +236,10 @@ final class ConversationWork
                                     ->from('call_sessions')
                                     ->whereNotNull('call_sessions.customer_id')
                                     ->whereColumn('call_sessions.customer_id', 'conversations.customer_id');
-                            })->orWhereExists(function ($exists): void {
-                                $exists->selectRaw('1')
-                                    ->from('call_sessions')
-                                    ->join('customers', 'customers.id', '=', 'conversations.customer_id')
-                                    ->whereNull('call_sessions.customer_id')
-                                    ->where(function ($phone): void {
-                                        $phone->whereColumn('call_sessions.normalized_from', 'customers.phone')
-                                            ->orWhereColumn('call_sessions.normalized_to', 'customers.phone');
-                                    });
-                            });
+                            })->when(
+                                ($phoneMatchedCustomerIds = $this->customerIdsMatchedByUnownedCallPhone()) !== [],
+                                fn (Builder $calls) => $calls->orWhereIn('conversations.customer_id', $phoneMatchedCustomerIds),
+                            );
                         });
                 });
             }
@@ -252,13 +247,79 @@ final class ConversationWork
     }
 
     /**
+     * Customer ids whose phone matches an unowned call leg.
+     *
+     * Bound as an integer IN list (not a correlated EXISTS or nested subquery in the lane
+     * predicate). Correlated phone matching cost ~1.6s per lane scan on LugsNPlugs (~2k calls);
+     * this join+pluck is a few milliseconds and keeps lane WHERE clauses sargable.
+     *
+     * @return list<int>
+     */
+    private function customerIdsMatchedByUnownedCallPhone(): array
+    {
+        if (! \App\Ark\Runtime\Database\SchemaPresence::hasTable('call_sessions')
+            || ! \App\Ark\Runtime\Database\SchemaPresence::hasTable('customers')) {
+            return [];
+        }
+
+        $from = DB::table('customers')
+            ->select('customers.id')
+            ->join('call_sessions', function ($join): void {
+                $join->on('call_sessions.normalized_from', '=', 'customers.phone')
+                    ->whereNull('call_sessions.customer_id');
+            })
+            ->whereNotNull('customers.phone')
+            ->where('customers.phone', '!=', '');
+
+        $to = DB::table('customers')
+            ->select('customers.id')
+            ->join('call_sessions', function ($join): void {
+                $join->on('call_sessions.normalized_to', '=', 'customers.phone')
+                    ->whereNull('call_sessions.customer_id');
+            })
+            ->whereNotNull('customers.phone')
+            ->where('customers.phone', '!=', '');
+
+        return $from->union($to)
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
      * @return array{all: int, needs: int, waiting: int, resolved: int, archived: int, spam: int}
      */
     public function counts(): array
     {
-        $needs = $this->applyLane(Conversation::query(), 'needs')->count();
-        $waiting = $this->applyLane(Conversation::query(), 'waiting')->count();
-        $resolved = $this->applyLane(Conversation::query(), 'resolved')->count();
+        // One discoverable-authority scan for needs/waiting/resolved (shared identity filter),
+        // plus cheap status counts for archive/spam folders.
+        $open = ConversationStatus::Open->value;
+        $customer = ConversationWaitingOn::Customer->value;
+        $now = now();
+
+        $discoverable = Conversation::query();
+        $this->applyLane($discoverable, 'all');
+        $row = $discoverable
+            ->toBase()
+            ->selectRaw(
+                'SUM(CASE WHEN status = ? AND (waiting_on != ? OR waiting_on IS NULL OR (waiting_on = ? AND follow_up_due_at IS NOT NULL AND follow_up_due_at <= ?)) THEN 1 ELSE 0 END) as needs_count',
+                [$open, $customer, $customer, $now],
+            )
+            ->selectRaw(
+                'SUM(CASE WHEN status = ? AND waiting_on = ? AND (follow_up_due_at IS NULL OR follow_up_due_at > ?) THEN 1 ELSE 0 END) as waiting_count',
+                [$open, $customer, $now],
+            )
+            ->selectRaw(
+                'SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as resolved_count',
+                [ConversationStatus::Resolved->value],
+            )
+            ->first();
+
+        $needs = (int) ($row->needs_count ?? 0);
+        $waiting = (int) ($row->waiting_count ?? 0);
+        $resolved = (int) ($row->resolved_count ?? 0);
         $archived = $this->applyLane(Conversation::query(), 'archived')->count();
         $spam = $this->applyLane(Conversation::query(), 'spam')->count();
 

@@ -1,0 +1,9 @@
+# Read-only production profile — 2026-12-09T16:41Z (live Core 215bd994 / Stancl 5412aa35)
+# Host: ark-saas-prod-1 / tenant 5a2384d9-0669-46eb-b747-2b851cb46262
+total_ms=4717.9 query_count=46 sql_ms=4298.4 list=50
+TOP:
+1) 1423.63ms count(*) ... excludeIdentityOnly (unassigned ownerCounts lane)
+2) 1360.92ms count(*) ... needs lane (excludeIdentityOnly)
+3) 1335.68ms select conversations.* ... list + activity joins (excludeIdentityOnly WHERE)
+bucket call_sessions≈4220ms (correlated phone-match EXISTS dominates)
+warm inbox p50 (prior sample)=4343.3ms (4312.8,4339.8,4343.3,4756.8,5089.9)
