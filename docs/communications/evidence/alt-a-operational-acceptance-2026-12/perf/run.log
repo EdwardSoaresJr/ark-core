@@ -1,0 +1,21 @@
+== Candidate (tip overlay) ==
+inbox-list 0.205410
+inbox-open 0.284259
+inbox-switch 0.280823
+inbox-older-fragment 0.266561
+inbox-needs 0.228430
+== Baseline (composer pin, no Alt-A overlay) ==
+Warning: The lock file is not up to date with the latest changes in composer.json. You may be getting outdated dependencies. It is recommended that you run `composer update` or `composer update <package name>`.
+inbox-list 0.201263
+inbox-open 0.271074
+inbox-switch 0.269349
+inbox-older-fragment 0.265081
+inbox-needs 0.209003
+== Restore candidate overlay ==
+label baseline_s candidate_s delta_ms
+inbox-list 0.201 0.205 4.1
+inbox-open 0.271 0.284 13.2
+inbox-switch 0.269 0.281 11.5
+inbox-older-fragment 0.265 0.267 1.5
+inbox-needs 0.209 0.228 19.4
+PASS candidate remains well under 500ms

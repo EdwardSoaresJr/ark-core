@@ -1,0 +1,12 @@
+HTTP/2 302 
+server: nginx/1.30.7
+content-type: text/html; charset=utf-8
+location: https://lnpa031.ark-a03-1.test/app/repair-orders/1?comms_mode=team&message=26#comms
+x-powered-by: PHP/8.4.28
+cache-control: no-cache, private
+date: Wed, 09 Dec 2026 03:18:00 GMT
+x-robots-tag: noindex, nofollow, noarchive
+set-cookie: ark_display_theme=light; expires=Thu, 09 Dec 2027 03:18:00 GMT; Max-Age=31536000; path=/; samesite=lax
+set-cookie: XSRF-TOKEN=eyJpdiI6IkNTMy82a3d4WEZBMTlBNHZtc1ZCSFE9PSIsInZhbHVlIjoiaVdUZVJpRitGWFlhc1NyWFpaY1ZKNzhaRG80QlZlUkRidkZXeXN4M3MyLzFkWUJ6bSt3VHpBU3l4U01ZS2NwUUZ6T3RETGVTR2dCd3FzRzlpZ3RodlhweEpQUzB4aGs1VDBqR0V1d2h1TExTdlJ6d1Z1eExWbzhpN3kxdGFhTW8iLCJtYWMiOiI3ZTg1Nzk2YzNhZWEwYTA1YzhiZjdhNmM2ZjFlMjNlNGE1ZWQzNjlmYWRjMjI2YjViMjE2NWJlNzk0Mzk4MjNlIiwidGFnIjoiIn0%3D; expires=Wed, 09 Dec 2026 05:18:00 GMT; Max-Age=7200; path=/; secure; samesite=lax
+set-cookie: ark-session=eyJpdiI6InZNTXd6b2tTSDRKQnhZbDZTSlZIVFE9PSIsInZhbHVlIjoiTmt2eFU1clJEb2x6WklvSUQxNGlqTHE2dzBXRWRxOWVDaHQ5UTlyeXZmV2g3RTY4SmlGSjBTS2VIemxBUk9IdE9uVisxdlRPV1pyUyswUGNSUjRqakhNZTF2S1VjbG42UFVyV2hMM1pYcEZ2WWhKTkFnT1ZNQ3JsNlRXa0hUYzkiLCJtYWMiOiIwZjZkMGZiZDVhMWQ5YmZhMDMxYzZhZjY0M2ZlNWVhMzFjMDQ0NDZhYTFhN2NlYmJlYTBiNjAyNmFjNDdiMzI1IiwidGFnIjoiIn0%3D; expires=Wed, 09 Dec 2026 05:18:00 GMT; Max-Age=7200; path=/; secure; httponly; samesite=lax
+

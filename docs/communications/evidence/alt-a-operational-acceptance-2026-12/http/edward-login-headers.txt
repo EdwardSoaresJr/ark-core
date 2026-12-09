@@ -1,0 +1,12 @@
+HTTP/2 302 
+server: nginx/1.30.7
+content-type: text/html; charset=utf-8
+location: https://lnpa031.ark-a03-1.test/app/today
+x-powered-by: PHP/8.4.28
+cache-control: no-cache, private
+date: Wed, 09 Dec 2026 03:17:58 GMT
+x-robots-tag: noindex, nofollow, noarchive
+set-cookie: ark_display_theme=light; expires=Thu, 09 Dec 2027 03:17:58 GMT; Max-Age=31536000; path=/; samesite=lax
+set-cookie: XSRF-TOKEN=eyJpdiI6ImtvSE9IYmpnWWY0UmRLWGV6UjlCZ3c9PSIsInZhbHVlIjoiN2VldjlJRzROVVd3Wjk0VlUxVkZyTGdpMk1tQVQwbzNvUEEzUE1JS3FmcmF3TjVMZDdKYi9KN3JSR2o5aUkzNHllVFJxWWlKbHdId3RXRXVwYzdyY0lnUWFYWmlBUjZlT09TZUdXWFBVWnNkenE0cm05UVZiS1NKd1Uxb1lHVDgiLCJtYWMiOiIxNDYwYjcwYzJhZThiMTBlODA0MTk0YmU2MDIyYTg2MDllNTY3ZTMxY2VjOTY0YjBjMjNjZjBjZjViNzE2ZWI3IiwidGFnIjoiIn0%3D; expires=Wed, 09 Dec 2026 05:17:58 GMT; Max-Age=7200; path=/; secure; samesite=lax
+set-cookie: ark-session=eyJpdiI6IjZDK3JpcytjYUx0R1JuQ1p4WE9tOWc9PSIsInZhbHVlIjoiSHBXT1VQdXNuSzY5Y3FIdXlxT3RVQ2pKSVRGb3B6OTJCYU9VZmlqQmF1QVd2Zk5kcFdrMnhlNTY3VW1OVkR4YVdreFkwVisrMkQvU28zNmxwVXc4NzFkMllJc3VRSWZCdFNtZXRmOU5pcEFTMWx1NElvQ3M1eUZrWDVzeDdwcVoiLCJtYWMiOiJlYTkzZThmZGU1NzJhOGRhNjZlNmU1MTRhNjVkNDA4ZjE5MTUwOTRkOWZhMTA1Yzc4MTIwY2YxOTllNjRkMTIxIiwidGFnIjoiIn0%3D; expires=Wed, 09 Dec 2026 05:17:58 GMT; Max-Age=7200; path=/; secure; httponly; samesite=lax
+
