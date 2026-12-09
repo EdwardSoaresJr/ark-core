@@ -3517,12 +3517,10 @@ final class CommunicationsWorkspaceProjection
         ?int $leadId = null,
         ?int $callSessionId = null,
     ): string {
-        $memo = app(CommunicationsRequestMemo::class);
-
-        return $memo->remember(
-            'poll.signature.'.$filter.'.'.($conversationId ?? 0).'.'.($leadId ?? 0).'.'.($callSessionId ?? 0),
-            fn (): string => $this->listPollStamp($filter).'.'.$this->threadPollStamp($conversationId, $leadId, $callSessionId),
-        );
+        // Never request-memoize poll stamps — they exist to observe mutations in this
+        // unit of work (and tests that mutate then re-read). Duplicate reads in one
+        // poll HTTP request are cheap aggregate queries.
+        return $this->listPollStamp($filter).'.'.$this->threadPollStamp($conversationId, $leadId, $callSessionId);
     }
 
     /**
@@ -3530,65 +3528,61 @@ final class CommunicationsWorkspaceProjection
      */
     public function listPollStamp(string $filter): string
     {
-        $memo = app(CommunicationsRequestMemo::class);
+        // One grouped scan covers Open/Archived/Spam membership for poll invalidation.
+        $statusRows = Conversation::query()
+            ->selectRaw('status, count(*) as aggregate_count, max(updated_at) as latest_updated_at')
+            ->whereIn('status', [
+                ConversationStatus::Open->value,
+                ConversationStatus::Archived->value,
+                ConversationStatus::Spam->value,
+            ])
+            ->groupBy('status')
+            ->get()
+            ->keyBy(function ($row): string {
+                $status = $row->status;
 
-        return $memo->remember('poll.list.'.$filter, function () use ($filter): string {
-            // One grouped scan covers Open/Archived/Spam membership for poll invalidation.
-            $statusRows = Conversation::query()
-                ->selectRaw('status, count(*) as aggregate_count, max(updated_at) as latest_updated_at')
-                ->whereIn('status', [
-                    ConversationStatus::Open->value,
-                    ConversationStatus::Archived->value,
-                    ConversationStatus::Spam->value,
-                ])
-                ->groupBy('status')
-                ->get()
-                ->keyBy(function ($row): string {
-                    $status = $row->status;
+                return $status instanceof ConversationStatus ? $status->value : (string) $status;
+            });
 
-                    return $status instanceof ConversationStatus ? $status->value : (string) $status;
-                });
+        $open = $statusRows->get(ConversationStatus::Open->value);
+        $archived = $statusRows->get(ConversationStatus::Archived->value);
+        $spam = $statusRows->get(ConversationStatus::Spam->value);
 
-            $open = $statusRows->get(ConversationStatus::Open->value);
-            $archived = $statusRows->get(ConversationStatus::Archived->value);
-            $spam = $statusRows->get(ConversationStatus::Spam->value);
+        $pinStamp = '0';
+        if (SchemaPresence::hasTable('conversation_pins')) {
+            $pin = ConversationPin::query()
+                ->selectRaw('count(*) as aggregate_count, max(updated_at) as latest_updated_at')
+                ->first();
+            $pinStamp = (string) ($pin?->aggregate_count ?? 0).'|'.(string) ($pin?->latest_updated_at ?? '');
+        }
 
-            $pinStamp = '0';
-            if (SchemaPresence::hasTable('conversation_pins')) {
-                $pin = ConversationPin::query()
-                    ->selectRaw('count(*) as aggregate_count, max(updated_at) as latest_updated_at')
-                    ->first();
-                $pinStamp = (string) ($pin?->aggregate_count ?? 0).'|'.(string) ($pin?->latest_updated_at ?? '');
-            }
+        $parts = [
+            $filter,
+            (string) ($open?->aggregate_count ?? 0),
+            (string) ($open?->latest_updated_at ?? ''),
+            (string) ($archived?->aggregate_count ?? 0),
+            (string) ($spam?->aggregate_count ?? 0),
+            SchemaPresence::hasTable('conversation_messages')
+                ? (string) (ConversationMessage::query()->max('id') ?? 0)
+                : '0',
+            ...(SchemaPresence::hasTable('call_sessions')
+                ? (static function (): array {
+                    $row = CallSession::query()
+                        ->selectRaw('max(id) as max_id, max(updated_at) as max_updated_at')
+                        ->first();
 
-            $parts = [
-                $filter,
-                (string) ($open?->aggregate_count ?? 0),
-                (string) ($open?->latest_updated_at ?? ''),
-                (string) ($archived?->aggregate_count ?? 0),
-                (string) ($spam?->aggregate_count ?? 0),
-                SchemaPresence::hasTable('conversation_messages')
-                    ? (string) (ConversationMessage::query()->max('id') ?? 0)
-                    : '0',
-                ...(SchemaPresence::hasTable('call_sessions')
-                    ? (static function (): array {
-                        $row = CallSession::query()
-                            ->selectRaw('max(id) as max_id, max(updated_at) as max_updated_at')
-                            ->first();
+                    return [
+                        (string) ($row?->max_id ?? 0),
+                        (string) ($row?->max_updated_at ?? ''),
+                    ];
+                })()
+                : ['0', '']),
+            // Shop/personal pin changes must invalidate list polls for other advisors.
+            $pinStamp,
+            $this->signals->signature(null),
+        ];
 
-                        return [
-                            (string) ($row?->max_id ?? 0),
-                            (string) ($row?->max_updated_at ?? ''),
-                        ];
-                    })()
-                    : ['0', '']),
-                // Shop/personal pin changes must invalidate list polls for other advisors.
-                $pinStamp,
-                $this->signals->signature(null),
-            ];
-
-            return md5(implode('|', $parts));
-        });
+        return md5(implode('|', $parts));
     }
 
     /**

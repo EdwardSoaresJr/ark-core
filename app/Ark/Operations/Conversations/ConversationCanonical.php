@@ -95,12 +95,18 @@ final class ConversationCanonical
 
         $id = (int) $conversation->id;
 
-        /** @var Conversation $resolved */
-        $resolved = $this->memo->remember('canonical.resolve.'.$id, function () use ($conversation): Conversation {
-            return $this->resolveUncached($conversation);
+        // Memoize the authority id only — never an Eloquent instance. Cached models retain
+        // wasRecentlyCreated and other request-local flags that break later callers.
+        /** @var int $canonicalId */
+        $canonicalId = $this->memo->remember('canonical.resolve.'.$id, function () use ($conversation): int {
+            return (int) $this->resolveUncached($conversation)->id;
         });
 
-        return $resolved;
+        if ($canonicalId === $id) {
+            return $conversation;
+        }
+
+        return Conversation::query()->find($canonicalId) ?? $conversation;
     }
 
     private function resolveUncached(Conversation $conversation): Conversation
