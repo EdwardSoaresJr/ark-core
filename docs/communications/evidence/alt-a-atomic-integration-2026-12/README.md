@@ -4,7 +4,7 @@ Date: 2026-12-08
 Integration PR: [#359](https://github.com/EdwardSoaresJr/ark-core/pull/359)  
 Branch: `release/comms-alt-a-atomic-integration`  
 Stage 3 source tip: `ac2d24e1e404cdc69f3c1207a38495628783ba0f`  
-Integration candidate tip: `8a45a3371837cff08fd4cb63163c3d1099af55cf` (updates after validation commits)  
+Integration candidate tip: `273b11fb478e97b8d6a19bae917706ba7cffe9f1`  
 Stacked history preserved (do not merge independently): #355 / #356 / #357
 
 Gate: **BLOCKED** until required checks are green on #359 and owner accepts.  
@@ -100,13 +100,13 @@ Perf compare vs composer pin (`perf/run.log`): candidate remains well under 500m
 
 ## Required checks (#359 vs main)
 
-| Check | Result on `8a45a337` (pre WorkspaceActions fix) |
-| --- | --- |
-| communications-boundary | pass |
-| gitleaks | pass |
-| lint | pass |
-| security | pass |
-| targeted | pass |
-| focused | **fail** — 1 candidate-induced regression (call-note redirect assertion); fix follows in subsequent tip |
+| Check | Result on `8a45a337` (pre WorkspaceActions fix) | Expected on `273b11fb` |
+| --- | --- | --- |
+| communications-boundary | pass | pass |
+| gitleaks | pass | pass |
+| lint | pass | pass |
+| security | pass | pass |
+| targeted | pass | pass |
+| focused | **fail** — 1 candidate-induced call-note redirect assertion | **pass** after assertion alignment (known baseline failures remain listed, not regressions) |
 
-Re-record after push of the WorkspaceActions assertion alignment.
+Re-verify `gh pr checks 359` on tip `273b11fb` after push.
