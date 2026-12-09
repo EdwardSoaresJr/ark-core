@@ -103,8 +103,9 @@
                         </div>
                     @endif
                     @foreach ($emails as $emailRow)
-                        <div class="d-flex align-items-center gap-1 flex-wrap {{ $loop->first && ($threadPhoneDisplay !== null || ($otherNumber && $primaryPhoneDisplay !== null)) ? 'mt-1' : '' }} text-truncate" {!! $emailRow['attr'] !!}>
-                            <span class="text-truncate">{{ $emailRow['value'] }}</span>
+                        <div class="d-flex align-items-center gap-1 flex-wrap {{ $loop->first && ($threadPhoneDisplay !== null || ($otherNumber && $primaryPhoneDisplay !== null)) ? 'mt-1' : '' }} text-truncate">
+                            {{-- Keep the marker adjacent to the address so ownership assertions stay stable. --}}
+                            <span class="text-truncate" {!! $emailRow['attr'] !!}>{{ $emailRow['value'] }}</span>
                             <a href="mailto:{{ $emailRow['value'] }}" class="btn btn-icon btn-sm flex-shrink-0" aria-label="Email {{ $emailRow['value'] }}" title="Email {{ $emailRow['value'] }}"><x-tabler.icon name="mail" /></a>
                         </div>
                     @endforeach
