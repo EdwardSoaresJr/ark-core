@@ -10,7 +10,6 @@ use App\Ark\Operations\Communications\ScheduleOutboundSmsReplyAction;
 use App\Ark\Operations\Communications\TomorrowMorningSchedule;
 use App\Ark\Operations\Communications\UnifiedCustomerConversationProjection;
 use App\Ark\Operations\Conversations\Conversation;
-use App\Ark\Operations\Conversations\ConversationContactSurface;
 use App\Ark\Operations\Customers\Customer;
 use App\Ark\Operations\Customers\CustomerHubCommsTimeline;
 use App\Ark\Operations\Messaging\Messenger\MetaMessengerMessageTag;
@@ -76,12 +75,8 @@ class SendConversationMessageController
             $conversation = Conversation::query()->find((int) $validated['conversation_id']);
 
             abort_if($conversation === null, 422, 'This conversation no longer exists.');
-            abort_unless(
-                $conversation->contact_surface === ConversationContactSurface::Phone
-                    && filled($conversation->contact_address),
-                422,
-                'This conversation is not with this customer. Reload it and try again.',
-            );
+            // Phone endpoints and customer hubs that accept SMS are both valid (hub-only
+            // customers have no dedicated phone row). Ownership stays in assertSendableEndpoint.
             app(UnifiedCustomerConversationProjection::class)
                 ->assertSendableEndpoint($customer, $conversation, 'sms');
         }
@@ -152,7 +147,7 @@ class SendConversationMessageController
                     body: (string) ($validated['body'] ?? ''),
                     repairOrder: $repairOrder,
                     conversation: $conversation,
-                    toPhone: $conversation?->contact_address,
+                    toPhone: $conversation?->smsPhone(),
                     attachments: $files,
                 );
             }
