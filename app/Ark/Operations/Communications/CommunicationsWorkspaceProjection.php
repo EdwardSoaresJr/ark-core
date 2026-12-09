@@ -187,6 +187,9 @@ final class CommunicationsWorkspaceProjection
         // Stage 2: under canonical authority, list rows are unique by construction (authorities()).
         if (! $this->usesCanonicalAuthorityList()) {
             $listItems = $this->listDedupe->dedupe($listItems);
+        } else {
+            // Channel presence lives on the authority row (not presentation dedupe).
+            $listItems = $this->attachCanonicalChannelBadges($listItems);
         }
         // Call sessions are communication events. Apply them before channel filtering so
         // Calls & VM can see phone-latest rows even when no SMS/email message exists.
@@ -2102,6 +2105,78 @@ final class CommunicationsWorkspaceProjection
     }
 
     /**
+     * Multi-channel discussion badges for canonical authorities.
+     *
+     * Stage 2 retired presentation ListDedupe; SMS/Email presence is derived from the
+     * authority plus redirected endpoint surfaces in one batched query (no N+1).
+     *
+     * @param  list<array<string, mixed>>  $listItems
+     * @return list<array<string, mixed>>
+     */
+    private function attachCanonicalChannelBadges(array $listItems): array
+    {
+        $authorityIds = [];
+        foreach ($listItems as $item) {
+            if (($item['kind'] ?? '') !== 'conversation') {
+                continue;
+            }
+            $id = (int) Str::after((string) ($item['key'] ?? ''), 'conversation:');
+            if ($id > 0) {
+                $authorityIds[] = $id;
+            }
+        }
+        $authorityIds = array_values(array_unique($authorityIds));
+        if ($authorityIds === []) {
+            return $listItems;
+        }
+
+        $surfaces = Conversation::query()
+            ->where(function (Builder $query) use ($authorityIds): void {
+                $query->whereIn('id', $authorityIds)
+                    ->orWhereIn('canonical_conversation_id', $authorityIds);
+            })
+            ->get(['id', 'canonical_conversation_id', 'contact_surface']);
+
+        /** @var array<int, \Illuminate\Support\Collection<int, Conversation>> $byAuthority */
+        $byAuthority = [];
+        foreach ($surfaces as $surface) {
+            $authorityId = $surface->canonical_conversation_id !== null
+                ? (int) $surface->canonical_conversation_id
+                : (int) $surface->id;
+            if (! in_array($authorityId, $authorityIds, true)) {
+                continue;
+            }
+            $byAuthority[$authorityId] ??= collect();
+            $byAuthority[$authorityId]->push($surface);
+        }
+
+        $unified = app(UnifiedCustomerConversationProjection::class);
+
+        return array_map(function (array $item) use ($byAuthority, $unified): array {
+            if (($item['kind'] ?? '') !== 'conversation') {
+                return $item;
+            }
+            $id = (int) Str::after((string) ($item['key'] ?? ''), 'conversation:');
+            $endpoints = $byAuthority[$id] ?? collect();
+            if ($endpoints->isEmpty()) {
+                return $item;
+            }
+
+            $labels = array_values(array_filter(
+                $unified->channelLabelsForEndpoints($endpoints),
+                static fn (string $label): bool => $label !== 'Customer',
+            ));
+            if (count($labels) > 1) {
+                $item['channel_badges'] = $labels;
+                $item['grouped'] = true;
+                $item['channel_text'] = implode(' · ', $labels);
+            }
+
+            return $item;
+        }, $listItems);
+    }
+
+    /**
      * A linked directory person or organization names the row instead of a raw phone or email (then customer
      * name, then endpoint). Two batched lookups per list; calls borrow the name from the phone thread.
      *
@@ -2398,6 +2473,8 @@ final class CommunicationsWorkspaceProjection
         $items = $this->enrichListIdentities($items);
         if (! $this->usesCanonicalAuthorityList()) {
             $items = $this->listDedupe->dedupe($items);
+        } else {
+            $items = $this->attachCanonicalChannelBadges($items);
         }
         // Must match first-page inbox(): SQL keyset and PHP sort_at use the same activity clock.
         $items = $this->applyLatestCallCommunicationActivity($items);

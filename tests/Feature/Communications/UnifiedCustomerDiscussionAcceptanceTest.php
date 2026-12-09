@@ -163,40 +163,40 @@ function slice1AcceptanceFixture(User $advisor): array
 test('authenticated Conti acceptance: one Inbox discussion with SMS and Email badges', function (): void {
     $fixture = slice1AcceptanceFixture($this->advisor);
 
-    // All Inbox surfaces both endpoints so list dedupe can group them.
+    // Ensure customer hub adoption so phone/email are redirected storage (authorities() = one Conti row).
+    app(\App\Ark\Operations\Conversations\ConversationResolver::class)->forCustomer($fixture['customer']);
+
     $html = $this->actingAs($this->advisor)
         ->get(route('operations.communications.inbox', ['filter' => 'all']))
         ->assertOk()
         ->assertSee('Richard Conti', false)
         ->getContent();
 
-    // Activity-ordered All may keep the phone endpoint as the durable list key when it holds
-    // newer message activity than the hub; hub or phone both identify the Conti discussion.
     $hubId = Conversation::query()
         ->where('customer_id', $fixture['customer']->id)
         ->where('contact_surface', ConversationContactSurface::Customer)
         ->value('id');
-    $discussionKeys = array_values(array_filter([
-        $hubId ? 'conversation:'.$hubId : null,
-        'conversation:'.$fixture['phone']->id,
-        'conversation:'.$fixture['email']->id,
-    ]));
-    expect(collect($discussionKeys)->contains(fn (string $key): bool => str_contains($html, $key)))->toBeTrue()
+    expect($hubId)->not->toBeNull()
+        ->and($html)->toContain('data-comms-row-key="conversation:'.$hubId.'"')
+        // Multi-channel badges come from authority endpoint surfaces (not legacy ListDedupe).
         ->and($html)->toContain('data-comms-row-channel-badge')
         ->and($html)->toContain('>SMS</span>')
         ->and($html)->toContain('>Email</span>');
 
-    // Grouped list: only one customer discussion row for Conti endpoints.
-    $items = [
+    // Redirected endpoint keys must not appear as additional Inbox rows.
+    expect($html)->not->toContain('data-comms-row-key="conversation:'.$fixture['phone']->fresh()->id.'"')
+        ->and($html)->not->toContain('data-comms-row-key="conversation:'.$fixture['email']->fresh()->id.'"');
+
+    // ListDedupe under canonical authority is intentionally a pass-through; uniqueness is
+    // authorities()-owned. Prior expectation that dedupe() collapses raw endpoint items is retired.
+    $passthrough = app(CommunicationsWorkspaceListDedupe::class)->dedupe([
         [
             'key' => 'conversation:'.$fixture['phone']->id,
             'kind' => 'conversation',
             'customer_id' => $fixture['customer']->id,
-            'normalized_phone' => '7195554524',
             'channel' => 'sms',
             'channel_text' => 'SMS',
             'sort_at' => '2026-11-30T23:20:59+00:00',
-            'unread' => true,
         ],
         [
             'key' => 'conversation:'.$fixture['email']->id,
@@ -205,18 +205,9 @@ test('authenticated Conti acceptance: one Inbox discussion with SMS and Email ba
             'channel' => 'email',
             'channel_text' => 'Email',
             'sort_at' => '2026-11-30T23:20:59+00:00',
-            'unread' => false,
         ],
-    ];
-    $grouped = app(CommunicationsWorkspaceListDedupe::class)->dedupe($items);
-    expect($grouped)->toHaveCount(1)
-        ->and($grouped[0]['channel_badges'])->toEqualCanonicalizing(['SMS', 'Email'])
-        ->and($grouped[0]['unread'])->toBeTrue()
-        // Email endpoint key is retained as a sibling, not a second Inbox row.
-        ->and($grouped[0]['endpoint_keys'])->toEqualCanonicalizing([
-            'conversation:'.$fixture['phone']->id,
-            'conversation:'.$fixture['email']->id,
-        ]);
+    ]);
+    expect($passthrough)->toHaveCount(2);
 });
 
 test('authenticated Conti acceptance: opening either endpoint shows unified destinations and history', function (): void {

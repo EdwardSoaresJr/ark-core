@@ -115,9 +115,7 @@ final class ConversationRelationshipTimelineResolver
         }
 
         return [
-            'messages' => $this->conversationTimeline->forConversation($authority, $limit)
-                ->filter(fn ($message) => $message->occurred_at !== null && $message->occurred_at->lt($before))
-                ->values(),
+            'messages' => $this->conversationTimeline->forConversationBefore($authority, $before, $limit),
             'call_sessions' => $calls,
             'communication_events' => new EloquentCollection,
             'operational_events' => new EloquentCollection,
@@ -260,9 +258,7 @@ final class ConversationRelationshipTimelineResolver
             ->values();
 
         $messages = $authority instanceof Conversation
-            ? $this->conversationTimeline->forConversation($authority, $limit)
-                ->filter(fn ($message) => $message->occurred_at !== null && $message->occurred_at->lt($before))
-                ->values()
+            ? $this->conversationTimeline->forConversationBefore($authority, $before, $limit)
             : $this->conversationTimeline->forCustomerRelationshipBefore($customer, $before, $normalizedPhone, $limit);
 
         $calls = $authority instanceof Conversation

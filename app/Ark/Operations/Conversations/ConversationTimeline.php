@@ -8,6 +8,7 @@ use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Runtime\Authorization\ArkCapability;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 class ConversationTimeline
@@ -131,6 +132,31 @@ class ConversationTimeline
             collect($this->canonicalStorageIds($conversation)),
             $limit,
         );
+    }
+
+    /**
+     * Canonical storage messages strictly older than $before (SQL-bounded — not fetch-then-filter).
+     *
+     * @return Collection<int, ConversationMessage>
+     */
+    public function forConversationBefore(
+        Conversation $conversation,
+        Carbon $before,
+        int $limit = 12,
+    ): Collection {
+        $conversationIds = collect($this->canonicalStorageIds($conversation));
+        if ($conversationIds->isEmpty()) {
+            return collect();
+        }
+
+        return $this->messageQuery()
+            ->with(['participant.user', 'participant.customer', 'attachments', 'deletedBy:id,name'])
+            ->whereIn('conversation_id', $conversationIds)
+            ->where('occurred_at', '<', $before)
+            ->orderByDesc('occurred_at')
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get();
     }
 
     /**

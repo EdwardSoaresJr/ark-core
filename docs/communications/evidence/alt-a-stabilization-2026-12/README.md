@@ -95,23 +95,23 @@ No production migrate / reconcile / deploy.
 
 - Stage 1 (#355): `7f00359a1e40f32b730a01d737a4e5fd9b94520f`
 - Stage 2 (#356): `eb32cdcc8145d6ecd2f5799a7bb0cd99aaeb252b`
-- Stage 3 (#357): `f2ae12451b83a02bb93e2f62655e17b6d9847b12`
+- Stage 3 (#357): see tip after regression-closure commit (was `fe8b4a5629c492f1e9da46d8c4f67b27f7429e6e` before closure)
 
 Preview: https://lnpa031.ark-a03-1.test/app/communications/inbox
 
-Evidence: `docs/communications/evidence/alt-a-stabilization-2026-12/`
+Evidence: `docs/communications/evidence/alt-a-stabilization-2026-12/`  
+Closure detail: [regression-closure-2026-12-08.md](./regression-closure-2026-12-08.md)
 
-## Required checks (latest tip runs)
+## Required checks (pre-closure tips)
 
-- Stage 3 (#357): communications-boundary, focused, gitleaks, lint, security, targeted — pass
-- Stage 1 (#355): communications-boundary, gitleaks — pass; focused still exercises main-delta regressions
-- Stage 2 (#356): communications-boundary, gitleaks — pass; focused regressions remain (below)
+- Stage 3 (#357 @ `fe8b4a56`): communications-boundary, focused, gitleaks, lint, security, targeted — pass
+- Stage 1 (#355): communications-boundary, gitleaks, lint, security, targeted — pass; **focused FAIL (86)** vs main
+- Stage 2 (#356): communications-boundary, gitleaks, lint, security, targeted — pass; **focused FAIL (20)** vs Stage 1
 
-## Remaining focused CI blockers (not skipped)
+## Regression closure (local Stage 3)
 
-- `CommunicationsContextIntegrityTest::ann cox historical call on RO 1563…` — historical call event with visit RO #1563 not found on relationship timeline
-- `CommunicationsWorkspaceThreadPagingTest::a long thread opens…` — older page count 51 vs OLDER_PAGE 100 (Stage 1 vs main when still failing)
-- `UnifiedCustomerConversationProjectionTest::Inbox list dedupe groups Conti…` — projection still yields 2 Conti rows before Stage 2 identity-first list expectations
-- `UnifiedCustomerDiscussionAcceptanceTest::authenticated Conti acceptance…` — HTML has one Conti row but missing legacy `data-comms-row-channel-badge` (markup now `data-comms-row-channel`)
+Named Alt-A blockers (Ann Cox, older paging, Conti badges, feature-code list kinds, list_append clock) corrected on Stage 3 working tree. Local relevant suite **81 passed**; perf gate **6 passed**.
+
+**Release status: BLOCKED** — Stage 1/2 focused still cannot independently satisfy the stacked bases; propose **atomic integration** of the stack for owner acceptance rather than weakening intermediate focused contracts. Not READY FOR RELEASE.
 
 No production migrate / reconcile / deploy. No merge until owner acceptance.
