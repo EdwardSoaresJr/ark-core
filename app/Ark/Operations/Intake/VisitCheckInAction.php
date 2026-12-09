@@ -46,12 +46,14 @@ final class VisitCheckInAction
         $customer = $customerId > 0 ? Customer::query()->find($customerId) : null;
         $lead = $this->leadFromContext($context);
         $phone = $this->phoneFromContext($context);
+        $email = $this->emailFromContext($context, $customer);
+        $contactName = $this->contactNameFromContext($context, $customer);
         $vehicleId = $this->vehicleIdFromContext($context);
         $openVisitRoId = $this->openVisitRepairOrderId($context, $customer, $vehicleId);
         $appointment = $this->checkInAppointment($customer, $openVisitRoId, $context, $vehicleId);
 
-        $params = $this->intakeParams($customer, $lead, $phone, $vehicleId, $appointment);
-        if ($params === null && $customer === null && $lead === null && $phone === null) {
+        $params = $this->intakeParams($customer, $lead, $phone, $email, $contactName, $vehicleId, $appointment);
+        if ($params === null && $customer === null && $lead === null && $phone === null && $email === null) {
             // Still allow a blank Check In when the thread has no match — same as the toolbar.
             $params = [];
         }
@@ -117,6 +119,71 @@ final class VisitCheckInAction
         }
 
         return PhoneNumber::normalize($raw) ?? trim($raw);
+    }
+
+    /**
+     * Email from an unmatched email thread (or known customer) for Check In prefills.
+     *
+     * @param  array<string, mixed>  $context
+     */
+    private function emailFromContext(array $context, ?Customer $customer): ?string
+    {
+        if ($customer !== null && filled($customer->email)) {
+            return trim((string) $customer->email);
+        }
+
+        $raw = data_get($context, 'customer.email')
+            ?? data_get($context, 'thread.email')
+            ?? data_get($context, 'email');
+
+        if ((! is_string($raw) || trim($raw) === '')
+            && strtolower((string) data_get($context, 'thread.surface', '')) === 'email') {
+            $raw = data_get($context, 'thread.address');
+        }
+
+        if (! is_string($raw)) {
+            return null;
+        }
+
+        $email = trim($raw);
+
+        return $email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) ? $email : null;
+    }
+
+    /**
+     * Available contact name when the conversation is unmatched — never invents a customer match.
+     *
+     * @param  array<string, mixed>  $context
+     */
+    private function contactNameFromContext(array $context, ?Customer $customer): ?string
+    {
+        if ($customer !== null) {
+            return null;
+        }
+
+        foreach ([
+            data_get($context, 'customer.name'),
+            data_get($context, 'sections.who.Name'),
+            data_get($context, 'headline'),
+            data_get($context, 'contact_name'),
+            data_get($context, 'thread.display_name'),
+        ] as $raw) {
+            if (! is_string($raw)) {
+                continue;
+            }
+            $name = trim($raw);
+            if ($name === '' || strcasecmp($name, 'Unmatched') === 0) {
+                continue;
+            }
+            // Phone/email-only headlines are addresses, not people names.
+            if (PhoneNumber::normalize($name) !== null || filter_var($name, FILTER_VALIDATE_EMAIL)) {
+                continue;
+            }
+
+            return $name;
+        }
+
+        return null;
     }
 
     /**
@@ -329,6 +396,8 @@ final class VisitCheckInAction
         ?Customer $customer,
         ?Lead $lead,
         ?string $phone,
+        ?string $email,
+        ?string $contactName,
         ?int $vehicleId,
         ?Appointment $appointment,
     ): ?array {
@@ -364,8 +433,8 @@ final class VisitCheckInAction
             return $params;
         }
 
-        if ($phone !== null) {
-            $params = IntakeEntryQuery::fromInboundPhoneMessage($phone, '');
+        if ($phone !== null || $email !== null || $contactName !== null) {
+            $params = IntakeEntryQuery::fromUnmatchedContact($phone, $email, $contactName);
             if ($lead !== null) {
                 $params['lead_id'] = $lead->id;
                 $concern = trim((string) $lead->concern);

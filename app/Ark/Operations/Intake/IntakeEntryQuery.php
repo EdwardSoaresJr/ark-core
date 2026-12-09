@@ -96,11 +96,48 @@ final class IntakeEntryQuery
      */
     public static function fromInboundPhoneMessage(string $phone, string $body): array
     {
+        return self::fromUnmatchedContact(
+            phone: $phone,
+            email: null,
+            name: null,
+            body: $body,
+        );
+    }
+
+    /**
+     * Prefill Check In for an unmatched conversation contact without selecting a customer.
+     *
+     * @return array<string, string>
+     */
+    public static function fromUnmatchedContact(
+        ?string $phone,
+        ?string $email,
+        ?string $name,
+        string $body = '',
+    ): array {
         $params = [];
 
         $normalizedPhone = PhoneNumber::normalize($phone);
         if ($normalizedPhone !== null) {
             $params['phone'] = $normalizedPhone;
+        }
+
+        $email = trim((string) $email);
+        if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $params['email'] = $email;
+        }
+
+        $name = trim((string) $name);
+        if ($name !== '') {
+            $parts = \App\Ark\Operations\Leads\LeadContactNameParser::split($name);
+            if ($parts['first_name'] !== '') {
+                $params['first_name'] = $parts['first_name'];
+            }
+            if ($parts['last_name'] !== '') {
+                $params['last_name'] = $parts['last_name'];
+            }
+            // Keep search q so Find Customer can offer matches without auto-selecting.
+            $params['q'] = $name;
         }
 
         $concern = trim($body);

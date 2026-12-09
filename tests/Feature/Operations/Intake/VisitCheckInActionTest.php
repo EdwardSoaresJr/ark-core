@@ -275,6 +275,64 @@ test('unknown contact shows Check In prefilling the conversation phone', functio
         ->and($action['url'])->toContain('phone=7195556102');
 });
 
+test('unmatched email conversation Check In prefills email without selecting a customer', function (): void {
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+
+    $action = app(VisitCheckInAction::class)->forContext([
+        'headline' => 'Unmatched',
+        'thread' => [
+            'surface' => 'email',
+            'address' => 'warranty@supplier-alt-a.test',
+            'phone' => null,
+            'normalized_phone' => null,
+        ],
+        'customer' => [
+            'id' => null,
+            'name' => null,
+            'email' => null,
+            'matched' => false,
+            'status' => 'Unmatched',
+        ],
+    ], $advisor);
+
+    expect($action)->not->toBeNull()
+        ->and($action['key'])->toBe('check_in')
+        ->and($action['url'])->toContain('email='.rawurlencode('warranty@supplier-alt-a.test'))
+        ->and($action['url'])->not->toContain('customer_id=');
+});
+
+test('unmatched phone with available contact name prefills name and phone without auto-selecting a customer', function (): void {
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+
+    $action = app(VisitCheckInAction::class)->forContext([
+        'headline' => 'Jordan Caller',
+        'thread' => [
+            'surface' => 'phone',
+            'normalized_phone' => '7195556108',
+            'phone' => '7195556108',
+        ],
+        'customer' => [
+            'id' => null,
+            'name' => 'Jordan Caller',
+            'email' => null,
+            'matched' => false,
+            'status' => 'Unmatched',
+        ],
+        'sections' => [
+            'who' => [
+                'Name' => 'Jordan Caller',
+            ],
+        ],
+    ], $advisor);
+
+    expect($action)->not->toBeNull()
+        ->and($action['url'])->toContain('phone=7195556108')
+        ->and($action['url'])->toContain('first_name=Jordan')
+        ->and($action['url'])->toContain('last_name=Caller')
+        ->and($action['url'])->toContain('q=Jordan')
+        ->and($action['url'])->not->toContain('customer_id=');
+});
+
 test('website lead Check In prefills names when lead_id is present in context', function (): void {
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
 
