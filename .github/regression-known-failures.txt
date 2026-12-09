@@ -72,8 +72,6 @@ tests/Feature/Leads/WebsiteLeadConfirmationTest.php::website lead sends sms conf
 tests/Feature/Leads/WebsiteLeadInterruptTest.php::uncontacted website lead escalates to advisor phones after delay
 tests/Feature/Mobile/MobilePhonePeopleTest.php::people lists shop names with opaque refer uri and excludes caller mobile leg
 tests/Feature/Mobile/MobileStaffDevicesProjectionTest.php::mobile staff devices projection lists registered devices with extensions
-tests/Feature/Observations/CustomerRepliedObservationStreamTest.php::continuity badge counts unresolved observations not unread messages
-tests/Feature/Observations/CustomerRepliedObservationStreamTest.php::shop reply resolves customer_replied observation for conversation
 tests/Feature/Operations/AppointmentTest.php::advisor can open schedule create from a repair order
 tests/Feature/Operations/ArkManagerTest.php::work page renders ark manager brief instead of coming soon
 tests/Feature/Operations/CommsPressureGateTest.php::comms escalation texts active advisors after delay
@@ -98,7 +96,6 @@ tests/Feature/Operations/OperationalCommunicationWorkflowTest.php::viewed estima
 tests/Feature/Operations/OperationalEventStreamTest.php::operational events record after successful server mutations with minimal payloads
 tests/Feature/Operations/OperationalIdentityHeaderTest.php::repair order review header shows service lane identity band without presentation card
 tests/Feature/Operations/OperatorAdoptionPassTest.php::it schedules without asking for a customer id
-tests/Feature/Operations/OutboundSmsVisibilityTest.php::mobile conversation send records on the viewed conversation thread
 tests/Feature/Operations/OutboundSmsVisibilityTest.php::outbound sms appears on customer hub timeline after send
 tests/Feature/Operations/OwnerCallIntelligenceTest.php::core settings no longer expose call intelligence provider configuration
 tests/Feature/Operations/PartsMatrixTuneTest.php::parts matrix tune assistant simulates markup changes on closed sample
