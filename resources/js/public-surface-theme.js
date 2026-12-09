@@ -140,6 +140,11 @@ export function initPublicSurfaceTheme() {
     });
 
     document.querySelectorAll('[data-public-surface-theme-toggle]').forEach((toggle) => {
+        if (toggle.dataset.arkThemeBound === '1') {
+            return;
+        }
+
+        toggle.dataset.arkThemeBound = '1';
         toggle.addEventListener('click', () => {
             if (! visitorChoiceAllowed()) {
                 return;

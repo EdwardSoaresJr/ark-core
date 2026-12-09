@@ -28,6 +28,8 @@ test('without a host theme source the customer shell uses Core defaults and the 
         ->toContain('<style data-customer-theme>.public-surface{--public-brand:#0b5ed7;')
         ->toContain('data-customer-header="light"')
         ->toContain('data-public-surface-theme-toggle')
+        ->toContain('Host and parent-domain cookies disagree')
+        ->toContain('max-age=0')
         ->toContain('<title>Fir Auto</title>')
         ->toContain('<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,')
         ->not->toContain('ark-32x32.png')
@@ -67,7 +69,31 @@ test('a host theme source sets the brand, header, fonts, and favicon of every cu
         ->toContain('data-customer-header="dark"')
         ->toContain('family=roboto:400,500,700,900')
         ->toContain('<link rel="icon" href="/_sites/assets/0123456789abcdef0123456789abcdef01234567.png">')
-        ->not->toContain('ark-32x32.png');
+        ->not->toContain('ark-32x32.png')
+        ->not->toContain('sizes="32x32"');
+});
+
+test('an svg shop favicon also links the ico and png fallbacks', function () {
+    if (! file_exists(public_path('build/manifest.json'))) {
+        $this->markTestSkipped('Vite build assets are not present.');
+    }
+
+    app()->instance(CustomerThemeSource::class, new class implements CustomerThemeSource
+    {
+        public function theme(): ?array
+        {
+            return ['favicon' => '/shop-files/brand-icons/favicon-abc123def456.svg'];
+        }
+    });
+
+    $html = customerShellHtml();
+
+    expect($html)
+        ->toContain('<link rel="icon" href="/shop-files/brand-icons/favicon-abc123def456.ico" sizes="any">')
+        ->toContain('<link rel="icon" type="image/svg+xml" href="/shop-files/brand-icons/favicon-abc123def456.svg">')
+        ->toContain('<link rel="icon" type="image/png" sizes="32x32" href="/shop-files/brand-icons/favicon-abc123def456-32.png">')
+        ->toContain('<link rel="icon" type="image/png" sizes="16x16" href="/shop-files/brand-icons/favicon-abc123def456-16.png">')
+        ->not->toContain('data:image/svg+xml,');
 });
 
 test('a failing theme source never breaks a customer page', function () {
