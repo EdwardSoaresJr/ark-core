@@ -1,0 +1,5 @@
+conversations	946
+messages	2504
+calls	2198
+bindings	0
+redirects	0

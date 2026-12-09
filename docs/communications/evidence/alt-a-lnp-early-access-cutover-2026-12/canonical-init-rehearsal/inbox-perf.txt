@@ -1,0 +1,8 @@
+inbox_ms=580.8 list_count=50
+authority_938 on_first_page=yes
+authority_954 on_first_page=yes
+authority_1049 on_first_page=yes
+endpoint_860 on_first_page=no
+endpoint_935 on_first_page=no
+endpoint_1048 on_first_page=no
+garrett_thread_ms=614.6 events=19

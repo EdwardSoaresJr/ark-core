@@ -1,0 +1,7 @@
+id	customer_id	contact_surface	contact_address	status	canonical_conversation_id	msgs
+860	464	phone	8056742959	resolved	NULL	4
+938	464	customer	customer:464	resolved	NULL	4
+935	499	phone	7192872571	resolved	NULL	4
+954	499	customer	customer:499	resolved	NULL	6
+1048	504	phone	7027715384	resolved	NULL	1
+1049	504	customer	customer:504	open	NULL	2

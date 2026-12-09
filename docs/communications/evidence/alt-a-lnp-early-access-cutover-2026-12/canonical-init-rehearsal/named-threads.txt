@@ -1,0 +1,10 @@
+Posson conversation=938 event_count=50 kinds={"approval":6,"vehicle_status":11,"sms":7,"call":19,"estimate_sent":1,"estimate_viewed":1,"inspection":5}
+Bradt conversation=954 event_count=18 kinds={"vehicle_status":5,"approval":2,"sms":10,"inspection":1}
+Garrett conversation=1049 event_count=19 kinds={"call":5,"sms":2,"vehicle_status":4,"approval":3,"inspection":2,"estimate_sent":1,"estimate_viewed":1,"voicemail":1}
+who	msgs
+Posson	8
+Bradt	10
+Garrett	3
+who	calls
+Posson	20
+Garrett	6

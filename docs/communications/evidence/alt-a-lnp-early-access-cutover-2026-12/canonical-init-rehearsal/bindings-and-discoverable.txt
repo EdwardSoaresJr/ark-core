@@ -1,0 +1,7 @@
+id	conversation_id	channel_surface	normalized_address	valid_from	valid_to	active_slot	source	created_at	updated_at
+715	938	email	stevenjposson@gmail.com	2026-12-09 15:53:32	NULL	1	customer	2026-12-09 15:53:32	2026-12-09 15:53:32
+714	938	phone	8056742959	2026-12-09 15:53:32	NULL	1	customer	2026-12-09 15:53:32	2026-12-09 15:53:32
+759	954	phone	7192872571	2026-12-09 15:53:33	NULL	1	customer	2026-12-09 15:53:33	2026-12-09 15:53:33
+765	1049	phone	7027715384	2026-12-09 15:53:33	NULL	1	customer	2026-12-09 15:53:33	2026-12-09 15:53:33
+discoverable_approx
+775

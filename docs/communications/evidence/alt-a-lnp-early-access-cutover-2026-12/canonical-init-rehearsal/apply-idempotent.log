@@ -1,0 +1,33 @@
+
+ INFO Applying — existing messages stay on endpoint storage rows; authority consolidates on customer hubs. 
+
++----------------------------+-------+
+| Metric | Count |
++----------------------------+-------+
+| Customers inspected | 497 |
+| Already initialized | 497 |
+| Hubs ensured | 0 |
+| Siblings adopted | 0 |
+| Unmatched bindings created | 0 |
+| Call sessions linked | 0 |
+| Status reconciled | 0 |
+| Read cursors merged | 0 |
+| Assignments copied | 0 |
+| Activity clocks backfilled | 0 |
+| Skipped (ambiguous) | 7 |
+| Errors | 0 |
++----------------------------+-------+
+
+ WARN Ambiguous rows skipped — review manually: 
+
++--------------------+-----------+------------------------------------------------------+
+| Kind | Reference | Detail |
++--------------------+-----------+------------------------------------------------------+
+| unmatched_endpoint | 192 | Shared or ambiguous contact; left for manual review. |
+| unmatched_endpoint | 494 | Shared or ambiguous contact; left for manual review. |
+| unmatched_endpoint | 755 | Shared or ambiguous contact; left for manual review. |
+| unmatched_endpoint | 922 | Shared or ambiguous contact; left for manual review. |
+| unmatched_endpoint | 923 | Shared or ambiguous contact; left for manual review. |
+| call_session | 688 | Ambiguous phone for conversation_id backfill. |
+| call_session | 692 | Ambiguous phone for conversation_id backfill. |
++--------------------+-----------+------------------------------------------------------+
