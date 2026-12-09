@@ -10,7 +10,7 @@ Gate remains **BLOCKED** (not READY FOR RELEASE). No production migrate / reconc
 | 2 | #356 | `eb32cdcc8145d6ecd2f5799a7bb0cd99aaeb252b` |
 | 3 | #357 | `fe8b4a5629c492f1e9da46d8c4f67b27f7429e6e` |
 
-Stage 3 tip after this closure commit is recorded in [README.md](./README.md).
+Stage 3 tip after closure: `7d982feae0e0ae2d45ccc365f0bfd974363d0592`.
 
 ## Root causes and corrections
 

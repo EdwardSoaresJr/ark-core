@@ -95,7 +95,7 @@ No production migrate / reconcile / deploy.
 
 - Stage 1 (#355): `7f00359a1e40f32b730a01d737a4e5fd9b94520f`
 - Stage 2 (#356): `eb32cdcc8145d6ecd2f5799a7bb0cd99aaeb252b`
-- Stage 3 (#357): see tip after regression-closure commit (was `fe8b4a5629c492f1e9da46d8c4f67b27f7429e6e` before closure)
+- Stage 3 (#357): `7d982feae0e0ae2d45ccc365f0bfd974363d0592`
 
 Preview: https://lnpa031.ark-a03-1.test/app/communications/inbox
 
