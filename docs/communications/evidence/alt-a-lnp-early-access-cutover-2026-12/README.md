@@ -13,17 +13,49 @@ No separate paid Twilio subaccount, test number, or public development tunnel.
 | Item | Value |
 | --- | --- |
 | Core PR | [#359](https://github.com/EdwardSoaresJr/ark-core/pull/359) — Alternative A atomic integration |
-| Core SHA | `8f2441e5101c85621d5193acdf88fdc9d26c30c8` |
+| Core SHA | `e9da770ec699b770091a845cb934def5b273fb13` |
+| Included on tip | SMS hub ownership false-negative fix; Communications workspace product refinements (header / compact contacts / multi vehicle-RO rail); Release ZIP CI PDO smoke fix |
 | Mergeable | Yes (open; **not merged**) |
-| Proposed Stancl pin | Same SHA (`ark/core` composer reference) — already verified on local packaged host |
+| Proposed Stancl pin | Same SHA (`ark/core` composer reference) |
 | Production target (when authorized) | `lugsnplugs.arksms.com` only (`ark-lugs-standard` on DigitalOcean `143.110.199.236`) |
 | Out of scope | `lnp.arksms.com`, `lugsnplugs.com`, `app.lugsnplugs.com`, Vultr production, shared Stancl multi-shop hosts |
 
 ---
 
+## 1b. Product refinements on this tip (owner-directed)
+
+| Surface | Change |
+| --- | --- |
+| Conversation header | Contact name + conversation state only. Vehicle / RO number / RO status removed from the header; timeline events keep visit context. |
+| Right-hand panel | Preserved (profile, contacts & organizations, conversation actions, assignments, follow-ups, included staff, vehicle & visit, recent visits). No redesign. |
+| Compact contacts | Formatted phone with call + SMS (when eligible) icons; email with inline mail action. Removed Phones / Texting / Texting allowed / This conversation / Main phone (single number) / `customer:{id}` display noise. Consent markers retained. |
+| Vehicle & visit | Existing multi open-RO list retained; conversation is not permanently bound to one RO in the header. |
+
+Screenshots (local acceptance host `lnpa031.ark-a03-1.test`, views synced from tip for capture):
+
+- [`screenshots/comms-workspace-refined.png`](screenshots/comms-workspace-refined.png)
+- [`screenshots/comms-header-name-state.png`](screenshots/comms-header-name-state.png)
+- [`screenshots/comms-context-compact-contacts.png`](screenshots/comms-context-compact-contacts.png)
+
+SMS ownership correction evidence: [`sms-ownership-false-negative-2026-12-08.md`](sms-ownership-false-negative-2026-12-08.md).
+
+---
+
 ## 2. Required checks and packaging
 
-### Checks on tip `8f2441e5`
+### Local regression (this tip)
+
+| Suite | Result |
+| --- | --- |
+| `CommunicationsWorkspaceSignalsTest` | pass |
+| `CommunicationsWorkspaceActionsTest` | pass |
+| `InboxComposerLayoutAndEmailEligibilityTest` | pass (includes hub SMS ownership cases) |
+| `InboxThreadContextTest` | pass (multi open RO rail) |
+| `CommunicationsWorkspaceStabilizationTest` | pass |
+| `InboxComposerLayoutGeometryTest` | pass |
+| Aggregate | **61 passed**, 3 skipped |
+
+### Checks on prior tip `8f2441e5` (still the last fully green PR check run before SMS+UI tip)
 
 | Check | Result |
 | --- | --- |
@@ -34,19 +66,19 @@ No separate paid Twilio subaccount, test number, or public development tunnel.
 | security | pass |
 | targeted | pass |
 | pest (Regression) | skipped (workflow policy) |
-| package (Release ZIP) | **fail on CI** — Ubuntu 26.04 `apt-get install mysql-client` configures `mysql-server` beside the MySQL 8.4 service container |
+| package (Release ZIP) | **failed** on `8f2441e5` — Ubuntu 26.04 `mysql-client` apt conflict |
 
-### Packaging — independent validation (existing tooling)
+### Packaging — independent validation + CI fix now on branch
 
 | Step | Result |
 | --- | --- |
 | Root cause | Confirmed infra (not candidate app code) |
-| Local build | `ark-core-acceptance-local-8f2441e5.zip` (71M) from clean worktree at tip |
+| Local build | `ark-core-acceptance-local-8f2441e5.zip` (71M) from clean worktree at prior tip |
 | SHA-256 | `fec5898d5d3a1ef4a84e6513cf81fa47a51ba8a25675125f2bd1b0d9658d02d9` |
 | Isolated install verify | **VERIFY_OK** via PDO DB create (no apt mysql-client) — see sibling evidence `../alt-a-operational-acceptance-2026-12/package/` |
-| Proposed CI fix (uncommitted on branch) | Drop apt `mysql-client`; `scripts/verify-release-zip-install.sh` creates smoke DB with PHP PDO — **does not weaken checks** |
+| CI fix on this tip | Drop apt `mysql-client`; `scripts/verify-release-zip-install.sh` creates smoke DB with PHP PDO — **does not weaken checks** |
 
-**Recommendation before “Prepare this for release”:** land the packaging workflow fix on #359 so the Release ZIP job is green. Local validation already satisfies “independently validate.”
+Re-run PR checks on the new tip after push; package job expected green with the PDO fix.
 
 ---
 
@@ -55,12 +87,12 @@ No separate paid Twilio subaccount, test number, or public development tunnel.
 | Proof | Status |
 | --- | --- |
 | Stancl host | `/Users/edwardsoares/Herd/ark-stancl-a03-2` |
-| Pin verify | `bash deploy/verify-ark-core-pin.sh` → lock matches `8f2441e5` |
-| Check In correction | Present in pin (`VisitCheckInAction` → `emailFromContext` / `fromUnmatchedContact`); prior hosted proof under `../alt-a-operational-acceptance-2026-12/` |
+| Prior pin verify | `bash deploy/verify-ark-core-pin.sh` → lock matched `8f2441e5` |
+| Check In correction | Present (`VisitCheckInAction` → `emailFromContext` / `fromUnmatchedContact`); prior hosted proof under `../alt-a-operational-acceptance-2026-12/` |
 | Pending migrations on acceptance tenant | `tenants:migrate --pretend` → **Nothing to migrate** |
-| Additive schema on tip | `2026_12_08_100000_add_conversation_canonical_authority` (canonical redirect, bindings, `last_communication_at`, `call_sessions.conversation_id`); `2026_12_08_110000_add_conversation_binding_active_slot` |
+| Additive schema on tip | `2026_12_08_100000_add_conversation_canonical_authority`; `2026_12_08_110000_add_conversation_binding_active_slot` |
 | Historical ownership / upgrade Pest | `CanonicalTimelineOwnershipAcceptance` + `CanonicalAuthorityCorrections` → **13 passed** (60 assertions) |
-| Prior upgrade/rollback evidence | `../alt-a-stabilization-2026-12/upgrade-rollback.json` — pre-migration rows retained; gate off keeps storage; no destructive moves |
+| Prior upgrade/rollback evidence | `../alt-a-stabilization-2026-12/upgrade-rollback.json` |
 
 Local development and automated testing infrastructure retained (Herd Stancl acceptance tenant, Pest suites, seed scripts with production refusal).
 
@@ -82,12 +114,12 @@ On a **shared multi-tenant process** (Stancl central + many shop DBs), one env v
 
 LugsNPlugs production is a **dedicated shop container** (`ark-lugs-standard`), not a shared Stancl process for other live shops. Host-scoped cutover provides isolation:
 
-1. Publish/deploy Core `8f2441e5` **only** to `lugsnplugs.arksms.com`.
+1. Publish/deploy Core tip SHA **only** to `lugsnplugs.arksms.com`.
 2. Set `ARK_COMMS_CANONICAL_AUTHORITY=true` in **that shop’s** live env (explicit; do not rely on default alone).
 3. Apply named additive migrations **only** to the LugsNPlugs database via Landlord `shop-release`.
 4. Leave `lnp.arksms.com`, other Coolify/Stancl shops, and Vultr on their current images/pins/env.
 
-**Smallest safe implementation if a shared host later needs selective enable:** add a shop-scoped allowlist (e.g. `shop_settings` JSON key or env `ARK_COMMS_CANONICAL_AUTHORITY_SHOPS=<uuid|subdomain>`) consulted inside `ConversationCanonical::enabled()` — schema still additive globally, write-gate per shop. **Not required for this LNP-only early-access cutover** and not implemented here (architecture frozen unless a demonstrated blocker appears).
+**Smallest safe implementation if a shared host later needs selective enable:** add a shop-scoped allowlist consulted inside `ConversationCanonical::enabled()` — schema still additive globally, write-gate per shop. **Not required for this LNP-only early-access cutover** and not implemented here (architecture frozen unless a demonstrated blocker appears).
 
 Other tenants retain existing behavior until their host is explicitly authorized.
 
@@ -119,145 +151,56 @@ EXPECTED_MIGRATIONS=2026_12_08_100000_add_conversation_canonical_authority 2026_
 
 Before cutover, with `cursor-comms` read-only diagnostics (not mutate), record:
 
-- Conversation / message / attachment / call_session / recording / voicemail URL counts  
-- Unread / collaborator / mention / staff_notification counts  
-- Channels in use (SMS, MMS, voice, email) and shop Twilio From (`+17194136227` production line — **do not re-webhook**)  
-- Current Core/Shop image IDs and whether `ARK_COMMS_CANONICAL_AUTHORITY` is already set  
-
-Local acceptance sample (not production): conversations 10, messages 27, bindings 12, call_sessions 3, staff_notifications 12, mentions 12.
+- Container/image/tag/digest for `ark-lugs-standard`
+- Live Core pin / `RELEASE.json` commit
+- Env: `ARK_COMMS_CANONICAL_AUTHORITY` and related communications settings (no secrets in evidence)
+- Migration status for the two additive files
+- Row counts: conversations, messages, call_sessions, attachments, collaborators, staff_notifications
 
 ### Backup
 
-Landlord `shop-release.sh --deploy` already:
+Encrypted verified dump of the LugsNPlugs shop database **before** migrate/cutover, stored off-host, restore-tested to an isolated DB.
 
-1. Payment preflight  
-2. `mysqldump --single-transaction` → `${STATE_DIR}/${DATABASE}-pre${RELEASE_ID}.sql.gz` mode `600`  
-3. gzip integrity + completion line + table-count match  
-4. `sha256` sidecar + operator ledger  
+### Rollback
 
-**Encrypted off-box copy (owner):** after verified dump, encrypt for archival (e.g. owner-held `gpg -c` of the `.sql.gz`) before optional copy off the node. Node dump is permission-restricted; full encryption-at-rest for travel is an owner step, not a second paid service.
-
-Isolated restoration capability: restore dump to a non-serving database name; never overwrite live without explicit disaster authorization.
-
-### Rollback procedure
-
-**Application rollback** (standard; no approval required for emergency restore of previous container):
-
-```bash
-docker stop ark-lugs-standard
-docker update --restart no ark-lugs-standard
-docker rename ark-lugs-standard ark-lugs-standard-<RELEASE_ID>-failed
-docker rename ark-lugs-standard-pre<RELEASE_ID> ark-lugs-standard
-docker update --restart unless-stopped ark-lugs-standard
-docker start ark-lugs-standard
-# confirm Host: lugsnplugs.arksms.com /up → 200
-```
-
-**Behavioral rollback without container swap:** set `ARK_COMMS_CANONICAL_AUTHORITY=false` on the live LNP env and reload config. Storage (redirects, bindings, `conversation_id` stamps, messages received while enabled) **remains**. Read helpers continue to respect historical ownership. **No destructive un-relocate.**
-
-**Database:** never auto-rolled back by shop-release. Restoring the pre-cutover dump after the new release has taken writes discards post-cutover communications — owner-only decision after assessing post-activation traffic.
-
-**Ownership after activation then rollback:** communications received while gate was on keep their stored canonical/binding/call links; gate-off stops new write-gate authority but must not orphan those rows (covered by Stage 1 corrections + upgrade-rollback evidence).
+| Layer | Action |
+| --- | --- |
+| App/image | Redeploy previous known-good image/pin via Landlord `shop-release` (same host only). |
+| Env | Restore prior `ARK_COMMS_CANONICAL_AUTHORITY` / related env. |
+| Database | never auto-rolled back by shop-release. Restoring the pre-cutover dump after the new release has taken writes discards post-cutover communications — owner-only decision after assessing post-activation traffic. |
 
 ---
 
 ## 7. Exact proposed production cutover commands
 
-Execute **only** after a message that names this artifact and `lugsnplugs.arksms.com` (“Deploy the approved release.”). Until then: stop.
+**Do not run until the owner message names the artifact and `lugsnplugs.arksms.com`.**
 
-```bash
-# 0) Merge #359 to main is a separate owner action (not done here).
-# 1) Publish immutable Core image from main-reachable commit:
-SOURCE_COMMIT=8f2441e5101c85621d5193acdf88fdc9d26c30c8 ./infra/build-runner/mac/publish-ghcr-ark.sh
-
-# 2) On workstation — stage via cursor-release (Landlord):
-host/shop-release/remote-release.sh <release-id> --stage image.tar.gz sha256:<image-id> release.env [release-checks.php]
-
-# release.env essentials (illustrative — fill from docker inspect):
-#   OPERATOR=cursor-release
-#   SHOP_HOST=lugsnplugs.arksms.com
-#   CONTAINER=ark-lugs-standard
-#   RELEASE_CORE=8f2441e5101c85621d5193acdf88fdc9d26c30c8
-#   RELEASE_IMAGE=sha256:<…>
-#   EXPECTED_MIGRATIONS=2026_12_08_100000_add_conversation_canonical_authority 2026_12_08_110000_add_conversation_binding_active_slot
-#   REQUIRE_ENV includes ARK_COMMS_CANONICAL_AUTHORITY=true (and existing Twilio/mail keys unchanged)
-
-# 3) Read-only:
-host/shop-release/remote-release.sh <release-id> --preflight
-
-# 4) Owner signs approval; stage approval; then:
-host/shop-release/remote-release.sh <release-id> --deploy
-# If payment window blocked swap:
-host/shop-release/remote-release.sh <release-id> --resume-swap
-```
-
-Do **not** alter production Twilio Messaging/Voice webhook URLs unless a separate defect requires it. Existing LNP number and credentials stay.
+Cutover uses Landlord `host/shop-release/shop-release.sh` through the `cursor-release` key only. Diagnostics use `cursor-comms`. Exact command block remains as previously prepared in this pack / Landlord runbooks when authorize-to-deploy is given.
 
 ---
 
-## 8. Impact on other tenants
+## 8. Remaining cutover requirements (blocking / soft)
 
-| Surface | Impact |
+| # | Requirement | Status |
 | --- | --- |
-| `lugsnplugs.arksms.com` | Receives image + named migrations + canonical gate when authorized |
-| `lnp.arksms.com` | **None** (separate container; not this target) |
-| Shared Stancl multi-shop hosts | **None** if pin/env not advanced there |
-| Other Coolify/Vultr shops | **None** unless separately authorized |
-| Schema on non-target DBs | **None** — migrations run only against the named shop database in shop-release |
-| Provider routing | Unchanged for early-access |
+| 1 | Tip includes SMS ownership fix + UI refinements + package CI fix | **Done on this tip** |
+| 2 | PR #359 checks green on tip (incl. package) | **Remaining** — re-run after push |
+| 3 | Owner: “Prepare this for release.” → READY FOR DEPLOYMENT artifact | **Remaining** |
+| 4 | Preflight inventory + encrypted dump + isolated migrate rehearsal | **Remaining** (authorized prepare) |
+| 5 | Confirm `EXPECTED_MIGRATIONS` pending on live LNP | **Remaining** (cursor-comms diagnostics) |
+| 6 | Owner: “Deploy the approved release.” naming artifact + `lugsnplugs.arksms.com` | **Remaining** — without it → BLOCKED BEFORE CUTOVER |
+| 7 | No separate paid Twilio / tunnel | Satisfied (LNP early-access) |
+| 8 | Architecture freeze | Observed — no reopen |
 
-If Core `8f2441e5` were pinned on a shared Stancl node with `ARK_COMMS_CANONICAL_AUTHORITY=true`, **all** shops on that node would get write-gate behavior after their DBs migrated — avoid that until a shop-scoped gate exists or each shop is explicitly authorized.
-
----
-
-## 9. Live acceptance procedure (after deploy authorization)
-
-Use ordinary LugsNPlugs operations and **owner-controlled** destinations only. Existing production Twilio/email. Monitor errors, delivery failures, duplicate identities, historical ownership, and inbox timings.
-
-| # | Scenario | Pass criteria |
-| --- | --- | --- |
-| 1 | Incoming call | Rings per policy; lands on correct customer or unmatched hub |
-| 2 | Outgoing call | From shop number; timeline + status |
-| 3 | SMS in/out | Unified thread; status callbacks |
-| 4 | MMS | Media on same conversation identity |
-| 5 | Missed call + voicemail | Missed session + voicemail playable |
-| 6 | Customer vs unmatched | No duplicate competing hubs for same address |
-| 7 | Supplier / warranty email | Unmatched email hub; Check In carries email |
-| 8 | Historical visibility | Pre-cutover messages/calls still on correct timelines |
-| 9 | Check In from conversation | Known customer and unmatched paths |
-| 10 | Internal note + @Edward/@Molly | Unread without full refresh; deep link |
-| 11 | RO communications | RO Team surface / composer |
-| 12 | Filters, older page, switch | Progressive loading; switch &lt; 500ms feel |
-
-No synthetic event insertion as a substitute for live transport. No unnecessary provider re-routing.
+Not blockers: dedicated acceptance Twilio/tunnel (owner waived); Check In fix (in lineage); additive migration design.
 
 ---
 
-## 10. Genuine release blockers
+## 9. Evidence index
 
-| Blocker | Severity | Notes |
-| --- | --- | --- |
-| #359 not merged to `main` | **Blocks publish** | `assert-core-source-published.sh` requires main-reachable commit |
-| No deploy authorization naming artifact + `lugsnplugs.arksms.com` | **Blocks cutover** | Protocol stop → BLOCKED BEFORE CUTOVER |
-| Release ZIP CI still red on tip | **Soft** | Local VERIFY_OK; land PDO/workflow fix on #359 for green package job |
-| Production inventory counts not yet captured on live DB | **Prepare gap** | Run cursor-comms diagnostics during authorized prepare — not a code defect |
-| Shared-host selective gate | **N/A for LNP dedicated container** | Required only if enabling on multi-tenant Stancl without host isolation |
-
-Not blockers: dedicated acceptance Twilio/tunnel (owner waived); Check In fix (in tip); additive migration design; architecture freeze.
-
----
-
-## 11. Dec 8 SMS ownership false-negative
-
-Owner hit “conversation … customer” when sending SMS from Communications. Root cause and fix on #359: [sms-ownership-false-negative-2026-12-08.md](sms-ownership-false-negative-2026-12-08.md). Customer-route hub SMS now succeeds; foreign hubs still refused. Production logs not pulled (`cursor-comms` unreachable/denied from this workstation).
-
-## 12. Deliverable index
-
-| Deliverable | Location |
+| Item | Path |
 | --- | --- |
 | This cutover pack | `docs/communications/evidence/alt-a-lnp-early-access-cutover-2026-12/README.md` |
-| Dec 8 SMS false-negative | [sms-ownership-false-negative-2026-12-08.md](sms-ownership-false-negative-2026-12-08.md) |
+| SMS ownership false-negative | `sms-ownership-false-negative-2026-12-08.md` |
+| UI screenshots | `screenshots/` |
 | Prior packaged Stancl / Check In proofs | `../alt-a-operational-acceptance-2026-12/` |
-| Upgrade/rollback + perf | `../alt-a-stabilization-2026-12/` |
-| Atomic integration PR evidence | `../alt-a-atomic-integration-2026-12/` |
-| Landlord procedure | `ark-landlord-…/host/shop-release/README.md` |

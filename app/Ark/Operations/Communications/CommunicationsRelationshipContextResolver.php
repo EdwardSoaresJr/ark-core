@@ -118,11 +118,11 @@ final class CommunicationsRelationshipContextResolver
             $phone = $conversation->contact_surface === ConversationContactSurface::Phone
                 ? PhoneNumber::normalize((string) $conversation->contact_address)
                 : null;
+            $rawAddress = trim((string) $conversation->contact_address);
+            $internalAddress = preg_match('/^(customer|person|organization|user):/i', $rawAddress) === 1;
             $displayPhone = $phone !== null
                 ? (PhoneNumber::display($phone) ?? $phone)
-                : (trim((string) $conversation->contact_address) !== ''
-                    ? trim((string) $conversation->contact_address)
-                    : null);
+                : ($rawAddress !== '' && ! $internalAddress ? $rawAddress : null);
 
             $customer = null;
             $participantCustomerId = $participantCustomerIds->get($conversation->id);

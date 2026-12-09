@@ -70,8 +70,9 @@ jobs:
           DB_USERNAME: root
           DB_PASSWORD: ''
         run: |
-          # verify script uses mysql CLI against local root; map service.
-          sudo apt-get update -qq && sudo apt-get install -y -qq mysql-client
+          # Do not apt-install mysql-client on ubuntu-26.04: that package pulls
+          # mysql-server postinst, which fails beside the workflow MySQL 8.4 service.
+          # verify-release-zip-install.sh creates the smoke DB via PHP PDO (pdo_mysql).
           ZIP=$(ls dist/*.zip | head -1)
           scripts/verify-release-zip-install.sh "$ZIP" /tmp/ark-zip-ci-install
 

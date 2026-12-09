@@ -51,9 +51,6 @@ function inboxComposerLayoutPanelHtml(string $variant): string
         ? <<<'HTML'
             <div class="d-flex flex-nowrap align-items-center column-gap-2 small text-secondary overflow-hidden" data-comms-thread-visit>
                 <span class="badge bg-red-lt flex-shrink-0">Needs attention</span>
-                <a href="#" class="fw-medium flex-shrink-0">RO #1862</a>
-                <span class="text-truncate">2014 Chevrolet Silverado 1500</span>
-                <span class="badge bg-secondary-lt flex-shrink-0">Draft</span>
             </div>
             HTML
         : '<div class="d-flex flex-nowrap align-items-center column-gap-2 small text-secondary overflow-hidden" data-comms-thread-visit></div>';

@@ -35,17 +35,21 @@ fi
 
 php -r '$j=json_decode(file_get_contents($argv[1]),true); foreach(["version","commit","tree","document_root","setup"] as $k){ if(empty($j[$k])){fwrite(STDERR,"missing $k\n"); exit(1);} } echo "release_commit=".$j["commit"]."\n"; echo "release_version=".$j["version"]."\n";' "$APP/RELEASE.json"
 
-# Isolated DB name for install smoke (requires local MySQL).
+# Isolated DB name for install smoke (requires reachable MySQL; PHP PDO preferred so
+# CI does not apt-install mysql-client/mysql-server beside the service container).
 DB_NAME="ark_zip_verify_$(date +%s)"
 DB_HOST="${DB_HOST:-127.0.0.1}"
 DB_PORT="${DB_PORT:-3306}"
 DB_USERNAME="${DB_USERNAME:-root}"
 DB_PASSWORD="${DB_PASSWORD:-}"
-MYSQL=(mysql -h"$DB_HOST" -P"$DB_PORT" -u"$DB_USERNAME")
-if [[ -n "$DB_PASSWORD" ]]; then
-  MYSQL+=(-p"$DB_PASSWORD")
-fi
-"${MYSQL[@]}" -e "DROP DATABASE IF EXISTS \`$DB_NAME\`; CREATE DATABASE \`$DB_NAME\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+php -r '
+$host=$argv[1]; $port=$argv[2]; $user=$argv[3]; $pass=$argv[4]; $db=$argv[5];
+$dsn=sprintf("mysql:host=%s;port=%s;charset=utf8mb4", $host, $port);
+$pdo=new PDO($dsn, $user, $pass, [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+$pdo->exec("DROP DATABASE IF EXISTS `".$db."`");
+$pdo->exec("CREATE DATABASE `".$db."` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+echo "db_ready=".$db."\n";
+' "$DB_HOST" "$DB_PORT" "$DB_USERNAME" "$DB_PASSWORD" "$DB_NAME"
 
 cd "$APP"
 cp .env.example .env

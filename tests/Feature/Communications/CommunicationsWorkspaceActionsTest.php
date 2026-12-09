@@ -348,7 +348,7 @@ test('a resolved conversation keeps assign, follow-up and mark unread beside reo
         ->and($conversation->owned_by_user_id)->toBe($advisor->id);
 });
 
-test('the context lane names the conversation number apart from the customer main phone', function (): void {
+test('the context lane shows both conversation and main phones without redundant labels', function (): void {
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
     $pair = function (string $mainPhone, string $conversationPhone): Conversation {
         $customer = Customer::query()->create(['first_name' => 'Two', 'last_name' => 'Numbers', 'phone' => $mainPhone]);
@@ -375,14 +375,23 @@ test('the context lane names the conversation number apart from the customer mai
     $this->actingAs($advisor)
         ->get(route('operations.communications.inbox', ['filter' => 'all', 'conversation' => $other->id]))
         ->assertOk()
-        ->assertSeeInOrder(['(719) 555-8202', 'This conversation', '(719) 555-8201', 'Main phone'], false);
+        ->assertSeeInOrder(['(719) 555-8202', '(719) 555-8201'], false)
+        ->assertSee('data-comms-context-thread-phone', false)
+        ->assertSee('data-comms-context-primary-phone', false)
+        ->assertDontSee('>This conversation</', false)
+        ->assertDontSee('>Main phone</', false)
+        ->assertDontSee('>Phones</', false)
+        ->assertDontSee('>Texting</', false)
+        ->assertDontSee('Texting allowed', false);
 
     $same = $pair('7195558203', '7195558203');
     $this->actingAs($advisor)
         ->get(route('operations.communications.inbox', ['filter' => 'all', 'conversation' => $same->id]))
         ->assertOk()
+        ->assertSee('(719) 555-8203', false)
         ->assertDontSee('data-comms-context-primary-phone', false)
-        ->assertDontSee('data-comms-context-thread-phone', false);
+        ->assertDontSee('data-comms-context-thread-phone', false)
+        ->assertDontSee('Main phone', false);
 });
 
 test('a workspace action answered in place says whether the conversation stays in the lane being worked', function (): void {

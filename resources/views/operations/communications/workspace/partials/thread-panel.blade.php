@@ -66,19 +66,9 @@
                         <h3 class="card-title mb-0 text-truncate">{{ $identity['name'] ?? $thread['title'] ?? 'Unknown' }}</h3>
                         {!! $badges('d-none d-xl-inline-flex') !!}
                     </div>
+                    {{-- Conversation belongs to the contact; vehicle and RO stay on timeline events and the context rail. --}}
                     <div class="d-flex flex-nowrap align-items-center column-gap-2 small text-secondary overflow-hidden" data-comms-thread-visit>
                         {!! $badges('d-xl-none') !!}
-                        @if (filled($identity['ro_url'] ?? null))
-                            <a href="{{ $identity['ro_url'] }}" class="fw-medium flex-shrink-0">{{ $identity['ro_label'] ?? 'Repair order' }}</a>
-                        @elseif (filled($identity['ro_label'] ?? null))
-                            <span class="flex-shrink-0">{{ $identity['ro_label'] }}</span>
-                        @endif
-                        @if (filled($identity['vehicle_label'] ?? null))
-                            <span class="text-truncate">{{ $identity['vehicle_label'] }}</span>
-                        @endif
-                        @if (filled($identity['ro_status'] ?? null))
-                            <span class="badge bg-secondary-lt flex-shrink-0 d-none d-sm-inline-flex">{{ $identity['ro_status'] }}</span>
-                        @endif
                     </div>
                 </div>
                 {{-- Tablet and phone: the context lane is a separate view, so the common actions stay here. --}}
