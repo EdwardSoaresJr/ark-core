@@ -3,7 +3,8 @@
 Date: 2026-12-08  
 Integration PR: [#359](https://github.com/EdwardSoaresJr/ark-core/pull/359)  
 Branch: `release/comms-alt-a-atomic-integration`  
-Exact tip (initial pin): `ac2d24e1e404cdc69f3c1207a38495628783ba0f`  
+Stage 3 source tip: `ac2d24e1e404cdc69f3c1207a38495628783ba0f`  
+Integration candidate tip: `eccc48148f4ef2c09c55ef9e790d77d0c321455c`  
 Stacked history preserved (do not merge independently): #355 / #356 / #357
 
 Gate: **BLOCKED** until required checks are green on #359 and owner accepts.  
