@@ -2,6 +2,7 @@
 
 namespace App\Ark\Operations\Communications;
 
+use App\Ark\Operations\Conversations\ConversationCanonical;
 use App\Ark\Operations\PhoneNumber;
 
 /**
@@ -21,7 +22,7 @@ final class CommunicationsWorkspaceListDedupe
     {
         // Alternative A Stage 2: canonical Conversation authorities are unique before
         // pagination. Presentation dedupe is no longer an architectural mechanism.
-        if ((bool) config('ark-communications.canonical_authority', true)) {
+        if (app(ConversationCanonical::class)->writesEnabled()) {
             return array_values($items);
         }
 

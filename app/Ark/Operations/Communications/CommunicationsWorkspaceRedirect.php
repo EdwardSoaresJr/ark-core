@@ -3,6 +3,7 @@
 namespace App\Ark\Operations\Communications;
 
 use App\Ark\Operations\Conversations\Conversation;
+use App\Ark\Operations\Conversations\ConversationCanonical;
 use App\Ark\Operations\Telephony\CallSession;
 use Illuminate\Http\RedirectResponse;
 
@@ -87,7 +88,7 @@ final class CommunicationsWorkspaceRedirect
     public static function forCallSession(CallSession $callSession, string $section = 'inbox', ?string $status = null): RedirectResponse
     {
         // Stage 2: deep-link into the canonical conversation when associated.
-        if ((bool) config('ark-communications.canonical_authority', true)
+        if (app(ConversationCanonical::class)->writesEnabled()
             && filled($callSession->conversation_id)) {
             return self::forConversationId((int) $callSession->conversation_id, $section, $status);
         }

@@ -1012,7 +1012,7 @@ final class CommunicationsWorkspaceProjection
     {
         // Alternative A Stage 2: calls are timeline events on canonical Conversations.
         // Live ringing/answered pressure stays on the interrupt panel — not Inbox list kinds.
-        if ((bool) config('ark-communications.canonical_authority', true)) {
+        if (app(ConversationCanonical::class)->writesEnabled()) {
             return [];
         }
 
@@ -2379,7 +2379,7 @@ final class CommunicationsWorkspaceProjection
 
     private function usesCanonicalAuthorityList(): bool
     {
-        return (bool) config('ark-communications.canonical_authority', true);
+        return app(ConversationCanonical::class)->writesEnabled();
     }
 
     /**

@@ -14,16 +14,72 @@ use RuntimeException;
  */
 final class ConversationCanonical
 {
-    /** Whether new redirects / bindings / activity writes are enabled. */
+    /**
+     * Whether Stage 1 writes and Stage 2 canonical presentation are active for this request.
+     *
+     * Master off → always false. Master on + empty tenant allowlist → on (standalone / dedicated).
+     * Master on + allowlist → only when the current Stancl tenant key is listed.
+     * Queue workers and HTTP both evaluate against the initialized tenant; no tenant → allowlist denied.
+     */
     public function writesEnabled(): bool
     {
-        return (bool) config('ark-communications.canonical_authority', true);
+        if (! (bool) config('ark-communications.canonical_authority', false)) {
+            return false;
+        }
+
+        $allowlist = config('ark-communications.canonical_authority_tenants', []);
+        if (! is_array($allowlist)) {
+            $allowlist = [];
+        }
+        $allowlist = array_values(array_filter(array_map(
+            static fn ($value): string => trim((string) $value),
+            $allowlist,
+        ), static fn (string $value): bool => $value !== ''));
+
+        if ($allowlist === []) {
+            return true;
+        }
+
+        $tenantKey = $this->currentTenantKey();
+        if ($tenantKey === null) {
+            return false;
+        }
+
+        return in_array($tenantKey, $allowlist, true);
     }
 
     /** @deprecated Use writesEnabled(); kept for call-site compatibility. */
     public function enabled(): bool
     {
         return $this->writesEnabled();
+    }
+
+    private function currentTenantKey(): ?string
+    {
+        // Test / worker seam: bind a string key without booting Stancl in Core Pest.
+        if (app()->bound('ark.communications.tenant_key')) {
+            $bound = app('ark.communications.tenant_key');
+
+            return filled($bound) ? (string) $bound : null;
+        }
+
+        if (! function_exists('tenant')) {
+            return null;
+        }
+
+        try {
+            $tenant = tenant();
+        } catch (\Throwable) {
+            return null;
+        }
+
+        if ($tenant === null) {
+            return null;
+        }
+
+        $key = $tenant->getTenantKey() ?? $tenant->getKey() ?? null;
+
+        return filled($key) ? (string) $key : null;
     }
 
     public function resolve(Conversation $conversation): Conversation

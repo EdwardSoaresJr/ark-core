@@ -257,6 +257,7 @@ const WORKSPACE_EXCEPTION = [
     'conversation_channel_bindings' => 'Historical and current channel address ownership on canonical Conversations',
     'tests/Feature/Communications/CanonicalConversationAuthorityStage1Test.php' => 'Stage 1 lifecycle: unmatched phone, redirect, reassignment, warranty email, directory link, ambiguous share',
     'tests/Feature/Communications/CanonicalAuthorityCorrectionsTest.php' => 'Stage 1 corrections: historical ownership, binding steal refusal, atomic activity, canonical ops/deep links, gate rollback reads',
+    'tests/Feature/Communications/CanonicalAuthorityTenantScopeTest.php' => 'Shared-host tenant allowlist for canonical authority write/presentation gate',
     'database/migrations/2026_12_08_110000_add_conversation_binding_active_slot.php' => 'Unique active channel-address owner (active_slot) for MySQL/SQLite',
     'tests/Feature/Communications/UnifiedInboxStage2Test.php' => 'Stage 2: identity-first list, no call kinds, unified timeline/composer, hosted Stancl lifecycle',
     'docs/communications/evidence/alt-a-stage2-unified-inbox-2026-12.md' => 'Stage 2 unified Inbox acceptance evidence',
