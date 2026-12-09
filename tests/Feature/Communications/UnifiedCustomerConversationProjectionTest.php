@@ -212,43 +212,49 @@ test('Conti-style endpoints stay distinct while the unified timeline includes SM
 test('Inbox list dedupe groups Conti SMS and email into one row with channel badges', function (): void {
     $fixture = contiStyleFixture($this->advisor);
 
-    $items = [
+    // Alternative A Stage 2: CommunicationsWorkspaceListDedupe is a pass-through under
+    // canonical authority — collapsing sibling endpoint keys is no longer its job.
+    // Prior expectation (ListDedupe collapses phone+email into one row with channel_badges)
+    // is retired. One Conti discussion comes from authorities() after hub adoption; SMS/Email
+    // badges attach on the authority list row from redirected endpoint surfaces.
+    app(\App\Ark\Operations\Conversations\ConversationResolver::class)->forCustomer($fixture['customer']);
+
+    $passthrough = app(CommunicationsWorkspaceListDedupe::class)->dedupe([
         [
             'key' => 'conversation:'.$fixture['phone']->id,
             'kind' => 'conversation',
             'customer_id' => $fixture['customer']->id,
-            'normalized_phone' => '7195554524',
             'channel' => 'sms',
-            'channel_label' => 'SMS',
             'channel_text' => 'SMS',
-            'snippet' => 'Please leave a review',
             'sort_at' => '2026-11-30T23:20:59+00:00',
-            'unread' => true,
         ],
         [
             'key' => 'conversation:'.$fixture['email']->id,
             'kind' => 'conversation',
             'customer_id' => $fixture['customer']->id,
             'channel' => 'email',
-            'channel_label' => 'Email',
             'channel_text' => 'Email',
-            'snippet' => 'Please leave a review (email)',
             'sort_at' => '2026-11-30T23:20:59+00:00',
-            'unread' => false,
         ],
-    ];
+    ]);
+    expect($passthrough)->toHaveCount(2);
 
-    $grouped = app(CommunicationsWorkspaceListDedupe::class)->dedupe($items);
+    $workspace = app(CommunicationsWorkspaceProjection::class)->inbox(
+        $this->advisor,
+        null,
+        null,
+        null,
+        null,
+        null,
+        'all',
+    );
+    $contiRows = collect($workspace['list_items'] ?? [])
+        ->filter(fn (array $item): bool => str_contains((string) ($item['headline'] ?? ''), 'Conti'))
+        ->values();
 
-    expect($grouped)->toHaveCount(1)
-        ->and($grouped[0]['key'])->toBe('conversation:'.$fixture['phone']->id)
-        ->and($grouped[0]['grouped'])->toBeTrue()
-        ->and($grouped[0]['channel_badges'])->toEqualCanonicalizing(['SMS', 'Email'])
-        ->and($grouped[0]['endpoint_keys'])->toEqualCanonicalizing([
-            'conversation:'.$fixture['phone']->id,
-            'conversation:'.$fixture['email']->id,
-        ])
-        ->and($grouped[0]['unread'])->toBeTrue();
+    expect($contiRows)->toHaveCount(1)
+        ->and($contiRows->first()['channel_badges'] ?? [])->toEqualCanonicalizing(['SMS', 'Email'])
+        ->and($contiRows->first()['grouped'] ?? false)->toBeTrue();
 });
 
 test('shared phone between two customers does not collapse into one discussion', function (): void {

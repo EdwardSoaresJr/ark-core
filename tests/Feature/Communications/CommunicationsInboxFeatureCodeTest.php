@@ -51,13 +51,17 @@ test('communications inbox excludes feature code call sessions', function (): vo
 
     $workspace = app(CommunicationsWorkspaceProjection::class)->inbox($advisor, null, null, null);
 
-    $callKeys = collect($workspace['list_items'])
-        ->where('kind', 'call')
-        ->pluck('key')
-        ->all();
+    // Alternative A Stage 2: completed calls are timeline events on Conversations, not Inbox
+    // list kinds. The prior expectation that customerCall appears as call:{id} was
+    // implementation-specific to the pre-canonical call-row merge. Feature-code dials must
+    // still never surface as list rows (call or conversation).
+    $keys = collect($workspace['list_items'])->pluck('key')->all();
+    $featureCodeId = CallSession::query()->where('provider_call_sid', 'asterisk-echo-test')->value('id');
 
-    expect($callKeys)->toContain('call:'.$customerCall->id)
-        ->not->toContain('call:'.CallSession::query()->where('provider_call_sid', 'asterisk-echo-test')->value('id'));
+    expect(collect($workspace['list_items'])->where('kind', 'call'))->toHaveCount(0)
+        ->and($keys)->not->toContain('call:'.$customerCall->id)
+        ->and($keys)->not->toContain('call:'.$featureCodeId)
+        ->and($keys)->not->toContain('conversation:'.$featureCodeId);
 });
 
 test('communications inbox threads one row per customer when conversation and calls overlap', function (): void {
@@ -96,9 +100,16 @@ test('communications inbox threads one row per customer when conversation and ca
         ->filter(fn (array $item): bool => ($item['headline'] ?? '') === 'Edward Soares')
         ->values();
 
+    // Alternative A: the durable list key is the customer hub (canonical authority), not the
+    // historical phone storage row. Prior expectation conversation:{phone.id} assumed the
+    // phone endpoint remained the Inbox identity after call overlap.
+    $authority = app(\App\Ark\Operations\Conversations\ConversationCanonical::class)
+        ->resolve($conversation->fresh());
+
     expect($edwardRows)->toHaveCount(1)
         ->and($edwardRows->first()['kind'])->toBe('conversation')
-        ->and($edwardRows->first()['key'])->toBe('conversation:'.$conversation->id);
+        ->and($edwardRows->first()['key'])->toBe('conversation:'.$authority->id)
+        ->and(collect($workspace['list_items'])->where('kind', 'call'))->toHaveCount(0);
 });
 
 test('communications inbox excludes extension leg call sessions', function (): void {

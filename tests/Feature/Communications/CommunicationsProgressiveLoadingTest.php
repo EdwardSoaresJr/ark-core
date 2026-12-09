@@ -4,6 +4,7 @@ use App\Ark\Operations\Communications\CommunicationsWorkspaceProjection;
 use App\Ark\Operations\Communications\OperationalCommunicationChannel;
 use App\Ark\Operations\Communications\OperationalCommunicationDirection;
 use App\Ark\Operations\Conversations\Conversation;
+use App\Ark\Operations\Conversations\ConversationCommunicationActivity;
 use App\Ark\Operations\Conversations\ConversationContactSurface;
 use App\Ark\Operations\Conversations\ConversationMessage;
 use App\Ark\Operations\Conversations\ConversationParticipant;
@@ -50,14 +51,20 @@ function progressiveConversation(string $phone, int $minutesAgo): Conversation
         'customer_id' => $customer->id,
     ]);
 
+    $occurredAt = now()->subMinutes($minutesAgo);
     ConversationMessage::query()->create([
         'conversation_id' => $conversation->id,
         'conversation_participant_id' => $participant->id,
         'channel' => OperationalCommunicationChannel::Sms,
         'direction' => OperationalCommunicationDirection::Inbound,
         'body' => 'Hello from '.$phone,
-        'occurred_at' => now()->subMinutes($minutesAgo),
+        'occurred_at' => $occurredAt,
     ]);
+    // Stage 2 pages All by conversations.last_communication_at. Raw message inserts must
+    // advance the authority clock the same way ConversationRecorder does — otherwise the
+    // first-page sort_at (message fallback) and append keyset (SQL clock) disagree and
+    // list_append correctly returns zero rows for a broken fixture, not a product bug.
+    app(ConversationCommunicationActivity::class)->touch($conversation, $occurredAt);
 
     return $conversation->fresh();
 }

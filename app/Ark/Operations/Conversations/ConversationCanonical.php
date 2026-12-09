@@ -28,6 +28,16 @@ final class ConversationCanonical
 
     public function resolve(Conversation $conversation): Conversation
     {
+        // Callers often hold a pre-redirect Eloquent instance after forCustomer/adoption
+        // mutated the row. Always honor the stored redirect so timeline/list ownership
+        // follows the DB authority, not a stale in-memory null.
+        if ($conversation->exists && $conversation->canonical_conversation_id === null) {
+            $storedCanonicalId = self::queryCanonicalId((int) $conversation->id);
+            if ($storedCanonicalId !== null) {
+                $conversation->setAttribute('canonical_conversation_id', $storedCanonicalId);
+            }
+        }
+
         if ($conversation->canonical_conversation_id === null) {
             return $conversation;
         }
@@ -50,6 +60,13 @@ final class ConversationCanonical
         }
 
         return $current;
+    }
+
+    private static function queryCanonicalId(int $conversationId): ?int
+    {
+        $value = Conversation::query()->whereKey($conversationId)->value('canonical_conversation_id');
+
+        return $value !== null ? (int) $value : null;
     }
 
     public function resolveId(int $conversationId): ?Conversation

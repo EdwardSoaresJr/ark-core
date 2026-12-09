@@ -62,6 +62,7 @@ final class StaffNotificationsController
         Request $request,
         StaffNotification $notification,
         ConversationCollaborationAccess $access,
+        StaffNotificationDeepLink $inboxDeepLinks,
         \App\Ark\Operations\RepairOrders\RepairOrderCommunicationsDeepLink $deepLinks,
     ): RedirectResponse {
         abort_unless((int) $notification->user_id === (int) $request->user()->id, 404);
@@ -84,11 +85,11 @@ final class StaffNotificationsController
             }
         }
 
-        return redirect()->to(
-            $access->hasFullInbox($request->user())
-                ? CommunicationsInbox::url(['conversation' => $conversation->id])
-                : route('operations.communications.involved', ['conversation' => $conversation->id]),
-        );
+        $inboxUrl = $inboxDeepLinks->forNotification($notification, $request->user());
+
+        return $inboxUrl !== null
+            ? redirect()->to($inboxUrl)
+            : redirect()->route('operations.staff-notifications.index');
     }
 
     public function markAllRead(Request $request): RedirectResponse
