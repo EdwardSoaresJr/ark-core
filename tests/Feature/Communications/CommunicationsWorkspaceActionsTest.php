@@ -99,17 +99,22 @@ test('advisor can log call note against phone conversation', function (): void {
         'answered_at' => now()->subMinutes(4),
     ]);
 
+    // Alternative A Stage 2: logging a call note associates the session to its canonical
+    // conversation and redirects there. Prior expectation call={id} is retired.
     $this->actingAs($advisor)
         ->post(route('operations.communications.calls.note', $session), [
             'body' => 'Voicemail - wants oil change quote.',
         ])
-        ->assertRedirect(CommunicationsInbox::url(['call' => $session->id]))
+        ->assertRedirect(CommunicationsInbox::url([
+            'conversation' => $session->fresh()->conversation_id,
+        ]))
         ->assertSessionHas('status', 'Call note logged.');
 
     $conversation = Conversation::query()->where('contact_address', '7195558083')->sole();
     $message = ConversationMessage::query()->where('conversation_id', $conversation->id)->sole();
 
-    expect($message->direction)->toBe(OperationalCommunicationDirection::Internal)
+    expect($session->fresh()->conversation_id)->toBe($conversation->id)
+        ->and($message->direction)->toBe(OperationalCommunicationDirection::Internal)
         ->and($message->metadata['call_note'] ?? false)->toBeTrue()
         ->and($message->metadata['call_session_id'] ?? null)->toBe($session->id)
         ->and($message->body)->toBe('Voicemail - wants oil change quote.');

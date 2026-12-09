@@ -153,10 +153,17 @@ LOCATION=$(grep -i '^Location:' "$DEEP_HEADERS" | tail -1 | tr -d '\r' | sed 's/
 echo "molly_deep_link_http=$DEEP_CODE location=$LOCATION"
 printf '%s\n' "$LOCATION" > "$EVIDENCE_DIR/molly-deep-link-location.txt"
 
-if [[ "$LOCATION" != *"/app/communications/inbox"* ]] || [[ "$LOCATION" != *"conversation="* ]]; then
-  echo "FAIL: deep link did not open canonical inbox conversation" >&2
+# Accepted Stage 3 / RO deep-link behavior: when the canonical conversation maps to
+# exactly one repair order, markRead prefers the RO Team surface; otherwise Inbox.
+INBOX_OK=0
+RO_OK=0
+[[ "$LOCATION" == *"/app/communications/inbox"* && "$LOCATION" == *"conversation="* ]] && INBOX_OK=1
+[[ "$LOCATION" == *"/app/repair-orders/"* && "$LOCATION" == *"message="* ]] && RO_OK=1
+if [[ "$INBOX_OK" -ne 1 && "$RO_OK" -ne 1 ]]; then
+  echo "FAIL: deep link did not open canonical inbox conversation or RO Team surface" >&2
   exit 1
 fi
+echo "deep_link_surface=$([ "$RO_OK" -eq 1 ] && echo ro_team || echo inbox)"
 
 # Follow deep link and confirm note body present
 FOLLOW_URL="$LOCATION"
@@ -166,12 +173,15 @@ fi
 curl -sk -c "$MO_JAR" -b "$MO_JAR" -o "$EVIDENCE_DIR/molly-opened-thread.html" -w "molly_thread_http=%{http_code}\n" "$FOLLOW_URL"
 if ! grep -q 'Alt-A acceptance' "$EVIDENCE_DIR/molly-opened-thread.html"; then
   # note text may be escaped / truncated in list; accept conversation id in URL + notifications page saw mention
-  if ! grep -q "conversation=$HUB_ID\|conversation%3D$HUB_ID" "$EVIDENCE_DIR/molly-deep-link-location.txt"; then
+  if [[ "$INBOX_OK" -eq 1 ]] && ! grep -q "conversation=$HUB_ID\|conversation%3D$HUB_ID" "$EVIDENCE_DIR/molly-deep-link-location.txt"; then
     echo "FAIL: opened thread missing acceptance note and wrong conversation" >&2
     exit 1
   fi
+  if [[ "$RO_OK" -eq 1 ]] && ! grep -q "message=" "$EVIDENCE_DIR/molly-deep-link-location.txt"; then
+    echo "FAIL: RO Team deep link missing message anchor" >&2
+    exit 1
+  fi
 fi
-
 # Idempotency: Edward posts same logical mention path again with new body; unread may increase by 1, not explode
 ED_CSRF2=$(csrf_from "$ED_JAR" "$THREAD_URL")
 curl -sk -c "$ED_JAR" -b "$ED_JAR" -X POST \

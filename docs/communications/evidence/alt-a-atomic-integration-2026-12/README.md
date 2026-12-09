@@ -4,7 +4,7 @@ Date: 2026-12-08
 Integration PR: [#359](https://github.com/EdwardSoaresJr/ark-core/pull/359)  
 Branch: `release/comms-alt-a-atomic-integration`  
 Stage 3 source tip: `ac2d24e1e404cdc69f3c1207a38495628783ba0f`  
-Integration candidate tip: `eccc48148f4ef2c09c55ef9e790d77d0c321455c`  
+Integration candidate tip: `8a45a3371837cff08fd4cb63163c3d1099af55cf` (updates after validation commits)  
 Stacked history preserved (do not merge independently): #355 / #356 / #357
 
 Gate: **BLOCKED** until required checks are green on #359 and owner accepts.  
@@ -12,7 +12,7 @@ No production migrate / reconcile / deploy / merge.
 
 ## Tree integrity
 
-`git merge-base --is-ancestor ac2d24e1 HEAD` holds for this branch at creation. The integration branch started as an exact checkout of the Stage 3 tip; subsequent commits on this branch are integration validation only (failure comparison evidence, pre-migration paging correction, obsolete nudge redirect assertions).
+`git merge-base --is-ancestor ac2d24e1 HEAD` holds. The integration branch started as an exact checkout of the Stage 3 tip; subsequent commits on this branch are integration validation only (failure comparison evidence, pre-migration paging correction, obsolete `call=` redirect assertions, main merge for conflict resolution).
 
 ## Main baseline vs candidate (previously reported 86 / 20)
 
@@ -27,7 +27,7 @@ Re-ran the Stage 1 focused failing suites and Stage 2 focused failing suites loc
 | failed + errors | 80 | 82 |
 
 - **Pre-existing on both:** 80  
-- **Candidate-induced:** 2 — `CommunicationsAdvisorNudgeTest` call-note redirects expected `call=` but Stage 2 correctly redirects to `conversation=` after association. **Corrected** by updating assertions (documented retirement of `call=` list deep links).  
+- **Candidate-induced (closed):** 2 — `CommunicationsAdvisorNudgeTest` call-note redirects expected `call=` but Stage 2 redirects to `conversation=` after association. Assertions aligned.  
 - **Fixed vs main:** 0  
 
 Details: `main-vs-candidate-stage1-comparison.json`
@@ -45,9 +45,18 @@ Details: `main-vs-candidate-stage1-comparison.json`
 
 Details: `main-vs-candidate-stage2-comparison.json`
 
+### Focused CI vs known-failure baseline (post main-merge tip)
+
+On tip `8a45a337` before the WorkspaceActions assertion fix:
+
+- 1158 focused tests, 82 failing; known baseline lists 81 in these files  
+- **Regressions (not in baseline):** 1 — `CommunicationsWorkspaceActionsTest::advisor can log call note against phone conversation`  
+- Evidence: expected `call=1`, actual `conversation=1` (`call-note-regression.log`)  
+- Main still redirects unassociated/`call=` deep links via `CommunicationsWorkspaceRedirect::forCallSession` without the Stage 2 conversation association path; candidate associates the session and redirects to the conversation authority (same class of fix as the nudge tests). Assertion corrected; association asserted.
+
 ### Pre-existing failures (documented, not dismissed)
 
-Local attention-workspace HTML tests that still fail on **both** main and candidate (call list-kind presentation / mark-handled nudges in Attention UI) remain classified as pre-existing vs this candidate. They are not Alt-A regressions introduced by the integration tip. CI’s broader 86/20 counts also include station/Dragon binding errors and other suites that fail identically without this branch.
+Local attention-workspace HTML tests that still fail on **both** main and candidate (call list-kind presentation / mark-handled nudges in Attention UI) remain classified as pre-existing vs this candidate. CI known baseline retains 81 entries including station/Dragon/shop-workspace suites that fail identically without this branch.
 
 ## Existing-data activity and pagination
 
@@ -67,18 +76,37 @@ Proves:
 - Administrative resolve/updated_at does not resurface above newer history  
 - Owned pre-migration calls (`conversation_id` null, `customer_id` set) remain on that customer after hub claim  
 
+Hosted inventory (Stancl tenant `acbe964a-…`, prior stabilization): `../alt-a-stabilization-2026-12/upgrade-rollback.json` — pre-migration call preserved on customer timeline with gate on/off.
+
 ## Integrated local suite
 
-Relevant Alt-A + upgrade + nudge suite: **103 passed**, 4 failed — the four failures are the pre-existing Attention HTML call-kind cases above.  
-Perf gate: **6 passed** (≤160 retained) — `perf-gate.log`  
-Summary: `suites-integrated-summary.json`
+Upgrade + ownership + Stage 1/2/3 + progressive + channel contracts (`suites-upgrade-acceptance.log`): **65 passed**.  
 
-## Hosted preview
+Broader Alt-A + nudge suite earlier: **103 passed**, 4 failed — the four failures are the pre-existing Attention HTML call-kind cases above (`suites-integrated-summary.json`).  
+Perf gate: **6 passed** (≤160 retained) — `perf-gate.log`
 
-https://lnpa031.ark-a03-1.test/app/communications/inbox  
+## Hosted preview (tip overlay)
 
-Pin workflow: overlay/serve this integration tip locally (same Stancl tenant used for Alt-A acceptance). No production host change.
+URL: https://lnpa031.ark-a03-1.test/app/communications/inbox  
+
+Pin: rsync overlay of Conversations / Communications / Timeline / CallSessionTimeline from this tip onto Stancl `vendor/ark/core` (composer pin remains `890cacf1` for rollback compare). No production host change.
+
+Dual-session notification + filter timings (`http/notif-run.log`): **PASS**  
+- Molly unread rose without refresh (`3 → 4`)  
+- Newest mention deep-linked to RO Team (`repair-orders/1?comms_mode=team&message=…`) because hub `conversation=4` maps to exactly one RO — accepted `StaffNotificationsController::markRead` preference; Inbox deep link retained when unambiguous RO is absent  
+- All Inbox timings well under 500ms (list/open/switch ≈0.14s; lane filters ≈0.19–0.21s)
+
+Perf compare vs composer pin (`perf/run.log`): candidate remains well under 500ms on all measured routes.
 
 ## Required checks (#359 vs main)
 
-Record after push; required: communications-boundary, focused, gitleaks, lint, security, targeted.
+| Check | Result on `8a45a337` (pre WorkspaceActions fix) |
+| --- | --- |
+| communications-boundary | pass |
+| gitleaks | pass |
+| lint | pass |
+| security | pass |
+| targeted | pass |
+| focused | **fail** — 1 candidate-induced regression (call-note redirect assertion); fix follows in subsequent tip |
+
+Re-record after push of the WorkspaceActions assertion alignment.
