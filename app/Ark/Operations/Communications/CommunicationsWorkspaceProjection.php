@@ -2353,22 +2353,9 @@ final class CommunicationsWorkspaceProjection
             return [];
         }
 
-        if ($this->usesCanonicalAuthorityList()
-            && SchemaPresence::hasColumn('conversations', 'last_communication_at')) {
-            $out = [];
-            foreach (Conversation::query()->whereIn('id', $conversationIds)->get(['id', 'last_communication_at']) as $row) {
-                if ($row->last_communication_at === null) {
-                    continue;
-                }
-                $out[(int) $row->id] = $row->last_communication_at->toIso8601String();
-            }
-
-            return $out;
-        }
-
         $query = Conversation::query()->whereIn('conversations.id', $conversationIds);
-        $this->orderByLatestCommunicationActivity($query);
-        $activity = $this->latestCommunicationActivitySql();
+        $this->joinLatestCommunicationActivityAggregates($query);
+        $activity = $this->effectiveCommunicationActivitySql();
         $rows = $query
             ->select('conversations.id')
             ->selectRaw("({$activity}) as canonical_activity_at")
@@ -2646,40 +2633,9 @@ final class CommunicationsWorkspaceProjection
             ? (int) substr($afterKey, strlen('conversation:'))
             : null;
 
-        if ($this->usesCanonicalAuthorityList()
-            && SchemaPresence::hasColumn('conversations', 'last_communication_at')) {
-            if (trim($afterSortAt) === '') {
-                $query->where(function (Builder $outer) use ($afterId): void {
-                    $outer->whereNull('conversations.last_communication_at');
-                    if ($afterId !== null && $afterId > 0) {
-                        $outer->where('conversations.id', '<', $afterId);
-                    }
-                });
-
-                return;
-            }
-
-            try {
-                $sqlSortAt = Carbon::parse($afterSortAt)->utc()->format('Y-m-d H:i:s');
-            } catch (\Throwable) {
-                $sqlSortAt = $afterSortAt;
-            }
-
-            $query->where(function (Builder $outer) use ($sqlSortAt, $afterId): void {
-                $outer->where('conversations.last_communication_at', '<', $sqlSortAt)
-                    ->orWhereNull('conversations.last_communication_at');
-                if ($afterId !== null && $afterId > 0) {
-                    $outer->orWhere(function (Builder $tie) use ($sqlSortAt, $afterId): void {
-                        $tie->where('conversations.last_communication_at', '=', $sqlSortAt)
-                            ->where('conversations.id', '<', $afterId);
-                    });
-                }
-            });
-
-            return;
-        }
-
-        $activity = $this->latestCommunicationActivitySql();
+        // Must match orderByLatestCommunicationActivity: stamped clock coalesced with
+        // historical message/call maxima (pre-migration null last_communication_at).
+        $activity = $this->effectiveCommunicationActivitySql();
 
         // Null-activity cursor: only older null-activity rows (smaller id). Matches
         // orderByLatestCommunicationActivity nulls-last + id DESC tie-break.
@@ -3130,24 +3086,41 @@ final class CommunicationsWorkspaceProjection
      */
     private function orderByLatestCommunicationActivity(Builder $query): void
     {
-        // Stage 2 identity-first: page authorities by the Stage 1 activity clock.
-        if ($this->usesCanonicalAuthorityList()
-            && SchemaPresence::hasColumn('conversations', 'last_communication_at')) {
-            $query
-                ->orderByRaw('(conversations.last_communication_at IS NULL) ASC')
-                ->orderByDesc('conversations.last_communication_at')
-                ->orderByDesc('conversations.id');
+        $hasMessages = SchemaPresence::hasTable('conversation_messages');
+        $hasCalls = SchemaPresence::hasTable('call_sessions');
+
+        if (! $hasMessages && ! $hasCalls
+            && ! ($this->usesCanonicalAuthorityList()
+                && SchemaPresence::hasColumn('conversations', 'last_communication_at'))) {
+            // No communication tables: stable id order only (never updated_at).
+            $query->orderByDesc('conversations.id');
 
             return;
         }
 
+        $this->joinLatestCommunicationActivityAggregates($query);
+
+        // Stamped Stage 1 clock when present; otherwise real message/call history so
+        // pre-migration rows (null last_communication_at) stay discoverable and pageable.
+        $activity = $this->effectiveCommunicationActivitySql();
+
+        $query
+            ->orderByRaw("({$activity} IS NULL) ASC")
+            ->orderByRaw("({$activity}) DESC")
+            ->orderByDesc('conversations.id');
+    }
+
+    /**
+     * Dual aggregate joins for message/call activity (shared by order + keyset cursor).
+     *
+     * @param  Builder<Conversation>  $query
+     */
+    private function joinLatestCommunicationActivityAggregates(Builder $query): void
+    {
         $hasMessages = SchemaPresence::hasTable('conversation_messages');
         $hasCalls = SchemaPresence::hasTable('call_sessions');
 
         if (! $hasMessages && ! $hasCalls) {
-            // No communication tables: stable id order only (never updated_at).
-            $query->orderByDesc('conversations.id');
-
             return;
         }
 
@@ -3196,14 +3169,22 @@ final class CommunicationsWorkspaceProjection
                     ->where('conversations.contact_surface', '=', 'customer');
             });
         }
+    }
 
-        $activity = $this->latestCommunicationActivitySql();
+    /**
+     * Prefer conversations.last_communication_at; fall back to joined message/call maxima
+     * for rows that predate the Stage 1 activity column.
+     */
+    private function effectiveCommunicationActivitySql(): string
+    {
+        $historical = $this->latestCommunicationActivitySql();
 
-        // Null activity sorts last; then newest communication; id is deterministic tie-break.
-        $query
-            ->orderByRaw("({$activity} IS NULL) ASC")
-            ->orderByRaw("({$activity}) DESC")
-            ->orderByDesc('conversations.id');
+        if ($this->usesCanonicalAuthorityList()
+            && SchemaPresence::hasColumn('conversations', 'last_communication_at')) {
+            return "COALESCE(conversations.last_communication_at, ({$historical}))";
+        }
+
+        return $historical;
     }
 
     /**

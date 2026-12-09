@@ -1,0 +1,9 @@
+tests/Feature/Communications/CommunicationsContextIntegrityTest.php
+tests/Feature/Communications/CommunicationsContextTest.php
+tests/Feature/Communications/CommunicationsQueueWorkspaceCutTest.php
+tests/Feature/Communications/CommunicationsWorkspaceShellTest.php
+tests/Feature/Communications/CommunicationsWorkspaceSprintTest.php
+tests/Feature/Communications/UnifiedCustomerConversationProjectionTest.php
+tests/Feature/Communications/UnifiedCustomerDiscussionAcceptanceTest.php
+tests/Feature/Operations/RepairOrderRelationshipTimelineTest.php
+tests/Feature/Operations/ScheduledOutboundSmsReplyTest.php

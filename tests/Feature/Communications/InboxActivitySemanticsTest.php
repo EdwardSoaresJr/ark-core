@@ -8,6 +8,7 @@ use App\Ark\Operations\Conversations\Conversation;
 use App\Ark\Operations\Conversations\ConversationAdoption;
 use App\Ark\Operations\Conversations\ConversationContactSurface;
 use App\Ark\Operations\Conversations\ConversationLink;
+use App\Ark\Operations\Conversations\ConversationMessage;
 use App\Ark\Operations\Conversations\ConversationParticipantResolver;
 use App\Ark\Operations\Conversations\ConversationRecorder;
 use App\Ark\Operations\Conversations\ConversationResolver;
@@ -790,4 +791,152 @@ test('unified customer discussion does not duplicate Inbox rows for hub plus pho
     // One canonical Inbox row for the customer discussion (hub), not hub+phone duplicates.
     expect($customerRows)->toHaveCount(1)
         ->and($customerRows[0])->toBe('conversation:'.$hub->id);
+});
+
+test('pre-migration null last_communication_at pages by real message history without duplicates', function (): void {
+    // Representative upgrade rows: messages/calls exist, Stage 1 clock column is null.
+    $pageSize = CommunicationsWorkspaceProjection::LIST_PAGE_SIZE;
+
+    // Empty identity-only hub stays excluded even when sibling historical phones exist.
+    $emptyCustomer = Customer::query()->create([
+        'first_name' => 'Empty',
+        'last_name' => 'Upgrade',
+        'phone' => '7195569999',
+        'email' => 'empty.upgrade@example.test',
+    ]);
+    $emptyHub = app(ConversationResolver::class)->forCustomer($emptyCustomer);
+
+    // Owned historical call (null conversation_id, customer stamped) remains on that customer
+    // after hub adoption — not on a foreign phone authority.
+    $ownedCustomer = Customer::query()->create([
+        'first_name' => 'Owned',
+        'last_name' => 'Call',
+        'phone' => '7195568888',
+        'email' => 'owned.call@example.test',
+    ]);
+    $ownedPhone = Conversation::query()->create([
+        'contact_surface' => ConversationContactSurface::Phone,
+        'contact_address' => '7195568888',
+        'status' => ConversationStatus::Open,
+        'waiting_on' => ConversationWaitingOn::Shop,
+        'last_communication_at' => null,
+    ]);
+    app(ConversationRecorder::class)->record(
+        $ownedPhone,
+        app(ConversationParticipantResolver::class)->customer($ownedPhone, $ownedCustomer),
+        OperationalCommunicationChannel::Sms,
+        OperationalCommunicationDirection::Inbound,
+        'Owned sms',
+        occurredAt: Carbon::parse('2026-09-15 09:00:00'),
+    );
+    $ownedPhone->forceFill(['last_communication_at' => null])->saveQuietly();
+    CallSession::query()->create([
+        'provider' => 'twilio',
+        'provider_call_sid' => 'CA-pre-mig-owned',
+        'direction' => CallSessionDirection::Inbound,
+        'from_number' => '+17195568888',
+        'to_number' => '+17195550000',
+        'normalized_from' => '7195568888',
+        'normalized_to' => '7195550000',
+        'customer_id' => $ownedCustomer->id,
+        'conversation_id' => null,
+        'status' => CallSessionStatus::Completed,
+        'started_at' => Carbon::parse('2026-09-15 08:30:00'),
+        'ended_at' => Carbon::parse('2026-09-15 08:35:00'),
+    ]);
+    $ownedHub = app(ConversationResolver::class)->forCustomer($ownedCustomer);
+
+    $conversations = [];
+    for ($i = 0; $i < $pageSize + 12; $i++) {
+        $phone = '719556'.str_pad((string) $i, 4, '0', STR_PAD_LEFT);
+        $conversation = Conversation::query()->create([
+            'contact_surface' => ConversationContactSurface::Phone,
+            'contact_address' => $phone,
+            'status' => ConversationStatus::Open,
+            'waiting_on' => ConversationWaitingOn::Shop,
+            'last_communication_at' => null,
+        ]);
+        $participant = app(ConversationParticipantResolver::class)->customer($conversation, null, 'Hist'.$i);
+        ConversationMessage::query()->create([
+            'conversation_id' => $conversation->id,
+            'conversation_participant_id' => $participant->id,
+            'channel' => OperationalCommunicationChannel::Sms,
+            'direction' => OperationalCommunicationDirection::Inbound,
+            'body' => 'Pre-migration '.$i,
+            // Newer than the owned fixture so list ordering is driven by these rows.
+            'occurred_at' => Carbon::parse('2026-10-01 12:00:00')->addMinutes($i),
+        ]);
+        expect($conversation->fresh()->last_communication_at)->toBeNull();
+        $conversations[] = $conversation;
+    }
+
+    $this->actingAs($this->advisor);
+    $first = app(CommunicationsWorkspaceProjection::class)->inbox(
+        $this->advisor,
+        null,
+        null,
+        null,
+        null,
+        null,
+        'all',
+        'everyone',
+        $pageSize,
+    );
+    $firstKeys = array_map(fn (array $item): string => (string) $item['key'], $first['list_items']);
+    expect(count($firstKeys))->toBe($pageSize)
+        ->and(count(array_unique($firstKeys)))->toBe($pageSize)
+        ->and($firstKeys)->not->toContain('conversation:'.$emptyHub->id);
+
+    $newest = $conversations[$pageSize + 11];
+    $oldest = $conversations[0];
+    expect($firstKeys[0])->toBe('conversation:'.$newest->id);
+
+    $last = $first['list_items'][array_key_last($first['list_items'])];
+    $append = app(CommunicationsWorkspaceProjection::class)->inboxAppendPage(
+        $this->advisor,
+        'all',
+        'everyone',
+        null,
+        (string) $last['key'],
+        (string) ($last['sort_at'] ?? ''),
+    );
+    $appendKeys = array_map(fn (array $item): string => (string) $item['key'], $append['list_items']);
+    expect(count($appendKeys))->toBeGreaterThan(0)
+        ->and(array_intersect($firstKeys, $appendKeys))->toBe([])
+        ->and(count(array_unique([...$firstKeys, ...$appendKeys])))->toBe(count($firstKeys) + count($appendKeys))
+        ->and($appendKeys)->toContain('conversation:'.$oldest->id);
+
+    // Administrative resolve must not promote an old conversation above newer history.
+    app(ConversationWork::class)->resolve($oldest->fresh(), $this->advisor);
+    $oldest->forceFill([
+        'status' => ConversationStatus::Open,
+        'waiting_on' => ConversationWaitingOn::Shop,
+        'last_communication_at' => null,
+        'updated_at' => now(),
+    ])->saveQuietly();
+    $afterAdmin = app(CommunicationsWorkspaceProjection::class)->inbox(
+        $this->advisor,
+        null,
+        null,
+        null,
+        null,
+        null,
+        'all',
+        'everyone',
+        $pageSize + 20,
+    );
+    $afterKeys = array_map(fn (array $item): string => (string) $item['key'], $afterAdmin['list_items']);
+    $newestPos = array_search('conversation:'.$newest->id, $afterKeys, true);
+    $oldestPos = array_search('conversation:'.$oldest->id, $afterKeys, true);
+    expect($newestPos)->toBeInt()
+        ->and($oldestPos)->toBeInt()
+        ->and($newestPos)->toBeLessThan($oldestPos);
+
+    // Owned historical call remains visible under this customer's ownership after hub claim.
+    $ownedPhone->refresh();
+    $ownedCalls = app(\App\Ark\Operations\Telephony\CallSessionTimeline::class)
+        ->forCustomer($ownedCustomer, 20);
+    expect($ownedCalls->pluck('provider_call_sid')->all())->toContain('CA-pre-mig-owned')
+        ->and($ownedHub->fresh()->id)->toBeInt()
+        ->and($ownedPhone->canonical_conversation_id)->not->toBeNull();
 });

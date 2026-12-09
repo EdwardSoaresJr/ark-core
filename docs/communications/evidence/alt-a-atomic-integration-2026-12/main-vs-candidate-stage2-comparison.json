@@ -1,0 +1,37 @@
+{
+  "main": {
+    "result": "failed",
+    "tests": 82,
+    "passed": 65,
+    "failed": 16,
+    "errors": 1
+  },
+  "candidate": {
+    "result": "failed",
+    "tests": 82,
+    "passed": 65,
+    "failed": 16,
+    "errors": 1
+  },
+  "preexisting": [
+    "P\\Tests\\Feature\\Communications\\CommunicationsContextTest::__pest_evaluable_a_hosted_repair_order_send_does_not_write_a_second_core_message",
+    "P\\Tests\\Feature\\Communications\\CommunicationsQueueWorkspaceCutTest::__pest_evaluable_explicit_open_loads_the_existing_relationship_workspace",
+    "P\\Tests\\Feature\\Communications\\CommunicationsQueueWorkspaceCutTest::__pest_evaluable_waiting_queue_does_not_auto_open_the_relationship_workspace",
+    "P\\Tests\\Feature\\Communications\\CommunicationsWorkspaceShellTest::__pest_evaluable_attention_workspace_thread_renders_inbound_mms_image_attachments",
+    "P\\Tests\\Feature\\Communications\\CommunicationsWorkspaceShellTest::__pest_evaluable_stations_and_phones_pages_render_in_the_Tabler_shell_with_their_forms",
+    "P\\Tests\\Feature\\Communications\\CommunicationsWorkspaceSprintTest::__pest_evaluable_advisor_reply_records_first_contact_and_keeps_Needs_attention_until_follow_up",
+    "P\\Tests\\Feature\\Communications\\CommunicationsWorkspaceSprintTest::__pest_evaluable_conversation_thread_send_payment_records_sms_on_the_active_conversation",
+    "P\\Tests\\Feature\\Communications\\CommunicationsWorkspaceSprintTest::__pest_evaluable_customer_inbound_sms_returns_conversation_to_needs_attention",
+    "P\\Tests\\Feature\\Communications\\CommunicationsWorkspaceSprintTest::__pest_evaluable_lead_selection_redirects_to_conversation_thread",
+    "P\\Tests\\Feature\\Communications\\CommunicationsWorkspaceSprintTest::__pest_evaluable_new_ro_from_unmatched_website_lead_carries_lead__id_so_intake_prefills_name",
+    "P\\Tests\\Feature\\Communications\\CommunicationsWorkspaceSprintTest::__pest_evaluable_send_estimate_from_conversation_thread_stays_on_same_conversation",
+    "P\\Tests\\Feature\\Communications\\CommunicationsWorkspaceSprintTest::__pest_evaluable_website_lead_appears_in_needs_attention_with_turn_label",
+    "P\\Tests\\Feature\\Operations\\RepairOrderRelationshipTimelineTest::__pest_evaluable_ro_comms_tab_uses_event_bubble_and_conversation_message_history_for_reply_label",
+    "P\\Tests\\Feature\\Operations\\ScheduledOutboundSmsReplyTest::__pest_evaluable_advisor_can_schedule_sms_reply_for_a_chosen_open_morning",
+    "P\\Tests\\Feature\\Operations\\ScheduledOutboundSmsReplyTest::__pest_evaluable_saturday_night_schedules_monday_morning_when_weekend_is_closed",
+    "P\\Tests\\Feature\\Operations\\ScheduledOutboundSmsReplyTest::__pest_evaluable_send_now_cancels_pending_scheduled_sms_reply_before_sending",
+    "P\\Tests\\Feature\\Operations\\ScheduledOutboundSmsReplyTest::__pest_evaluable_tomorrow_morning_schedules_sms_reply_without_sending"
+  ],
+  "candidate_induced": [],
+  "fixed": []
+}

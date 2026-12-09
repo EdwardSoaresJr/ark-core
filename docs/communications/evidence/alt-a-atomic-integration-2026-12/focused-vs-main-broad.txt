@@ -1,0 +1,4 @@
+broad: config/ark-communications.php
+broad: database/migrations/2026_12_08_100000_add_conversation_canonical_authority.php
+broad: database/migrations/2026_12_08_110000_add_conversation_binding_active_slot.php
+broad: tests/Support/CommunicationsInboxPerformanceBaseline.php

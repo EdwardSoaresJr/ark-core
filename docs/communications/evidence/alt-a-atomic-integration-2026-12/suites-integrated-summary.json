@@ -1,0 +1,26 @@
+{
+  "result": "failed",
+  "tests": 107,
+  "passed": 103,
+  "failed": 4,
+  "errors": null,
+  "duration_ms": 92133,
+  "failures": [
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsAdvisorNudgeTest::__pest_evaluable_attention_workspace_shows_mark_handled_nudge_for_unhandled_completed_call",
+      "message": "Failed asserting that '<!DOCTYPE html>\\n"
+    },
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsAdvisorNudgeTest::__pest_evaluable_attention_list_shows_call_channel_label_for_unhandled_calls",
+      "message": "Failed asserting that '<!DOCTYPE html>\\n"
+    },
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsAdvisorNudgeTest::__pest_evaluable_dismissed_nudge_stays_hidden_for_eight_hours_then_reappears",
+      "message": "Failed asserting that '<!DOCTYPE html>\\n"
+    },
+    {
+      "test": "P\\Tests\\Feature\\Communications\\CommunicationsAdvisorNudgeTest::__pest_evaluable_missed_call_shows_mark_handled_nudge_with_higher_priority_than_completed_call_analysis",
+      "message": "Failed asserting that '<!DOCTYPE html>\\n"
+    }
+  ]
+}
