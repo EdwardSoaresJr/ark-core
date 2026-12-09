@@ -95,7 +95,7 @@ No production migrate / reconcile / deploy.
 
 - Stage 1 (#355): `7f00359a1e40f32b730a01d737a4e5fd9b94520f`
 - Stage 2 (#356): `eb32cdcc8145d6ecd2f5799a7bb0cd99aaeb252b`
-- Stage 3 (#357): `7d982feae0e0ae2d45ccc365f0bfd974363d0592`
+- Stage 3 (#357): `4fadbe78e2d3a293153dbd296a19b99cd52c0162`
 
 Preview: https://lnpa031.ark-a03-1.test/app/communications/inbox
 
