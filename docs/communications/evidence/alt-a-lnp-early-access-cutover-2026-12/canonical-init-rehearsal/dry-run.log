@@ -1,0 +1,33 @@
+
+ INFO Dry run — no redirects, bindings, posture, or call links will be written. 
+
++------------------------------------------+-------+
+| Metric | Count |
++------------------------------------------+-------+
+| Customers inspected | 497 |
+| Already initialized | 4 |
+| Hubs that would be ensured | 393 |
+| Siblings that would be adopted | 152 |
+| Unmatched bindings that would be created | 683 |
+| Call sessions that would be linked | 1764 |
+| Status reconciliations that would run | 1 |
+| Read cursors that would be merged | 75 |
+| Assignments that would be copied | 89 |
+| Activity clocks that would be backfilled | 97 |
+| Skipped (ambiguous) | 7 |
+| Errors | 0 |
++------------------------------------------+-------+
+
+ WARN Ambiguous rows skipped — review manually: 
+
++--------------------+-----------+------------------------------------------------------+
+| Kind | Reference | Detail |
++--------------------+-----------+------------------------------------------------------+
+| unmatched_endpoint | 192 | Shared or ambiguous contact; left for manual review. |
+| unmatched_endpoint | 494 | Shared or ambiguous contact; left for manual review. |
+| unmatched_endpoint | 755 | Shared or ambiguous contact; left for manual review. |
+| unmatched_endpoint | 922 | Shared or ambiguous contact; left for manual review. |
+| unmatched_endpoint | 923 | Shared or ambiguous contact; left for manual review. |
+| call_session | 688 | Ambiguous phone for conversation_id backfill. |
+| call_session | 692 | Ambiguous phone for conversation_id backfill. |
++--------------------+-----------+------------------------------------------------------+
