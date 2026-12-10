@@ -264,6 +264,7 @@ const WORKSPACE_EXCEPTION = [
     'database/migrations/2026_12_10_120000_add_messenger_page_id_to_customers.php' => 'Customer messenger_page_id for Page-scoped Messenger identity',
     'docs/communications/meta-messenger-owner-setup.md' => 'Owner Meta dashboard setup for hosted Messenger (docs only)',
     'docs/communications/evidence/native-messenger-2026-12/READY_FOR_DEPLOYMENT.md' => 'Native Messenger release prep inventory (no deploy)',
+    'docs/communications/evidence/native-messenger-2026-12/RELEASE_ARTIFACTS.md' => 'Native Messenger release artifact and Meta blocker record',
     'docs/communications/evidence/native-messenger-2026-12/screenshots/messenger-connection-settings.jpg' => 'Messenger Connect settings UI reference screenshot',
     'docs/communications/evidence/native-messenger-2026-12/screenshots/messenger-inbox-composer.jpg' => 'Messenger Inbox composer UI reference screenshot',
     'tests/Feature/Operations/MessengerIdentityAndTransportTest.php' => 'Messenger Page+PSID identity, window, and unconfigured transport',
