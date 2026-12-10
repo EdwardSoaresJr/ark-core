@@ -72,6 +72,24 @@ final class LearnArkOwnerArticles
                 'summary' => 'Twilio, webhooks, ring group, accountability gate, escalation, Reverb.',
                 'view' => 'operations.learn.owner.communications-setup',
             ],
+            [
+                'slug' => 'connecting-facebook-messenger',
+                'title' => 'Connecting Facebook Messenger',
+                'summary' => 'Connect your Facebook Page so Messenger chats land in ARK Inbox.',
+                'view' => 'operations.learn.owner.connecting-facebook-messenger',
+            ],
+            [
+                'slug' => 'messenger-reconnect-disconnect',
+                'title' => 'Reconnect or disconnect Messenger',
+                'summary' => 'Re-authorize Facebook access or disconnect the shop Page.',
+                'view' => 'operations.learn.owner.messenger-reconnect-disconnect',
+            ],
+            [
+                'slug' => 'messenger-troubleshooting',
+                'title' => 'Troubleshooting Facebook Messenger',
+                'summary' => 'Fix Connect, reconnect, and missing-message problems without developer tools.',
+                'view' => 'operations.learn.owner.messenger-troubleshooting',
+            ],
         ];
     }
 
