@@ -33,9 +33,10 @@ Do **not** create a second Meta app for Messenger. This is the centrally managed
 | --- | --- |
 | Associate app with ARK **business portfolio** | Dashboard: “app isn't associated with a business portfolio.” Blocks system-user token option and is required for Business Verification / Advanced Access path. |
 | Business Verification + Tech Provider attestations | Owner identity / legal / business docs |
-| App Basic settings: privacy policy URL | Confirm `https://arksms.com/privacy` is set on App settings → Basic |
+| App Basic settings: privacy policy URL | Entered `https://arksms.com/privacy` and saved (verify still present after reload) |
+| Category + 1024×1024 app icon | Still required for App Review eligibility |
 | Webhooks product verify | Callback routes currently **404** on live landlord until Stancl deploy; sequence documented in `WEBHOOK_VERIFICATION.md` |
-| App roles / testers for LugsNPlugs early access | Add Page admins + message participants as roles/testers while in development |
+| App roles / testers for LugsNPlugs early access | Administrator present (Edward Soares). Owner must **Add People** for Page admins / test message participants |
 | App Review Advanced Access | After screencast + verification; do not submit incomplete evidence |
 | Secrets write | Authorized write of App ID / Secret / config_id / verify token into `/etc/ark-stancl/secrets.env` (never Git/chat for Secret) |
 | Publish app | Only after requirements met; **no production ARK deploy yet** |
