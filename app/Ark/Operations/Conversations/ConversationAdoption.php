@@ -154,9 +154,20 @@ final class ConversationAdoption
 
     private function messengerOwnedUnambiguously(Conversation $conversation, Customer $customer): bool
     {
-        $psid = trim((string) $conversation->contact_address);
-        $owned = trim((string) ($customer->messenger_psid ?? ''));
+        $ownedPsid = trim((string) ($customer->messenger_psid ?? ''));
+        if ($ownedPsid === '') {
+            return false;
+        }
 
-        return $psid !== '' && $owned !== '' && hash_equals($owned, $psid);
+        $stored = trim((string) $conversation->contact_address);
+        $ownedPage = trim((string) ($customer->messenger_page_id ?? ''));
+
+        // Canonical "{pageId}:{psid}"
+        if ($ownedPage !== '' && hash_equals($ownedPage.':'.$ownedPsid, $stored)) {
+            return true;
+        }
+
+        // Legacy bare PSID rows.
+        return hash_equals($ownedPsid, $stored);
     }
 }

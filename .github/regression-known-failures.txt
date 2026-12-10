@@ -61,6 +61,7 @@ tests/Feature/Communications/MissedCallRescueTest.php::missed call rescue cooldo
 tests/Feature/Communications/MissedCallRescueTest.php::missed call rescue respects cooldown after a prior rescue
 tests/Feature/Communications/MissedCallRescueTest.php::missed call rescue sends system sms into conversation when enabled
 tests/Feature/Communications/MissedCallRescueTest.php::voicemail without a call recording can still send a rescue
+tests/Feature/Customer/CustomerThemeShellTest.php::a host site navigation replaces the website links, keeps booking and sign-in, and drops links off this host
 tests/Feature/Desk/ArkDeskApiTest.php::desk dragon uses staff hosted chat and stays useful when Dragon is down
 tests/Feature/Import/LegacyArkSmsImportTest.php::legacy imported estimate can render pdf without overwriting imported snapshot
 tests/Feature/Leads/LeadIndexTimelineTest.php::lead-linked inbox context shows check in and disposal actions
@@ -99,8 +100,9 @@ tests/Feature/Operations/OperatorAdoptionPassTest.php::it schedules without aski
 tests/Feature/Operations/OutboundSmsVisibilityTest.php::outbound sms appears on customer hub timeline after send
 tests/Feature/Operations/OwnerCallIntelligenceTest.php::core settings no longer expose call intelligence provider configuration
 tests/Feature/Operations/PartsMatrixTuneTest.php::parts matrix tune assistant simulates markup changes on closed sample
-tests/Feature/Operations/PortalEstimateAuthorizationTest.php::portal estimate still collects remaining balance after a deposit is on file
+tests/Feature/Operations/Payments/PlatformGoPayTest.php::hosted repair order offers the reader in take payment after go pay wiring
 tests/Feature/Operations/PortalCustomerActivityInterruptTest.php::record portal estimate view action broadcasts interrupt once
+tests/Feature/Operations/PortalEstimateAuthorizationTest.php::portal estimate still collects remaining balance after a deposit is on file
 tests/Feature/Operations/PortalSearchIndexingTest.php::robots.txt disallows portal crawling
 tests/Feature/Operations/RepairLinkShopSettingsTest.php::disabled or invalid repairlink configuration cannot open the catalog
 tests/Feature/Operations/RepairOrderAppointmentSchedulingTest.php::dragon can read appointments and cannot write through the tool
@@ -116,6 +118,7 @@ tests/Feature/Operations/RepairOrderLifecycleQueueTest.php::ready pickup require
 tests/Feature/Operations/RepairOrderLifecycleQueueTest.php::solo owner shop without advisor staff can start work without technician assignment
 tests/Feature/Operations/RepairOrderLifecycleQueueTest.php::technician assignment cannot be cleared while work is in progress
 tests/Feature/Operations/RepairOrderLifecycleQueueTest.php::technician assignment is lightweight server-owned execution context
+tests/Feature/Operations/RepairOrderPanelsTablerTest.php::the repair order workspace modal is a Tabler modal with every authoring panel and form
 tests/Feature/Operations/RepairOrderRelationshipTimelineTest.php::ro comms tab uses event-bubble and conversation message history for reply label
 tests/Feature/Operations/RepairOrderVehicleChangeTest.php::repair order workspace exposes vehicle change affordance before scopes or line items
 tests/Feature/Operations/RepairOrderVisitPostureTest.php::advisor can update visit posture from repair order workspace
@@ -141,19 +144,20 @@ tests/Feature/Operations/WorkspaceSurfacePrunePhase1Test.php::communications sec
 tests/Feature/Operations/WorkspaceSurfacePrunePhase1Test.php::staff with admin permissions see full operations left rail destinations
 tests/Feature/Platform/PublicCoreCommercialBoundaryTest.php::public core application code does not call twilio or the legacy platform texting client
 tests/Feature/Platform/PublicWebsiteCutoverContentTest.php::book verification controls follow the sent and verified state
+tests/Feature/Platform/PublicWebsiteHomepageTest.php::site foundation exposes services, problems, and an appointment request
 tests/Feature/Platform/PublicWebsiteHostResolutionTest.php::preferred custom domain is the public canonical on both hosts
 tests/Feature/Platform/PublicWebsiteLegacySurfaceTest.php::useful legacy urls redirect and homepage dumps do not
 tests/Feature/Platform/PublicWebsiteRoutePrecedenceTest.php::custom domain renders the website and does not serve staff routes
 tests/Feature/Runtime/PublicDemoGithubTest.php::a shop that is not the public demo keeps its own front door
 tests/Feature/Runtime/PublicRootUrlConfiguratorTest.php::a public https app url forces the https scheme
+tests/Feature/Station/AdvisorStationApiTest.php::Dragon unavailable returns 503 and the glass dashboard still loads
 tests/Feature/Station/AdvisorStationApiTest.php::advisor_tasks.query tool is read only
 tests/Feature/Station/AdvisorStationApiTest.php::dragon service principal cannot use station Ask Dragon
-tests/Feature/Station/AdvisorStationApiTest.php::Dragon unavailable returns 503 and the glass dashboard still loads
 tests/Feature/Station/AdvisorStationApiTest.php::staff Sanctum cannot use the station Dragon chat route
 tests/Feature/Station/AdvisorStationApiTest.php::station Ask Dragon can answer an open-RO count without a staff PAT
-tests/Feature/Station/AdvisorStationApiTest.php::station dashboard rejects Dragon machine tokens
 tests/Feature/Station/AdvisorStationApiTest.php::station Dragon conversation_id continues the same hosted thread
 tests/Feature/Station/AdvisorStationApiTest.php::station Dragon keeps the live Glass thread even without conversation_id
+tests/Feature/Station/AdvisorStationApiTest.php::station dashboard rejects Dragon machine tokens
 tests/Feature/Station/AdvisorStationApiTest.php::station token can start a hosted Dragon conversation without a staff PAT
 tests/Feature/Station/StationAttentionProjectionTest.php::hosted attention nudge uses snapshot only and failure does not break dashboard
 tests/Feature/Tech/TechApiTest.php::dragon rewrite failure leaves original text for manual dvi

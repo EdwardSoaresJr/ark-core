@@ -35,7 +35,8 @@ final class MetaMessengerConfiguration
 
     public function isConfigured(): bool
     {
-        return false;
+        return app(\App\Ark\Operations\Messaging\OutboundMessengerTransport::class)->isConfigured()
+            && filled($this->shopConnection->pageId());
     }
 
     public function outsideWindowTag(): ?MetaMessengerMessageTag

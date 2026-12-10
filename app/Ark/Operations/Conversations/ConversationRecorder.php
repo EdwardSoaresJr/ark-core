@@ -8,6 +8,7 @@ use App\Ark\Operations\Communications\OperationalCommunicationDirection;
 use App\Ark\Operations\Customers\Customer;
 use App\Ark\Operations\Directory\Correspondence\DirectoryInboundAssociation;
 use App\Ark\Operations\Leads\RecordLeadFirstContactAction;
+use App\Ark\Operations\Messaging\Messenger\MessengerContactAddress;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Models\User;
 use Illuminate\Support\Carbon;
@@ -278,9 +279,11 @@ class ConversationRecorder
         ?int $mediaCount = null,
         ?string $pageId = null,
     ): ConversationMessage {
+        $contactKey = $this->messengerContactKey($psid, $pageId, $customer);
+
         $conversation = $customer instanceof Customer
             ? $this->resolver->forCustomer($customer)
-            : $this->resolver->forContactKey(ConversationContactSurface::Messenger, $psid);
+            : $this->resolver->forContactKey(ConversationContactSurface::Messenger, $contactKey);
 
         if ($customer) {
             $this->linker->link($conversation, $customer);
@@ -309,6 +312,8 @@ class ConversationRecorder
                 'meta_message_id' => $providerMessageId,
                 'media_count' => $mediaCount,
                 'page_id' => filled($pageId) ? trim($pageId) : null,
+                'psid' => trim($psid),
+                'messenger_contact' => $contactKey,
             ]),
         );
     }
@@ -325,7 +330,12 @@ class ConversationRecorder
 
         abort_if($psid === '', 422, 'Customer does not have a linked Messenger profile.');
 
-        $conversation = $this->resolver->forContactKey(ConversationContactSurface::Messenger, $psid);
+        $pageId = filled($metadata['page_id'] ?? null)
+            ? trim((string) $metadata['page_id'])
+            : trim((string) ($customer->messenger_page_id ?? ''));
+        $contactKey = $this->messengerContactKey($psid, $pageId !== '' ? $pageId : null, $customer);
+
+        $conversation = $this->resolver->forContactKey(ConversationContactSurface::Messenger, $contactKey);
         $this->linker->link($conversation, $customer);
 
         if ($repairOrder) {
@@ -631,5 +641,19 @@ class ConversationRecorder
                 'call_note' => true,
             ],
         );
+    }
+
+    private function messengerContactKey(string $psid, ?string $pageId, ?Customer $customer = null): string
+    {
+        $page = filled($pageId)
+            ? trim((string) $pageId)
+            : trim((string) ($customer?->messenger_page_id ?? ''));
+
+        $address = MessengerContactAddress::fromParts($page, $psid);
+        if ($address instanceof MessengerContactAddress) {
+            return $address->encoded();
+        }
+
+        return trim($psid);
     }
 }

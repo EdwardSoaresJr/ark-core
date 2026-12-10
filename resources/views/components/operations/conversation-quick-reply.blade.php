@@ -31,7 +31,6 @@
     use App\Ark\Operations\Messaging\MessageActionKey;
     use App\Ark\Operations\Messaging\MessageActionsSettings;
     use App\Ark\Operations\Messaging\Messenger\MetaMessengerConfiguration;
-    use App\Ark\Operations\Messaging\Messenger\MetaMessengerMessageTag;
     use App\Ark\Operations\Messaging\RepairOrderConversationSendProjection;
     use App\Ark\Operations\Communications\ScheduledOutboundSmsProjection;
     use App\Ark\Operations\OperationsFeatures;
@@ -47,16 +46,25 @@
     $canSendSms = $smsEligibility->canSend();
     $smsDeliveryWarning = $smsEligibility->deliveryWarning();
     $smsBlockedReason = $smsEligibility->blockReason();
+    $messengerWindowOpen = false;
+    if (filled($customer->messenger_psid) && $messengerConfig->isConfigured()) {
+        $messengerKey = filled($customer->messenger_page_id)
+            ? trim((string) $customer->messenger_page_id).':'.trim((string) $customer->messenger_psid)
+            : trim((string) $customer->messenger_psid);
+        $messengerThread = app(\App\Ark\Operations\Conversations\ConversationResolver::class)
+            ->findForContactKey(
+                \App\Ark\Operations\Conversations\ConversationContactSurface::Messenger,
+                $messengerKey,
+            );
+        $messengerWindowOpen = $messengerThread instanceof \App\Ark\Operations\Conversations\Conversation
+            && app(\App\Ark\Operations\Messaging\Messenger\MessengerResponseWindow::class)->isOpen($messengerThread);
+    }
     $canSendMessenger = filled($customer->messenger_psid)
-        && $messengerConfig->isConfigured();
+        && $messengerConfig->isConfigured()
+        && $messengerWindowOpen;
     $composeMessenger = request()->query('compose') === 'messenger';
-    $messengerMessageTags = collect(MetaMessengerMessageTag::cases())
-        ->map(fn (MetaMessengerMessageTag $tag): array => [
-            'value' => $tag->value,
-            'label' => $tag->label(),
-        ])
-        ->values()
-        ->all();
+    // Policy tags are not ordinary reopen switches — do not offer them in the composer.
+    $messengerMessageTags = [];
 
     $contextProjection = $repairOrder instanceof RepairOrder
         ? $sendProjectionService->forRepairOrder($repairOrder, auth()->user())
@@ -889,17 +897,22 @@
 
                 <div x-show="open" x-cloak>
                     <div class="px-3 py-2 border-top">
-                        <label class="form-label" for="ark-messenger-tag-{{ $customer->id }}">Outside 24h tag</label>
-                        <select
-                            id="ark-messenger-tag-{{ $customer->id }}"
-                            x-model="messengerMessageTag"
-                            class="form-select form-select-sm mb-2"
-                        >
-                            <option value="">Use shop default / standard reply</option>
-                            <template x-for="tag in messengerMessageTags" :key="tag.value">
-                                <option :value="tag.value" x-text="tag.label"></option>
-                            </template>
-                        </select>
+                        <div x-show="messengerMessageTags.length > 0" x-cloak class="mb-2">
+                            <label class="form-label" for="ark-messenger-tag-{{ $customer->id }}">Message tag</label>
+                            <select
+                                id="ark-messenger-tag-{{ $customer->id }}"
+                                x-model="messengerMessageTag"
+                                class="form-select form-select-sm"
+                            >
+                                <option value="">Standard reply</option>
+                                <template x-for="tag in messengerMessageTags" :key="tag.value">
+                                    <option :value="tag.value" x-text="tag.label"></option>
+                                </template>
+                            </select>
+                        </div>
+                        <p class="form-hint mb-2" x-show="! canSendMessenger && {{ $messengerConfig->isConfigured() ? 'true' : 'false' }}">
+                            The customer must message the Page again before you can reply.
+                        </p>
                         <label class="visually-hidden" for="ark-messenger-body-{{ $customer->id }}">Messenger message</label>
                         <textarea
                             id="ark-messenger-body-{{ $customer->id }}"
@@ -1577,18 +1590,21 @@
             </div>
 
             <div x-show="open" x-cloak class="grid gap-2 border-t border-slate-200 px-3 py-2">
-                <label class="block text-[11px] font-semibold text-slate-600">
-                    Outside 24h tag
+                <label x-show="messengerMessageTags.length > 0" x-cloak class="block text-[11px] font-semibold text-slate-600">
+                    Message tag
                     <select
                         x-model="messengerMessageTag"
                         class="mt-1 h-8 w-full rounded-sm border border-slate-300 bg-white px-2 text-xs font-semibold text-slate-700"
                     >
-                        <option value="">Use shop default / standard reply</option>
+                        <option value="">Standard reply</option>
                         <template x-for="tag in messengerMessageTags" :key="tag.value">
                             <option :value="tag.value" x-text="tag.label"></option>
                         </template>
                     </select>
                 </label>
+                <p class="text-[11px] text-slate-500" x-show="! canSendMessenger && {{ $messengerConfig->isConfigured() ? 'true' : 'false' }}">
+                    The customer must message the Page again before you can reply.
+                </p>
                 <textarea
                     x-ref="replyBody"
                     x-model="body"

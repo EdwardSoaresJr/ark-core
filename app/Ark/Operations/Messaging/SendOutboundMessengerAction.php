@@ -2,8 +2,16 @@
 
 namespace App\Ark\Operations\Messaging;
 
-use App\Ark\Operations\Conversations\ConversationMessage;
+use App\Ark\Operations\Conversations\Conversation;
+use App\Ark\Operations\Conversations\ConversationCanonical;
+use App\Ark\Operations\Conversations\ConversationContactSurface;
+use App\Ark\Operations\Conversations\ConversationRecorder;
+use App\Ark\Operations\Conversations\ConversationResolver;
+use App\Ark\Operations\Conversations\MessengerCustomerResolver;
 use App\Ark\Operations\Customers\Customer;
+use App\Ark\Operations\Messaging\Messenger\MessengerContactAddress;
+use App\Ark\Operations\Messaging\Messenger\MessengerResponseWindow;
+use App\Ark\Operations\Messaging\Messenger\MessengerShopConnection;
 use App\Ark\Operations\Messaging\Messenger\MetaMessengerMessageTag;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Models\User;
@@ -12,6 +20,15 @@ use RuntimeException;
 
 class SendOutboundMessengerAction
 {
+    public function __construct(
+        private readonly OutboundMessengerTransport $transport,
+        private readonly ConversationRecorder $recorder,
+        private readonly ConversationResolver $resolver,
+        private readonly ConversationCanonical $canonical,
+        private readonly MessengerResponseWindow $window,
+        private readonly MessengerCustomerResolver $customers,
+    ) {}
+
     /**
      * @return array{message: ConversationMessage, provider_message_id: string}
      */
@@ -23,6 +40,80 @@ class SendOutboundMessengerAction
         ?MetaMessengerMessageTag $messageTag = null,
         ?UploadedFile $attachment = null,
     ): array {
-        throw new RuntimeException('Messenger outbound is not configured.');
+        if (! $this->transport->isConfigured()) {
+            throw new RuntimeException('Messenger outbound is not configured.');
+        }
+
+        $useHumanAgent = $messageTag instanceof MetaMessengerMessageTag && $messageTag->isHumanAgent();
+        if ($messageTag instanceof MetaMessengerMessageTag) {
+            // Policy tags are not a generic reopen. Human Agent stays gated for separate Meta approval.
+            if (! $useHumanAgent || ! (bool) config('services.meta.messenger.human_agent_enabled', false)) {
+                throw new RuntimeException('Messenger message tags are not available for ordinary replies.');
+            }
+        }
+
+        $shop = MessengerShopConnection::current();
+        $pageId = trim((string) ($shop->pageId() ?? $customer->messenger_page_id ?? ''));
+        $psid = trim((string) ($customer->messenger_psid ?? ''));
+
+        if ($pageId === '' || $psid === '') {
+            throw new RuntimeException('Customer does not have a linked Messenger profile for this Page.');
+        }
+
+        if (filled($customer->messenger_page_id) && (string) $customer->messenger_page_id !== $pageId) {
+            throw new RuntimeException('This Messenger profile belongs to a different Facebook Page. Connect that Page or link the customer again.');
+        }
+
+        $address = MessengerContactAddress::fromParts($pageId, $psid)
+            ?? throw new RuntimeException('Customer does not have a linked Messenger profile for this Page.');
+
+        $conversation = $this->resolver->forContactKey(ConversationContactSurface::Messenger, $address->encoded());
+        $authority = $this->canonical->resolve($conversation);
+
+        if ($useHumanAgent) {
+            if (! $this->window->isHumanAgentOpen($authority)) {
+                throw new RuntimeException('Human Agent replies are only allowed after the 24-hour window closes and within seven days of the customer’s last message.');
+            }
+        } elseif (! $this->window->isOpen($authority)) {
+            throw new RuntimeException('The Messenger reply window is closed. The customer must message the Page again before you can reply.');
+        }
+
+        $mediaUrls = [];
+        if ($attachment instanceof UploadedFile) {
+            $stored = app(OutboundAttachmentStore::class)->store($attachment);
+            $mediaUrls[] = $stored['public_url'];
+        }
+
+        $idempotency = 'messenger:'.(string) $customer->id.':'.hash('sha256', $body.'|'.implode(',', $mediaUrls).'|'.microtime(true));
+
+        $result = $this->transport->send(
+            $address->pageId,
+            $address->psid,
+            $body,
+            $mediaUrls,
+            [
+                ['type' => 'idempotency_key', 'id' => $idempotency],
+                ['type' => 'customer_id', 'id' => (string) $customer->id],
+                ['type' => 'conversation_id', 'id' => (string) $authority->id],
+            ],
+        );
+
+        $message = $this->recorder->recordOutboundMessenger(
+            $customer,
+            $actor,
+            $body,
+            $result->messageId,
+            $repairOrder,
+            [
+                'page_id' => $address->pageId,
+                'psid' => $address->psid,
+                'messenger_contact' => $address->encoded(),
+            ],
+        );
+
+        return [
+            'message' => $message,
+            'provider_message_id' => $result->messageId,
+        ];
     }
 }

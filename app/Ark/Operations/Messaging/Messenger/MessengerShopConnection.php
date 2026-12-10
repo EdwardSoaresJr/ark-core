@@ -52,7 +52,8 @@ final class MessengerShopConnection
 
     public function isConfigured(): bool
     {
-        return false;
+        return $this->enabled && filled($this->pageId)
+            && app(\App\Ark\Operations\Messaging\OutboundMessengerTransport::class)->isConfigured();
     }
 
     public function pageId(): ?string

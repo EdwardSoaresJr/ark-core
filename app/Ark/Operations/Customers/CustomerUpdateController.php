@@ -65,6 +65,7 @@ class CustomerUpdateController
             ))],
             'notes' => ['nullable', 'string'],
             'messenger_psid' => ['nullable', 'string', 'max:64', Rule::unique('customers', 'messenger_psid')->ignore($customer->id)],
+            'messenger_page_id' => ['nullable', 'string', 'max:64'],
             'repair_order_id' => ['nullable', 'integer'],
             'intake' => ['nullable', 'boolean'],
         ];
@@ -111,10 +112,14 @@ class CustomerUpdateController
         }
 
         $linkedPsid = trim((string) $customer->messenger_psid);
+        $linkedPage = trim((string) ($customer->messenger_page_id ?? ''));
 
         if ($linkedPsid !== '') {
+            $messengerKey = $linkedPage !== ''
+                ? $linkedPage.':'.$linkedPsid
+                : $linkedPsid;
             $conversation = app(ConversationResolver::class)
-                ->forContactKey(ConversationContactSurface::Messenger, $linkedPsid);
+                ->forContactKey(ConversationContactSurface::Messenger, $messengerKey);
             app(ConversationLinker::class)->link($conversation, $customer);
         }
 
