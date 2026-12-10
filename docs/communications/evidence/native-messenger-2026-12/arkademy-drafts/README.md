@@ -1,6 +1,6 @@
 # ARKademy Messenger drafts — editorial review
 
-**Status:** Draft for owner review. **Not published.** Screenshot files under `screenshots/` are placeholders until LugsNPlugs operational acceptance runs on a deployed package with a live Meta app.
+**Status:** Draft for owner review. **Not published** — Learn catalog entries and Blade articles are intentionally absent until Messenger is available to customers. Screenshot files under `screenshots/` stay empty until live LugsNPlugs acceptance.
 
 ## Customer-facing drafts (shop owners / advisors)
 

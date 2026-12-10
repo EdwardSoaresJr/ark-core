@@ -79,24 +79,6 @@ final class LearnArkAdvisorArticles
                 'view' => 'operations.learn.advisor.texting-customers',
             ],
             [
-                'slug' => 'messenger-receive-reply',
-                'title' => 'Receiving and replying on Messenger',
-                'summary' => 'Inbox Messenger threads, attachments, and the shared composer.',
-                'view' => 'operations.learn.advisor.messenger-receive-reply',
-            ],
-            [
-                'slug' => 'messenger-link-customer',
-                'title' => 'Linking Messenger to a customer',
-                'summary' => 'Link Customer search and Confirm link for new Facebook chats.',
-                'view' => 'operations.learn.advisor.messenger-link-customer',
-            ],
-            [
-                'slug' => 'messenger-reply-windows',
-                'title' => 'Messenger reply windows',
-                'summary' => '24-hour Meta window; Human Agent not available until approved.',
-                'view' => 'operations.learn.advisor.messenger-reply-windows',
-            ],
-            [
                 'slug' => 'scopes-and-intent',
                 'title' => 'Scopes and recommendation intent',
                 'summary' => 'Write the problem - not the repair - in the scope headline.',

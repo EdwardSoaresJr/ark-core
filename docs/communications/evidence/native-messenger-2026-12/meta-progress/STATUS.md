@@ -1,57 +1,45 @@
 # Meta configuration progress (live session)
 
-Updated: 2026-12-10. This is execution status, not a generic setup checklist.
+Updated: 2026-12-10 (post Facebook login).
 
-## Verified before dashboard work
+## App selected
 
-| Item | Result |
+| Field | Value |
 | --- | --- |
-| Latest Graph API | **v27.0** (Meta docs, Dec 2026). Default in Stancl candidate updated from `v21.0` → `v27.0` (`META_MESSENGER_GRAPH_VERSION` still overridable). |
-| Implemented OAuth shape | Login for Business via `config_id` + `response_type=code` → code exchange → `/me` ASID → `/me/accounts` Page list → `subscribed_apps` before active status. Matches `MessengerConnectService` / `MetaGraphClient`. |
-| Privacy policy URL | **Live:** `https://arksms.com/privacy` (HTTP 200, title “Privacy Policy · Auto Repair Keeper (ARK)”). |
-| Production central callbacks today | `https://arksms.com/webhooks/meta/messenger` and OAuth callback return **404** — Messenger routes are **not on the live landlord package yet** (Stancl #527 not deployed). |
-| Staging callbacks | Same 404 on `staging.arksms.com` for webhook path. |
-| Local secrets file | No local `.env` / `/etc/ark-stancl/secrets.env` in this worktree. Production pattern remains `/etc/ark-stancl/secrets.env` (never Git). |
+| App name | **ARK-SMS** (reused; Messenger use case already customized) |
+| App ID | `1559614962464844` |
+| Mode | Unpublished / In development |
+| Graph default (product) | **v27.0** |
 
-## Dashboard session
+Do **not** create a second Meta app for Messenger. This is the centrally managed ARK app.
 
-| Step | Status |
+## Completed in dashboard
+
+| Step | Result |
 | --- | --- |
-| Open Meta for Developers apps | Attempted; unauthenticated → 404 shell |
-| Facebook Login | **Blocked — owner authentication required.** Cursor browser is on Facebook login (`next` → developers apps). QR / email+password / MFA cannot be completed by the agent. |
-| Inspect existing apps | Not started (requires login) |
-| Create/configure ARK Business app | Not started |
-| Login for Business config_id | Not started |
-| Messenger + Webhooks products | Not started |
-| OAuth redirect + compliance callbacks | Prepared target URLs (below); not entered in dashboard |
-| App roles for LugsNPlugs early access | Not started |
-| Business / Tech Provider verification | Owner identity + business docs — not started |
-| App Review package | Not submitted (no incomplete evidence) |
-| Credentials into `secrets.env` | Not started (needs app + owner-authorized host write) |
+| Messenger use case | Already complete (“Engage with customers on Messenger”) |
+| Facebook Login settings | Client + Web OAuth on; HTTPS + Strict Mode on |
+| Valid OAuth Redirect URI | `https://arksms.com/oauth/meta/messenger/callback` |
+| Deauthorize callback | `https://arksms.com/webhooks/meta/messenger/deauthorize` |
+| Data deletion callback | `https://arksms.com/webhooks/meta/messenger/data-deletion` |
+| Login for Business configuration | **ARK Messenger** created |
+| config_id | `1165642859505072` → set as `META_MESSENGER_CONFIG_ID` |
+| Access token type | **User access token** (matches `/me/accounts` Page discovery) |
+| Permissions in config | `pages_show_list`, `pages_messaging`, `pages_manage_metadata` |
 
-## Target URLs to enter after login (production central)
+## Still open (owner or post-deploy)
 
-Use landlord central host `arksms.com` (not shop vanity domains):
+| Item | Why |
+| --- | --- |
+| Associate app with ARK **business portfolio** | Dashboard: “app isn't associated with a business portfolio.” Blocks system-user token option and is required for Business Verification / Advanced Access path. |
+| Business Verification + Tech Provider attestations | Owner identity / legal / business docs |
+| App Basic settings: privacy policy URL | Confirm `https://arksms.com/privacy` is set on App settings → Basic |
+| Webhooks product verify | Callback routes currently **404** on live landlord until Stancl deploy; sequence documented in `WEBHOOK_VERIFICATION.md` |
+| App roles / testers for LugsNPlugs early access | Add Page admins + message participants as roles/testers while in development |
+| App Review Advanced Access | After screencast + verification; do not submit incomplete evidence |
+| Secrets write | Authorized write of App ID / Secret / config_id / verify token into `/etc/ark-stancl/secrets.env` (never Git/chat for Secret) |
+| Publish app | Only after requirements met; **no production ARK deploy yet** |
 
-- OAuth redirect: `https://arksms.com/oauth/meta/messenger/callback`
-- Webhook: `https://arksms.com/webhooks/meta/messenger`
-- Deauthorize: `https://arksms.com/webhooks/meta/messenger/deauthorize`
-- Data deletion: `https://arksms.com/webhooks/meta/messenger/data-deletion`
+## Alignment with Graph client
 
-These paths exist in the Stancl #527 candidate (`php artisan route:list`) and will answer only after the merged Stancl artifact is deployed under owner authorization.
-
-## Permissions (product-aligned)
-
-Login for Business configuration must grant: `pages_show_list`, `pages_messaging`, `pages_manage_metadata`.
-
-Webhook Page fields: `messages`, `message_echoes`, `message_deliveries`, `message_reads`.
-
-Human Agent: leave **off** in product (`META_MESSENGER_HUMAN_AGENT_ENABLED=false`); do not submit Human Agent App Review with this early-access package.
-
-## Owner-only actions remaining
-
-1. Complete Facebook login (and MFA if prompted) in the Cursor browser session, then tell the agent to continue Meta dashboard configuration.
-2. Business Verification / Tech Provider attestations and any legal privacy review beyond the live policy URL.
-3. Authorize writing `META_MESSENGER_*` into production/staging `secrets.env` (agent will not paste secrets into chat or Git).
-4. Authorize production (or staging) Stancl deploy before live webhook verification and LugsNPlugs Connect acceptance.
-5. Restore GitHub Actions billing/spending so Stancl PR checks can run on GitHub (local gates already green).
+Implemented Stancl flow: `config_id` + user code → user token → `/me` → `/me/accounts` → Page token → `subscribed_apps`. User access token configuration is correct for that path.
