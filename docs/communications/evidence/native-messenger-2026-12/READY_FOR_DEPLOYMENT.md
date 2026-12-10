@@ -4,12 +4,12 @@ Prepared for LugsNPlugs early-access acceptance after Core + Stancl PRs merge an
 
 ## Repositories
 
-| Repo | Branch | Role |
-| --- | --- | --- |
-| ark-core | `feat/native-messenger-channel` | Transport contract, Page+PSID identity, 24h window |
-| ark-stancl | `feat/native-messenger-channel` | Central registry, OAuth, webhooks, Graph, Connect UI, feature gate |
+| Repo | Branch | Commit | PR | Role |
+| --- | --- | --- | --- | --- |
+| ark-core | `feat/native-messenger-channel` | `d96e646eb6ca88204a467602c6ae64dd41e3dc3f` | [#364](https://github.com/EdwardSoaresJr/ark-core/pull/364) | Transport contract, Page+PSID identity, 24h window |
+| ark-stancl | `feat/native-messenger-channel` | `01fb15da7a64dfea8f64a699ae50766b18b3b1c5` | [#527](https://github.com/EdwardSoaresJr/ark-stancl/pull/527) | Central registry, OAuth, webhooks, Graph, Connect UI, feature gate |
 
-Stancl must pin `ark/core` to the **merged** Core SHA (no local symlink). Packaging verification without that pin will not see `OutboundMessengerTransport`.
+Stancl must pin `ark/core` to the **merged** Core SHA (no local symlink). Packaging verification without that pin will not see `OutboundMessengerTransport`. A follow-up Stancl pin PR is required after Core #364 merges.
 
 ## Additive migrations
 
