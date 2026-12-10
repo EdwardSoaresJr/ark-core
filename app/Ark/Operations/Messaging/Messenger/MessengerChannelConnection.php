@@ -42,7 +42,7 @@ final class MessengerChannelConnection
 
     public function isOperational(): bool
     {
-        return false;
+        return $this->shopConnection->isConfigured();
     }
 
     public function statusLabel(): string
@@ -51,13 +51,23 @@ final class MessengerChannelConnection
             return 'Disabled';
         }
 
+        if ($this->shopConnection->isConfigured()) {
+            return filled($this->shopConnection->pageName())
+                ? 'Connected · '.$this->shopConnection->pageName()
+                : 'Connected';
+        }
+
         return 'Not configured';
     }
 
     public function statusTone(): string
     {
-        return match ($this->statusLabel()) {
-            'Disabled' => 'muted',
+        if ($this->isOperational()) {
+            return 'success';
+        }
+
+        return match (true) {
+            ! $this->shopConnection->isEnabled() => 'muted',
             default => 'warning',
         };
     }

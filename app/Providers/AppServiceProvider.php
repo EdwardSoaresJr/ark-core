@@ -23,7 +23,9 @@ use App\Ark\Operations\Documents\PdfRuntimeConfigurator;
 use App\Ark\Operations\Events\OperationalEvent;
 use App\Ark\Operations\Learn\LearnArkProgressResolver;
 use App\Ark\Operations\Messaging\Events\ConversationMessageReceived;
+use App\Ark\Operations\Messaging\NotConfiguredOutboundMessengerTransport;
 use App\Ark\Operations\Messaging\NotConfiguredOutboundSmsTransport;
+use App\Ark\Operations\Messaging\OutboundMessengerTransport;
 use App\Ark\Operations\Messaging\OutboundSmsTransport;
 use App\Ark\Operations\Messaging\TwilioOutboundSmsTransport;
 use App\Ark\Operations\Parts\Contracts\PartsCatalogLauncher;
@@ -141,6 +143,8 @@ class AppServiceProvider extends ServiceProvider
 
             return new NotConfiguredOutboundSmsTransport;
         });
+        // Hosted ARK Shop binds Graph delivery. Standalone Core stays unconfigured.
+        $this->app->bind(OutboundMessengerTransport::class, NotConfiguredOutboundMessengerTransport::class);
         $this->app->bind(TelephonyProvider::class, NotConfiguredTelephonyProvider::class);
         $this->app->scoped(RepairOrderConcurrency::class);
         $this->app->scoped(RepairOrderStatusCatalog::class);

@@ -14,6 +14,7 @@ Product boundary and the shared workspace exception remain in [docs/PRODUCT_BOUN
 | [Stage 1 performance baseline](evidence/alt-a-stage1-performance-baseline-2026-12.md) | Pre/post performance measurements |
 | [Comparative architecture study (2026-12)](comparative-architecture-study-2026-12.md) | Research evidence vs Chatwoot CE, Respond.io, and Quo/OpenPhone. Alternative A is the preferred direction; see the implementation plan for scope. |
 | [Channel extensibility contracts (2026-12)](channel-extensibility-contracts-2026-12.md) | Existing resolve/record/activity path for email, Messenger, portal, and additional providers (contracts only). |
+| [Meta Messenger owner setup](meta-messenger-owner-setup.md) | Consolidated Meta app, Login for Business, webhooks, App Review, and Human Agent gates for hosted Messenger. |
 | [Final stabilization evidence (2026-12)](evidence/alt-a-stabilization-2026-12/README.md) | Ownership fix, upgrade/rollback, perf compare, collaboration, tooling. |
 
 ## Frozen doctrine (companions)

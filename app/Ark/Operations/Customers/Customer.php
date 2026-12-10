@@ -31,6 +31,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'last_sms_failed_at',
     'last_sms_error_code',
     'messenger_psid',
+    'messenger_page_id',
     'email',
     'contact_preference',
     'address_line_1',

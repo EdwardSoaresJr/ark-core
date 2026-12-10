@@ -214,10 +214,15 @@ class ConversationResolver
         }
 
         if (filled($customer->messenger_psid)) {
+            $messengerKey = $this->keys->messengerAddress(
+                (string) ($customer->messenger_page_id ?? ''),
+                (string) $customer->messenger_psid,
+            ) ?? (string) $customer->messenger_psid;
+
             $this->bindings->bind(
                 $hub,
                 ConversationContactSurface::Messenger,
-                (string) $customer->messenger_psid,
+                $messengerKey,
                 'customer',
             );
         }
@@ -263,15 +268,22 @@ class ConversationResolver
         }
 
         if (filled($customer->messenger_psid)) {
-            $psid = $this->keys->normalize(
-                ConversationContactSurface::Messenger,
-                (string) $customer->messenger_psid,
-            );
-            if ($psid !== null) {
+            $keys = array_values(array_filter([
+                $this->keys->messengerAddress(
+                    (string) ($customer->messenger_page_id ?? ''),
+                    (string) $customer->messenger_psid,
+                ),
+                $this->keys->normalize(
+                    ConversationContactSurface::Messenger,
+                    (string) $customer->messenger_psid,
+                ),
+            ]));
+
+            foreach (array_unique($keys) as $messengerKey) {
                 $candidates->push(
                     Conversation::query()
                         ->where('contact_surface', ConversationContactSurface::Messenger)
-                        ->where('contact_address', $psid)
+                        ->where('contact_address', $messengerKey)
                         ->first()
                 );
             }
