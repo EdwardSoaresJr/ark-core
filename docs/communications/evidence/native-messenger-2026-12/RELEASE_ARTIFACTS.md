@@ -4,30 +4,30 @@
 
 | Field | Value |
 | --- | --- |
-| PR | https://github.com/EdwardSoaresJr/ark-core/pull/364 |
-| Branch | `feat/native-messenger-channel` |
-| Tip (pre-merge) | `8167e386b333c61ae58b62337ca5aaf38b3b98b0` |
-| Merge SHA | _fill after merge_ |
-| GHCR image | _fill after `SOURCE_COMMIT=<merge-sha> ./infra/build-runner/mac/publish-ghcr-ark.sh`_ |
+| PR | https://github.com/EdwardSoaresJr/ark-core/pull/364 (**MERGED**) |
+| Merge SHA | `2230c5fbfff85ae05b8445613493fa01cc371793` |
+| GHCR image | `ghcr.io/edwardsoaresjr/ark-core@sha256:05ef1fc4ce82d7ce19684a9e6533eeb7d8ec0084587cd4c148babbd441897394` |
+| GHCR tags | `2230c5fbfff8`, `2230c5fbfff85ae05b8445613493fa01cc371793` |
 | Rollback image | previous LNP `ghcr.io/edwardsoaresjr/ark-core@sha256:…` from last healthy deploy |
 
-Local gates: Messenger Pest suite green; `assert-no-communications` green. Focused CI regressions vs main were pre-existing website/RO panel label drifts (baselined).
+Local gates: Messenger Pest suite green; `assert-no-communications` green.
 
 ## Stancl / Shop
 
 | Field | Value |
 | --- | --- |
-| PR | https://github.com/EdwardSoaresJr/ark-stancl/pull/527 |
+| PR | https://github.com/EdwardSoaresJr/ark-stancl/pull/527 (**OPEN**) |
 | Branch | `feat/native-messenger-channel` |
-| Tip | `f14fadd3261e0042bf69e6cf752f26c22b7522d2` |
-| Core pin | Advance `composer.json` package `ark/core` `reference` + zip URL to **merged Core SHA** (no path symlink) |
-| Hosted image | `ark-hosted:<core pin>` per Landlord amd64 procedure after pin |
+| Tip | `df3956759bc4cb80d5f28ecee5cf2786e55125db` |
+| Core pin | `ark/core` → `2230c5fbfff85ae05b8445613493fa01cc371793` (packaged git/zip; **not** symlink) |
+| Graph default | **v27.0** (`META_MESSENGER_GRAPH_VERSION`) |
+| Packaged verification | `MessengerHostedIntegrationTest` **13/13** on real `vendor/ark/core` |
 
-Local gates: `MessengerHostedIntegrationTest` 13/13; `RealCopyPurgeTest` green.
+Hosted image for cutover: Landlord amd64 build from this pin — **not built/deployed** without owner authorization.
 
-### Governance Phase 1A CI
+### GitHub Actions
 
-Triggered because `RealCopyPurge.php` changed. Job `48463119265` failed in ~5s with **empty steps** (no checkout/composer/phpunit output). Local `RealCopyPurgeTest` passed (42 assertions). Classification: **runner/infrastructure failure**, not an application regression. Re-run after pin push.
+Governance / Sites CMS / Shop archive PR jobs fail in ~2s with empty steps. Check-run annotation: account payments failed or spending limit needs increase. **Billing infrastructure**, not application regression. Local Phase 1A governance filter: 39 tests / 418 assertions. Protections left intact (no admin merge / no disabled checks).
 
 ## Additive migrations
 
@@ -43,31 +43,34 @@ META_MESSENGER_APP_ID=
 META_MESSENGER_APP_SECRET=
 META_MESSENGER_CONFIG_ID=
 META_MESSENGER_VERIFY_TOKEN=
-META_MESSENGER_GRAPH_VERSION=v21.0
+META_MESSENGER_GRAPH_VERSION=v27.0
 META_MESSENGER_HUMAN_AGENT_ENABLED=false
 ARK_SAAS_MESSENGER=true
 ```
 
-Activate Communications feature `messenger` **only** for LugsNPlugs.
+Activate Communications feature `messenger` **only** for LugsNPlugs after authorized deploy.
 
-## Central URLs (landlord host)
+## Central URLs (landlord host `arksms.com`)
 
 - `GET|POST /webhooks/meta/messenger`
 - `GET /oauth/meta/messenger/callback`
-- `POST /webhooks/meta/messenger/deauthorize` (form `signed_request`)
-- `POST /webhooks/meta/messenger/data-deletion` (form `signed_request`)
+- `POST /webhooks/meta/messenger/deauthorize`
+- `POST /webhooks/meta/messenger/data-deletion`
 - `GET /webhooks/meta/messenger/data-deletion/{code}`
 
-## Rollback
+**Live probe (pre-deploy):** these paths currently return **404** on `arksms.com` / `staging.arksms.com` because #527 is not deployed.
 
-1. Previous hosted image
-2. `ARK_SAAS_MESSENGER=false` and/or deactivate shop `messenger` feature
-3. Do not drop identity/history columns as operational rollback
+Privacy policy for Meta app: `https://arksms.com/privacy` (HTTP 200).
 
-## Remaining Meta external blockers
+## Reliability completed in candidate
 
-1. Business Verification + Advanced Access for `pages_show_list`, `pages_messaging`, `pages_manage_metadata`
-2. Live Meta app + env on landlord
-3. Development-mode role eligibility for Page + test participants
-4. Privacy policy URL + App Review screencast
-5. Human Agent remains disabled pending separate approval
+Atomic mid/echo dedup; Page isolation; signed_request deauth/data-deletion + status; inbound/outbound attachments; delivery/read via `saas_message_deliveries`. Human Agent env-gated off.
+
+## Remaining external blockers
+
+1. Owner Facebook login to finish Meta App Dashboard configuration
+2. Business Verification + Advanced Access (`pages_show_list`, `pages_messaging`, `pages_manage_metadata`)
+3. Secrets into `/etc/ark-stancl/secrets.env` (authorized write only)
+4. GitHub Actions billing restore before green PR checks / merge without bypass
+5. Explicit deploy authorization + LugsNPlugs-only activation
+6. Human Agent separate Meta approval

@@ -112,7 +112,7 @@ META_MESSENGER_APP_ID=
 META_MESSENGER_APP_SECRET=
 META_MESSENGER_CONFIG_ID=
 META_MESSENGER_VERIFY_TOKEN=
-META_MESSENGER_GRAPH_VERSION=v21.0
+META_MESSENGER_GRAPH_VERSION=v27.0
 # Optional; default false until Human Agent App Review is approved
 META_MESSENGER_HUMAN_AGENT_ENABLED=false
 ```
@@ -127,7 +127,7 @@ Rules:
 
 **Confirmed expectations for App Review / Tech Provider posture**
 
-1. Public privacy policy URL covering Messenger content processed by ARK on behalf of shops.
+1. Public privacy policy URL covering Messenger content processed by ARK on behalf of shops. Live URL: `https://arksms.com/privacy`.
 2. Explain data use: customer Messenger messages and attachments for shop operations; retention aligned with shop communications retention.
 3. Implement Meta **deauthorize** and **data deletion** callbacks (wired to the paths above).
 4. Disconnect preserves historical communications in the shop until ordinary retention/deletion applies; connecting a **different** Page does not inherit prior Page identities (identity is Page ID + PSID).
