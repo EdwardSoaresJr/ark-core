@@ -1,6 +1,8 @@
 # RO financial controls & line-item editor unification
 
 **Branch:** `feat/ro-financial-controls`  
+**PR:** https://github.com/EdwardSoaresJr/ark-core/pull/373  
+**Feature SHA:** `6c8c1b2ed99113f9841844ef48175733c2fc6039`  
 **Base:** Core `295599dc` (VizyPay RC Core pin — unchanged)  
 **Production deploy:** No  
 **Stancl pin bump:** No  
