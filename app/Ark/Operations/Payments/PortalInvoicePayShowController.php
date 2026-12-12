@@ -40,6 +40,8 @@ class PortalInvoicePayShowController
         $shopPhoneTel = preg_replace('/\D+/', '', (string) $shop->phone) ?: null;
         $vehicleRecords = $vehicleRecordsLink->forVehicle($portalCustomer, $repairOrder->vehicle);
 
+        $payConfig = $this->portalPayPublicConfig($capture->publicConfig(), $token);
+
         if ($accessToken->isDepositRequest()) {
             $amountCents = (int) $accessToken->amount_cents;
 
@@ -60,7 +62,7 @@ class PortalInvoicePayShowController
                 'amountLabel' => $remaining ? 'Remaining balance' : 'Deposit requested',
                 'payButtonLabel' => 'Pay '.$amountDisplay,
                 'token' => $token,
-                'square' => $capture->publicConfig(),
+                'square' => $payConfig,
                 'vehicleRecordsLink' => $vehicleRecords,
                 'shopPhone' => $shopPhone,
                 'shopPhoneTel' => $shopPhoneTel,
@@ -86,10 +88,26 @@ class PortalInvoicePayShowController
             'amountLabel' => 'Balance due',
             'payButtonLabel' => 'Pay '.$balanceDisplay,
             'token' => $token,
-            'square' => $capture->publicConfig(),
+            'square' => $payConfig,
             'vehicleRecordsLink' => $vehicleRecords,
             'shopPhone' => $shopPhone,
             'shopPhoneTel' => $shopPhoneTel,
         ]);
+    }
+
+    /**
+     * Hosted Elements sessions for customers must not call staff /app routes.
+     * When Platform advertises an Elements session URL, scope it to this pay token.
+     *
+     * @param  array<string, mixed>  $config
+     * @return array<string, mixed>
+     */
+    private function portalPayPublicConfig(array $config, string $token): array
+    {
+        if (filled($config['elementsSessionUrl'] ?? null) || filled($config['elementsSdkUrl'] ?? null)) {
+            $config['elementsSessionUrl'] = '/portal/pay/'.$token.'/elements-session';
+        }
+
+        return $config;
     }
 }

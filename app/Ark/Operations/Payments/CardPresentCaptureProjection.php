@@ -8,6 +8,9 @@ use App\Ark\Platform\Payments\ManagedPaymentsGate;
 /**
  * Staff card-present buttons and Web Payments SDK public config.
  * Hosted reads Platform readiness; self-host reads Core Square settings.
+ *
+ * Portal pay is enabled for Square Web Payments (application_id + location_id)
+ * or for hosted Elements processors (public_key + elements SDK + session URL).
  */
 final class CardPresentCaptureProjection
 {
@@ -34,6 +37,10 @@ final class CardPresentCaptureProjection
                 'portalPayEnabled' => false,
                 'emailPayEnabled' => false,
                 'webPaymentsSdkUrl' => '',
+                'publicKey' => '',
+                'elementsSdkUrl' => '',
+                'elementsSessionUrl' => '',
+                'accountId' => '',
                 'savedCardsEnabled' => false,
                 'supports_saved_cards' => null,
             ];
@@ -42,6 +49,9 @@ final class CardPresentCaptureProjection
         $ready = $this->readiness();
         $public = is_array($ready['public_config'] ?? null) ? $ready['public_config'] : [];
         $connected = ($ready['status'] ?? '') === 'connected';
+        $hostedElements = $this->hostedElementsReady($public);
+        $squareWebPayments = filled($public['application_id'] ?? null)
+            && filled($public['location_id'] ?? null);
 
         return [
             'enabled' => $connected,
@@ -53,10 +63,13 @@ final class CardPresentCaptureProjection
             'portalPayEnabled' => $connected
                 && (bool) ($ready['supports_portal'] ?? false)
                 && (bool) ($ready['supports_keyed'] ?? false)
-                && filled($public['application_id'] ?? null)
-                && filled($public['location_id'] ?? null),
+                && ($squareWebPayments || $hostedElements),
             'emailPayEnabled' => false,
             'webPaymentsSdkUrl' => (string) ($public['web_payments_sdk_url'] ?? ''),
+            'publicKey' => (string) ($public['public_key'] ?? ''),
+            'elementsSdkUrl' => (string) ($public['elements_sdk_url'] ?? ''),
+            'elementsSessionUrl' => (string) ($public['elements_session_url'] ?? $public['session_url'] ?? ''),
+            'accountId' => (string) ($public['account_id'] ?? ''),
             // Only when Platform readiness explicitly advertises cards-on-file support.
             'savedCardsEnabled' => $connected && (bool) ($ready['supports_saved_cards'] ?? false),
             'supports_saved_cards' => array_key_exists('supports_saved_cards', $ready)
@@ -158,6 +171,16 @@ final class CardPresentCaptureProjection
         }
 
         return $out;
+    }
+
+    /**
+     * @param  array<string, mixed>  $public
+     */
+    private function hostedElementsReady(array $public): bool
+    {
+        return filled($public['elements_sdk_url'] ?? null)
+            && filled($public['public_key'] ?? null)
+            && filled($public['elements_session_url'] ?? $public['session_url'] ?? null);
     }
 
     /**
