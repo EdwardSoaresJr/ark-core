@@ -468,7 +468,11 @@ final class RecordLedgerEntryAction
 
         $invoiceId ??= $this->balanceDue->issuedInvoice($repairOrder)?->id;
 
-        if ($type->affectsInvoiceBalance() && $invoiceId === null && $type !== LedgerEntryType::Deposit) {
+        // Deposits and processor-confirmed deposit refunds may exist before a final invoice.
+        // Manual Record Refund still requires an invoice via recordRefund().
+        if ($type->affectsInvoiceBalance()
+            && $invoiceId === null
+            && ! in_array($type, [LedgerEntryType::Deposit, LedgerEntryType::Refund], true)) {
             throw new RuntimeException('Issue the final invoice before recording '.$type->value.' entries.');
         }
 
