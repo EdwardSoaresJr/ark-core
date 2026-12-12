@@ -87,6 +87,7 @@ final class InvoiceSnapshotBuilder
                     $repairOrder->customer?->customer_type,
                     $totals->standingDiscountCents(),
                 ),
+                $this->aggregateTaxComponents($repairOrder->lines),
             ),
             'tax_profile' => $pricingContext->taxProfile()?->toArray(),
             'pricing' => [
@@ -165,6 +166,10 @@ final class InvoiceSnapshotBuilder
             'tax_cents' => $line->tax_cents,
             'shop_fee_cents' => $line->shop_fee_cents,
             'standing_discount_cents' => $line->standing_discount_cents,
+            'financial_treatment' => is_array($line->financial_treatment) ? $line->financial_treatment : null,
+            'tax_components' => is_array($line->financial_treatment['last_resolved'] ?? null)
+                ? $line->financial_treatment['last_resolved']
+                : [],
             'total_cents' => $line->total_cents,
             'vendor_name' => $line->vendor_name,
             'part_number' => $line->part_number,
@@ -184,8 +189,33 @@ final class InvoiceSnapshotBuilder
     /**
      * @return array<string, mixed>
      */
-    private function totalsSnapshot(EstimateTotals $totals, ShopSettings $settings, ?string $standingDiscountLabel): array
+    /**
+     * @param  \Illuminate\Support\Collection<int, RepairOrderLine>|\Illuminate\Database\Eloquent\Collection<int, RepairOrderLine>  $lines
+     * @return list<array<string, mixed>>
+     */
+    private function aggregateTaxComponents($lines): array
     {
+        $rows = [];
+        foreach ($lines as $line) {
+            foreach ($line->financial_treatment['last_resolved'] ?? [] as $component) {
+                if (is_array($component)) {
+                    $rows[] = $component;
+                }
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $taxComponents
+     */
+    private function totalsSnapshot(
+        EstimateTotals $totals,
+        ShopSettings $settings,
+        ?string $standingDiscountLabel,
+        array $taxComponents = [],
+    ): array {
         return [
             'gross_labor_cents' => $totals->grossLaborCents(),
             'gross_parts_cents' => $totals->grossPartsCents(),
@@ -198,6 +228,8 @@ final class InvoiceSnapshotBuilder
             'total_cents' => $totals->totalCents(),
             'tax_label' => $settings->taxLabel(),
             'customer_tax_label' => CustomerEstimateTotalsPresentation::customerTaxLabel($settings),
+            'tax_presentation' => \App\Ark\Operations\EstimatePricing\ShopTaxCatalog::documentPresentation($settings),
+            'tax_components' => $taxComponents,
             'standing_discount_label' => $standingDiscountLabel,
             'labor' => $this->formatCents($totals->laborCents()),
             'parts' => $this->formatCents($totals->partsCents()),

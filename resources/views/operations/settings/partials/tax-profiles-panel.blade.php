@@ -1,9 +1,17 @@
 @php
     use App\Ark\Operations\EstimatePricing\ShopTaxCatalog;
 
+    {{-- Advisor-facing “tax groups” are stored as tax_profiles; components are jurisdictions. --}}
     $taxEnabled = (bool) old('tax_enabled', $settings->tax_enabled);
     $presentation = old('tax_document_presentation', $settings->taxDocumentPresentation());
     $profiles = old('tax_profiles', $settings->taxProfiles());
+    $jurisdictions = old('tax_jurisdictions', $settings->tax_jurisdictions ?? []);
+    if (! is_array($jurisdictions)) {
+        $jurisdictions = [];
+    }
+    if ($jurisdictions === []) {
+        $jurisdictions = \App\Ark\Operations\EstimatePricing\ShopTaxCatalog::jurisdictionsFromShopSettings($settings);
+    }
     if (! is_array($profiles) || $profiles === []) {
         $profiles = $settings->taxProfiles();
     }
@@ -58,12 +66,19 @@
 
     <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-3">
         <div>
-            <h3 class="mb-1">Sales tax profiles</h3>
+            <h3 class="mb-1">Tax groups</h3>
             <p class="text-secondary small mb-0">
-                Configure named jurisdictions with individual tax components. New repair orders stamp the
-                <strong>default</strong> profile as TaxProfile schema 2 (components frozen on the RO). Changing these settings
+                Tax groups are reusable selections of jurisdictions (components). Advisors pick a group on a repair order, concern, or line.
+                New repair orders stamp the <strong>default</strong> group (TaxProfile schema 2+). Changing these settings
                 does not reprice existing open or closed ROs.
             </p>
+            @if ($jurisdictions !== [])
+                <p class="text-secondary small mt-2 mb-0">
+                    Jurisdiction library ({{ count($jurisdictions) }}):
+                    {{ collect($jurisdictions)->take(8)->map(fn ($j) => ($j['name'] ?? '').' '.($j['rate'] ?? '').'%')->implode(' · ') }}
+                    @if (count($jurisdictions) > 8) · … @endif
+                </p>
+            @endif
         </div>
         <label class="form-check form-switch mb-0">
             <input type="hidden" name="tax_enabled" value="0">

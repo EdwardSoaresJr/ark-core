@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Shop-level catalog of named tax profiles and components (settings only).
+ * Shop-level catalog of tax groups (stored as `tax_profiles`) and jurisdiction library (`tax_jurisdictions`).
  * RO stamps use TaxProfile schema 2 (frozen catalog snapshot). Schema 1 stamps remain readable.
  */
 final class ShopTaxCatalog
@@ -431,5 +431,150 @@ final class ShopTaxCatalog
         $trimmed = trim((string) $value);
 
         return $trimmed === '' ? null : Str::limit($trimmed, $max, '');
+    }
+
+    /**
+     * Shop-level jurisdiction library (tax authorities). Tax groups (profiles) reference these.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function jurisdictionsFromShopSettings(ShopSettings $settings): array
+    {
+        $stored = $settings->tax_jurisdictions;
+
+        if (is_array($stored) && $stored !== []) {
+            return self::normalizeJurisdictions($stored);
+        }
+
+        return self::jurisdictionsHarvestedFromProfiles(self::profilesFromShopSettings($settings));
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $input
+     * @return list<array<string, mixed>>
+     */
+    public static function normalizeJurisdictions(array $input): array
+    {
+        $seen = [];
+        $out = [];
+
+        foreach (array_values($input) as $index => $raw) {
+            if (! is_array($raw)) {
+                continue;
+            }
+
+            $id = trim((string) ($raw['id'] ?? ''));
+            if ($id === '' || isset($seen[$id])) {
+                $id = (string) Str::uuid();
+            }
+            $seen[$id] = true;
+
+            $name = trim((string) ($raw['name'] ?? ''));
+            if ($name === '') {
+                continue;
+            }
+
+            $type = (string) ($raw['jurisdiction_type'] ?? 'other');
+            if (! in_array($type, self::JURISDICTION_TYPES, true)) {
+                $type = 'other';
+            }
+
+            try {
+                $rate = BigDecimal::of((string) ($raw['rate'] ?? '0'));
+            } catch (\Throwable) {
+                continue;
+            }
+
+            if ($rate->isNegative() || $rate->isGreaterThan(100)) {
+                continue;
+            }
+
+            $out[] = [
+                'id' => $id,
+                'name' => Str::limit($name, 64, ''),
+                'rate' => $rate->toScale(3, RoundingMode::HALF_UP)->__toString(),
+                'jurisdiction_type' => $type,
+                'reporting_code' => self::nullableTrimmedString($raw['reporting_code'] ?? null, 64),
+                'is_active' => filter_var($raw['is_active'] ?? true, FILTER_VALIDATE_BOOLEAN),
+                'sort_order' => $index + 1,
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $profiles
+     * @return list<array<string, mixed>>
+     */
+    public static function jurisdictionsHarvestedFromProfiles(array $profiles): array
+    {
+        $byId = [];
+
+        foreach ($profiles as $profile) {
+            foreach ($profile['components'] ?? [] as $component) {
+                if (! is_array($component)) {
+                    continue;
+                }
+                $id = trim((string) ($component['id'] ?? ''));
+                if ($id === '') {
+                    continue;
+                }
+                $byId[$id] = [
+                    'id' => $id,
+                    'name' => (string) ($component['name'] ?? 'Tax'),
+                    'rate' => (string) ($component['rate'] ?? '0'),
+                    'jurisdiction_type' => (string) ($component['jurisdiction_type'] ?? 'other'),
+                    'reporting_code' => $component['reporting_code'] ?? null,
+                    'is_active' => (bool) ($component['is_active'] ?? true),
+                    'sort_order' => (int) ($component['sort_order'] ?? count($byId) + 1),
+                ];
+            }
+        }
+
+        return self::normalizeJurisdictions(array_values($byId));
+    }
+
+    /**
+     * Resolve a tax group's components to full jurisdiction rows (rates from library when linked).
+     *
+     * @param  array<string, mixed>  $profile
+     * @param  list<array<string, mixed>>  $jurisdictions
+     * @return list<array<string, mixed>>
+     */
+    public static function resolveGroupComponents(array $profile, array $jurisdictions): array
+    {
+        $byId = [];
+        foreach ($jurisdictions as $jurisdiction) {
+            $byId[(string) ($jurisdiction['id'] ?? '')] = $jurisdiction;
+        }
+
+        $resolved = [];
+        foreach ($profile['components'] ?? [] as $index => $component) {
+            if (! is_array($component)) {
+                continue;
+            }
+
+            $jurisdictionId = (string) ($component['jurisdiction_id'] ?? $component['id'] ?? '');
+            $library = $byId[$jurisdictionId] ?? null;
+            $row = $library ?? $component;
+
+            if (! ($row['is_active'] ?? true) && ! ($component['is_active'] ?? true)) {
+                continue;
+            }
+
+            $resolved[] = [
+                'id' => $jurisdictionId !== '' ? $jurisdictionId : (string) ($row['id'] ?? 'component-'.($index + 1)),
+                'name' => (string) ($row['name'] ?? $component['name'] ?? 'Tax'),
+                'rate' => (string) ($row['rate'] ?? $component['rate'] ?? '0'),
+                'jurisdiction_type' => (string) ($row['jurisdiction_type'] ?? $component['jurisdiction_type'] ?? 'other'),
+                'reporting_code' => $row['reporting_code'] ?? $component['reporting_code'] ?? null,
+                'sort_order' => (int) ($component['sort_order'] ?? $index + 1),
+                'is_active' => true,
+                'jurisdiction_id' => $jurisdictionId !== '' ? $jurisdictionId : null,
+            ];
+        }
+
+        return $resolved;
     }
 }

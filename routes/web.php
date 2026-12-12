@@ -234,6 +234,7 @@ use App\Ark\Operations\RepairOrders\RepairOrderAuthorizationRevokeController;
 use App\Ark\Operations\RepairOrders\RepairOrderAuthorizationStoreController;
 use App\Ark\Operations\RepairOrders\RepairOrderBillingPostureController;
 use App\Ark\Operations\RepairOrders\RepairOrderConcernBillingPostureController;
+use App\Ark\Operations\RepairOrders\RepairOrderConcernFinancialTreatmentController;
 use App\Ark\Operations\RepairOrders\RepairOrderConcernDestroyController;
 use App\Ark\Operations\RepairOrders\RepairOrderConcernDispositionController;
 use App\Ark\Operations\RepairOrders\RepairOrderConcernMemorySuggestController;
@@ -1933,6 +1934,9 @@ SurfaceRouting::appRoutes(function (): void {
             ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)
             ->name('operations.repair-orders.concerns.authorization-exceptions.store');
 
+        Route::patch('/app/repair-orders/{repairOrder}/concerns/{concern}/financial-treatment', RepairOrderConcernFinancialTreatmentController::class)
+            ->middleware('can:'.\App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersManage->value)
+            ->name('operations.repair-orders.concerns.financial-treatment');
         Route::patch('/app/repair-orders/{repairOrder}/concerns/{concern}/billing-posture', RepairOrderConcernBillingPostureController::class)
             ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)
             ->name('operations.repair-orders.concerns.billing-posture');

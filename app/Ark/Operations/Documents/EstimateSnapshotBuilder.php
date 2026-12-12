@@ -109,6 +109,7 @@ class EstimateSnapshotBuilder
                     $repairOrder->customer?->customer_type,
                     $totals->standingDiscountCents(),
                 ),
+                $this->aggregateTaxComponents($repairOrder->lines),
             ),
             'approval_forecast' => $this->approvalForecast->for($repairOrder),
             'documents' => $this->disclaimerComposer->snapshotFor(
@@ -473,6 +474,10 @@ class EstimateSnapshotBuilder
             'tax_cents' => $line->tax_cents,
             'shop_fee_cents' => $line->shop_fee_cents,
             'standing_discount_cents' => $line->standing_discount_cents,
+            'financial_treatment' => is_array($line->financial_treatment) ? $line->financial_treatment : null,
+            'tax_components' => is_array($line->financial_treatment['last_resolved'] ?? null)
+                ? $line->financial_treatment['last_resolved']
+                : [],
             'total_cents' => $line->total_cents,
             'is_overridden' => $line->is_overridden,
             'labor_category_key' => $line->labor_category_key,
@@ -504,8 +509,33 @@ class EstimateSnapshotBuilder
     /**
      * @return array<string, mixed>
      */
-    private function totalsSnapshot(EstimateTotals $totals, ShopSettings $settings, ?string $standingDiscountLabel): array
+    /**
+     * @param  \Illuminate\Support\Collection<int, RepairOrderLine>|\Illuminate\Database\Eloquent\Collection<int, RepairOrderLine>  $lines
+     * @return list<array<string, mixed>>
+     */
+    private function aggregateTaxComponents($lines): array
     {
+        $rows = [];
+        foreach ($lines as $line) {
+            foreach ($line->financial_treatment['last_resolved'] ?? [] as $component) {
+                if (is_array($component)) {
+                    $rows[] = $component;
+                }
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $taxComponents
+     */
+    private function totalsSnapshot(
+        EstimateTotals $totals,
+        ShopSettings $settings,
+        ?string $standingDiscountLabel,
+        array $taxComponents = [],
+    ): array {
         return [
             'gross_labor_cents' => $totals->grossLaborCents(),
             'gross_parts_cents' => $totals->grossPartsCents(),
@@ -520,6 +550,8 @@ class EstimateSnapshotBuilder
             'total_cents' => $totals->totalCents(),
             'tax_label' => $settings->taxLabel(),
             'customer_tax_label' => CustomerEstimateTotalsPresentation::customerTaxLabel($settings),
+            'tax_presentation' => \App\Ark\Operations\EstimatePricing\ShopTaxCatalog::documentPresentation($settings),
+            'tax_components' => $taxComponents,
             'standing_discount_label' => $standingDiscountLabel,
             'labor' => $totals->format($totals->laborCents()),
             'parts' => $totals->format($totals->partsCents()),

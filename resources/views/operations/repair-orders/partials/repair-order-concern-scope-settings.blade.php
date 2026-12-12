@@ -33,6 +33,31 @@
             'estimateVersion' => $estimateVersion,
             'laborRate' => $concernDefaultLaborRate ?? $laborRate ?? null,
         ])
+        @unless ($isTerminal ?? false)
+            <details class="w-100" data-concern-financial-controls>
+                <summary class="btn btn-sm btn-ghost-secondary">Tax &amp; shop fee</summary>
+                <form
+                    method="POST"
+                    action="{{ route('operations.repair-orders.concerns.financial-treatment', [$repairOrder, $concern]) }}"
+                    class="mt-2 p-2 border rounded"
+                    data-refresh-scope="worksheet"
+                    @submit.prevent="submitWorksheetForm($event)"
+                >
+                    @csrf
+                    @method('PATCH')
+                    <input type="hidden" name="{{ App\Ark\Operations\RepairOrders\RepairOrderConcurrency::FIELD }}" value="{{ $estimateVersion }}">
+                    @include('operations.repair-orders.partials.repair-order-line-financial-controls', [
+                        'financialOptions' => app(\App\Ark\Operations\EstimatePricing\LineFinancialOptionsPresenter::class)
+                            ->forLine($repairOrder, $concern, null),
+                        'totals' => $totals ?? null,
+                        'controlId' => 'concern-fin-'.$concern->id,
+                    ])
+                    <div class="d-flex justify-content-end mt-2">
+                        <button type="submit" class="btn btn-sm btn-primary">Apply to concern</button>
+                    </div>
+                </form>
+            </details>
+        @endunless
         @include('operations.repair-orders.partials.repair-order-concern-warranty-control', [
             'repairOrder' => $repairOrder,
             'concern' => $concern,
