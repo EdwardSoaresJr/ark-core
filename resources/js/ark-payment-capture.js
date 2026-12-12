@@ -23,6 +23,67 @@ export function loadSquareSdk(url) {
 }
 
 /**
+ * Hosted Elements keyed entry when public_config carries an elements SDK URL +
+ * public key + session URL (provider adapters register window.arkKeyedCardAdapter).
+ * Square Web Payments remains the built-in path for application_id/location_id.
+ */
+export function usesHostedElementsConfig(publicConfig) {
+    const config = publicConfig && typeof publicConfig === 'object' ? publicConfig : null;
+
+    return Boolean(
+        config
+        && config.elements_sdk_url
+        && config.public_key
+        && (config.elements_session_url || config.session_url),
+    );
+}
+
+export function usesSquareWebPaymentsConfig(publicConfig) {
+    const config = publicConfig && typeof publicConfig === 'object' ? publicConfig : null;
+
+    return Boolean(config?.application_id && config?.location_id);
+}
+
+/**
+ * @returns {Promise<{ tokenize: () => Promise<{ status: string, token?: string, errors?: array }>, destroy?: () => Promise<void> }|null>}
+ */
+export async function initializeKeyedCardForm({ publicConfig, containerId, existingCard = null }) {
+    if (existingCard) {
+        try {
+            await existingCard.destroy?.();
+        } catch {
+            // ignore
+        }
+    }
+
+    if (usesHostedElementsConfig(publicConfig)) {
+        const adapter = globalThis.arkKeyedCardAdapter;
+        if (! adapter || typeof adapter.initialize !== 'function') {
+            throw new Error('hosted_elements_adapter_missing');
+        }
+
+        return adapter.initialize({ publicConfig, containerId });
+    }
+
+    if (! usesSquareWebPaymentsConfig(publicConfig)) {
+        throw new Error('card_entry_not_configured');
+    }
+
+    const Square = await loadSquareSdk(
+        publicConfig.web_payments_sdk_url
+            || 'https://sandbox.web.squarecdn.com/v1/square.js',
+    );
+    const payments = Square.payments(
+        publicConfig.application_id,
+        publicConfig.location_id,
+    );
+    const card = await payments.card();
+    await card.attach(`#${containerId}`);
+
+    return card;
+}
+
+/**
  * Write the live capture fields onto the form before submit.
  * Alpine updates x-bind values on a later turn, so FormData would otherwise
  * post an empty card token on the first click.
@@ -323,8 +384,8 @@ export function rememberReaderChoice(storage, key, deviceRef) {
 }
 
 /**
- * Take Payment rail - Terminal or Square Web Payments tokenized keyed entry.
- * Core never sees PAN/CVV; only source_token from Square.js.
+ * Take Payment rail - Terminal or keyed card (Square Web Payments, or a
+ * hosted-elements adapter registered by the payment host). Core never sees PAN/CVV.
  */
 export function arkPaymentCapture(config = {}) {
     const initialTerminal = applyTerminalPayment(config.terminal);
@@ -834,34 +895,25 @@ export function arkPaymentCapture(config = {}) {
         },
 
         async initializeCard() {
-            if (! this.publicConfig?.application_id || ! this.publicConfig?.location_id) {
+            if (! usesSquareWebPaymentsConfig(this.publicConfig) && ! usesHostedElementsConfig(this.publicConfig)) {
                 this.cardError = 'Card entry is not configured.';
                 return;
             }
 
             try {
-                const Square = await loadSquareSdk(
-                    this.publicConfig.web_payments_sdk_url
-                        || 'https://sandbox.web.squarecdn.com/v1/square.js',
-                );
-                const payments = Square.payments(
-                    this.publicConfig.application_id,
-                    this.publicConfig.location_id,
-                );
-                if (this.card) {
-                    try {
-                        await this.card.destroy();
-                    } catch {
-                        // ignore
-                    }
-                    this.card = null;
-                }
-                this.card = await payments.card();
-                await this.card.attach(`#${this.cardContainerId}`);
-                this.cardReady = true;
+                this.card = await initializeKeyedCardForm({
+                    publicConfig: this.publicConfig,
+                    containerId: this.cardContainerId,
+                    existingCard: this.card,
+                });
+                this.cardReady = Boolean(this.card);
+                this.cardError = '';
             } catch (e) {
-                this.cardError = 'Card form could not load.';
+                this.card = null;
                 this.cardReady = false;
+                this.cardError = e?.message === 'hosted_elements_adapter_missing'
+                    ? 'Card entry is not available for this payment processor.'
+                    : 'Card form could not load.';
             }
         },
 
