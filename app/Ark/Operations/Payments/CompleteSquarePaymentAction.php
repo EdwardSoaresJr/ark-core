@@ -3,7 +3,7 @@
 namespace App\Ark\Operations\Payments;
 
 use App\Ark\Operations\Financial\PaymentMethod;
-use App\Ark\Operations\Financial\RecordLedgerEntryAction;
+use App\Ark\Operations\Financial\RecordRepairOrderCustomerPaymentReceiptAction;
 use App\Ark\Operations\Portal\PortalCustomerActivityBroadcaster;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -12,7 +12,7 @@ use RuntimeException;
 final class CompleteSquarePaymentAction
 {
     public function __construct(
-        private readonly RecordLedgerEntryAction $ledger,
+        private readonly RecordRepairOrderCustomerPaymentReceiptAction $repairOrderReceipts,
         private readonly PortalCustomerActivityBroadcaster $portalInterrupts,
     ) {}
 
@@ -50,31 +50,28 @@ final class CompleteSquarePaymentAction
                 ? sprintf('Card %s', $squarePaymentId)
                 : sprintf('Square %s', $squarePaymentId);
 
-            $entries = $this->ledger->recordPayment(
+            $intentKey = filled($attempt->public_id)
+                ? (string) $attempt->public_id
+                : (string) $attempt->idempotency_key;
+
+            $settled = $this->repairOrderReceipts->execute(
                 $repairOrder,
                 $amountCents,
                 PaymentMethod::Card,
+                $intentKey,
+                'payment',
                 $actor ?? $attempt->initiatedBy,
                 $reference,
-                contractPayload: [
-                    'provider_payment_id' => $squarePaymentId,
-                    'square_payment_id' => $squarePaymentId,
-                    'capture_surface' => $attempt->capture_surface->value,
-                    'gateway_attempt_id' => $attempt->id,
-                ],
+                invoiceId: $attempt->financial_document_id !== null
+                    ? (int) $attempt->financial_document_id
+                    : null,
             );
-
-            $ledgerEntry = $entries[0] ?? null;
-
-            if ($ledgerEntry === null) {
-                throw new RuntimeException('Square payment could not be recorded in the ledger.');
-            }
 
             $attempt->forceFill([
                 'square_payment_id' => $squarePaymentId,
                 'status' => PaymentGatewayAttemptStatus::Completed,
                 'processing_fee_cents' => $processingFeeCents,
-                'ledger_entry_id' => $ledgerEntry->id,
+                'ledger_entry_id' => $settled['ledger_entry_id'],
                 'completed_at' => now(),
             ])->save();
 

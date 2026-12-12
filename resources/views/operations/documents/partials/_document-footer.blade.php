@@ -100,7 +100,7 @@
 
                         <x-operations.estimate-totals-breakdown :breakdown="$customerTotalsBreakdown" variant="pdf" />
 
-                        @if ($isInvoice && is_array($financial))
+                        @if (is_array($financial))
                             @if (($financial['deposits_applied_cents'] ?? 0) > 0)
                                 <div class="totals-row totals-row--credit"><span>Deposits</span><strong>−{{ $financial['deposits_applied'] }}</strong></div>
                             @endif
@@ -122,12 +122,12 @@
                             @if (($financial['overpaid_cents'] ?? 0) > 0)
                                 <div class="totals-row final"><span>Credit due to customer</span><span>{{ $financial['overpaid'] }}</span></div>
                             @else
-                                <div class="totals-row final"><span>Balance due</span><span>{{ $financial['balance_due'] }}</span></div>
+                                <div class="totals-row final"><span>{{ ! empty($financial['estimate_remaining']) ? 'Estimated remaining' : 'Balance due' }}</span><span>{{ $financial['balance_due'] }}</span></div>
                             @endif
                         @endif
                     </div>
 
-                    @if ($isInvoice && is_array($financial) && ! empty($financial['entries']))
+                    @if (is_array($financial) && ! empty($financial['entries']))
                         <div class="footer-payments">
                             <p class="footer-payments-heading">Payments</p>
                             <ul class="footer-payments-list">

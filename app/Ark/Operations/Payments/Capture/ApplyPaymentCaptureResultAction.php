@@ -9,7 +9,7 @@ use App\Ark\Operations\Financial\CustomerPaymentReceipt;
 use App\Ark\Operations\Financial\LedgerEntryType;
 use App\Ark\Operations\Financial\OverpaymentDisposition;
 use App\Ark\Operations\Financial\PaymentMethod;
-use App\Ark\Operations\Financial\RecordLedgerEntryAction;
+use App\Ark\Operations\Financial\RecordRepairOrderCustomerPaymentReceiptAction;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Operations\RepairOrders\RepairOrderPaymentPaidAt;
 use App\Models\User;
@@ -28,9 +28,9 @@ use Throwable;
 final class ApplyPaymentCaptureResultAction
 {
     public function __construct(
-        private readonly RecordLedgerEntryAction $ledger,
         private readonly BalanceDueCalculator $balanceDue,
         private readonly AllocateCustomerPaymentAction $allocateCustomerPayment,
+        private readonly RecordRepairOrderCustomerPaymentReceiptAction $repairOrderReceipts,
     ) {}
 
     /**
@@ -87,13 +87,7 @@ final class ApplyPaymentCaptureResultAction
                     return $this->completeAccountsReceivableCapture($locked);
                 }
 
-                $locked->ledger_entry_id = $this->recordMoney($locked);
-                $locked->status = PaymentCaptureAttemptStatus::Succeeded;
-                $locked->completed_at = now();
-                $locked->failure_reason = null;
-                $locked->save();
-
-                return $locked->fresh(['ledgerEntry']);
+                return $this->completeRepairOrderCapture($locked);
             }
 
             $locked->status = $status;
@@ -169,44 +163,42 @@ final class ApplyPaymentCaptureResultAction
         return (int) $result['amount_cents'] !== $attempt->amount_cents;
     }
 
-    private function recordMoney(PaymentCaptureAttempt $attempt): int
+    private function completeRepairOrderCapture(PaymentCaptureAttempt $locked): PaymentCaptureAttempt
     {
-        $repairOrder = RepairOrder::query()->findOrFail($attempt->repair_order_id);
+        $repairOrder = RepairOrder::query()->findOrFail($locked->repair_order_id);
         // Only a capture still in flight may finish after its order closes. The order stays closed.
-        if (! $attempt->status->isOpen()) {
+        if (! $locked->status->isOpen()) {
             $repairOrder->ensureOpenForEditing();
         }
-        $actor = $attempt->initiated_by
-            ? User::query()->find($attempt->initiated_by)
+
+        $actor = $locked->initiated_by
+            ? User::query()->find($locked->initiated_by)
             : null;
-        $reference = 'capture:'.$attempt->public_id;
+        $reference = 'capture:'.$locked->public_id;
         $recordedAt = RepairOrderPaymentPaidAt::fromDateInput(
-            is_string($attempt->paid_on) ? $attempt->paid_on : null,
+            is_string($locked->paid_on) ? $locked->paid_on : null,
         );
+        $mode = $locked->context_kind === PaymentCaptureContextKind::Deposit ? 'deposit' : 'payment';
 
-        if ($attempt->context_kind === PaymentCaptureContextKind::Deposit) {
-            $entry = $this->ledger->recordDeposit(
-                $repairOrder,
-                $attempt->amount_cents,
-                PaymentMethod::Card,
-                $actor,
-                $reference,
-                $recordedAt,
-            );
-
-            return $entry->id;
-        }
-
-        $entries = $this->ledger->recordPayment(
+        $settled = $this->repairOrderReceipts->execute(
             $repairOrder,
-            $attempt->amount_cents,
+            $locked->amount_cents,
             PaymentMethod::Card,
+            (string) $locked->public_id,
+            $mode,
             $actor,
             $reference,
             $recordedAt,
         );
 
-        return $entries[0]->id;
+        $locked->customer_payment_receipt_id = $settled['receipt']->id;
+        $locked->ledger_entry_id = $settled['ledger_entry_id'];
+        $locked->status = PaymentCaptureAttemptStatus::Succeeded;
+        $locked->completed_at = now();
+        $locked->failure_reason = null;
+        $locked->save();
+
+        return $locked->fresh(['ledgerEntry']);
     }
 
     private function recordAccountsReceivableAllocation(PaymentCaptureAttempt $attempt): CustomerPaymentReceipt

@@ -4,9 +4,8 @@ namespace App\Ark\Operations\Payments;
 
 use App\Ark\Operations\Financial\NotifyRepairOrderFinancialChange;
 use App\Ark\Operations\Financial\PaymentMethod;
-use App\Ark\Operations\Financial\RepairOrderLedgerEntry;
+use App\Ark\Operations\Financial\RecordRepairOrderCustomerPaymentReceiptAction;
 use App\Ark\Operations\Portal\PortalCustomerActivityBroadcaster;
-use App\Ark\Operations\RepairOrders\RepairOrderLedgerDepositRecorder;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -14,7 +13,7 @@ use RuntimeException;
 final class CompleteSquareDepositAction
 {
     public function __construct(
-        private readonly RepairOrderLedgerDepositRecorder $deposits,
+        private readonly RecordRepairOrderCustomerPaymentReceiptAction $repairOrderReceipts,
         private readonly NotifyRepairOrderFinancialChange $notifyFinancialChange,
         private readonly PortalCustomerActivityBroadcaster $portalInterrupts,
     ) {}
@@ -53,10 +52,16 @@ final class CompleteSquareDepositAction
                 ? sprintf('Card deposit %s', $squarePaymentId)
                 : sprintf('Square deposit %s', $squarePaymentId);
 
-            $ledgerEntry = $this->deposits->record(
+            $intentKey = filled($attempt->public_id)
+                ? (string) $attempt->public_id
+                : (string) $attempt->idempotency_key;
+
+            $settled = $this->repairOrderReceipts->execute(
                 $repairOrder,
                 $amountCents,
                 PaymentMethod::Card,
+                $intentKey,
+                'deposit',
                 $actor ?? $attempt->initiatedBy,
                 $reference,
             );
@@ -65,7 +70,7 @@ final class CompleteSquareDepositAction
                 'square_payment_id' => $squarePaymentId,
                 'status' => PaymentGatewayAttemptStatus::Completed,
                 'processing_fee_cents' => $processingFeeCents,
-                'ledger_entry_id' => $ledgerEntry->id,
+                'ledger_entry_id' => $settled['ledger_entry_id'],
                 'completed_at' => now(),
             ])->save();
 
