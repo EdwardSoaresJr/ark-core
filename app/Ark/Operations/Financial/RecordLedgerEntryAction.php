@@ -103,6 +103,7 @@ final class RecordLedgerEntryAction
         int $amountCents,
         ?User $actor = null,
         ?string $reference = null,
+        ?string $notes = null,
     ): RepairOrderLedgerEntry {
         $invoice = $this->balanceDue->issuedInvoice($repairOrder);
 
@@ -110,7 +111,7 @@ final class RecordLedgerEntryAction
             throw new RuntimeException('Issue the final invoice before recording refunds.');
         }
 
-        return $this->record($repairOrder, LedgerEntryType::Refund, $amountCents, null, $actor, $reference, $invoice->id);
+        return $this->record($repairOrder, LedgerEntryType::Refund, $amountCents, null, $actor, $reference, $invoice->id, $notes);
     }
 
     /**
@@ -122,10 +123,11 @@ final class RecordLedgerEntryAction
         int $amountCents,
         ?User $actor = null,
         ?string $reference = null,
+        ?string $notes = null,
     ): RepairOrderLedgerEntry {
         $balance = $this->balanceDue->forRepairOrder($repairOrder);
         if ($balance->hasIssuedInvoice) {
-            return $this->recordRefund($repairOrder, $amountCents, $actor, $reference);
+            return $this->recordRefund($repairOrder, $amountCents, $actor, $reference, $notes);
         }
 
         if ($amountCents <= 0 || $amountCents > $balance->unappliedDepositsCents) {
@@ -135,7 +137,7 @@ final class RecordLedgerEntryAction
             );
         }
 
-        return $this->record($repairOrder, LedgerEntryType::Refund, $amountCents, null, $actor, $reference, null);
+        return $this->record($repairOrder, LedgerEntryType::Refund, $amountCents, null, $actor, $reference, null, $notes);
     }
 
     /**

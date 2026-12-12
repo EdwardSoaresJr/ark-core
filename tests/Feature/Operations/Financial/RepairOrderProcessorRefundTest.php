@@ -142,3 +142,156 @@ test('processor refund does not write the ledger when the provider rejects', fun
         ->count())->toBe(0)
         ->and($repairOrder->fresh()->balanceDue()->unappliedDepositsCents)->toBe(2500);
 });
+
+test('external processor refund can be reconciled from provider amount_refunded without a refund object id', function () {
+    enableHostedPlatformPayments();
+    Http::fake([
+        'https://cloud.test/api/v1/services/payments/refunds' => Http::response([
+            'ok' => true,
+            'status' => 'succeeded',
+            'provider_refund_id' => null,
+            'external_refund_identity' => 'pi_ext_1:amount_refunded:2500:pmt_ext_1',
+            'reason_code' => 'external_refund_reconciled',
+            'idempotency_key' => 'ignored',
+        ], 200),
+        'https://cloud.test/api/v1/services/payments/refunds/*' => Http::response([], 404),
+        'https://cloud.test/api/v1/services/payments/readiness' => Http::response([
+            'ok' => true,
+            'status' => 'connected',
+            'provider' => 'forward',
+            'supports_terminal' => false,
+            'supports_keyed' => true,
+            'supports_portal' => true,
+            'available_devices' => [],
+            'public_config' => null,
+        ], 200),
+    ]);
+
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $repairOrder = financialCloseoutRepairOrder();
+    $deposit = app(RecordLedgerEntryAction::class)->recordDeposit(
+        $repairOrder,
+        2500,
+        PaymentMethod::Card,
+        $advisor,
+        'capture:'.Str::uuid(),
+    );
+
+    PaymentCaptureAttempt::query()->create([
+        'public_id' => (string) Str::uuid(),
+        'repair_order_id' => $repairOrder->id,
+        'customer_id' => $repairOrder->customer_id,
+        'amount_cents' => 2500,
+        'currency' => 'USD',
+        'context_kind' => PaymentCaptureContextKind::Deposit->value,
+        'capture_method' => PaymentCaptureMethod::Keyed->value,
+        'status' => PaymentCaptureAttemptStatus::Succeeded->value,
+        'idempotency_key' => 'core-'.Str::uuid(),
+        'provider' => 'forward',
+        'provider_payment_id' => 'pi_ext_1',
+        'ledger_entry_id' => $deposit->id,
+        'initiated_at' => now(),
+        'provider_refs' => ['account_id' => 'acct_test', 'payment_id' => 'pmt_ext_1'],
+    ]);
+
+    $this->actingAs($advisor)
+        ->post(route('operations.repair-orders.ledger-entries.processor-refund', [$repairOrder, $deposit]), [
+            'amount' => '25.00',
+        ])
+        ->assertRedirect();
+
+    $refund = RepairOrderLedgerEntry::query()
+        ->where('repair_order_id', $repairOrder->id)
+        ->where('entry_type', LedgerEntryType::Refund->value)
+        ->active()
+        ->first();
+
+    expect($refund)->not->toBeNull()
+        ->and($refund->amount_cents)->toBe(2500)
+        ->and($refund->reference)->toStartWith('processor-refund-external:')
+        ->and($refund->notes)->toContain('pi_ext_1:amount_refunded:2500')
+        ->and($deposit->fresh()->isVoided())->toBeFalse()
+        ->and($repairOrder->fresh()->balanceDue()->unappliedDepositsCents)->toBe(0);
+});
+
+test('ledger-only reconcile applies when provider_refs already holds a confirmed external refund', function () {
+    enableHostedPlatformPayments();
+    Http::fake([
+        'https://cloud.test/api/v1/services/payments/refunds' => Http::response([
+            'message' => 'should not create another refund',
+        ], 500),
+        'https://cloud.test/api/v1/services/payments/refunds/*' => Http::response([], 404),
+        'https://cloud.test/api/v1/services/payments/readiness' => Http::response([
+            'ok' => true,
+            'status' => 'connected',
+            'provider' => 'forward',
+            'supports_terminal' => false,
+            'supports_keyed' => true,
+            'supports_portal' => true,
+            'available_devices' => [],
+            'public_config' => null,
+        ], 200),
+    ]);
+
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $repairOrder = financialCloseoutRepairOrder();
+    $deposit = app(RecordLedgerEntryAction::class)->recordDeposit(
+        $repairOrder,
+        2500,
+        PaymentMethod::Card,
+        $advisor,
+        'capture:'.Str::uuid(),
+    );
+
+    $captureKey = 'core-'.Str::uuid();
+    $refundKey = 'ro-refund-'.$deposit->id.'-2500-'.substr(sha1($captureKey), 0, 12);
+    $externalIdentity = 'pi_stored_1:amount_refunded:2500:pmt_stored_1';
+
+    PaymentCaptureAttempt::query()->create([
+        'public_id' => (string) Str::uuid(),
+        'repair_order_id' => $repairOrder->id,
+        'customer_id' => $repairOrder->customer_id,
+        'amount_cents' => 2500,
+        'currency' => 'USD',
+        'context_kind' => PaymentCaptureContextKind::Deposit->value,
+        'capture_method' => PaymentCaptureMethod::Keyed->value,
+        'status' => PaymentCaptureAttemptStatus::Succeeded->value,
+        'idempotency_key' => $captureKey,
+        'provider' => 'forward',
+        'provider_payment_id' => 'pi_stored_1',
+        'ledger_entry_id' => $deposit->id,
+        'initiated_at' => now(),
+        'provider_refs' => [
+            'account_id' => 'acct_test',
+            'payment_id' => 'pmt_stored_1',
+            'refunds' => [
+                $refundKey => [
+                    'status' => 'succeeded',
+                    'amount_cents' => 2500,
+                    'provider_refund_id' => null,
+                    'external_refund_identity' => $externalIdentity,
+                    'reason_code' => 'external_refund_reconciled',
+                ],
+            ],
+        ],
+    ]);
+
+    $this->actingAs($advisor)
+        ->post(route('operations.repair-orders.ledger-entries.processor-refund', [$repairOrder, $deposit]), [
+            'amount' => '25.00',
+        ])
+        ->assertRedirect();
+
+    $refund = RepairOrderLedgerEntry::query()
+        ->where('repair_order_id', $repairOrder->id)
+        ->where('entry_type', LedgerEntryType::Refund->value)
+        ->active()
+        ->first();
+
+    expect($refund)->not->toBeNull()
+        ->and($refund->amount_cents)->toBe(2500)
+        ->and($refund->reference)->toBe('processor-refund-external:'.$refundKey)
+        ->and($refund->notes)->toContain($externalIdentity)
+        ->and($deposit->fresh()->isVoided())->toBeFalse()
+        ->and($repairOrder->fresh()->balanceDue()->unappliedDepositsCents)->toBe(0);
+});
