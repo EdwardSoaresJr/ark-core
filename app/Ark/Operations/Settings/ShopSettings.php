@@ -119,6 +119,7 @@ use InvalidArgumentException;
     'quick_reply_templates',
     'manual_payment_methods',
     'payment_reader_names',
+    'payment_billing_country',
     'square_application_id',
     'square_location_id',
     'square_environment',
@@ -2052,6 +2053,17 @@ TEXT;
         }
 
         return $names;
+    }
+
+    /**
+     * ISO 3166-1 alpha-2 billing country supplied to card processors.
+     * United States is the only active market; Canada remains reserved for a later activation.
+     */
+    public function paymentBillingCountry(): string
+    {
+        $country = strtoupper(trim((string) ($this->attributes['payment_billing_country'] ?? $this->payment_billing_country ?? 'US')));
+
+        return $country === 'US' ? 'US' : 'US';
     }
 
     public function documentTypography(): DocumentTypography

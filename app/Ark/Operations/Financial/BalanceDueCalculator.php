@@ -120,17 +120,21 @@ final class BalanceDueCalculator
     private function buildBalanceResult(?EstimateDocument $invoice, Collection $entries): BalanceDueResult
     {
         if ($invoice === null) {
+            $deposits = $this->sumEntries($entries, [LedgerEntryType::Deposit]);
+            $refunds = $this->sumEntries($entries, [LedgerEntryType::Refund]);
+
             return new BalanceDueResult(
                 hasIssuedInvoice: false,
                 invoiceTotalCents: 0,
                 depositsAppliedCents: 0,
                 paymentsAppliedCents: 0,
-                refundsAppliedCents: 0,
+                refundsAppliedCents: $refunds,
                 adjustmentsCents: 0,
                 creditsAppliedCents: 0,
                 writeOffsCents: 0,
                 balanceDueCents: 0,
-                unappliedDepositsCents: $this->sumEntries($entries, [LedgerEntryType::Deposit]),
+                // Processor (or manual) refunds of deposits reduce unapplied advances without voiding the original deposit.
+                unappliedDepositsCents: max(0, $deposits - $refunds),
                 invoiceStatus: InvoiceStatus::Issued,
             );
         }

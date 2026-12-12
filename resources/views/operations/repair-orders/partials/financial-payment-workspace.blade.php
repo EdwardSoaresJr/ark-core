@@ -21,8 +21,9 @@
     $devices = $readiness['devices'] ?? [];
     $publicConfig = $readiness['public_config'] ?? null;
     $captureReady = (bool) ($readiness['ready'] ?? false);
-    $supportsTerminal = $captureReady && ($readiness['supports_terminal'] ?? false) && $devices !== [];
-    $supportsKeyed = $captureReady && ($readiness['supports_keyed'] ?? false);
+    $methodAvailability = \App\Ark\Operations\Payments\Capture\PaymentMethodAvailability::fromReadiness($readiness);
+    $supportsTerminal = (bool) ($methodAvailability['terminal']['available'] ?? false);
+    $supportsKeyed = (bool) ($methodAvailability['keyed']['available'] ?? false);
     $defaultMethod = $supportsTerminal ? 'terminal' : ($supportsKeyed ? 'keyed' : 'cash');
     $readers = array_values(array_map(
         static fn (array $device): array => [
@@ -74,6 +75,8 @@
         paidOn: @js(is_string($paidOn) ? $paidOn : ''),
         cardContainerId: 'ark-payment-capture-card-{{ $repairOrder->getKey() }}',
         terminal: @js($terminal),
+        methodAvailability: @js($methodAvailability),
+        billingCountry: @js($readiness['billing_country'] ?? 'US'),
     })"
 >
     <button
@@ -200,12 +203,24 @@
                     </div>
 
                     <div class="d-flex flex-wrap gap-2" role="group" aria-label="Payment method">
-                        @if ($supportsTerminal)
-                            <button type="button" class="btn flex-fill" :class="method === 'terminal' ? 'btn-primary' : 'btn-outline-secondary'" :aria-pressed="method === 'terminal'" @click="method = 'terminal'">Reader</button>
-                        @endif
-                        @if ($supportsKeyed)
-                            <button type="button" class="btn flex-fill" :class="method === 'keyed' ? 'btn-primary' : 'btn-outline-secondary'" :aria-pressed="method === 'keyed'" @click="openKeyed()">Keyed card</button>
-                        @endif
+                        <button
+                            type="button"
+                            class="btn flex-fill"
+                            data-payment-method="terminal"
+                            :class="terminalMethodClass()"
+                            :aria-pressed="method === 'terminal' && methodAvailability.terminal.available"
+                            :aria-disabled="! methodAvailability.terminal.available"
+                            @click="selectTerminal()"
+                        >Reader</button>
+                        <button
+                            type="button"
+                            class="btn flex-fill"
+                            data-payment-method="keyed"
+                            :class="keyedMethodClass()"
+                            :aria-pressed="method === 'keyed' && methodAvailability.keyed.available"
+                            :aria-disabled="! methodAvailability.keyed.available"
+                            @click="selectKeyed()"
+                        >Keyed card</button>
                         @if ($canLedger)
                             <button type="button" class="btn flex-fill" :class="method === 'cash' ? 'btn-primary' : 'btn-outline-secondary'" :aria-pressed="method === 'cash'" @click="method = 'cash'">Cash</button>
                         @endif
@@ -221,7 +236,7 @@
 
                     <div class="d-flex flex-column align-items-center" data-payment-paid-date-picker @click.outside="closePaidDate()">
                         <button type="button" class="btn btn-link btn-sm" data-payment-paid-date @click="togglePaidDate()" :disabled="transactionBound()" :aria-expanded="paidDateOpen">
-                            Paid <span class="ms-1" x-text="paidDateLabel()">{{ $paidDateTodayLabel }}</span>
+                            Payment date <span class="ms-1" x-text="paidDateLabel()">{{ $paidDateTodayLabel }}</span>
                         </button>
                         <div class="card card-sm mt-1" style="width: 16rem" x-show="paidDateOpen" x-cloak>
                             <div class="card-body p-2">
@@ -360,6 +375,35 @@
                 @error('deposit_confirmed')
                     <p class="small fw-medium text-danger mb-0">{{ $message }}</p>
                 @enderror
+            </div>
+        </div>
+
+        {{-- Informational / onboarding dialog — never presented as an enabled payment submit. --}}
+        <div
+            class="ops-workspace-modal"
+            style="z-index: 140"
+            x-show="availabilityDialogOpen"
+            x-cloak
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="ark-pay-availability-title-{{ $repairOrder->getKey() }}"
+            @keydown.escape.window="closeAvailabilityDialog()"
+        >
+            <button type="button" class="ops-workspace-modal__backdrop" aria-label="Close" @click="closeAvailabilityDialog()"></button>
+            <div class="card shadow-lg position-relative mx-3" style="max-width: 28rem; width: 100%" @click.stop>
+                <div class="card-header">
+                    <h3 id="ark-pay-availability-title-{{ $repairOrder->getKey() }}" class="card-title mb-0" x-text="availabilityDialogTitle">Payment method unavailable</h3>
+                    <button type="button" class="btn-close ms-auto" aria-label="Close" @click="closeAvailabilityDialog()"></button>
+                </div>
+                <div class="card-body d-flex flex-column gap-3">
+                    <p class="mb-0" x-text="availabilityDialogBody"></p>
+                    <div class="d-flex flex-wrap gap-2 justify-content-end">
+                        <button type="button" class="btn btn-outline-secondary" @click="closeAvailabilityDialog()" x-text="availabilityDialogSecondaryLabel">Maybe Later</button>
+                        <template x-if="availabilityDialogPrimaryUrl">
+                            <a class="btn btn-primary" :href="availabilityDialogPrimaryUrl" x-text="availabilityDialogPrimaryLabel">Get Started with ARK Pay</a>
+                        </template>
+                    </div>
+                </div>
             </div>
         </div>
     </div>

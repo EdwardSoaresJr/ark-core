@@ -251,6 +251,7 @@ use App\Ark\Operations\RepairOrders\RepairOrderDepositController;
 use App\Ark\Operations\RepairOrders\RepairOrderDraftStoreController;
 use App\Ark\Operations\RepairOrders\RepairOrderIndexController;
 use App\Ark\Operations\RepairOrders\RepairOrderLaborMemorySuggestController;
+use App\Ark\Operations\RepairOrders\RepairOrderCaptureRefundController;
 use App\Ark\Operations\RepairOrders\RepairOrderLedgerRefundController;
 use App\Ark\Operations\RepairOrders\RepairOrderLedgerVoidController;
 use App\Ark\Operations\RepairOrders\RepairOrderLedgerWriteOffController;
@@ -1714,6 +1715,10 @@ SurfaceRouting::appRoutes(function (): void {
         Route::post('/app/repair-orders/{repairOrder}/refund', RepairOrderLedgerRefundController::class)
             ->middleware('permission:'.ArkCapability::RepairOrdersCloseout->value)
             ->name('operations.repair-orders.refund.store');
+
+        Route::post('/app/repair-orders/{repairOrder}/ledger-entries/{entry}/processor-refund', RepairOrderCaptureRefundController::class)
+            ->middleware('permission:'.ArkCapability::RepairOrdersCloseout->value)
+            ->name('operations.repair-orders.ledger-entries.processor-refund');
 
         Route::post('/app/repair-orders/{repairOrder}/credit-due', RepairOrderCreditDueController::class)
             ->middleware('permission:'.ArkCapability::RepairOrdersCloseout->value)

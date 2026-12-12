@@ -85,10 +85,13 @@ test('take payment without integrated card processing shows recorded methods and
     $response = $this->get(route('operations.repair-orders.show', $repairOrder->fresh()))
         ->assertOk()
         ->assertDontSee('data-card-processing-notice', false)
+        ->assertSee('data-payment-method="terminal"', false)
+        ->assertSee('data-payment-method="keyed"', false)
         ->assertSee('>Cash</button>', false)
         ->assertSee('>Check</button>', false)
         ->assertSee('>External Card</button>', false)
-        ->assertSee('>EFT</button>', false);
+        ->assertSee('>EFT</button>', false)
+        ->assertSee('Payment date', false);
     $readiness = app(PaymentCaptureReadinessProjection::class)->current();
 
     expect(paymentWorkspaceText($response->getContent()))->not->toContain('Platform')
