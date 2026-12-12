@@ -433,6 +433,8 @@
                                         @submit.prevent="if (confirm('Request a verified processor refund for this card payment? The ledger updates only after the processor confirms.')) { submitWorksheetForm($event); }"
                                     >
                                         @csrf
+                                        {{-- Durable per-submit operation id: retries reuse this form instance; a new render is a new authorized refund. --}}
+                                        <input type="hidden" name="refund_operation_id" value="{{ (string) Illuminate\Support\Str::uuid() }}">
                                         <label class="visually-hidden" for="processor-refund-amount-{{ $entry['id'] }}">Refund amount</label>
                                         <input
                                             id="processor-refund-amount-{{ $entry['id'] }}"

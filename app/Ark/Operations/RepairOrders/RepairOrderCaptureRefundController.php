@@ -28,6 +28,7 @@ class RepairOrderCaptureRefundController
         $data = $request->validate([
             'amount' => ['required', 'numeric', 'min:0.01', 'max:999999.99'],
             'reference' => ['nullable', 'string', 'max:255'],
+            'refund_operation_id' => ['required', 'uuid'],
         ]);
 
         $amountCents = $totalsCalculator->unitPriceCents($data['amount']);
@@ -37,6 +38,7 @@ class RepairOrderCaptureRefundController
             $amountCents,
             $request->user(),
             filled($data['reference'] ?? null) ? trim((string) $data['reference']) : null,
+            (string) $data['refund_operation_id'],
         );
 
         $notifyFinancialChange->notify(
