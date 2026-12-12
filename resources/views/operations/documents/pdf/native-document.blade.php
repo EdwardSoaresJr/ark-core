@@ -177,7 +177,7 @@
                 'Credits applied' => data_get($financial, 'credits_applied', data_get($financial, 'credits_applied_cents')),
                 'Adjustments' => data_get($financial, 'adjustments', data_get($financial, 'adjustments_cents')),
                 'Write-offs' => data_get($financial, 'write_offs', data_get($financial, 'write_offs_cents')),
-                'Balance due' => data_get($financial, 'balance_due', data_get($financial, 'balance_due_cents')),
+                (! empty($financial['estimate_remaining']) ? 'Estimated remaining' : 'Balance due') => data_get($financial, 'balance_due', data_get($financial, 'balance_due_cents')),
                 'Overpaid' => data_get($financial, 'overpaid', data_get($financial, 'overpaid_cents')),
             ] as $rowLabel => $value)
                 @if ($value !== null && $value !== '' && $value !== 0 && $value !== '0')

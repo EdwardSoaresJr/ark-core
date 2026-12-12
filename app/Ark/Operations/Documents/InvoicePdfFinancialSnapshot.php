@@ -3,6 +3,7 @@
 namespace App\Ark\Operations\Documents;
 
 use App\Ark\Operations\Financial\BalanceDueCalculator;
+use App\Ark\Operations\Financial\FinancialPositionCalculator;
 use App\Ark\Operations\Financial\LedgerEntryType;
 use App\Ark\Operations\Financial\ManualPaymentMethods;
 use App\Ark\Operations\Financial\RepairOrderCollectionDisposition;
@@ -13,6 +14,7 @@ final class InvoicePdfFinancialSnapshot
 {
     public function __construct(
         private readonly BalanceDueCalculator $balanceDue,
+        private readonly FinancialPositionCalculator $financialPosition,
     ) {}
 
     /**
@@ -21,21 +23,11 @@ final class InvoicePdfFinancialSnapshot
      */
     public function append(EstimateDocument $document, array $snapshot): array
     {
-        if (! $document->isInvoice()) {
-            return $snapshot;
-        }
-
         $document->loadMissing('repairOrder');
 
         $repairOrder = $document->repairOrder;
 
         if ($repairOrder === null) {
-            return $snapshot;
-        }
-
-        $balance = $this->balanceDue->forRepairOrder($repairOrder);
-
-        if (! $balance->hasIssuedInvoice) {
             return $snapshot;
         }
 
@@ -52,7 +44,78 @@ final class InvoicePdfFinancialSnapshot
             ])
             ->orderBy('recorded_at')
             ->orderBy('id')
-            ->get()
+            ->get();
+
+        if ($document->isInvoice()) {
+            $balance = $this->balanceDue->forRepairOrder($repairOrder);
+
+            if (! $balance->hasIssuedInvoice) {
+                return $snapshot;
+            }
+
+            $snapshot['financial'] = [
+                'deposits_applied' => $this->formatCents($balance->depositsAppliedCents),
+                'deposits_applied_cents' => $balance->depositsAppliedCents,
+                'payments_applied' => $this->formatCents($balance->paymentsAppliedCents),
+                'payments_applied_cents' => $balance->paymentsAppliedCents,
+                'credits_applied' => $this->formatCents($balance->creditsAppliedCents),
+                'credits_applied_cents' => $balance->creditsAppliedCents,
+                'adjustments' => $this->formatCents($balance->adjustmentsCents),
+                'adjustments_cents' => $balance->adjustmentsCents,
+                'write_offs' => $this->formatCents($balance->writeOffsCents),
+                'write_offs_cents' => $balance->writeOffsCents,
+                'balance_due' => $this->formatCents($balance->balanceDueCents),
+                'balance_due_cents' => $balance->balanceDueCents,
+                'overpaid' => $this->formatCents($balance->overpaidCents),
+                'overpaid_cents' => $balance->overpaidCents,
+                'invoice_status' => $balance->invoiceStatus->value,
+                'collection_disposition' => RepairOrderCollectionDisposition::tryFromMixed($repairOrder->collection_disposition)->value,
+                'collection_waiver_label' => RepairOrderCollectionDisposition::tryFromMixed($repairOrder->collection_disposition)->waiverCustomerLabel(),
+                'entries' => $this->mapEntries($entries),
+            ];
+
+            return $snapshot;
+        }
+
+        // Estimates: only attach financial presentation when money has already moved.
+        if ($entries->isEmpty()) {
+            return $snapshot;
+        }
+
+        $position = $this->financialPosition->for($repairOrder);
+
+        $snapshot['financial'] = [
+            'deposits_applied' => $this->formatCents($position->depositsCents),
+            'deposits_applied_cents' => $position->depositsCents,
+            'payments_applied' => $this->formatCents($position->paymentsCents),
+            'payments_applied_cents' => $position->paymentsCents,
+            'credits_applied' => $this->formatCents($position->creditsCents),
+            'credits_applied_cents' => $position->creditsCents,
+            'adjustments' => $this->formatCents(0),
+            'adjustments_cents' => 0,
+            'write_offs' => $this->formatCents(0),
+            'write_offs_cents' => 0,
+            'balance_due' => $this->formatCents($position->customerOwesTodayCents),
+            'balance_due_cents' => $position->customerOwesTodayCents,
+            'overpaid' => $this->formatCents(0),
+            'overpaid_cents' => 0,
+            'invoice_status' => null,
+            'collection_disposition' => RepairOrderCollectionDisposition::tryFromMixed($repairOrder->collection_disposition)->value,
+            'collection_waiver_label' => RepairOrderCollectionDisposition::tryFromMixed($repairOrder->collection_disposition)->waiverCustomerLabel(),
+            'entries' => $this->mapEntries($entries),
+            'estimate_remaining' => true,
+        ];
+
+        return $snapshot;
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, RepairOrderLedgerEntry>  $entries
+     * @return list<array<string, mixed>>
+     */
+    private function mapEntries($entries): array
+    {
+        return $entries
             ->map(fn (RepairOrderLedgerEntry $entry): array => [
                 'type_label' => $this->typeLabel($entry->entry_type),
                 'method_label' => ManualPaymentMethods::label($entry->payment_method),
@@ -64,29 +127,6 @@ final class InvoicePdfFinancialSnapshot
             ])
             ->values()
             ->all();
-
-        $snapshot['financial'] = [
-            'deposits_applied' => $this->formatCents($balance->depositsAppliedCents),
-            'deposits_applied_cents' => $balance->depositsAppliedCents,
-            'payments_applied' => $this->formatCents($balance->paymentsAppliedCents),
-            'payments_applied_cents' => $balance->paymentsAppliedCents,
-            'credits_applied' => $this->formatCents($balance->creditsAppliedCents),
-            'credits_applied_cents' => $balance->creditsAppliedCents,
-            'adjustments' => $this->formatCents($balance->adjustmentsCents),
-            'adjustments_cents' => $balance->adjustmentsCents,
-            'write_offs' => $this->formatCents($balance->writeOffsCents),
-            'write_offs_cents' => $balance->writeOffsCents,
-            'balance_due' => $this->formatCents($balance->balanceDueCents),
-            'balance_due_cents' => $balance->balanceDueCents,
-            'overpaid' => $this->formatCents($balance->overpaidCents),
-            'overpaid_cents' => $balance->overpaidCents,
-            'invoice_status' => $balance->invoiceStatus->value,
-            'collection_disposition' => RepairOrderCollectionDisposition::tryFromMixed($repairOrder->collection_disposition)->value,
-            'collection_waiver_label' => RepairOrderCollectionDisposition::tryFromMixed($repairOrder->collection_disposition)->waiverCustomerLabel(),
-            'entries' => $entries,
-        ];
-
-        return $snapshot;
     }
 
     private function typeLabel(LedgerEntryType $type): string

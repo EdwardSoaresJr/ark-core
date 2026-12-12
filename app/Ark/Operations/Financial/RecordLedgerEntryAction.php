@@ -27,8 +27,18 @@ final class RecordLedgerEntryAction
         ?User $actor = null,
         ?string $reference = null,
         ?Carbon $recordedAt = null,
+        ?int $paymentReceiptId = null,
     ): RepairOrderLedgerEntry {
-        return $this->record($repairOrder, LedgerEntryType::Deposit, $amountCents, $method, $actor, $reference, recordedAt: $recordedAt);
+        return $this->record(
+            $repairOrder,
+            LedgerEntryType::Deposit,
+            $amountCents,
+            $method,
+            $actor,
+            $reference,
+            recordedAt: $recordedAt,
+            paymentReceiptId: $paymentReceiptId,
+        );
     }
 
     public function recordPayment(
@@ -463,6 +473,7 @@ final class RecordLedgerEntryAction
         ?int $invoiceId = null,
         ?string $notes = null,
         ?Carbon $recordedAt = null,
+        ?int $paymentReceiptId = null,
     ): RepairOrderLedgerEntry {
         if ($amountCents <= 0) {
             throw new RuntimeException('Ledger entry amount must be greater than zero.');
@@ -478,7 +489,18 @@ final class RecordLedgerEntryAction
             throw new RuntimeException('Issue the final invoice before recording '.$type->value.' entries.');
         }
 
-        $entry = $this->persistEntry($repairOrder, $invoiceId, $type, $amountCents, $method, $actor, $reference, $notes, $recordedAt);
+        $entry = $this->persistEntry(
+            $repairOrder,
+            $invoiceId,
+            $type,
+            $amountCents,
+            $method,
+            $actor,
+            $reference,
+            $notes,
+            $recordedAt,
+            $paymentReceiptId,
+        );
         $this->paymentPostureSync->sync($repairOrder->fresh());
 
         return $entry;

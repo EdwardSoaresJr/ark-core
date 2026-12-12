@@ -23,6 +23,7 @@ class RepairOrderLedgerDepositRecorder
         ?User $actor = null,
         ?string $reference = null,
         ?Carbon $recordedAt = null,
+        ?int $paymentReceiptId = null,
     ): RepairOrderLedgerEntry {
         $repairOrder = $repairOrder->fresh();
         $repairOrder->ensureOpenForEditing();
@@ -36,6 +37,7 @@ class RepairOrderLedgerDepositRecorder
             $actor,
             $reference,
             $recordedAt,
+            $paymentReceiptId,
         );
     }
 }
