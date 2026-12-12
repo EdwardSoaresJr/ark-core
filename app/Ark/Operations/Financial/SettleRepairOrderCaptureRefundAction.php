@@ -7,6 +7,7 @@ use App\Ark\Operations\Payments\Capture\PaymentCaptureAttempt;
 use App\Ark\Operations\Payments\Capture\PaymentCaptureAttemptStatus;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -14,6 +15,10 @@ use Illuminate\Validation\ValidationException;
  * ledger refund only after a terminal success with a provider refund id.
  *
  * Historical captures stay on their original provider/merchant via capture_idempotency_key.
+ *
+ * Each authorized refund carries a durable refund_operation_id so two independently
+ * authorized refunds of the same amount against one capture are distinct operations,
+ * while browser retries of the same operation replay without a second financial effect.
  */
 final class SettleRepairOrderCaptureRefundAction
 {
@@ -45,6 +50,7 @@ final class SettleRepairOrderCaptureRefundAction
         int $amountCents,
         ?User $actor = null,
         ?string $reference = null,
+        ?string $refundOperationId = null,
     ): array {
         if ($amountCents <= 0) {
             throw ValidationException::withMessages([
@@ -83,7 +89,7 @@ final class SettleRepairOrderCaptureRefundAction
             ]);
         }
 
-        $idempotencyKey = 'ro-refund-'.$entry->id.'-'.$amountCents.'-'.substr(sha1((string) $attempt->idempotency_key), 0, 12);
+        $idempotencyKey = $this->resolveIdempotencyKey($entry, $attempt, $amountCents, $refundOperationId);
 
         $existingLedger = $this->existingLedgerRefund($entry, $idempotencyKey);
         if ($existingLedger !== null) {
@@ -133,24 +139,95 @@ final class SettleRepairOrderCaptureRefundAction
             ? 'External refund identity: '.$externalIdentity
             : null;
 
-        $refundEntry = DB::transaction(function () use ($entry, $amountCents, $actor, $ledgerReference, $ledgerNotes): RepairOrderLedgerEntry {
+        $settled = DB::transaction(function () use ($entry, $attempt, $amountCents, $actor, $ledgerReference, $ledgerNotes, $idempotencyKey): array {
+            // Serialize ledger settlement per capture so concurrent equal-amount
+            // refunds cannot double-write the same operation or over-refund locally.
+            PaymentCaptureAttempt::query()
+                ->whereKey($attempt->id)
+                ->lockForUpdate()
+                ->first();
+
+            $replay = $this->existingLedgerRefund($entry, $idempotencyKey);
+            if ($replay !== null) {
+                return ['entry' => $replay, 'replayed' => true];
+            }
+
             $repairOrder = $entry->repairOrder()->firstOrFail();
             $invoice = $this->balanceDue->issuedInvoice($repairOrder);
 
             if ($invoice === null) {
                 // Pre-invoice deposit refund: record refund against unapplied deposits.
-                return $this->ledger->recordDepositRefund($repairOrder, $amountCents, $actor, $ledgerReference, $ledgerNotes);
+                $created = $this->ledger->recordDepositRefund($repairOrder, $amountCents, $actor, $ledgerReference, $ledgerNotes);
+            } else {
+                $created = $this->ledger->recordRefund($repairOrder, $amountCents, $actor, $ledgerReference, $ledgerNotes);
             }
 
-            return $this->ledger->recordRefund($repairOrder, $amountCents, $actor, $ledgerReference, $ledgerNotes);
+            return ['entry' => $created, 'replayed' => false];
         });
 
         return [
-            'entry' => $refundEntry,
+            'entry' => $settled['entry'],
             'status' => $status,
             'provider_refund_id' => $providerRefundId !== '' ? $providerRefundId : $externalIdentity,
-            'replayed' => false,
+            'replayed' => $settled['replayed'],
         ];
+    }
+
+    /**
+     * Build a durable per-operation refund key.
+     * Same refund_operation_id → same key (retry). Distinct operation ids → distinct keys
+     * even when amount and capture are identical.
+     */
+    private function resolveIdempotencyKey(
+        RepairOrderLedgerEntry $entry,
+        PaymentCaptureAttempt $attempt,
+        int $amountCents,
+        ?string $refundOperationId,
+    ): string {
+        $operationId = filled($refundOperationId) ? strtolower(trim($refundOperationId)) : '';
+
+        if ($operationId === '') {
+            // Recover an unledgered confirmed refund of this amount so page reloads
+            // after provider success still settle ledger-only without a second chargeback.
+            $recovered = $this->unledgeredConfirmedKey($entry, $attempt, $amountCents);
+            if ($recovered !== null) {
+                return $recovered;
+            }
+
+            $operationId = (string) Str::uuid();
+        }
+
+        return 'ro-refund-'.$entry->id.'-'.$amountCents.'-'.substr(sha1($operationId), 0, 12);
+    }
+
+    private function unledgeredConfirmedKey(
+        RepairOrderLedgerEntry $entry,
+        PaymentCaptureAttempt $attempt,
+        int $amountCents,
+    ): ?string {
+        $refs = is_array($attempt->provider_refs) ? $attempt->provider_refs : [];
+        $prior = is_array($refs['refunds'] ?? null) ? $refs['refunds'] : [];
+        $prefix = 'ro-refund-'.$entry->id.'-'.$amountCents.'-';
+
+        foreach ($prior as $key => $row) {
+            if (! is_string($key) || ! str_starts_with($key, $prefix) || ! is_array($row)) {
+                continue;
+            }
+            $status = strtolower((string) ($row['status'] ?? ''));
+            $providerRefundId = filled($row['provider_refund_id'] ?? null) ? (string) $row['provider_refund_id'] : '';
+            $externalIdentity = filled($row['external_refund_identity'] ?? null) ? (string) $row['external_refund_identity'] : '';
+            if (! $this->isTerminalSuccess($status, $providerRefundId, $externalIdentity)) {
+                continue;
+            }
+            if ((int) ($row['amount_cents'] ?? 0) !== $amountCents) {
+                continue;
+            }
+            if ($this->existingLedgerRefund($entry, $key) === null) {
+                return $key;
+            }
+        }
+
+        return null;
     }
 
     private function existingLedgerRefund(RepairOrderLedgerEntry $entry, string $idempotencyKey): ?RepairOrderLedgerEntry
@@ -199,6 +276,13 @@ final class SettleRepairOrderCaptureRefundAction
                 continue;
             }
             $status = strtolower((string) ($row['status'] ?? ''));
+            // Pending reservations also consume remaining capacity so concurrent
+            // independent refunds cannot over-allocate before the provider responds.
+            if (in_array($status, self::NON_TERMINAL, true)) {
+                $total += (int) ($row['amount_cents'] ?? 0);
+
+                continue;
+            }
             if (! in_array($status, self::TERMINAL_SUCCESS, true)) {
                 continue;
             }
