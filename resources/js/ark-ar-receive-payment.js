@@ -1,8 +1,8 @@
-import { loadSquareSdk } from './ark-payment-capture';
+import { initializeKeyedCardForm, usesHostedElementsConfig, usesSquareWebPaymentsConfig } from './ark-payment-capture';
 
 /**
  * Staff AR receive-payment Alpine scope.
- * Production keyed capture mounts Square Web Payments SDK and tokenizes before submit.
+ * Production keyed capture mounts Square Web Payments or a hosted-elements adapter.
  * Local/testing may fall back to a stub token when Platform public config is absent.
  */
 export function arReceivePayment(config = {}) {
@@ -94,29 +94,26 @@ export function arReceivePayment(config = {}) {
             this.cardReady = false;
         },
         async initializeCard() {
-            if (! this.publicConfig?.application_id || ! this.publicConfig?.location_id) {
+            if (! usesSquareWebPaymentsConfig(this.publicConfig) && ! usesHostedElementsConfig(this.publicConfig)) {
                 this.cardError = 'Card entry is not configured.';
                 this.cardReady = false;
                 return;
             }
 
             try {
-                const Square = await loadSquareSdk(
-                    this.publicConfig.web_payments_sdk_url
-                        || 'https://sandbox.web.squarecdn.com/v1/square.js',
-                );
-                const payments = Square.payments(
-                    this.publicConfig.application_id,
-                    this.publicConfig.location_id,
-                );
-                await this.destroyCard();
-                this.card = await payments.card();
-                await this.card.attach(`#${this.cardContainerId}`);
-                this.cardReady = true;
+                this.card = await initializeKeyedCardForm({
+                    publicConfig: this.publicConfig,
+                    containerId: this.cardContainerId,
+                    existingCard: this.card,
+                });
+                this.cardReady = Boolean(this.card);
                 this.cardError = '';
-            } catch {
-                this.cardError = 'Card form could not load.';
+            } catch (e) {
+                this.card = null;
                 this.cardReady = false;
+                this.cardError = e?.message === 'hosted_elements_adapter_missing'
+                    ? 'Card entry is not available for this payment processor.'
+                    : 'Card form could not load.';
             }
         },
         async prepareKeyedSubmit(event) {
@@ -291,32 +288,24 @@ export function portalAccountPay(config = {}) {
             }
         },
         async initializeCard() {
-            if (! this.publicConfig?.application_id || ! this.publicConfig?.location_id) {
+            if (! usesSquareWebPaymentsConfig(this.publicConfig) && ! usesHostedElementsConfig(this.publicConfig)) {
                 this.cardError = 'Card entry is not configured.';
                 return;
             }
             try {
-                const Square = await loadSquareSdk(
-                    this.publicConfig.web_payments_sdk_url
-                        || 'https://sandbox.web.squarecdn.com/v1/square.js',
-                );
-                const payments = Square.payments(
-                    this.publicConfig.application_id,
-                    this.publicConfig.location_id,
-                );
-                if (this.card) {
-                    try {
-                        await this.card.destroy();
-                    } catch {
-                        // ignore
-                    }
-                }
-                this.card = await payments.card();
-                await this.card.attach(`#${this.cardContainerId}`);
-                this.cardReady = true;
-            } catch {
-                this.cardError = 'Card form could not load.';
+                this.card = await initializeKeyedCardForm({
+                    publicConfig: this.publicConfig,
+                    containerId: this.cardContainerId,
+                    existingCard: this.card,
+                });
+                this.cardReady = Boolean(this.card);
+                this.cardError = '';
+            } catch (e) {
+                this.card = null;
                 this.cardReady = false;
+                this.cardError = e?.message === 'hosted_elements_adapter_missing'
+                    ? 'Card entry is not available for this payment processor.'
+                    : 'Card form could not load.';
             }
         },
         async onSubmit(event) {
