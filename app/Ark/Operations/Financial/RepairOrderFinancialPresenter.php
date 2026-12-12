@@ -4,6 +4,7 @@ namespace App\Ark\Operations\Financial;
 
 use App\Ark\Operations\Documents\EstimateDocument;
 use App\Ark\Operations\Payments\Capture\PaymentCaptureAttempt;
+use App\Ark\Operations\Payments\Capture\PaymentCaptureAttemptStatus;
 use App\Ark\Operations\Payments\Capture\TerminalPaymentProgress;
 use App\Ark\Operations\Payments\CardPresentCaptureProjection;
 use App\Ark\Operations\RepairOrders\EstimateTotals;
@@ -553,19 +554,54 @@ final class RepairOrderFinancialPresenter
             ->orderByDesc('recorded_at')
             ->orderByDesc('id')
             ->get()
-            ->map(fn (RepairOrderLedgerEntry $entry): array => [
-                'id' => $entry->id,
-                'type' => $entry->entry_type->value,
-                'typeLabel' => $this->ledgerTypeLabel($entry->entry_type),
-                'method' => ManualPaymentMethods::label($entry->payment_method),
-                'amount' => $this->formatCents($entry->amount_cents),
-                'amountCents' => $entry->amount_cents,
-                'reference' => $entry->reference,
-                'notes' => $entry->notes,
-                'recordedAt' => $entry->recorded_at?->timezone(config('app.display_timezone'))->format('M j, g:i A'),
-                'recordedBy' => $entry->recordedBy?->name,
-                'isVoided' => $entry->isVoided(),
-            ]);
+            ->map(function (RepairOrderLedgerEntry $entry): array {
+                $capture = PaymentCaptureAttempt::query()
+                    ->where('ledger_entry_id', $entry->id)
+                    ->where('status', PaymentCaptureAttemptStatus::Succeeded->value)
+                    ->orderByDesc('id')
+                    ->first();
+
+                $refundableCents = 0;
+                $canProcessorRefund = false;
+                if ($capture !== null
+                    && ! $entry->isVoided()
+                    && in_array($entry->entry_type, [LedgerEntryType::Deposit, LedgerEntryType::Payment], true)
+                    && filled($capture->provider_payment_id)
+                    && ! in_array(strtolower((string) $capture->provider), ['', 'record'], true)
+                ) {
+                    $refs = is_array($capture->provider_refs) ? $capture->provider_refs : [];
+                    $prior = is_array($refs['refunds'] ?? null) ? $refs['refunds'] : [];
+                    $refunded = 0;
+                    foreach ($prior as $row) {
+                        if (! is_array($row)) {
+                            continue;
+                        }
+                        $status = strtolower((string) ($row['status'] ?? ''));
+                        if (in_array($status, ['succeeded', 'settled', 'completed'], true) && filled($row['provider_refund_id'] ?? null)) {
+                            $refunded += (int) ($row['amount_cents'] ?? 0);
+                        }
+                    }
+                    $refundableCents = max(0, (int) $capture->amount_cents - $refunded);
+                    $canProcessorRefund = $refundableCents > 0;
+                }
+
+                return [
+                    'id' => $entry->id,
+                    'type' => $entry->entry_type->value,
+                    'typeLabel' => $this->ledgerTypeLabel($entry->entry_type),
+                    'method' => ManualPaymentMethods::label($entry->payment_method),
+                    'amount' => $this->formatCents($entry->amount_cents),
+                    'amountCents' => $entry->amount_cents,
+                    'reference' => $entry->reference,
+                    'notes' => $entry->notes,
+                    'recordedAt' => $entry->recorded_at?->timezone(config('app.display_timezone'))->format('M j, g:i A'),
+                    'recordedBy' => $entry->recordedBy?->name,
+                    'isVoided' => $entry->isVoided(),
+                    'canProcessorRefund' => $canProcessorRefund,
+                    'refundableCents' => $refundableCents,
+                    'refundableDecimal' => number_format($refundableCents / 100, 2, '.', ''),
+                ];
+            });
     }
 
     private function ledgerTypeLabel(LedgerEntryType $type): string

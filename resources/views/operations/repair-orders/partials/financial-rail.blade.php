@@ -424,7 +424,28 @@
                                 <div class="fw-bold ark-money text-nowrap">{{ $entry['amount'] }}</div>
                             </div>
                             @can(App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersCloseout->value)
-                                @if (($financial['canManageLedgerEntries'] ?? false) && ! $entry['isVoided'] && in_array($entry['type'], ['deposit', 'payment', 'refund', 'store_credit'], true))
+                                @if (($entry['canProcessorRefund'] ?? false) && ($entry['refundableCents'] ?? 0) > 0)
+                                    <form
+                                        method="POST"
+                                        action="{{ route('operations.repair-orders.ledger-entries.processor-refund', [$repairOrder, $entry['id']]) }}"
+                                        data-refresh-scope="financial"
+                                        class="mt-2 d-flex flex-column gap-2"
+                                        @submit.prevent="if (confirm('Request a verified processor refund for this card payment? The ledger updates only after the processor confirms.')) { submitWorksheetForm($event); }"
+                                    >
+                                        @csrf
+                                        <label class="visually-hidden" for="processor-refund-amount-{{ $entry['id'] }}">Refund amount</label>
+                                        <input
+                                            id="processor-refund-amount-{{ $entry['id'] }}"
+                                            name="amount"
+                                            type="text"
+                                            inputmode="decimal"
+                                            required
+                                            class="form-control form-control-sm ark-money"
+                                            value="{{ $entry['refundableDecimal'] }}"
+                                        >
+                                        <button type="submit" class="btn btn-sm btn-outline-primary">Refund card payment</button>
+                                    </form>
+                                @elseif (($financial['canManageLedgerEntries'] ?? false) && ! $entry['isVoided'] && in_array($entry['type'], ['deposit', 'payment', 'refund', 'store_credit'], true))
                                     <form
                                         method="POST"
                                         action="{{ route('operations.repair-orders.ledger-entries.destroy', [$repairOrder, $entry['id']]) }}"

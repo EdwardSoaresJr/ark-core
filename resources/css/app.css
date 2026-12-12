@@ -1667,12 +1667,18 @@
         position: absolute;
         inset: 0;
         border: 0;
-        background: rgb(15 23 42 / 0.55);
+        /* Neutral charcoal — not blue-tinted slate. Matches deposit modal dark treatment. */
+        background: rgb(0 0 0 / 0.55);
         cursor: pointer;
     }
 
     .ops-workspace-modal__backdrop:disabled {
         cursor: wait;
+    }
+
+    html.dark .ops-workspace-modal__backdrop,
+    .dark .ops-workspace-modal__backdrop {
+        background: rgb(0 0 0 / 0.62);
     }
 
     .ops-workspace-modal__dialog {

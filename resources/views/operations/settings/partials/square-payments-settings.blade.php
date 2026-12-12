@@ -141,7 +141,30 @@
     $manualPaymentMethods = \App\Ark\Operations\Financial\ManualPaymentMethods::current();
 @endphp
 
-<div class="card-body">
+<div class="card-body d-flex flex-column gap-4">
+    <form
+        method="POST"
+        action="{{ route('operations.settings.shop.payment-billing-country.update') }}"
+        style="max-width: 48rem"
+        data-settings-payment-billing-country
+    >
+        @csrf
+        @method('PATCH')
+        <div class="subheader">Take payment</div>
+        <h3 class="mb-1">Billing country</h3>
+        <p class="text-secondary small mb-3">
+            Card payments use this country for address verification. Advisors are not asked to pick a country on every payment.
+            ARK currently processes in the United States only.
+        </p>
+        <label class="form-label" for="payment-billing-country">Default billing country</label>
+        <select id="payment-billing-country" name="payment_billing_country" class="form-select" style="max-width: 20rem">
+            <option value="US" @selected($settings->paymentBillingCountry() === 'US')>United States</option>
+        </select>
+        <div class="btn-list justify-content-end border-top pt-3 mt-3">
+            <button type="submit" class="btn btn-primary">Save</button>
+        </div>
+    </form>
+
     <form
         method="POST"
         action="{{ route('operations.settings.shop.manual-payment-methods.update') }}"

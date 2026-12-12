@@ -1,0 +1,144 @@
+<?php
+
+use App\Ark\Operations\Financial\LedgerEntryType;
+use App\Ark\Operations\Financial\PaymentMethod;
+use App\Ark\Operations\Financial\RecordLedgerEntryAction;
+use App\Ark\Operations\Financial\RepairOrderLedgerEntry;
+use App\Ark\Operations\Payments\Capture\PaymentCaptureAttempt;
+use App\Ark\Operations\Payments\Capture\PaymentCaptureAttemptStatus;
+use App\Ark\Operations\Payments\Capture\PaymentCaptureContextKind;
+use App\Ark\Operations\Payments\Capture\PaymentCaptureMethod;
+use App\Ark\Runtime\Authorization\ArkRole;
+use App\Models\User;
+use Database\Seeders\ArkAuthorizationSeeder;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+
+beforeEach(function () {
+    $this->seed(ArkAuthorizationSeeder::class);
+});
+
+test('processor refund records a ledger refund for a deposit only after provider success', function () {
+    enableHostedPlatformPayments();
+    Http::fake([
+        'https://cloud.test/api/v1/services/payments/refunds' => Http::response([
+            'ok' => true,
+            'status' => 'succeeded',
+            'provider_refund_id' => 'ref_test_1',
+            'idempotency_key' => 'ignored',
+        ], 200),
+        'https://cloud.test/api/v1/services/payments/refunds/*' => Http::response([], 404),
+        'https://cloud.test/api/v1/services/payments/readiness' => Http::response([
+            'ok' => true,
+            'status' => 'connected',
+            'provider' => 'forward',
+            'supports_terminal' => false,
+            'supports_keyed' => true,
+            'supports_portal' => true,
+            'available_devices' => [],
+            'public_config' => null,
+        ], 200),
+    ]);
+
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $repairOrder = financialCloseoutRepairOrder();
+
+    $deposit = app(RecordLedgerEntryAction::class)->recordDeposit(
+        $repairOrder,
+        2500,
+        PaymentMethod::Card,
+        $advisor,
+        'capture:'.Str::uuid(),
+    );
+
+    $attempt = PaymentCaptureAttempt::query()->create([
+        'public_id' => (string) Str::uuid(),
+        'repair_order_id' => $repairOrder->id,
+        'customer_id' => $repairOrder->customer_id,
+        'amount_cents' => 2500,
+        'currency' => 'USD',
+        'context_kind' => PaymentCaptureContextKind::Deposit->value,
+        'capture_method' => PaymentCaptureMethod::Keyed->value,
+        'status' => PaymentCaptureAttemptStatus::Succeeded->value,
+        'idempotency_key' => 'core-'.Str::uuid(),
+        'provider' => 'forward',
+        'provider_payment_id' => 'pi_test_refund_1',
+        'ledger_entry_id' => $deposit->id,
+        'initiated_at' => now(),
+        'provider_refs' => ['account_id' => 'acct_test'],
+    ]);
+
+    $this->actingAs($advisor)
+        ->post(route('operations.repair-orders.ledger-entries.processor-refund', [$repairOrder, $deposit]), [
+            'amount' => '25.00',
+        ])
+        ->assertRedirect();
+
+    $refund = RepairOrderLedgerEntry::query()
+        ->where('repair_order_id', $repairOrder->id)
+        ->where('entry_type', LedgerEntryType::Refund->value)
+        ->active()
+        ->first();
+
+    expect($refund)->not->toBeNull()
+        ->and($refund->amount_cents)->toBe(2500)
+        ->and($refund->reference)->toContain('ref_test_1')
+        ->and($repairOrder->fresh()->balanceDue()->unappliedDepositsCents)->toBe(0);
+
+    // Original deposit preserved.
+    expect($deposit->fresh()->isVoided())->toBeFalse()
+        ->and($attempt->fresh()->provider_payment_id)->toBe('pi_test_refund_1');
+});
+
+test('processor refund does not write the ledger when the provider rejects', function () {
+    enableHostedPlatformPayments();
+    Http::fake([
+        'https://cloud.test/api/v1/services/payments/refunds' => Http::response([
+            'ok' => false,
+            'reason_code' => 'refund_rejected',
+            'message' => 'Refund rejected by processor',
+        ], 422),
+        'https://cloud.test/api/v1/services/payments/refunds/*' => Http::response([], 404),
+    ]);
+
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $repairOrder = financialCloseoutRepairOrder();
+    $deposit = app(RecordLedgerEntryAction::class)->recordDeposit(
+        $repairOrder,
+        2500,
+        PaymentMethod::Card,
+        $advisor,
+        'capture:'.Str::uuid(),
+    );
+
+    PaymentCaptureAttempt::query()->create([
+        'public_id' => (string) Str::uuid(),
+        'repair_order_id' => $repairOrder->id,
+        'customer_id' => $repairOrder->customer_id,
+        'amount_cents' => 2500,
+        'currency' => 'USD',
+        'context_kind' => PaymentCaptureContextKind::Deposit->value,
+        'capture_method' => PaymentCaptureMethod::Keyed->value,
+        'status' => PaymentCaptureAttemptStatus::Succeeded->value,
+        'idempotency_key' => 'core-'.Str::uuid(),
+        'provider' => 'forward',
+        'provider_payment_id' => 'pi_test_refund_2',
+        'ledger_entry_id' => $deposit->id,
+        'initiated_at' => now(),
+        'provider_refs' => ['account_id' => 'acct_test'],
+    ]);
+
+    $this->actingAs($advisor)
+        ->from(route('operations.repair-orders.show', $repairOrder))
+        ->post(route('operations.repair-orders.ledger-entries.processor-refund', [$repairOrder, $deposit]), [
+            'amount' => '25.00',
+        ])
+        ->assertRedirect()
+        ->assertSessionHasErrors('entry');
+
+    expect(RepairOrderLedgerEntry::query()
+        ->where('repair_order_id', $repairOrder->id)
+        ->where('entry_type', LedgerEntryType::Refund->value)
+        ->count())->toBe(0)
+        ->and($repairOrder->fresh()->balanceDue()->unappliedDepositsCents)->toBe(2500);
+});

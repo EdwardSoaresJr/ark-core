@@ -114,6 +114,31 @@ final class RecordLedgerEntryAction
     }
 
     /**
+     * Processor-confirmed refund of a pre-invoice deposit. Preserves the original deposit row
+     * and nets unapplied deposits via a refund ledger entry.
+     */
+    public function recordDepositRefund(
+        RepairOrder $repairOrder,
+        int $amountCents,
+        ?User $actor = null,
+        ?string $reference = null,
+    ): RepairOrderLedgerEntry {
+        $balance = $this->balanceDue->forRepairOrder($repairOrder);
+        if ($balance->hasIssuedInvoice) {
+            return $this->recordRefund($repairOrder, $amountCents, $actor, $reference);
+        }
+
+        if ($amountCents <= 0 || $amountCents > $balance->unappliedDepositsCents) {
+            throw new RuntimeException(
+                'Enter a refund amount up to the unapplied deposits of $'
+                .number_format($balance->unappliedDepositsCents / 100, 2).'.'
+            );
+        }
+
+        return $this->record($repairOrder, LedgerEntryType::Refund, $amountCents, null, $actor, $reference, null);
+    }
+
+    /**
      * Settles credit due on a revised invoice: a refund pays it back; store credit adds it to the
      * customer's store credit balance. Either way the invoice no longer shows it as owed.
      */
@@ -443,7 +468,11 @@ final class RecordLedgerEntryAction
 
         $invoiceId ??= $this->balanceDue->issuedInvoice($repairOrder)?->id;
 
-        if ($type->affectsInvoiceBalance() && $invoiceId === null && $type !== LedgerEntryType::Deposit) {
+        // Deposits and processor-confirmed deposit refunds may exist before a final invoice.
+        // Manual Record Refund still requires an invoice via recordRefund().
+        if ($type->affectsInvoiceBalance()
+            && $invoiceId === null
+            && ! in_array($type, [LedgerEntryType::Deposit, LedgerEntryType::Refund], true)) {
             throw new RuntimeException('Issue the final invoice before recording '.$type->value.' entries.');
         }
 

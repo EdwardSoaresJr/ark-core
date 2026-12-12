@@ -943,6 +943,22 @@ class ShopFinancialSettingsController
             ->with('status', 'Payment methods saved.');
     }
 
+    public function updatePaymentBillingCountry(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            // Only the United States is active. Canada remains reserved for a later market activation.
+            'payment_billing_country' => ['required', 'string', 'in:US'],
+        ]);
+
+        ShopSettings::current()->update([
+            'payment_billing_country' => $data['payment_billing_country'],
+        ]);
+
+        return redirect()
+            ->route('operations.settings.shop.edit', ['section' => 'payments'])
+            ->with('status', 'Billing country saved.');
+    }
+
     /**
      * Capture current fee settings onto living ROs that still lack a stamp so a subsequent
      * settings save cannot change their fee math on later recalculation.

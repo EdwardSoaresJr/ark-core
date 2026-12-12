@@ -130,6 +130,9 @@ Route::middleware('permission:'.ArkCapability::SettingsManage->value)->group(fun
     Route::patch('/app/settings/shop/manual-payment-methods', [ShopFinancialSettingsController::class, 'updateManualPaymentMethods'])
         ->name('operations.settings.shop.manual-payment-methods.update');
 
+    Route::patch('/app/settings/shop/payment-billing-country', [ShopFinancialSettingsController::class, 'updatePaymentBillingCountry'])
+        ->name('operations.settings.shop.payment-billing-country.update');
+
     Route::patch('/app/settings/shop/partstech', [ShopIntegrationSettingsController::class, 'updatePartsTech'])
         ->name('operations.settings.shop.partstech.update');
 

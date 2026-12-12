@@ -4,6 +4,8 @@ namespace App\Ark\Operations\Payments\Capture;
 
 use App\Ark\Operations\Settings\ShopSettings;
 use App\Ark\Platform\PlatformConnection;
+use App\Ark\Runtime\Authorization\ArkCapability;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * Disposable readiness projection for Take Payment (devices + public SDK config).
@@ -22,9 +24,13 @@ final class PaymentCaptureReadinessProjection
      *   supports_keyed: bool,
      *   supports_portal: bool,
      *   devices: list<array{device_ref: string, label: string, ready: bool}>,
-     *   public_config: array{application_id?: string, location_id?: string, environment?: string, web_payments_sdk_url?: string}|null,
+     *   public_config: array<string, mixed>|null,
      *   message: ?string,
-     *   provider: ?string
+     *   provider: ?string,
+     *   boarding_cta: bool,
+     *   boarding_url: ?string,
+     *   boarding_authorized: bool,
+     *   billing_country: string
      * }
      */
     public function current(): array
@@ -33,13 +39,16 @@ final class PaymentCaptureReadinessProjection
             return self::$memo;
         }
 
+        $billingCountry = ShopSettings::current()->paymentBillingCountry();
+        $boardingAuthorized = (bool) Auth::user()?->can(ArkCapability::SettingsManage->value);
+
         $response = app(ArkPaymentsClient::class)->readiness();
         if (($response['reason_code'] ?? null) === 'cloud_unavailable') {
             // A shop without integrated card processing gets no message: recorded payment methods are its normal path.
             $connection = PlatformConnection::current();
             $configured = $connection->isConnected() && filled($connection->credential());
 
-            return self::$memo = [
+            return self::$memo = $this->withDefaults([
                 'ready' => false,
                 'status' => 'cloud_disconnected',
                 'supports_terminal' => false,
@@ -49,21 +58,31 @@ final class PaymentCaptureReadinessProjection
                 'public_config' => null,
                 'message' => $configured ? 'Card processing is temporarily unavailable.' : null,
                 'provider' => null,
-            ];
+                'boarding_cta' => false,
+                'boarding_url' => null,
+                'boarding_authorized' => $boardingAuthorized,
+                'billing_country' => $billingCountry,
+            ], $billingCountry, $boardingAuthorized);
         }
 
         if (($response['unavailable'] ?? false) === true || ($response['ok'] ?? false) !== true) {
-            return self::$memo = [
+            $body = is_array($response['body'] ?? null) ? $response['body'] : [];
+
+            return self::$memo = $this->withDefaults([
                 'ready' => false,
-                'status' => (string) ($response['reason_code'] ?? 'cloud_unavailable'),
+                'status' => (string) ($body['status'] ?? $response['reason_code'] ?? 'cloud_unavailable'),
                 'supports_terminal' => false,
                 'supports_keyed' => false,
                 'supports_portal' => false,
                 'devices' => [],
-                'public_config' => null,
-                'message' => 'Card processing is temporarily unavailable.',
-                'provider' => null,
-            ];
+                'public_config' => is_array($body['public_config'] ?? null) ? $body['public_config'] : null,
+                'message' => isset($body['message']) ? (string) $body['message'] : 'Card processing is temporarily unavailable.',
+                'provider' => isset($body['provider']) ? (string) $body['provider'] : null,
+                'boarding_cta' => (bool) ($body['boarding_cta'] ?? false),
+                'boarding_url' => filled($body['boarding_url'] ?? null) ? (string) $body['boarding_url'] : null,
+                'boarding_authorized' => $boardingAuthorized,
+                'billing_country' => $billingCountry,
+            ], $billingCountry, $boardingAuthorized);
         }
 
         $body = $response['body'];
@@ -75,8 +94,11 @@ final class PaymentCaptureReadinessProjection
         $status = (string) ($body['status'] ?? 'disconnected');
         $supportsTerminal = (bool) ($body['supports_terminal'] ?? false);
         $supportsKeyed = (bool) ($body['supports_keyed'] ?? false);
+        if (is_array($public)) {
+            $public['billing_country'] = $public['billing_country'] ?? $billingCountry;
+        }
 
-        return self::$memo = [
+        return self::$memo = $this->withDefaults([
             'ready' => $status === 'connected' && ($supportsTerminal || $supportsKeyed),
             'status' => $status,
             'supports_terminal' => $supportsTerminal,
@@ -100,11 +122,27 @@ final class PaymentCaptureReadinessProjection
             'public_config' => $public,
             'message' => isset($body['message']) ? (string) $body['message'] : null,
             'provider' => isset($body['provider']) ? (string) $body['provider'] : null,
-        ];
+            'boarding_cta' => (bool) ($body['boarding_cta'] ?? false),
+            'boarding_url' => filled($body['boarding_url'] ?? null) ? (string) $body['boarding_url'] : null,
+            'boarding_authorized' => $boardingAuthorized,
+            'billing_country' => $billingCountry,
+        ], $billingCountry, $boardingAuthorized);
     }
 
     public static function resetMemo(): void
     {
         self::$memo = null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    private function withDefaults(array $payload, string $billingCountry, bool $boardingAuthorized): array
+    {
+        $payload['boarding_authorized'] = $boardingAuthorized;
+        $payload['billing_country'] = $billingCountry;
+
+        return $payload;
     }
 }

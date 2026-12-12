@@ -393,6 +393,21 @@ export function arkPaymentCapture(config = {}) {
     const readerStorageKey = String(config.readerStorageKey ?? '');
     const initialReader = chooseReader(readers, rememberedReader(globalThis.localStorage, readerStorageKey));
 
+    const methodAvailability = config.methodAvailability && typeof config.methodAvailability === 'object'
+        ? config.methodAvailability
+        : {
+            terminal: { available: false, reason: 'no_processor', message: '', action: 'explain' },
+            keyed: { available: false, reason: 'no_processor', message: '', action: 'explain' },
+            ark_pay: {
+                show_cta: false,
+                title: 'Accept payments with ARK Pay',
+                body: '',
+                primary_label: 'Get Started with ARK Pay',
+                primary_url: null,
+                secondary_label: 'Maybe Later',
+            },
+        };
+
     return {
         publicConfig: config.publicConfig ?? null,
         method: config.defaultMethod ?? 'keyed',
@@ -430,6 +445,14 @@ export function arkPaymentCapture(config = {}) {
         paidOn: String(config.paidOn ?? ''),
         paidDateOpen: false,
         calendarMonth: paymentCalendarMonth(config.paidOn || config.paidDateToday),
+        methodAvailability,
+        billingCountry: String(config.billingCountry || config.publicConfig?.billing_country || 'US'),
+        availabilityDialogOpen: false,
+        availabilityDialogTitle: '',
+        availabilityDialogBody: '',
+        availabilityDialogPrimaryLabel: '',
+        availabilityDialogPrimaryUrl: null,
+        availabilityDialogSecondaryLabel: 'Maybe Later',
         _terminalTimer: null,
         _terminalDestroyed: false,
 
@@ -885,7 +908,70 @@ export function arkPaymentCapture(config = {}) {
             }
         },
 
+        terminalMethodClass() {
+            if (! this.methodAvailability?.terminal?.available) {
+                return 'btn-outline-secondary opacity-50';
+            }
+
+            return this.method === 'terminal' ? 'btn-primary' : 'btn-outline-secondary';
+        },
+
+        keyedMethodClass() {
+            if (! this.methodAvailability?.keyed?.available) {
+                return 'btn-outline-secondary opacity-50';
+            }
+
+            return this.method === 'keyed' ? 'btn-primary' : 'btn-outline-secondary';
+        },
+
+        openAvailabilityDialog(kind) {
+            const state = this.methodAvailability?.[kind] ?? {};
+            const arkPay = this.methodAvailability?.ark_pay ?? {};
+            const offerOnboarding = state.action === 'onboard' && arkPay.show_cta && arkPay.primary_url;
+
+            this.availabilityDialogTitle = offerOnboarding
+                ? (arkPay.title || 'Accept payments with ARK Pay')
+                : (kind === 'terminal' ? 'Reader unavailable' : 'Keyed card unavailable');
+            this.availabilityDialogBody = offerOnboarding
+                ? (arkPay.body || state.message || '')
+                : (state.message || arkPay.body || 'This payment method is not available right now.');
+            this.availabilityDialogPrimaryLabel = arkPay.primary_label || 'Get Started with ARK Pay';
+            this.availabilityDialogPrimaryUrl = offerOnboarding ? arkPay.primary_url : null;
+            this.availabilityDialogSecondaryLabel = arkPay.secondary_label || 'Maybe Later';
+            this.availabilityDialogOpen = true;
+        },
+
+        closeAvailabilityDialog() {
+            this.availabilityDialogOpen = false;
+        },
+
+        selectTerminal() {
+            if (! this.methodAvailability?.terminal?.available) {
+                this.openAvailabilityDialog('terminal');
+
+                return;
+            }
+
+            this.method = 'terminal';
+        },
+
+        async selectKeyed() {
+            if (! this.methodAvailability?.keyed?.available) {
+                this.openAvailabilityDialog('keyed');
+
+                return;
+            }
+
+            await this.openKeyed();
+        },
+
         async openKeyed() {
+            if (! this.methodAvailability?.keyed?.available) {
+                this.openAvailabilityDialog('keyed');
+
+                return;
+            }
+
             this.method = 'keyed';
             this.cardError = '';
             if (this.publicConfig) {
