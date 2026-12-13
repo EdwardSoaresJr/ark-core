@@ -18,6 +18,8 @@
             cost: '{{ $line->part_cost_cents === null ? '' : $totals->decimal($line->part_cost_cents) }}',
             sell: '{{ $totals->decimal($line->unit_price_cents) }}',
             sellEdited: {{ $line->is_overridden || $line->pricing_mode === 'manual' ? 'true' : 'false' }},
+            {{-- Existing matrix lines keep persisted sell until the advisor changes cost/matrix. --}}
+            preservePersistedSell: {{ $line->is_overridden || $line->pricing_mode === 'manual' ? 'false' : 'true' }},
             defaultLaborRate: '{{ $defaultLaborRate }}',
         }, @js($partsMatrices), @js($concernPartsMatrixKey), '{{ route('operations.repair-orders.lines.pricing-preview', $repairOrder) }}')"
     >

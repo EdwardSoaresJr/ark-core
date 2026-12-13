@@ -83,6 +83,8 @@ final class PaymentMethodAvailability
             && ! $ready;
 
         $showPrimary = ($offerOnboarding || $offerContinue) && $canManageBoarding && $boardingUrl !== null;
+        // Unauthorized staff still see owner/admin guidance when Platform offered boarding, without a clickable start link.
+        $showOwnerGate = ($offerOnboarding || $offerContinue) && ! $canManageBoarding;
         // Learn more only when Platform supplies a destination — never invent SaaS links on self-hosted Core.
         $showLearnMore = $learnMoreUrl !== null
             && ! $ready
@@ -106,7 +108,7 @@ final class PaymentMethodAvailability
             'terminal' => $terminal,
             'keyed' => $keyed,
             'ark_pay' => [
-                'show_cta' => $showPrimary || $showLearnMore,
+                'show_cta' => $showPrimary || $showLearnMore || $showOwnerGate,
                 'title' => $title,
                 'body' => $body,
                 'primary_label' => $offerContinue ? 'Continue application' : 'Get started with ARK Pay',

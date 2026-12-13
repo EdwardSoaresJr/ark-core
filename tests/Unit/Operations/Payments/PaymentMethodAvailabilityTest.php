@@ -107,3 +107,24 @@ test('forward without terminal support explains capability instead of inviting a
         ->and($availability['terminal']['message'])->toContain('not currently supported')
         ->and($availability['ark_pay']['show_cta'])->toBeFalse();
 });
+
+test('unauthorized staff see owner guidance without a boarding launch link', function () {
+    $availability = PaymentMethodAvailability::fromReadiness([
+        'ready' => false,
+        'status' => 'boarding_required',
+        'provider' => null,
+        'supports_terminal' => false,
+        'supports_keyed' => false,
+        'devices' => [],
+        'boarding_cta' => true,
+        'boarding_url' => 'https://example.test/ark-pay',
+        'learn_more_url' => null,
+        'boarding_authorized' => false,
+        'message' => null,
+    ]);
+
+    expect($availability['ark_pay']['show_cta'])->toBeTrue()
+        ->and($availability['ark_pay']['primary_url'])->toBeNull()
+        ->and($availability['ark_pay']['body'])->toContain('shop owner or administrator')
+        ->and($availability['ark_pay']['secondary_label'])->toBe('Not now');
+});

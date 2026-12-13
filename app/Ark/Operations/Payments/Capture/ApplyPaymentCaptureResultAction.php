@@ -84,10 +84,10 @@ final class ApplyPaymentCaptureResultAction
 
             if ($status === PaymentCaptureAttemptStatus::Succeeded) {
                 if ($locked->context_kind === PaymentCaptureContextKind::AccountsReceivable) {
-                    return $this->completeAccountsReceivableCapture($locked);
+                    return $this->completeAccountsReceivableCapture($locked, $result);
                 }
 
-                return $this->completeRepairOrderCapture($locked);
+                return $this->completeRepairOrderCapture($locked, $result);
             }
 
             $locked->status = $status;
@@ -103,7 +103,10 @@ final class ApplyPaymentCaptureResultAction
         });
     }
 
-    private function completeAccountsReceivableCapture(PaymentCaptureAttempt $locked): PaymentCaptureAttempt
+    /**
+     * @param  array<string, mixed>  $result
+     */
+    private function completeAccountsReceivableCapture(PaymentCaptureAttempt $locked, array $result): PaymentCaptureAttempt
     {
         // Persist processor success before allocation so a ledger failure cannot erase the charge.
         $locked->status = PaymentCaptureAttemptStatus::ReconciliationRequired;
@@ -111,8 +114,10 @@ final class ApplyPaymentCaptureResultAction
         $locked->completed_at = null;
         $locked->save();
 
+        $confirmedAt = IntegratedPaymentConfirmedAt::fromVerifiedResult($result);
+
         try {
-            $receipt = $this->recordAccountsReceivableAllocation($locked);
+            $receipt = $this->recordAccountsReceivableAllocation($locked, $confirmedAt);
         } catch (Throwable $exception) {
             $locked->status = PaymentCaptureAttemptStatus::ReconciliationRequired;
             $locked->failure_reason = 'allocation_failed';
@@ -128,7 +133,8 @@ final class ApplyPaymentCaptureResultAction
             ->orderBy('id')
             ->value('id');
         $locked->status = PaymentCaptureAttemptStatus::Succeeded;
-        $locked->completed_at = now();
+        $locked->completed_at = $confirmedAt;
+        $locked->paid_on = IntegratedPaymentConfirmedAt::paidOnDate($confirmedAt);
         $locked->failure_reason = null;
         $locked->save();
 
@@ -163,7 +169,10 @@ final class ApplyPaymentCaptureResultAction
         return (int) $result['amount_cents'] !== $attempt->amount_cents;
     }
 
-    private function completeRepairOrderCapture(PaymentCaptureAttempt $locked): PaymentCaptureAttempt
+    /**
+     * @param  array<string, mixed>  $result
+     */
+    private function completeRepairOrderCapture(PaymentCaptureAttempt $locked, array $result): PaymentCaptureAttempt
     {
         $repairOrder = RepairOrder::query()->findOrFail($locked->repair_order_id);
         // Only a capture still in flight may finish after its order closes. The order stays closed.
@@ -175,8 +184,8 @@ final class ApplyPaymentCaptureResultAction
             ? User::query()->find($locked->initiated_by)
             : null;
         $reference = 'capture:'.$locked->public_id;
-        // Live integrated captures use processor confirmation time, not a staff-selected paid_at.
-        $confirmedAt = now();
+        // Prefer verified processor transaction time; otherwise confirmation-received time (not staff paid_at).
+        $confirmedAt = IntegratedPaymentConfirmedAt::fromVerifiedResult($result);
         $mode = $locked->context_kind === PaymentCaptureContextKind::Deposit ? 'deposit' : 'payment';
 
         $settled = $this->repairOrderReceipts->execute(
@@ -194,15 +203,17 @@ final class ApplyPaymentCaptureResultAction
         $locked->ledger_entry_id = $settled['ledger_entry_id'];
         $locked->status = PaymentCaptureAttemptStatus::Succeeded;
         $locked->completed_at = $confirmedAt;
-        $locked->paid_on = $confirmedAt->timezone(config('app.timezone'))->toDateString();
+        $locked->paid_on = IntegratedPaymentConfirmedAt::paidOnDate($confirmedAt);
         $locked->failure_reason = null;
         $locked->save();
 
         return $locked->fresh(['ledgerEntry']);
     }
 
-    private function recordAccountsReceivableAllocation(PaymentCaptureAttempt $attempt): CustomerPaymentReceipt
-    {
+    private function recordAccountsReceivableAllocation(
+        PaymentCaptureAttempt $attempt,
+        ?\Illuminate\Support\Carbon $confirmedAt = null,
+    ): CustomerPaymentReceipt {
         $plan = is_array($attempt->allocation_plan) ? $attempt->allocation_plan : [];
         $allocations = is_array($plan['allocations'] ?? null) ? $plan['allocations'] : [];
         if ($allocations === []) {
@@ -221,9 +232,11 @@ final class ApplyPaymentCaptureResultAction
             : 'capture:'.$attempt->public_id;
         $disposition = OverpaymentDisposition::tryFrom((string) ($plan['disposition'] ?? ''))
             ?? OverpaymentDisposition::KeepCredit;
-        $recordedAt = RepairOrderPaymentPaidAt::fromDateInput(
-            is_string($attempt->paid_on) ? $attempt->paid_on : null,
-        );
+        // Integrated AR never uses staff paid_on; prefer processor/confirmation instant.
+        $recordedAt = $confirmedAt
+            ?? RepairOrderPaymentPaidAt::fromDateInput(
+                is_string($attempt->paid_on) ? $attempt->paid_on : null,
+            );
 
         return $this->allocateCustomerPayment->execute(
             $customer,

@@ -143,3 +143,27 @@ test('modal discard keeps its own confirm copy; closed modal is ignored for page
     assert.match(modalSource, /Discard unsaved changes in this form\?/);
     assert.match(bindingsSource, /#workspace-modal-host\[data-workspace-modal-open="0"\]/);
 });
+
+test('modal re-adopts baseline after line editor settles unless the advisor already typed', () => {
+    assert.match(modalSource, /ark-line-editor-settled/);
+    assert.match(modalSource, /modalAuthoringTouched/);
+    assert.match(modalSource, /bindEditorBaselineHooks/);
+    assert.match(modalSource, /adoptRenderedBaseline\(active\)/);
+});
+
+test('part matrix edit preserves persisted sell through init preview guidance', () => {
+    const showSource = readFileSync(
+        new URL('../views/operations/repair-orders/show.blade.php', import.meta.url),
+        'utf8',
+    );
+    const partEditSource = readFileSync(
+        new URL('../views/operations/repair-orders/partials/repair-order-part-line-edit.blade.php', import.meta.url),
+        'utf8',
+    );
+
+    assert.match(showSource, /preservePersistedSell/);
+    assert.match(showSource, /releasePersistedSell/);
+    assert.match(showSource, /this\.preservePersistedSell/);
+    assert.match(showSource, /notifyLineEditorSettled/);
+    assert.match(partEditSource, /preservePersistedSell:/);
+});
