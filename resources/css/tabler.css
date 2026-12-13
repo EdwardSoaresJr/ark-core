@@ -3758,3 +3758,19 @@ body:is(.ops-deposit-modal-open, :has(.ops-review-rail--payment-open)) .ark-topb
         transform: none;
     }
 }
+
+/* Workspace modal: keep a stable dialog box so content/preview updates do not pulse size. */
+#workspace-modal-host .modal-dialog {
+    transition: none !important;
+    width: min(720px, calc(100vw - 2rem));
+    max-width: min(720px, calc(100vw - 2rem));
+}
+
+#workspace-modal-host .modal-dialog.modal-dialog-scrollable {
+    height: min(844px, calc(100dvh - 2rem));
+    max-height: calc(100dvh - 2rem);
+}
+
+#workspace-modal-host .modal-content {
+    min-height: 0;
+}

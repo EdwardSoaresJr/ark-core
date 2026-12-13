@@ -459,6 +459,20 @@ export function arkWorkspaceModal(config = {}) {
                 return;
             }
 
+            // Re-opening the same edit-line while already open remounts focus/scroll work and
+            // can visually pulse the dialog. Keep a stable open state for identical context.
+            const sameEditLine = task === 'edit-line'
+                && this.open
+                && this.task === 'edit-line'
+                && String(this.context?.lineId ?? '') === String(context?.lineId ?? '');
+
+            if (sameEditLine) {
+                this.invokeEl = invokeEl instanceof HTMLElement ? invokeEl : this.invokeEl;
+                this.syncDeleteAvailability();
+
+                return;
+            }
+
             this.saving = false;
             this.saved = false;
             this.validationMessage = '';
@@ -743,8 +757,10 @@ export function arkWorkspaceModal(config = {}) {
             }
 
             const form = this.activeForm();
+            // Prefer authoring fields. Skip search comboboxes (tax treatment) so opening
+            // the modal does not expand dropdown chrome and pulse dialog height.
             const preferred = form?.querySelector(
-                'textarea:not([disabled]), input:not([type="hidden"]):not([disabled]), select:not([disabled])',
+                'textarea:not([disabled]), input:not([type="hidden"]):not([type="search"]):not([disabled]), select:not([disabled])',
             );
 
             if (preferred instanceof HTMLElement) {

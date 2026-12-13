@@ -61,13 +61,15 @@ final class LineFinancialOptionsPresenter
         ];
 
         $concernTreatment = FinancialTreatment::fromStored($concern->financial_treatment ?? null);
-        if ($concernTreatment->isTaxOverride()) {
+        if ($line !== null && $concernTreatment->isTaxOverride()) {
             $concernTaxLabel = $this->describeTreatment($concernTreatment, $settings, $profile);
             $inheritedTaxLabel = $concernTaxLabel;
             $taxOptions[] = [
                 'value' => 'inherit_concern',
                 'label' => 'Use concern default — '.$concernTaxLabel,
             ];
+        } elseif ($line === null && $concernTreatment->isTaxOverride()) {
+            $inheritedTaxLabel = $this->describeTreatment($concernTreatment, $settings, $profile);
         }
 
         foreach (ShopTaxCatalog::profilesFromShopSettings($settings) as $group) {
@@ -91,7 +93,8 @@ final class LineFinancialOptionsPresenter
         $feeOptions = [
             ['value' => 'inherit', 'label' => 'Use shop default — '.$feeRule],
         ];
-        if ($concernTreatment->isShopFeeOverride()) {
+        // Concern-level editors set the concern default; inherit_concern is only for line editors.
+        if ($line !== null && $concernTreatment->isShopFeeOverride()) {
             $concernFeeLabel = $concernTreatment->shopFeeMode === FinancialTreatment::FEE_EXCLUDE
                 ? 'Excluded'
                 : 'Included';
@@ -105,17 +108,27 @@ final class LineFinancialOptionsPresenter
         $feeOptions[] = ['value' => FinancialTreatment::FEE_EXCLUDE, 'label' => 'Exclude from shop fee calculation'];
 
         $lineTreatment = FinancialTreatment::fromStored($line?->financial_treatment ?? null);
-        $selectedTax = match (true) {
-            $lineTreatment->isTaxOverride() => $this->selectionValueFromTreatment($lineTreatment),
-            $concernTreatment->isTaxOverride() => 'inherit_concern',
-            default => 'inherit',
-        };
+        if ($line === null) {
+            // Concern toolbar: selected value is the concern treatment itself (or shop inherit).
+            $selectedTax = $concernTreatment->isTaxOverride()
+                ? $this->selectionValueFromTreatment($concernTreatment)
+                : 'inherit';
+            $selectedFee = $concernTreatment->isShopFeeOverride()
+                ? $concernTreatment->shopFeeMode
+                : FinancialTreatment::FEE_INHERIT;
+        } else {
+            $selectedTax = match (true) {
+                $lineTreatment->isTaxOverride() => $this->selectionValueFromTreatment($lineTreatment),
+                $concernTreatment->isTaxOverride() => 'inherit_concern',
+                default => 'inherit',
+            };
 
-        $selectedFee = match (true) {
-            $lineTreatment->isShopFeeOverride() => $lineTreatment->shopFeeMode,
-            $concernTreatment->isShopFeeOverride() => 'inherit_concern',
-            default => FinancialTreatment::FEE_INHERIT,
-        };
+            $selectedFee = match (true) {
+                $lineTreatment->isShopFeeOverride() => $lineTreatment->shopFeeMode,
+                $concernTreatment->isShopFeeOverride() => 'inherit_concern',
+                default => FinancialTreatment::FEE_INHERIT,
+            };
+        }
 
         $breakdown = [];
         $previewTax = 0;
@@ -139,6 +152,15 @@ final class LineFinancialOptionsPresenter
                         'tax_cents' => (int) ($component['tax_cents'] ?? 0),
                     ];
                 }
+            }
+        } else {
+            // Concern toolbar: authoritative sum across current lines (line overrides preserved in stored tax_cents).
+            $concern->loadMissing('lines');
+            foreach ($concern->lines as $concernLine) {
+                if ($concernLine->type?->isNote()) {
+                    continue;
+                }
+                $previewTax += (int) $concernLine->tax_cents;
             }
         }
 

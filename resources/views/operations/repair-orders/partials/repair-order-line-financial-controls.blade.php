@@ -77,8 +77,8 @@
         csrf: @js(csrf_token()),
     })"
 >
-    <div class="row g-2 align-items-end">
-        <div class="col-12 col-md-6">
+    <div class="d-flex flex-column gap-2">
+        <div>
             <label class="form-label" for="{{ $controlId }}-tax-search">Sales tax</label>
             <div class="position-relative" @click.outside="taxOpen = false">
                 <input type="hidden" :name="fieldPrefix + '_tax_selection'" :value="taxValue">
@@ -94,18 +94,21 @@
                     aria-controls="{{ $controlId }}-tax-list"
                     autocomplete="off"
                     x-model="taxFilter"
-                    @focus="taxOpen = true"
+                    @focus="onTaxFocus()"
                     @input="taxOpen = true"
+                    @blur="onTaxBlur()"
                     @keydown.escape.prevent="taxOpen = false"
                     @keydown.arrow-down.prevent="moveTaxHighlight(1)"
                     @keydown.arrow-up.prevent="moveTaxHighlight(-1)"
                     @keydown.enter.prevent="selectHighlightedTax()"
                     :placeholder="selectedTaxLabel()"
+                    :title="selectedTaxLabel()"
                 >
                 <div
                     id="{{ $controlId }}-tax-list"
-                    class="dropdown-menu show w-100 mt-1 shadow-sm"
-                    style="max-height: 16rem; overflow-y: auto;"
+                    class="dropdown-menu w-100 mt-1 shadow-sm"
+                    :class="{ show: taxOpen }"
+                    style="max-height: 16rem; overflow-y: auto; position: absolute; z-index: 1080;"
                     x-show="taxOpen"
                     x-cloak
                     role="listbox"
@@ -113,7 +116,8 @@
                     <template x-for="(opt, idx) in filteredTaxOptions()" :key="opt.value">
                         <button
                             type="button"
-                            class="dropdown-item"
+                            class="dropdown-item text-wrap"
+                            style="white-space: normal;"
                             role="option"
                             :class="{ active: idx === taxHighlight }"
                             :aria-selected="opt.value === taxValue"
@@ -121,13 +125,14 @@
                             x-text="opt.label"
                         ></button>
                     </template>
-                    <div class="dropdown-item text-secondary small" x-show="filteredTaxOptions().length === 0">
+                    <div class="dropdown-item text-secondary small text-wrap" x-show="filteredTaxOptions().length === 0">
                         No matching tax treatments
                     </div>
                 </div>
             </div>
+            <p class="form-hint small text-secondary mb-0 mt-1 text-wrap" style="white-space: normal;" x-text="selectedTaxLabel()"></p>
         </div>
-        <div class="col-12 col-md-6">
+        <div>
             <label class="form-label" for="{{ $controlId }}-fee">Shop fee</label>
             <select
                 id="{{ $controlId }}-fee"
@@ -146,9 +151,9 @@
     <div class="d-flex flex-wrap align-items-center gap-2 small">
         <span class="text-secondary">
             Tax preview:
-            <span class="ark-money fw-medium text-body" x-text="formatMoney(previewTaxCents)"></span>
-            <span class="text-secondary" x-show="previewPending" x-cloak>…</span>
-            <span class="text-danger" x-show="previewError" x-text="previewError" x-cloak></span>
+            <span class="ark-money fw-medium text-body" x-text="previewDisplay()"></span>
+            <span class="text-secondary" x-show="previewPending && previewReady" x-cloak>…</span>
+            <span class="text-danger" x-show="previewError && previewReady" x-text="previewError" x-cloak></span>
         </span>
         <button
             type="button"

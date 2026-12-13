@@ -248,6 +248,12 @@
                     return;
                 }
 
+                // Workspace modal hosts line editors in a fixed dialog. Window scrolling
+                // fights body overflow locking and visually oscillates the dialog size.
+                if (this.$el?.closest?.('#workspace-modal-host, [data-workspace-modal-open="1"]')) {
+                    return;
+                }
+
                 window.clearTimeout(this.lineEntryScrollTimer);
 
                 this.lineEntryScrollTimer = window.setTimeout(() => {

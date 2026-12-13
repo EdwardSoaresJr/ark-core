@@ -4,7 +4,7 @@ window.arkLineFinancialControls = (config) => ({
     feeValue: config.feeValue || 'inherit',
     taxOptions: config.taxOptions || [],
     feeOptions: config.feeOptions || [],
-    previewTaxCents: config.previewTaxCents || 0,
+    previewTaxCents: config.previewTaxCents ?? null,
     breakdown: config.breakdown || [],
     jurisdictions: config.jurisdictions || [],
     customComponents: config.customComponents || [],
@@ -20,20 +20,40 @@ window.arkLineFinancialControls = (config) => ({
     taxHighlight: 0,
     breakdownOpen: false,
     previewPending: false,
+    previewReady: config.previewTaxCents != null,
     previewError: '',
     previewTimer: null,
+    previewSequence: 0,
+    boundForm: null,
+    onQtyInput: null,
+    onQtyChange: null,
 
     init() {
-        const selected = this.taxOptions.find((o) => o.value === this.taxValue);
-        this.taxFilter = selected ? selected.label : '';
+        // Closed state uses placeholder + wrapping hint for the full selected label.
+        this.taxFilter = '';
         this.$watch('taxValue', () => this.schedulePreview());
+        this.$watch('feeValue', () => this.schedulePreview());
         this.$nextTick(() => this.schedulePreview());
 
-        const root = this.$root?.closest?.('form') || this.$el?.closest?.('form');
-        if (root) {
-            root.querySelectorAll('[name="quantity"], [name="unit_price"], [name="unit_price_override"]').forEach((el) => {
-                el.addEventListener('input', () => this.schedulePreview());
-                el.addEventListener('change', () => this.schedulePreview());
+        this.boundForm = this.$root?.closest?.('form') || this.$el?.closest?.('form');
+        if (this.boundForm && this.lineId) {
+            this.onQtyInput = () => this.schedulePreview();
+            this.onQtyChange = () => this.schedulePreview();
+            this.boundForm.querySelectorAll('[name="quantity"], [name="unit_price"], [name="unit_price_override"]').forEach((el) => {
+                el.addEventListener('input', this.onQtyInput);
+                el.addEventListener('change', this.onQtyChange);
+            });
+        }
+
+        this.$el.addEventListener('alpine:destroy', () => this.teardown());
+    },
+
+    teardown() {
+        clearTimeout(this.previewTimer);
+        if (this.boundForm && this.onQtyInput) {
+            this.boundForm.querySelectorAll('[name="quantity"], [name="unit_price"], [name="unit_price_override"]').forEach((el) => {
+                el.removeEventListener('input', this.onQtyInput);
+                el.removeEventListener('change', this.onQtyChange);
             });
         }
     },
@@ -51,10 +71,27 @@ window.arkLineFinancialControls = (config) => ({
         return this.taxOptions.filter((o) => String(o.label || '').toLowerCase().includes(q));
     },
 
+    onTaxFocus() {
+        this.taxOpen = true;
+        if (! this.taxFilter.trim()) {
+            this.taxFilter = this.selectedTaxLabel();
+        }
+    },
+
+    onTaxBlur() {
+        // Keep the closed field readable: empty value shows the full selected label
+        // via placeholder + wrapping hint instead of a clipped single-line value.
+        window.setTimeout(() => {
+            if (! this.taxOpen) {
+                this.taxFilter = '';
+            }
+        }, 120);
+    },
+
     selectTax(value) {
         this.taxValue = value;
         const selected = this.taxOptions.find((o) => o.value === value);
-        this.taxFilter = selected ? selected.label : value;
+        this.taxFilter = '';
         this.taxOpen = false;
         if (value === 'custom' && this.customComponents.length === 0) {
             this.customComponents = (this.jurisdictions || [])
@@ -99,8 +136,21 @@ window.arkLineFinancialControls = (config) => ({
     },
 
     formatMoney(cents) {
-        const n = Number(cents || 0) / 100;
+        if (cents == null || Number.isNaN(Number(cents))) {
+            return '—';
+        }
+        const n = Number(cents) / 100;
         return '$' + n.toFixed(2);
+    },
+
+    previewDisplay() {
+        if (! this.previewReady && this.previewPending) {
+            return 'Calculating…';
+        }
+        if (! this.previewReady && this.previewError) {
+            return 'Unavailable';
+        }
+        return this.formatMoney(this.previewTaxCents ?? 0);
     },
 
     schedulePreview() {
@@ -110,27 +160,34 @@ window.arkLineFinancialControls = (config) => ({
     },
 
     async fetchPreview() {
+        const requestId = ++this.previewSequence;
         this.previewPending = true;
         this.previewError = '';
         try {
-            const form = this.$root?.closest?.('form') || this.$el?.closest?.('form');
-            const qty = form?.querySelector('[name="quantity"]')?.value ?? '1';
-            const unit = form?.querySelector('[name="unit_price"]')?.value
-                ?? form?.querySelector('[name="unit_price_override"]')?.value
-                ?? '';
+            const form = this.boundForm || this.$root?.closest?.('form') || this.$el?.closest?.('form');
             const body = new FormData();
             body.append('_token', this.csrf);
             body.append('repair_order_concern_id', String(this.concernId));
-            if (this.lineId) body.append('repair_order_line_id', String(this.lineId));
-            body.append('type', this.lineType);
-            body.append('quantity', qty);
-            if (unit !== '') body.append('unit_price', unit);
             body.append(this.fieldPrefix + '_tax_selection', this.taxValue);
             body.append(this.fieldPrefix + '_tax_mode', this.taxModeValue());
             body.append(this.fieldPrefix + '_tax_group_key', this.taxGroupKey());
             body.append(this.fieldPrefix + '_shop_fee_mode', this.feeValue);
             if (this.taxValue === 'custom') {
                 body.append(this.fieldPrefix + '_custom_components', JSON.stringify(this.customComponents));
+            }
+
+            if (this.lineId) {
+                body.append('preview_scope', 'line');
+                body.append('repair_order_line_id', String(this.lineId));
+                body.append('type', this.lineType);
+                const qty = form?.querySelector('[name="quantity"]')?.value ?? '1';
+                const unit = form?.querySelector('[name="unit_price"]')?.value
+                    ?? form?.querySelector('[name="unit_price_override"]')?.value
+                    ?? '';
+                body.append('quantity', qty);
+                if (unit !== '') body.append('unit_price', unit);
+            } else {
+                body.append('preview_scope', 'concern');
             }
 
             const res = await fetch(this.previewUrl, {
@@ -143,6 +200,9 @@ window.arkLineFinancialControls = (config) => ({
                 credentials: 'same-origin',
             });
             const data = await res.json().catch(() => ({}));
+            if (requestId !== this.previewSequence) {
+                return;
+            }
             if (! res.ok) {
                 const first = data?.errors ? Object.values(data.errors).flat()[0] : null;
                 this.previewError = first || data?.message || 'Preview unavailable';
@@ -150,10 +210,15 @@ window.arkLineFinancialControls = (config) => ({
             }
             this.previewTaxCents = data.tax_cents ?? 0;
             this.breakdown = data.breakdown || [];
+            this.previewReady = true;
         } catch (e) {
-            this.previewError = 'Preview unavailable';
+            if (requestId === this.previewSequence) {
+                this.previewError = 'Preview unavailable';
+            }
         } finally {
-            this.previewPending = false;
+            if (requestId === this.previewSequence) {
+                this.previewPending = false;
+            }
         }
     },
 });

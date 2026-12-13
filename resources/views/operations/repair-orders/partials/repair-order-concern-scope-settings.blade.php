@@ -59,7 +59,7 @@
                 >
                     <span class="fw-medium">Tax &amp; fee</span>
                 </button>
-                <div class="dropdown-menu dropdown-menu-card p-3" style="min-width: 20rem; max-width: min(28rem, 92vw);">
+                <div class="dropdown-menu dropdown-menu-card p-3" style="min-width: min(28rem, 92vw); width: min(32rem, 92vw); max-width: 92vw;">
                     <form
                         method="POST"
                         action="{{ route('operations.repair-orders.concerns.financial-treatment', [$repairOrder, $concern]) }}"

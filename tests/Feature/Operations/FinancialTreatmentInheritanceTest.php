@@ -470,6 +470,61 @@ test('F02 allocated shop fee rollup lines never receive shop fee or tax allocati
         ->and((int) $rollup->tax_cents)->toBe(0);
 });
 
+test('R3 concern financial options preview sums line taxes instead of hardcoding zero', function (): void {
+    [, $repairOrder, $concern, $labor, $part] = financialFixtureWithPartAndLabor();
+    app(EstimateTotalsCalculator::class)->recalculateRepairOrder($repairOrder->fresh(['lines', 'concerns', 'customer']));
+    $concern = $concern->fresh(['lines']);
+    $part = $part->fresh();
+    $labor = $labor->fresh();
+
+    $expected = (int) $part->tax_cents + (int) $labor->tax_cents;
+    expect($expected)->toBeGreaterThan(0);
+
+    $options = app(\App\Ark\Operations\EstimatePricing\LineFinancialOptionsPresenter::class)
+        ->forLine($repairOrder->fresh(['customer']), $concern, null);
+
+    expect((int) $options['preview_tax_cents'])->toBe($expected)
+        ->and($options['selected_tax_value'])->toBe('inherit')
+        ->and(collect($options['tax_options'])->pluck('value')->all())->not->toContain('inherit_concern');
+});
+
+test('R3 concern aggregate financial preview matches calculator across taxable lines', function (): void {
+    [$advisor, $repairOrder, $concern, , $part] = financialFixtureWithPartAndLabor();
+    app(EstimateTotalsCalculator::class)->recalculateRepairOrder($repairOrder->fresh(['lines', 'concerns', 'customer']));
+    $part = $part->fresh();
+    $expected = (int) $repairOrder->fresh(['lines'])->lines
+        ->reject(fn ($line) => $line->type?->isNote() || $line->isAllocatedShopFeeRollupLine())
+        ->sum(fn ($line) => (int) $line->tax_cents);
+
+    expect($expected)->toBeGreaterThan(0);
+
+    $response = test()->actingAs($advisor)
+        ->postJson(route('operations.repair-orders.lines.financial-preview', $repairOrder), [
+            'repair_order_concern_id' => $concern->id,
+            'preview_scope' => 'concern',
+            'financial_tax_selection' => 'inherit',
+            'financial_shop_fee_mode' => 'inherit',
+        ])
+        ->assertOk()
+        ->json();
+
+    expect((int) $response['tax_cents'])->toBe($expected)
+        ->and($response['breakdown'])->not->toBeEmpty();
+
+    // Changing concern treatment to non-taxable must zero lines that inherit concern/shop default.
+    $nonTaxable = test()->actingAs($advisor)
+        ->postJson(route('operations.repair-orders.lines.financial-preview', $repairOrder), [
+            'repair_order_concern_id' => $concern->id,
+            'preview_scope' => 'concern',
+            'financial_tax_selection' => 'non_taxable',
+            'financial_shop_fee_mode' => 'inherit',
+        ])
+        ->assertOk()
+        ->json();
+
+    expect((int) $nonTaxable['tax_cents'])->toBe(0);
+});
+
 test('P01 financial preview matches calculator tax cents for tax group selection changes', function (): void {
     [$advisor, $repairOrder, $concern, , $part] = financialFixtureWithPartAndLabor();
     $calculator = app(EstimateTotalsCalculator::class);
