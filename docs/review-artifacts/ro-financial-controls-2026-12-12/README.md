@@ -2,7 +2,8 @@
 
 **Branch:** `feat/ro-financial-controls`  
 **PR:** https://github.com/EdwardSoaresJr/ark-core/pull/373  
-**Feature tip (pre-push):** see git after commit on this branch  
+**Feature SHA:** `6c196c84ac4b38b1867c8c93527221e5fe681f7f`  
+
 **Base:** Core `295599dc` (VizyPay RC Core pin — unchanged)  
 **Production deploy:** No  
 **Stancl pin bump:** No  
