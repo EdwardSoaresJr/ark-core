@@ -70,10 +70,14 @@
                             data-line-card-ignore
                             data-refresh-scope="worksheet"
                             data-continuity-focus="#line-update-{{ $line->id }} [name='description']"
-                            @click.stop="typeof editLine === 'function' ? editLine($event) : null"
-                            class="btn btn-sm btn-ghost-secondary"
+                            @click.prevent.stop="typeof editLine === 'function' ? editLine($event) : (window.location.href = $el.href)"
+                            class="btn btn-sm btn-ghost-secondary btn-icon"
                             aria-label="Edit {{ $line->description }}"
-                        >Edit</a>
+                            title="Edit line"
+                        >
+                            <x-tabler.icon name="pencil" />
+                            <span class="visually-hidden">Edit</span>
+                        </a>
                     @endif
                     @if (filled(trim((string) ($lineTitle ?? $line->description ?? ''))))
                         <button
@@ -136,10 +140,14 @@
                         data-line-card-ignore
                         data-refresh-scope="worksheet"
                         data-continuity-focus="#line-update-{{ $line->id }} [name='description']"
-                        @click.stop="typeof editLine === 'function' ? editLine($event) : null"
-                        class="btn btn-sm btn-ghost-secondary"
+                        @click.prevent.stop="typeof editLine === 'function' ? editLine($event) : (window.location.href = $el.href)"
+                        class="btn btn-sm btn-ghost-secondary btn-icon"
                         aria-label="Edit {{ $line->description }}"
-                    >Edit</a>
+                        title="Edit line"
+                    >
+                        <x-tabler.icon name="pencil" />
+                        <span class="visually-hidden">Edit</span>
+                    </a>
                 @endif
                 <div class="fw-bold text-nowrap d-md-none">{{ $totals->format($line->total_cents) }}</div>
             </div>
@@ -263,6 +271,24 @@
             @foreach ($contextLines as $contextLine)
                 <p class="small text-secondary mt-1 mb-0">{{ $contextLine }}</p>
             @endforeach
+
+            @php
+                $lineTreatment = \App\Ark\Operations\EstimatePricing\FinancialTreatment::fromStored($line->financial_treatment ?? null);
+            @endphp
+            @if ($lineTreatment->isTaxOverride() || $lineTreatment->isShopFeeOverride())
+                <div class="d-flex flex-wrap gap-1 mt-1">
+                    @if ($lineTreatment->taxMode === \App\Ark\Operations\EstimatePricing\FinancialTreatment::TAX_NON_TAXABLE)
+                        <span class="badge bg-secondary-lt text-secondary" title="Tax override">Non-taxable</span>
+                    @elseif ($lineTreatment->isTaxOverride())
+                        <span class="badge bg-azure-lt text-azure" title="Tax override">Tax override</span>
+                    @endif
+                    @if ($lineTreatment->shopFeeMode === \App\Ark\Operations\EstimatePricing\FinancialTreatment::FEE_EXCLUDE)
+                        <span class="badge bg-secondary-lt text-secondary" title="Shop fee override">Shop fees excluded</span>
+                    @elseif ($lineTreatment->isShopFeeOverride())
+                        <span class="badge bg-azure-lt text-azure" title="Shop fee override">Shop fee override</span>
+                    @endif
+                </div>
+            @endif
         </div>
 
         <div class="ark-line-ledger" data-line-ledger>

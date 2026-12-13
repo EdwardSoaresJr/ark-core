@@ -94,7 +94,7 @@ final class CustomerEstimateTotalsPresentation
             ?? StandingDiscountPresentation::label($customerType, $standingDiscountCents)
             ?? 'Discount';
 
-        return self::normalize(
+        $normalized = self::normalize(
             laborCents: $laborCents,
             partsCents: $partsCents,
             feesCents: $feesCents,
@@ -106,6 +106,51 @@ final class CustomerEstimateTotalsPresentation
             standingDiscountLabel: $standingDiscountLabel,
             formatter: fn (int $cents): string => self::formatCents($cents),
         );
+
+        $normalized['tax_presentation'] = (string) ($totals['tax_presentation'] ?? 'combined');
+        $normalized['tax_components'] = self::presentTaxComponents(
+            is_array($totals['tax_components'] ?? null) ? $totals['tax_components'] : [],
+            fn (int $cents): string => self::formatCents($cents),
+        );
+
+        return $normalized;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $components
+     * @param  callable(int): string  $formatter
+     * @return list<array{name: string, rate: string, amount: string, tax_cents: int}>
+     */
+    public static function presentTaxComponents(array $components, callable $formatter): array
+    {
+        $byId = [];
+        foreach ($components as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+            $id = (string) ($row['id'] ?? $row['name'] ?? '');
+            $cents = (int) ($row['tax_cents'] ?? 0);
+            if ($id === '' || $cents === 0) {
+                continue;
+            }
+            if (! isset($byId[$id])) {
+                $byId[$id] = [
+                    'name' => (string) ($row['name'] ?? 'Tax'),
+                    'rate' => (string) ($row['rate'] ?? '0'),
+                    'tax_cents' => 0,
+                ];
+            }
+            $byId[$id]['tax_cents'] += $cents;
+        }
+
+        return array_values(array_map(static function (array $row) use ($formatter): array {
+            return [
+                'name' => $row['name'],
+                'rate' => $row['rate'],
+                'tax_cents' => $row['tax_cents'],
+                'amount' => $formatter($row['tax_cents']),
+            ];
+        }, $byId));
     }
 
     /**

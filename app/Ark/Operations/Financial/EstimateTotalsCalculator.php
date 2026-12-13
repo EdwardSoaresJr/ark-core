@@ -3,6 +3,9 @@
 namespace App\Ark\Operations\Financial;
 
 use App\Ark\Operations\EstimatePricing\CommercialPricingProfile;
+use App\Ark\Operations\EstimatePricing\FinancialTreatment;
+use App\Ark\Operations\EstimatePricing\FinancialTreatmentResolver;
+use App\Ark\Operations\EstimatePricing\ResolvedFinancialTreatment;
 use App\Ark\Operations\EstimatePricing\ShopFeeProfile;
 use App\Ark\Operations\EstimatePricing\TaxProfile;
 use App\Ark\Operations\RepairOrders\ApprovedWorkScope;
@@ -110,9 +113,9 @@ class EstimateTotalsCalculator
      */
     public function recommendedTotalsForRead(RepairOrder $repairOrder): EstimateTotals
     {
-        $repairOrder->loadMissing(['lines.concern']);
+        $repairOrder->loadMissing(['lines.concern', 'customer']);
 
-        $settings = ShopSettings::current();
+        $settings = $this->settingsWithTaxOverlay($repairOrder, ShopSettings::current());
         $recommendedLines = $repairOrder->lines
             ->filter(fn (RepairOrderLine $line): bool => $line->concern?->disposition === RepairOrderConcernDisposition::Recommended
                 && ! $line->type->isNote())
@@ -126,9 +129,9 @@ class EstimateTotalsCalculator
      */
     public function declinedTotalsForRead(RepairOrder $repairOrder): EstimateTotals
     {
-        $repairOrder->loadMissing(['lines.concern']);
+        $repairOrder->loadMissing(['lines.concern', 'customer']);
 
-        $settings = ShopSettings::current();
+        $settings = $this->settingsWithTaxOverlay($repairOrder, ShopSettings::current());
         $declinedLines = $repairOrder->lines
             ->filter(fn (RepairOrderLine $line): bool => $line->concern?->disposition === RepairOrderConcernDisposition::Declined
                 && ! $line->type->isNote())
@@ -155,14 +158,15 @@ class EstimateTotalsCalculator
 
     private function dispositionTotalsForRead(RepairOrder $repairOrder, RepairOrderConcernDisposition $disposition): EstimateTotals
     {
-        $repairOrder->loadMissing(['lines.concern']);
+        $repairOrder->loadMissing(['lines.concern', 'customer']);
 
+        $settings = $this->settingsWithTaxOverlay($repairOrder, ShopSettings::current());
         $lines = $repairOrder->lines
             ->filter(fn (RepairOrderLine $line): bool => $line->concern?->disposition === $disposition
                 && ! $line->type->isNote())
             ->values();
 
-        return $this->totalsForLines($lines, $lines, ShopSettings::current());
+        return $this->totalsForLines($lines, $lines, $settings);
     }
 
     /**
@@ -602,18 +606,61 @@ class EstimateTotalsCalculator
             $shopFeeProfile,
         );
 
+        $taxProfile = $pricingContext->taxProfile() ?? TaxProfile::fromShopSettings($settings);
+        $resolver = app(FinancialTreatmentResolver::class);
+        $concernsById = $repairOrder->concerns->keyBy('id');
+        $feeSettings = $this->settingsWithShopFeeProfile($settings, $shopFeeProfile);
+
+        // Promote last_resolved components into tax_group_snapshot before resolve so catalog
+        // edits cannot reprice explicit TAX_GROUP overrides through live ShopSettings.
+        $this->promoteTaxGroupSnapshotsFromLastResolved($repairOrder);
+
         foreach ($repairOrder->lines as $line) {
             $subtotalCents = $subtotals[$line->id];
             $standingDiscountCents = $standingDiscounts[$line->id] ?? 0;
             $netSubtotalCents = max(0, $subtotalCents - $standingDiscountCents);
             $shopFeeCents = $shopFees[$line->id] ?? 0;
-            $taxCents = $this->taxCents($line, $netSubtotalCents, $shopFeeCents, $taxSettings, $shopFeeProfile);
+            $concern = $concernsById->get($line->repair_order_concern_id);
+            $policyFeeEligible = $this->shopFeePolicyAllowsLine(
+                $repairOrder,
+                $line,
+                $concernsById,
+                $feeSettings,
+            );
+            $resolved = $resolver->resolve(
+                $repairOrder,
+                $concern,
+                $line,
+                $settings,
+                $taxProfile,
+                shopFeeEligibleByPolicy: $policyFeeEligible && $shopFeeProfile->appliesToLineType($line->type),
+            );
+            [$taxCents, $componentBreakdown] = $this->taxCentsForResolved(
+                $netSubtotalCents,
+                $shopFeeCents,
+                $taxSettings,
+                $shopFeeProfile,
+                $resolved,
+            );
+
+            $snapshot = [
+                'taxable' => $resolved->taxable,
+                'combined_rate' => $resolved->combinedRate,
+                'tax_source' => $resolved->taxSource,
+                'tax_group_key' => $resolved->taxGroupKey,
+                'tax_group_label' => $resolved->taxGroupLabel,
+                'tax_cents' => $taxCents,
+                'components' => $componentBreakdown,
+                'shop_fee_eligible' => $resolved->shopFeeEligible,
+                'shop_fee_source' => $resolved->shopFeeSource,
+            ];
 
             $line->forceFill([
                 'subtotal_cents' => $subtotalCents,
                 'standing_discount_cents' => $standingDiscountCents,
                 'tax_cents' => $taxCents,
                 'shop_fee_cents' => $shopFeeCents,
+                'financial_treatment' => $this->mergeFinancialLastResolved($line->financial_treatment, $snapshot),
                 'total_cents' => $netSubtotalCents + $taxCents + $shopFeeCents,
             ])->save();
         }
@@ -749,6 +796,247 @@ class EstimateTotalsCalculator
         ShopSettings $settings,
         ?ShopFeeProfile $shopFeeProfile = null,
     ): int {
+        $line->loadMissing(['repairOrder.concerns', 'concern']);
+        $repairOrder = $line->repairOrder;
+        if (! $repairOrder instanceof RepairOrder) {
+            return $this->legacyCombinedTaxCents($line, $subtotalCents, $shopFeeCents, $settings, $shopFeeProfile);
+        }
+
+        $pricingContext = $repairOrder->pricingContext($settings);
+        $taxProfile = $pricingContext->taxProfile() ?? TaxProfile::fromShopSettings($settings);
+        $taxSettings = $this->settingsWithTaxOverlay($repairOrder, $settings, $taxProfile);
+        $policyFeeEligible = $this->shopFeePolicyAllowsLine(
+            $repairOrder,
+            $line,
+            $repairOrder->concerns->keyBy('id'),
+            $this->settingsWithShopFeeProfile($settings, $pricingContext->shopFeeProfile()),
+        );
+        $resolved = app(FinancialTreatmentResolver::class)->resolve(
+            $repairOrder,
+            $line->concern,
+            $line,
+            $settings,
+            $taxProfile,
+            shopFeeEligibleByPolicy: $policyFeeEligible,
+        );
+
+        return $this->taxCentsForResolved(
+            $subtotalCents,
+            $shopFeeCents,
+            $taxSettings,
+            $shopFeeProfile,
+            $resolved,
+        )[0];
+    }
+
+    /**
+     * Persist frozen tax-group calculation inputs from prior calculator output only.
+     * Does not read live ShopSettings (that would reintroduce the P1 integrity defect).
+     */
+    private function promoteTaxGroupSnapshotsFromLastResolved(RepairOrder $repairOrder): void
+    {
+        foreach ($repairOrder->concerns as $concern) {
+            $treatment = FinancialTreatment::fromStored($concern->financial_treatment);
+            if ($treatment->taxMode !== FinancialTreatment::TAX_GROUP || $treatment->taxGroupSnapshot !== []) {
+                continue;
+            }
+
+            $promoted = FinancialTreatment::snapshotFromLastResolved(
+                $treatment->taxGroupKey,
+                $treatment->lastResolved,
+            );
+            if ($promoted === []) {
+                continue;
+            }
+
+            $concern->forceFill([
+                'financial_treatment' => array_filter([
+                    ...($treatment->withTaxGroupSnapshot($promoted)->toStoredOverrides() ?? []),
+                    'last_resolved' => $treatment->lastResolved === [] ? null : $treatment->lastResolved,
+                ], static fn (mixed $value): bool => $value !== null),
+            ])->save();
+        }
+
+        $repairOrder->unsetRelation('concerns');
+        $repairOrder->load('concerns');
+
+        foreach ($repairOrder->lines as $line) {
+            $treatment = FinancialTreatment::fromStored($line->financial_treatment);
+            if ($treatment->taxMode !== FinancialTreatment::TAX_GROUP || $treatment->taxGroupSnapshot !== []) {
+                continue;
+            }
+
+            $promoted = FinancialTreatment::snapshotFromLastResolved(
+                $treatment->taxGroupKey,
+                $treatment->lastResolved,
+            );
+            if ($promoted === []) {
+                continue;
+            }
+
+            $line->forceFill([
+                'financial_treatment' => array_filter([
+                    ...($treatment->withTaxGroupSnapshot($promoted)->toStoredOverrides() ?? []),
+                    'last_resolved' => $treatment->lastResolved === [] ? null : $treatment->lastResolved,
+                ], static fn (mixed $value): bool => $value !== null),
+            ])->save();
+        }
+
+        $repairOrder->unsetRelation('lines');
+        $repairOrder->load('lines');
+    }
+
+    /**
+     * Freeze explicit TAX_GROUP treatments at the customer-authorization boundary.
+     * Prefer last_resolved inputs; only fall back to the live catalog when no prior
+     * calculation exists (first authorization of a freshly selected group).
+     */
+    public function freezeTaxGroupSnapshotsForAuthorization(RepairOrder $repairOrder, ShopSettings $settings): void
+    {
+        $repairOrder->loadMissing(['lines', 'concerns']);
+
+        foreach ($repairOrder->concerns as $concern) {
+            $treatment = FinancialTreatment::fromStored($concern->financial_treatment)
+                ->withEnsuredTaxGroupSnapshot($settings);
+            if ($treatment->taxMode !== FinancialTreatment::TAX_GROUP || $treatment->taxGroupSnapshot === []) {
+                continue;
+            }
+
+            $concern->forceFill([
+                'financial_treatment' => array_filter([
+                    ...($treatment->toStoredOverrides() ?? []),
+                    'last_resolved' => $treatment->lastResolved === [] ? null : $treatment->lastResolved,
+                ], static fn (mixed $value): bool => $value !== null),
+            ])->save();
+        }
+
+        foreach ($repairOrder->lines as $line) {
+            $treatment = FinancialTreatment::fromStored($line->financial_treatment)
+                ->withEnsuredTaxGroupSnapshot($settings);
+            if ($treatment->taxMode !== FinancialTreatment::TAX_GROUP || $treatment->taxGroupSnapshot === []) {
+                continue;
+            }
+
+            $line->forceFill([
+                'financial_treatment' => array_filter([
+                    ...($treatment->toStoredOverrides() ?? []),
+                    'last_resolved' => $treatment->lastResolved === [] ? null : $treatment->lastResolved,
+                ], static fn (mixed $value): bool => $value !== null),
+            ])->save();
+        }
+
+        $repairOrder->unsetRelation('lines');
+        $repairOrder->unsetRelation('concerns');
+        $repairOrder->load(['lines', 'concerns']);
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $stored
+     * @param  array<string, mixed>  $snapshot
+     * @return array<string, mixed>|null
+     */
+    private function mergeFinancialLastResolved(?array $stored, array $snapshot): ?array
+    {
+        $base = is_array($stored) ? $stored : [];
+        unset($base['last_resolved']);
+        $treatment = FinancialTreatment::fromStored($base);
+
+        // Persist a frozen tax-group stamp from calculator outputs when missing so later
+        // catalog edits cannot reprice through live ShopSettings resolution.
+        if ($treatment->taxMode === FinancialTreatment::TAX_GROUP
+            && $treatment->taxGroupSnapshot === []
+            && is_array($snapshot['components'] ?? null)
+            && $snapshot['components'] !== []) {
+            $treatment = $treatment->withTaxGroupSnapshot(
+                FinancialTreatment::buildTaxGroupSnapshot(
+                    [
+                        'key' => (string) ($snapshot['tax_group_key'] ?? $treatment->taxGroupKey ?? ''),
+                        'name' => (string) ($snapshot['tax_group_label'] ?? 'Tax group'),
+                        'taxable_labor' => true,
+                        'taxable_parts' => true,
+                        'taxable_shop_fees' => false,
+                    ],
+                    array_values(array_filter($snapshot['components'], 'is_array')),
+                ),
+            );
+        }
+
+        $overrides = $treatment->toStoredOverrides() ?? [];
+        $overrides['last_resolved'] = $snapshot;
+
+        return $overrides;
+    }
+
+    /**
+     * @return array{0: int, 1: list<array<string, mixed>>}
+     */
+    private function taxCentsForResolved(
+        int $subtotalCents,
+        int $shopFeeCents,
+        ShopSettings $settings,
+        ?ShopFeeProfile $shopFeeProfile,
+        ResolvedFinancialTreatment $resolved,
+    ): array {
+        if (! $settings->tax_enabled || ! $resolved->taxable) {
+            return [0, []];
+        }
+
+        $taxableBaseCents = $subtotalCents;
+        $taxableShopFees = $shopFeeProfile?->taxable ?? (bool) $settings->taxable_shop_fees;
+
+        if ($taxableShopFees && $shopFeeCents > 0) {
+            $taxableBaseCents += $shopFeeCents;
+        }
+
+        if ($taxableBaseCents === 0) {
+            return [0, []];
+        }
+
+        $components = $resolved->components;
+        if ($components === []) {
+            $total = BigDecimal::of($taxableBaseCents)
+                ->multipliedBy($resolved->combinedRate !== '' ? $resolved->combinedRate : (string) $settings->default_tax_rate)
+                ->dividedBy(100, 0, RoundingMode::HALF_UP)
+                ->toInt();
+
+            return [$total, [[
+                'id' => 'combined',
+                'name' => (string) ($settings->tax_label ?: 'Tax'),
+                'rate' => (string) ($resolved->combinedRate ?: $settings->default_tax_rate),
+                'jurisdiction_type' => 'other',
+                'reporting_code' => null,
+                'tax_cents' => $total,
+            ]]];
+        }
+
+        $breakdown = [];
+        $total = 0;
+        foreach ($components as $component) {
+            $piece = BigDecimal::of($taxableBaseCents)
+                ->multipliedBy((string) ($component['rate'] ?? '0'))
+                ->dividedBy(100, 0, RoundingMode::HALF_UP)
+                ->toInt();
+            $total += $piece;
+            $breakdown[] = [
+                'id' => (string) ($component['id'] ?? ''),
+                'name' => (string) ($component['name'] ?? 'Tax'),
+                'rate' => (string) ($component['rate'] ?? '0'),
+                'jurisdiction_type' => (string) ($component['jurisdiction_type'] ?? 'other'),
+                'reporting_code' => $component['reporting_code'] ?? null,
+                'tax_cents' => $piece,
+            ];
+        }
+
+        return [$total, $breakdown];
+    }
+
+    private function legacyCombinedTaxCents(
+        RepairOrderLine $line,
+        int $subtotalCents,
+        int $shopFeeCents,
+        ShopSettings $settings,
+        ?ShopFeeProfile $shopFeeProfile = null,
+    ): int {
         if (! $settings->tax_enabled) {
             return 0;
         }
@@ -862,14 +1150,18 @@ class EstimateTotalsCalculator
         $feeSettings = $this->settingsWithShopFeeProfile($settings, $shopFeeProfile);
         $concernsById = $repairOrder->concerns->keyBy('id');
 
+        // Do not pre-filter by appliesToLineType: explicit FEE_INCLUDE must win over
+        // item-type defaults. shopFeesApplyToLine / resolver handle include|exclude|inherit.
+        // Never allocate onto rollup fee lines (prevents recursive shop-fee calculations).
         $eligibleLines = $lines
-            ->filter(fn (RepairOrderLine $line): bool => $shopFeeProfile->appliesToLineType($line->type))
+            ->filter(fn (RepairOrderLine $line): bool => ! $line->isAllocatedShopFeeRollupLine())
             ->filter(fn (RepairOrderLine $line): bool => ($subtotals[$line->id] ?? 0) > 0)
             ->filter(fn (RepairOrderLine $line): bool => $this->shopFeesApplyToLine(
                 $repairOrder,
                 $line,
                 $concernsById,
                 $feeSettings,
+                $shopFeeProfile,
             ))
             ->values();
 
@@ -1189,6 +1481,64 @@ class EstimateTotalsCalculator
      * @param  Collection<int, RepairOrderConcern>  $concernsById
      */
     private function shopFeesApplyToLine(
+        RepairOrder $repairOrder,
+        RepairOrderLine $line,
+        Collection $concernsById,
+        ShopSettings $settings,
+        ?ShopFeeProfile $shopFeeProfile = null,
+    ): bool {
+        if ($line->isAllocatedShopFeeRollupLine()) {
+            return false;
+        }
+
+        $shopFeeProfile ??= $repairOrder->pricingContext($settings)->shopFeeProfile();
+        $policyEligible = $this->shopFeePolicyAllowsLine($repairOrder, $line, $concernsById, $settings);
+        $concern = $concernsById->get($line->repair_order_concern_id);
+        $taxProfile = $repairOrder->pricingContext($settings)->taxProfile()
+            ?? TaxProfile::fromShopSettings($settings);
+        // Policy eligibility for inherit: billing posture AND item-type filter.
+        // Explicit include/exclude in FinancialTreatmentResolver ignore this flag.
+        $resolved = app(FinancialTreatmentResolver::class)->resolve(
+            $repairOrder,
+            $concern,
+            $line,
+            $settings,
+            $taxProfile,
+            shopFeeEligibleByPolicy: $policyEligible && $shopFeeProfile->appliesToLineType($line->type),
+        );
+
+        return $resolved->shopFeeEligible;
+    }
+
+    /**
+     * Public preview helper — reuses the same Brick HALF_UP path as recalculate.
+     *
+     * @param  array{0?: int, 1?: list<array<string, mixed>>}|ResolvedFinancialTreatment  $resolved
+     * @return array{0: int, 1: list<array<string, mixed>>}
+     */
+    public function previewTaxCentsForLine(
+        RepairOrderLine $line,
+        int $subtotalCents,
+        int $shopFeeCents,
+        ShopSettings $settings,
+        ?ShopFeeProfile $shopFeeProfile,
+        ResolvedFinancialTreatment $resolved,
+    ): array {
+        unset($line);
+
+        return $this->taxCentsForResolved(
+            $subtotalCents,
+            $shopFeeCents,
+            $settings,
+            $shopFeeProfile,
+            $resolved,
+        );
+    }
+
+    /**
+     * @param  Collection<int, RepairOrderConcern>  $concernsById
+     */
+    private function shopFeePolicyAllowsLine(
         RepairOrder $repairOrder,
         RepairOrderLine $line,
         Collection $concernsById,

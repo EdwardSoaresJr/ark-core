@@ -100,7 +100,6 @@ tests/Feature/Operations/OperatorAdoptionPassTest.php::it schedules without aski
 tests/Feature/Operations/OutboundSmsVisibilityTest.php::outbound sms appears on customer hub timeline after send
 tests/Feature/Operations/OwnerCallIntelligenceTest.php::core settings no longer expose call intelligence provider configuration
 tests/Feature/Operations/PartsMatrixTuneTest.php::parts matrix tune assistant simulates markup changes on closed sample
-tests/Feature/Operations/Payments/PlatformGoPayTest.php::hosted repair order offers the reader in take payment after go pay wiring
 tests/Feature/Operations/PortalCustomerActivityInterruptTest.php::record portal estimate view action broadcasts interrupt once
 tests/Feature/Operations/PortalEstimateAuthorizationTest.php::portal estimate still collects remaining balance after a deposit is on file
 tests/Feature/Operations/PortalSearchIndexingTest.php::robots.txt disallows portal crawling

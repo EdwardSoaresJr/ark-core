@@ -130,9 +130,14 @@
                             <label class="form-label" for="ar-payment-reference">Reference</label>
                             <input id="ar-payment-reference" type="text" name="reference" class="form-control" value="{{ old('reference') }}" maxlength="128" placeholder="Check # / confirmation">
                         </div>
-                        <div class="col-12 col-md-3">
+                        <div class="col-12 col-md-3" x-show="!isCardMethod()">
                             <label class="form-label" for="ar-payment-paid-at">Paid on</label>
-                            <input id="ar-payment-paid-at" type="date" name="paid_at" class="form-control" value="{{ old('paid_at', now()->toDateString()) }}" max="{{ now()->toDateString() }}">
+                            <input id="ar-payment-paid-at" type="date" name="paid_at" class="form-control" value="{{ old('paid_at', now()->toDateString()) }}" max="{{ now()->toDateString() }}" :disabled="isCardMethod()">
+                        </div>
+                        <div class="col-12 col-md-3" x-show="isCardMethod()" x-cloak>
+                            <span class="form-label">Paid on</span>
+                            <p class="form-control-plaintext mb-0">Automatically recorded</p>
+                            <input type="hidden" name="paid_at" value="" x-bind:disabled="!isCardMethod()">
                         </div>
                     </div>
                     @error('allocations')

@@ -772,6 +772,8 @@ export const arkWorksheetContinuity = (config = {}) => {
 
             if (this.isLineUpdateForm(form)) {
                 this.clearLineEditQueryParam();
+                window.ARK?.roWorkspaceMemory?.clearEditingLine?.();
+                window.ARK?.roWorkspaceMemory?.persist?.();
             }
 
             if (lineStoreSubmission) {
@@ -933,6 +935,7 @@ export const arkWorksheetContinuity = (config = {}) => {
 
                 if (closingEdit) {
                     this.clearLineEditQueryParam();
+                    window.ARK?.roWorkspaceMemory?.clearEditingLine?.();
                     window.ARK?.roWorkspaceMemory?.persist?.();
                     window.dispatchEvent(new CustomEvent('ark-workspace-modal-close'));
 

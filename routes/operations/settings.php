@@ -96,6 +96,18 @@ Route::middleware('permission:'.ArkCapability::SettingsManage->value)->group(fun
         ->where('profileKey', '[A-Za-z0-9][A-Za-z0-9_-]{0,63}')
         ->name('operations.settings.shop.tax.profiles.active');
 
+    Route::post('/app/settings/shop/tax/jurisdictions', [ShopFinancialSettingsController::class, 'storeTaxJurisdiction'])
+        ->name('operations.settings.shop.tax.jurisdictions.store');
+    Route::patch('/app/settings/shop/tax/jurisdictions/{jurisdictionId}', [ShopFinancialSettingsController::class, 'updateTaxJurisdiction'])
+        ->where('jurisdictionId', '[A-Za-z0-9][A-Za-z0-9_-]{0,63}')
+        ->name('operations.settings.shop.tax.jurisdictions.update');
+    Route::patch('/app/settings/shop/tax/jurisdictions/{jurisdictionId}/active', [ShopFinancialSettingsController::class, 'deactivateTaxJurisdiction'])
+        ->where('jurisdictionId', '[A-Za-z0-9][A-Za-z0-9_-]{0,63}')
+        ->name('operations.settings.shop.tax.jurisdictions.active');
+    Route::delete('/app/settings/shop/tax/jurisdictions/{jurisdictionId}', [ShopFinancialSettingsController::class, 'destroyTaxJurisdiction'])
+        ->where('jurisdictionId', '[A-Za-z0-9][A-Za-z0-9_-]{0,63}')
+        ->name('operations.settings.shop.tax.jurisdictions.destroy');
+
     Route::patch('/app/settings/shop/fees', [ShopFinancialSettingsController::class, 'updateFees'])
         ->name('operations.settings.shop.fees.update');
 

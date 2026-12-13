@@ -68,6 +68,7 @@ final class ReconcileAccountsReceivableCaptureAction
                     ->orderBy('id')
                     ->value('id');
                 $locked->status = PaymentCaptureAttemptStatus::Succeeded;
+                // Confirmation-received for allocation settle; paid_on was stamped at processor settlement.
                 $locked->completed_at = now();
                 $locked->failure_reason = null;
                 $locked->save();
@@ -121,6 +122,13 @@ final class ReconcileAccountsReceivableCaptureAction
             ? (string) $plan['reference']
             : 'capture:'.$attempt->public_id;
 
+        // Prefer the payment day captured at processor settlement; never invent a later staff/now day.
+        $recordedAt = RepairOrderPaymentPaidAt::fromDateInput(
+            is_string($attempt->paid_on) && $attempt->paid_on !== ''
+                ? $attempt->paid_on
+                : null,
+        );
+
         return $this->allocateCustomerPayment->execute(
             $customer,
             (int) $attempt->amount_cents,
@@ -129,9 +137,7 @@ final class ReconcileAccountsReceivableCaptureAction
             $intentKey,
             $actor ?? ($attempt->initiated_by ? User::query()->find($attempt->initiated_by) : null),
             $reference,
-            RepairOrderPaymentPaidAt::fromDateInput(
-                is_string($attempt->paid_on) ? $attempt->paid_on : null,
-            ),
+            $recordedAt,
             $disposition,
         );
     }

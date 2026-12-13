@@ -234,6 +234,7 @@ use App\Ark\Operations\RepairOrders\RepairOrderAuthorizationRevokeController;
 use App\Ark\Operations\RepairOrders\RepairOrderAuthorizationStoreController;
 use App\Ark\Operations\RepairOrders\RepairOrderBillingPostureController;
 use App\Ark\Operations\RepairOrders\RepairOrderConcernBillingPostureController;
+use App\Ark\Operations\RepairOrders\RepairOrderConcernFinancialTreatmentController;
 use App\Ark\Operations\RepairOrders\RepairOrderConcernDestroyController;
 use App\Ark\Operations\RepairOrders\RepairOrderConcernDispositionController;
 use App\Ark\Operations\RepairOrders\RepairOrderConcernMemorySuggestController;
@@ -258,6 +259,7 @@ use App\Ark\Operations\RepairOrders\RepairOrderLedgerWriteOffController;
 use App\Ark\Operations\RepairOrders\RepairOrderLegacySurfaceRedirectController;
 use App\Ark\Operations\RepairOrders\RepairOrderLifecycleController;
 use App\Ark\Operations\RepairOrders\RepairOrderLineDestroyController;
+use App\Ark\Operations\RepairOrders\RepairOrderLineFinancialPreviewController;
 use App\Ark\Operations\RepairOrders\RepairOrderLinePricingPreviewController;
 use App\Ark\Operations\RepairOrders\RepairOrderLineProcurementController;
 use App\Ark\Operations\RepairOrders\RepairOrderLineStoreController;
@@ -1933,6 +1935,9 @@ SurfaceRouting::appRoutes(function (): void {
             ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)
             ->name('operations.repair-orders.concerns.authorization-exceptions.store');
 
+        Route::patch('/app/repair-orders/{repairOrder}/concerns/{concern}/financial-treatment', RepairOrderConcernFinancialTreatmentController::class)
+            ->middleware('can:'.\App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersManage->value)
+            ->name('operations.repair-orders.concerns.financial-treatment');
         Route::patch('/app/repair-orders/{repairOrder}/concerns/{concern}/billing-posture', RepairOrderConcernBillingPostureController::class)
             ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)
             ->name('operations.repair-orders.concerns.billing-posture');
@@ -1996,6 +2001,10 @@ SurfaceRouting::appRoutes(function (): void {
         Route::post('/app/repair-orders/{repairOrder}/lines/pricing-preview', RepairOrderLinePricingPreviewController::class)
             ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)
             ->name('operations.repair-orders.lines.pricing-preview');
+
+        Route::post('/app/repair-orders/{repairOrder}/lines/financial-preview', RepairOrderLineFinancialPreviewController::class)
+            ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)
+            ->name('operations.repair-orders.lines.financial-preview');
 
         Route::post('/app/repair-orders/{repairOrder}/partstech/prepare', [RepairOrderPartsTechCatalogController::class, 'prepare'])
             ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)

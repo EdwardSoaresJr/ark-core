@@ -43,8 +43,7 @@
             data-warranty-inherits="{{ $inheritsWarranty ? '1' : '0' }}"
         >
             <x-tabler.icon name="circle-check" class="text-secondary me-1" />
-            <span class="fw-medium">{{ $inheritsWarranty ? 'Warranty' : 'Warranty override' }}</span>
-            <span class="small text-secondary ms-1 d-none d-xl-inline">{{ \Illuminate\Support\Str::limit($warrantySummary, 28) }}</span>
+            <span class="fw-medium">{{ $inheritsWarranty ? 'Warranty' : 'Override' }}</span>
         </button>
         <div class="dropdown-menu dropdown-menu-card p-3" style="min-width: 18rem;">
             <div class="mb-2">

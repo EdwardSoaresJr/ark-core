@@ -92,7 +92,7 @@
             laborRateOverrideReason: @js($laborChargeManual ? '' : ($line->labor_rate_override_reason ?? '')),
             laborAdjustExpanded: @js($laborNeedsAdvanced),
             laborDescriptionExpanded: false,
-        }, partsMatrices, defaultPartsMatrixKey, '{{ route('operations.repair-orders.lines.pricing-preview', $repairOrder) }}')"
+        }, @js($partsMatrices), @js($defaultPartsMatrixKey ?? $concernPartsMatrixKey ?? ''), '{{ route('operations.repair-orders.lines.pricing-preview', $repairOrder) }}')"
         class="d-flex flex-column gap-2"
     >
         <form
@@ -227,6 +227,19 @@
                 'laborCategories' => $laborCategories,
                 'selectedLaborCategoryKey' => $savedLaborCategoryKey,
             ])
+
+            <div class="mt-3">
+                @include('operations.repair-orders.partials.repair-order-line-financial-controls', [
+                    'financialOptions' => app(\App\Ark\Operations\EstimatePricing\LineFinancialOptionsPresenter::class)
+                        ->forLine($repairOrder, $concern, $line, mayCustomize: \App\Ark\Runtime\Authorization\PricingAuthority::allows(auth()->user()) || auth()->user()?->can('settings.manage')),
+                    'totals' => $totals,
+                    'repairOrder' => $repairOrder,
+                    'concern' => $concern,
+                    'line' => $line,
+                    'lineType' => $line->type->value,
+                    'controlId' => 'line-fin-'.$line->id,
+                ])
+            </div>
         </form>
 
         @unless ($hideInlineChrome)

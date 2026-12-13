@@ -77,6 +77,16 @@ enum RepairOrderLineType: string
         return $this === self::Package;
     }
 
+    public function isSublet(): bool
+    {
+        return $this === self::Sublet;
+    }
+
+    public function isFee(): bool
+    {
+        return $this === self::Fee;
+    }
+
     /**
      * Financial labor rollup - taxable labor dollars and estimate labor GP.
      * Includes Sublet (vendor service sold as labor-like revenue).

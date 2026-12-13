@@ -3758,3 +3758,166 @@ body:is(.ops-deposit-modal-open, :has(.ops-review-rail--payment-open)) .ark-topb
         transform: none;
     }
 }
+
+/* Workspace modal: keep a stable dialog box so content/preview updates do not pulse size. */
+#workspace-modal-host .modal-dialog {
+    transition: none !important;
+    width: min(720px, calc(100% - 2rem));
+    max-width: min(720px, calc(100% - 2rem));
+}
+
+#workspace-modal-host .modal-dialog.modal-dialog-scrollable {
+    height: min(844px, calc(100dvh - 2rem));
+    max-height: calc(100dvh - 2rem);
+}
+
+#workspace-modal-host .modal-dialog.modal-fullscreen-sm-down {
+    /* Avoid sm-breakpoint ↔ scrollbar feedback that flips fullscreen vs modal-lg. */
+    width: min(720px, calc(100% - 2rem)) !important;
+    max-width: min(720px, calc(100% - 2rem)) !important;
+    height: min(844px, calc(100dvh - 2rem)) !important;
+    margin: 1.75rem auto !important;
+}
+
+#workspace-modal-host .modal-content {
+    height: 100%;
+    min-height: 0;
+}
+
+/* Shared financial listbox (Sales tax + Shop fee) — one interaction model. */
+.ops-fin-controls {
+    position: relative;
+    isolation: isolate;
+}
+
+.ops-fin-dropdown {
+    position: relative;
+}
+
+.ops-fin-dropdown__trigger {
+    /* Keep triggers above sibling menus so switching Sales tax ↔ Shop fee works. */
+    position: relative;
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    min-height: 2rem;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--tblr-border-color);
+    border-radius: var(--tblr-border-radius);
+    background: var(--tblr-bg-forms, var(--tblr-bg-surface, #fff));
+    color: var(--tblr-body-color);
+    font-size: 0.875rem;
+    line-height: 1.4285714;
+    text-align: start;
+    cursor: pointer;
+}
+
+.ops-fin-dropdown__trigger:hover {
+    border-color: color-mix(in srgb, var(--tblr-primary) 35%, var(--tblr-border-color));
+}
+
+.ops-fin-dropdown__trigger:focus,
+.ops-fin-dropdown__trigger:focus-visible,
+.ops-fin-dropdown.is-open .ops-fin-dropdown__trigger {
+    outline: 0;
+    border-color: var(--tblr-primary);
+    box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--tblr-primary) 25%, transparent);
+}
+
+.ops-fin-dropdown__value {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.ops-fin-dropdown__chevron {
+    flex: 0 0 auto;
+    width: 0.65rem;
+    height: 0.65rem;
+    margin-inline-start: 0.15rem;
+    border-inline-end: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg) translateY(-15%);
+    opacity: 0.65;
+}
+
+.ops-fin-dropdown.is-open .ops-fin-dropdown__chevron {
+    transform: rotate(-135deg) translateY(-15%);
+}
+
+.ops-fin-dropdown__menu {
+    position: absolute;
+    inset-inline: 0;
+    top: calc(100% + 0.15rem);
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    max-height: min(16rem, 50vh);
+    overflow: hidden;
+    padding: 0.25rem 0;
+    border: 1px solid var(--tblr-border-color);
+    border-radius: var(--tblr-border-radius);
+    background: var(--tblr-bg-surface, #fff);
+    box-shadow: var(--tblr-box-shadow-lg, 0 0.5rem 1rem rgba(0, 0, 0, 0.12));
+}
+
+.ops-fin-dropdown__search {
+    flex: 0 0 auto;
+    padding: 0.35rem 0.5rem 0.45rem;
+    border-bottom: 1px solid var(--tblr-border-color);
+}
+
+.ops-fin-dropdown__options {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.ops-fin-dropdown__option {
+    display: block;
+    width: 100%;
+    padding: 0.4rem 0.75rem;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 0.875rem;
+    line-height: 1.35;
+    text-align: start;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+.ops-fin-dropdown__option:hover,
+.ops-fin-dropdown__option.is-active {
+    background: color-mix(in srgb, var(--tblr-primary) 12%, transparent);
+}
+
+.ops-fin-dropdown__option.is-selected {
+    font-weight: 600;
+}
+
+.ops-fin-dropdown__empty {
+    padding: 0.5rem 0.75rem;
+    color: var(--tblr-secondary);
+    font-size: 0.8125rem;
+}
+
+[data-bs-theme='dark'] .ops-fin-dropdown__trigger {
+    background: var(--tblr-bg-forms, var(--tblr-bg-surface, #1e1e1e));
+}
+
+[data-bs-theme='dark'] .ops-fin-dropdown__menu {
+    background: var(--tblr-bg-surface, #1e1e1e);
+    box-shadow: 0 0.5rem 1.25rem rgba(0, 0, 0, 0.45);
+}
+
+[data-bs-theme='dark'] .ops-fin-dropdown__option:hover,
+[data-bs-theme='dark'] .ops-fin-dropdown__option.is-active {
+    background: color-mix(in srgb, var(--tblr-primary) 22%, transparent);
+}

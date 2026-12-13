@@ -142,6 +142,14 @@
                     ->laborCategoriesForBillingPosture($concern->billing_posture);
                 $concernDefaultPartPricingMode = $concern->billing_posture->prefersManualPartPricing() ? 'manual' : 'matrix';
                 $concernDefaultPartSell = $concernDefaultPartPricingMode === 'manual' ? '0' : '';
+                $lineCreateFinancialOptions = app(\App\Ark\Operations\EstimatePricing\LineFinancialOptionsPresenter::class)
+                    ->forLine(
+                        $repairOrder,
+                        $concern,
+                        null,
+                        mayCustomize: \App\Ark\Runtime\Authorization\PricingAuthority::allows(auth()->user())
+                            || auth()->user()?->can('settings.manage'),
+                    );
             @endphp
             @foreach ($concern->workGroups as $workGroup)
                 @php
@@ -179,7 +187,7 @@
                         data-refresh-scope="worksheet"
                         data-saving-label="Saving…"
                         @submit.prevent="submitLine($event)"
-                        x-data="arkPartPricing({ type: '{{ $defaultLineType }}', concernSummary: @js($concern->summary), pricingMode: '{{ $oldBelongs ? old('pricing_mode', $concernDefaultPartPricingMode) : $concernDefaultPartPricingMode }}', defaultPricingMode: '{{ $concernDefaultPartPricingMode }}', defaultPartSell: '{{ $concernDefaultPartSell }}', matrixKey: '{{ $oldBelongs ? old('pricing_matrix_key') : '' }}', explicitMatrix: {{ $oldBelongs && old('pricing_matrix_explicit') ? 'true' : 'false' }}, cost: '{{ $oldBelongs ? old('part_cost') : '' }}', sell: '{{ $defaultLineSell }}', sellEdited: {{ $oldBelongs && (old('unit_price_override') || old('labor_rate_overridden')) ? 'true' : 'false' }}, defaultLaborRate: '{{ $concernDefaultLaborRate }}', laborCategories: @js($concernLaborCategories), defaultLaborCategoryKey: @js($concernDefaultLaborCategoryKey), laborCategoryKey: @js($oldBelongs ? old('labor_category_key', $concernDefaultLaborCategoryKey) : $concernDefaultLaborCategoryKey), laborEnteredHours: @js($oldBelongs ? old('labor_entered_hours', '1.00') : '1.00'), laborAdjustment: @js($oldBelongs ? old('labor_adjustment', 'normal') : 'normal'), laborCustomFactor: @js($oldBelongs ? old('labor_adjustment_factor', '1.25') : '1.25'), laborReason: @js($oldBelongs ? old('labor_adjustment_reason', '') : ''), laborReasonCustom: @js($oldBelongs ? old('labor_adjustment_reason_custom', '') : ''), laborHoursOverridden: {{ $oldBelongs && old('labor_hours_overridden') ? 'true' : 'false' }}, laborFinalHours: @js($oldBelongs ? old('quantity', '1.00') : '1.00'), laborOverrideReason: @js($oldBelongs ? old('labor_override_reason', '') : ''), laborRateOverrideReason: @js($oldBelongs ? old('labor_rate_override_reason', '') : ''), laborAdjustExpanded: @js($laborStoreNeedsAdvanced) }, partsMatrices, @js($concernPartsMatrixKey), '{{ route('operations.repair-orders.lines.pricing-preview', $repairOrder) }}')"
+                        x-data="arkPartPricing({ type: '{{ $defaultLineType }}', concernSummary: @js($concern->summary), pricingMode: '{{ $oldBelongs ? old('pricing_mode', $concernDefaultPartPricingMode) : $concernDefaultPartPricingMode }}', defaultPricingMode: '{{ $concernDefaultPartPricingMode }}', defaultPartSell: '{{ $concernDefaultPartSell }}', matrixKey: '{{ $oldBelongs ? old('pricing_matrix_key') : '' }}', explicitMatrix: {{ $oldBelongs && old('pricing_matrix_explicit') ? 'true' : 'false' }}, cost: '{{ $oldBelongs ? old('part_cost') : '' }}', sell: '{{ $defaultLineSell }}', sellEdited: {{ $oldBelongs && (old('unit_price_override') || old('labor_rate_overridden')) ? 'true' : 'false' }}, defaultLaborRate: '{{ $concernDefaultLaborRate }}', laborCategories: @js($concernLaborCategories), defaultLaborCategoryKey: @js($concernDefaultLaborCategoryKey), laborCategoryKey: @js($oldBelongs ? old('labor_category_key', $concernDefaultLaborCategoryKey) : $concernDefaultLaborCategoryKey), laborEnteredHours: @js($oldBelongs ? old('labor_entered_hours', '1.00') : '1.00'), laborAdjustment: @js($oldBelongs ? old('labor_adjustment', 'normal') : 'normal'), laborCustomFactor: @js($oldBelongs ? old('labor_adjustment_factor', '1.25') : '1.25'), laborReason: @js($oldBelongs ? old('labor_adjustment_reason', '') : ''), laborReasonCustom: @js($oldBelongs ? old('labor_adjustment_reason_custom', '') : ''), laborHoursOverridden: {{ $oldBelongs && old('labor_hours_overridden') ? 'true' : 'false' }}, laborFinalHours: @js($oldBelongs ? old('quantity', '1.00') : '1.00'), laborOverrideReason: @js($oldBelongs ? old('labor_override_reason', '') : ''), laborRateOverrideReason: @js($oldBelongs ? old('labor_rate_override_reason', '') : ''), laborAdjustExpanded: @js($laborStoreNeedsAdvanced) }, @js($partsMatrices), @js($concernPartsMatrixKey), '{{ route('operations.repair-orders.lines.pricing-preview', $repairOrder) }}')"
                     >
                         @csrf
                         <input type="hidden" name="{{ App\Ark\Operations\RepairOrders\RepairOrderConcurrency::FIELD }}" value="{{ $estimateVersion }}">
@@ -225,6 +233,19 @@
                                 ])
                             </div>
                         </template>
+                        <template x-if="['labor','part','sublet','fee','package'].includes(type)">
+                            <div class="mt-3" data-line-entry-panel="financial">
+                                @include('operations.repair-orders.partials.repair-order-line-financial-controls', [
+                                    'financialOptions' => $lineCreateFinancialOptions,
+                                    'totals' => $totals ?? null,
+                                    'repairOrder' => $repairOrder,
+                                    'concern' => $concern,
+                                    'line' => null,
+                                    'lineType' => 'part',
+                                    'controlId' => 'line-create-fin-'.$workGroup->id,
+                                ])
+                            </div>
+                        </template>
                     </form>
                 </div>
             @endforeach
@@ -263,7 +284,7 @@
                     data-refresh-scope="worksheet"
                     data-saving-label="Saving…"
                     @submit.prevent="submitLine($event)"
-                    x-data="arkPartPricing({ type: '{{ $scopeDefaultLineType }}', concernSummary: @js($concern->summary), pricingMode: '{{ $scopeOldBelongs ? old('pricing_mode', $concernDefaultPartPricingMode) : $concernDefaultPartPricingMode }}', defaultPricingMode: '{{ $concernDefaultPartPricingMode }}', defaultPartSell: '{{ $concernDefaultPartSell }}', matrixKey: '{{ $scopeOldBelongs ? old('pricing_matrix_key') : '' }}', explicitMatrix: {{ $scopeOldBelongs && old('pricing_matrix_explicit') ? 'true' : 'false' }}, cost: '{{ $scopeOldBelongs ? old('part_cost') : '' }}', sell: '{{ $scopeDefaultLineSell }}', sellEdited: {{ $scopeOldBelongs && (old('unit_price_override') || old('labor_rate_overridden')) ? 'true' : 'false' }}, defaultLaborRate: '{{ $concernDefaultLaborRate }}', laborCategories: @js($concernLaborCategories), defaultLaborCategoryKey: @js($concernDefaultLaborCategoryKey), laborCategoryKey: @js($scopeOldBelongs ? old('labor_category_key', $concernDefaultLaborCategoryKey) : $concernDefaultLaborCategoryKey), laborEnteredHours: @js($scopeOldBelongs ? old('labor_entered_hours', '1.00') : '1.00'), laborAdjustment: @js($scopeOldBelongs ? old('labor_adjustment', 'normal') : 'normal'), laborCustomFactor: @js($scopeOldBelongs ? old('labor_adjustment_factor', '1.25') : '1.25'), laborReason: @js($scopeOldBelongs ? old('labor_adjustment_reason', '') : ''), laborReasonCustom: @js($scopeOldBelongs ? old('labor_adjustment_reason_custom', '') : ''), laborHoursOverridden: {{ $scopeOldBelongs && old('labor_hours_overridden') ? 'true' : 'false' }}, laborFinalHours: @js($scopeOldBelongs ? old('quantity', '1.00') : '1.00'), laborOverrideReason: @js($scopeOldBelongs ? old('labor_override_reason', '') : ''), laborRateOverrideReason: @js($scopeOldBelongs ? old('labor_rate_override_reason', '') : ''), laborAdjustExpanded: @js($scopeLaborStoreNeedsAdvanced) }, partsMatrices, @js($concernPartsMatrixKey), '{{ route('operations.repair-orders.lines.pricing-preview', $repairOrder) }}')"
+                    x-data="arkPartPricing({ type: '{{ $scopeDefaultLineType }}', concernSummary: @js($concern->summary), pricingMode: '{{ $scopeOldBelongs ? old('pricing_mode', $concernDefaultPartPricingMode) : $concernDefaultPartPricingMode }}', defaultPricingMode: '{{ $concernDefaultPartPricingMode }}', defaultPartSell: '{{ $concernDefaultPartSell }}', matrixKey: '{{ $scopeOldBelongs ? old('pricing_matrix_key') : '' }}', explicitMatrix: {{ $scopeOldBelongs && old('pricing_matrix_explicit') ? 'true' : 'false' }}, cost: '{{ $scopeOldBelongs ? old('part_cost') : '' }}', sell: '{{ $scopeDefaultLineSell }}', sellEdited: {{ $scopeOldBelongs && (old('unit_price_override') || old('labor_rate_overridden')) ? 'true' : 'false' }}, defaultLaborRate: '{{ $concernDefaultLaborRate }}', laborCategories: @js($concernLaborCategories), defaultLaborCategoryKey: @js($concernDefaultLaborCategoryKey), laborCategoryKey: @js($scopeOldBelongs ? old('labor_category_key', $concernDefaultLaborCategoryKey) : $concernDefaultLaborCategoryKey), laborEnteredHours: @js($scopeOldBelongs ? old('labor_entered_hours', '1.00') : '1.00'), laborAdjustment: @js($scopeOldBelongs ? old('labor_adjustment', 'normal') : 'normal'), laborCustomFactor: @js($scopeOldBelongs ? old('labor_adjustment_factor', '1.25') : '1.25'), laborReason: @js($scopeOldBelongs ? old('labor_adjustment_reason', '') : ''), laborReasonCustom: @js($scopeOldBelongs ? old('labor_adjustment_reason_custom', '') : ''), laborHoursOverridden: {{ $scopeOldBelongs && old('labor_hours_overridden') ? 'true' : 'false' }}, laborFinalHours: @js($scopeOldBelongs ? old('quantity', '1.00') : '1.00'), laborOverrideReason: @js($scopeOldBelongs ? old('labor_override_reason', '') : ''), laborRateOverrideReason: @js($scopeOldBelongs ? old('labor_rate_override_reason', '') : ''), laborAdjustExpanded: @js($scopeLaborStoreNeedsAdvanced) }, @js($partsMatrices), @js($concernPartsMatrixKey), '{{ route('operations.repair-orders.lines.pricing-preview', $repairOrder) }}')"
                 >
                     @csrf
                     <input type="hidden" name="{{ App\Ark\Operations\RepairOrders\RepairOrderConcurrency::FIELD }}" value="{{ $estimateVersion }}">
@@ -305,6 +326,19 @@
                                 'hasCore' => $scopeOldBelongs && old('has_core'),
                                 'saveOldPart' => $scopeOldBelongs && old('save_old_part'),
                                 'showSubmit' => false,
+                            ])
+                        </div>
+                    </template>
+                    <template x-if="['labor','part','sublet','fee','package'].includes(type)">
+                        <div class="mt-3" data-line-entry-panel="financial">
+                            @include('operations.repair-orders.partials.repair-order-line-financial-controls', [
+                                'financialOptions' => $lineCreateFinancialOptions,
+                                'totals' => $totals ?? null,
+                                'repairOrder' => $repairOrder,
+                                'concern' => $concern,
+                                'line' => null,
+                                'lineType' => 'part',
+                                'controlId' => 'line-create-fin-concern-'.$concern->id,
                             ])
                         </div>
                     </template>

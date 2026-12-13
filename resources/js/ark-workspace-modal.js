@@ -161,6 +161,9 @@ export function arkWorkspaceModal(config = {}) {
         canDeleteLine: false,
         initialTask: config.initialTask || null,
         initialContext: config.initialContext || {},
+        modalAuthoringTouched: false,
+        _editorSettledHandler: null,
+        _authoringTouchHandler: null,
 
         init() {
             this.syncOpenAttr(false);
@@ -171,6 +174,8 @@ export function arkWorkspaceModal(config = {}) {
 
                 if (value) {
                     this.$nextTick(() => this.focusFirstUsefulInput());
+                } else {
+                    this.teardownEditorBaselineHooks();
                 }
             });
 
@@ -459,10 +464,26 @@ export function arkWorkspaceModal(config = {}) {
                 return;
             }
 
+            // Re-opening the same edit-line while already open remounts focus/scroll work and
+            // can visually pulse the dialog. Keep a stable open state for identical context.
+            const sameEditLine = task === 'edit-line'
+                && this.open
+                && this.task === 'edit-line'
+                && String(this.context?.lineId ?? '') === String(context?.lineId ?? '');
+
+            if (sameEditLine) {
+                this.invokeEl = invokeEl instanceof HTMLElement ? invokeEl : this.invokeEl;
+                this.syncDeleteAvailability();
+
+                return;
+            }
+
             this.saving = false;
             this.saved = false;
             this.validationMessage = '';
             this.clearDeleteConfirm();
+            this.teardownEditorBaselineHooks();
+            this.modalAuthoringTouched = false;
             // Add Work: concern is the common path - preselect so Enter on Continue advances.
             this.addWorkChoice = task === 'add-work' ? 'concern' : null;
             this.task = task;
@@ -474,6 +495,7 @@ export function arkWorkspaceModal(config = {}) {
                 this.syncLineCreateForm();
                 this.syncDeleteAvailability();
                 this.focusFirstUsefulInput();
+                this.bindEditorBaselineHooks();
 
                 // Refs/panels settle after x-show - re-sync type once more so line forms
                 // are not submitted with an empty type after a late panel paint.
@@ -494,6 +516,74 @@ export function arkWorkspaceModal(config = {}) {
                     }
                 });
             });
+        },
+
+        bindEditorBaselineHooks() {
+            const dialog = this.$refs.dialog;
+
+            if (! dialog) {
+                return;
+            }
+
+            this._authoringTouchHandler = (event) => {
+                const target = event?.target;
+
+                if (! (target instanceof HTMLElement)) {
+                    return;
+                }
+
+                if (! target.closest('form[data-workspace-modal-form]')) {
+                    return;
+                }
+
+                // Preview/guidance-only interactions must not lock the baseline.
+                if (target.matches('[type="search"], [data-ark-workspace-dirty="off"]')) {
+                    return;
+                }
+
+                this.modalAuthoringTouched = true;
+            };
+
+            this._editorSettledHandler = (event) => {
+                if (this.modalAuthoringTouched || ! this.open) {
+                    return;
+                }
+
+                const active = this.activeForm();
+
+                if (! active) {
+                    return;
+                }
+
+                const settledRoot = event?.target instanceof Node ? event.target : null;
+
+                // Pricing Alpine roots wrap the form; accept settle from that subtree.
+                if (settledRoot && ! settledRoot.contains(active) && ! active.contains(settledRoot)) {
+                    return;
+                }
+
+                adoptRenderedBaseline(active);
+            };
+
+            dialog.addEventListener('input', this._authoringTouchHandler, true);
+            dialog.addEventListener('change', this._authoringTouchHandler, true);
+            dialog.addEventListener('ark-line-editor-settled', this._editorSettledHandler);
+        },
+
+        teardownEditorBaselineHooks() {
+            const dialog = this.$refs.dialog;
+
+            if (dialog && this._authoringTouchHandler) {
+                dialog.removeEventListener('input', this._authoringTouchHandler, true);
+                dialog.removeEventListener('change', this._authoringTouchHandler, true);
+            }
+
+            if (dialog && this._editorSettledHandler) {
+                dialog.removeEventListener('ark-line-editor-settled', this._editorSettledHandler);
+            }
+
+            this._authoringTouchHandler = null;
+            this._editorSettledHandler = null;
         },
 
         syncLineCreateForm() {
@@ -743,8 +833,10 @@ export function arkWorkspaceModal(config = {}) {
             }
 
             const form = this.activeForm();
+            // Prefer authoring fields. Skip search comboboxes (tax treatment) so opening
+            // the modal does not expand dropdown chrome and pulse dialog height.
             const preferred = form?.querySelector(
-                'textarea:not([disabled]), input:not([type="hidden"]):not([disabled]), select:not([disabled])',
+                'textarea:not([disabled]), input:not([type="hidden"]):not([type="search"]):not([disabled]), select:not([disabled])',
             );
 
             if (preferred instanceof HTMLElement) {
@@ -794,8 +886,18 @@ export function arkWorkspaceModal(config = {}) {
                 return [];
             }
 
-            return [...dialog.querySelectorAll('form[data-workspace-modal-form]')]
+            const visible = [...dialog.querySelectorAll('form[data-workspace-modal-form]')]
                 .filter((form) => this.panelIsVisible(form.closest('[data-workspace-modal-panel]')));
+
+            if (visible.length > 0) {
+                return visible;
+            }
+
+            // x-show can lag one frame behind task flips (especially edit-line). Fall back to
+            // the active authoring form so Cancel/Escape still see real dirty state.
+            const active = this.open ? this.activeForm() : null;
+
+            return active instanceof HTMLFormElement ? [active] : [];
         },
 
         hasUnsavedModalChanges() {
@@ -892,6 +994,7 @@ export function arkWorkspaceModal(config = {}) {
             const worksheet = this.worksheetRoot();
             const discarded = this.activeForm();
             const drifted = Boolean(worksheet?.remoteDrift);
+            const wasEditLine = this.task === 'edit-line';
 
             this.open = false;
             this.clearDeleteConfirm();
@@ -903,6 +1006,26 @@ export function arkWorkspaceModal(config = {}) {
             this.validationMessage = '';
             this.addWorkChoice = null;
             document.body.classList.remove('overflow-y-hidden');
+
+            if (wasEditLine) {
+                if (typeof worksheet?.clearLineEditQueryParam === 'function') {
+                    worksheet.clearLineEditQueryParam();
+                } else {
+                    const url = new URL(window.location.href);
+
+                    if (url.searchParams.has('editing_line')) {
+                        url.searchParams.delete('editing_line');
+                        window.history.replaceState(
+                            window.history.state,
+                            '',
+                            `${url.pathname}${url.search}${url.hash}`,
+                        );
+                    }
+                }
+
+                window.ARK?.roWorkspaceMemory?.clearEditingLine?.();
+                window.ARK?.roWorkspaceMemory?.persist?.();
+            }
 
             const invokeEl = this.invokeEl;
             this.invokeEl = null;
@@ -921,6 +1044,16 @@ export function arkWorkspaceModal(config = {}) {
         onEscape() {
             if (! this.open) {
                 return;
+            }
+
+            // Innermost financial listbox dismisses before the authoring modal.
+            const openFin = this.$el?.querySelector?.('[data-line-financial-controls][data-fin-menu-open]');
+            if (openFin) {
+                const alpine = window.Alpine?.$data?.(openFin);
+                if (alpine && typeof alpine.closeMenus === 'function') {
+                    alpine.closeMenus();
+                    return;
+                }
             }
 
             this.requestClose();

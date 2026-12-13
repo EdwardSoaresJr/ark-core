@@ -25,36 +25,9 @@
     data-continuity-region="line"
     data-line-type="{{ $line->type->value }}"
     @if ($procurementTone) data-procurement-tone="{{ $procurementTone }}" @endif
-    @class([
-        'list-group-item scroll-mt-24',
-        'list-group-item-action' => $showActions && ! $isTerminal && $lineGrid !== 'review',
-    ])
-    @if ($showActions && ! $isTerminal && $lineGrid !== 'review')
-        @click="
-            if ($event.target.closest('[data-line-card-ignore], a, button, select, input, textarea, summary, label')) {
-                return;
-            }
-
-            const editLink = $el.querySelector('[data-line-edit-trigger]');
-
-            if (editLink && typeof editLine === 'function') {
-                editLine({ preventDefault() {}, currentTarget: editLink });
-            }
-        "
-        @keydown.enter.prevent="
-            const editLink = $el.querySelector('[data-line-edit-trigger]');
-            if (editLink && typeof editLine === 'function') {
-                editLine({ preventDefault() {}, currentTarget: editLink });
-            }
-        "
-        @keydown.space.prevent="
-            const editLink = $el.querySelector('[data-line-edit-trigger]');
-            if (editLink && typeof editLine === 'function') {
-                editLine({ preventDefault() {}, currentTarget: editLink });
-            }
-        "
-    @endif
+    class="list-group-item scroll-mt-24"
 >
+{{-- Line rows are not edit triggers. Use the explicit Edit control (data-line-edit-trigger). --}}
     @if ($lineAccentColor)
         <div class="card-status-start bg-{{ $lineAccentColor }}"></div>
     @endif

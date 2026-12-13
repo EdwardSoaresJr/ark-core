@@ -97,6 +97,8 @@
             sell: config.sell || '',
             markup: config.markup || '',
             sellEdited: Boolean(config.sellEdited),
+            {{-- Edit forms: keep server sell until cost/matrix change. Init preview must not dirty Cancel. --}}
+            preservePersistedSell: Boolean(config.preservePersistedSell),
             laborCharge: config.laborCharge || '',
             laborChargeEdited: Boolean(config.laborChargeEdited),
             useCalculatedLaborChargeFlag: false,
@@ -109,6 +111,21 @@
             previewSequence: 0,
             previewing: false,
             pricingSelection: '',
+            releasePersistedSell() {
+                this.preservePersistedSell = false;
+            },
+            notifyLineEditorSettled() {
+                const root = this.$el;
+
+                if (! root?.dispatchEvent) {
+                    return;
+                }
+
+                root.dispatchEvent(new CustomEvent('ark-line-editor-settled', {
+                    bubbles: true,
+                    detail: { type: this.type || null },
+                }));
+            },
             hasLineType() {
                 return this.type !== '';
             },
@@ -182,7 +199,14 @@
                 this.pricingSelection = this.pricingMode === 'manual' ? 'manual' : this.matrixKey;
                 this.queuePreview(0);
                 this.scrollLineEntryIntoView();
-                this.$nextTick(() => this.applyPartPullFlagCoupling());
+                this.$nextTick(() => {
+                    this.applyPartPullFlagCoupling();
+
+                    // Matrix edit lines skip sell mutation; settle immediately so modal baseline is honest.
+                    if (this.preservePersistedSell || (this.type !== 'part' && this.type !== 'sublet')) {
+                        this.notifyLineEditorSettled();
+                    }
+                });
             },
             applyPartPullFlagCoupling() {
                 const coreCheckbox = this.$el.querySelector('input[name="has_core"][type="checkbox"]');
@@ -248,6 +272,12 @@
                     return;
                 }
 
+                // Workspace modal hosts line editors in a fixed dialog. Window scrolling
+                // fights body overflow locking and visually oscillates the dialog size.
+                if (this.$el?.closest?.('#workspace-modal-host, [data-workspace-modal-open="1"]')) {
+                    return;
+                }
+
                 window.clearTimeout(this.lineEntryScrollTimer);
 
                 this.lineEntryScrollTimer = window.setTimeout(() => {
@@ -309,9 +339,12 @@
                 }, 50);
             },
             onCostInput() {
+                this.releasePersistedSell();
                 this.queuePreview(120);
             },
             onSubletCostInput() {
+                this.releasePersistedSell();
+
                 if (String(this.markup).trim() !== '' && ! this.sellEdited) {
                     this.applySubletMarkupToSell();
                 }
@@ -319,6 +352,7 @@
                 this.queuePreview(120);
             },
             onSubletMarkupInput() {
+                this.releasePersistedSell();
                 this.applySubletMarkupToSell();
                 this.queuePreview(120);
             },
@@ -353,12 +387,14 @@
                 return 'Enter vendor cost, apply markup, or set sell price directly.';
             },
             onCostBlur() {
+                this.releasePersistedSell();
                 this.queuePreview(0);
             },
             onPricingSelectionChange(event) {
                 const selection = event?.target?.value ?? this.pricingSelection;
                 this.pricingSelection = selection;
                 this.pricingMode = selection === 'manual' ? 'manual' : 'matrix';
+                this.releasePersistedSell();
 
                 if (this.pricingMode === 'matrix') {
                     this.matrixKey = selection;
@@ -390,6 +426,7 @@
                     return;
                 }
 
+                this.releasePersistedSell();
                 this.sellEdited = true;
 
                 if (this.type === 'labor') {
@@ -874,7 +911,7 @@
                 this.previewTimer = setTimeout(() => this.refreshPreview(), delay);
             },
             applyMatrixSellFromServer(payload) {
-                if (this.pricingMode !== 'matrix' || this.sellEdited) {
+                if (this.pricingMode !== 'matrix' || this.sellEdited || this.preservePersistedSell) {
                     return;
                 }
 
@@ -1029,7 +1066,7 @@
                     this.markupPercentage = payload.markup_percentage;
                     this.applyMatrixSellFromServer(payload);
 
-                    if (this.type === 'sublet' && ! this.sellEdited && payload.markup_percentage) {
+                    if (this.type === 'sublet' && ! this.sellEdited && ! this.preservePersistedSell && payload.markup_percentage) {
                         this.markup = payload.markup_percentage;
                     }
                 } catch {
@@ -1039,10 +1076,14 @@
 
                     if (requestId === this.previewSequence) {
                         this.previewing = false;
+                        this.notifyLineEditorSettled();
                     }
                 }
             },
         });
+
+        @include('operations.repair-orders.partials.ark-line-financial-controls-script')
+
 
     </script>
 

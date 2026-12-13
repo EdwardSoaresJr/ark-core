@@ -86,7 +86,8 @@ final class AccountsReceivableCardCaptureController extends Controller
                 'source_token' => $data['source_token'] ?? null,
                 'device_ref' => $data['device_ref'] ?? null,
                 'stub_scenario' => app()->environment('local', 'testing') ? ($data['stub_scenario'] ?? null) : null,
-                'paid_on' => $data['paid_at'] ?? null,
+                // Live integrated AR captures use processor confirmation time — ignore client paid_at.
+                'paid_on' => null,
                 'intent_key' => $data[WorksheetMutationIdempotency::FIELD],
                 'reference' => filled($data['reference'] ?? null) ? trim((string) $data['reference']) : null,
                 'disposition' => OverpaymentDisposition::tryFrom((string) ($data['disposition'] ?? ''))

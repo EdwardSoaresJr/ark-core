@@ -59,7 +59,17 @@
 @endif
 
 @if (($breakdown['tax_cents'] ?? 0) > 0 && filled($breakdown['tax'] ?? null))
-    @if ($isStaff)
+    @if (($breakdown['tax_presentation'] ?? 'combined') === 'itemized' && ($breakdown['tax_components'] ?? []) !== [])
+        @foreach ($breakdown['tax_components'] as $taxComponent)
+            @if ($isStaff)
+                <div class="ops-total-row py-1.5"><dt class="text-slate-500">{{ $taxComponent['name'] ?? 'Tax' }} ({{ $taxComponent['rate'] ?? '0' }}%)</dt><dd class="font-semibold tabular-nums text-slate-950">{{ $taxComponent['amount'] ?? '' }}</dd></div>
+            @elseif ($isPdf)
+                <div class="totals-row"><span>{{ $taxComponent['name'] ?? 'Tax' }} ({{ $taxComponent['rate'] ?? '0' }}%)</span><strong>{{ $taxComponent['amount'] ?? '' }}</strong></div>
+            @else
+                <div class="flex items-center justify-between gap-3"><dt class="text-slate-600">{{ $taxComponent['name'] ?? 'Tax' }} ({{ $taxComponent['rate'] ?? '0' }}%)</dt><dd class="font-semibold tabular-nums text-slate-950">{{ $taxComponent['amount'] ?? '' }}</dd></div>
+            @endif
+        @endforeach
+    @elseif ($isStaff)
         <div class="ops-total-row py-1.5"><dt class="text-slate-500">{{ $breakdown['customer_tax_label'] ?? 'Tax' }}</dt><dd class="font-semibold tabular-nums text-slate-950">{{ $breakdown['tax'] }}</dd></div>
     @elseif ($isPdf)
         <div class="totals-row"><span>{{ $breakdown['customer_tax_label'] ?? 'Tax' }}</span><strong>{{ $breakdown['tax'] }}</strong></div>
