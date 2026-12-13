@@ -1,0 +1,154 @@
+TAP version 13
+# Subtest: sales tax and shop fee share one listbox component
+ok 1 - sales tax and shop fee share one listbox component
+  ---
+  duration_ms: 0.457625
+  type: 'test'
+  ...
+# Subtest: financial menus dismiss without changing values and close each other
+ok 2 - financial menus dismiss without changing values and close each other
+  ---
+  duration_ms: 0.107541
+  type: 'test'
+  ...
+# Subtest: workspace modal Escape closes innermost financial menu first
+ok 3 - workspace modal Escape closes innermost financial menu first
+  ---
+  duration_ms: 0.083375
+  type: 'test'
+  ...
+# Subtest: shared dropdown chrome is theme-aware and labor edit includes controls
+ok 4 - shared dropdown chrome is theme-aware and labor edit includes controls
+  ---
+  duration_ms: 0.08775
+  type: 'test'
+  ...
+# Subtest: RO workspace memory never re-injects editing_line onto a clean URL
+ok 5 - RO workspace memory never re-injects editing_line onto a clean URL
+  ---
+  duration_ms: 0.349541
+  type: 'test'
+  ...
+# Subtest: scroll restore prefers the explicit URL editing_line only
+ok 6 - scroll restore prefers the explicit URL editing_line only
+  ---
+  duration_ms: 0.116292
+  type: 'test'
+  ...
+# Subtest: clearRoEditingLineMemory is exported for Cancel and Save paths
+ok 7 - clearRoEditingLineMemory is exported for Cancel and Save paths
+  ---
+  duration_ms: 0.117209
+  type: 'test'
+  ...
+# Subtest: modal close clears editing_line for edit-line tasks only after accepted close
+ok 8 - modal close clears editing_line for edit-line tasks only after accepted close
+  ---
+  duration_ms: 0.11975
+  type: 'test'
+  ...
+# Subtest: flush departing workspace only when boot key still matches the page being left
+ok 9 - flush departing workspace only when boot key still matches the page being left
+  ---
+  duration_ms: 0.410917
+  type: 'test'
+  ...
+# Subtest: active workspace uses live dirty; inactive uses sticky session only
+ok 10 - active workspace uses live dirty; inactive uses sticky session only
+  ---
+  duration_ms: 0.108167
+  type: 'test'
+  ...
+# Subtest: read-only workspace with adopted hydration baseline does not look dirty
+ok 11 - read-only workspace with adopted hydration baseline does not look dirty
+  ---
+  duration_ms: 0.088041
+  type: 'test'
+  ...
+# Subtest: failed autosave keeps dirty; successful save with no remaining form drift is clean
+ok 12 - failed autosave keeps dirty; successful save with no remaining form drift is clean
+  ---
+  duration_ms: 0.043709
+  type: 'test'
+  ...
+# Subtest: dirty bindings adopt rendered baselines on init then syncDirty
+ok 13 - dirty bindings adopt rendered baselines on init then syncDirty
+  ---
+  duration_ms: 0.11475
+  type: 'test'
+  ...
+# Subtest: cross-workspace navigation flushes departing dirty before location.assign
+ok 14 - cross-workspace navigation flushes departing dirty before location.assign
+  ---
+  duration_ms: 0.077208
+  type: 'test'
+  ...
+# Subtest: confirmed switch-without-saving clears sticky dirty on the departing key
+ok 15 - confirmed switch-without-saving clears sticky dirty on the departing key
+  ---
+  duration_ms: 0.084792
+  type: 'test'
+  ...
+# Subtest: successful settleSaveDirty adopts the submitted snapshot baseline before syncDirty
+ok 16 - successful settleSaveDirty adopts the submitted snapshot baseline before syncDirty
+  ---
+  duration_ms: 0.459291
+  type: 'test'
+  ...
+# Subtest: modal discard keeps its own confirm copy; closed modal is ignored for page dirty
+ok 17 - modal discard keeps its own confirm copy; closed modal is ignored for page dirty
+  ---
+  duration_ms: 0.262166
+  type: 'test'
+  ...
+# Subtest: modal re-adopts baseline after line editor settles unless the advisor already typed
+ok 18 - modal re-adopts baseline after line editor settles unless the advisor already typed
+  ---
+  duration_ms: 0.253583
+  type: 'test'
+  ...
+# Subtest: part matrix edit preserves persisted sell through init preview guidance
+ok 19 - part matrix edit preserves persisted sell through init preview guidance
+  ---
+  duration_ms: 0.416625
+  type: 'test'
+  ...
+# Subtest: workspace modal blade uses a static backdrop and never wires outside-click dismiss
+ok 20 - workspace modal blade uses a static backdrop and never wires outside-click dismiss
+  ---
+  duration_ms: 0.363041
+  type: 'test'
+  ...
+# Subtest: requestClose confirms dirty drafts and onBackdrop is a no-op
+ok 21 - requestClose confirms dirty drafts and onBackdrop is a no-op
+  ---
+  duration_ms: 0.135542
+  type: 'test'
+  ...
+# Subtest: declining discard confirmation does not emit review-request dismissal
+ok 22 - declining discard confirmation does not emit review-request dismissal
+  ---
+  duration_ms: 0.079333
+  type: 'test'
+  ...
+# Subtest: closed modal drafts are ignored by workspace dirty tracking
+ok 23 - closed modal drafts are ignored by workspace dirty tracking
+  ---
+  duration_ms: 0.036125
+  type: 'test'
+  ...
+# Subtest: open modal host is detected and blocks continuity remount
+ok 24 - open modal host is detected and blocks continuity remount
+  ---
+  duration_ms: 0.20925
+  type: 'test'
+  ...
+1..24
+# tests 24
+# suites 0
+# pass 24
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 39.49075
