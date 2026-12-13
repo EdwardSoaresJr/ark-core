@@ -186,8 +186,27 @@ test('submitting each rendered financial form unchanged keeps every stored value
         'default_deposit_diagnostic_labor_category_keys' => ['diagnostic', 'programming'],
     ]);
     // Persist the catalog projection once so an unchanged tax form round-trip does not look like a schema migration.
+    // Link each legacy component to the jurisdiction library the form posts (id === jurisdiction_id).
+    $fresh = $settings->fresh();
+    $catalog = \App\Ark\Operations\EstimatePricing\ShopTaxCatalog::class;
+    $jurisdictions = $catalog::jurisdictionsFromShopSettings($fresh);
+    $profiles = $catalog::normalizeProfiles(
+        $catalog::profilesFromShopSettings($fresh),
+        jurisdictions: $jurisdictions,
+    );
+    foreach ($profiles as &$profile) {
+        foreach ($profile['components'] as &$component) {
+            if (($component['jurisdiction_id'] ?? null) === null && filled($component['id'] ?? null)) {
+                $component['jurisdiction_id'] = (string) $component['id'];
+            }
+        }
+        unset($component);
+    }
+    unset($profile);
+    $profiles = $catalog::syncProfileComponentsWithJurisdictions($profiles, $jurisdictions);
     $settings->update([
-        'tax_profiles' => \App\Ark\Operations\EstimatePricing\ShopTaxCatalog::profilesFromShopSettings($settings->fresh()),
+        'tax_profiles' => $profiles,
+        'tax_jurisdictions' => $jurisdictions,
     ]);
 
     $stored = fn (): array => collect(ShopSettings::current()->fresh()->getAttributes())->except(['updated_at'])->all();

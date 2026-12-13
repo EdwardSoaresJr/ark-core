@@ -85,7 +85,7 @@ test('admin can view operational shop settings defaults', function () {
         ->assertDontSee('Rate Type')
         ->assertSee('Labor rate matrix')
         ->assertDontSee('name="standard_hourly_rate"', false)
-        ->assertSee('Sales tax profiles')
+        ->assertSee('Tax profiles')
         ->assertSee('Customer document presentation')
         ->assertSee('Tax labor')
         ->assertSee('Tax parts')
