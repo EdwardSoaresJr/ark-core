@@ -101,14 +101,14 @@ class RepairOrderLineUpdateController
                     return is_array($line->financial_treatment) ? $line->financial_treatment : null;
                 }
 
+                $settings = \App\Ark\Operations\Settings\ShopSettings::current();
+                $existing = \App\Ark\Operations\EstimatePricing\FinancialTreatment::fromStored($line->financial_treatment);
                 $treatment = \App\Ark\Operations\EstimatePricing\FinancialTreatment::fromRequest($request)
-                    ->withPreservedCustomFrom(
-                        \App\Ark\Operations\EstimatePricing\FinancialTreatment::fromStored($line->financial_treatment),
-                    );
+                    ->forPersist($settings, $existing);
                 $mayCustom = \App\Ark\Runtime\Authorization\PricingAuthority::allows($request->user())
                     || $request->user()?->can('settings.manage') === true;
                 $treatment->assertAuthorizedCustom($mayCustom);
-                $treatment->assertValidForPersist(\App\Ark\Operations\Settings\ShopSettings::current());
+                $treatment->assertValidForPersist($settings);
 
                 return $treatment->toStoredOverrides();
             })(),

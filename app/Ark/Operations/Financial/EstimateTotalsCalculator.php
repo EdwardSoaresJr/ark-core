@@ -611,6 +611,10 @@ class EstimateTotalsCalculator
         $concernsById = $repairOrder->concerns->keyBy('id');
         $feeSettings = $this->settingsWithShopFeeProfile($settings, $shopFeeProfile);
 
+        // Promote last_resolved components into tax_group_snapshot before resolve so catalog
+        // edits cannot reprice explicit TAX_GROUP overrides through live ShopSettings.
+        $this->promoteTaxGroupSnapshotsFromLastResolved($repairOrder);
+
         foreach ($repairOrder->lines as $line) {
             $subtotalCents = $subtotals[$line->id];
             $standingDiscountCents = $standingDiscounts[$line->id] ?? 0;
@@ -826,6 +830,107 @@ class EstimateTotalsCalculator
     }
 
     /**
+     * Persist frozen tax-group calculation inputs from prior calculator output only.
+     * Does not read live ShopSettings (that would reintroduce the P1 integrity defect).
+     */
+    private function promoteTaxGroupSnapshotsFromLastResolved(RepairOrder $repairOrder): void
+    {
+        foreach ($repairOrder->concerns as $concern) {
+            $treatment = FinancialTreatment::fromStored($concern->financial_treatment);
+            if ($treatment->taxMode !== FinancialTreatment::TAX_GROUP || $treatment->taxGroupSnapshot !== []) {
+                continue;
+            }
+
+            $promoted = FinancialTreatment::snapshotFromLastResolved(
+                $treatment->taxGroupKey,
+                $treatment->lastResolved,
+            );
+            if ($promoted === []) {
+                continue;
+            }
+
+            $concern->forceFill([
+                'financial_treatment' => array_filter([
+                    ...($treatment->withTaxGroupSnapshot($promoted)->toStoredOverrides() ?? []),
+                    'last_resolved' => $treatment->lastResolved === [] ? null : $treatment->lastResolved,
+                ], static fn (mixed $value): bool => $value !== null),
+            ])->save();
+        }
+
+        $repairOrder->unsetRelation('concerns');
+        $repairOrder->load('concerns');
+
+        foreach ($repairOrder->lines as $line) {
+            $treatment = FinancialTreatment::fromStored($line->financial_treatment);
+            if ($treatment->taxMode !== FinancialTreatment::TAX_GROUP || $treatment->taxGroupSnapshot !== []) {
+                continue;
+            }
+
+            $promoted = FinancialTreatment::snapshotFromLastResolved(
+                $treatment->taxGroupKey,
+                $treatment->lastResolved,
+            );
+            if ($promoted === []) {
+                continue;
+            }
+
+            $line->forceFill([
+                'financial_treatment' => array_filter([
+                    ...($treatment->withTaxGroupSnapshot($promoted)->toStoredOverrides() ?? []),
+                    'last_resolved' => $treatment->lastResolved === [] ? null : $treatment->lastResolved,
+                ], static fn (mixed $value): bool => $value !== null),
+            ])->save();
+        }
+
+        $repairOrder->unsetRelation('lines');
+        $repairOrder->load('lines');
+    }
+
+    /**
+     * Freeze explicit TAX_GROUP treatments at the customer-authorization boundary.
+     * Prefer last_resolved inputs; only fall back to the live catalog when no prior
+     * calculation exists (first authorization of a freshly selected group).
+     */
+    public function freezeTaxGroupSnapshotsForAuthorization(RepairOrder $repairOrder, ShopSettings $settings): void
+    {
+        $repairOrder->loadMissing(['lines', 'concerns']);
+
+        foreach ($repairOrder->concerns as $concern) {
+            $treatment = FinancialTreatment::fromStored($concern->financial_treatment)
+                ->withEnsuredTaxGroupSnapshot($settings);
+            if ($treatment->taxMode !== FinancialTreatment::TAX_GROUP || $treatment->taxGroupSnapshot === []) {
+                continue;
+            }
+
+            $concern->forceFill([
+                'financial_treatment' => array_filter([
+                    ...($treatment->toStoredOverrides() ?? []),
+                    'last_resolved' => $treatment->lastResolved === [] ? null : $treatment->lastResolved,
+                ], static fn (mixed $value): bool => $value !== null),
+            ])->save();
+        }
+
+        foreach ($repairOrder->lines as $line) {
+            $treatment = FinancialTreatment::fromStored($line->financial_treatment)
+                ->withEnsuredTaxGroupSnapshot($settings);
+            if ($treatment->taxMode !== FinancialTreatment::TAX_GROUP || $treatment->taxGroupSnapshot === []) {
+                continue;
+            }
+
+            $line->forceFill([
+                'financial_treatment' => array_filter([
+                    ...($treatment->toStoredOverrides() ?? []),
+                    'last_resolved' => $treatment->lastResolved === [] ? null : $treatment->lastResolved,
+                ], static fn (mixed $value): bool => $value !== null),
+            ])->save();
+        }
+
+        $repairOrder->unsetRelation('lines');
+        $repairOrder->unsetRelation('concerns');
+        $repairOrder->load(['lines', 'concerns']);
+    }
+
+    /**
      * @param  array<string, mixed>|null  $stored
      * @param  array<string, mixed>  $snapshot
      * @return array<string, mixed>|null
@@ -834,7 +939,29 @@ class EstimateTotalsCalculator
     {
         $base = is_array($stored) ? $stored : [];
         unset($base['last_resolved']);
-        $overrides = FinancialTreatment::fromStored($base)->toStoredOverrides() ?? [];
+        $treatment = FinancialTreatment::fromStored($base);
+
+        // Persist a frozen tax-group stamp from calculator outputs when missing so later
+        // catalog edits cannot reprice through live ShopSettings resolution.
+        if ($treatment->taxMode === FinancialTreatment::TAX_GROUP
+            && $treatment->taxGroupSnapshot === []
+            && is_array($snapshot['components'] ?? null)
+            && $snapshot['components'] !== []) {
+            $treatment = $treatment->withTaxGroupSnapshot(
+                FinancialTreatment::buildTaxGroupSnapshot(
+                    [
+                        'key' => (string) ($snapshot['tax_group_key'] ?? $treatment->taxGroupKey ?? ''),
+                        'name' => (string) ($snapshot['tax_group_label'] ?? 'Tax group'),
+                        'taxable_labor' => true,
+                        'taxable_parts' => true,
+                        'taxable_shop_fees' => false,
+                    ],
+                    array_values(array_filter($snapshot['components'], 'is_array')),
+                ),
+            );
+        }
+
+        $overrides = $treatment->toStoredOverrides() ?? [];
         $overrides['last_resolved'] = $snapshot;
 
         return $overrides;

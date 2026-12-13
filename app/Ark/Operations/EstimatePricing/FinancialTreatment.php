@@ -2,6 +2,8 @@
 
 namespace App\Ark\Operations\EstimatePricing;
 
+use App\Ark\Operations\Settings\ShopSettings;
+use Brick\Math\BigDecimal;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -9,6 +11,9 @@ use Illuminate\Validation\ValidationException;
 /**
  * Concern/line override for tax group selection and shop-fee eligibility.
  * Independent axes: changing tax does not change shop fee and vice versa.
+ *
+ * Explicit TAX_GROUP selections carry a frozen tax_group_snapshot so approved
+ * (and previously calculated) work does not silently reprice when ShopSettings change.
  */
 final class FinancialTreatment
 {
@@ -28,7 +33,8 @@ final class FinancialTreatment
 
     /**
      * @param  list<array<string, mixed>>  $customComponents
-     * @param  list<array<string, mixed>>  $lastResolved
+     * @param  array<string, mixed>  $taxGroupSnapshot
+     * @param  array<string, mixed>  $lastResolved
      */
     public function __construct(
         public readonly string $taxMode = self::TAX_INHERIT,
@@ -36,6 +42,7 @@ final class FinancialTreatment
         public readonly array $customComponents = [],
         public readonly string $shopFeeMode = self::FEE_INHERIT,
         public readonly ?string $exemptionReference = null,
+        public readonly array $taxGroupSnapshot = [],
         public readonly array $lastResolved = [],
     ) {}
 
@@ -67,6 +74,7 @@ final class FinancialTreatment
             }
         }
 
+        $snapshot = is_array($stored['tax_group_snapshot'] ?? null) ? $stored['tax_group_snapshot'] : [];
         $lastResolved = is_array($stored['last_resolved'] ?? null) ? $stored['last_resolved'] : [];
 
         return new self(
@@ -77,6 +85,7 @@ final class FinancialTreatment
             exemptionReference: filled($stored['exemption_reference'] ?? null)
                 ? (string) $stored['exemption_reference']
                 : null,
+            taxGroupSnapshot: $snapshot,
             lastResolved: $lastResolved,
         );
     }
@@ -152,8 +161,194 @@ final class FinancialTreatment
             customComponents: $existing->customComponents,
             shopFeeMode: $this->shopFeeMode,
             exemptionReference: $this->exemptionReference,
+            taxGroupSnapshot: $this->taxGroupSnapshot,
             lastResolved: $this->lastResolved,
         );
+    }
+
+    /**
+     * Keep a prior tax-group stamp when the same group remains selected so ordinary edits and
+     * catalog churn cannot silently restamp approved calculation inputs from live settings.
+     */
+    public function withPreservedTaxGroupSnapshotFrom(?self $existing): self
+    {
+        if ($this->taxMode !== self::TAX_GROUP) {
+            return new self(
+                taxMode: $this->taxMode,
+                taxGroupKey: $this->taxGroupKey,
+                customComponents: $this->customComponents,
+                shopFeeMode: $this->shopFeeMode,
+                exemptionReference: $this->exemptionReference,
+                taxGroupSnapshot: [],
+                lastResolved: $this->lastResolved,
+            );
+        }
+
+        if ($existing !== null
+            && $existing->taxMode === self::TAX_GROUP
+            && $existing->taxGroupKey === $this->taxGroupKey
+            && $existing->taxGroupSnapshot !== []) {
+            return new self(
+                taxMode: $this->taxMode,
+                taxGroupKey: $this->taxGroupKey,
+                customComponents: $this->customComponents,
+                shopFeeMode: $this->shopFeeMode,
+                exemptionReference: $this->exemptionReference,
+                taxGroupSnapshot: $existing->taxGroupSnapshot,
+                lastResolved: $this->lastResolved !== [] ? $this->lastResolved : $existing->lastResolved,
+            );
+        }
+
+        return $this;
+    }
+
+    /**
+     * Stamp the selected tax group from the current shop catalog (new selection / first persist).
+     */
+    public function withTaxGroupSnapshotFromCatalog(ShopSettings $settings): self
+    {
+        if ($this->taxMode !== self::TAX_GROUP || ! filled($this->taxGroupKey)) {
+            return $this;
+        }
+
+        if ($this->taxGroupSnapshot !== []) {
+            return $this;
+        }
+
+        $group = null;
+        foreach (ShopTaxCatalog::profilesFromShopSettings($settings) as $profile) {
+            if (($profile['key'] ?? null) === $this->taxGroupKey) {
+                $group = $profile;
+                break;
+            }
+        }
+
+        if ($group === null) {
+            return $this;
+        }
+
+        return $this->withTaxGroupSnapshot(self::buildTaxGroupSnapshot(
+            $group,
+            ShopTaxCatalog::resolveGroupComponents($group, ShopTaxCatalog::jurisdictionsFromShopSettings($settings)),
+        ));
+    }
+
+    /**
+     * @param  array<string, mixed>  $snapshot
+     */
+    public function withTaxGroupSnapshot(array $snapshot): self
+    {
+        return new self(
+            taxMode: $this->taxMode,
+            taxGroupKey: $this->taxGroupKey,
+            customComponents: $this->customComponents,
+            shopFeeMode: $this->shopFeeMode,
+            exemptionReference: $this->exemptionReference,
+            taxGroupSnapshot: $snapshot,
+            lastResolved: $this->lastResolved,
+        );
+    }
+
+    /**
+     * Backfill a missing group stamp from last_resolved (preferred) or live catalog.
+     * Used at authorization / recalculate so legacy TAX_GROUP rows gain historical protection.
+     */
+    public function withEnsuredTaxGroupSnapshot(ShopSettings $settings): self
+    {
+        if ($this->taxMode !== self::TAX_GROUP || $this->taxGroupSnapshot !== []) {
+            return $this;
+        }
+
+        $fromResolved = self::snapshotFromLastResolved($this->taxGroupKey, $this->lastResolved);
+        if ($fromResolved !== []) {
+            return $this->withTaxGroupSnapshot($fromResolved);
+        }
+
+        return $this->withTaxGroupSnapshotFromCatalog($settings);
+    }
+
+    /**
+     * @param  array<string, mixed>  $group
+     * @param  list<array<string, mixed>>  $components
+     * @return array<string, mixed>
+     */
+    public static function buildTaxGroupSnapshot(array $group, array $components): array
+    {
+        return [
+            'key' => (string) ($group['key'] ?? ''),
+            'name' => (string) ($group['name'] ?? 'Tax group'),
+            'taxable_labor' => (bool) ($group['taxable_labor'] ?? false),
+            'taxable_parts' => (bool) ($group['taxable_parts'] ?? true),
+            'taxable_shop_fees' => (bool) ($group['taxable_shop_fees'] ?? false),
+            'components' => array_values(array_map(static function (array $component): array {
+                return [
+                    'id' => (string) ($component['id'] ?? $component['jurisdiction_id'] ?? ''),
+                    'jurisdiction_id' => $component['jurisdiction_id'] ?? ($component['id'] ?? null),
+                    'name' => (string) ($component['name'] ?? 'Tax'),
+                    'rate' => (string) ($component['rate'] ?? '0'),
+                    'jurisdiction_type' => (string) ($component['jurisdiction_type'] ?? 'other'),
+                    'reporting_code' => $component['reporting_code'] ?? null,
+                    'sort_order' => (int) ($component['sort_order'] ?? 0),
+                    'is_active' => (bool) ($component['is_active'] ?? true),
+                ];
+            }, $components)),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $lastResolved
+     * @return array<string, mixed>
+     */
+    public static function snapshotFromLastResolved(?string $groupKey, array $lastResolved): array
+    {
+        $components = $lastResolved['components'] ?? null;
+        if (! is_array($components) || $components === []) {
+            return [];
+        }
+
+        $key = filled($groupKey)
+            ? (string) $groupKey
+            : (string) ($lastResolved['tax_group_key'] ?? '');
+
+        if ($key === '') {
+            return [];
+        }
+
+        return [
+            'key' => $key,
+            'name' => (string) ($lastResolved['tax_group_label'] ?? 'Tax group'),
+            'taxable_labor' => true,
+            'taxable_parts' => true,
+            'taxable_shop_fees' => false,
+            'components' => array_values(array_map(static function (array $component): array {
+                return [
+                    'id' => (string) ($component['id'] ?? ''),
+                    'jurisdiction_id' => $component['jurisdiction_id'] ?? ($component['id'] ?? null),
+                    'name' => (string) ($component['name'] ?? 'Tax'),
+                    'rate' => (string) ($component['rate'] ?? '0'),
+                    'jurisdiction_type' => (string) ($component['jurisdiction_type'] ?? 'other'),
+                    'reporting_code' => $component['reporting_code'] ?? null,
+                    'sort_order' => (int) ($component['sort_order'] ?? 0),
+                    'is_active' => true,
+                ];
+            }, array_filter($components, 'is_array'))),
+        ];
+    }
+
+    /**
+     * Prepare a treatment for persistence: preserve prior stamps, then stamp new groups from catalog.
+     */
+    public function forPersist(ShopSettings $settings, ?self $existing = null): self
+    {
+        $treatment = $this
+            ->withPreservedCustomFrom($existing)
+            ->withPreservedTaxGroupSnapshotFrom($existing);
+
+        if ($treatment->taxMode === self::TAX_GROUP && $treatment->taxGroupSnapshot === []) {
+            $treatment = $treatment->withTaxGroupSnapshotFromCatalog($settings);
+        }
+
+        return $treatment;
     }
 
     /**
@@ -182,6 +377,7 @@ final class FinancialTreatment
             'custom_components' => $this->customComponents === [] ? null : $this->customComponents,
             'shop_fee_mode' => $this->shopFeeMode,
             'exemption_reference' => $this->exemptionReference,
+            'tax_group_snapshot' => $this->taxGroupSnapshot === [] ? null : $this->taxGroupSnapshot,
             'last_resolved' => $this->lastResolved === [] ? null : $this->lastResolved,
         ], static fn (mixed $value): bool => $value !== null);
     }
@@ -197,7 +393,7 @@ final class FinancialTreatment
     }
 
     /**
-     * @param  list<array<string, mixed>>  $resolved
+     * @param  array<string, mixed>  $snapshot
      */
     public function withLastResolved(array $snapshot): self
     {
@@ -207,12 +403,13 @@ final class FinancialTreatment
             customComponents: $this->customComponents,
             shopFeeMode: $this->shopFeeMode,
             exemptionReference: $this->exemptionReference,
+            taxGroupSnapshot: $this->taxGroupSnapshot,
             lastResolved: $snapshot,
         );
     }
 
     /**
-     * Override keys only (no calculator snapshot).
+     * Override keys only (no calculator last_resolved output).
      *
      * @return array<string, mixed>|null
      */
@@ -228,6 +425,7 @@ final class FinancialTreatment
             'custom_components' => $this->customComponents === [] ? null : $this->customComponents,
             'shop_fee_mode' => $this->shopFeeMode,
             'exemption_reference' => $this->exemptionReference,
+            'tax_group_snapshot' => $this->taxGroupSnapshot === [] ? null : $this->taxGroupSnapshot,
         ], static fn (mixed $value): bool => $value !== null);
     }
 
@@ -247,13 +445,18 @@ final class FinancialTreatment
     /**
      * Reject invalid custom/group selections rather than silently falling back or exempting.
      */
-    public function assertValidForPersist(\App\Ark\Operations\Settings\ShopSettings $settings): void
+    public function assertValidForPersist(ShopSettings $settings): void
     {
         if ($this->taxMode === self::TAX_GROUP) {
             if (! filled($this->taxGroupKey)) {
                 throw ValidationException::withMessages([
                     'financial_tax_group_key' => 'Select a tax group.',
                 ]);
+            }
+
+            // Stamped historical groups remain valid even if the live catalog deactivated them.
+            if ($this->taxGroupSnapshot !== [] && ($this->taxGroupSnapshot['key'] ?? null) === $this->taxGroupKey) {
+                return;
             }
 
             $found = false;
@@ -276,7 +479,7 @@ final class FinancialTreatment
         }
     }
 
-    public function assertValidCustomComponents(\App\Ark\Operations\Settings\ShopSettings $settings): void
+    public function assertValidCustomComponents(ShopSettings $settings): void
     {
         if ($this->taxMode !== self::TAX_CUSTOM) {
             return;
@@ -321,7 +524,7 @@ final class FinancialTreatment
 
             $rate = (string) ($row['rate'] ?? $jurisdiction['rate'] ?? '0');
             try {
-                $decimal = \Brick\Math\BigDecimal::of($rate);
+                $decimal = BigDecimal::of($rate);
             } catch (\Throwable) {
                 throw ValidationException::withMessages([
                     "financial_custom_components.{$index}.rate" => 'Enter a valid tax rate.',

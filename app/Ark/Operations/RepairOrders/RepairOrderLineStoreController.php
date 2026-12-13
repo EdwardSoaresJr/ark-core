@@ -106,15 +106,17 @@ class RepairOrderLineStoreController
             ...NoteAudience::fromRequest($request, $lineType)->persistenceAttributes(),
             'is_overridden' => $pricingAttributes['is_overridden'],
             ...RepairOrderLineLaborInput::persistenceAttributes($pricingAttributes),
-            'financial_treatment' => tap(
-                \App\Ark\Operations\EstimatePricing\FinancialTreatment::fromRequest($request),
-                function (\App\Ark\Operations\EstimatePricing\FinancialTreatment $treatment) use ($request): void {
-                    $mayCustom = \App\Ark\Runtime\Authorization\PricingAuthority::allows($request->user())
-                        || $request->user()?->can('settings.manage') === true;
-                    $treatment->assertAuthorizedCustom($mayCustom);
-                    $treatment->assertValidForPersist(\App\Ark\Operations\Settings\ShopSettings::current());
-                },
-            )->toStoredOverrides(),
+            'financial_treatment' => (function () use ($request): ?array {
+                $settings = \App\Ark\Operations\Settings\ShopSettings::current();
+                $treatment = \App\Ark\Operations\EstimatePricing\FinancialTreatment::fromRequest($request)
+                    ->forPersist($settings);
+                $mayCustom = \App\Ark\Runtime\Authorization\PricingAuthority::allows($request->user())
+                    || $request->user()?->can('settings.manage') === true;
+                $treatment->assertAuthorizedCustom($mayCustom);
+                $treatment->assertValidForPersist($settings);
+
+                return $treatment->toStoredOverrides();
+            })(),
             'subtotal_cents' => $calculator->laborOrLineSubtotalCents([
                 ...$pricingAttributes,
                 'type' => $data['type'],

@@ -26,11 +26,12 @@ class RepairOrderConcernFinancialTreatmentController
         $concurrency->guard($request, $repairOrder);
 
         $request->validate(FinancialTreatment::validationRules($request));
-        $treatment = FinancialTreatment::fromRequest($request)
-            ->withPreservedCustomFrom(FinancialTreatment::fromStored($concern->financial_treatment));
+        $settings = \App\Ark\Operations\Settings\ShopSettings::current();
+        $existing = FinancialTreatment::fromStored($concern->financial_treatment);
+        $treatment = FinancialTreatment::fromRequest($request)->forPersist($settings, $existing);
         $mayCustom = PricingAuthority::allows($request->user()) || $request->user()?->can('settings.manage') === true;
         $treatment->assertAuthorizedCustom($mayCustom);
-        $treatment->assertValidForPersist(\App\Ark\Operations\Settings\ShopSettings::current());
+        $treatment->assertValidForPersist($settings);
 
         $concern->update([
             'financial_treatment' => $treatment->toStoredOverrides(),

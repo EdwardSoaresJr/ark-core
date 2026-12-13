@@ -7,9 +7,6 @@ use App\Ark\Operations\RepairOrders\RepairOrderConcern;
 use App\Ark\Operations\RepairOrders\RepairOrderLine;
 use App\Ark\Operations\RepairOrders\RepairOrderLineType;
 use App\Ark\Operations\Settings\ShopSettings;
-use Brick\Math\BigDecimal;
-use Brick\Math\RoundingMode;
-
 final class FinancialTreatmentResolver
 {
     public function resolve(
@@ -20,8 +17,14 @@ final class FinancialTreatmentResolver
         TaxProfile $roTaxProfile,
         bool $shopFeeEligibleByPolicy = true,
     ): ResolvedFinancialTreatment {
-        $lineTreatment = FinancialTreatment::fromStored($line?->financial_treatment ?? null);
-        $concernTreatment = FinancialTreatment::fromStored($concern?->financial_treatment ?? null);
+        // Promote last_resolved → tax_group_snapshot in memory when the stamp is missing.
+        // Never restamp from live ShopSettings here — that is the P1 integrity defect.
+        $lineTreatment = $this->withPromotedGroupSnapshot(
+            FinancialTreatment::fromStored($line?->financial_treatment ?? null),
+        );
+        $concernTreatment = $this->withPromotedGroupSnapshot(
+            FinancialTreatment::fromStored($concern?->financial_treatment ?? null),
+        );
 
         [$taxable, $components, $taxSource, $groupKey, $groupLabel] = $this->resolveTax(
             $lineTreatment,
@@ -100,12 +103,20 @@ final class FinancialTreatmentResolver
             }
         }
 
-        $typeTaxable = $this->typeIsTaxable($type, $roTaxProfile);
-        if (! $typeTaxable) {
-            return [false, [], $source === 'shop' ? 'shop' : $source, $roTaxProfile->profileKey ?? null, $roTaxProfile->label];
-        }
-
         if ($treatment->taxMode === FinancialTreatment::TAX_GROUP && filled($treatment->taxGroupKey)) {
+            $stamped = $this->componentsFromTaxGroupSnapshot($treatment, $type);
+            if ($stamped !== null) {
+                [$taxable, $components, , $groupKey, $groupLabel] = $stamped;
+
+                return [$taxable, $components, $source, $groupKey, $groupLabel];
+            }
+
+            // Legacy path only when no frozen stamp exists yet (brand-new selection before first persist stamp).
+            $typeTaxableForGroup = $this->typeIsTaxable($type, $roTaxProfile);
+            if (! $typeTaxableForGroup) {
+                return [false, [], $source, $treatment->taxGroupKey, null];
+            }
+
             $group = $this->findGroup($settings, (string) $treatment->taxGroupKey);
             if ($group !== null) {
                 $components = ShopTaxCatalog::resolveGroupComponents($group, ShopTaxCatalog::jurisdictionsFromShopSettings($settings));
@@ -113,6 +124,11 @@ final class FinancialTreatmentResolver
                 return [true, $components, $source, (string) $group['key'], (string) $group['name']];
             }
             // Unknown/inactive group on stored data: fall through to RO stamp rather than exempt.
+        }
+
+        $typeTaxable = $this->typeIsTaxable($type, $roTaxProfile);
+        if (! $typeTaxable) {
+            return [false, [], $source === 'shop' ? 'shop' : $source, $roTaxProfile->profileKey ?? null, $roTaxProfile->label];
         }
 
         // Shop / inherit: RO stamp components.
@@ -137,6 +153,77 @@ final class FinancialTreatmentResolver
             $roTaxProfile->profileKey ?? null,
             $roTaxProfile->label,
         ];
+    }
+
+    /**
+     * @return array{0: bool, 1: list<array<string, mixed>>, 2: string, 3: ?string, 4: ?string}|null
+     */
+    private function componentsFromTaxGroupSnapshot(
+        FinancialTreatment $treatment,
+        ?RepairOrderLineType $type,
+    ): ?array {
+        $snapshot = $treatment->taxGroupSnapshot;
+        if ($snapshot === []) {
+            return null;
+        }
+
+        if (! $this->typeIsTaxableAgainstSnapshot($type, $snapshot)) {
+            return [
+                false,
+                [],
+                'placeholder',
+                (string) ($snapshot['key'] ?? $treatment->taxGroupKey),
+                (string) ($snapshot['name'] ?? 'Tax group'),
+            ];
+        }
+
+        $components = [];
+        foreach ($snapshot['components'] ?? [] as $component) {
+            if (! is_array($component) || ! ($component['is_active'] ?? true)) {
+                continue;
+            }
+            $components[] = [
+                'id' => (string) ($component['id'] ?? $component['jurisdiction_id'] ?? ''),
+                'name' => (string) ($component['name'] ?? 'Tax'),
+                'rate' => (string) ($component['rate'] ?? '0'),
+                'jurisdiction_type' => (string) ($component['jurisdiction_type'] ?? 'other'),
+                'reporting_code' => $component['reporting_code'] ?? null,
+                'is_active' => true,
+                'jurisdiction_id' => $component['jurisdiction_id'] ?? ($component['id'] ?? null),
+            ];
+        }
+
+        return [
+            $components !== [],
+            $components,
+            'placeholder',
+            (string) ($snapshot['key'] ?? $treatment->taxGroupKey),
+            (string) ($snapshot['name'] ?? 'Tax group'),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $snapshot
+     */
+    private function typeIsTaxableAgainstSnapshot(?RepairOrderLineType $type, array $snapshot): bool
+    {
+        if ($type === null) {
+            return false;
+        }
+
+        if (! $type->isTaxableBaseCandidate()) {
+            return false;
+        }
+
+        if ($type->countsTowardLaborRollup() || $type->isPackage()) {
+            return (bool) ($snapshot['taxable_labor'] ?? false);
+        }
+
+        if ($type === RepairOrderLineType::Part) {
+            return (bool) ($snapshot['taxable_parts'] ?? true);
+        }
+
+        return false;
     }
 
     private function typeIsTaxable(?RepairOrderLineType $type, TaxProfile $profile): bool
@@ -196,5 +283,21 @@ final class FinancialTreatmentResolver
         }
 
         return null;
+    }
+
+    private function withPromotedGroupSnapshot(FinancialTreatment $treatment): FinancialTreatment
+    {
+        if ($treatment->taxMode !== FinancialTreatment::TAX_GROUP || $treatment->taxGroupSnapshot !== []) {
+            return $treatment;
+        }
+
+        $fromResolved = FinancialTreatment::snapshotFromLastResolved(
+            $treatment->taxGroupKey,
+            $treatment->lastResolved,
+        );
+
+        return $fromResolved === []
+            ? $treatment
+            : $treatment->withTaxGroupSnapshot($fromResolved);
     }
 }

@@ -241,7 +241,8 @@ function financialHistoricalLifecycleFixture(): array
     ];
 }
 
-// Per-jurisdiction HALF_UP can differ ±$0.01 from legacy combined-rate; legacy ROs are not silently repriced once terminal/stamped.
+// Per-jurisdiction HALF_UP vs combined-rate: max per-line divergence is floor(N/2) cents for N components.
+// Legacy/terminal/issued-document ROs are not silently repriced once stamped.
 test('H01 issued estimate and invoice snapshots stay frozen when shop tax catalog changes', function (): void {
     $fixture = financialHistoricalLifecycleFixture();
     $repairOrder = $fixture['repair_order'];

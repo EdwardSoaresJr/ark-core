@@ -109,8 +109,15 @@ class RepairOrderAuthorizationStoreController
             }
         }
 
+        // Authorization boundary: freeze explicit tax-group calculation inputs before the
+        // approved scope is recorded so later catalog edits cannot silently reprice.
+        $totalsCalculator->freezeTaxGroupSnapshotsForAuthorization(
+            $repairOrder->fresh(['lines', 'concerns']),
+            \App\Ark\Operations\Settings\ShopSettings::current(),
+        );
+
         $recordAuthorization->execute(
-            repairOrder: $repairOrder,
+            repairOrder: $repairOrder->fresh(['lines', 'concerns', 'customer']),
             approvalType: $approvalType,
             source: ApprovalSource::from($data['source']),
             approvedBy: $data['approved_by'],
