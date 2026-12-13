@@ -93,7 +93,25 @@ class RepairOrderLineUpdateController
             'is_overridden' => $pricingAttributes['is_overridden'],
             ...RepairOrderLineLaborInput::persistenceAttributes($pricingAttributes),
             ...($procurementState instanceof PartProcurementState ? ['procurement_state' => $procurementState] : []),
-            'financial_treatment' => \App\Ark\Operations\EstimatePricing\FinancialTreatment::fromRequest($request)->toStoredOverrides(),
+            'financial_treatment' => (function () use ($request, $line): ?array {
+                // Editors without financial controls (e.g. labor) must not wipe stored treatment.
+                if (! $request->exists('financial_tax_selection')
+                    && ! $request->exists('financial_tax_mode')
+                    && ! $request->exists('financial_shop_fee_mode')) {
+                    return is_array($line->financial_treatment) ? $line->financial_treatment : null;
+                }
+
+                $treatment = \App\Ark\Operations\EstimatePricing\FinancialTreatment::fromRequest($request)
+                    ->withPreservedCustomFrom(
+                        \App\Ark\Operations\EstimatePricing\FinancialTreatment::fromStored($line->financial_treatment),
+                    );
+                $mayCustom = \App\Ark\Runtime\Authorization\PricingAuthority::allows($request->user())
+                    || $request->user()?->can('settings.manage') === true;
+                $treatment->assertAuthorizedCustom($mayCustom);
+                $treatment->assertValidForPersist(\App\Ark\Operations\Settings\ShopSettings::current());
+
+                return $treatment->toStoredOverrides();
+            })(),
         ]);
 
         $calculator->recalculateRepairOrder($repairOrder);

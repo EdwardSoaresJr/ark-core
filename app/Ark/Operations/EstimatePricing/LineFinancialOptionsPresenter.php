@@ -2,9 +2,11 @@
 
 namespace App\Ark\Operations\EstimatePricing;
 
+use App\Ark\Operations\RepairOrders\ConcernBillingPosture;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Operations\RepairOrders\RepairOrderConcern;
 use App\Ark\Operations\RepairOrders\RepairOrderLine;
+use App\Ark\Operations\RepairOrders\RepairOrderLineType;
 use App\Ark\Operations\Settings\ShopSettings;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
@@ -25,7 +27,12 @@ final class LineFinancialOptionsPresenter
      *     selected_tax_value: string,
      *     selected_fee_value: string,
      *     preview_tax_cents: int,
-     *     breakdown: list<array{name: string, rate: string, tax_cents: int}>
+     *     breakdown: list<array{name: string, rate: string, tax_cents: int}>,
+     *     jurisdictions: list<array<string, mixed>>,
+     *     custom_components: list<array<string, mixed>>,
+     *     may_customize: bool,
+     *     inherited_tax_label: string,
+     *     inherited_fee_label: string
      * }
      */
     public function forLine(
@@ -33,6 +40,7 @@ final class LineFinancialOptionsPresenter
         RepairOrderConcern $concern,
         ?RepairOrderLine $line,
         ?ShopSettings $settings = null,
+        bool $mayCustomize = false,
     ): array {
         $settings ??= ShopSettings::current();
         $profile = $repairOrder->pricingContext($settings)->taxProfile();
@@ -40,21 +48,25 @@ final class LineFinancialOptionsPresenter
 
         $shopRate = BigDecimal::of((string) ($profile->rate ?: '0'))->toScale(3, RoundingMode::HALF_UP)->__toString();
         $shopLabel = filled($profile->label) ? (string) $profile->label : 'Shop default';
-        $shopTaxableParts = $profile->taxableParts ? $shopLabel.' ('.$shopRate.'%)' : 'Non-taxable';
-        $shopTaxableLabor = $profile->taxableLabor ? $shopLabel.' ('.$shopRate.'%)' : 'Non-taxable';
+        $partsLabel = $profile->taxableParts ? $shopLabel.' ('.$shopRate.'%)' : 'Non-taxable for parts';
+        $laborLabel = $profile->taxableLabor ? $shopLabel.' ('.$shopRate.'%)' : 'Non-taxable for labor';
+        $typeHint = $this->typeTaxHint($line?->type, $profile, $shopLabel, $shopRate);
 
+        $inheritedTaxLabel = $typeHint;
         $taxOptions = [
             [
                 'value' => 'inherit',
-                'label' => 'Use shop default — '.$shopTaxableParts.' (parts) / '.$shopTaxableLabor.' (labor)',
+                'label' => 'Use shop default — '.$typeHint.' (parts: '.$partsLabel.'; labor: '.$laborLabel.')',
             ],
         ];
 
         $concernTreatment = FinancialTreatment::fromStored($concern->financial_treatment ?? null);
         if ($concernTreatment->isTaxOverride()) {
+            $concernTaxLabel = $this->describeTreatment($concernTreatment, $settings, $profile);
+            $inheritedTaxLabel = $concernTaxLabel;
             $taxOptions[] = [
                 'value' => 'inherit_concern',
-                'label' => 'Use concern default — '.$this->describeTreatment($concernTreatment, $settings, $profile),
+                'label' => 'Use concern default — '.$concernTaxLabel,
             ];
         }
 
@@ -70,55 +82,84 @@ final class LineFinancialOptionsPresenter
         }
 
         $taxOptions[] = ['value' => 'non_taxable', 'label' => 'Non-taxable — 0.00%'];
-        $taxOptions[] = ['value' => 'custom', 'label' => 'Custom tax treatment'];
+        if ($mayCustomize) {
+            $taxOptions[] = ['value' => 'custom', 'label' => 'Custom tax treatment…'];
+        }
 
-        $feeRule = $this->describeShopFeeRule($repairOrder, $settings);
+        $feeRule = $this->describeShopFeeRule($repairOrder, $settings, $line?->type, $concern);
+        $inheritedFeeLabel = $feeRule;
         $feeOptions = [
             ['value' => 'inherit', 'label' => 'Use shop default — '.$feeRule],
         ];
         if ($concernTreatment->isShopFeeOverride()) {
+            $concernFeeLabel = $concernTreatment->shopFeeMode === FinancialTreatment::FEE_EXCLUDE
+                ? 'Excluded'
+                : 'Included';
+            $inheritedFeeLabel = $concernFeeLabel;
             $feeOptions[] = [
-                'value' => 'inherit',
-                'label' => 'Use concern default — '.($concernTreatment->shopFeeMode === FinancialTreatment::FEE_EXCLUDE ? 'Excluded' : 'Included'),
+                'value' => 'inherit_concern',
+                'label' => 'Use concern default — '.$concernFeeLabel,
             ];
         }
         $feeOptions[] = ['value' => FinancialTreatment::FEE_INCLUDE, 'label' => 'Include in shop fee calculation'];
         $feeOptions[] = ['value' => FinancialTreatment::FEE_EXCLUDE, 'label' => 'Exclude from shop fee calculation'];
 
-        $selectedTax = match ($resolved->taxSource) {
-            'line' => $this->selectionValueFromTreatment(FinancialTreatment::fromStored($line?->financial_treatment)),
-            'concern' => 'inherit_concern',
+        $lineTreatment = FinancialTreatment::fromStored($line?->financial_treatment ?? null);
+        $selectedTax = match (true) {
+            $lineTreatment->isTaxOverride() => $this->selectionValueFromTreatment($lineTreatment),
+            $concernTreatment->isTaxOverride() => 'inherit_concern',
             default => 'inherit',
         };
-        if ($selectedTax === 'inherit' && ($line?->financial_treatment['tax_mode'] ?? null) === FinancialTreatment::TAX_INHERIT) {
-            $selectedTax = 'inherit';
-        }
 
-        $lineTreatment = FinancialTreatment::fromStored($line?->financial_treatment ?? null);
-        $selectedFee = $lineTreatment->shopFeeMode !== FinancialTreatment::FEE_INHERIT
-            ? $lineTreatment->shopFeeMode
-            : FinancialTreatment::FEE_INHERIT;
+        $selectedFee = match (true) {
+            $lineTreatment->isShopFeeOverride() => $lineTreatment->shopFeeMode,
+            $concernTreatment->isShopFeeOverride() => 'inherit_concern',
+            default => FinancialTreatment::FEE_INHERIT,
+        };
 
         $breakdown = [];
         $previewTax = 0;
         if ($line !== null) {
             $previewTax = (int) $line->tax_cents;
-            foreach ($resolved->components as $component) {
-                $breakdown[] = [
-                    'name' => (string) ($component['name'] ?? 'Tax'),
-                    'rate' => (string) ($component['rate'] ?? '0'),
-                    'tax_cents' => (int) ($component['tax_cents'] ?? 0),
-                ];
+            $last = $lineTreatment->lastResolved;
+            $storedBreakdown = is_array($last['components'] ?? null) ? $last['components'] : [];
+            if ($storedBreakdown !== []) {
+                foreach ($storedBreakdown as $component) {
+                    $breakdown[] = [
+                        'name' => (string) ($component['name'] ?? 'Tax'),
+                        'rate' => (string) ($component['rate'] ?? '0'),
+                        'tax_cents' => (int) ($component['tax_cents'] ?? 0),
+                    ];
+                }
+            } else {
+                foreach ($resolved->components as $component) {
+                    $breakdown[] = [
+                        'name' => (string) ($component['name'] ?? 'Tax'),
+                        'rate' => (string) ($component['rate'] ?? '0'),
+                        'tax_cents' => (int) ($component['tax_cents'] ?? 0),
+                    ];
+                }
             }
         }
 
+        $customComponents = $lineTreatment->taxMode === FinancialTreatment::TAX_CUSTOM
+            ? $lineTreatment->customComponents
+            : ($concernTreatment->taxMode === FinancialTreatment::TAX_CUSTOM
+                ? $concernTreatment->customComponents
+                : []);
+
         return [
             'tax_options' => $taxOptions,
-            'fee_options' => array_values(array_unique($feeOptions, SORT_REGULAR)),
+            'fee_options' => $feeOptions,
             'selected_tax_value' => $selectedTax,
             'selected_fee_value' => $selectedFee,
             'preview_tax_cents' => $previewTax,
             'breakdown' => $breakdown,
+            'jurisdictions' => ShopTaxCatalog::jurisdictionsFromShopSettings($settings),
+            'custom_components' => $customComponents,
+            'may_customize' => $mayCustomize,
+            'inherited_tax_label' => $inheritedTaxLabel,
+            'inherited_fee_label' => $inheritedFeeLabel,
         ];
     }
 
@@ -138,22 +179,63 @@ final class LineFinancialOptionsPresenter
             return 'Non-taxable (0.00%)';
         }
 
+        if ($treatment->taxMode === FinancialTreatment::TAX_CUSTOM) {
+            return 'Custom treatment';
+        }
+
         if ($treatment->taxMode === FinancialTreatment::TAX_GROUP && filled($treatment->taxGroupKey)) {
             foreach (ShopTaxCatalog::profilesFromShopSettings($settings) as $group) {
                 if (($group['key'] ?? null) === $treatment->taxGroupKey) {
                     return (string) $group['name'].' ('.ShopTaxCatalog::combinedRate($group).'%)';
                 }
             }
+
+            return 'Tax group unavailable — shop default will apply';
         }
 
         return (string) $profile->label.' ('.(string) $profile->rate.'%)';
     }
 
-    private function describeShopFeeRule(RepairOrder $repairOrder, ShopSettings $settings): string
+    private function typeTaxHint(?RepairOrderLineType $type, TaxProfile $profile, string $shopLabel, string $shopRate): string
     {
+        if ($type === null) {
+            return $profile->taxableParts || $profile->taxableLabor
+                ? $shopLabel.' ('.$shopRate.'%)'
+                : 'Non-taxable';
+        }
+
+        if ($type === RepairOrderLineType::Part) {
+            return $profile->taxableParts ? $shopLabel.' ('.$shopRate.'%)' : 'Non-taxable for parts';
+        }
+
+        if ($type->countsTowardLaborRollup() || $type->isPackage()) {
+            return $profile->taxableLabor ? $shopLabel.' ('.$shopRate.'%)' : 'Non-taxable for labor';
+        }
+
+        return $shopLabel.' ('.$shopRate.'%)';
+    }
+
+    private function describeShopFeeRule(
+        RepairOrder $repairOrder,
+        ShopSettings $settings,
+        ?RepairOrderLineType $type,
+        RepairOrderConcern $concern,
+    ): string {
         $fee = $repairOrder->pricingContext($settings)->shopFeeProfile();
         if (! $fee->enabled) {
             return 'Excluded (shop fees off)';
+        }
+
+        $posture = $concern->billing_posture instanceof ConcernBillingPosture
+            ? $concern->billing_posture
+            : ConcernBillingPosture::Default;
+        $policy = $repairOrder->shopFeePolicyFor($posture, $settings);
+        if (! ($policy['enabled'] ?? true)) {
+            return 'Excluded for this concern billing posture';
+        }
+
+        if ($type !== null && ! $fee->appliesToLineType($type)) {
+            return 'Excluded for this item type (shop default)';
         }
 
         return match ($fee->mode) {

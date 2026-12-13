@@ -84,7 +84,7 @@ final class FinancialTreatmentResolver
                     continue;
                 }
                 $components[] = [
-                    'id' => (string) ($row['id'] ?? ''),
+                    'id' => (string) ($row['id'] ?? $row['jurisdiction_id'] ?? ''),
                     'name' => (string) ($row['name'] ?? 'Tax'),
                     'rate' => (string) ($row['rate'] ?? '0'),
                     'jurisdiction_type' => (string) ($row['jurisdiction_type'] ?? 'other'),
@@ -93,7 +93,11 @@ final class FinancialTreatmentResolver
                 ];
             }
 
-            return [$components !== [], $components, $source, null, 'Custom'];
+            // Empty custom must not become a silent exemption during recalc of bad data —
+            // fall through to shop/type rules. Persist rejects empty custom.
+            if ($components !== []) {
+                return [true, $components, $source, null, 'Custom'];
+            }
         }
 
         $typeTaxable = $this->typeIsTaxable($type, $roTaxProfile);
@@ -108,6 +112,7 @@ final class FinancialTreatmentResolver
 
                 return [true, $components, $source, (string) $group['key'], (string) $group['name']];
             }
+            // Unknown/inactive group on stored data: fall through to RO stamp rather than exempt.
         }
 
         // Shop / inherit: RO stamp components.

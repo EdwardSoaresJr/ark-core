@@ -69,8 +69,12 @@
 
                 @include('operations.repair-orders.partials.repair-order-line-financial-controls', [
                     'financialOptions' => app(\App\Ark\Operations\EstimatePricing\LineFinancialOptionsPresenter::class)
-                        ->forLine($repairOrder, $concern, $line),
+                        ->forLine($repairOrder, $concern, $line, mayCustomize: \App\Ark\Runtime\Authorization\PricingAuthority::allows(auth()->user()) || auth()->user()?->can('settings.manage')),
                     'totals' => $totals,
+                    'repairOrder' => $repairOrder,
+                    'concern' => $concern,
+                    'line' => $line,
+                    'lineType' => $line->type->value,
                     'controlId' => 'line-fin-'.$line->id,
                 ])
             </div>

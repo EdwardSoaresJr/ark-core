@@ -1023,14 +1023,18 @@ class EstimateTotalsCalculator
         $feeSettings = $this->settingsWithShopFeeProfile($settings, $shopFeeProfile);
         $concernsById = $repairOrder->concerns->keyBy('id');
 
+        // Do not pre-filter by appliesToLineType: explicit FEE_INCLUDE must win over
+        // item-type defaults. shopFeesApplyToLine / resolver handle include|exclude|inherit.
+        // Never allocate onto rollup fee lines (prevents recursive shop-fee calculations).
         $eligibleLines = $lines
-            ->filter(fn (RepairOrderLine $line): bool => $shopFeeProfile->appliesToLineType($line->type))
+            ->filter(fn (RepairOrderLine $line): bool => ! $line->isAllocatedShopFeeRollupLine())
             ->filter(fn (RepairOrderLine $line): bool => ($subtotals[$line->id] ?? 0) > 0)
             ->filter(fn (RepairOrderLine $line): bool => $this->shopFeesApplyToLine(
                 $repairOrder,
                 $line,
                 $concernsById,
                 $feeSettings,
+                $shopFeeProfile,
             ))
             ->values();
 
@@ -1354,21 +1358,54 @@ class EstimateTotalsCalculator
         RepairOrderLine $line,
         Collection $concernsById,
         ShopSettings $settings,
+        ?ShopFeeProfile $shopFeeProfile = null,
     ): bool {
+        if ($line->isAllocatedShopFeeRollupLine()) {
+            return false;
+        }
+
+        $shopFeeProfile ??= $repairOrder->pricingContext($settings)->shopFeeProfile();
         $policyEligible = $this->shopFeePolicyAllowsLine($repairOrder, $line, $concernsById, $settings);
         $concern = $concernsById->get($line->repair_order_concern_id);
         $taxProfile = $repairOrder->pricingContext($settings)->taxProfile()
             ?? TaxProfile::fromShopSettings($settings);
+        // Policy eligibility for inherit: billing posture AND item-type filter.
+        // Explicit include/exclude in FinancialTreatmentResolver ignore this flag.
         $resolved = app(FinancialTreatmentResolver::class)->resolve(
             $repairOrder,
             $concern,
             $line,
             $settings,
             $taxProfile,
-            shopFeeEligibleByPolicy: $policyEligible && $repairOrder->pricingContext($settings)->shopFeeProfile()->appliesToLineType($line->type),
+            shopFeeEligibleByPolicy: $policyEligible && $shopFeeProfile->appliesToLineType($line->type),
         );
 
         return $resolved->shopFeeEligible;
+    }
+
+    /**
+     * Public preview helper — reuses the same Brick HALF_UP path as recalculate.
+     *
+     * @param  array{0?: int, 1?: list<array<string, mixed>>}|ResolvedFinancialTreatment  $resolved
+     * @return array{0: int, 1: list<array<string, mixed>>}
+     */
+    public function previewTaxCentsForLine(
+        RepairOrderLine $line,
+        int $subtotalCents,
+        int $shopFeeCents,
+        ShopSettings $settings,
+        ?ShopFeeProfile $shopFeeProfile,
+        ResolvedFinancialTreatment $resolved,
+    ): array {
+        unset($line);
+
+        return $this->taxCentsForResolved(
+            $subtotalCents,
+            $shopFeeCents,
+            $settings,
+            $shopFeeProfile,
+            $resolved,
+        );
     }
 
     /**

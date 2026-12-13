@@ -269,7 +269,7 @@ class ShopFinancialSettingsController
 
     public function updateTax(Request $request): RedirectResponse
     {
-        $data = $request->validate([
+        $data = $request->validate(array_merge([
             'tax_enabled' => ['nullable', 'boolean'],
             'tax_document_presentation' => ['nullable', 'string', Rule::in([
                 ShopTaxCatalog::PRESENTATION_COMBINED,
@@ -282,7 +282,7 @@ class ShopFinancialSettingsController
             'taxable_labor' => ['nullable', 'boolean'],
             'taxable_parts' => ['nullable', 'boolean'],
             'taxable_shop_fees' => ['nullable', 'boolean'],
-        ]);
+        ], ShopTaxCatalog::taxJurisdictionsValidationRules()));
 
         $usingProfilesPayload = isset($data['tax_profiles']) && is_array($data['tax_profiles']) && $data['tax_profiles'] !== [];
 
@@ -307,9 +307,15 @@ class ShopFinancialSettingsController
             // before this save can change rates / taxable bases.
             $this->stampLivingRepairOrdersWithCurrentTaxProfile($settings);
 
+            $jurisdictions = isset($data['tax_jurisdictions']) && is_array($data['tax_jurisdictions'])
+                ? ShopTaxCatalog::normalizeJurisdictions($data['tax_jurisdictions'], strict: true)
+                : ShopTaxCatalog::jurisdictionsFromShopSettings($settings);
+
             $profiles = $usingProfilesPayload
-                ? ShopTaxCatalog::normalizeProfiles($data['tax_profiles'])
+                ? ShopTaxCatalog::normalizeProfiles($data['tax_profiles'], jurisdictions: $jurisdictions)
                 : ShopTaxCatalog::profilesFromLegacyRequest($data, $settings);
+
+            $profiles = ShopTaxCatalog::syncProfileComponentsWithJurisdictions($profiles, $jurisdictions);
 
             $legacy = ShopTaxCatalog::projectLegacyColumns($profiles);
             $presentation = (string) ($data['tax_document_presentation']
@@ -326,6 +332,7 @@ class ShopFinancialSettingsController
             $settings->update([
                 'tax_enabled' => (bool) ($data['tax_enabled'] ?? false),
                 'tax_profiles' => $profiles,
+                'tax_jurisdictions' => $jurisdictions === [] ? null : $jurisdictions,
                 'tax_document_presentation' => $presentation,
                 'tax_label' => $legacy['tax_label'],
                 'default_tax_rate' => $legacy['default_tax_rate'],
@@ -339,6 +346,174 @@ class ShopFinancialSettingsController
         // Forward-only: do not recalculate living ROs or rewrite open estimate snapshots.
         // Presentation preference is shop-wide for new documents; issued/archived docs stay frozen.
         return $this->redirectToTaxSettings('Tax settings saved.');
+    }
+
+    public function storeTaxJurisdiction(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:64'],
+            'rate' => ['required', 'numeric', 'min:0', 'max:100'],
+            'jurisdiction_type' => ['nullable', 'string', Rule::in(ShopTaxCatalog::JURISDICTION_TYPES)],
+            'reporting_code' => ['nullable', 'string', 'max:64'],
+        ]);
+
+        DB::transaction(function () use ($data): void {
+            ShopSettings::forgetCurrent();
+            $settings = ShopSettings::query()->lockForUpdate()->first() ?? ShopSettings::current();
+            ShopSettings::bindCurrent($settings);
+
+            $this->stampLivingRepairOrdersWithCurrentTaxProfile($settings);
+
+            $storedJurisdictions = $settings->tax_jurisdictions;
+            $jurisdictions = is_array($storedJurisdictions) && $storedJurisdictions !== []
+                ? ShopTaxCatalog::normalizeJurisdictions($storedJurisdictions, strict: true)
+                : [];
+            if (count($jurisdictions) >= ShopTaxCatalog::MAX_JURISDICTIONS) {
+                throw ValidationException::withMessages([
+                    'tax_jurisdictions' => 'Keep jurisdictions to '.ShopTaxCatalog::MAX_JURISDICTIONS.' or fewer.',
+                ]);
+            }
+
+            $jurisdictions[] = [
+                'id' => (string) Str::uuid(),
+                'name' => $data['name'],
+                'rate' => (string) $data['rate'],
+                'jurisdiction_type' => $data['jurisdiction_type'] ?? 'other',
+                'reporting_code' => $data['reporting_code'] ?? null,
+                'is_active' => true,
+            ];
+
+            $jurisdictions = ShopTaxCatalog::normalizeJurisdictions($jurisdictions, strict: true);
+
+            $settings->update([
+                'tax_jurisdictions' => $jurisdictions,
+            ]);
+            ShopSettings::forgetCurrent();
+        });
+
+        return $this->redirectToTaxSettings('Tax jurisdiction added.');
+    }
+
+    public function updateTaxJurisdiction(Request $request, string $jurisdictionId): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:64'],
+            'rate' => ['required', 'numeric', 'min:0', 'max:100'],
+            'jurisdiction_type' => ['nullable', 'string', Rule::in(ShopTaxCatalog::JURISDICTION_TYPES)],
+            'reporting_code' => ['nullable', 'string', 'max:64'],
+            'is_active' => ['nullable', 'boolean'],
+        ]);
+
+        DB::transaction(function () use ($data, $jurisdictionId): void {
+            ShopSettings::forgetCurrent();
+            $settings = ShopSettings::query()->lockForUpdate()->first() ?? ShopSettings::current();
+            ShopSettings::bindCurrent($settings);
+
+            $this->stampLivingRepairOrdersWithCurrentTaxProfile($settings);
+
+            $jurisdictions = ShopTaxCatalog::jurisdictionsFromShopSettings($settings);
+            $index = collect($jurisdictions)->search(
+                fn (array $row): bool => ($row['id'] ?? '') === $jurisdictionId,
+            );
+
+            if ($index === false) {
+                throw ValidationException::withMessages([
+                    'tax_jurisdictions' => 'That tax jurisdiction was not found.',
+                ]);
+            }
+
+            $jurisdictions[$index] = [
+                ...$jurisdictions[$index],
+                'name' => $data['name'],
+                'rate' => (string) $data['rate'],
+                'jurisdiction_type' => $data['jurisdiction_type'] ?? $jurisdictions[$index]['jurisdiction_type'] ?? 'other',
+                'reporting_code' => $data['reporting_code'] ?? $jurisdictions[$index]['reporting_code'] ?? null,
+                'is_active' => array_key_exists('is_active', $data)
+                    ? (bool) $data['is_active']
+                    : (bool) ($jurisdictions[$index]['is_active'] ?? true),
+            ];
+
+            $jurisdictions = ShopTaxCatalog::normalizeJurisdictions($jurisdictions, strict: true);
+            $profiles = ShopTaxCatalog::syncProfileComponentsWithJurisdictions(
+                ShopTaxCatalog::profilesFromShopSettings($settings),
+                $jurisdictions,
+            );
+            $legacy = ShopTaxCatalog::projectLegacyColumns($profiles);
+
+            $settings->update([
+                'tax_jurisdictions' => $jurisdictions,
+                'tax_profiles' => $profiles,
+                'tax_label' => $legacy['tax_label'],
+                'default_tax_rate' => $legacy['default_tax_rate'],
+                'taxable_labor' => $legacy['taxable_labor'],
+                'taxable_parts' => $legacy['taxable_parts'],
+                'taxable_shop_fees' => $legacy['taxable_shop_fees'],
+            ]);
+            ShopSettings::forgetCurrent();
+        });
+
+        return $this->redirectToTaxSettings('Tax jurisdiction saved.');
+    }
+
+    public function deactivateTaxJurisdiction(Request $request, string $jurisdictionId): RedirectResponse
+    {
+        $data = $request->validate([
+            'is_active' => ['required', 'boolean'],
+        ]);
+
+        DB::transaction(function () use ($data, $jurisdictionId): void {
+            ShopSettings::forgetCurrent();
+            $settings = ShopSettings::query()->lockForUpdate()->first() ?? ShopSettings::current();
+            ShopSettings::bindCurrent($settings);
+
+            $this->stampLivingRepairOrdersWithCurrentTaxProfile($settings);
+
+            $jurisdictions = ShopTaxCatalog::jurisdictionsFromShopSettings($settings);
+            $index = collect($jurisdictions)->search(
+                fn (array $row): bool => ($row['id'] ?? '') === $jurisdictionId,
+            );
+
+            if ($index === false) {
+                throw ValidationException::withMessages([
+                    'tax_jurisdictions' => 'That tax jurisdiction was not found.',
+                ]);
+            }
+
+            $jurisdictions[$index]['is_active'] = (bool) $data['is_active'];
+            $jurisdictions = ShopTaxCatalog::normalizeJurisdictions($jurisdictions, strict: true);
+
+            $settings->update([
+                'tax_jurisdictions' => $jurisdictions,
+            ]);
+            ShopSettings::forgetCurrent();
+        });
+
+        $status = (bool) $data['is_active'] ? 'Tax jurisdiction reactivated.' : 'Tax jurisdiction deactivated.';
+
+        return $this->redirectToTaxSettings($status);
+    }
+
+    public function destroyTaxJurisdiction(string $jurisdictionId): RedirectResponse
+    {
+        DB::transaction(function () use ($jurisdictionId): void {
+            ShopSettings::forgetCurrent();
+            $settings = ShopSettings::query()->lockForUpdate()->first() ?? ShopSettings::current();
+            ShopSettings::bindCurrent($settings);
+
+            ShopTaxCatalog::assertJurisdictionDestroyable($jurisdictionId, $settings);
+
+            $jurisdictions = collect(ShopTaxCatalog::jurisdictionsFromShopSettings($settings))
+                ->reject(fn (array $row): bool => ($row['id'] ?? '') === $jurisdictionId)
+                ->values()
+                ->all();
+
+            $settings->update([
+                'tax_jurisdictions' => $jurisdictions === [] ? null : $jurisdictions,
+            ]);
+            ShopSettings::forgetCurrent();
+        });
+
+        return $this->redirectToTaxSettings('Tax jurisdiction removed.');
     }
 
     public function storeTaxProfile(Request $request): RedirectResponse

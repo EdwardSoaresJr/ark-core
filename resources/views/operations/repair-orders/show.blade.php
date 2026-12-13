@@ -1044,6 +1044,9 @@
             },
         });
 
+        @include('operations.repair-orders.partials.ark-line-financial-controls-script')
+
+
     </script>
 
     @php

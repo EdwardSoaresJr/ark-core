@@ -2,7 +2,7 @@
 
 **Branch:** `feat/ro-financial-controls`  
 **PR:** https://github.com/EdwardSoaresJr/ark-core/pull/373  
-**Feature SHA:** `6c8c1b2ed99113f9841844ef48175733c2fc6039`  
+**Feature tip (pre-push):** see git after commit on this branch  
 **Base:** Core `295599dc` (VizyPay RC Core pin — unchanged)  
 **Production deploy:** No  
 **Stancl pin bump:** No  
@@ -15,17 +15,27 @@
 | Line create vs edit parity | Part/sublet/fee edit thinner than create | Typed edit partials; shared `RepairOrderLineRequestRules` |
 | Tax jurisdictions / groups | Profiles embed components | Shop `tax_jurisdictions` library + profiles as tax groups |
 | Inheritance | RO stamp + type taxability only | Shop → Concern → Line via `FinancialTreatmentResolver` |
-| Shop fee eligibility | Profile + billing posture | Independent `shop_fee_mode` include/exclude |
-| Snapshots | Combined tax cents | Line `financial_treatment.last_resolved` + totals `tax_components`; itemized presentation when configured |
+| Shop fee eligibility | Profile + billing posture | Independent `shop_fee_mode` include/exclude (INCLUDE bypasses item-type filter) |
+| Compact controls | Static preview; separate search field | Searchable tax combobox; live `financial-preview` from calculator |
+| Custom tax | Selectable without editor | Authorized matrix (include/exclude/rate) + backend validation |
+| Snapshots | Combined tax cents | Line `financial_treatment.last_resolved` + totals `tax_components` |
 | Calculator | Combined rate HALF_UP | Per-jurisdiction HALF_UP sum; single engine retained |
 
-## Exact create/edit gaps closed
+## Acceptance matrix (automated)
 
-- Part edit: metadata, cores, customer description, sourcing (reuse create partial)
-- Sublet edit: labels + markup %
-- Fee edit: Fee description / Amount
-- Package edit: dedicated package fields
-- Labor/note: unchanged (already shared)
+| ID | Scenario | Status | Primary test |
+|---|---|---|---|
+| A | Custom tax rejected without pricing/settings authority; allowed with `settings.manage` | Pass | `FinancialTreatmentInheritanceTest` A01 |
+| T | Custom calculates; empty custom rejected; inactive/unknown jurisdiction rejected; custom preserved on unrelated edit | Pass | T07–T09, T01–T06 |
+| F | `FEE_INCLUDE` overrides `shop_fee_applies_to`; `FEE_EXCLUDE`; rollup fee lines untaxed; taxable shop fees independent | Pass | F01–F03 |
+| C | Concern override; line wins over concern | Pass | C01, T04–T05 |
+| H | Persisted estimate/invoice snapshots + terminal line cents survive catalog edits; alternate tax group stable | Pass | `FinancialHistoricalIntegrityTest` H01 |
+| P | `financial-preview` JSON matches calculator breakdown | Pass | P01 |
+| M | Migration harvest from legacy `tax_profiles`; stamped RO tax survives catalog rewrite | Pass | migration golden |
+
+## Rounding note
+
+Per active jurisdiction: `taxable_base * rate / 100` with Brick `RoundingMode::HALF_UP`, then sum. Documented **±$0.01** possible vs legacy single combined-rate HALF_UP on the same dollars. **Legacy / terminal / issued-document ROs are not silently repriced** when shop catalog changes; living unstamped ROs may still move until authorization/invoice freeze.
 
 ## Migrations
 
@@ -36,31 +46,39 @@
 - `repair_order_lines.financial_treatment` JSON
 - Harvests jurisdictions from existing profile components; adds `jurisdiction_id` links without flattening rates
 
-## Calculation / rounding
+## Jurisdiction CRUD
 
-Per active jurisdiction: `taxable_base * rate / 100` with Brick `RoundingMode::HALF_UP`, then sum. Documented ±$0.01 sum-of-lines policy preserved. Deposits/payments do not alter taxable base.
+Settings Tax tab: create / edit / deactivate jurisdictions; tax groups select from library by `jurisdiction_id`; destroy guarded when referenced. Covered by `ShopTaxJurisdictionCrudTest`.
 
 ## Automated tests
 
 ```
-pest RepairOrderLineEditParityTest FinancialTreatmentInheritanceTest ShopTaxJurisdictionLibraryTest
-→ 14 passed
-
-pest EstimateFinancialAuthorityTest
-→ 24 passed
+./vendor/bin/pest \
+  tests/Feature/Operations/RepairOrderLineEditParityTest.php \
+  tests/Feature/Operations/FinancialTreatmentInheritanceTest.php \
+  tests/Feature/Operations/FinancialHistoricalIntegrityTest.php \
+  tests/Unit/Operations/EstimatePricing/ShopTaxJurisdictionLibraryTest.php \
+  tests/Feature/Operations/ShopTaxJurisdictionCrudTest.php
+→ 29 passed
 ```
 
-## Visual acceptance
+## Visual acceptance (local Herd)
 
-Browser screenshot pack pending owner Herd/staging pass (automated UI field assertions cover A01–A02). Override chips and compact tax/fee controls are in worksheet + editors.
+| Item | Value |
+|------|--------|
+| **Review URL** | http://ark-ro-financial.test |
+| **Login** | `admin@ark.test` / `password` (synthetic DB only) |
+| **Guide** | [BROWSER_ACCEPTANCE.md](./BROWSER_ACCEPTANCE.md) |
+| **Screenshots** | [browser/](./browser/) — jurisdictions, tax groups, searchable tax, live preview, custom treatment, shop fee, concern override, create/edit, estimate PDF, invoice PDF |
+
+Owner final visual review on that URL; no production credentials used.
 
 ## Known limitations
 
-- Full Playwright screenshot gallery not captured in this slice (needs owner visual pass on Herd)
-- Settings jurisdiction library is harvested + displayed; dedicated jurisdiction CRUD UI beyond profile components is incremental
-- Custom tax treatment UI is gated by pricing/settings authority; advanced rate matrix editor is compact (selection + request fields)
 - Compound tax sequencing beyond additive component rates not introduced
 - Mobile line APIs remain labor/part subset
+- Living (non-terminal) RO lines before final invoice can still diverge from shop catalog until authorization/invoice freeze
+- Part “create” screenshot on demo RO shows Repair Action picker step; full financial compose is on line edit + create forms that include the shared controls partial
 
 ## Rollback
 
@@ -68,4 +86,4 @@ Revert branch / migration down drops new JSON columns only; existing cents and s
 
 ## Release
 
-**IMPLEMENTED** (Core feature branch). Not pinned to Stancl. VizyPay RC unchanged. Production **BLOCKED BEFORE CUTOVER** (not in scope).
+**READY FOR JUNIE REVIEW** on PR #373. Not pinned to Stancl. VizyPay RC unchanged. Production **BLOCKED BEFORE CUTOVER** (not in scope).

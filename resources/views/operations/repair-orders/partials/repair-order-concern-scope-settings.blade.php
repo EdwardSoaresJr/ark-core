@@ -48,8 +48,12 @@
                     <input type="hidden" name="{{ App\Ark\Operations\RepairOrders\RepairOrderConcurrency::FIELD }}" value="{{ $estimateVersion }}">
                     @include('operations.repair-orders.partials.repair-order-line-financial-controls', [
                         'financialOptions' => app(\App\Ark\Operations\EstimatePricing\LineFinancialOptionsPresenter::class)
-                            ->forLine($repairOrder, $concern, null),
+                            ->forLine($repairOrder, $concern, null, mayCustomize: \App\Ark\Runtime\Authorization\PricingAuthority::allows(auth()->user()) || auth()->user()?->can('settings.manage')),
                         'totals' => $totals ?? null,
+                        'repairOrder' => $repairOrder,
+                        'concern' => $concern,
+                        'line' => null,
+                        'lineType' => 'part',
                         'controlId' => 'concern-fin-'.$concern->id,
                     ])
                     <div class="d-flex justify-content-end mt-2">

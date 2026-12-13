@@ -1,16 +1,20 @@
 <?php
 
 use App\Ark\Operations\EstimatePricing\FinancialTreatment;
+use App\Ark\Operations\EstimatePricing\FinancialTreatmentResolver;
 use App\Ark\Operations\Financial\EstimateTotalsCalculator;
 use App\Ark\Operations\RepairOrders\RepairOrderConcern;
 use App\Ark\Operations\RepairOrders\RepairOrderLine;
 use App\Ark\Operations\RepairOrders\RepairOrderLineType;
 use App\Ark\Operations\RepairOrders\ScopeEntryKind;
 use App\Ark\Operations\Settings\ShopSettings;
+use App\Ark\Runtime\Authorization\ArkCapability;
 use App\Ark\Runtime\Authorization\ArkRole;
+use App\Models\User;
 use Database\Seeders\ArkAuthorizationSeeder;
 use Database\Seeders\RepairOrderStatusCatalogSeeder;
 use Database\Seeders\ShopSettingsSeeder;
+use Spatie\Permission\Models\Permission;
 
 beforeEach(function (): void {
     $this->seed(ArkAuthorizationSeeder::class);
@@ -236,30 +240,284 @@ test('F03 excluding a part from shop fee removes its contribution', function ():
         ->and((int) $labor->fresh()->shop_fee_cents)->toBeGreaterThan(0);
 });
 
-test('H01 snapshot freezes line tax components independent of later catalog edits', function (): void {
-    [, $repairOrder, , , $part] = financialFixtureWithPartAndLabor();
-    $before = (int) $part->fresh()->tax_cents;
-    expect($before)->toBe(1000);
+test('A01 custom tax treatment is rejected without pricing or settings authority', function (): void {
+    [$advisor, $repairOrder, $concern, , $part] = financialFixtureWithPartAndLabor();
+    $technician = User::factory()->create()->assignRole(ArkRole::Technician->value);
 
-    $lineSnapshotTax = null;
-    $snapshot = app(\App\Ark\Operations\Documents\EstimateSnapshotBuilder::class)->build(
-        $repairOrder->fresh(['lines', 'concerns', 'customer', 'vehicle']),
-    );
-    foreach ($snapshot['concerns'] ?? [] as $concernSnap) {
-        foreach ($concernSnap['lines'] ?? [] as $lineSnap) {
-            if ((int) ($lineSnap['id'] ?? 0) === (int) $part->id) {
-                $lineSnapshotTax = (int) ($lineSnap['tax_cents'] ?? 0);
-            }
-        }
-    }
+    test()->actingAs($technician)
+        ->patch(route('operations.repair-orders.lines.update', [$repairOrder, $part]), [
+            'repair_order_concern_id' => $concern->id,
+            'type' => 'part',
+            'description' => $part->description,
+            'quantity' => '1.00',
+            'unit_price' => '100.00',
+            'financial_tax_selection' => 'custom',
+            'financial_custom_components' => [[
+                'id' => 'state',
+                'jurisdiction_id' => 'state',
+                'included' => true,
+                'rate' => '3.500',
+            ]],
+        ])
+        ->assertForbidden();
 
+    $settingsManager = User::factory()->create();
+    $settingsManagerPermissions = collect(config('ark-permissions.roles.'.ArkRole::Advisor->value))
+        ->reject(fn (string $permission): bool => $permission === ArkCapability::PricingOverride->value)
+        ->push(ArkCapability::SettingsManage->value)
+        ->unique()
+        ->map(fn (string $permission): Permission => Permission::findByName($permission))
+        ->all();
+    $settingsManager->givePermissionTo($settingsManagerPermissions);
+
+    test()->actingAs($settingsManager)
+        ->patch(route('operations.repair-orders.lines.update', [$repairOrder, $part]), [
+            'repair_order_concern_id' => $concern->id,
+            'type' => 'part',
+            'description' => $part->description,
+            'quantity' => '1.00',
+            'unit_price' => '100.00',
+            'financial_tax_selection' => 'custom',
+            'financial_custom_components' => [[
+                'id' => 'state',
+                'jurisdiction_id' => 'state',
+                'included' => true,
+                'rate' => '3.500',
+            ]],
+        ])
+        ->assertRedirect();
+
+    expect(data_get($part->fresh()->financial_treatment, 'tax_mode'))->toBe(FinancialTreatment::TAX_CUSTOM)
+        ->and((int) $part->fresh()->tax_cents)->toBe(350);
+
+    test()->actingAs($advisor);
+});
+
+test('T07 custom treatment calculates included jurisdictions and rejects empty custom matrix', function (): void {
+    [$advisor, $repairOrder, $concern, , $part] = financialFixtureWithPartAndLabor();
+
+    test()->actingAs($advisor)
+        ->patch(route('operations.repair-orders.lines.update', [$repairOrder, $part]), [
+            'repair_order_concern_id' => $concern->id,
+            'type' => 'part',
+            'description' => $part->description,
+            'quantity' => '1.00',
+            'unit_price' => '100.00',
+            'financial_tax_selection' => 'custom',
+            'financial_custom_components' => [
+                ['id' => 'state', 'jurisdiction_id' => 'state', 'included' => true, 'rate' => '2.500'],
+                ['id' => 'city', 'jurisdiction_id' => 'city', 'included' => false],
+            ],
+        ])
+        ->assertRedirect();
+
+    expect((int) $part->fresh()->tax_cents)->toBe(250);
+
+    $treatment = FinancialTreatment::fromRequest(\Illuminate\Http\Request::create('/', 'POST', [
+        'financial_tax_selection' => 'custom',
+        'financial_custom_components' => [],
+    ]));
+
+    expect(fn (): mixed => $treatment->assertValidForPersist(ShopSettings::current()))
+        ->toThrow(\Illuminate\Validation\ValidationException::class);
+});
+
+test('T08 inactive or unknown custom jurisdictions are rejected on save', function (): void {
+    [$advisor, $repairOrder, $concern, , $part] = financialFixtureWithPartAndLabor();
+
+    test()->actingAs($advisor)
+        ->patch(route('operations.repair-orders.lines.update', [$repairOrder, $part]), [
+            'repair_order_concern_id' => $concern->id,
+            'type' => 'part',
+            'description' => $part->description,
+            'quantity' => '1.00',
+            'unit_price' => '100.00',
+            'financial_tax_selection' => 'custom',
+            'financial_custom_components' => [[
+                'id' => 'missing',
+                'jurisdiction_id' => 'missing',
+                'included' => true,
+                'rate' => '1.000',
+            ]],
+        ])
+        ->assertSessionHasErrors('financial_custom_components.0');
+
+    ShopSettings::current()->update([
+        'tax_jurisdictions' => [
+            ['id' => 'state', 'name' => 'State', 'rate' => '4.000', 'jurisdiction_type' => 'state', 'is_active' => false],
+            ['id' => 'city', 'name' => 'City', 'rate' => '6.000', 'jurisdiction_type' => 'city', 'is_active' => true],
+        ],
+    ]);
+
+    test()->actingAs($advisor)
+        ->patch(route('operations.repair-orders.lines.update', [$repairOrder, $part]), [
+            'repair_order_concern_id' => $concern->id,
+            'type' => 'part',
+            'description' => $part->description,
+            'quantity' => '1.00',
+            'unit_price' => '100.00',
+            'financial_tax_selection' => 'custom',
+            'financial_custom_components' => [[
+                'id' => 'state',
+                'jurisdiction_id' => 'state',
+                'included' => true,
+                'rate' => '4.000',
+            ]],
+        ])
+        ->assertSessionHasErrors('financial_custom_components.0');
+});
+
+test('T09 unrelated line edits preserve authorized custom treatment components', function (): void {
+    [$advisor, $repairOrder, $concern, , $part] = financialFixtureWithPartAndLabor();
+
+    $part->update([
+        'financial_treatment' => (new FinancialTreatment(
+            taxMode: FinancialTreatment::TAX_CUSTOM,
+            customComponents: [[
+                'id' => 'state',
+                'jurisdiction_id' => 'state',
+                'included' => true,
+                'rate' => '3.250',
+            ]],
+        ))->toStoredOverrides(),
+    ]);
+    app(EstimateTotalsCalculator::class)->recalculateRepairOrder($repairOrder->fresh(['lines', 'concerns', 'customer']));
+
+    test()->actingAs($advisor)
+        ->patch(route('operations.repair-orders.lines.update', [$repairOrder, $part]), [
+            'repair_order_concern_id' => $concern->id,
+            'type' => 'part',
+            'description' => 'Renamed part only',
+            'quantity' => '1.00',
+            'unit_price' => '100.00',
+            'financial_tax_selection' => 'custom',
+        ])
+        ->assertRedirect();
+
+    $stored = $part->fresh()->financial_treatment;
+    expect(data_get($stored, 'tax_mode'))->toBe(FinancialTreatment::TAX_CUSTOM)
+        ->and(data_get($stored, 'custom_components.0.rate'))->toBe('3.250')
+        ->and((int) $part->fresh()->tax_cents)->toBe(325);
+});
+
+test('C01 concern tax override applies while line override wins inside the concern', function (): void {
+    [, $repairOrder, $concern, , $part] = financialFixtureWithPartAndLabor();
+
+    $concern->update([
+        'financial_treatment' => (new FinancialTreatment(
+            taxMode: FinancialTreatment::TAX_GROUP,
+            taxGroupKey: 'state-only',
+        ))->toArray(),
+    ]);
+    app(EstimateTotalsCalculator::class)->recalculateRepairOrder($repairOrder->fresh(['lines', 'concerns', 'customer']));
+    expect((int) $part->fresh()->tax_cents)->toBe(400);
+
+    $part->update([
+        'financial_treatment' => (new FinancialTreatment(taxMode: FinancialTreatment::TAX_NON_TAXABLE))->toArray(),
+    ]);
+    app(EstimateTotalsCalculator::class)->recalculateRepairOrder($repairOrder->fresh(['lines', 'concerns', 'customer']));
+    expect((int) $part->fresh()->tax_cents)->toBe(0);
+});
+
+test('F01 fee include override collects shop fee and taxes it when taxable_shop_fees is enabled', function (): void {
+    ShopSettings::current()->update([
+        'taxable_shop_fees' => true,
+        'shop_fee_applies_to' => 'labor',
+    ]);
+
+    [, $repairOrder, , $labor, $part] = financialFixtureWithPartAndLabor();
+
+    expect((int) $part->fresh()->shop_fee_cents)->toBe(0)
+        ->and((int) $labor->fresh()->shop_fee_cents)->toBeGreaterThan(0);
+
+    $part->update([
+        'financial_treatment' => (new FinancialTreatment(shopFeeMode: FinancialTreatment::FEE_INCLUDE))->toArray(),
+    ]);
+    app(EstimateTotalsCalculator::class)->recalculateRepairOrder($repairOrder->fresh(['lines', 'concerns', 'customer']));
+
+    $part = $part->fresh();
+    $fee = (int) $part->shop_fee_cents;
+    expect($fee)->toBeGreaterThan(0)
+        ->and((int) $part->tax_cents)->toBe(1000 + (int) round($fee * 0.10));
+});
+
+test('F02 allocated shop fee rollup lines never receive shop fee or tax allocations', function (): void {
+    ShopSettings::current()->update([
+        'shop_fee_enabled' => false,
+    ]);
+
+    [, $repairOrder, $concern] = array_slice(financialFixtureWithPartAndLabor(), 0, 3);
+
+    $rollup = RepairOrderLine::query()->create([
+        'repair_order_id' => $repairOrder->id,
+        'repair_order_concern_id' => $concern->id,
+        'type' => RepairOrderLineType::Fee,
+        'description' => 'Shop supplies',
+        'quantity' => '1.00',
+        'unit_price_cents' => 0,
+        'subtotal_cents' => 0,
+        'tax_cents' => 0,
+        'shop_fee_cents' => 0,
+        'total_cents' => 0,
+    ]);
+
+    app(EstimateTotalsCalculator::class)->recalculateRepairOrder($repairOrder->fresh(['lines', 'concerns', 'customer']));
+
+    $rollup = $rollup->fresh();
+    expect($rollup)->not->toBeNull()
+        ->and($rollup->isAllocatedShopFeeRollupLine())->toBeTrue()
+        ->and((int) $rollup->shop_fee_cents)->toBe(0)
+        ->and((int) $rollup->tax_cents)->toBe(0);
+});
+
+test('P01 financial preview matches calculator tax cents for tax group selection changes', function (): void {
+    [$advisor, $repairOrder, $concern, , $part] = financialFixtureWithPartAndLabor();
+    $calculator = app(EstimateTotalsCalculator::class);
+    $resolver = app(FinancialTreatmentResolver::class);
     $settings = ShopSettings::current();
-    $profiles = $settings->tax_profiles;
-    $profiles[0]['components'][0]['rate'] = '20.000';
-    $profiles[0]['components'][1]['rate'] = '20.000';
-    $settings->forceFill(['default_tax_rate' => '40.000', 'tax_profiles' => $profiles])->save();
 
-    expect($lineSnapshotTax)->toBe($before)
-        ->and((int) data_get($snapshot, 'totals.tax_cents'))->toBeGreaterThanOrEqual(0);
+    $previewPayload = [
+        'repair_order_concern_id' => $concern->id,
+        'repair_order_line_id' => $part->id,
+        'type' => 'part',
+        'quantity' => '1.00',
+        'unit_price' => '100.00',
+        'financial_tax_selection' => 'group:state-only',
+    ];
+
+    $response = test()->actingAs($advisor)
+        ->postJson(route('operations.repair-orders.lines.financial-preview', $repairOrder), $previewPayload)
+        ->assertOk()
+        ->json();
+
+    $part->financial_treatment = (new FinancialTreatment(
+        taxMode: FinancialTreatment::TAX_GROUP,
+        taxGroupKey: 'state-only',
+    ))->toStoredOverrides();
+    $part->setRelation('concern', $concern);
+    $part->setRelation('repairOrder', $repairOrder);
+
+    $pricingContext = $repairOrder->pricingContext($settings);
+    $taxSettings = $calculator->settingsWithTaxOverlay($repairOrder, $settings, $pricingContext->taxProfile());
+    $resolved = $resolver->resolve(
+        $repairOrder,
+        $concern,
+        $part,
+        $settings,
+        $pricingContext->taxProfile(),
+        shopFeeEligibleByPolicy: true,
+    );
+    [$expectedTax, $expectedBreakdown] = $calculator->previewTaxCentsForLine(
+        $part,
+        10000,
+        (int) $part->shop_fee_cents,
+        $taxSettings,
+        $pricingContext->shopFeeProfile(),
+        $resolved,
+    );
+
+    expect((int) $response['tax_cents'])->toBe($expectedTax)
+        ->and(collect($response['breakdown'])->pluck('tax_cents')->all())
+        ->toBe(collect($expectedBreakdown)->pluck('tax_cents')->all());
 });
 

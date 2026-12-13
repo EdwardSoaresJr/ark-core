@@ -1,17 +1,22 @@
+{{-- Advisor-facing tax groups are stored as tax_profiles; components reference the jurisdiction library. --}}
 @php
     use App\Ark\Operations\EstimatePricing\ShopTaxCatalog;
 
-    {{-- Advisor-facing “tax groups” are stored as tax_profiles; components are jurisdictions. --}}
     $taxEnabled = (bool) old('tax_enabled', $settings->tax_enabled);
     $presentation = old('tax_document_presentation', $settings->taxDocumentPresentation());
     $profiles = old('tax_profiles', $settings->taxProfiles());
-    $jurisdictions = old('tax_jurisdictions', $settings->tax_jurisdictions ?? []);
+    $jurisdictions = old('tax_jurisdictions');
     if (! is_array($jurisdictions)) {
-        $jurisdictions = [];
+        $jurisdictions = ShopTaxCatalog::jurisdictionsFromShopSettings($settings);
+    } else {
+        try {
+            $jurisdictions = ShopTaxCatalog::normalizeJurisdictions($jurisdictions, strict: true);
+        } catch (\Illuminate\Validation\ValidationException) {
+            $jurisdictions = ShopTaxCatalog::jurisdictionsFromShopSettings($settings);
+        }
     }
-    if ($jurisdictions === []) {
-        $jurisdictions = \App\Ark\Operations\EstimatePricing\ShopTaxCatalog::jurisdictionsFromShopSettings($settings);
-    }
+    $jurisdictionIds = collect($jurisdictions)->pluck('id')->filter()->all();
+    $canAddJurisdiction = count($jurisdictions) < ShopTaxCatalog::MAX_JURISDICTIONS;
     if (! is_array($profiles) || $profiles === []) {
         $profiles = $settings->taxProfiles();
     }
@@ -32,7 +37,8 @@
                 })->all();
 
                 return $profile;
-            })->all()
+            })->all(),
+            jurisdictions: $jurisdictions,
         );
     } catch (\Illuminate\Validation\ValidationException) {
         $profiles = $settings->taxProfiles();
@@ -52,7 +58,45 @@
     method="POST"
     action="{{ route('operations.settings.shop.tax.update') }}"
     data-settings-tax
-    x-data="{ taxEnabled: @js($taxEnabled), selectedKey: @js($selectedKey), presentation: @js($presentation) }"
+    x-data="{
+        taxEnabled: @js($taxEnabled),
+        selectedKey: @js($selectedKey),
+        presentation: @js($presentation),
+        jurisdictions: @js($jurisdictions),
+        jurisdictionLabel(id) {
+            const row = this.jurisdictions.find((item) => item.id === id);
+            return row ? row.name + ' (' + row.rate + '%)' : 'Choose a jurisdiction';
+        },
+        applyJurisdictionToRow(selectEl) {
+            const id = selectEl.value;
+            const row = selectEl.closest('tr');
+            if (! row) {
+                return;
+            }
+            const library = this.jurisdictions.find((item) => item.id === id);
+            if (! library) {
+                return;
+            }
+            const prefix = selectEl.getAttribute('data-component-field-prefix');
+            if (! prefix) {
+                return;
+            }
+            const set = (suffix, value) => {
+                const field = row.querySelector('[name="' + prefix + '[' + suffix + ']"]');
+                if (field) {
+                    field.value = value ?? '';
+                }
+            };
+            set('name', library.name);
+            set('rate', library.rate);
+            set('jurisdiction_type', library.jurisdiction_type);
+            set('reporting_code', library.reporting_code ?? '');
+            const rateDisplay = row.querySelector('[data-jurisdiction-rate-display]');
+            if (rateDisplay) {
+                rateDisplay.textContent = library.rate + '%';
+            }
+        },
+    }"
 >
     @csrf
     @method('PATCH')
@@ -72,13 +116,6 @@
                 New repair orders stamp the <strong>default</strong> group (TaxProfile schema 2+). Changing these settings
                 does not reprice existing open or closed ROs.
             </p>
-            @if ($jurisdictions !== [])
-                <p class="text-secondary small mt-2 mb-0">
-                    Jurisdiction library ({{ count($jurisdictions) }}):
-                    {{ collect($jurisdictions)->take(8)->map(fn ($j) => ($j['name'] ?? '').' '.($j['rate'] ?? '').'%')->implode(' · ') }}
-                    @if (count($jurisdictions) > 8) · … @endif
-                </p>
-            @endif
         </div>
         <label class="form-check form-switch mb-0">
             <input type="hidden" name="tax_enabled" value="0">
@@ -110,6 +147,144 @@
     <p x-show="! taxEnabled" @if ($taxEnabled) x-cloak @endif class="text-secondary small">Tax is off. Estimates and invoices show no sales tax. Turn it on to edit profiles.</p>
 
     <div x-show="taxEnabled" @unless ($taxEnabled) x-cloak @endunless>
+        <div
+            class="card card-sm mb-3"
+            data-settings-tax-jurisdictions
+            x-data="{ jurisdictionFilter: '' }"
+        >
+            <div class="card-header">
+                <div class="subheader mb-0">Jurisdictions</div>
+                <p class="text-secondary small mb-0">Reusable tax authorities. Tax groups pick from this library.</p>
+            </div>
+            @if ($jurisdictions !== [])
+                <div class="card-body border-top py-2">
+                    <label class="form-label" for="tax-jurisdiction-filter">Filter</label>
+                    <input
+                        id="tax-jurisdiction-filter"
+                        type="search"
+                        class="form-control form-control-sm"
+                        placeholder="Name, type, or reporting code"
+                        x-model="jurisdictionFilter"
+                        autocomplete="off"
+                    >
+                </div>
+            @endif
+            <div class="table-responsive border-top">
+                <table class="table table-vcenter table-sm mb-0">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th style="width: 7rem">Rate %</th>
+                            <th style="width: 9rem">Type</th>
+                            <th>Reporting code</th>
+                            <th class="w-1">Active</th>
+                            <th class="w-1"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($jurisdictions as $jurisdictionIndex => $jurisdiction)
+                            <tr
+                                @class(['opacity-50' => ! ($jurisdiction['is_active'] ?? true)])
+                                x-show="jurisdictionFilter === '' || @js(strtolower(implode(' ', [
+                                    $jurisdiction['name'] ?? '',
+                                    $jurisdiction['jurisdiction_type'] ?? '',
+                                    $jurisdiction['reporting_code'] ?? '',
+                                ]))).includes(jurisdictionFilter.toLowerCase())"
+                            >
+                                <td>
+                                    <input type="hidden" name="tax_jurisdictions[{{ $jurisdictionIndex }}][id]" value="{{ $jurisdiction['id'] }}">
+                                    <input
+                                        class="form-control form-control-sm"
+                                        required
+                                        maxlength="64"
+                                        name="tax_jurisdictions[{{ $jurisdictionIndex }}][name]"
+                                        value="{{ $jurisdiction['name'] }}"
+                                    >
+                                </td>
+                                <td>
+                                    <input
+                                        class="form-control form-control-sm font-monospace"
+                                        inputmode="decimal"
+                                        required
+                                        name="tax_jurisdictions[{{ $jurisdictionIndex }}][rate]"
+                                        value="{{ $jurisdiction['rate'] }}"
+                                    >
+                                </td>
+                                <td>
+                                    <select class="form-select form-select-sm" name="tax_jurisdictions[{{ $jurisdictionIndex }}][jurisdiction_type]">
+                                        @foreach (ShopTaxCatalog::JURISDICTION_TYPES as $type)
+                                            <option value="{{ $type }}" @selected(($jurisdiction['jurisdiction_type'] ?? 'other') === $type)>{{ str_replace('_', ' ', $type) }}</option>
+                                        @endforeach
+                                    </select>
+                                </td>
+                                <td>
+                                    <input
+                                        class="form-control form-control-sm"
+                                        maxlength="64"
+                                        name="tax_jurisdictions[{{ $jurisdictionIndex }}][reporting_code]"
+                                        value="{{ $jurisdiction['reporting_code'] }}"
+                                        placeholder="Optional"
+                                    >
+                                </td>
+                                <td>
+                                    <input type="hidden" name="tax_jurisdictions[{{ $jurisdictionIndex }}][is_active]" value="0">
+                                    <input
+                                        type="checkbox"
+                                        class="form-check-input"
+                                        name="tax_jurisdictions[{{ $jurisdictionIndex }}][is_active]"
+                                        value="1"
+                                        @checked($jurisdiction['is_active'] ?? true)
+                                    >
+                                </td>
+                                <td class="text-end">
+                                    <button
+                                        type="submit"
+                                        class="btn btn-ghost-secondary btn-sm"
+                                        form="tax-jurisdiction-active-{{ $jurisdiction['id'] }}"
+                                        title="{{ ($jurisdiction['is_active'] ?? true) ? 'Deactivate' : 'Reactivate' }}"
+                                    >
+                                        {{ ($jurisdiction['is_active'] ?? true) ? 'Deactivate' : 'Activate' }}
+                                    </button>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="6" class="text-secondary small">No jurisdictions yet. Add one, then attach it to tax group components.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-footer py-3">
+                <div class="row g-2 align-items-end">
+                    <div class="col-12 col-md-3">
+                        <label class="form-label" for="tax-new-jurisdiction-name">New jurisdiction</label>
+                        <input id="tax-new-jurisdiction-name" form="tax-add-jurisdiction" class="form-control form-control-sm" name="name" maxlength="64" required placeholder="Name">
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <label class="form-label" for="tax-new-jurisdiction-rate">Rate %</label>
+                        <input id="tax-new-jurisdiction-rate" form="tax-add-jurisdiction" class="form-control form-control-sm font-monospace" name="rate" inputmode="decimal" required placeholder="0.000">
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <label class="form-label" for="tax-new-jurisdiction-type">Type</label>
+                        <select id="tax-new-jurisdiction-type" form="tax-add-jurisdiction" class="form-select form-select-sm" name="jurisdiction_type">
+                            @foreach (ShopTaxCatalog::JURISDICTION_TYPES as $type)
+                                <option value="{{ $type }}">{{ str_replace('_', ' ', $type) }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-3">
+                        <label class="form-label" for="tax-new-jurisdiction-code">Reporting code</label>
+                        <input id="tax-new-jurisdiction-code" form="tax-add-jurisdiction" class="form-control form-control-sm" name="reporting_code" maxlength="64" placeholder="Optional">
+                    </div>
+                    <div class="col-12 col-md-2">
+                        <button type="submit" class="btn btn-sm w-100" form="tax-add-jurisdiction" @disabled(! $canAddJurisdiction) data-tax-add-jurisdiction-button>Add</button>
+                    </div>
+                </div>
+                <p class="form-hint mb-0 mt-2">Save Tax Rules applies jurisdiction edits. Referenced jurisdictions cannot be deleted — deactivate instead.</p>
+            </div>
+        </div>
+
         <div class="ops-financial-master-detail">
             <div class="ops-financial-master-detail__nav">
                 <nav class="card sticky-lg-top" style="top: 1rem" aria-label="Tax profiles" data-tax-profile-nav>
@@ -256,7 +431,7 @@
                                         <table class="table table-vcenter table-sm mb-0">
                                             <thead>
                                                 <tr>
-                                                    <th>Name</th>
+                                                    <th>Jurisdiction</th>
                                                     <th style="width: 7rem">Rate %</th>
                                                     <th style="width: 9rem">Type</th>
                                                     <th>Reporting code</th>
@@ -265,28 +440,52 @@
                                             </thead>
                                             <tbody>
                                                 @foreach ($profile['components'] as $componentIndex => $component)
+                                                    @php
+                                                        $componentFieldPrefix = "tax_profiles[{$profileIndex}][components][{$componentIndex}]";
+                                                        $selectedJurisdictionId = $component['jurisdiction_id'] ?? null;
+                                                        if ($selectedJurisdictionId === null && in_array($component['id'] ?? '', $jurisdictionIds, true)) {
+                                                            $selectedJurisdictionId = $component['id'];
+                                                        }
+                                                    @endphp
                                                     <tr>
                                                         <td>
-                                                            <input type="hidden" name="tax_profiles[{{ $profileIndex }}][components][{{ $componentIndex }}][id]" value="{{ $component['id'] }}">
-                                                            <input type="hidden" name="tax_profiles[{{ $profileIndex }}][components][{{ $componentIndex }}][sort_order]" value="{{ $componentIndex + 1 }}">
-                                                            <input class="form-control form-control-sm" required maxlength="64" name="tax_profiles[{{ $profileIndex }}][components][{{ $componentIndex }}][name]" value="{{ $component['name'] }}">
-                                                        </td>
-                                                        <td>
-                                                            <input class="form-control form-control-sm font-monospace" inputmode="decimal" required name="tax_profiles[{{ $profileIndex }}][components][{{ $componentIndex }}][rate]" value="{{ $component['rate'] }}">
-                                                        </td>
-                                                        <td>
-                                                            <select class="form-select form-select-sm" name="tax_profiles[{{ $profileIndex }}][components][{{ $componentIndex }}][jurisdiction_type]">
-                                                                @foreach (ShopTaxCatalog::JURISDICTION_TYPES as $type)
-                                                                    <option value="{{ $type }}" @selected(($component['jurisdiction_type'] ?? 'other') === $type)>{{ str_replace('_', ' ', $type) }}</option>
+                                                            <input type="hidden" name="{{ $componentFieldPrefix }}[id]" value="{{ $component['id'] }}">
+                                                            <input type="hidden" name="{{ $componentFieldPrefix }}[sort_order]" value="{{ $componentIndex + 1 }}">
+                                                            <input type="hidden" name="{{ $componentFieldPrefix }}[name]" value="{{ $component['name'] }}">
+                                                            <select
+                                                                class="form-select form-select-sm"
+                                                                name="{{ $componentFieldPrefix }}[jurisdiction_id]"
+                                                                data-component-field-prefix="{{ $componentFieldPrefix }}"
+                                                                @change="applyJurisdictionToRow($event.target)"
+                                                                @disabled($jurisdictions === [])
+                                                            >
+                                                                <option value="" @selected($selectedJurisdictionId === null || $selectedJurisdictionId === '')>Choose jurisdiction</option>
+                                                                @foreach ($jurisdictions as $jurisdictionOption)
+                                                                    <option
+                                                                        value="{{ $jurisdictionOption['id'] }}"
+                                                                        @selected($selectedJurisdictionId === $jurisdictionOption['id'])
+                                                                        @disabled(! ($jurisdictionOption['is_active'] ?? true))
+                                                                    >
+                                                                        {{ $jurisdictionOption['name'] }} ({{ $jurisdictionOption['rate'] }}%)
+                                                                    </option>
                                                                 @endforeach
                                                             </select>
                                                         </td>
                                                         <td>
-                                                            <input class="form-control form-control-sm" maxlength="64" name="tax_profiles[{{ $profileIndex }}][components][{{ $componentIndex }}][reporting_code]" value="{{ $component['reporting_code'] }}" placeholder="Optional">
+                                                            <input type="hidden" name="{{ $componentFieldPrefix }}[rate]" value="{{ $component['rate'] }}">
+                                                            <span class="font-monospace small" data-jurisdiction-rate-display>{{ $component['rate'] }}%</span>
                                                         </td>
                                                         <td>
-                                                            <input type="hidden" name="tax_profiles[{{ $profileIndex }}][components][{{ $componentIndex }}][is_active]" value="0">
-                                                            <input type="checkbox" class="form-check-input" name="tax_profiles[{{ $profileIndex }}][components][{{ $componentIndex }}][is_active]" value="1" @checked($component['is_active']) title="Active components count toward the combined rate">
+                                                            <input type="hidden" name="{{ $componentFieldPrefix }}[jurisdiction_type]" value="{{ $component['jurisdiction_type'] ?? 'other' }}">
+                                                            <span class="small text-secondary">{{ str_replace('_', ' ', $component['jurisdiction_type'] ?? 'other') }}</span>
+                                                        </td>
+                                                        <td>
+                                                            <input type="hidden" name="{{ $componentFieldPrefix }}[reporting_code]" value="{{ $component['reporting_code'] }}">
+                                                            <span class="small text-secondary">{{ $component['reporting_code'] ?: '—' }}</span>
+                                                        </td>
+                                                        <td>
+                                                            <input type="hidden" name="{{ $componentFieldPrefix }}[is_active]" value="0">
+                                                            <input type="checkbox" class="form-check-input" name="{{ $componentFieldPrefix }}[is_active]" value="1" @checked($component['is_active']) title="Active components count toward the combined rate">
                                                         </td>
                                                     </tr>
                                                 @endforeach
@@ -331,6 +530,9 @@
     @error('tax_profiles')
         <div class="alert alert-danger mt-3" role="alert">{{ $message }}</div>
     @enderror
+    @error('tax_jurisdictions')
+        <div class="alert alert-danger mt-3" role="alert">{{ $message }}</div>
+    @enderror
     @error('default_tax_rate')
         <div class="invalid-feedback d-block" id="settings-tax-rate-error">{{ $message }}</div>
     @enderror
@@ -350,6 +552,38 @@
 >
     @csrf
 </form>
+<form
+    id="tax-add-jurisdiction"
+    method="POST"
+    action="{{ route('operations.settings.shop.tax.jurisdictions.store') }}"
+    class="d-none"
+    data-tax-add-jurisdiction
+>
+    @csrf
+</form>
+@foreach ($jurisdictions as $jurisdiction)
+    <form
+        id="tax-jurisdiction-delete-{{ $jurisdiction['id'] }}"
+        method="POST"
+        action="{{ route('operations.settings.shop.tax.jurisdictions.destroy', $jurisdiction['id']) }}"
+        class="d-none"
+        data-tax-jurisdiction-delete
+    >
+        @csrf
+        @method('DELETE')
+    </form>
+    <form
+        id="tax-jurisdiction-active-{{ $jurisdiction['id'] }}"
+        method="POST"
+        action="{{ route('operations.settings.shop.tax.jurisdictions.active', $jurisdiction['id']) }}"
+        class="d-none"
+        data-tax-jurisdiction-active
+    >
+        @csrf
+        @method('PATCH')
+        <input type="hidden" name="is_active" value="{{ ($jurisdiction['is_active'] ?? true) ? '0' : '1' }}">
+    </form>
+@endforeach
 @foreach ($profiles as $profile)
     <form
         id="tax-add-component-{{ $profile['key'] }}"

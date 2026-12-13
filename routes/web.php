@@ -259,6 +259,7 @@ use App\Ark\Operations\RepairOrders\RepairOrderLedgerWriteOffController;
 use App\Ark\Operations\RepairOrders\RepairOrderLegacySurfaceRedirectController;
 use App\Ark\Operations\RepairOrders\RepairOrderLifecycleController;
 use App\Ark\Operations\RepairOrders\RepairOrderLineDestroyController;
+use App\Ark\Operations\RepairOrders\RepairOrderLineFinancialPreviewController;
 use App\Ark\Operations\RepairOrders\RepairOrderLinePricingPreviewController;
 use App\Ark\Operations\RepairOrders\RepairOrderLineProcurementController;
 use App\Ark\Operations\RepairOrders\RepairOrderLineStoreController;
@@ -2000,6 +2001,10 @@ SurfaceRouting::appRoutes(function (): void {
         Route::post('/app/repair-orders/{repairOrder}/lines/pricing-preview', RepairOrderLinePricingPreviewController::class)
             ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)
             ->name('operations.repair-orders.lines.pricing-preview');
+
+        Route::post('/app/repair-orders/{repairOrder}/lines/financial-preview', RepairOrderLineFinancialPreviewController::class)
+            ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)
+            ->name('operations.repair-orders.lines.financial-preview');
 
         Route::post('/app/repair-orders/{repairOrder}/partstech/prepare', [RepairOrderPartsTechCatalogController::class, 'prepare'])
             ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)
