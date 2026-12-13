@@ -57,7 +57,7 @@
 @endphp
 
 <div
-    class="d-flex flex-column gap-2"
+    class="d-flex flex-column gap-2 ops-fin-controls"
     data-line-financial-controls
     x-data="window.arkLineFinancialControls({
         taxValue: @js($selectedTax),
@@ -77,74 +77,137 @@
         csrf: @js(csrf_token()),
     })"
 >
+    <input type="hidden" :name="fieldPrefix + '_tax_selection'" :value="taxValue">
+    <input type="hidden" :name="fieldPrefix + '_tax_mode'" :value="taxModeValue()">
+    <input type="hidden" :name="fieldPrefix + '_tax_group_key'" :value="taxGroupKey()">
+    <input type="hidden" :name="fieldPrefix + '_shop_fee_mode'" :value="feeValue">
+
     <div class="d-flex flex-column gap-2">
-        <div>
-            <label class="form-label" for="{{ $controlId }}-tax-search">Sales tax</label>
-            <div class="position-relative" @click.outside="taxOpen = false">
-                <input type="hidden" :name="fieldPrefix + '_tax_selection'" :value="taxValue">
-                <input type="hidden" :name="fieldPrefix + '_tax_mode'" :value="taxModeValue()">
-                <input type="hidden" :name="fieldPrefix + '_tax_group_key'" :value="taxGroupKey()">
-                <input
-                    type="search"
-                    id="{{ $controlId }}-tax-search"
-                    class="form-control form-control-sm"
-                    role="combobox"
-                    aria-autocomplete="list"
-                    :aria-expanded="taxOpen ? 'true' : 'false'"
+        {{-- Sales tax: shared listbox; search only when the option list is long. --}}
+        <div class="ops-fin-field">
+            <label class="form-label" :id="'{{ $controlId }}-tax-label'" for="{{ $controlId }}-tax-trigger">Sales tax</label>
+            <div class="ops-fin-dropdown" :class="{ 'is-open': openMenu === 'tax' }">
+                <button
+                    type="button"
+                    id="{{ $controlId }}-tax-trigger"
+                    class="ops-fin-dropdown__trigger"
+                    x-ref="taxTrigger"
+                    aria-haspopup="listbox"
+                    :aria-expanded="openMenu === 'tax' ? 'true' : 'false'"
                     aria-controls="{{ $controlId }}-tax-list"
-                    autocomplete="off"
-                    x-model="taxFilter"
-                    @focus="onTaxFocus()"
-                    @input="taxOpen = true"
-                    @blur="onTaxBlur()"
-                    @keydown.escape.prevent="taxOpen = false"
-                    @keydown.arrow-down.prevent="moveTaxHighlight(1)"
-                    @keydown.arrow-up.prevent="moveTaxHighlight(-1)"
-                    @keydown.enter.prevent="selectHighlightedTax()"
-                    :placeholder="selectedTaxLabel()"
+                    :aria-labelledby="'{{ $controlId }}-tax-label'"
                     :title="selectedTaxLabel()"
+                    @click.prevent.stop="toggleMenu('tax')"
+                    @keydown.arrow-down.prevent="openMenu !== 'tax' ? toggleMenu('tax') : moveHighlight('tax', 1)"
+                    @keydown.arrow-up.prevent="openMenu === 'tax' && moveHighlight('tax', -1)"
+                    @keydown.enter.prevent="openMenu === 'tax' ? selectHighlighted('tax') : toggleMenu('tax')"
+                    @keydown.space.prevent="toggleMenu('tax')"
                 >
+                    <span class="ops-fin-dropdown__value" x-text="selectedTaxLabel()"></span>
+                    <span class="ops-fin-dropdown__chevron" aria-hidden="true"></span>
+                </button>
                 <div
                     id="{{ $controlId }}-tax-list"
-                    class="dropdown-menu w-100 mt-1 shadow-sm"
-                    :class="{ show: taxOpen }"
-                    style="max-height: 16rem; overflow-y: auto; position: absolute; z-index: 1080;"
-                    x-show="taxOpen"
+                    class="ops-fin-dropdown__menu"
+                    x-show="openMenu === 'tax'"
                     x-cloak
                     role="listbox"
+                    :aria-labelledby="'{{ $controlId }}-tax-label'"
+                    @click.stop
+                    @keydown.arrow-down.prevent="moveHighlight('tax', 1)"
+                    @keydown.arrow-up.prevent="moveHighlight('tax', -1)"
+                    @keydown.enter.prevent="selectHighlighted('tax')"
                 >
-                    <template x-for="(opt, idx) in filteredTaxOptions()" :key="opt.value">
-                        <button
-                            type="button"
-                            class="dropdown-item text-wrap"
-                            style="white-space: normal;"
-                            role="option"
-                            :class="{ active: idx === taxHighlight }"
-                            :aria-selected="opt.value === taxValue"
-                            @click="selectTax(opt.value)"
-                            x-text="opt.label"
-                        ></button>
-                    </template>
-                    <div class="dropdown-item text-secondary small text-wrap" x-show="filteredTaxOptions().length === 0">
-                        No matching tax treatments
+                    <div class="ops-fin-dropdown__search" x-show="taxSearchEnabled()" x-cloak>
+                        <input
+                            type="search"
+                            class="form-control form-control-sm"
+                            x-ref="taxSearch"
+                            x-model="taxFilter"
+                            data-ark-workspace-dirty="off"
+                            placeholder="Search tax treatments…"
+                            aria-label="Search tax treatments"
+                            autocomplete="off"
+                            @keydown.arrow-down.prevent="moveHighlight('tax', 1)"
+                            @keydown.arrow-up.prevent="moveHighlight('tax', -1)"
+                            @keydown.enter.prevent="selectHighlighted('tax')"
+                            @keydown.escape.stop.prevent="closeMenus()"
+                        >
+                    </div>
+                    <div class="ops-fin-dropdown__options">
+                        <template x-for="(opt, idx) in filteredTaxOptions()" :key="opt.value">
+                            <button
+                                type="button"
+                                class="ops-fin-dropdown__option"
+                                role="option"
+                                :class="{ 'is-active': idx === taxHighlight, 'is-selected': opt.value === taxValue }"
+                                :aria-selected="opt.value === taxValue"
+                                @mouseenter="taxHighlight = idx"
+                                @click.prevent="selectTax(opt.value)"
+                            >
+                                <span class="ops-fin-dropdown__option-label" x-text="opt.label"></span>
+                            </button>
+                        </template>
+                        <div class="ops-fin-dropdown__empty" x-show="filteredTaxOptions().length === 0">
+                            No matching tax treatments
+                        </div>
                     </div>
                 </div>
             </div>
-            <p class="form-hint small text-secondary mb-0 mt-1 text-wrap" style="white-space: normal;" x-text="selectedTaxLabel()"></p>
         </div>
-        <div>
-            <label class="form-label" for="{{ $controlId }}-fee">Shop fee</label>
-            <select
-                id="{{ $controlId }}-fee"
-                :name="fieldPrefix + '_shop_fee_mode'"
-                class="form-select form-select-sm"
-                x-model="feeValue"
-                @change="schedulePreview()"
-            >
-                <template x-for="opt in feeOptions" :key="opt.value">
-                    <option :value="opt.value" x-text="opt.label" :selected="opt.value === feeValue"></option>
-                </template>
-            </select>
+
+        {{-- Shop fee: same listbox chrome; search disabled for short lists. --}}
+        <div class="ops-fin-field">
+            <label class="form-label" :id="'{{ $controlId }}-fee-label'" for="{{ $controlId }}-fee-trigger">Shop fee</label>
+            <div class="ops-fin-dropdown" :class="{ 'is-open': openMenu === 'fee' }">
+                <button
+                    type="button"
+                    id="{{ $controlId }}-fee-trigger"
+                    class="ops-fin-dropdown__trigger"
+                    x-ref="feeTrigger"
+                    aria-haspopup="listbox"
+                    :aria-expanded="openMenu === 'fee' ? 'true' : 'false'"
+                    aria-controls="{{ $controlId }}-fee-list"
+                    :aria-labelledby="'{{ $controlId }}-fee-label'"
+                    :title="selectedFeeLabel()"
+                    @click.prevent.stop="toggleMenu('fee')"
+                    @keydown.arrow-down.prevent="openMenu !== 'fee' ? toggleMenu('fee') : moveHighlight('fee', 1)"
+                    @keydown.arrow-up.prevent="openMenu === 'fee' && moveHighlight('fee', -1)"
+                    @keydown.enter.prevent="openMenu === 'fee' ? selectHighlighted('fee') : toggleMenu('fee')"
+                    @keydown.space.prevent="toggleMenu('fee')"
+                >
+                    <span class="ops-fin-dropdown__value" x-text="selectedFeeLabel()"></span>
+                    <span class="ops-fin-dropdown__chevron" aria-hidden="true"></span>
+                </button>
+                <div
+                    id="{{ $controlId }}-fee-list"
+                    class="ops-fin-dropdown__menu"
+                    x-show="openMenu === 'fee'"
+                    x-cloak
+                    role="listbox"
+                    :aria-labelledby="'{{ $controlId }}-fee-label'"
+                    @click.stop
+                    @keydown.arrow-down.prevent="moveHighlight('fee', 1)"
+                    @keydown.arrow-up.prevent="moveHighlight('fee', -1)"
+                    @keydown.enter.prevent="selectHighlighted('fee')"
+                >
+                    <div class="ops-fin-dropdown__options">
+                        <template x-for="(opt, idx) in feeOptions" :key="opt.value">
+                            <button
+                                type="button"
+                                class="ops-fin-dropdown__option"
+                                role="option"
+                                :class="{ 'is-active': idx === feeHighlight, 'is-selected': opt.value === feeValue }"
+                                :aria-selected="opt.value === feeValue"
+                                @mouseenter="feeHighlight = idx"
+                                @click.prevent="selectFee(opt.value)"
+                            >
+                                <span class="ops-fin-dropdown__option-label" x-text="opt.label"></span>
+                            </button>
+                        </template>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 

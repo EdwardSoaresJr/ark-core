@@ -1046,6 +1046,16 @@ export function arkWorkspaceModal(config = {}) {
                 return;
             }
 
+            // Innermost financial listbox dismisses before the authoring modal.
+            const openFin = this.$el?.querySelector?.('[data-line-financial-controls][data-fin-menu-open]');
+            if (openFin) {
+                const alpine = window.Alpine?.$data?.(openFin);
+                if (alpine && typeof alpine.closeMenus === 'function') {
+                    alpine.closeMenus();
+                    return;
+                }
+            }
+
             this.requestClose();
         },
 

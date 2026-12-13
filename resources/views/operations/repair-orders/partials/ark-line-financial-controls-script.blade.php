@@ -15,9 +15,11 @@ window.arkLineFinancialControls = (config) => ({
     lineType: config.lineType || 'part',
     fieldPrefix: config.fieldPrefix || 'financial',
     csrf: config.csrf || '',
+    /** @type {null | 'tax' | 'fee'} */
+    openMenu: null,
     taxFilter: '',
-    taxOpen: false,
     taxHighlight: 0,
+    feeHighlight: 0,
     breakdownOpen: false,
     previewPending: false,
     previewReady: config.previewTaxCents != null,
@@ -27,12 +29,15 @@ window.arkLineFinancialControls = (config) => ({
     boundForm: null,
     onQtyInput: null,
     onQtyChange: null,
+    onDocPointerDown: null,
+    onEscapeCapture: null,
 
     init() {
-        // Closed state uses placeholder + wrapping hint for the full selected label.
         this.taxFilter = '';
+        this.syncMenuAttr();
         this.$watch('taxValue', () => this.schedulePreview());
         this.$watch('feeValue', () => this.schedulePreview());
+        this.$watch('openMenu', () => this.syncMenuAttr());
         this.$nextTick(() => this.schedulePreview());
 
         this.boundForm = this.$root?.closest?.('form') || this.$el?.closest?.('form');
@@ -45,11 +50,63 @@ window.arkLineFinancialControls = (config) => ({
             });
         }
 
+        // Capture-phase Escape so the innermost financial menu closes before
+        // Bootstrap concern popovers or the workspace modal dismiss.
+        this.onEscapeCapture = (event) => {
+            if (event.key !== 'Escape' || ! this.openMenu) {
+                return;
+            }
+            event.preventDefault();
+            event.stopPropagation();
+            event.stopImmediatePropagation();
+            this.closeMenus();
+        };
+        window.addEventListener('keydown', this.onEscapeCapture, true);
+
+        // Outside pointer closes the open menu without changing values.
+        // Clicks on the other financial trigger (or elsewhere in the controls
+        // outside the open panel) also dismiss without selecting an option.
+        this.onDocPointerDown = (event) => {
+            if (! this.openMenu) {
+                return;
+            }
+            const root = this.$el;
+            if (! (root instanceof HTMLElement)) {
+                return;
+            }
+            const target = event.target;
+            const taxTrigger = this.$refs?.taxTrigger;
+            const feeTrigger = this.$refs?.feeTrigger;
+            if (this.openMenu === 'tax' && feeTrigger?.contains?.(target)) {
+                this.closeMenus();
+                return;
+            }
+            if (this.openMenu === 'fee' && taxTrigger?.contains?.(target)) {
+                this.closeMenus();
+                return;
+            }
+            const openPanel = this.openMenu === 'tax'
+                ? root.querySelector('[id$="-tax-list"]')
+                : root.querySelector('[id$="-fee-list"]');
+            const openWrap = openPanel?.closest?.('.ops-fin-dropdown');
+            if (openWrap instanceof HTMLElement && openWrap.contains(target)) {
+                return;
+            }
+            this.closeMenus();
+        };
+        document.addEventListener('pointerdown', this.onDocPointerDown, true);
+
         this.$el.addEventListener('alpine:destroy', () => this.teardown());
     },
 
     teardown() {
         clearTimeout(this.previewTimer);
+        if (this.onEscapeCapture) {
+            window.removeEventListener('keydown', this.onEscapeCapture, true);
+        }
+        if (this.onDocPointerDown) {
+            document.removeEventListener('pointerdown', this.onDocPointerDown, true);
+        }
         if (this.boundForm && this.onQtyInput) {
             this.boundForm.querySelectorAll('[name="quantity"], [name="unit_price"], [name="unit_price_override"]').forEach((el) => {
                 el.removeEventListener('input', this.onQtyInput);
@@ -58,41 +115,76 @@ window.arkLineFinancialControls = (config) => ({
         }
     },
 
-    selectedTaxLabel() {
-        const selected = this.taxOptions.find((o) => o.value === this.taxValue);
-        return selected ? selected.label : 'Search tax treatments…';
-    },
-
-    filteredTaxOptions() {
-        const q = this.taxFilter.trim().toLowerCase();
-        if (! q) return this.taxOptions;
-        const selectedLabel = (this.taxOptions.find((o) => o.value === this.taxValue)?.label || '').toLowerCase();
-        if (q === selectedLabel) return this.taxOptions;
-        return this.taxOptions.filter((o) => String(o.label || '').toLowerCase().includes(q));
-    },
-
-    onTaxFocus() {
-        this.taxOpen = true;
-        if (! this.taxFilter.trim()) {
-            this.taxFilter = this.selectedTaxLabel();
+    syncMenuAttr() {
+        if (! (this.$el instanceof HTMLElement)) {
+            return;
+        }
+        if (this.openMenu) {
+            this.$el.setAttribute('data-fin-menu-open', this.openMenu);
+        } else {
+            this.$el.removeAttribute('data-fin-menu-open');
         }
     },
 
-    onTaxBlur() {
-        // Keep the closed field readable: empty value shows the full selected label
-        // via placeholder + wrapping hint instead of a clipped single-line value.
-        window.setTimeout(() => {
-            if (! this.taxOpen) {
-                this.taxFilter = '';
-            }
-        }, 120);
+    closeMenus() {
+        this.openMenu = null;
+        this.taxFilter = '';
+        this.taxHighlight = 0;
+        this.feeHighlight = 0;
+    },
+
+    toggleMenu(which) {
+        if (this.openMenu === which) {
+            this.closeMenus();
+            return;
+        }
+        this.openMenu = which;
+        this.taxFilter = '';
+        this.taxHighlight = 0;
+        this.feeHighlight = 0;
+        if (which === 'tax') {
+            this.$nextTick(() => {
+                const search = this.$refs?.taxSearch;
+                if (search instanceof HTMLElement && this.taxSearchEnabled()) {
+                    search.focus();
+                } else {
+                    this.$refs?.taxTrigger?.focus?.();
+                }
+            });
+        } else {
+            this.$nextTick(() => this.$refs?.feeTrigger?.focus?.());
+        }
+    },
+
+    taxSearchEnabled() {
+        return (this.taxOptions || []).length > 8;
+    },
+
+    selectedTaxLabel() {
+        const selected = this.taxOptions.find((o) => o.value === this.taxValue);
+        return selected ? selected.label : 'Select tax treatment';
+    },
+
+    selectedFeeLabel() {
+        const selected = this.feeOptions.find((o) => o.value === this.feeValue);
+        return selected ? selected.label : 'Select shop fee';
+    },
+
+    filteredTaxOptions() {
+        if (! this.taxSearchEnabled()) {
+            return this.taxOptions;
+        }
+        const q = this.taxFilter.trim().toLowerCase();
+        if (! q) {
+            return this.taxOptions;
+        }
+        return this.taxOptions.filter((o) => String(o.label || '').toLowerCase().includes(q));
     },
 
     selectTax(value) {
         this.taxValue = value;
-        const selected = this.taxOptions.find((o) => o.value === value);
         this.taxFilter = '';
-        this.taxOpen = false;
+        this.closeMenus();
         if (value === 'custom' && this.customComponents.length === 0) {
             this.customComponents = (this.jurisdictions || [])
                 .filter((j) => j.is_active !== false)
@@ -108,16 +200,38 @@ window.arkLineFinancialControls = (config) => ({
         this.schedulePreview();
     },
 
-    moveTaxHighlight(delta) {
-        const opts = this.filteredTaxOptions();
-        if (! opts.length) return;
-        this.taxHighlight = (this.taxHighlight + delta + opts.length) % opts.length;
+    selectFee(value) {
+        this.feeValue = value;
+        this.closeMenus();
+        this.schedulePreview();
     },
 
-    selectHighlightedTax() {
-        const opts = this.filteredTaxOptions();
-        if (! opts.length) return;
-        this.selectTax(opts[this.taxHighlight]?.value || opts[0].value);
+    moveHighlight(which, delta) {
+        const opts = which === 'tax' ? this.filteredTaxOptions() : this.feeOptions;
+        if (! opts.length) {
+            return;
+        }
+        if (which === 'tax') {
+            this.taxHighlight = (this.taxHighlight + delta + opts.length) % opts.length;
+        } else {
+            this.feeHighlight = (this.feeHighlight + delta + opts.length) % opts.length;
+        }
+    },
+
+    selectHighlighted(which) {
+        if (which === 'tax') {
+            const opts = this.filteredTaxOptions();
+            if (! opts.length) {
+                return;
+            }
+            this.selectTax(opts[this.taxHighlight]?.value || opts[0].value);
+            return;
+        }
+        const opts = this.feeOptions;
+        if (! opts.length) {
+            return;
+        }
+        this.selectFee(opts[this.feeHighlight]?.value || opts[0].value);
     },
 
     taxModeValue() {

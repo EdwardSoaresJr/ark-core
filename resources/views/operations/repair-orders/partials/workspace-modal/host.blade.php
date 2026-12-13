@@ -142,6 +142,14 @@
                     ->laborCategoriesForBillingPosture($concern->billing_posture);
                 $concernDefaultPartPricingMode = $concern->billing_posture->prefersManualPartPricing() ? 'manual' : 'matrix';
                 $concernDefaultPartSell = $concernDefaultPartPricingMode === 'manual' ? '0' : '';
+                $lineCreateFinancialOptions = app(\App\Ark\Operations\EstimatePricing\LineFinancialOptionsPresenter::class)
+                    ->forLine(
+                        $repairOrder,
+                        $concern,
+                        null,
+                        mayCustomize: \App\Ark\Runtime\Authorization\PricingAuthority::allows(auth()->user())
+                            || auth()->user()?->can('settings.manage'),
+                    );
             @endphp
             @foreach ($concern->workGroups as $workGroup)
                 @php
@@ -225,6 +233,19 @@
                                 ])
                             </div>
                         </template>
+                        <template x-if="['labor','part','sublet','fee','package'].includes(type)">
+                            <div class="mt-3" data-line-entry-panel="financial">
+                                @include('operations.repair-orders.partials.repair-order-line-financial-controls', [
+                                    'financialOptions' => $lineCreateFinancialOptions,
+                                    'totals' => $totals ?? null,
+                                    'repairOrder' => $repairOrder,
+                                    'concern' => $concern,
+                                    'line' => null,
+                                    'lineType' => 'part',
+                                    'controlId' => 'line-create-fin-'.$workGroup->id,
+                                ])
+                            </div>
+                        </template>
                     </form>
                 </div>
             @endforeach
@@ -305,6 +326,19 @@
                                 'hasCore' => $scopeOldBelongs && old('has_core'),
                                 'saveOldPart' => $scopeOldBelongs && old('save_old_part'),
                                 'showSubmit' => false,
+                            ])
+                        </div>
+                    </template>
+                    <template x-if="['labor','part','sublet','fee','package'].includes(type)">
+                        <div class="mt-3" data-line-entry-panel="financial">
+                            @include('operations.repair-orders.partials.repair-order-line-financial-controls', [
+                                'financialOptions' => $lineCreateFinancialOptions,
+                                'totals' => $totals ?? null,
+                                'repairOrder' => $repairOrder,
+                                'concern' => $concern,
+                                'line' => null,
+                                'lineType' => 'part',
+                                'controlId' => 'line-create-fin-concern-'.$concern->id,
                             ])
                         </div>
                     </template>
