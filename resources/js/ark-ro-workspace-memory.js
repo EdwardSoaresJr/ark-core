@@ -135,7 +135,7 @@ function bindScrollRestoreCancellation() {
 
 function workspaceModalIsOpen() {
     return document.getElementById('workspace-modal-host')?.getAttribute('data-workspace-modal-open') === '1'
-        || document.body.classList.contains('overflow-y-hidden');
+        || Boolean(document.body?.classList?.contains?.('overflow-y-hidden'));
 }
 
 function applyScrollWithRetry(y, anchorEl) {
@@ -211,24 +211,68 @@ export function restoreRoWorkspaceMemory() {
     const currentEditingLine = currentParams.get('editing_line');
     const rememberedEditingLine = memory.editingLine ? String(memory.editingLine) : null;
 
-    if (rememberedEditingLine && rememberedEditingLine !== currentEditingLine) {
-        currentParams.set('editing_line', rememberedEditingLine);
-        const next = `${window.location.pathname}?${currentParams.toString()}`;
-        window.location.replace(next);
-
-        return;
+    // editing_line is an explicit authoring request only. Never re-inject it from
+    // session memory onto a clean repair-order URL (Cancel/refresh/manual strip).
+    if (! currentEditingLine && rememberedEditingLine) {
+        memory.editingLine = null;
+        try {
+            sessionStorage.setItem(storageKey(id), JSON.stringify(memory));
+        } catch {
+            /* ignore */
+        }
     }
 
     restoredNavigationKey = navigationKey;
 
     let anchor = null;
-    if (rememberedEditingLine) {
-        anchor = document.getElementById(`line-${rememberedEditingLine}`);
+    if (currentEditingLine) {
+        anchor = document.getElementById(`line-${currentEditingLine}`);
     } else if (memory.focusedConcernId) {
         anchor = document.getElementById(`concern-${memory.focusedConcernId}`);
     }
 
     applyScrollWithRetry(memory.scrollY, anchor);
+}
+
+/**
+ * Drop the remembered editor without discarding scroll/details orientation.
+ * Call when Cancel/Close/successful save leaves a clean RO URL.
+ */
+export function clearRoEditingLineMemory() {
+    const id = shopRoId();
+    if (! id) {
+        return;
+    }
+
+    let memory;
+    try {
+        const raw = sessionStorage.getItem(storageKey(id));
+        memory = raw ? JSON.parse(raw) : null;
+    } catch {
+        memory = null;
+    }
+
+    if (! memory || typeof memory !== 'object') {
+        memory = {
+            version: 1,
+            scrollY: window.scrollY || 0,
+            pathname: window.location.pathname,
+            search: window.location.search,
+            openDetails: [],
+            focusedConcernId: null,
+            savedAt: Date.now(),
+        };
+    }
+
+    memory.editingLine = null;
+    memory.search = window.location.search;
+    memory.savedAt = Date.now();
+
+    try {
+        sessionStorage.setItem(storageKey(id), JSON.stringify(memory));
+    } catch {
+        /* ignore */
+    }
 }
 
 function scheduleRestore() {
@@ -290,6 +334,7 @@ export function initRoWorkspaceMemory() {
         capture: captureRoWorkspaceMemory,
         persist: persistRoWorkspaceMemory,
         restore: restoreRoWorkspaceMemory,
+        clearEditingLine: clearRoEditingLineMemory,
         cancelScrollRestore: cancelRoScrollRestore,
     };
 }

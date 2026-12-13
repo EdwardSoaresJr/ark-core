@@ -994,6 +994,7 @@ export function arkWorkspaceModal(config = {}) {
             const worksheet = this.worksheetRoot();
             const discarded = this.activeForm();
             const drifted = Boolean(worksheet?.remoteDrift);
+            const wasEditLine = this.task === 'edit-line';
 
             this.open = false;
             this.clearDeleteConfirm();
@@ -1005,6 +1006,26 @@ export function arkWorkspaceModal(config = {}) {
             this.validationMessage = '';
             this.addWorkChoice = null;
             document.body.classList.remove('overflow-y-hidden');
+
+            if (wasEditLine) {
+                if (typeof worksheet?.clearLineEditQueryParam === 'function') {
+                    worksheet.clearLineEditQueryParam();
+                } else {
+                    const url = new URL(window.location.href);
+
+                    if (url.searchParams.has('editing_line')) {
+                        url.searchParams.delete('editing_line');
+                        window.history.replaceState(
+                            window.history.state,
+                            '',
+                            `${url.pathname}${url.search}${url.hash}`,
+                        );
+                    }
+                }
+
+                window.ARK?.roWorkspaceMemory?.clearEditingLine?.();
+                window.ARK?.roWorkspaceMemory?.persist?.();
+            }
 
             const invokeEl = this.invokeEl;
             this.invokeEl = null;
