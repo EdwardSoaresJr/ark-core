@@ -108,13 +108,16 @@ final class ApplyPaymentCaptureResultAction
      */
     private function completeAccountsReceivableCapture(PaymentCaptureAttempt $locked, array $result): PaymentCaptureAttempt
     {
-        // Persist processor success before allocation so a ledger failure cannot erase the charge.
+        $confirmationReceivedAt = now();
+        $confirmedAt = IntegratedPaymentConfirmedAt::fromVerifiedResult($result, $confirmationReceivedAt);
+
+        // Persist processor success + payment calendar day before allocation so a ledger
+        // failure cannot erase the charge or lose the authoritative payment day on retry.
         $locked->status = PaymentCaptureAttemptStatus::ReconciliationRequired;
         $locked->failure_reason = 'allocation_pending';
         $locked->completed_at = null;
+        $locked->paid_on = IntegratedPaymentConfirmedAt::paidOnDate($confirmedAt);
         $locked->save();
-
-        $confirmedAt = IntegratedPaymentConfirmedAt::fromVerifiedResult($result);
 
         try {
             $receipt = $this->recordAccountsReceivableAllocation($locked, $confirmedAt);
@@ -122,6 +125,7 @@ final class ApplyPaymentCaptureResultAction
             $locked->status = PaymentCaptureAttemptStatus::ReconciliationRequired;
             $locked->failure_reason = 'allocation_failed';
             $locked->completed_at = null;
+            $locked->paid_on = IntegratedPaymentConfirmedAt::paidOnDate($confirmedAt);
             $locked->save();
 
             return $locked->fresh();
@@ -133,7 +137,7 @@ final class ApplyPaymentCaptureResultAction
             ->orderBy('id')
             ->value('id');
         $locked->status = PaymentCaptureAttemptStatus::Succeeded;
-        $locked->completed_at = $confirmedAt;
+        $locked->completed_at = $confirmationReceivedAt;
         $locked->paid_on = IntegratedPaymentConfirmedAt::paidOnDate($confirmedAt);
         $locked->failure_reason = null;
         $locked->save();
@@ -184,8 +188,9 @@ final class ApplyPaymentCaptureResultAction
             ? User::query()->find($locked->initiated_by)
             : null;
         $reference = 'capture:'.$locked->public_id;
+        $confirmationReceivedAt = now();
         // Prefer verified processor transaction time; otherwise confirmation-received time (not staff paid_at).
-        $confirmedAt = IntegratedPaymentConfirmedAt::fromVerifiedResult($result);
+        $confirmedAt = IntegratedPaymentConfirmedAt::fromVerifiedResult($result, $confirmationReceivedAt);
         $mode = $locked->context_kind === PaymentCaptureContextKind::Deposit ? 'deposit' : 'payment';
 
         $settled = $this->repairOrderReceipts->execute(
@@ -202,7 +207,7 @@ final class ApplyPaymentCaptureResultAction
         $locked->customer_payment_receipt_id = $settled['receipt']->id;
         $locked->ledger_entry_id = $settled['ledger_entry_id'];
         $locked->status = PaymentCaptureAttemptStatus::Succeeded;
-        $locked->completed_at = $confirmedAt;
+        $locked->completed_at = $confirmationReceivedAt;
         $locked->paid_on = IntegratedPaymentConfirmedAt::paidOnDate($confirmedAt);
         $locked->failure_reason = null;
         $locked->save();

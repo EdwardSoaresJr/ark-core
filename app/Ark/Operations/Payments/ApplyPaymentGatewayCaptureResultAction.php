@@ -2,6 +2,7 @@
 
 namespace App\Ark\Operations\Payments;
 
+use App\Ark\Operations\Payments\Capture\IntegratedPaymentConfirmedAt;
 use Illuminate\Support\Facades\Log;
 
 final class ApplyPaymentGatewayCaptureResultAction
@@ -30,17 +31,21 @@ final class ApplyPaymentGatewayCaptureResultAction
         }
 
         return match ($status) {
-            'succeeded' => $this->succeed($attempt, $providerPaymentId, $amountCents),
+            'succeeded' => $this->succeed($attempt, $providerPaymentId, $amountCents, $payload),
             'failed' => $this->fail($attempt, $message ?? 'Card capture failed.'),
             'cancelled', 'canceled' => $this->cancel($attempt, $message ?? 'Card capture canceled.'),
             default => $attempt->refresh(),
         };
     }
 
+    /**
+     * @param  array<string, mixed>  $payload
+     */
     private function succeed(
         PaymentGatewayAttempt $attempt,
         string $providerPaymentId,
         int $amountCents,
+        array $payload,
     ): PaymentGatewayAttempt {
         if ($attempt->status === PaymentGatewayAttemptStatus::Completed) {
             return $attempt;
@@ -64,11 +69,12 @@ final class ApplyPaymentGatewayCaptureResultAction
             return $attempt;
         }
 
+        $recordedAt = IntegratedPaymentConfirmedAt::fromVerifiedResult($payload);
         $completer = $attempt->collectsDeposit()
             ? $this->completeDeposit
             : $this->completePayment;
 
-        return $completer->execute($attempt, $providerPaymentId, $amountCents);
+        return $completer->execute($attempt, $providerPaymentId, $amountCents, recordedAt: $recordedAt);
     }
 
     private function fail(PaymentGatewayAttempt $attempt, string $reason): PaymentGatewayAttempt

@@ -6,6 +6,7 @@ use App\Ark\Operations\Financial\PaymentMethod;
 use App\Ark\Operations\Financial\RecordRepairOrderCustomerPaymentReceiptAction;
 use App\Ark\Operations\Portal\PortalCustomerActivityBroadcaster;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -22,6 +23,7 @@ final class CompleteSquarePaymentAction
         int $amountCents,
         ?int $processingFeeCents = null,
         ?User $actor = null,
+        ?Carbon $recordedAt = null,
     ): PaymentGatewayAttempt {
         if ($attempt->status === PaymentGatewayAttemptStatus::Completed) {
             return $attempt;
@@ -35,7 +37,7 @@ final class CompleteSquarePaymentAction
             throw new RuntimeException('Square payment amount does not match the initiated attempt.');
         }
 
-        return DB::transaction(function () use ($attempt, $squarePaymentId, $amountCents, $processingFeeCents, $actor): PaymentGatewayAttempt {
+        return DB::transaction(function () use ($attempt, $squarePaymentId, $amountCents, $processingFeeCents, $actor, $recordedAt): PaymentGatewayAttempt {
             $attempt = PaymentGatewayAttempt::query()
                 ->whereKey($attempt->id)
                 ->lockForUpdate()
@@ -62,6 +64,7 @@ final class CompleteSquarePaymentAction
                 'payment',
                 $actor ?? $attempt->initiatedBy,
                 $reference,
+                $recordedAt,
                 invoiceId: $attempt->financial_document_id !== null
                     ? (int) $attempt->financial_document_id
                     : null,
