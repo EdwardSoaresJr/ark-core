@@ -14,12 +14,28 @@ import {
 
 const sessionStorageKey = (repairOrderId) => `ark:ro:${repairOrderId}:session`;
 
+const newWorksheetSessionToken = () => {
+    // Herd and other http:// shop hosts are not secure contexts — crypto.randomUUID
+    // is missing there. A failed token create aborts Object.assign(...collaboration...)
+    // and leaves the whole worksheet Alpine tree (including the line editor) dead.
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+        return crypto.randomUUID();
+    }
+
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (char) => {
+        const rand = Math.floor(Math.random() * 16);
+        const value = char === 'x' ? rand : ((rand & 0x3) | 0x8);
+
+        return value.toString(16);
+    });
+};
+
 export const resolveWorksheetSessionToken = (repairOrderId) => {
     const key = sessionStorageKey(repairOrderId);
     let token = sessionStorage.getItem(key);
 
     if (! token) {
-        token = crypto.randomUUID();
+        token = newWorksheetSessionToken();
         sessionStorage.setItem(key, token);
     }
 

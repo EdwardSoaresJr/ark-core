@@ -3762,8 +3762,8 @@ body:is(.ops-deposit-modal-open, :has(.ops-review-rail--payment-open)) .ark-topb
 /* Workspace modal: keep a stable dialog box so content/preview updates do not pulse size. */
 #workspace-modal-host .modal-dialog {
     transition: none !important;
-    width: min(720px, calc(100vw - 2rem));
-    max-width: min(720px, calc(100vw - 2rem));
+    width: min(720px, calc(100% - 2rem));
+    max-width: min(720px, calc(100% - 2rem));
 }
 
 #workspace-modal-host .modal-dialog.modal-dialog-scrollable {
@@ -3771,6 +3771,15 @@ body:is(.ops-deposit-modal-open, :has(.ops-review-rail--payment-open)) .ark-topb
     max-height: calc(100dvh - 2rem);
 }
 
+#workspace-modal-host .modal-dialog.modal-fullscreen-sm-down {
+    /* Avoid sm-breakpoint ↔ scrollbar feedback that flips fullscreen vs modal-lg. */
+    width: min(720px, calc(100% - 2rem)) !important;
+    max-width: min(720px, calc(100% - 2rem)) !important;
+    height: min(844px, calc(100dvh - 2rem)) !important;
+    margin: 1.75rem auto !important;
+}
+
 #workspace-modal-host .modal-content {
+    height: 100%;
     min-height: 0;
 }

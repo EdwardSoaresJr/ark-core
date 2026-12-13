@@ -92,7 +92,7 @@
             laborRateOverrideReason: @js($laborChargeManual ? '' : ($line->labor_rate_override_reason ?? '')),
             laborAdjustExpanded: @js($laborNeedsAdvanced),
             laborDescriptionExpanded: false,
-        }, partsMatrices, defaultPartsMatrixKey, '{{ route('operations.repair-orders.lines.pricing-preview', $repairOrder) }}')"
+        }, @js($partsMatrices), @js($defaultPartsMatrixKey ?? $concernPartsMatrixKey ?? ''), '{{ route('operations.repair-orders.lines.pricing-preview', $repairOrder) }}')"
         class="d-flex flex-column gap-2"
     >
         <form

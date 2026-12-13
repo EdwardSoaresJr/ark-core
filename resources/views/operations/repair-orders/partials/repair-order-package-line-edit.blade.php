@@ -6,7 +6,7 @@
             sell: '{{ $totals->decimal($line->unit_price_cents) }}',
             sellEdited: true,
             defaultLaborRate: '{{ $defaultLaborRate }}',
-        }, partsMatrices, @js($concernPartsMatrixKey ?? ''), '{{ route('operations.repair-orders.lines.pricing-preview', $repairOrder) }}')"
+        }, @js($partsMatrices), @js($concernPartsMatrixKey ?? ''), '{{ route('operations.repair-orders.lines.pricing-preview', $repairOrder) }}')"
     >
         <form
             id="line-update-{{ $line->id }}"

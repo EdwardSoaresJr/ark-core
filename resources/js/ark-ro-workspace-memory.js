@@ -133,6 +133,11 @@ function bindScrollRestoreCancellation() {
     }, { capture: true });
 }
 
+function workspaceModalIsOpen() {
+    return document.getElementById('workspace-modal-host')?.getAttribute('data-workspace-modal-open') === '1'
+        || document.body.classList.contains('overflow-y-hidden');
+}
+
 function applyScrollWithRetry(y, anchorEl) {
     cancelRoScrollRestore();
 
@@ -140,6 +145,12 @@ function applyScrollWithRetry(y, anchorEl) {
 
     const apply = () => {
         if (token !== scrollRestoreToken) {
+            return;
+        }
+
+        // Scrolling the page under an open workspace modal fights body overflow lock
+        // and makes the dialog appear to pulse.
+        if (workspaceModalIsOpen()) {
             return;
         }
 
