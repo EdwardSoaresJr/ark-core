@@ -29,6 +29,7 @@ final class PaymentCaptureReadinessProjection
      *   provider: ?string,
      *   boarding_cta: bool,
      *   boarding_url: ?string,
+     *   learn_more_url: ?string,
      *   boarding_authorized: bool,
      *   billing_country: string
      * }
@@ -60,6 +61,7 @@ final class PaymentCaptureReadinessProjection
                 'provider' => null,
                 'boarding_cta' => false,
                 'boarding_url' => null,
+                'learn_more_url' => null,
                 'boarding_authorized' => $boardingAuthorized,
                 'billing_country' => $billingCountry,
             ], $billingCountry, $boardingAuthorized);
@@ -80,6 +82,7 @@ final class PaymentCaptureReadinessProjection
                 'provider' => isset($body['provider']) ? (string) $body['provider'] : null,
                 'boarding_cta' => (bool) ($body['boarding_cta'] ?? false),
                 'boarding_url' => filled($body['boarding_url'] ?? null) ? (string) $body['boarding_url'] : null,
+                'learn_more_url' => filled($body['learn_more_url'] ?? null) ? (string) $body['learn_more_url'] : null,
                 'boarding_authorized' => $boardingAuthorized,
                 'billing_country' => $billingCountry,
             ], $billingCountry, $boardingAuthorized);
@@ -124,6 +127,7 @@ final class PaymentCaptureReadinessProjection
             'provider' => isset($body['provider']) ? (string) $body['provider'] : null,
             'boarding_cta' => (bool) ($body['boarding_cta'] ?? false),
             'boarding_url' => filled($body['boarding_url'] ?? null) ? (string) $body['boarding_url'] : null,
+            'learn_more_url' => filled($body['learn_more_url'] ?? null) ? (string) $body['learn_more_url'] : null,
             'boarding_authorized' => $boardingAuthorized,
             'billing_country' => $billingCountry,
         ], $billingCountry, $boardingAuthorized);
@@ -142,6 +146,9 @@ final class PaymentCaptureReadinessProjection
     {
         $payload['boarding_authorized'] = $boardingAuthorized;
         $payload['billing_country'] = $billingCountry;
+        $payload['learn_more_url'] = filled($payload['learn_more_url'] ?? null)
+            ? (string) $payload['learn_more_url']
+            : null;
 
         return $payload;
     }

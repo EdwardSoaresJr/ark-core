@@ -70,10 +70,14 @@
                             data-line-card-ignore
                             data-refresh-scope="worksheet"
                             data-continuity-focus="#line-update-{{ $line->id }} [name='description']"
-                            @click.stop="typeof editLine === 'function' ? editLine($event) : null"
-                            class="btn btn-sm btn-ghost-secondary"
+                            @click.prevent.stop="typeof editLine === 'function' ? editLine($event) : (window.location.href = $el.href)"
+                            class="btn btn-sm btn-ghost-secondary btn-icon"
                             aria-label="Edit {{ $line->description }}"
-                        >Edit</a>
+                            title="Edit line"
+                        >
+                            <x-tabler.icon name="pencil" />
+                            <span class="visually-hidden">Edit</span>
+                        </a>
                     @endif
                     @if (filled(trim((string) ($lineTitle ?? $line->description ?? ''))))
                         <button
@@ -136,10 +140,14 @@
                         data-line-card-ignore
                         data-refresh-scope="worksheet"
                         data-continuity-focus="#line-update-{{ $line->id }} [name='description']"
-                        @click.stop="typeof editLine === 'function' ? editLine($event) : null"
-                        class="btn btn-sm btn-ghost-secondary"
+                        @click.prevent.stop="typeof editLine === 'function' ? editLine($event) : (window.location.href = $el.href)"
+                        class="btn btn-sm btn-ghost-secondary btn-icon"
                         aria-label="Edit {{ $line->description }}"
-                    >Edit</a>
+                        title="Edit line"
+                    >
+                        <x-tabler.icon name="pencil" />
+                        <span class="visually-hidden">Edit</span>
+                    </a>
                 @endif
                 <div class="fw-bold text-nowrap d-md-none">{{ $totals->format($line->total_cents) }}</div>
             </div>

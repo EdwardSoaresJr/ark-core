@@ -175,9 +175,8 @@ final class ApplyPaymentCaptureResultAction
             ? User::query()->find($locked->initiated_by)
             : null;
         $reference = 'capture:'.$locked->public_id;
-        $recordedAt = RepairOrderPaymentPaidAt::fromDateInput(
-            is_string($locked->paid_on) ? $locked->paid_on : null,
-        );
+        // Live integrated captures use processor confirmation time, not a staff-selected paid_at.
+        $confirmedAt = now();
         $mode = $locked->context_kind === PaymentCaptureContextKind::Deposit ? 'deposit' : 'payment';
 
         $settled = $this->repairOrderReceipts->execute(
@@ -188,13 +187,14 @@ final class ApplyPaymentCaptureResultAction
             $mode,
             $actor,
             $reference,
-            $recordedAt,
+            $confirmedAt,
         );
 
         $locked->customer_payment_receipt_id = $settled['receipt']->id;
         $locked->ledger_entry_id = $settled['ledger_entry_id'];
         $locked->status = PaymentCaptureAttemptStatus::Succeeded;
-        $locked->completed_at = now();
+        $locked->completed_at = $confirmedAt;
+        $locked->paid_on = $confirmedAt->timezone(config('app.timezone'))->toDateString();
         $locked->failure_reason = null;
         $locked->save();
 

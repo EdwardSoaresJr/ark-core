@@ -402,9 +402,11 @@ export function arkPaymentCapture(config = {}) {
                 show_cta: false,
                 title: 'Accept payments with ARK Pay',
                 body: '',
-                primary_label: 'Get Started with ARK Pay',
+                primary_label: 'Get started with ARK Pay',
                 primary_url: null,
-                secondary_label: 'Maybe Later',
+                secondary_label: 'Not now',
+                learn_more_label: null,
+                learn_more_url: null,
             },
         };
 
@@ -452,7 +454,9 @@ export function arkPaymentCapture(config = {}) {
         availabilityDialogBody: '',
         availabilityDialogPrimaryLabel: '',
         availabilityDialogPrimaryUrl: null,
-        availabilityDialogSecondaryLabel: 'Maybe Later',
+        availabilityDialogSecondaryLabel: 'Not now',
+        availabilityDialogLearnMoreLabel: null,
+        availabilityDialogLearnMoreUrl: null,
         _terminalTimer: null,
         _terminalDestroyed: false,
 
@@ -665,7 +669,10 @@ export function arkPaymentCapture(config = {}) {
 
             const paidAt = form?.querySelector?.('[name="paid_at"]');
             if (paidAt) {
-                paidAt.value = this.paidOn && this.paidOn !== this.paidDateToday ? this.paidOn : '';
+                // Integrated reader/keyed captures ignore staff-selected dates server-side.
+                paidAt.value = this.isLedgerMethod() && this.paidOn && this.paidOn !== this.paidDateToday
+                    ? this.paidOn
+                    : '';
             }
         },
 
@@ -927,17 +934,22 @@ export function arkPaymentCapture(config = {}) {
         openAvailabilityDialog(kind) {
             const state = this.methodAvailability?.[kind] ?? {};
             const arkPay = this.methodAvailability?.ark_pay ?? {};
-            const offerOnboarding = state.action === 'onboard' && arkPay.show_cta && arkPay.primary_url;
+            const contextualArkPay = ['onboard', 'continue'].includes(state.action) && arkPay.show_cta;
+            const troubleshooting = state.action === 'troubleshoot';
 
-            this.availabilityDialogTitle = offerOnboarding
+            this.availabilityDialogTitle = contextualArkPay
                 ? (arkPay.title || 'Accept payments with ARK Pay')
                 : (kind === 'terminal' ? 'Reader unavailable' : 'Keyed card unavailable');
-            this.availabilityDialogBody = offerOnboarding
+            this.availabilityDialogBody = contextualArkPay
                 ? (arkPay.body || state.message || '')
                 : (state.message || arkPay.body || 'This payment method is not available right now.');
-            this.availabilityDialogPrimaryLabel = arkPay.primary_label || 'Get Started with ARK Pay';
-            this.availabilityDialogPrimaryUrl = offerOnboarding ? arkPay.primary_url : null;
-            this.availabilityDialogSecondaryLabel = arkPay.secondary_label || 'Maybe Later';
+            this.availabilityDialogPrimaryLabel = arkPay.primary_label || 'Get started with ARK Pay';
+            this.availabilityDialogPrimaryUrl = contextualArkPay && arkPay.primary_url ? arkPay.primary_url : null;
+            this.availabilityDialogLearnMoreLabel = contextualArkPay ? (arkPay.learn_more_label || null) : null;
+            this.availabilityDialogLearnMoreUrl = contextualArkPay && arkPay.learn_more_url ? arkPay.learn_more_url : null;
+            this.availabilityDialogSecondaryLabel = troubleshooting
+                ? 'Close'
+                : (arkPay.secondary_label || 'Not now');
             this.availabilityDialogOpen = true;
         },
 

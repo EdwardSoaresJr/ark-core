@@ -66,7 +66,8 @@ final class InitiatePaymentCaptureAction
                 'device_ref' => $input['device_ref'] ?? null,
                 'initiated_by' => $actor->id,
                 'initiated_at' => now(),
-                'paid_on' => filled($input['paid_on'] ?? null) ? (string) $input['paid_on'] : null,
+                // Staff-selected payment dates never apply to live integrated captures.
+                'paid_on' => null,
             ]);
         });
 

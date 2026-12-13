@@ -158,16 +158,17 @@
                     @endif
 
                     @if ($ledgerKind === 'deposit')
-                        <p class="small text-secondary mb-0">
-                            Deposit / advance is money held against this visit — not authorization to perform unapproved work, and not a final invoice payment.
+                        <p class="small text-secondary mb-0" data-deposit-copy>
+                            A deposit is applied toward this repair order. It does not authorize additional work or constitute a final invoice payment.
                         </p>
                         @if (filled($financial['remainingCollectableDeposit'] ?? null))
-                            <p class="small text-secondary mb-0">Up to {{ $financial['remainingCollectableDeposit'] }} remaining on authorized work.</p>
+                            <p class="small text-secondary mb-0">Authorized balance remaining: {{ $financial['remainingCollectableDeposit'] }}</p>
                             @if (filled($financial['remainingSuggestedDeposit'] ?? null))
-                                <p class="small text-secondary mb-0">Suggested deposit remaining: {{ $financial['remainingSuggestedDeposit'] }} (default only — full authorized amount is allowed).</p>
+                                <p class="small text-secondary mb-0">Suggested deposit: {{ $financial['remainingSuggestedDeposit'] }}</p>
                             @endif
+                            <p class="small text-secondary mb-0">You may collect up to the authorized balance.</p>
                         @elseif (filled($financial['remainingSuggestedDeposit'] ?? null))
-                            <p class="small text-secondary mb-0">Up to {{ $financial['remainingSuggestedDeposit'] }} suggested advance (parts/diagnostics) before authorization.</p>
+                            <p class="small text-secondary mb-0">Suggested deposit: {{ $financial['remainingSuggestedDeposit'] }}</p>
                         @endif
                     @else
                         <p class="small text-secondary mb-0">
@@ -235,10 +236,21 @@
                     @endif
 
                     <div class="d-flex flex-column align-items-center" data-payment-paid-date-picker @click.outside="closePaidDate()">
-                        <button type="button" class="btn btn-link btn-sm" data-payment-paid-date @click="togglePaidDate()" :disabled="transactionBound()" :aria-expanded="paidDateOpen">
+                        <p class="small text-secondary mb-0" x-show="! isLedgerMethod()" x-cloak data-payment-paid-date-automatic>
+                            Payment date: Automatically recorded
+                        </p>
+                        <button
+                            type="button"
+                            class="btn btn-link btn-sm"
+                            data-payment-paid-date
+                            x-show="isLedgerMethod()"
+                            @click="togglePaidDate()"
+                            :disabled="transactionBound()"
+                            :aria-expanded="paidDateOpen"
+                        >
                             Payment date <span class="ms-1" x-text="paidDateLabel()">{{ $paidDateTodayLabel }}</span>
                         </button>
-                        <div class="card card-sm mt-1" style="width: 16rem" x-show="paidDateOpen" x-cloak>
+                        <div class="card card-sm mt-1" style="width: 16rem" x-show="isLedgerMethod() && paidDateOpen" x-cloak>
                             <div class="card-body p-2">
                                 <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
                                     <button type="button" class="btn btn-sm btn-icon btn-ghost-secondary" aria-label="Previous month" @click="shiftCalendar(-1)">
@@ -398,9 +410,12 @@
                 <div class="card-body d-flex flex-column gap-3">
                     <p class="mb-0" x-text="availabilityDialogBody"></p>
                     <div class="d-flex flex-wrap gap-2 justify-content-end">
-                        <button type="button" class="btn btn-outline-secondary" @click="closeAvailabilityDialog()" x-text="availabilityDialogSecondaryLabel">Maybe Later</button>
+                        <button type="button" class="btn btn-outline-secondary" @click="closeAvailabilityDialog()" x-text="availabilityDialogSecondaryLabel">Not now</button>
+                        <template x-if="availabilityDialogLearnMoreUrl">
+                            <a class="btn btn-outline-primary" :href="availabilityDialogLearnMoreUrl" target="_blank" rel="noopener noreferrer" x-text="availabilityDialogLearnMoreLabel">Learn more</a>
+                        </template>
                         <template x-if="availabilityDialogPrimaryUrl">
-                            <a class="btn btn-primary" :href="availabilityDialogPrimaryUrl" x-text="availabilityDialogPrimaryLabel">Get Started with ARK Pay</a>
+                            <a class="btn btn-primary" :href="availabilityDialogPrimaryUrl" x-text="availabilityDialogPrimaryLabel">Get started with ARK Pay</a>
                         </template>
                     </div>
                 </div>

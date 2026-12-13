@@ -28,6 +28,7 @@ final class RepairOrderPaymentCaptureController
             'device_ref' => ['nullable', 'string', 'max:128'],
             'source_token' => ['nullable', 'string', 'max:191'],
             'stub_scenario' => ['nullable', 'string', 'max:64'],
+            // paid_at is accepted for form compatibility but never applied to live integrated captures.
             'paid_at' => ['nullable', 'date', 'before_or_equal:today'],
         ]);
 
@@ -46,7 +47,8 @@ final class RepairOrderPaymentCaptureController
             'device_ref' => $data['device_ref'] ?? null,
             'source_token' => $data['source_token'] ?? null,
             'stub_scenario' => $data['stub_scenario'] ?? null,
-            'paid_on' => $data['paid_at'] ?? null,
+            // Processor-confirmed time is authoritative; ignore client payment_date / paid_at.
+            'paid_on' => null,
         ]);
 
         $attempt = $result['attempt'];
