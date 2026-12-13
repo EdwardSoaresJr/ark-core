@@ -3,6 +3,7 @@
 **Captured:** 2026-12-12 (local)  
 **Branch:** `feat/ro-financial-controls`  
 **Worktree:** `/Users/edwardsoares/Herd/ark-core-ro-financial`  
+**Tip SHA:** `1bef7776733c62d6a08c01fe58310bce6b8439f7`  
 **Herd:** http://ark-ro-financial.test  
 **RO:** #16 · lines #76 (labor) · #77 (part)  
 **Production:** not used · **Deploy:** none · **Merge:** none  
