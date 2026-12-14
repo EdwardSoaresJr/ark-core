@@ -1,11 +1,20 @@
 # Vendor Management 1.0 — Staging release preparation
 
-**PR:** https://github.com/EdwardSoaresJr/ark-core/pull/375  
-**Core tip (merge candidate after CI green):** `f80a08c8a9369c8c0d0324505d7b2ec3ad882138`  
-**Production baseline (unchanged):** Core `800d0e79` / Stancl `b11435f8`  
+**PR:** https://github.com/EdwardSoaresJr/ark-core/pull/375 (MERGED)  
+**Feature tip:** `a7563df384750031a430595e7895ee79f78e4a7b`  
+**Core `main` merge SHA:** `9b229261f2bf177f3b820a2bc6eba39066bc3830`  
+**Production baseline (still serving):** Core `800d0e79` / Stancl `b11435f8`  
 **VizyPay certification RC:** immutable — do not modify.  
 **Forward:** do not activate.  
 **Production deploy:** not authorized.
+
+## Staging hold (VizyPay)
+
+Staging is reserved for VizyPay demonstration and certification readiness.
+
+Do **not** deploy Vendor Management, move the Stancl pin, or run hosted shop-release migrate for this feature until VizyPay work is complete and staging is released for normal development.
+
+See `STANCL_PIN_PREP.md` and `MERGED_ACCEPTANCE.md`.
 
 ## CI regression fixed
 
