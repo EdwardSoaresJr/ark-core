@@ -247,7 +247,13 @@ function keyedCaptureHarness() {
             ark_pay: { show_cta: false },
         },
     });
-    capture.$nextTick = async () => {};
+    capture.$nextTick = async (fn) => {
+        await Promise.resolve();
+        if (typeof fn === 'function') {
+            return fn();
+        }
+    };
+    capture.syncPaymentLayer = () => {};
     capture.openAvailabilityDialog = (...args) => {
         dialogs.push(args);
     };
@@ -398,50 +404,114 @@ test('rejected initialize after close does not mark card ready', async () => {
     assert.equal(capture.cardError, '');
 });
 
-test('submit waits for the in-flight keyed mount before tokenizing', async () => {
+function captureFormStub() {
+    const values = {
+        capture_method: '',
+        source_token: '',
+        device_ref: '',
+    };
+    const inputs = Object.fromEntries(
+        Object.entries(values).map(([name, value]) => [name, { value }]),
+    );
+
+    return {
+        submitted: false,
+        submit() {
+            this.submitted = true;
+        },
+        querySelector(selector) {
+            const match = String(selector).match(/name="([^"]+)"/);
+
+            return match ? inputs[match[1]] ?? null : null;
+        },
+        inputs,
+    };
+}
+
+test('prepareAndSubmit waits for in-flight mount then stamps the live token', async () => {
     const { capture } = keyedCaptureHarness();
     const gate = deferred();
     const adapter = installDomAwareAdapter({ container: { owner: null, clears: 0 }, gates: [gate] });
+    const formEl = captureFormStub();
 
     const mount = capture.openKeyed();
     await waitFor(() => adapter.history.some((row) => row.event === 'initialize-start'), 'initialize start');
     assert.equal(capture.cardReady, false);
 
-    let tokenizeStarted = false;
-    const submit = (async () => {
-        if (capture._keyedMountInFlight) {
-            await capture._keyedMountInFlight;
-        }
-        tokenizeStarted = true;
-        assert.equal(capture.cardReady, true);
-        return capture.card.tokenize();
-    })();
-
+    const submit = capture.prepareAndSubmit({ target: formEl });
     await Promise.resolve();
-    assert.equal(tokenizeStarted, false);
+    assert.equal(formEl.submitted, false);
     gate.resolve();
     await mount;
-    const token = await submit;
-    assert.equal(token.token, 'tok_card-1');
+    await submit;
+
+    assert.equal(capture.sourceToken, 'tok_card-1');
+    assert.equal(formEl.inputs.source_token.value, 'tok_card-1');
+    assert.equal(formEl.inputs.capture_method.value, 'keyed');
+    assert.equal(formEl.submitted, true);
+    assert.equal(capture.busy, false);
 });
 
-test('close and reopen remounts a fresh card instance', async () => {
+test('prepareAndSubmit aborts without stale token when method changes during mount wait', async () => {
+    const { capture } = keyedCaptureHarness();
+    const gate = deferred();
+    const adapter = installDomAwareAdapter({ container: { owner: null, clears: 0 }, gates: [gate] });
+    const formEl = captureFormStub();
+
+    const mount = capture.openKeyed();
+    await waitFor(() => adapter.history.some((row) => row.event === 'initialize-start'), 'initialize start');
+
+    const submit = capture.prepareAndSubmit({ target: formEl });
+    capture.method = 'cash';
+    gate.resolve();
+    await mount;
+    await submit;
+
+    assert.equal(formEl.submitted, false);
+    assert.equal(capture.sourceToken, '');
+    assert.equal(formEl.inputs.source_token.value, '');
+    assert.equal(capture.busy, false);
+});
+
+test('prepareAndSubmit aborts without submit when workspace closes during tokenize', async () => {
+    const { capture } = keyedCaptureHarness();
+    installDomAwareAdapter({ container: { owner: null, clears: 0 } });
+    await capture.openKeyed();
+
+    const tokenizeGate = deferred();
+    capture.card.tokenize = async () => {
+        await tokenizeGate.promise;
+
+        return { status: 'OK', token: 'tok_stale' };
+    };
+
+    const formEl = captureFormStub();
+    const submit = capture.prepareAndSubmit({ target: formEl });
+    await Promise.resolve();
+    capture.open = false;
+    tokenizeGate.resolve();
+    await submit;
+
+    assert.equal(formEl.submitted, false);
+    assert.equal(capture.sourceToken, '');
+    assert.equal(capture.busy, false);
+});
+
+test('openWorkspace remounts through real handlers after close', async () => {
     const { capture } = keyedCaptureHarness();
     const container = { owner: null, clears: 0 };
     installDomAwareAdapter({ container });
 
-    await capture.openKeyed();
+    capture.open = false;
+    capture.openWorkspace();
+    await waitFor(() => capture.cardReady === true, 'first mount ready');
     assert.equal(capture.card?.id, 'card-1');
 
+    // Mirror dismiss: close workspace, then open again via the real handler.
     capture.open = false;
-    capture.cardReady = false;
-    capture.card = null;
-    container.owner = null;
-    capture.open = true;
-    await capture.openKeyed();
+    capture.openWorkspace();
+    await waitFor(() => capture.card?.id === 'card-2' && capture.cardReady === true, 'second mount ready');
 
-    assert.equal(capture.card?.id, 'card-2');
-    assert.equal(capture.cardReady, true);
     assert.equal(container.owner, 'card-2');
 });
 
