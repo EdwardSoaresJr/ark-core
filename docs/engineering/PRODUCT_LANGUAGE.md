@@ -1,6 +1,6 @@
 # Product language (Core)
 
-**Status:** Draft for owner review (#379). Documentation only — not a rewrite mandate.
+**Status:** Accepted (#379 / #380). Documentation standard — not a rewrite mandate.
 
 Public Core stays **provider-neutral**. This file is the shared baseline for user-facing shop copy. Private SaaS may extend terminology for Landlord / commercial audiences; it must reference this baseline and must not require private-repo access from Core.
 
