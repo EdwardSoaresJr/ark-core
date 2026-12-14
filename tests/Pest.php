@@ -70,6 +70,9 @@ pest()->extend(TestCase::class)
 
         ShopSettings::forgetCurrent();
         ManagedVoiceGate::resetMemo();
+        // Take-payment readiness is process-memoized; prior Feature files in a focused
+        // suite can leave ready=false and hide "Take payment" / Reader UI.
+        \App\Ark\Operations\Payments\Capture\PaymentCaptureReadinessProjection::resetMemo();
 
         $settings = ShopSettings::current();
 

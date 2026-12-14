@@ -86,7 +86,6 @@ tests/Feature/Operations/ConversationQuickReplyTest.php::customer hub shows text
 tests/Feature/Operations/CoreBoundaryCleanupPhase1Test.php::shop settings no longer expose dragon memory as an operational domain
 tests/Feature/Operations/CustomerHubCommsTimelineTest.php::customer hub comms tab renders unified timeline filters
 tests/Feature/Operations/DeferredWorkContinuityTest.php::current deferred work feeds queue pressure and document snapshots
-tests/Feature/Operations/Financial/RepairOrderDefaultDepositTest.php::financial rail prefills suggested deposit amount
 tests/Feature/Operations/IndependentAppointmentOwnershipTest.php::brand-new caller confirmation creates conversation when none exists
 tests/Feature/Operations/IndependentAppointmentOwnershipTest.php::sms confirmation resolves snapshot phone without customer
 tests/Feature/Operations/InspectionTemplatesV1Test.php::builder shows Standard and PPI selection

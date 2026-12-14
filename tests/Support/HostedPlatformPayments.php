@@ -1,6 +1,7 @@
 <?php
 
 use App\Ark\Install\InstallationIdentity;
+use App\Ark\Operations\Payments\Capture\PaymentCaptureReadinessProjection;
 use App\Ark\Operations\Settings\ShopSettings;
 use App\Ark\Platform\Http\VerifyPlatformFabricSignature;
 use App\Ark\Platform\PlatformConnection;
@@ -53,6 +54,7 @@ function enableHostedPlatformPayments(?string $shopPublicId = null): string
     ]);
 
     ManagedVoiceGate::resetMemo();
+    PaymentCaptureReadinessProjection::resetMemo();
 
     return $installationUuid;
 }
