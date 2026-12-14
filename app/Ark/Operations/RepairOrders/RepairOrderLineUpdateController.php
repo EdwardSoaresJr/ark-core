@@ -75,6 +75,7 @@ class RepairOrderLineUpdateController
             'pricing_matrix_key' => $pricingAttributes['pricing_matrix_key'],
             'pricing_matrix_name' => $pricingAttributes['pricing_matrix_name'],
             'matrix_applied' => $pricingAttributes['matrix_applied'],
+            'vendor_id' => $pricingAttributes['vendor_id'] ?? null,
             'vendor_name' => $pricingAttributes['vendor_name'],
             'part_number' => $pricingAttributes['part_number'],
             'sourcing_notes' => $pricingAttributes['sourcing_notes'],

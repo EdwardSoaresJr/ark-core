@@ -44,6 +44,14 @@
                     >
                 </label>
 
+                <div class="d-block">
+                    @include('operations.repair-orders.partials.repair-order-vendor-selector', [
+                        'vendorId' => $line->vendor_id,
+                        'vendorName' => $line->vendor_name,
+                        'controlId' => 'sublet-vendor-'.$line->id,
+                    ])
+                </div>
+
                 <fieldset class="form-fieldset mb-0">
                     <legend class="subheader mb-2">Sublet pricing</legend>
                     <div class="row g-2">

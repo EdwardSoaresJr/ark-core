@@ -23,6 +23,7 @@ class RepairOrderLinePricing
      *     pricing_matrix_key: string|null,
      *     pricing_matrix_name: string|null,
      *     matrix_applied: bool,
+     *     vendor_id: int|null,
      *     vendor_name: string|null,
      *     part_number: string|null,
      *     sourcing_notes: string|null,
@@ -48,7 +49,7 @@ class RepairOrderLinePricing
         }
 
         if ($data['type'] === RepairOrderLineType::Sublet->value) {
-            return $this->subletAttributesFor($data);
+            return $this->subletAttributesFor($data, $existingLine);
         }
 
         if ($data['type'] !== RepairOrderLineType::Part->value) {
@@ -61,25 +62,27 @@ class RepairOrderLinePricing
                 'pricing_matrix_key' => null,
                 'pricing_matrix_name' => null,
                 'matrix_applied' => false,
-                'vendor_name' => null,
-                'part_number' => null,
-                'sourcing_notes' => null,
-                'is_overridden' => false,
-                'labor_category_key' => null,
-                'labor_category_name' => null,
-                'labor_entered_hours' => null,
-                'labor_adjustment' => null,
-                'labor_adjustment_factor' => null,
-                'labor_adjustment_reason' => null,
-                'labor_billed_hours' => null,
-                'labor_hours_overridden' => false,
-                'labor_override_reason' => null,
-                'labor_minimum_applied' => false,
-                'labor_rate_cents' => null,
-            ];
+            'vendor_id' => null,
+            'vendor_name' => null,
+            'part_number' => null,
+            'sourcing_notes' => null,
+            'is_overridden' => false,
+            'labor_category_key' => null,
+            'labor_category_name' => null,
+            'labor_entered_hours' => null,
+            'labor_adjustment' => null,
+            'labor_adjustment_factor' => null,
+            'labor_adjustment_reason' => null,
+            'labor_billed_hours' => null,
+            'labor_hours_overridden' => false,
+            'labor_override_reason' => null,
+            'labor_minimum_applied' => false,
+            'labor_rate_cents' => null,
+        ];
         }
 
         $preview = $this->previewFor($data, $repairOrder);
+        $vendor = $this->resolvedVendor($data, $existingLine);
 
         return [
             'quantity' => $data['quantity'] ?? '1.00',
@@ -90,7 +93,8 @@ class RepairOrderLinePricing
             'pricing_matrix_key' => $preview['pricing_matrix_key'],
             'pricing_matrix_name' => $preview['pricing_matrix_name'],
             'matrix_applied' => $preview['matrix_applied'],
-            'vendor_name' => filled($data['vendor_name'] ?? null) ? trim($data['vendor_name']) : null,
+            'vendor_id' => $vendor['vendor_id'],
+            'vendor_name' => $vendor['vendor_name'],
             'part_number' => filled($data['part_number'] ?? null) ? trim($data['part_number']) : null,
             'sourcing_notes' => filled($data['sourcing_notes'] ?? null) ? trim($data['sourcing_notes']) : null,
             'is_overridden' => $preview['is_overridden'],
@@ -135,6 +139,7 @@ class RepairOrderLinePricing
             'pricing_matrix_key' => null,
             'pricing_matrix_name' => null,
             'matrix_applied' => false,
+            'vendor_id' => null,
             'vendor_name' => null,
             'part_number' => null,
             'sourcing_notes' => null,
@@ -272,11 +277,12 @@ class RepairOrderLinePricing
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    private function subletAttributesFor(array $data): array
+    private function subletAttributesFor(array $data, ?RepairOrderLine $existingLine = null): array
     {
         $partCostCents = filled($data['part_cost'] ?? null)
             ? $this->calculator->unitPriceCents($data['part_cost'])
             : null;
+        $vendor = $this->resolvedVendor($data, $existingLine);
 
         return [
             'quantity' => $data['quantity'] ?? '1.00',
@@ -287,7 +293,8 @@ class RepairOrderLinePricing
             'pricing_matrix_key' => null,
             'pricing_matrix_name' => null,
             'matrix_applied' => false,
-            'vendor_name' => null,
+            'vendor_id' => $vendor['vendor_id'],
+            'vendor_name' => $vendor['vendor_name'],
             'part_number' => null,
             'sourcing_notes' => null,
             'is_overridden' => false,
@@ -337,6 +344,16 @@ class RepairOrderLinePricing
                     ? 'Sublet priced from cost and sell.'
                     : 'Enter sell price for this sublet.'),
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array{vendor_id: int|null, vendor_name: string|null}
+     */
+    private function resolvedVendor(array $data, ?RepairOrderLine $existingLine = null): array
+    {
+        return app(\App\Ark\Operations\Vendors\ResolveLineVendor::class)
+            ->forLine($data, $existingLine);
     }
 
     private function posture(string $pricingMode, bool $matrixApplied, bool $isOverridden): string

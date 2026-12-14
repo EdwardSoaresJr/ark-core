@@ -128,6 +128,14 @@
     </template>
 
     <template x-if="type === 'sublet'">
+        <div class="d-flex flex-column gap-3">
+        <div>
+            @include('operations.repair-orders.partials.repair-order-vendor-selector', [
+                'vendorId' => $vendorId ?? null,
+                'vendorName' => $vendorName ?? '',
+                'controlId' => $vendorControlId ?? 'sublet-vendor-create',
+            ])
+        </div>
         <fieldset class="form-fieldset mb-0">
             <legend class="subheader mb-2" x-text="pricingHeading()"></legend>
             <div class="row g-2">
@@ -190,6 +198,7 @@
                 </template>
             </p>
         </fieldset>
+        </div>
     </template>
 
     <template x-if="type !== 'note' && type !== 'labor' && type !== 'sublet'">

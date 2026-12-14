@@ -86,6 +86,7 @@ use App\Ark\Operations\Directory\Http\DirectoryMergeController;
 use App\Ark\Operations\Directory\Http\DirectoryOrganizationController;
 use App\Ark\Operations\Directory\Http\DirectoryPersonController;
 use App\Ark\Operations\Directory\Http\DirectorySearchController;
+use App\Ark\Operations\Vendors\Http\VendorPickerController;
 use App\Ark\Operations\RepairOrders\Workspace\RepairOrderHistoryNoteController;
 use App\Ark\Operations\RepairOrders\Workspace\RepairOrderHistoryOverlayController;
 use App\Ark\Operations\RepairOrders\Workspace\RepairOrderContactOverrideController;
@@ -1993,6 +1994,13 @@ SurfaceRouting::appRoutes(function (): void {
         Route::patch('/app/repair-orders/{repairOrder}/work-groups/{workGroup}/communication', RepairOrderWorkGroupCommunicationController::class)
             ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)
             ->name('operations.repair-orders.work-groups.communication.update');
+
+        Route::get('/app/vendors/search', [VendorPickerController::class, 'search'])
+            ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)
+            ->name('operations.vendors.search');
+        Route::post('/app/vendors', [VendorPickerController::class, 'store'])
+            ->middleware(['permission:'.ArkCapability::RepairOrdersManage->value, 'throttle:30,1'])
+            ->name('operations.vendors.store');
 
         Route::post('/app/repair-orders/{repairOrder}/lines', RepairOrderLineStoreController::class)
             ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)

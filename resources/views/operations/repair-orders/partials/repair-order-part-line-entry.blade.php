@@ -89,10 +89,13 @@
     <fieldset class="form-fieldset mb-0">
         <legend class="subheader mb-2">Sourcing</legend>
         <div class="row g-2">
-            <label class="col-sm-6">
-                <span class="form-label">Vendor</span>
-                <input name="vendor_name" value="{{ $vendorName ?? '' }}" placeholder="Worldpac, NAPA, dealer…" class="form-control">
-            </label>
+            <div class="col-sm-6">
+                @include('operations.repair-orders.partials.repair-order-vendor-selector', [
+                    'vendorId' => $vendorId ?? null,
+                    'vendorName' => $vendorName ?? '',
+                    'controlId' => $vendorControlId ?? 'part-vendor',
+                ])
+            </div>
             <label class="col-sm-6">
                 <span class="form-label">Part number</span>
                 <input name="part_number" value="{{ $partNumber ?? '' }}" placeholder="Manufacturer or catalog #" class="form-control">

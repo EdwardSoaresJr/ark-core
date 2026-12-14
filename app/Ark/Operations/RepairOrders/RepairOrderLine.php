@@ -29,6 +29,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'pricing_matrix_name',
     'matrix_applied',
     'vendor_name',
+    'vendor_id',
     'part_number',
     'dealer_quote_line_id',
     'parts_cart_source_key',
@@ -146,6 +147,11 @@ class RepairOrderLine extends Model
     public function repairOrder(): BelongsTo
     {
         return $this->belongsTo(RepairOrder::class);
+    }
+
+    public function vendor(): BelongsTo
+    {
+        return $this->belongsTo(\App\Ark\Operations\Vendors\Vendor::class);
     }
 
     /**
