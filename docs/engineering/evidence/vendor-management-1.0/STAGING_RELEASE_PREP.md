@@ -1,7 +1,7 @@
 # Vendor Management 1.0 — Staging release preparation
 
 **PR:** https://github.com/EdwardSoaresJr/ark-core/pull/375  
-**Core tip (merge candidate after CI green):** `618f9d8fe3bcc6c799ef657560e8665b5c7f16b3`  
+**Core tip (merge candidate after CI green):** `f80a08c8a9369c8c0d0324505d7b2ec3ad882138`  
 **Production baseline (unchanged):** Core `800d0e79` / Stancl `b11435f8`  
 **VizyPay certification RC:** immutable — do not modify.  
 **Forward:** do not activate.  
