@@ -4,6 +4,7 @@
 | --- | --- |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Stable architecture notes |
 | [STANDARDS.md](STANDARDS.md) | Engineering standards |
+| [PRODUCT_LANGUAGE.md](PRODUCT_LANGUAGE.md) | Draft shared user-facing language baseline (#379) |
 | [adr/](adr/) | Accepted decisions - do not edit; supersede |
 | [TECHNICAL_DEBT.md](TECHNICAL_DEBT.md) | Known debt to retire |
 | [CANONICAL_REPOSITORY.md](CANONICAL_REPOSITORY.md) | This public repository is canonical Core |
