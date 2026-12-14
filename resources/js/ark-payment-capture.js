@@ -528,6 +528,12 @@ export function arkPaymentCapture(config = {}) {
             this.paidDateOpen = false;
             this.open = true;
             this.syncPaymentLayer();
+            // Default method is often keyed; mount Elements without requiring a second Keyed click.
+            if (this.method === 'keyed' && this.publicConfig) {
+                this.$nextTick(() => {
+                    void this.openKeyed();
+                });
+            }
         },
 
         pressAmount(key) {
