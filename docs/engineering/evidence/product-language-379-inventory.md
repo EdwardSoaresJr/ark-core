@@ -1,6 +1,6 @@
 # Product language inventory (sample) — #379
 
-Evidence for the draft standard. **Not** a rewrite queue.
+Evidence for the accepted standard (#380). **Not** a rewrite queue.
 
 ## Exact-path observations (public Core)
 

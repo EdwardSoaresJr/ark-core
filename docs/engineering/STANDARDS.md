@@ -93,7 +93,7 @@ Delegates are allowed - they must render through the shell:
 
 **Must inherit the shell:** lead intake, estimates, payments, vehicle history, approvals, portal, booking, and any other normal Core customer workflow. Marketing page *composition* may be owned by ARK Sites Website Layout; Core still owns the shell document unless a listed exception applies.
 
-**Vocabulary:** Customer UI uses Sign In, My Account, My Vehicles, My Repairs, My Estimates. `portal.*` routes and `Portal*` classes are implementation detail - not customer copy. Shared user-facing language baseline (draft): [PRODUCT_LANGUAGE.md](PRODUCT_LANGUAGE.md).
+**Vocabulary:** Customer UI uses Sign In, My Account, My Vehicles, My Repairs, My Estimates. `portal.*` routes and `Portal*` classes are implementation detail - not customer copy. Shared user-facing language baseline: [PRODUCT_LANGUAGE.md](PRODUCT_LANGUAGE.md).
 
 **When customer-shell work is allowed:**
 
