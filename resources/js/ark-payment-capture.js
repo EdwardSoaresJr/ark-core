@@ -84,6 +84,19 @@ export async function initializeKeyedCardForm({ publicConfig, containerId, exist
 }
 
 /**
+ * Resolve the payment form without requiring a browser HTMLFormElement global
+ * (Node unit tests and non-DOM hosts).
+ */
+export function paymentFormFromEvent(event) {
+    const target = event?.target;
+    if (target && typeof target.querySelector === 'function' && typeof target.submit === 'function') {
+        return target;
+    }
+
+    return target?.closest?.('form') ?? null;
+}
+
+/**
  * Write the live capture fields onto the form before submit.
  * Alpine updates x-bind values on a later turn, so FormData would otherwise
  * post an empty card token on the first click.
@@ -459,6 +472,11 @@ export function arkPaymentCapture(config = {}) {
         availabilityDialogLearnMoreUrl: null,
         _terminalTimer: null,
         _terminalDestroyed: false,
+        // Monotonic generation so overlapping keyed mounts cannot overwrite a newer selection.
+        _keyedMountGeneration: 0,
+        // Serialize mount/teardown so a stale destroy cannot clear a newer shared container.
+        _keyedMountChain: Promise.resolve(),
+        _keyedMountInFlight: null,
 
         selectedReader() {
             return payableReader(this.readers, this.deviceRef);
@@ -528,6 +546,16 @@ export function arkPaymentCapture(config = {}) {
             this.paidDateOpen = false;
             this.open = true;
             this.syncPaymentLayer();
+            // Default method is often keyed; mount secure fields without requiring a second Keyed click.
+            // Re-check method/open after nextTick so a fast switch to cash/external does not get reset.
+            if (this.method === 'keyed' && this.publicConfig) {
+                this.$nextTick(() => {
+                    if (this.open && this.method === 'keyed') {
+                        // Automatic open must not surface the availability dialog.
+                        void this.openKeyed({ showAvailabilityDialog: false });
+                    }
+                });
+            }
         },
 
         pressAmount(key) {
@@ -977,48 +1005,83 @@ export function arkPaymentCapture(config = {}) {
             await this.openKeyed();
         },
 
-        async openKeyed() {
+        async openKeyed({ showAvailabilityDialog = true } = {}) {
             if (! this.methodAvailability?.keyed?.available) {
-                this.openAvailabilityDialog('keyed');
+                if (showAvailabilityDialog) {
+                    this.openAvailabilityDialog('keyed');
+                }
 
                 return;
             }
 
             this.method = 'keyed';
             this.cardError = '';
+            this.cardReady = false;
             if (this.publicConfig) {
+                const generation = ++this._keyedMountGeneration;
                 await this.$nextTick();
-                await this.initializeCard();
+                if (! this.open || this.method !== 'keyed' || generation !== this._keyedMountGeneration) {
+                    return;
+                }
+                await this.initializeCard(generation);
             }
         },
 
-        async initializeCard() {
+        async initializeCard(generation = null) {
             if (! usesSquareWebPaymentsConfig(this.publicConfig) && ! usesHostedElementsConfig(this.publicConfig)) {
                 this.cardError = 'Card entry is not configured.';
                 return;
             }
 
-            try {
-                this.card = await initializeKeyedCardForm({
-                    publicConfig: this.publicConfig,
-                    containerId: this.cardContainerId,
-                    existingCard: this.card,
-                });
-                this.cardReady = Boolean(this.card);
-                this.cardError = '';
-            } catch (e) {
+            const mountGeneration = generation ?? ++this._keyedMountGeneration;
+            this.cardReady = false;
+
+            const run = async () => {
+                if (! this.open || this.method !== 'keyed' || mountGeneration !== this._keyedMountGeneration) {
+                    return;
+                }
+
+                const previous = this.card;
                 this.card = null;
-                this.cardReady = false;
-                this.cardError = e?.message === 'hosted_elements_adapter_missing'
-                    ? 'Card entry is not available for this payment processor.'
-                    : 'Card form could not load.';
-            }
+
+                try {
+                    const card = await initializeKeyedCardForm({
+                        publicConfig: this.publicConfig,
+                        containerId: this.cardContainerId,
+                        existingCard: previous,
+                    });
+                    if (! this.open || this.method !== 'keyed' || mountGeneration !== this._keyedMountGeneration) {
+                        try {
+                            await card?.destroy?.();
+                        } catch {
+                            // ignore stale mount cleanup
+                        }
+
+                        return;
+                    }
+                    this.card = card;
+                    this.cardReady = Boolean(this.card);
+                    this.cardError = '';
+                } catch (e) {
+                    if (! this.open || this.method !== 'keyed' || mountGeneration !== this._keyedMountGeneration) {
+                        return;
+                    }
+                    this.card = null;
+                    this.cardReady = false;
+                    this.cardError = e?.message === 'hosted_elements_adapter_missing'
+                        ? 'Card entry is not available for this payment processor.'
+                        : 'Card form could not load.';
+                }
+            };
+
+            // Keep the chain alive after failures so later mounts still serialize.
+            this._keyedMountChain = this._keyedMountChain.then(run, run);
+            this._keyedMountInFlight = this._keyedMountChain;
+            await this._keyedMountInFlight;
         },
 
         async submitWorkspace(event) {
-            const form = event?.target instanceof HTMLFormElement
-                ? event.target
-                : event?.target?.closest?.('form');
+            const form = paymentFormFromEvent(event);
 
             this.stampWorkspaceAmount(form);
 
@@ -1113,9 +1176,7 @@ export function arkPaymentCapture(config = {}) {
 
             this.busy = true;
             this.cardError = '';
-            const form = event?.target instanceof HTMLFormElement
-                ? event.target
-                : event?.target?.closest?.('form');
+            const form = paymentFormFromEvent(event);
 
             if (this.method === 'terminal') {
                 this.showTerminal(presentingTerminalPayment(form?.querySelector?.('input[name="amount"]')?.value ?? ''));
@@ -1123,15 +1184,32 @@ export function arkPaymentCapture(config = {}) {
 
             try {
                 if (this.method === 'keyed' && this.publicConfig) {
+                    if (this._keyedMountInFlight) {
+                        await this._keyedMountInFlight;
+                    }
+                    // Re-check after any mount wait — method/close can change during fallback init.
+                    if (! this.open || this.method !== 'keyed') {
+                        this.busy = false;
+                        return;
+                    }
                     if (! this.cardReady || ! this.card) {
                         await this.initializeCard();
                     }
-                    if (! this.card) {
+                    if (! this.open || this.method !== 'keyed') {
+                        this.busy = false;
+                        return;
+                    }
+                    if (! this.cardReady || ! this.card) {
                         this.cardError = 'Card form is not ready.';
                         this.busy = false;
                         return;
                     }
                     const tokenResult = await this.card.tokenize();
+                    if (! this.open || this.method !== 'keyed') {
+                        this.sourceToken = '';
+                        this.busy = false;
+                        return;
+                    }
                     if (tokenResult.status !== 'OK' || ! tokenResult.token) {
                         this.cardError = tokenResult.errors?.[0]?.message || 'Card could not be tokenized.';
                         this.busy = false;
@@ -1145,6 +1223,12 @@ export function arkPaymentCapture(config = {}) {
                     this.sourceToken = '';
                 }
 
+                if (! this.open) {
+                    this.sourceToken = '';
+                    this.busy = false;
+                    return;
+                }
+
                 stampPaymentCaptureFields(form, this);
 
                 if (this.method === 'terminal') {
@@ -1154,10 +1238,11 @@ export function arkPaymentCapture(config = {}) {
                 }
 
                 // Walk up to the RO worksheet Alpine scope (nested x-data).
-                let el = event.target;
+                const alpine = globalThis.window?.Alpine ?? globalThis.Alpine;
+                let el = event?.target;
                 let submitted = false;
                 while (el) {
-                    const data = window.Alpine?.$data?.(el);
+                    const data = alpine?.$data?.(el);
                     if (data && typeof data.submitWorksheetForm === 'function') {
                         await data.submitWorksheetForm(event);
                         submitted = true;
@@ -1165,7 +1250,7 @@ export function arkPaymentCapture(config = {}) {
                     }
                     el = el.parentElement;
                 }
-                if (! submitted) {
+                if (! submitted && typeof event?.target?.submit === 'function') {
                     event.target.submit();
                 }
             } catch {

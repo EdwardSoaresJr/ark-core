@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { applyTerminalPayment, chooseReader, nextPaymentAmount, normalizePaymentAmount, payableReader, paymentCalendarCells, paymentWorkspaceIsTransactionBound, presentingTerminalPayment, readerButtonLabel, readerDisplay, readerNotice, rememberReaderChoice, rememberedReader, shiftPaymentCalendarMonth, stampPaymentCaptureFields } from './ark-payment-capture.js';
+import { applyTerminalPayment, arkPaymentCapture, chooseReader, nextPaymentAmount, normalizePaymentAmount, payableReader, paymentCalendarCells, paymentWorkspaceIsTransactionBound, presentingTerminalPayment, readerButtonLabel, readerDisplay, readerNotice, rememberReaderChoice, rememberedReader, shiftPaymentCalendarMonth, stampPaymentCaptureFields } from './ark-payment-capture.js';
 
 function memoryStorage() {
     const values = new Map();
@@ -217,4 +217,310 @@ test('a live reader phase cannot be dismissed casually', () => {
     assert.equal(paymentWorkspaceIsTransactionBound('reconciliation'), true);
     assert.equal(paymentWorkspaceIsTransactionBound('approved'), false);
     assert.equal(paymentWorkspaceIsTransactionBound(''), false);
+});
+
+function deferred() {
+    let resolve;
+    let reject;
+    const promise = new Promise((res, rej) => {
+        resolve = res;
+        reject = rej;
+    });
+
+    return { promise, resolve, reject };
+}
+
+function keyedCaptureHarness() {
+    const dialogs = [];
+    const capture = arkPaymentCapture({
+        defaultMethod: 'keyed',
+        open: true,
+        cardContainerId: 'ark-test-card',
+        publicConfig: {
+            elements_sdk_url: 'https://example.test/elements.js',
+            public_key: 'pk_test',
+            elements_session_url: '/payments/elements-session',
+        },
+        methodAvailability: {
+            terminal: { available: false, reason: 'no_processor', message: '', action: 'explain' },
+            keyed: { available: true, reason: '', message: '', action: '' },
+            ark_pay: { show_cta: false },
+        },
+    });
+    capture.$nextTick = async (fn) => {
+        await Promise.resolve();
+        if (typeof fn === 'function') {
+            return fn();
+        }
+    };
+    capture.syncPaymentLayer = () => {};
+    capture.openAvailabilityDialog = (...args) => {
+        dialogs.push(args);
+    };
+
+    return { capture, dialogs };
+}
+
+/**
+ * DOM-aware hosted adapter: destroy clears the shared container the same way SaaS Elements does.
+ * Used to prove stale teardown cannot wipe a newer mount when Core serializes the chain.
+ */
+function installDomAwareAdapter({ container, gates = [] } = {}) {
+    let seq = 0;
+    let concurrent = 0;
+    let maxConcurrent = 0;
+    const history = [];
+
+    globalThis.arkKeyedCardAdapter = {
+        async initialize({ containerId }) {
+            concurrent += 1;
+            maxConcurrent = Math.max(maxConcurrent, concurrent);
+            const id = `card-${++seq}`;
+            history.push({ event: 'initialize-start', id, containerId });
+
+            try {
+                const gate = gates.shift();
+                if (gate) {
+                    await gate.promise;
+                }
+
+                container.owner = id;
+                history.push({ event: 'initialize-done', id, owner: container.owner });
+
+                return {
+                    id,
+                    async tokenize() {
+                        return { status: 'OK', token: `tok_${id}` };
+                    },
+                    async destroy() {
+                        history.push({ event: 'destroy', id, ownerBefore: container.owner });
+                        // Shared-container teardown (SaaS hosted adapter behavior).
+                        container.owner = null;
+                        container.clears += 1;
+                    },
+                };
+            } finally {
+                concurrent -= 1;
+            }
+        },
+    };
+
+    return { history, getMaxConcurrent: () => maxConcurrent };
+}
+
+async function waitFor(predicate, label = 'condition') {
+    for (let i = 0; i < 20; i += 1) {
+        if (predicate()) {
+            return;
+        }
+        await Promise.resolve();
+    }
+    assert.fail(`timed out waiting for ${label}`);
+}
+
+test('serialized keyed mounts never run adapter initialize concurrently', async () => {
+    const { capture } = keyedCaptureHarness();
+    const container = { owner: null, clears: 0 };
+    const firstGate = deferred();
+    const secondGate = deferred();
+    const adapter = installDomAwareAdapter({ container, gates: [firstGate, secondGate] });
+
+    const firstOpen = capture.openKeyed();
+    await waitFor(() => adapter.history.some((row) => row.event === 'initialize-start'), 'first initialize start');
+    const secondOpen = capture.openKeyed();
+
+    // Second must wait on the chain — only the first initialize is in flight.
+    assert.equal(adapter.getMaxConcurrent(), 1);
+    firstGate.resolve();
+    await waitFor(() => adapter.history.some((row) => row.event === 'initialize-start' && row.id === 'card-2'), 'second initialize start');
+    assert.equal(adapter.getMaxConcurrent(), 1);
+    secondGate.resolve();
+    await Promise.all([firstOpen, secondOpen]);
+
+    assert.equal(adapter.getMaxConcurrent(), 1);
+    assert.equal(capture.card?.id, 'card-2');
+    assert.equal(capture.cardReady, true);
+    assert.equal(container.owner, 'card-2');
+    assert.ok(adapter.history.some((row) => row.event === 'destroy' && row.id === 'card-1'));
+});
+
+test('stale completion after latest mount does not clear the active shared container', async () => {
+    const { capture } = keyedCaptureHarness();
+    const container = { owner: null, clears: 0 };
+    // Force the first mount to become stale only after initialize has started.
+    const firstGate = deferred();
+    const adapter = installDomAwareAdapter({ container, gates: [firstGate] });
+
+    const firstOpen = capture.openKeyed();
+    await waitFor(() => adapter.history.some((row) => row.event === 'initialize-start'), 'first initialize start');
+    assert.equal(adapter.history.filter((row) => row.event === 'initialize-start').length, 1);
+
+    // Start a newer generation while the first initialize is mid-flight.
+    const secondOpen = capture.openKeyed();
+    firstGate.resolve();
+    await Promise.all([firstOpen, secondOpen]);
+
+    assert.equal(capture.card?.id, 'card-2');
+    assert.equal(container.owner, 'card-2');
+    // First card was destroyed before the second mount attached (serialized), not after.
+    const destroyIdx = adapter.history.findIndex((row) => row.event === 'destroy' && row.id === 'card-1');
+    const secondDoneIdx = adapter.history.findIndex((row) => row.event === 'initialize-done' && row.id === 'card-2');
+    assert.ok(destroyIdx >= 0);
+    assert.ok(secondDoneIdx > destroyIdx);
+});
+
+test('switching away after initialize starts discards the card and leaves no ready state', async () => {
+    const { capture } = keyedCaptureHarness();
+    const container = { owner: null, clears: 0 };
+    const gate = deferred();
+    const adapter = installDomAwareAdapter({ container, gates: [gate] });
+
+    const mount = capture.openKeyed();
+    await waitFor(() => adapter.history.some((row) => row.event === 'initialize-start'), 'initialize start');
+    capture.method = 'cash';
+    gate.resolve();
+    await mount;
+
+    assert.equal(capture.method, 'cash');
+    assert.equal(capture.card, null);
+    assert.equal(capture.cardReady, false);
+    assert.equal(container.owner, null);
+});
+
+test('rejected initialize after close does not mark card ready', async () => {
+    const { capture } = keyedCaptureHarness();
+    const gate = deferred();
+    const adapter = installDomAwareAdapter({ container: { owner: null, clears: 0 }, gates: [gate] });
+
+    const mount = capture.openKeyed();
+    await waitFor(() => adapter.history.some((row) => row.event === 'initialize-start'), 'initialize start');
+    capture.open = false;
+    gate.reject(new Error('adapter_failed'));
+    await mount;
+
+    assert.equal(capture.card, null);
+    assert.equal(capture.cardReady, false);
+    // Closed workspace must not surface a stale load error.
+    assert.equal(capture.cardError, '');
+});
+
+function captureFormStub() {
+    const values = {
+        capture_method: '',
+        source_token: '',
+        device_ref: '',
+    };
+    const inputs = Object.fromEntries(
+        Object.entries(values).map(([name, value]) => [name, { value }]),
+    );
+
+    return {
+        submitted: false,
+        submit() {
+            this.submitted = true;
+        },
+        querySelector(selector) {
+            const match = String(selector).match(/name="([^"]+)"/);
+
+            return match ? inputs[match[1]] ?? null : null;
+        },
+        inputs,
+    };
+}
+
+test('prepareAndSubmit waits for in-flight mount then stamps the live token', async () => {
+    const { capture } = keyedCaptureHarness();
+    const gate = deferred();
+    const adapter = installDomAwareAdapter({ container: { owner: null, clears: 0 }, gates: [gate] });
+    const formEl = captureFormStub();
+
+    const mount = capture.openKeyed();
+    await waitFor(() => adapter.history.some((row) => row.event === 'initialize-start'), 'initialize start');
+    assert.equal(capture.cardReady, false);
+
+    const submit = capture.prepareAndSubmit({ target: formEl });
+    await Promise.resolve();
+    assert.equal(formEl.submitted, false);
+    gate.resolve();
+    await mount;
+    await submit;
+
+    assert.equal(capture.sourceToken, 'tok_card-1');
+    assert.equal(formEl.inputs.source_token.value, 'tok_card-1');
+    assert.equal(formEl.inputs.capture_method.value, 'keyed');
+    assert.equal(formEl.submitted, true);
+    assert.equal(capture.busy, false);
+});
+
+test('prepareAndSubmit aborts without stale token when method changes during mount wait', async () => {
+    const { capture } = keyedCaptureHarness();
+    const gate = deferred();
+    const adapter = installDomAwareAdapter({ container: { owner: null, clears: 0 }, gates: [gate] });
+    const formEl = captureFormStub();
+
+    const mount = capture.openKeyed();
+    await waitFor(() => adapter.history.some((row) => row.event === 'initialize-start'), 'initialize start');
+
+    const submit = capture.prepareAndSubmit({ target: formEl });
+    capture.method = 'cash';
+    gate.resolve();
+    await mount;
+    await submit;
+
+    assert.equal(formEl.submitted, false);
+    assert.equal(capture.sourceToken, '');
+    assert.equal(formEl.inputs.source_token.value, '');
+    assert.equal(capture.busy, false);
+});
+
+test('prepareAndSubmit aborts without submit when workspace closes during tokenize', async () => {
+    const { capture } = keyedCaptureHarness();
+    installDomAwareAdapter({ container: { owner: null, clears: 0 } });
+    await capture.openKeyed();
+
+    const tokenizeGate = deferred();
+    capture.card.tokenize = async () => {
+        await tokenizeGate.promise;
+
+        return { status: 'OK', token: 'tok_stale' };
+    };
+
+    const formEl = captureFormStub();
+    const submit = capture.prepareAndSubmit({ target: formEl });
+    await Promise.resolve();
+    capture.open = false;
+    tokenizeGate.resolve();
+    await submit;
+
+    assert.equal(formEl.submitted, false);
+    assert.equal(capture.sourceToken, '');
+    assert.equal(capture.busy, false);
+});
+
+test('openWorkspace remounts through real handlers after close', async () => {
+    const { capture } = keyedCaptureHarness();
+    const container = { owner: null, clears: 0 };
+    installDomAwareAdapter({ container });
+
+    capture.open = false;
+    capture.openWorkspace();
+    await waitFor(() => capture.cardReady === true, 'first mount ready');
+    assert.equal(capture.card?.id, 'card-1');
+
+    // Mirror dismiss: close workspace, then open again via the real handler.
+    capture.open = false;
+    capture.openWorkspace();
+    await waitFor(() => capture.card?.id === 'card-2' && capture.cardReady === true, 'second mount ready');
+
+    assert.equal(container.owner, 'card-2');
+});
+
+test('automatic open does not show the availability dialog when keyed is unavailable', async () => {
+    const { capture, dialogs } = keyedCaptureHarness();
+    capture.methodAvailability.keyed = { available: false, reason: 'no_processor', message: '', action: 'explain' };
+
+    await capture.openKeyed({ showAvailabilityDialog: false });
+
+    assert.equal(dialogs.length, 0);
+    assert.equal(capture.card, null);
 });
