@@ -461,6 +461,9 @@ export function arkPaymentCapture(config = {}) {
         _terminalDestroyed: false,
         // Monotonic generation so overlapping keyed mounts cannot overwrite a newer selection.
         _keyedMountGeneration: 0,
+        // Serialize mount/teardown so a stale destroy cannot clear a newer shared container.
+        _keyedMountChain: Promise.resolve(),
+        _keyedMountInFlight: null,
 
         selectedReader() {
             return payableReader(this.readers, this.deviceRef);
@@ -1000,6 +1003,7 @@ export function arkPaymentCapture(config = {}) {
 
             this.method = 'keyed';
             this.cardError = '';
+            this.cardReady = false;
             if (this.publicConfig) {
                 const generation = ++this._keyedMountGeneration;
                 await this.$nextTick();
@@ -1017,35 +1021,50 @@ export function arkPaymentCapture(config = {}) {
             }
 
             const mountGeneration = generation ?? ++this._keyedMountGeneration;
+            this.cardReady = false;
 
-            try {
-                const card = await initializeKeyedCardForm({
-                    publicConfig: this.publicConfig,
-                    containerId: this.cardContainerId,
-                    existingCard: this.card,
-                });
+            const run = async () => {
                 if (! this.open || this.method !== 'keyed' || mountGeneration !== this._keyedMountGeneration) {
-                    try {
-                        await card?.destroy?.();
-                    } catch {
-                        // ignore stale mount cleanup
-                    }
+                    return;
+                }
 
-                    return;
-                }
-                this.card = card;
-                this.cardReady = Boolean(this.card);
-                this.cardError = '';
-            } catch (e) {
-                if (mountGeneration !== this._keyedMountGeneration) {
-                    return;
-                }
+                const previous = this.card;
                 this.card = null;
-                this.cardReady = false;
-                this.cardError = e?.message === 'hosted_elements_adapter_missing'
-                    ? 'Card entry is not available for this payment processor.'
-                    : 'Card form could not load.';
-            }
+
+                try {
+                    const card = await initializeKeyedCardForm({
+                        publicConfig: this.publicConfig,
+                        containerId: this.cardContainerId,
+                        existingCard: previous,
+                    });
+                    if (! this.open || this.method !== 'keyed' || mountGeneration !== this._keyedMountGeneration) {
+                        try {
+                            await card?.destroy?.();
+                        } catch {
+                            // ignore stale mount cleanup
+                        }
+
+                        return;
+                    }
+                    this.card = card;
+                    this.cardReady = Boolean(this.card);
+                    this.cardError = '';
+                } catch (e) {
+                    if (! this.open || this.method !== 'keyed' || mountGeneration !== this._keyedMountGeneration) {
+                        return;
+                    }
+                    this.card = null;
+                    this.cardReady = false;
+                    this.cardError = e?.message === 'hosted_elements_adapter_missing'
+                        ? 'Card entry is not available for this payment processor.'
+                        : 'Card form could not load.';
+                }
+            };
+
+            // Keep the chain alive after failures so later mounts still serialize.
+            this._keyedMountChain = this._keyedMountChain.then(run, run);
+            this._keyedMountInFlight = this._keyedMountChain;
+            await this._keyedMountInFlight;
         },
 
         async submitWorkspace(event) {
@@ -1156,6 +1175,13 @@ export function arkPaymentCapture(config = {}) {
 
             try {
                 if (this.method === 'keyed' && this.publicConfig) {
+                    if (this._keyedMountInFlight) {
+                        await this._keyedMountInFlight;
+                    }
+                    if (! this.open || this.method !== 'keyed') {
+                        this.busy = false;
+                        return;
+                    }
                     if (! this.cardReady || ! this.card) {
                         await this.initializeCard();
                     }
