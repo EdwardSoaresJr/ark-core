@@ -17,6 +17,7 @@
             ['key' => 'operations', 'label' => 'Appointments & Setup'],
             ['key' => 'staff', 'label' => 'Staff', 'can' => App\Ark\Runtime\Authorization\ArkCapability::StaffManage->value],
             ['key' => 'financial', 'label' => 'Financial Rules'],
+            ['key' => 'vendors', 'label' => 'Vendors', 'href' => route('operations.settings.vendors.index')],
             ['key' => 'estimates', 'label' => 'Documents / Disclaimers'],
         ],
         'Optional' => [

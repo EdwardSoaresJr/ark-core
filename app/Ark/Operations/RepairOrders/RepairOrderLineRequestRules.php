@@ -40,6 +40,7 @@ final class RepairOrderLineRequestRules
             'pricing_matrix_explicit' => ['nullable', 'boolean'],
             'unit_price_override' => ['nullable', 'boolean'],
             'customer_description' => ['nullable', 'string', 'max:255'],
+            'vendor_id' => ['nullable', 'integer', 'min:1'],
             'vendor_name' => ['nullable', 'string', 'max:255'],
             'part_number' => ['nullable', 'string', 'max:255'],
             'sourcing_notes' => ['nullable', 'string', 'max:1000'],

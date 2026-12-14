@@ -18,6 +18,7 @@ use App\Ark\Operations\Settings\ShopOperationsSettingsController;
 use App\Ark\Operations\Settings\ShopPlatformSettingsController;
 use App\Ark\Operations\Settings\ShopSettingsPageController;
 use App\Ark\Operations\Staff\StaffMemberController;
+use App\Ark\Operations\Vendors\Http\VendorSettingsController;
 use App\Ark\Operations\Telephony\SimulateIncomingCallController;
 use App\Ark\Operations\Workboard\JobBoardLaneSettingsController;
 use App\Ark\Operations\WorkTemplates\WorkTemplateSettingsController;
@@ -214,6 +215,21 @@ Route::middleware('permission:'.ArkCapability::SettingsManage->value)->group(fun
 
     Route::patch('/app/settings/shop/appointments', [ShopOperationsSettingsController::class, 'updateAppointments'])
         ->name('operations.settings.shop.appointments.update');
+
+    Route::get('/app/settings/vendors', [VendorSettingsController::class, 'index'])
+        ->name('operations.settings.vendors.index');
+    Route::get('/app/settings/vendors/create', [VendorSettingsController::class, 'create'])
+        ->name('operations.settings.vendors.create');
+    Route::post('/app/settings/vendors', [VendorSettingsController::class, 'store'])
+        ->name('operations.settings.vendors.store');
+    Route::get('/app/settings/vendors/{vendor}/edit', [VendorSettingsController::class, 'edit'])
+        ->name('operations.settings.vendors.edit');
+    Route::patch('/app/settings/vendors/{vendor}', [VendorSettingsController::class, 'update'])
+        ->name('operations.settings.vendors.update');
+    Route::post('/app/settings/vendors/{vendor}/deactivate', [VendorSettingsController::class, 'deactivate'])
+        ->name('operations.settings.vendors.deactivate');
+    Route::post('/app/settings/vendors/{vendor}/reactivate', [VendorSettingsController::class, 'reactivate'])
+        ->name('operations.settings.vendors.reactivate');
 
     Route::get('/app/settings/booking', [BookingSettingsController::class, 'edit'])
         ->name('operations.settings.booking');
