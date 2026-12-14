@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { applyTerminalPayment, chooseReader, nextPaymentAmount, normalizePaymentAmount, payableReader, paymentCalendarCells, paymentWorkspaceIsTransactionBound, presentingTerminalPayment, readerButtonLabel, readerDisplay, readerNotice, rememberReaderChoice, rememberedReader, shiftPaymentCalendarMonth, stampPaymentCaptureFields } from './ark-payment-capture.js';
+import { applyTerminalPayment, arkPaymentCapture, chooseReader, nextPaymentAmount, normalizePaymentAmount, payableReader, paymentCalendarCells, paymentWorkspaceIsTransactionBound, presentingTerminalPayment, readerButtonLabel, readerDisplay, readerNotice, rememberReaderChoice, rememberedReader, shiftPaymentCalendarMonth, stampPaymentCaptureFields } from './ark-payment-capture.js';
 
 function memoryStorage() {
     const values = new Map();
@@ -217,4 +217,148 @@ test('a live reader phase cannot be dismissed casually', () => {
     assert.equal(paymentWorkspaceIsTransactionBound('reconciliation'), true);
     assert.equal(paymentWorkspaceIsTransactionBound('approved'), false);
     assert.equal(paymentWorkspaceIsTransactionBound(''), false);
+});
+
+function deferred() {
+    let resolve;
+    const promise = new Promise((r) => {
+        resolve = r;
+    });
+
+    return { promise, resolve };
+}
+
+function mockCard(id) {
+    return {
+        id,
+        destroyed: false,
+        async destroy() {
+            this.destroyed = true;
+        },
+        async tokenize() {
+            return { status: 'OK', token: `tok_${id}` };
+        },
+    };
+}
+
+function keyedCaptureHarness() {
+    const dialogs = [];
+    const capture = arkPaymentCapture({
+        defaultMethod: 'keyed',
+        open: true,
+        publicConfig: {
+            elements_sdk_url: 'https://example.test/elements.js',
+            public_key: 'pk_test',
+            elements_session_url: '/payments/elements-session',
+        },
+        methodAvailability: {
+            terminal: { available: false, reason: 'no_processor', message: '', action: 'explain' },
+            keyed: { available: true, reason: '', message: '', action: '' },
+            ark_pay: { show_cta: false },
+        },
+    });
+    capture.$nextTick = async () => {};
+    capture.openAvailabilityDialog = (...args) => {
+        dialogs.push(args);
+    };
+
+    return { capture, dialogs };
+}
+
+test('overlapping keyed mounts keep only the newest active card', async () => {
+    const { capture } = keyedCaptureHarness();
+    const tickGates = [];
+    capture.$nextTick = () => new Promise((resolve) => {
+        tickGates.push(resolve);
+    });
+
+    const first = deferred();
+    const second = deferred();
+    let calls = 0;
+    const destroyed = [];
+
+    globalThis.arkKeyedCardAdapter = {
+        async initialize() {
+            calls += 1;
+            const card = calls === 1 ? await first.promise : await second.promise;
+            const originalDestroy = card.destroy.bind(card);
+            card.destroy = async () => {
+                destroyed.push(card.id);
+                await originalDestroy();
+            };
+
+            return card;
+        },
+    };
+
+    const firstOpen = capture.openKeyed();
+    assert.equal(tickGates.length, 1);
+    tickGates[0]();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    const secondOpen = capture.openKeyed();
+    assert.equal(tickGates.length, 2);
+    tickGates[1]();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    assert.equal(calls, 2);
+    first.resolve(mockCard('first'));
+    second.resolve(mockCard('second'));
+    await Promise.all([firstOpen, secondOpen]);
+
+    assert.equal(capture.card?.id, 'second');
+    assert.equal(capture.cardReady, true);
+    assert.equal(capture._keyedMountGeneration, 2);
+    assert.ok(destroyed.includes('first'));
+});
+
+test('switching away during mount discards the stale card', async () => {
+    const { capture } = keyedCaptureHarness();
+    const pending = deferred();
+
+    globalThis.arkKeyedCardAdapter = {
+        async initialize() {
+            return pending.promise;
+        },
+    };
+
+    const mount = capture.openKeyed();
+    capture.method = 'cash';
+    pending.resolve(mockCard('stale'));
+    await mount;
+
+    assert.equal(capture.card, null);
+    assert.equal(capture.cardReady, false);
+    assert.equal(capture.method, 'cash');
+});
+
+test('automatic open does not show the availability dialog when keyed is unavailable', async () => {
+    const { capture, dialogs } = keyedCaptureHarness();
+    capture.methodAvailability.keyed = { available: false, reason: 'no_processor', message: '', action: 'explain' };
+
+    await capture.openKeyed({ showAvailabilityDialog: false });
+
+    assert.equal(dialogs.length, 0);
+    assert.equal(capture.card, null);
+});
+
+test('close during mount prevents stale completion from marking card ready', async () => {
+    const { capture } = keyedCaptureHarness();
+    const pending = deferred();
+
+    globalThis.arkKeyedCardAdapter = {
+        async initialize() {
+            return pending.promise;
+        },
+    };
+
+    const mount = capture.openKeyed();
+    capture.open = false;
+    pending.resolve(mockCard('closed'));
+    await mount;
+
+    assert.equal(capture.card, null);
+    assert.equal(capture.cardReady, false);
 });

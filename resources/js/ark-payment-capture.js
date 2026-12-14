@@ -459,6 +459,8 @@ export function arkPaymentCapture(config = {}) {
         availabilityDialogLearnMoreUrl: null,
         _terminalTimer: null,
         _terminalDestroyed: false,
+        // Monotonic generation so overlapping keyed mounts cannot overwrite a newer selection.
+        _keyedMountGeneration: 0,
 
         selectedReader() {
             return payableReader(this.readers, this.deviceRef);
@@ -533,7 +535,8 @@ export function arkPaymentCapture(config = {}) {
             if (this.method === 'keyed' && this.publicConfig) {
                 this.$nextTick(() => {
                     if (this.open && this.method === 'keyed') {
-                        void this.openKeyed();
+                        // Automatic open must not surface the availability dialog.
+                        void this.openKeyed({ showAvailabilityDialog: false });
                     }
                 });
             }
@@ -986,9 +989,11 @@ export function arkPaymentCapture(config = {}) {
             await this.openKeyed();
         },
 
-        async openKeyed() {
+        async openKeyed({ showAvailabilityDialog = true } = {}) {
             if (! this.methodAvailability?.keyed?.available) {
-                this.openAvailabilityDialog('keyed');
+                if (showAvailabilityDialog) {
+                    this.openAvailabilityDialog('keyed');
+                }
 
                 return;
             }
@@ -996,26 +1001,45 @@ export function arkPaymentCapture(config = {}) {
             this.method = 'keyed';
             this.cardError = '';
             if (this.publicConfig) {
+                const generation = ++this._keyedMountGeneration;
                 await this.$nextTick();
-                await this.initializeCard();
+                if (! this.open || this.method !== 'keyed' || generation !== this._keyedMountGeneration) {
+                    return;
+                }
+                await this.initializeCard(generation);
             }
         },
 
-        async initializeCard() {
+        async initializeCard(generation = null) {
             if (! usesSquareWebPaymentsConfig(this.publicConfig) && ! usesHostedElementsConfig(this.publicConfig)) {
                 this.cardError = 'Card entry is not configured.';
                 return;
             }
 
+            const mountGeneration = generation ?? ++this._keyedMountGeneration;
+
             try {
-                this.card = await initializeKeyedCardForm({
+                const card = await initializeKeyedCardForm({
                     publicConfig: this.publicConfig,
                     containerId: this.cardContainerId,
                     existingCard: this.card,
                 });
+                if (! this.open || this.method !== 'keyed' || mountGeneration !== this._keyedMountGeneration) {
+                    try {
+                        await card?.destroy?.();
+                    } catch {
+                        // ignore stale mount cleanup
+                    }
+
+                    return;
+                }
+                this.card = card;
                 this.cardReady = Boolean(this.card);
                 this.cardError = '';
             } catch (e) {
+                if (mountGeneration !== this._keyedMountGeneration) {
+                    return;
+                }
                 this.card = null;
                 this.cardReady = false;
                 this.cardError = e?.message === 'hosted_elements_adapter_missing'
