@@ -352,26 +352,8 @@ class RepairOrderLinePricing
      */
     private function resolvedVendor(array $data, ?RepairOrderLine $existingLine = null): array
     {
-        $rawId = $data['vendor_id'] ?? null;
-        $hasVendorKey = array_key_exists('vendor_id', $data);
-
-        // Legacy paths (PartsTech / dealer quote) still send vendor_name only.
-        if (! $hasVendorKey) {
-            return [
-                'vendor_id' => $existingLine?->vendor_id,
-                'vendor_name' => filled($data['vendor_name'] ?? null)
-                    ? trim((string) $data['vendor_name'])
-                    : ($existingLine?->vendor_name),
-            ];
-        }
-
-        $allowInactive = $existingLine !== null
-            && $rawId !== null
-            && $rawId !== ''
-            && (int) $rawId === (int) $existingLine->vendor_id;
-
         return app(\App\Ark\Operations\Vendors\ResolveLineVendor::class)
-            ->fromRequest($data, allowInactiveSelected: $allowInactive || ($existingLine?->vendor_id !== null && (int) $rawId === (int) $existingLine->vendor_id));
+            ->forLine($data, $existingLine);
     }
 
     private function posture(string $pricingMode, bool $matrixApplied, bool $isOverridden): string

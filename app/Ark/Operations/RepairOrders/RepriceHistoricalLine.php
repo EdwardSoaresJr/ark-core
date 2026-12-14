@@ -126,6 +126,8 @@ final class RepriceHistoricalLine
             }
 
             $data['part_cost'] = number_format($source->part_cost_cents / 100, 2, '.', '');
+            // Name-only: exact active directory matches may associate; inactive historical
+            // suppliers stay as preserved text without failing inactive-id validation.
             $data['vendor_name'] = $source->vendor_name;
             $data['part_number'] = $source->part_number;
             $data['sourcing_notes'] = $source->sourcing_notes;

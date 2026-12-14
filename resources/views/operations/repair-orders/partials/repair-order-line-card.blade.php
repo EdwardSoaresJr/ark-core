@@ -12,7 +12,9 @@
     $linePresentationMode = $linePresentationMode ?? 'view';
     $isViewMode = $linePresentationMode === 'view';
     $lineInspectCalculator = app(EstimateTotalsCalculator::class);
-    $supplierLabel = $isPartLine ? RepairOrderLineItemPresentation::supplierLabel($line) : null;
+    $supplierLabel = ($isPartLine || $line->type->value === 'sublet')
+        ? RepairOrderLineItemPresentation::supplierLabel($line)
+        : null;
     $statusTone = $isPartLine ? RepairOrderLineItemPresentation::procurementChipTone($partState) : null;
     $profitability = $isPartLine ? RepairOrderLineItemPresentation::profitabilityMeter($line) : null;
     $matrixPricingChip = $isPartLine ? RepairOrderLineItemPresentation::matrixPricingChip($line) : null;
