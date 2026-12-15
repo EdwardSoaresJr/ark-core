@@ -1,6 +1,6 @@
 # Independent QA Handoff — ARK Core PR #381 (I0 Financial Integrity)
 
-**Status:** OUTSTANDING — Junie was **not** executed. Cursor remediation must not be reported as Independent QA.  
+**Status:** COMPLETED — Junie Independent QA **PASS**. Evidence: [junie-independent-qa/I0_JUNIE_INDEPENDENT_QA_REPORT.md](./junie-independent-qa/I0_JUNIE_INDEPENDENT_QA_REPORT.md) + [adversarial_results.json](./junie-independent-qa/adversarial_results.json). Cursor remediation must not be substituted for that report.  
 **PR:** [#381](https://github.com/EdwardSoaresJr/ark-core/pull/381) — `fix: I0 canned-job financial integrity`  
 **Branch:** `feature/canned-jobs-i0-integrity` → `main`  
 **Worktree:** `/Users/edwardsoares/Herd/ark-core-i0-integrity`  

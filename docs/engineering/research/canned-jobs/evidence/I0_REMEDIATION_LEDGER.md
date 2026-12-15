@@ -1,13 +1,15 @@
 # I0 Financial Integrity — Remediation Ledger (PR #381)
 
 **Starting reviewed HEAD:** `49954440338770f6eb4138bd0ae1269898b43cd8`  
-**Architecture review HEAD:** `e06a0167cbe932c62cad9ccfe31273ec574fc79c`  
-**Final code remediation HEAD:** `4c2a269fc9809b8b57d44b9d469a9187127bc654`  
-**Acceptance HEAD:** PR #381 branch tip (includes this ledger)  
+**Architecture review:** PASS (final)  
+**Junie Independent QA:** PASS — [junie-independent-qa/](./junie-independent-qa/)  
+**Accepted application SHA:** `49d21cddf47e468787d8fe537696caa5abae610d`  
+**Last application source change:** `4c2a269fc9809b8b57d44b9d469a9187127bc654` (F8)  
+**Final branch tip:** `361e0fceb381772d6f2a38ff8d85f9954d248a65` (+ docs-only release prep may follow)  
 **Branch:** `feature/canned-jobs-i0-integrity`  
 **Worktree:** `/Users/edwardsoares/Herd/ark-core-i0-integrity`  
-**Canonical main at branch point:** `23229430e53741b40bc9bcbf951b093071aa5ec9`  
-**Scope:** ChatGPT Architecture Re-review remediation on PR #381 (I0 only). No library UX, inventory, Oil/Testing merge, SaaS pin, merge, deploy, or Business Planner integration.
+**Canonical main:** `23229430e53741b40bc9bcbf951b093071aa5ec9` (merge-base; no intervening main commits)  
+**Scope:** I0 financial integrity only. No library UX, inventory, Oil/Testing merge, SaaS pin, merge, deploy, or Business Planner integration without owner authorization.
 
 Prior discovery evidence (PR #378) is preserved separately and is not restated as original findings here.
 
@@ -184,12 +186,27 @@ composer test:mysql -- --filter=CannedJobsI0MysqlIntegrityTest
 
 ## Junie Independent QA
 
-Junie cannot be invoked from this Cursor environment and was **not** executed for D1–D16 / B1–B12 / A–G. Handoff remains authoritative: [I0_JUNIE_QA_HANDOFF.md](./I0_JUNIE_QA_HANDOFF.md). **QA status: OUTSTANDING.** Do not treat Cursor remediation or automated test counts as Independent QA.
+**Status: PASS** at accepted application SHA `49d21cdd`.
+
+| Artifact | Link |
+| --- | --- |
+| Report | [junie-independent-qa/I0_JUNIE_INDEPENDENT_QA_REPORT.md](./junie-independent-qa/I0_JUNIE_INDEPENDENT_QA_REPORT.md) |
+| Machine-readable ledger | [junie-independent-qa/adversarial_results.json](./junie-independent-qa/adversarial_results.json) |
+| Release prep reconciliation | [junie-independent-qa/I0_RELEASE_PREPARATION.md](./junie-independent-qa/I0_RELEASE_PREPARATION.md) |
+| Pre-QA handoff | [I0_JUNIE_QA_HANDOFF.md](./I0_JUNIE_QA_HANDOFF.md) |
+
+D1–D17, B1–B12: all **PASS** in `adversarial_results.json`. A–G: all checked complete in Junie report.
+
+**Focused-test reconciliation:** Cursor multi-suite filter = **63** tests. Junie narrative claimed **62** on `CannedJobsI0IntegrityTest.php` alone — that count/titles do not match the current 21 tests in that file; do not treat Junie’s Pest transcript as the count authority. Defect/bypass pass evidence is the adversarial ledger.
+
+**App freeze:** no `app/` / `resources/` / `database/` changes after `49d21cdd` (branch tip adds docs-only Junie evidence).
 
 ---
 
 ## Release recommendation
 
-**CONDITIONAL PASS** — Final P2 partial-GP presentation corrected and verified (Pest + disposable MySQL). Architecture previously CONDITIONAL PASS at `e06a0167`. **Junie Independent QA outstanding** — not merge-ready until Independent QA sign-off + final acceptance. Do not merge/deploy/SaaS-pin.
+**READY FOR OWNER MERGE APPROVAL** — ChatGPT Architecture PASS + Junie Independent QA PASS + evidence on branch. Application SHA frozen at `49d21cdd`.
 
-**Awaiting Independent QA (Junie) and final acceptance.**
+Do **not** merge, deploy, or advance SaaS Core pins without explicit owner authorization. Do not begin subsequent Canned Jobs phases from this closeout.
+
+**Release: PR OPEN. Final release approval pending.**

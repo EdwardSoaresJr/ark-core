@@ -65,11 +65,21 @@ php artisan test --filter="RepairOrderPosting|GenerateInvoice|PortalEstimateAuth
 | Re-review candidate | 62 | 250 | labor GP, zero-sell, portal PDF, expected values |
 | F8 presentation correction | 63 | 269 | Gross profit Incomplete + partial contribution labels |
 
+## Focused-test reconciliation (Cursor 63 vs Junie 62)
+
+| Source | Selection | Count |
+| --- | --- | --- |
+| Cursor | Five-suite filter (Integrity + AllocateHistorical + HistoricalRecall + WorkTemplates + EstimateInstrument) | **63** / 269 |
+| File breakdown | Integrity 21 + Allocate 8 + Historical 18 + WorkTemplates 15 + Instrument 1 | 63 |
+| Junie report | Claimed `CannedJobsI0IntegrityTest.php` → 62 | Not authoritative — current file has 21 tests; titles differ |
+
+Independent QA D/B results: [junie-independent-qa/adversarial_results.json](./junie-independent-qa/adversarial_results.json).
+
 ## Evidence type distinction
 
 | Kind | Role |
 | --- | --- |
 | Pest / MySQL helper | Automated regression only |
 | Scripted closeout JSON | State-transition companion |
-| Interactive browser | Visual/advisor UX (separate; not claimed as complete Junie QA) |
-| Independent QA handoff | Outstanding — not executed by Junie in this environment |
+| Interactive browser | Visual/advisor UX |
+| Junie Independent QA | **PASS** — report + adversarial ledger under `junie-independent-qa/` |
