@@ -14,16 +14,17 @@
 
 ## Improve (first release cluster)
 
+See [ARCHITECTURE_RECONCILIATION.md](ARCHITECTURE_RECONCILIATION.md) and [IMPLEMENTATION_SEQUENCING.md](IMPLEMENTATION_SEQUENCING.md).
+
 1. User-facing name **Canned Jobs** (keep internal `WorkTemplate`).  
 2. First-class operational library; Settings for permissions/defaults.  
 3. Save as Canned Job from RO (+ explicit Update with permission).  
-4. Picker price/cost confidence; never silent unknown→zero.  
-5. Explicit pricing policies: dynamic vs fixed package (auditable allocation).  
-6. Fix historical multi-labor hour duplication.  
-7. Categories + search adequate for hundreds of jobs.  
-8. Optional preferred vendor / part number suggestions (Vendor 1.0).  
-9. Allow sublet line type on templates.  
-10. Clear copy distinguishing Common Job vs Oil/Testing packages.
+4. **I0a:** never silent unknown→zero; GP honesty; concern-scoped customer gates.  
+5. **I0b:** work-group historical samples; proportional multi-line prepare; server validation.  
+6. Categories + search; contextual preview via existing calculator.  
+7. Phase 1 = dynamic + legacy line prices only — **not** inferred packages.  
+8. Phase 2: fixed/mixed packages (owner D8), sublet, vendor suggestions.  
+9. Keep Oil Service / Testing Packages separate.
 
 ## Replace
 

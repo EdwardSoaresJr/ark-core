@@ -1,35 +1,31 @@
-# Migration assessment (non-destructive)
+# Migration assessment (non-destructive) — updated
 
 ## Preserve
 
-- Existing `work_templates.id` and line rows  
-- `created_from_template_id` provenance on work groups  
-- All historical RO lines, approvals, financial snapshots  
-- Retire/restore semantics  
+- `work_templates.id`, lines, retire/restore  
+- `created_from_template_id` and all historical RO money  
+- Existing per-line explicit prices as **legacy line prices**, not auto package subtotals  
+- Oil/Testing data untouched  
 
-## Do not auto-convert
+## Forward-only integrity
 
-- Every template → fixed-price package  
-- Every part → inventory item  
-- Null cost → intentional zero (opposite: treat as unresolved going forward)  
-- Demo seed realism ≠ production template quality  
+| Issue | Migration stance |
+| --- | --- |
+| Historical RO parts already at cost 0 from null coercion | **Do not rewrite**; document possible unknown-as-zero legacy |
+| Future applies | Persist null for unknown |
+| Historical recall math | Code-only change; no data migration |
 
-## Likely additive migrations (when implementation authorized)
+## Additive (when authorized)
 
-- Nullable policy columns on templates/lines  
-- Optional category table or enum  
-- Optional preferred_vendor_id (FK vendors)  
-- Optional applicability JSON / normalized keys reusing vehicle identity infra  
+See [PROPOSED_DATA_MODEL.md](PROPOSED_DATA_MODEL.md). Prefer nullable columns with safe defaults (`pricing_policy=dynamic`).
 
-No destructive rewrite required for Option A.
+## Owner ambiguities
 
-## Ambiguities for owner
+1. Backfill `cost_basis` on templates with null costs → `unknown`?  
+2. Templates with only explicit labor rates → `legacy_line_prices` vs `dynamic`?  
+3. Category taxonomy initial list?  
+4. I0 hotfix before library or bundled Phase 1?
 
-1. Templates with explicit labor `unit_price_cents` — treat as fixed rate, fixed package, or legacy menu?  
-2. Templates with null part costs — backfill unresolved flag without changing historical RO lines already applied as zero?  
-3. Multi-labor templates already used with historical recall — any remediation of past ROs? (**Recommend: no rewrite; fix forward only.**)  
-4. SaaS multi-location libraries later — out of Core Phase 1.
+## SaaS
 
-## Data inspection policy
-
-Local / sanitized only. No production customer export into public docs.
+Same additive migrations via shared Core schema; no SaaS-only tables for fundamentals.
