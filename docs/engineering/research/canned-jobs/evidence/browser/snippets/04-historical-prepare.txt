@@ -1,0 +1,16 @@
+9728:                    <div class="fw-medium text-truncate">Replace front brake pads and rotors</div>
+9738:                        aria-label="Edit Replace front brake pads and rotors"
+9749:                <span>Qty 2.17</span>
+9755:                            <p class="small text-secondary mt-1 mb-0">Book 2.17 hr · Mechanical · Final 2.17 hr (override) · historical_work_recall</p>
+9804:                    <div class="fw-medium text-truncate">Machine rotors</div>
+9814:                        aria-label="Edit Machine rotors"
+9825:                <span>Qty 1.08</span>
+9831:                            <p class="small text-secondary mt-1 mb-0">Book 1.08 hr · Mechanical · Final 1.08 hr (override) · historical_work_recall</p>
+10266:                                                                                                                                    · Qty 2.17
+10268:                                                            <span class="d-block">Replace front brake pads and rotors</span>
+10277:                                                                                                                                    · Qty 1.08
+10279:                                                            <span class="d-block">Machine rotors</span>
+10905:            aria-label="Include Replace front brake pads and rotors"
+10910:    <td>Replace front brake pads and rotors</td>
+10922:            aria-label="Include Machine rotors"
+10927:    <td>Machine rotors</td>
