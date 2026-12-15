@@ -5,7 +5,7 @@
 **Junie Independent QA:** PASS — [junie-independent-qa/](./junie-independent-qa/)  
 **Accepted application SHA:** `49d21cddf47e468787d8fe537696caa5abae610d`  
 **Last application source change:** `4c2a269fc9809b8b57d44b9d469a9187127bc654` (F8)  
-**Final branch tip:** `361e0fceb381772d6f2a38ff8d85f9954d248a65` (+ docs-only release prep may follow)  
+**Final branch tip:** see PR #381 HEAD (docs-only after accepted application SHA; Junie evidence `361e0fce`, release prep `8d0f60e4`+)  
 **Branch:** `feature/canned-jobs-i0-integrity`  
 **Worktree:** `/Users/edwardsoares/Herd/ark-core-i0-integrity`  
 **Canonical main:** `23229430e53741b40bc9bcbf951b093071aa5ec9` (merge-base; no intervening main commits)  
