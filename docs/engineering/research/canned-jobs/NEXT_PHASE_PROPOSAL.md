@@ -159,6 +159,19 @@ Each slice: Implement and PR; no deploy/pin unless authorized.
 - D6 — initial category list  
 - D21 — confirm no new ArkCapability  
 
+### Permission-model tension (resolve in Architecture Review)
+
+| Source | Lean |
+| --- | --- |
+| Hub [`PERMISSIONS_MATRIX.md`](https://github.com/EdwardSoaresJr/ark-core/blob/docs/canned-jobs-discovery-examples/docs/engineering/research/canned-jobs/PERMISSIONS_MATRIX.md) (PR #378) | Catalog create/edit often mapped toward `RepairOrdersManage` |
+| ChatGPT architecture comments on #378 | Prefer **`SettingsManage`** (or explicit pricing capability) for **shop-wide catalog mutations**; avoid silently widening Settings CRUD via RO roles |
+
+**Phase 1 must pick one rule** before library create/edit/retire/save-as/update-existing ships. Do not invent a parallel capability unless D21 says otherwise.
+
+### Preview contract (resolve in Architecture Review)
+
+When previewing from an open RO, use that RO’s frozen commercial/tax profile via existing `RepairOrderLinePricing` / calculator paths — not “latest shop settings only.” Library-without-RO preview remains indicative. Apply must revalidate; stale historical prepare forces review.
+
 ---
 
 ## Recommendation
