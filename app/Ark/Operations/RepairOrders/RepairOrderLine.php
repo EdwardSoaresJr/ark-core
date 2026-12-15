@@ -22,8 +22,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'customer_description_source',
     'quantity',
     'unit_price_cents',
+    'selling_price_basis',
     'part_cost_cents',
+    'acquisition_cost_basis',
+    'unknown_cost_acknowledged_at',
+    'unknown_cost_acknowledged_by_user_id',
     'matrix_suggested_price_cents',
+    'fitment_status',
     'pricing_mode',
     'pricing_matrix_key',
     'pricing_matrix_name',
@@ -101,8 +106,13 @@ class RepairOrderLine extends Model
             'labor_rate_overridden_by_user_id' => 'integer',
             'financial_treatment' => 'array',
             'unit_price_cents' => 'integer',
+            'selling_price_basis' => SellingPriceBasis::class,
             'part_cost_cents' => 'integer',
+            'acquisition_cost_basis' => AcquisitionCostBasis::class,
+            'unknown_cost_acknowledged_at' => 'datetime',
+            'unknown_cost_acknowledged_by_user_id' => 'integer',
             'matrix_suggested_price_cents' => 'integer',
+            'fitment_status' => FitmentStatus::class,
             'matrix_applied' => 'boolean',
             'is_private' => 'boolean',
             'visible_to_advisor' => 'boolean',
@@ -251,7 +261,16 @@ class RepairOrderLine extends Model
             return null;
         }
 
+        if ($this->acquisition_cost_basis === AcquisitionCostBasis::Unknown) {
+            return null;
+        }
+
         return (string) (int) round((($this->unit_price_cents - $this->part_cost_cents) / $this->unit_price_cents) * 100);
+    }
+
+    public function profitabilityIsUnknown(): bool
+    {
+        return app(BillableWorkReadiness::class)->profitabilityIsUnknown($this);
     }
 
     public function matrixMarkupPercentage(): ?string

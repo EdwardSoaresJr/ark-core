@@ -2,12 +2,17 @@
 
 namespace App\Ark\Operations\Portal;
 
+use App\Ark\Operations\RepairOrders\BillableWorkReadiness;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Models\User;
 use Illuminate\Support\Str;
 
 final class CreateOrReuseEstimateAccessTokenAction
 {
+    public function __construct(
+        private readonly BillableWorkReadiness $billableWorkReadiness,
+    ) {}
+
     public function execute(
         RepairOrder $repairOrder,
         ?User $actor = null,
@@ -26,6 +31,8 @@ final class CreateOrReuseEstimateAccessTokenAction
 
             return new EstimateAccessTokenResult($previewToken, $plainToken, reused: false);
         }
+
+        $this->billableWorkReadiness->assertRepairOrderReadyForCustomerEstimate($repairOrder);
 
         $hadActiveCustomerTokens = $this->hasActiveCustomerTokens($repairOrder);
 

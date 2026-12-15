@@ -15,6 +15,7 @@ final class RepairOrderPosting
         private readonly BalanceDueCalculator $balanceDue,
         private readonly RepairOrderOperationalDates $operationalDates,
         private readonly OperationalEventRecorder $events,
+        private readonly BillableWorkReadiness $billableWorkReadiness,
     ) {}
 
     public function blockingReason(
@@ -46,6 +47,13 @@ final class RepairOrderPosting
 
         if ($repairOrder->close_variant_key === 'lost') {
             return 'Lost repair orders cannot be posted as sales.';
+        }
+
+        $unresolved = $this->billableWorkReadiness->blockingReasonsForLines(
+            $repairOrder->lines()->get()
+        );
+        if ($unresolved !== []) {
+            return $unresolved[0];
         }
 
         return null;

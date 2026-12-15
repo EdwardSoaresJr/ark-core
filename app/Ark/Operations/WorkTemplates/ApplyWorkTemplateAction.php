@@ -18,6 +18,8 @@ use App\Ark\Operations\RepairOrders\RepairActionOwnerType;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Operations\RepairOrders\RepairOrderConcern;
 use App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition;
+use App\Ark\Operations\RepairOrders\AcquisitionCostBasis;
+use App\Ark\Operations\RepairOrders\FitmentStatus;
 use App\Ark\Operations\RepairOrders\RepairOrderLine;
 use App\Ark\Operations\RepairOrders\RepairOrderLineLaborInput;
 use App\Ark\Operations\RepairOrders\RepairOrderLinePricing;
@@ -26,6 +28,7 @@ use App\Ark\Operations\RepairOrders\RepairOrderLifecycleTransition;
 use App\Ark\Operations\RepairOrders\RepairOrderStatus;
 use App\Ark\Operations\RepairOrders\RepairOrderWorkGroup;
 use App\Ark\Operations\RepairOrders\RepairOrderWorkflowStatus;
+use App\Ark\Operations\RepairOrders\SellingPriceBasis;
 use App\Ark\Operations\Settings\ShopSettings;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -51,7 +54,7 @@ final class ApplyWorkTemplateAction
     ) {}
 
     /**
-     * @param  array{hours: float, tier: string}|null  $laborOverride  Historical recall preparation (Exact/confirmed Likely)
+     * @param  array{tier: string, hours_by_template_line_id: array<int, float>}|null  $laborOverride
      * @return array{work_group: RepairOrderWorkGroup, concern: RepairOrderConcern, line_ids: list<int>}
      */
     public function handle(
@@ -63,6 +66,7 @@ final class ApplyWorkTemplateAction
         ?RecommendationIntent $newConcernIntent = null,
         ?RecommendationPriority $newConcernPriority = null,
         ?bool $newConcernInformationOnly = null,
+        bool $acknowledgeUnknownPartCosts = false,
     ): array {
         $repairOrder->ensureOpenForEditing();
 
@@ -91,7 +95,7 @@ final class ApplyWorkTemplateAction
             }
         }
 
-        return DB::transaction(function () use ($repairOrder, $template, $actor, $attachToConcern, $laborOverride, $newConcernIntent, $newConcernPriority, $newConcernInformationOnly): array {
+        return DB::transaction(function () use ($repairOrder, $template, $actor, $attachToConcern, $laborOverride, $newConcernIntent, $newConcernPriority, $newConcernInformationOnly, $acknowledgeUnknownPartCosts): array {
             $repairOrder->loadMissing('customer');
 
             if ($attachToConcern !== null) {
@@ -149,6 +153,8 @@ final class ApplyWorkTemplateAction
                     $blueprint,
                     $laborDefaults,
                     $laborOverride,
+                    $actor,
+                    $acknowledgeUnknownPartCosts,
                 );
                 $lineIds[] = $line->id;
 
@@ -170,6 +176,7 @@ final class ApplyWorkTemplateAction
                             ? [
                                 'labor_source' => 'historical_recall',
                                 'historical_match_tier' => $laborOverride['tier'],
+                                'historical_hours' => $laborOverride['hours_by_template_line_id'][(int) $blueprint->id] ?? null,
                             ]
                             : []),
                     ],
@@ -238,7 +245,7 @@ final class ApplyWorkTemplateAction
 
     /**
      * @param  array{category_key: string, rate: string}|array<string, mixed>  $laborDefaults
-     * @param  array{hours: float, tier: string}|null  $laborOverride
+     * @param  array{tier: string, hours_by_template_line_id: array<int, float>}|null  $laborOverride
      */
     private function createLineFromBlueprint(
         RepairOrder $repairOrder,
@@ -246,7 +253,9 @@ final class ApplyWorkTemplateAction
         RepairOrderWorkGroup $workGroup,
         WorkTemplateLine $blueprint,
         array $laborDefaults,
-        ?array $laborOverride = null,
+        ?array $laborOverride,
+        User $actor,
+        bool $acknowledgeUnknownPartCosts,
     ): RepairOrderLine {
         $type = $blueprint->type;
         $quantity = (string) $blueprint->quantity;
@@ -259,9 +268,19 @@ final class ApplyWorkTemplateAction
             'repair_order_work_group_id' => $workGroup->id,
         ];
 
+        $acquisitionCostBasis = AcquisitionCostBasis::NotApplicable;
+        $sellingPriceBasis = SellingPriceBasis::Established;
+        $fitmentStatus = FitmentStatus::NotApplicable;
+        $unknownCostAcknowledgedAt = null;
+        $unknownCostAcknowledgedBy = null;
+
         if ($type->isLabor()) {
-            if ($laborOverride !== null) {
-                $quantity = number_format($laborOverride['hours'], 2, '.', '');
+            $allocated = $laborOverride['hours_by_template_line_id'][(int) $blueprint->id] ?? null;
+            if ($allocated !== null) {
+                $quantity = number_format((float) $allocated, 2, '.', '');
+                // Preserve exact prepared hundredths — shop category rounding must not rewrite I0 totals.
+                $data['labor_hours_overridden'] = true;
+                $data['labor_override_reason'] = 'historical_work_recall';
             }
             $data['labor_entered_hours'] = $quantity;
             $data['labor_category_key'] = $laborDefaults['category_key'] ?? null;
@@ -270,22 +289,47 @@ final class ApplyWorkTemplateAction
             if ($blueprint->unit_price_cents !== null) {
                 $data['unit_price'] = number_format($blueprint->unit_price_cents / 100, 2, '.', '');
             }
+            $sellingPriceBasis = SellingPriceBasis::Established;
         } elseif ($type->isPart()) {
-            $data['part_cost'] = $blueprint->part_cost_cents !== null
-                ? number_format($blueprint->part_cost_cents / 100, 2, '.', '')
-                : '0';
+            if ($blueprint->part_cost_cents !== null) {
+                $data['part_cost'] = number_format($blueprint->part_cost_cents / 100, 2, '.', '');
+                $acquisitionCostBasis = $blueprint->part_cost_cents === 0
+                    ? AcquisitionCostBasis::IntentionalZero
+                    : AcquisitionCostBasis::Verified;
+            } else {
+                // Keep cost unknown — do not coerce to zero COGS.
+                $acquisitionCostBasis = AcquisitionCostBasis::Unknown;
+            }
+
             if ($blueprint->unit_price_cents !== null) {
                 $data['pricing_mode'] = 'manual';
                 $data['unit_price'] = number_format($blueprint->unit_price_cents / 100, 2, '.', '');
                 $data['unit_price_override'] = true;
+                $sellingPriceBasis = $blueprint->unit_price_cents === 0
+                    ? SellingPriceBasis::IntentionalZero
+                    : SellingPriceBasis::Established;
             } else {
                 $data['pricing_mode'] = $concern->billing_posture->prefersManualPartPricing() ? 'manual' : 'matrix';
-                $data['unit_price'] = $concern->billing_posture->prefersManualPartPricing() ? '0' : null;
+                // Unresolved sell: do not submit a fake 0 as intentional priced sell.
+                $data['unit_price'] = null;
+                $sellingPriceBasis = SellingPriceBasis::Unresolved;
+            }
+
+            $fitmentStatus = FitmentStatus::Unknown;
+
+            if ($acquisitionCostBasis === AcquisitionCostBasis::Unknown
+                && $sellingPriceBasis === SellingPriceBasis::Established
+                && $acknowledgeUnknownPartCosts) {
+                $unknownCostAcknowledgedAt = now();
+                $unknownCostAcknowledgedBy = $actor->id;
             }
         } elseif ($type === RepairOrderLineType::Fee) {
             $cents = $blueprint->unit_price_cents ?? 0;
             $data['unit_price'] = number_format($cents / 100, 2, '.', '');
             $data['quantity'] = $quantity !== '' ? $quantity : '1.00';
+            $sellingPriceBasis = $cents === 0
+                ? SellingPriceBasis::IntentionalZero
+                : SellingPriceBasis::Established;
         } elseif ($type->isNote()) {
             $data['visible_to_advisor'] = true;
             $data['visible_to_technician'] = true;
@@ -312,16 +356,24 @@ final class ApplyWorkTemplateAction
         if ($type->isPart()) {
             if ($blueprint->part_cost_cents !== null) {
                 $pricingAttributes['part_cost_cents'] = $blueprint->part_cost_cents;
+            } else {
+                $pricingAttributes['part_cost_cents'] = null;
             }
             if ($blueprint->unit_price_cents !== null) {
                 $pricingAttributes['unit_price_cents'] = $blueprint->unit_price_cents;
                 $pricingAttributes['pricing_mode'] = 'manual';
+            } elseif ($sellingPriceBasis === SellingPriceBasis::Unresolved) {
+                // Persist 0 cents with unresolved basis — not intentional free part.
+                $pricingAttributes['unit_price_cents'] = 0;
+                $pricingAttributes['matrix_applied'] = false;
             }
         }
 
         if ($type === RepairOrderLineType::Fee && $blueprint->unit_price_cents !== null) {
             $pricingAttributes['unit_price_cents'] = $blueprint->unit_price_cents;
         }
+
+        $unitPriceCents = (int) ($pricingAttributes['unit_price_cents'] ?? 0);
 
         return $repairOrder->lines()->create([
             'repair_order_concern_id' => $concern->id,
@@ -331,8 +383,12 @@ final class ApplyWorkTemplateAction
             'customer_description' => $customerDescription['customer_description'],
             'customer_description_source' => $customerDescription['customer_description_source'],
             'quantity' => $resolvedQuantity,
-            'unit_price_cents' => $pricingAttributes['unit_price_cents'],
+            'unit_price_cents' => $unitPriceCents,
+            'selling_price_basis' => $sellingPriceBasis->value,
             'part_cost_cents' => $pricingAttributes['part_cost_cents'],
+            'acquisition_cost_basis' => $acquisitionCostBasis->value,
+            'unknown_cost_acknowledged_at' => $unknownCostAcknowledgedAt,
+            'unknown_cost_acknowledged_by_user_id' => $unknownCostAcknowledgedBy,
             'matrix_suggested_price_cents' => $pricingAttributes['matrix_suggested_price_cents'],
             'pricing_mode' => $pricingAttributes['pricing_mode'],
             'pricing_matrix_key' => $pricingAttributes['pricing_matrix_key'],
@@ -340,11 +396,12 @@ final class ApplyWorkTemplateAction
             'matrix_applied' => $pricingAttributes['matrix_applied'],
             'vendor_name' => $pricingAttributes['vendor_name'],
             'part_number' => $pricingAttributes['part_number'],
+            'fitment_status' => $fitmentStatus->value,
             'sourcing_notes' => $pricingAttributes['sourcing_notes'],
             'has_core' => false,
             'save_old_part' => false,
             'is_overridden' => $pricingAttributes['is_overridden'],
-            'subtotal_cents' => $this->calculator->lineTotalCents($resolvedQuantity, $pricingAttributes['unit_price_cents']),
+            'subtotal_cents' => $this->calculator->lineTotalCents($resolvedQuantity, $unitPriceCents),
             ...($type->isNote()
                 ? NoteAudience::fromLegacyPrivate(false)->persistenceAttributes()
                 : NoteAudience::none()->persistenceAttributes()),

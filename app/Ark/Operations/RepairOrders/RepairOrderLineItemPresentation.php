@@ -298,8 +298,21 @@ final class RepairOrderLineItemPresentation
         EstimateTotals $totals,
         EstimateTotalsCalculator $calculator,
     ): ?array {
-        if (! $line->isPart() || $line->part_cost_cents === null) {
+        if (! $line->isPart()) {
             return null;
+        }
+
+        if ($line->profitabilityIsUnknown() || $line->part_cost_cents === null) {
+            return [
+                'title' => 'Profitability',
+                'items' => [
+                    ['label' => 'Customer price', 'detail' => $totals->format($line->unit_price_cents)],
+                    ['label' => 'Unit cost', 'detail' => 'Unknown'],
+                    ['label' => 'Gross margin', 'detail' => 'Unknown'],
+                    ['label' => 'Margin', 'detail' => 'Unknown'],
+                ],
+                'footer' => 'Acquisition cost is unknown — not treated as zero COGS.',
+            ];
         }
 
         $sellCents = $line->unit_price_cents;

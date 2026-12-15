@@ -4,6 +4,7 @@ namespace App\Ark\Operations\Financial;
 
 use App\Ark\Operations\Documents\EstimateDocument;
 use App\Ark\Operations\Documents\EstimateDocumentService;
+use App\Ark\Operations\RepairOrders\BillableWorkReadiness;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -19,12 +20,15 @@ final class GenerateInvoiceSnapshotAction
         private readonly BalanceDueCalculator $balanceDue,
         private readonly EstimateDocumentService $documents,
         private readonly RepairOrderPaymentPostureSync $paymentPostureSync,
+        private readonly BillableWorkReadiness $billableWorkReadiness,
     ) {}
 
     public function execute(RepairOrder $repairOrder, ?User $actor = null): EstimateDocument
     {
         $repairOrder = $repairOrder->fresh();
         $repairOrder->ensureOpenForEditing();
+
+        $this->billableWorkReadiness->assertRepairOrderReadyForFinalInvoice($repairOrder);
 
         if (! RepairOrderFinalInvoiceEligibility::statusAllows($repairOrder)) {
             throw new RuntimeException(

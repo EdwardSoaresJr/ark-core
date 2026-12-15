@@ -264,6 +264,7 @@ use App\Ark\Operations\RepairOrders\RepairOrderLineFinancialPreviewController;
 use App\Ark\Operations\RepairOrders\RepairOrderLinePricingPreviewController;
 use App\Ark\Operations\RepairOrders\RepairOrderLineProcurementController;
 use App\Ark\Operations\RepairOrders\RepairOrderLineStoreController;
+use App\Ark\Operations\RepairOrders\AcknowledgeUnknownPartCostController;
 use App\Ark\Operations\RepairOrders\RepairOrderLineUpdateController;
 use App\Ark\Operations\RepairOrders\RepairOrderMileageUpdateController;
 use App\Ark\Operations\RepairOrders\RepairOrderOperationalSheetController;
@@ -1567,6 +1568,10 @@ SurfaceRouting::appRoutes(function (): void {
         Route::post('/app/repair-orders/{repairOrder}/work-templates/apply', ApplyWorkTemplateController::class)
             ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)
             ->name('operations.repair-orders.work-templates.apply');
+
+        Route::post('/app/repair-orders/{repairOrder}/lines/{line}/acknowledge-unknown-cost', AcknowledgeUnknownPartCostController::class)
+            ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)
+            ->name('operations.repair-orders.lines.acknowledge-unknown-cost');
 
         Route::get('/app/repair-orders/{repairOrder}/work-authorization/{workAuthorization}/outcome', [RecordTestingPackageOutcomeController::class, 'create'])
             ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)

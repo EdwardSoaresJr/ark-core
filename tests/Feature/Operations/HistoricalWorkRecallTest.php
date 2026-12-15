@@ -358,12 +358,16 @@ test('applying exact historical labor authors ordinary hours and later history e
     $hist = seedHistoricalBrakeJob($template, ['year' => 2017, 'drivetrain' => '4wd', 'hours' => 3.2]);
     $current = makeCurrentVehicleRo(['year' => 2017, 'drivetrain' => '4wd', 'drive' => '4WD/4-Wheel Drive/4x4']);
 
+    $laborLineId = (int) $template->lines->first(fn ($line) => $line->type->isLabor())->id;
     $result = app(ApplyWorkTemplateAction::class)->handle(
         $current,
         $template,
         $actor,
         null,
-        ['hours' => 3.2, 'tier' => 'exact'],
+        [
+            'tier' => 'exact',
+            'hours_by_template_line_id' => [$laborLineId => 3.2],
+        ],
     );
 
     $labor = $current->lines()->where('type', RepairOrderLineType::Labor->value)->first();
