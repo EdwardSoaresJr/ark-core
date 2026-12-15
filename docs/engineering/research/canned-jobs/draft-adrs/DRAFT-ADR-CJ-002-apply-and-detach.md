@@ -1,7 +1,7 @@
 # DRAFT ADR-CJ-002: Apply-and-detach financial boundary
 
-- **Status:** Draft — not accepted  
-- **Date:** 2026-12-14  
+- **Status:** Owner-accepted direction — formal ADR promotion pending  
+- **Date:** 2026-12-14 (accepted 2026-12-15)  
 
 ## Context
 

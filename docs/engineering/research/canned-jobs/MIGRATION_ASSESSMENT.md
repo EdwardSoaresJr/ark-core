@@ -15,16 +15,23 @@
 | Future applies | Persist null for unknown |
 | Historical recall math | Code-only change; no data migration |
 
-## Additive (when authorized)
+## Additive (authorized for I0)
 
-See [PROPOSED_DATA_MODEL.md](PROPOSED_DATA_MODEL.md). Prefer nullable columns with safe defaults (`pricing_policy=dynamic`).
+I0 ships `2026_12_15_000100_add_line_pricing_readiness_to_repair_order_lines.php` on PR [#381](https://github.com/EdwardSoaresJr/ark-core/pull/381):
 
-## Owner ambiguities
+- `acquisition_cost_basis`, `selling_price_basis`, `fitment_status` (nullable strings)
+- `unknown_cost_acknowledged_at`, `unknown_cost_acknowledged_by_user_id`
 
-1. Backfill `cost_basis` on templates with null costs → `unknown`?  
+Non-destructive. No rewrite of historical RO lines or template identities. Legacy null readiness bases are grandfathered as complete by `BillableWorkReadiness`.
+
+Further additive library schema remains Phase 1 product — see [PROPOSED_DATA_MODEL.md](PROPOSED_DATA_MODEL.md). Prefer nullable columns with safe defaults (`pricing_policy=dynamic`).
+
+## Owner ambiguities (remaining)
+
+1. Backfill `cost_basis` on templates with null costs → `unknown`? (I0 uses RO-line bases at apply time; template backfill still open)  
 2. Templates with only explicit labor rates → `legacy_line_prices` vs `dynamic`?  
 3. Category taxonomy initial list?  
-4. I0 hotfix before library or bundled Phase 1?
+4. ~~I0 hotfix before library or bundled Phase 1?~~ → **I0 authorized and implemented separately (#381)**
 
 ## SaaS
 

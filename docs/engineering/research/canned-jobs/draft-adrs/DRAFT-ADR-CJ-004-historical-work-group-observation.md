@@ -1,7 +1,7 @@
 # DRAFT ADR-CJ-004: Historical recall observes work groups
 
-- **Status:** Draft — not accepted  
-- **Date:** 2026-12-14  
+- **Status:** Owner-accepted — implemented in PR #381 (I0)  
+- **Date:** 2026-12-14 (accepted / implemented 2026-12-15)  
 
 ## Context
 

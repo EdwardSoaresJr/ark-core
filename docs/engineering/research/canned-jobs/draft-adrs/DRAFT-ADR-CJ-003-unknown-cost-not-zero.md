@@ -1,7 +1,7 @@
 # DRAFT ADR-CJ-003: Unknown acquisition cost is not zero
 
-- **Status:** Draft — not accepted (updated after ChatGPT architecture review)  
-- **Date:** 2026-12-14  
+- **Status:** Owner-accepted — implemented in PR #381 (I0)  
+- **Date:** 2026-12-14 (accepted / implemented 2026-12-15)  
 
 ## Context
 

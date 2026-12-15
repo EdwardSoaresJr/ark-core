@@ -1,7 +1,7 @@
 # DRAFT ADR-CJ-001: Extend WorkTemplate rather than rewrite
 
-- **Status:** Draft — not accepted  
-- **Date:** 2026-12-14  
+- **Status:** Owner-accepted direction (I0 / Phase 1 framing) — formal ADR promotion pending merge process  
+- **Date:** 2026-12-14 (accepted 2026-12-15)  
 
 ## Context
 

@@ -1,6 +1,6 @@
 # Implementation sequencing (revised)
 
-**No implementation in this assignment.** Goal: avoid shipping misleading financial behavior.
+**I0 authorized and implemented** on PR [#381](https://github.com/EdwardSoaresJr/ark-core/pull/381). Library UX remains Phase 1 product (not in I0).
 
 ## Integrity-first question
 
@@ -11,7 +11,7 @@ Should the two confirmed defects ship **before** library UX?
 | **I0 — Integrity patch alone** | Stops zero-cost and hour-duplication immediately | Temporary UX still Settings/Common Job labels |
 | **Phase 1 bundled** | Library never teaches broken paths; one release story | Larger PR |
 
-**Cursor lean:** Prefer **Phase 1 bundled** for product coherence; allow **I0** as emergency/hotfix if production shops are actively hitting both bugs. Do **not** ship library/preview without I0 behaviors included.
+**Owner decision:** Ship **I0** first (#381). Do **not** ship library/preview without I0 behaviors included.
 
 ## Dependency graph
 

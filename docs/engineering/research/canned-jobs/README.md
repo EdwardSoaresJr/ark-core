@@ -1,17 +1,25 @@
 # Canned Jobs — research & design hub
 
-**Status:** discovery complete → **architecture reconciliation / product design**. Not accepted ADRs. No implementation authorization.  
-**Research dates:** 2026-12-14 discovery; 2026-12-14/15 reconciliation.  
-**SHAs:** discovery tip `11bcf03b`; ChatGPT review against Core `d593836c`; this design pass extends the same hub on PR #378.
+**Status:** discovery + architecture reconciliation complete → **I0 implementation in review**.  
+**Research dates:** 2026-12-14 discovery; 2026-12-14/15 reconciliation; 2026-12-15 I0 authorization.  
+**SHAs:** discovery/design tip `32437cc50751df4e516515d6125594e5489220e2`; ChatGPT review against Core (see PR #378 comments).
 
-Working preferences (design only): extend WorkTemplate/Line; UI **Canned Jobs**; first-class library; apply-and-detach; preserve historical finances; reuse labor/parts/tax/fee authorities; Core+SaaS without proprietary deps.
+| Track | PR | Notes |
+| --- | --- | --- |
+| Research / design hub | [#378](https://github.com/EdwardSoaresJr/ark-core/pull/378) | Docs only — preserved discovery evidence |
+| **I0 Financial Integrity** | [#381](https://github.com/EdwardSoaresJr/ark-core/pull/381) | Implementation — head `f344c854a3fc23e6bf1a82200cfc18d85b39b666` |
 
-## Start here (design round)
+Owner-accepted direction: [OWNER_ACCEPTED_DECISIONS.md](OWNER_ACCEPTED_DECISIONS.md). I0 handoff: [I0_IMPLEMENTATION.md](I0_IMPLEMENTATION.md).
 
-1. [ARCHITECTURE_RECONCILIATION.md](ARCHITECTURE_RECONCILIATION.md)  
-2. [OPEN_DECISIONS.md](OPEN_DECISIONS.md)  
-3. [IMPLEMENTATION_SEQUENCING.md](IMPLEMENTATION_SEQUENCING.md)  
-4. [RECOMMENDATION.md](RECOMMENDATION.md)  
+Working preferences: extend WorkTemplate/Line; UI **Canned Jobs**; first-class library (Phase 1 product, not I0); apply-and-detach; preserve historical finances; reuse labor/parts/tax/fee authorities; Core without proprietary deps. Fixed package allocator **not** authorized.
+
+## Start here
+
+1. [OWNER_ACCEPTED_DECISIONS.md](OWNER_ACCEPTED_DECISIONS.md)  
+2. [I0_IMPLEMENTATION.md](I0_IMPLEMENTATION.md)  
+3. [ARCHITECTURE_RECONCILIATION.md](ARCHITECTURE_RECONCILIATION.md)  
+4. [OPEN_DECISIONS.md](OPEN_DECISIONS.md) (remaining Phase 1/2 items)  
+5. [IMPLEMENTATION_SEQUENCING.md](IMPLEMENTATION_SEQUENCING.md)  
 
 ## Design specifications
 
@@ -42,9 +50,7 @@ Working preferences (design only): extend WorkTemplate/Line; UI **Canned Jobs**;
 | [PROPOSED_ARCHITECTURE.md](PROPOSED_ARCHITECTURE.md) | Options A/B |
 | [RECONCILIATION.md](RECONCILIATION.md) | ChatGPT discovery vs Cursor |
 | [UX_CONCEPTS.md](UX_CONCEPTS.md) | Early wireframes |
-| [draft-adrs/](draft-adrs/) | Draft ADRs |
-| [evidence/](evidence/) | Screenshots |
+| [draft-adrs/](draft-adrs/) | Draft ADRs (owner-accepted for I0 scope) |
+| [evidence/](evidence/) | Screenshots + I0 test evidence (on I0 branch) |
 
-Out of scope: app code, migrations, merges, ViziPay, inventory build, Junie audit coupling.
-
-**Awaiting ChatGPT and Owner Review.**
+**Awaiting ChatGPT Architecture Review and Junie Independent QA** on PR #381.
