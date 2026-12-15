@@ -3,7 +3,7 @@
 **Status:** OUTSTANDING — Junie cannot be invoked from the Cursor remediation environment.  
 **Branch:** `feature/canned-jobs-i0-integrity`  
 **Worktree:** `/Users/edwardsoares/Herd/ark-core-i0-integrity`  
-**Candidate HEAD:** `f2aee659e8fa4ee010ec97714cffc9e5bb585d18`
+**Candidate HEAD:** PR #381 branch tip. Code remediation commit: `f2aee659e8fa4ee010ec97714cffc9e5bb585d18`.
 
 Do **not** summarize Cursor test counts as Independent QA. Challenge the implementation.
 
