@@ -1,7 +1,7 @@
 # I0 Final Release Preparation — PR #381
 
 **Prepared:** 2026-12-15  
-**Branch tip (final):** `361e0fceb381772d6f2a38ff8d85f9954d248a65`  
+**Branch tip (final):** `8d0f60e4b3bbf245e66e68af21664c9d76cf3d3d`  
 **Accepted application SHA:** `49d21cddf47e468787d8fe537696caa5abae610d`  
 **Last application source change:** `4c2a269fc9809b8b57d44b9d469a9187127bc654` (F8 GP presentation)  
 **Commits after accepted application SHA:** docs-only Junie QA evidence (`361e0fce`) — **zero** `app/` / `resources/` / `database/` diff  
