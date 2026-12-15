@@ -2,7 +2,7 @@
 
 **PR:** [#381](https://github.com/EdwardSoaresJr/ark-core/pull/381)  
 **Branch:** `feature/canned-jobs-i0-integrity`  
-**Head SHA:** `f344c854a3fc23e6bf1a82200cfc18d85b39b666`  
+**Head SHA:** `a4dcf20edc63724c78bb4755254e57f267f1fb49`  
 **Base:** `origin/main` @ `23229430e53741b40bc9bcbf951b093071aa5ec9`  
 **Hub / discovery PR:** [#378](https://github.com/EdwardSoaresJr/ark-core/pull/378) (docs only; not merged with I0)
 
@@ -47,3 +47,7 @@ php artisan test --filter="CannedJobsI0IntegrityTest|AllocateHistoricalLaborHour
 ## Restrictions honored
 
 No merge, no production deploy, no SaaS pin, no ViziPay, no inventory, no fixed package allocator, no interference with Junie SaaS audit.
+
+## Browser acceptance
+
+See implementation PR evidence: docs/engineering/research/canned-jobs/evidence/I0_BROWSER_ACCEPTANCE.md (commit a4dcf20edc63724c78bb4755254e57f267f1fb49).

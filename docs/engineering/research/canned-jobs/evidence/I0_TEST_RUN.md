@@ -26,4 +26,4 @@ Captured after fitment gate fix (informational `Unknown` non-blocking; only `req
 
 
 **Implementation PR:** [#381](https://github.com/EdwardSoaresJr/ark-core/pull/381)
-**Head SHA:** `f344c854a3fc23e6bf1a82200cfc18d85b39b666`
+**Head SHA:** `a4dcf20edc63724c78bb4755254e57f267f1fb49`

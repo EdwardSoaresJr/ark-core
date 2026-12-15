@@ -7,7 +7,7 @@
 | Track | PR | Notes |
 | --- | --- | --- |
 | Research / design hub | [#378](https://github.com/EdwardSoaresJr/ark-core/pull/378) | Docs only — preserved discovery evidence |
-| **I0 Financial Integrity** | [#381](https://github.com/EdwardSoaresJr/ark-core/pull/381) | Implementation — head `f344c854a3fc23e6bf1a82200cfc18d85b39b666` |
+| **I0 Financial Integrity** | [#381](https://github.com/EdwardSoaresJr/ark-core/pull/381) | Implementation — head `a4dcf20edc63724c78bb4755254e57f267f1fb49` |
 
 Owner-accepted direction: [OWNER_ACCEPTED_DECISIONS.md](OWNER_ACCEPTED_DECISIONS.md). I0 handoff: [I0_IMPLEMENTATION.md](I0_IMPLEMENTATION.md).
 
