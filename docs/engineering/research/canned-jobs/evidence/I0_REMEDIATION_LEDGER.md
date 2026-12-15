@@ -1,8 +1,9 @@
 # I0 Financial Integrity — Remediation Ledger (PR #381)
 
 **Starting reviewed HEAD:** `49954440338770f6eb4138bd0ae1269898b43cd8`  
-**Final code remediation HEAD:** `f2aee659e8fa4ee010ec97714cffc9e5bb585d18`  
-**Acceptance HEAD:** PR #381 branch tip (includes this ledger)
+**Architecture review HEAD:** `e06a0167cbe932c62cad9ccfe31273ec574fc79c`  
+**Final code remediation HEAD:** *(set after push — GP presentation correction)*  
+**Acceptance HEAD:** PR #381 branch tip (includes this ledger)  
 **Branch:** `feature/canned-jobs-i0-integrity`  
 **Worktree:** `/Users/edwardsoares/Herd/ark-core-i0-integrity`  
 **Canonical main at branch point:** `23229430e53741b40bc9bcbf951b093071aa5ec9`  
@@ -86,6 +87,17 @@ Prior discovery evidence (PR #378) is preserved separately and is not restated a
 | Verification | Scripted E2E closeout pass; interactive login/worksheet observation; Junie Independent QA outstanding |
 | Remaining limitations | Interactive screenshot capture intermittent (black frames); machine-checkable closeout JSON is authoritative for the 15-step financial path |
 
+### F8 — Partial gross profit presentation (final architecture P2)
+| Field | Detail |
+| --- | --- |
+| Severity | Medium (display semantics; non-bypass) |
+| Original behavior | Incomplete aggregate rendered as `Gross profit: $N known`, inviting mistaking known-subset sum for established total RO GP. |
+| Corrected behavior | When parts or labor costs incomplete: **Gross profit: Incomplete** plus separate **Known-cost contribution (partial)** for the known-subset sum (known parts GP + known labor GP + shop fees). Unknown-cost sales excluded from established GP. Missing cost distinguished from established zero. Footer documents fees and unknown-cost treatment. Known Parts GP, Labor GP (when available), ELR, Incomplete margin/profit-hour preserved. |
+| Changed files | `RepairOrderEstimateInstrumentProjection.php` |
+| Regression tests | Updated aggregate parts GP test; `incomplete margin inspect never presents partial known contribution as total gross profit` |
+| Verification | Pass (Pest) |
+| Remaining limitations | Broader profitability architecture unchanged |
+
 ---
 
 ## Independent expected-value coverage
@@ -120,11 +132,11 @@ php artisan test --filter="CannedJobsI0IntegrityTest|AllocateHistoricalLaborHour
 | Metric | Value |
 | --- | --- |
 | Result | passed |
-| Tests | 62 |
-| Assertions | 250 |
-| Duration | ~56.3 s |
+| Tests | 63 |
+| Assertions | 269 |
+| Duration | ~56.7 s |
 | DB | sqlite `:memory:` (phpunit.xml force) |
-| Against | committed candidate (after final push) |
+| Against | post–F8 correction candidate (before/at push) |
 
 ### Broader related filter
 
@@ -172,12 +184,12 @@ composer test:mysql -- --filter=CannedJobsI0MysqlIntegrityTest
 
 ## Junie Independent QA
 
-Junie cannot be invoked from this Cursor environment. Handoff: [I0_JUNIE_QA_HANDOFF.md](./I0_JUNIE_QA_HANDOFF.md). **QA status: OUTSTANDING.**
+Junie cannot be invoked from this Cursor environment and was **not** executed for D1–D16 / B1–B12 / A–G. Handoff remains authoritative: [I0_JUNIE_QA_HANDOFF.md](./I0_JUNIE_QA_HANDOFF.md). **QA status: OUTSTANDING.** Do not treat Cursor remediation or automated test counts as Independent QA.
 
 ---
 
 ## Release recommendation
 
-**CONDITIONAL PASS** — ChatGPT re-review items implemented and verified (Pest + disposable MySQL + scripted E2E). **Junie Independent QA outstanding.** Do not merge/deploy/SaaS-pin until Architecture acceptance + Junie QA.
+**CONDITIONAL PASS** — Final P2 partial-GP presentation corrected and verified (Pest + disposable MySQL). Architecture previously CONDITIONAL PASS at `e06a0167`. **Junie Independent QA outstanding** — not merge-ready until Independent QA sign-off + final acceptance. Do not merge/deploy/SaaS-pin.
 
-**Awaiting final ChatGPT Architecture Review and Junie Independent QA.**
+**Awaiting Independent QA (Junie) and final acceptance.**

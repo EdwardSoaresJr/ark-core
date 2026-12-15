@@ -650,14 +650,139 @@ test('aggregate parts gross profit is not established when an unknown-cost part 
     $labels = collect($margin['inspect']['items'])->pluck('label')->all();
     $partsGp = collect($margin['inspect']['items'])->firstWhere('label', 'Parts GP')['detail'] ?? null;
 
+    $grossProfit = collect($margin['inspect']['items'])->firstWhere('label', 'Gross profit')['detail'] ?? null;
+    $knownContribution = collect($margin['inspect']['items'])->firstWhere('label', 'Known-cost contribution (partial)')['detail'] ?? null;
+
     expect($margin['value'])->toBe('Incomplete')
         ->and($margin['badge'])->toBe('Incomplete cost')
         ->and($partsGp)->toContain('known')
         ->and($labels)->toContain('Unknown-cost parts sell')
-        ->and($margin['inspect']['footer'])->toContain('not treated as zero COGS');
+        ->and($labels)->toContain('Known-cost contribution (partial)')
+        ->and($grossProfit)->toBe('Incomplete')
+        ->and($knownContribution)->toBe('$40.00')
+        ->and($margin['inspect']['footer'])->toContain('not treated as zero COGS')
+        ->and($margin['inspect']['footer'])->toContain('not established total gross profit');
 
-    // Known GP on Part A is $40 — never report $240 as established parts GP.
+    // Known GP on Part A is $40 — never report $240 as established parts GP or as total GP.
     expect($partsGp)->toStartWith('$40.00');
+});
+
+test('incomplete margin inspect never presents partial known contribution as total gross profit', function () {
+    $concern = new RepairOrderConcern([
+        'disposition' => RepairOrderConcernDisposition::Approved,
+        'summary' => 'Mixed incomplete costs',
+    ]);
+    $concern->id = 51;
+
+    $knownPart = new RepairOrderLine([
+        'type' => RepairOrderLineType::Part,
+        'repair_order_concern_id' => 51,
+        'description' => 'Known pad',
+        'quantity' => '1.00',
+        'part_cost_cents' => 6000,
+        'unit_price_cents' => 10000,
+        'subtotal_cents' => 10000,
+        'total_cents' => 10000,
+        'acquisition_cost_basis' => AcquisitionCostBasis::Verified,
+        'selling_price_basis' => SellingPriceBasis::Established,
+    ]);
+    $knownPart->id = 1;
+    $knownPart->setRelation('concern', $concern);
+
+    $unknownPart = new RepairOrderLine([
+        'type' => RepairOrderLineType::Part,
+        'repair_order_concern_id' => 51,
+        'description' => 'Unknown rotor',
+        'quantity' => '1.00',
+        'part_cost_cents' => null,
+        'unit_price_cents' => 20000,
+        'subtotal_cents' => 20000,
+        'total_cents' => 20000,
+        'acquisition_cost_basis' => AcquisitionCostBasis::Unknown,
+        'selling_price_basis' => SellingPriceBasis::Established,
+    ]);
+    $unknownPart->id = 2;
+    $unknownPart->setRelation('concern', $concern);
+
+    $labor = new RepairOrderLine([
+        'type' => RepairOrderLineType::Labor,
+        'repair_order_concern_id' => 51,
+        'description' => 'Brake labor',
+        'quantity' => '1.00',
+        'labor_billed_hours' => '1.00',
+        'unit_price_cents' => 16500,
+        'subtotal_cents' => 16500,
+        'total_cents' => 16500,
+        'selling_price_basis' => SellingPriceBasis::Established,
+        'acquisition_cost_basis' => AcquisitionCostBasis::NotApplicable,
+    ]);
+    $labor->id = 3;
+    $labor->setRelation('concern', $concern);
+
+    $tech = new User(['name' => 'Tech Missing Cost']);
+    $tech->labor_cost_cents = null;
+
+    $repairOrder = new RepairOrder;
+    $repairOrder->repair_order_id = 510;
+    $repairOrder->setRelation('concerns', collect([$concern]));
+    $repairOrder->setRelation('lines', collect([$knownPart, $unknownPart, $labor]));
+    $repairOrder->setRelation('assignedTechnician', $tech);
+
+    // Fees included in known-cost contribution when costs incomplete (parts known GP $40 + labor incomplete + fees $5).
+    $totals = new EstimateTotals(
+        lines: collect([$knownPart, $unknownPart, $labor]),
+        concernSubtotals: [51 => 46500],
+        laborCents: 16500,
+        partsCents: 30000,
+        feesCents: 500,
+        taxCents: 0,
+        grossLaborCents: 16500,
+        grossPartsCents: 30000,
+    );
+
+    $projection = RepairOrderEstimateInstrumentProjection::for($repairOrder, $totals);
+    $margin = collect($projection['instruments'])->firstWhere('key', 'margin');
+    $items = collect($margin['inspect']['items']);
+    $byLabel = $items->mapWithKeys(fn (array $row) => [$row['label'] => $row['detail']]);
+
+    expect($margin['value'])->toBe('Incomplete')
+        ->and($byLabel->get('Gross profit'))->toBe('Incomplete')
+        ->and($byLabel->get('Known-cost contribution (partial)'))->toBe('$45.00')
+        ->and($byLabel->get('Parts GP'))->toBe('$40.00 known')
+        ->and($byLabel->get('Labor GP'))->toBe('Incomplete')
+        ->and($byLabel->get('Labor margin'))->toBe('Incomplete')
+        ->and($byLabel->get('Profit / hour'))->toBe('Incomplete')
+        ->and($byLabel->get('Effective labor rate'))->toBe('$165.00/hr')
+        ->and($byLabel->get('Unknown-cost parts sell'))->toBe('$200.00')
+        ->and($items->firstWhere('label', 'Gross profit')['detail'] ?? null)->not->toContain('known')
+        ->and($margin['inspect']['footer'])->toContain('shop fees')
+        ->and($margin['inspect']['footer'])->toContain('not established total gross profit');
+
+    // Explicit zero labor rate remains established zero — not Incomplete — when costs otherwise complete.
+    $zeroTech = new User(['name' => 'Zero Rate Tech']);
+    $zeroTech->labor_cost_cents = 0;
+    $completePartsOnly = new RepairOrder;
+    $completePartsOnly->repair_order_id = 511;
+    $completePartsOnly->setRelation('concerns', collect([$concern]));
+    $completePartsOnly->setRelation('lines', collect([$knownPart]));
+    $completePartsOnly->setRelation('assignedTechnician', $zeroTech);
+    $partsOnlyTotals = new EstimateTotals(
+        lines: collect([$knownPart]),
+        concernSubtotals: [51 => 10000],
+        laborCents: 0,
+        partsCents: 10000,
+        feesCents: 0,
+        taxCents: 0,
+        grossLaborCents: 0,
+        grossPartsCents: 10000,
+    );
+    $completeMargin = collect(RepairOrderEstimateInstrumentProjection::for($completePartsOnly, $partsOnlyTotals)['instruments'])
+        ->firstWhere('key', 'margin');
+    $completeItems = collect($completeMargin['inspect']['items'])->mapWithKeys(fn (array $row) => [$row['label'] => $row['detail']]);
+
+    expect($completeMargin['value'])->toBe('40%')
+        ->and($completeItems->get('Gross profit'))->toBe('$40.00')
+        ->and($completeItems->has('Known-cost contribution (partial)'))->toBeFalse();
 });
 
 test('unknown direct labor cost does not establish 100 percent labor margin', function () {

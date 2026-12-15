@@ -1,14 +1,16 @@
 # Independent QA Handoff — ARK Core PR #381 (I0 Financial Integrity)
 
-**Status:** OUTSTANDING — Junie cannot be invoked from the Cursor remediation environment.  
+**Status:** OUTSTANDING — Junie was **not** executed. Cursor remediation must not be reported as Independent QA.  
 **PR:** [#381](https://github.com/EdwardSoaresJr/ark-core/pull/381) — `fix: I0 canned-job financial integrity`  
 **Branch:** `feature/canned-jobs-i0-integrity` → `main`  
 **Worktree:** `/Users/edwardsoares/Herd/ark-core-i0-integrity`  
-**Verify against:** `git rev-parse HEAD` on checked-out PR branch (record SHA at start; re-confirm before sign-off). Code remediation commit: `f2aee659e8fa4ee010ec97714cffc9e5bb585d18`.  
+**Verify against:** `git rev-parse HEAD` on checked-out PR branch (record SHA at start; re-confirm before sign-off). Include F8 partial-GP presentation correction after Architecture review `e06a0167`.  
 **Hub:** [#378](https://github.com/EdwardSoaresJr/ark-core/pull/378) · Ledger: `docs/engineering/research/canned-jobs/evidence/I0_REMEDIATION_LEDGER.md`  
-**Author classification:** CONDITIONAL PASS — merge/deploy blocked pending Architecture acceptance + this QA
+**Author classification:** CONDITIONAL PASS — merge/deploy blocked pending Independent QA + final acceptance
 
 Do **not** summarize Cursor test counts as Independent QA. Challenge the implementation. Reproduce pre-fix defects, attempt bypasses, and verify corrections on the final committed candidate.
+
+**Additional presentation check (F8):** When costs incomplete, inspect must show `Gross profit` = `Incomplete` and a separate `Known-cost contribution (partial)` — never `$N known` as total GP.
 
 ## Out of scope
 
@@ -83,6 +85,7 @@ Interactive QA must use real advisor login, worksheet instruments, portal guest 
 | **D14 — Specialized package false positives** | Oil/Testing $0 lines trip I0 gates | Oil Service / Testing Package / Common Job separate | Package placeholders excluded from billable readiness |
 | **D15 — Labor null as 100% margin** | Null technician `labor_cost_cents` → 100% labor margin | Billed labor + null rate + known parts | Labor margin Incomplete; overall Incomplete; ELR available; explicit rate `0` establishes zero; owner uses staff `labor_cost_cents` (not free, not duplicated) |
 | **D16 — Default zero sell intentional** | Unit price `0` without intentional flag → IntentionalZero | New part via `attributesForNewPart` / ordinary create | `selling_price_basis=unresolved`; explicit intentional flag preserved |
+| **D17 — Partial GP as total GP** | Incomplete aggregate shown as `Gross profit: $N known` | Mixed known+unknown parts and/or unknown labor; open Margin inspect | `Gross profit` = **Incomplete**; separate **Known-cost contribution (partial)**; never `$N known` as total GP; fees documented in footer |
 
 ---
 
@@ -155,7 +158,7 @@ Record HEAD SHA. Mark Pass / Fail / N/A with RO id + evidence.
 ## Evidence to deliver
 
 - QA session HEAD SHA
-- Table of D1–D16 and B1–B12 with Pass/Fail
+- Table of D1–D17 and B1–B12 with Pass/Fail
 - RO / concern ids for failures
 - Screenshots: Margin Incomplete, portal block, posting block message
 - Narrative for interactive closeout gaps (edit → resolve → ack → cost → authorize → invoice → pay → post)

@@ -521,10 +521,18 @@ final class RepairOrderEstimateInstrumentProjection
             ['label' => 'Labor GP', 'detail' => $laborCostComplete
                 ? $totals->format($laborMetrics['gp_cents'])
                 : 'Incomplete'],
-            ['label' => 'Gross profit', 'detail' => $costsComplete
-                ? $totals->format($grossProfitCents)
-                : $totals->format($grossProfitCents).' known'],
         ];
+
+        // Incomplete costs: never present the known-subset sum as established total GP.
+        if ($costsComplete) {
+            $items[] = ['label' => 'Gross profit', 'detail' => $totals->format($grossProfitCents)];
+        } else {
+            $items[] = ['label' => 'Gross profit', 'detail' => 'Incomplete'];
+            $items[] = [
+                'label' => 'Known-cost contribution (partial)',
+                'detail' => $totals->format($grossProfitCents),
+            ];
+        }
 
         if (! $partsCostComplete) {
             $items[] = [
@@ -586,10 +594,13 @@ final class RepairOrderEstimateInstrumentProjection
 
         $footerParts = [];
         if (! $partsCostComplete) {
-            $footerParts[] = 'Parts cost incomplete. Unknown acquisition cost is not treated as zero COGS.';
+            $footerParts[] = 'Parts cost incomplete. Unknown acquisition cost is not treated as zero COGS. Unknown-cost parts sell is excluded from established gross profit.';
         }
         if (! $laborCostComplete) {
-            $footerParts[] = 'Labor cost incomplete. Assign a loaded labor cost on the technician.';
+            $footerParts[] = 'Labor cost incomplete. Assign a loaded labor cost on the technician. Missing cost is not treated as an established zero rate.';
+        }
+        if (! $costsComplete) {
+            $footerParts[] = 'Known-cost contribution (partial) sums known parts GP, known labor GP, and shop fees only. It is not established total gross profit.';
         }
         if ($costsComplete) {
             $footerParts[] = 'Parts target '.$targets['parts_margin_target_percent'].'%';
