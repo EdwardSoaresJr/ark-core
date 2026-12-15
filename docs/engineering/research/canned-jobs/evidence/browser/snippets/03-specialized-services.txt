@@ -1,0 +1,12 @@
+4177:                                <span class="d-block fw-bold text-body">Engine Oil Service</span>
+4195:                                <span class="d-block fw-bold text-body">Testing Package</span>
+4213:                                <span class="d-block fw-bold text-body">Common Job</span>
+9334:                    Authorize Engine Oil Service on this repair order. ARK creates the concern, repair action, and package line through Maintenance Service authority.
+9351:                    Authorize a Testing Package. ARK creates the concern, repair action, and package line through Work Authorization.
+9411:                    <div x-show="! loading && results.length === 0" class="list-group-item small text-secondary">No matching Common Jobs.</div>
+12889:                aria-label="Add Common Job"
+12890:                title="Add Common Job to this concern"
+12893:                + Common Job
+14023:                aria-label="Add Common Job"
+14024:                title="Add Common Job to this concern"
+14027:                + Common Job

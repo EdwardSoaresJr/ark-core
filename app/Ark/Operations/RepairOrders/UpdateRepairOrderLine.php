@@ -94,6 +94,32 @@ final class UpdateRepairOrderLine
         $quantity = $pricingAttributes['quantity'] ?? $validated['quantity'];
         $procurementState = RepairOrderLinePartMetadata::resolveProcurementStateUpdate($validated, $line, $lineType->isPart());
 
+        $readiness = $lineType->isPart()
+            ? app(SyncLinePricingReadiness::class)->attributesForUpdatedPart(
+                $line,
+                $pricingAttributes['part_cost_cents'] ?? null,
+                (int) ($pricingAttributes['unit_price_cents'] ?? 0),
+                filter_var($data['confirm_fitment'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                filter_var($data['intentional_zero_sell'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                filter_var($data['cost_is_estimated'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                [
+                    'previous_quantity' => $prior['quantity'] ?? $line->quantity,
+                    'new_quantity' => $quantity,
+                    'previous_unit_price_cents' => $line->unit_price_cents,
+                    'previous_part_number' => $line->part_number,
+                    'new_part_number' => $pricingAttributes['part_number'] ?? null,
+                    'previous_description' => $line->description,
+                    'new_description' => $validated['description'] ?? $line->description,
+                ],
+            )
+            : [
+                'acquisition_cost_basis' => AcquisitionCostBasis::NotApplicable->value,
+                'selling_price_basis' => SellingPriceBasis::Established->value,
+                'fitment_status' => FitmentStatus::NotApplicable->value,
+                'unknown_cost_acknowledged_at' => null,
+                'unknown_cost_acknowledged_by_user_id' => null,
+            ];
+
         $line->update([
             'repair_order_concern_id' => $validated['repair_order_concern_id'],
             'description' => $validated['description'],
@@ -109,6 +135,7 @@ final class UpdateRepairOrderLine
             'vendor_name' => $pricingAttributes['vendor_name'],
             'part_number' => $pricingAttributes['part_number'],
             'sourcing_notes' => $pricingAttributes['sourcing_notes'],
+            ...$readiness,
             ...RepairOrderLinePartMetadata::persistenceAttributes($validated, $lineType->isPart()),
             'has_core' => false,
             'save_old_part' => false,

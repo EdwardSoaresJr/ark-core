@@ -1,0 +1,17 @@
+4012:                        <div class="fw-medium text-truncate">Front brake pads</div>
+4113:                                <span class="d-block fw-bold text-body">Engine Oil Service</span>
+4131:                                <span class="d-block fw-bold text-body">Testing Package</span>
+4149:                                <span class="d-block fw-bold text-body">Common Job</span>
+6780:                    Authorize Engine Oil Service on this repair order. ARK creates the concern, repair action, and package line through Maintenance Service authority.
+6797:                    Authorize a Testing Package. ARK creates the concern, repair action, and package line through Work Authorization.
+6857:                    <div x-show="! loading && results.length === 0" class="list-group-item small text-secondary">No matching Common Jobs.</div>
+9801:                    <div class="fw-medium text-truncate">Front brake pads</div>
+9811:                        aria-label="Edit Front brake pads"
+9843:                <label for="part-procurement-3" class="sr-only">Part status for Front brake pads</label>
+9987:                            <span class="d-block small fw-medium text-secondary border-top mt-2 pt-2">Acquisition cost is unknown — not treated as zero COGS.</span>
+10104:                aria-label="Add Common Job"
+10105:                title="Add Common Job to this concern"
+10108:                + Common Job
+10209:                                                            <span class="d-block">Front brake pads</span>
+10804:            aria-label="Include Front brake pads"
+10809:    <td>Front brake pads</td>

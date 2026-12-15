@@ -20,6 +20,9 @@ final class HistoricalWorkRecallProjection
      * @param  list<HistoricalSample>  $samples
      * @param  list<string>  $reasons
      */
+    /**
+     * @param  array<int, float>|null  $hoursByTemplateLineId
+     */
     public function __construct(
         public readonly HistoricalMatchTier $tier,
         public readonly int $sampleCount,
@@ -32,6 +35,7 @@ final class HistoricalWorkRecallProjection
         public readonly array $samples,
         public readonly ?float $templateDefaultHours,
         public readonly bool $preparesLabor,
+        public readonly ?array $hoursByTemplateLineId = null,
     ) {}
 
     public static function none(?float $templateDefaultHours): self
@@ -48,6 +52,7 @@ final class HistoricalWorkRecallProjection
             samples: [],
             templateDefaultHours: $templateDefaultHours,
             preparesLabor: false,
+            hoursByTemplateLineId: null,
         );
     }
 
@@ -86,7 +91,9 @@ final class HistoricalWorkRecallProjection
             'requires_review' => $this->tier->requiresReviewBeforeApply(),
             'preview_labor_hours' => $this->previewLaborHours(),
             'template_default_hours' => $this->templateDefaultHours,
+            'hours_by_template_line_id' => $this->hoursByTemplateLineId,
             'source_label' => $this->sourceLabel(),
+            'guidance_disclaimer' => 'Shop historical sold labor — not published OEM or book time.',
             'samples' => $this->samples,
         ];
     }

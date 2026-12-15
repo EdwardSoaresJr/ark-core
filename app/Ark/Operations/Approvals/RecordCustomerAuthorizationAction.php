@@ -6,6 +6,7 @@ use App\Ark\Operations\Documents\EstimateDocument;
 use App\Ark\Operations\Documents\EstimateDocumentService;
 use App\Ark\Operations\Financial\EstimateTotalsCalculator;
 use App\Ark\Operations\RepairOrders\AdvanceRepairOrderAfterCustomerAuthorizationAction;
+use App\Ark\Operations\RepairOrders\BillableWorkReadiness;
 use App\Ark\Operations\RepairOrders\RecordApprovedWorkScopeAction;
 use App\Ark\Operations\RepairOrders\RecordsRepairOrderEstimateMutation;
 use App\Ark\Operations\RepairOrders\RepairOrder;
@@ -26,6 +27,7 @@ final class RecordCustomerAuthorizationAction
         private readonly RetreatRepairOrderAfterAuthorizationRevocationAction $retreatLifecycle,
         private readonly StorePortalApprovalSignatureAction $signatures,
         private readonly RecordApprovedWorkScopeAction $approvedWorkScope,
+        private readonly BillableWorkReadiness $billableWorkReadiness,
     ) {}
 
     /**
@@ -120,6 +122,10 @@ final class RecordCustomerAuthorizationAction
 
             if ($concern->disposition === $nextDisposition) {
                 continue;
+            }
+
+            if ($nextDisposition === RepairOrderConcernDisposition::Approved) {
+                $this->billableWorkReadiness->assertConcernReadyForAuthorization($concern);
             }
 
             $concern->update(['disposition' => $nextDisposition]);

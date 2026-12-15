@@ -75,6 +75,23 @@ final class StoreRepairOrderLine
 
         $quantity = $pricingAttributes['quantity'] ?? $validated['quantity'];
 
+        $readiness = $lineType->isPart()
+            ? app(SyncLinePricingReadiness::class)->attributesForNewPart(
+                $pricingAttributes['part_cost_cents'] ?? null,
+                array_key_exists('unit_price', $validated) || array_key_exists('unit_price_cents', $pricingAttributes)
+                    ? (int) ($pricingAttributes['unit_price_cents'] ?? 0)
+                    : null,
+                filter_var($data['intentional_zero_sell'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                filter_var($data['cost_is_estimated'] ?? false, FILTER_VALIDATE_BOOLEAN),
+            )
+            : [
+                'acquisition_cost_basis' => AcquisitionCostBasis::NotApplicable->value,
+                'selling_price_basis' => SellingPriceBasis::Established->value,
+                'fitment_status' => FitmentStatus::NotApplicable->value,
+                'unknown_cost_acknowledged_at' => null,
+                'unknown_cost_acknowledged_by_user_id' => null,
+            ];
+
         $line = $repairOrder->lines()->create([
             'repair_order_id' => $repairOrder->id,
             'repair_order_concern_id' => $validated['repair_order_concern_id'],
@@ -92,6 +109,7 @@ final class StoreRepairOrderLine
             'vendor_name' => $pricingAttributes['vendor_name'],
             'part_number' => $pricingAttributes['part_number'],
             'sourcing_notes' => $pricingAttributes['sourcing_notes'],
+            ...$readiness,
             ...RepairOrderLinePartMetadata::persistenceAttributes($validated, $lineType->isPart()),
             'procurement_state' => RepairOrderLinePartMetadata::initialProcurementState($validated, $lineType->isPart()),
             'has_core' => false,

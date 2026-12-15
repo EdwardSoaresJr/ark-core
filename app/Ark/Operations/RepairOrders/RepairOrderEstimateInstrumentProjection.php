@@ -27,11 +27,21 @@ final class RepairOrderEstimateInstrumentProjection
         $partsMetrics = $this->partsMetrics($billableLines, $totals);
         $laborMetrics = $this->laborMetrics($billableLines, $totals, $repairOrder);
         $serviceRevenueCents = $totals->subtotalBeforeTaxCents();
+        $partsCostComplete = $partsMetrics['cost_complete'];
+        $laborCostComplete = $laborMetrics['cost_complete'];
+        $costsComplete = $partsCostComplete && $laborCostComplete;
+        // Known GP only — unknown parts or labor cost must not inflate established gross profit.
         $grossProfitCents = $partsMetrics['gp_cents'] + $laborMetrics['gp_cents'] + $totals->feesCents();
         $costCents = $partsMetrics['cost_cents'] + $laborMetrics['cost_cents'];
-        $marginPercent = $this->marginPercent($grossProfitCents, $serviceRevenueCents);
-        $markupPercent = $this->markupPercent($grossProfitCents, $costCents);
-        $marginPosture = $this->marginPosture($marginPercent);
+        $marginPercent = $costsComplete
+            ? $this->marginPercent($grossProfitCents, $serviceRevenueCents)
+            : null;
+        $markupPercent = $costsComplete
+            ? $this->markupPercent($grossProfitCents, $costCents)
+            : null;
+        $marginPosture = $costsComplete
+            ? $this->marginPosture($marginPercent)
+            : ['label' => 'Incomplete cost', 'tone' => 'warn'];
         $procurement = $this->procurementSummary($billableLines, $repairOrder);
         $approval = $this->approvalSummary($repairOrder);
         $laborHours = $this->formatHours($laborMetrics['hours']);
@@ -64,7 +74,9 @@ final class RepairOrderEstimateInstrumentProjection
                 [
                     'key' => 'margin',
                     'label' => 'Margin',
-                    'value' => $marginPercent !== null ? $marginPercent.'%' : 'n/a',
+                    'value' => $costsComplete
+                        ? ($marginPercent !== null ? $marginPercent.'%' : 'n/a')
+                        : 'Incomplete',
                     'badge' => $marginPosture['label'],
                     'tone' => $marginPosture['tone'],
                     'meter_percent' => $marginPercent,
@@ -87,8 +99,8 @@ final class RepairOrderEstimateInstrumentProjection
                     'key' => 'labor',
                     'label' => 'Labor',
                     'value' => $laborHours,
-                    'badge' => null,
-                    'tone' => null,
+                    'badge' => $laborCostComplete ? null : 'Incomplete cost',
+                    'tone' => $laborCostComplete ? null : 'warn',
                     'meter_percent' => null,
                     'inspect' => [
                         'title' => 'Labor',
@@ -97,20 +109,16 @@ final class RepairOrderEstimateInstrumentProjection
                             ['label' => 'Labor sell', 'detail' => $totals->format($totals->grossLaborCents())],
                             [
                                 'label' => 'Labor cost',
-                                'detail' => $laborMetrics['cost_cents'] > 0
-                                    ? $totals->format($laborMetrics['cost_cents'])
-                                    : 'Assign technician cost',
+                                'detail' => $this->laborCostDetail($laborMetrics, $totals),
                             ],
                             [
                                 'label' => 'Labor margin',
                                 'detail' => $laborMetrics['margin_percent'] !== null
                                     ? $laborMetrics['margin_percent'].'%'
-                                    : 'n/a',
+                                    : ($laborCostComplete ? 'n/a' : 'Incomplete'),
                             ],
                         ],
-                        'footer' => $repairOrder->assignedTechnician?->name
-                            ? 'Assigned · '.$repairOrder->assignedTechnician->name
-                            : null,
+                        'footer' => $this->laborInspectFooter($repairOrder, $laborMetrics),
                     ],
                 ],
                 [
@@ -155,33 +163,83 @@ final class RepairOrderEstimateInstrumentProjection
 
     /**
      * @param  Collection<int, RepairOrderLine>  $billableLines
-     * @return array{sales_cents: int, cost_cents: int, gp_cents: int, margin_percent: int|null}
+     * @return array{
+     *     sales_cents: int,
+     *     cost_cents: int,
+     *     gp_cents: int,
+     *     margin_percent: int|null,
+     *     cost_complete: bool,
+     *     known_sales_cents: int,
+     *     unknown_sales_cents: int
+     * }
      */
     private function partsMetrics(Collection $billableLines, EstimateTotals $totals): array
     {
         $partLines = $billableLines->filter(fn (RepairOrderLine $line): bool => $line->isPart());
 
         $salesCents = $totals->grossPartsCents();
-        $costCents = (int) $partLines->sum(function (RepairOrderLine $line): int {
-            if ($line->part_cost_cents === null) {
-                return 0;
+        $knownSalesCents = 0;
+        $unknownSalesCents = 0;
+        $costCents = 0;
+        $costComplete = true;
+
+        foreach ($partLines as $line) {
+            $lineSales = (int) round(((float) $line->quantity) * (int) $line->unit_price_cents);
+
+            if ($line->isCustomerSupplied()) {
+                // Customer-supplied: acquisition cost is not applicable — known $0 shop COGS.
+                $knownSalesCents += $lineSales;
+
+                continue;
             }
 
-            return (int) round(((float) $line->quantity) * $line->part_cost_cents);
-        });
-        $gpCents = $salesCents - $costCents;
+            if ($line->profitabilityIsUnknown() || $line->part_cost_cents === null) {
+                $costComplete = false;
+                $unknownSalesCents += $lineSales;
+
+                continue;
+            }
+
+            $knownSalesCents += $lineSales;
+            $costCents += (int) round(((float) $line->quantity) * (int) $line->part_cost_cents);
+        }
+
+        // Established parts GP is only the known-cost subset. Never treat unknown cost as $0 COGS.
+        $gpCents = $knownSalesCents - $costCents;
 
         return [
             'sales_cents' => $salesCents,
             'cost_cents' => $costCents,
             'gp_cents' => $gpCents,
-            'margin_percent' => $this->marginPercent($gpCents, $salesCents),
+            'margin_percent' => $costComplete && $knownSalesCents > 0
+                ? $this->marginPercent($gpCents, $knownSalesCents)
+                : null,
+            'cost_complete' => $costComplete,
+            'known_sales_cents' => $knownSalesCents,
+            'unknown_sales_cents' => $unknownSalesCents,
         ];
     }
 
     /**
+     * Direct labor cost uses Staff Settings loaded labor cost on the assigned technician.
+     *
+     * Semantics (aligned with operational reporting missing-cost tracking):
+     * - No billed labor hours → labor cost N/A / complete.
+     * - Technician assigned with labor_cost_cents set (including explicit 0) → known/established.
+     * - Unassigned technician or null labor_cost_cents → unknown; never treat as $0 COGS.
+     * Owner-performed work uses the same staff labor_cost authority when the owner is assigned;
+     * this does not invent a parallel compensation expense.
+     *
      * @param  Collection<int, RepairOrderLine>  $billableLines
-     * @return array{sales_cents: int, cost_cents: int, gp_cents: int, margin_percent: int|null, hours: float}
+     * @return array{
+     *     sales_cents: int,
+     *     cost_cents: int,
+     *     gp_cents: int,
+     *     margin_percent: int|null,
+     *     hours: float,
+     *     cost_complete: bool,
+     *     cost_rate_cents: int|null
+     * }
      */
     private function laborMetrics(Collection $billableLines, EstimateTotals $totals, RepairOrder $repairOrder): array
     {
@@ -194,16 +252,33 @@ final class RepairOrderEstimateInstrumentProjection
             return (float) ($line->labor_billed_hours ?? $line->quantity);
         });
 
-        $laborCostRate = (int) ($repairOrder->assignedTechnician?->labor_cost_cents ?? 0);
-        $costCents = $laborCostRate > 0 ? (int) round($hours * $laborCostRate) : 0;
-        $gpCents = $salesCents - $costCents;
+        if ($hours <= 0 && $salesCents <= 0) {
+            return [
+                'sales_cents' => $salesCents,
+                'cost_cents' => 0,
+                'gp_cents' => 0,
+                'margin_percent' => null,
+                'hours' => $hours,
+                'cost_complete' => true,
+                'cost_rate_cents' => null,
+            ];
+        }
+
+        $technician = $repairOrder->assignedTechnician;
+        $rateCents = $technician?->labor_cost_cents;
+        $costComplete = $rateCents !== null;
+        $costCents = $costComplete ? (int) round($hours * (int) $rateCents) : 0;
+        // Established labor GP only when rate is configured. Unknown rate → gp 0 known, incomplete.
+        $gpCents = $costComplete ? ($salesCents - $costCents) : 0;
 
         return [
             'sales_cents' => $salesCents,
             'cost_cents' => $costCents,
             'gp_cents' => $gpCents,
-            'margin_percent' => $this->marginPercent($gpCents, $salesCents),
+            'margin_percent' => $costComplete ? $this->marginPercent($gpCents, $salesCents) : null,
             'hours' => $hours,
+            'cost_complete' => $costComplete,
+            'cost_rate_cents' => $costComplete ? (int) $rateCents : null,
         ];
     }
 
@@ -399,8 +474,8 @@ final class RepairOrderEstimateInstrumentProjection
     /**
      * Owner/advisor profitability - costs, GP, and shop health levers.
      *
-     * @param  array{sales_cents: int, cost_cents: int, gp_cents: int, margin_percent: int|null}  $partsMetrics
-     * @param  array{sales_cents: int, cost_cents: int, gp_cents: int, margin_percent: int|null, hours: float}  $laborMetrics
+     * @param  array{sales_cents: int, cost_cents: int, gp_cents: int, margin_percent: int|null, cost_complete: bool, known_sales_cents: int, unknown_sales_cents: int}  $partsMetrics
+     * @param  array{sales_cents: int, cost_cents: int, gp_cents: int, margin_percent: int|null, hours: float, cost_complete: bool, cost_rate_cents: int|null}  $laborMetrics
      * @param  array{label: string, tone: string}  $marginPosture
      * @param  array{count: int, label: string}  $warrantyExposure
      * @return array{title: string, items: list<array{label: string, detail: string}>, footer: string|null}
@@ -421,23 +496,61 @@ final class RepairOrderEstimateInstrumentProjection
         $partsSoldCents = $totals->grossPartsCents();
         $hours = $laborMetrics['hours'];
         $effectiveLaborRateCents = $hours > 0 ? (int) round($laborSoldCents / $hours) : null;
-        $profitPerHourCents = $hours > 0 ? (int) round($grossProfitCents / $hours) : null;
+        $partsCostComplete = $partsMetrics['cost_complete'];
+        $laborCostComplete = $laborMetrics['cost_complete'];
+        $costsComplete = $partsCostComplete && $laborCostComplete;
+        // GP / hour is established only when every required cost basis is known.
+        $profitPerHourCents = $costsComplete && $hours > 0
+            ? (int) round($grossProfitCents / $hours)
+            : null;
         $partsMixPercent = $this->marginPercent($partsSoldCents, $serviceRevenueCents);
         $laborMixPercent = $this->marginPercent($laborSoldCents, $serviceRevenueCents);
         $elrFloor = $targets['effective_labor_rate_floor_cents'] ?? $targets['posted_labor_rate_cents'];
 
         $items = [
-            ['label' => 'Parts cost', 'detail' => $totals->format($partsMetrics['cost_cents'])],
+            ['label' => 'Parts cost', 'detail' => $partsCostComplete
+                ? $totals->format($partsMetrics['cost_cents'])
+                : $totals->format($partsMetrics['cost_cents']).' known'],
             [
                 'label' => 'Labor cost',
-                'detail' => $laborMetrics['cost_cents'] > 0
-                    ? $totals->format($laborMetrics['cost_cents'])
-                    : 'Assign technician cost',
+                'detail' => $this->laborCostDetail($laborMetrics, $totals),
             ],
-            ['label' => 'Parts GP', 'detail' => $totals->format($partsMetrics['gp_cents'])],
-            ['label' => 'Labor GP', 'detail' => $totals->format($laborMetrics['gp_cents'])],
-            ['label' => 'Gross profit', 'detail' => $totals->format($grossProfitCents)],
+            ['label' => 'Parts GP', 'detail' => $partsCostComplete
+                ? $totals->format($partsMetrics['gp_cents'])
+                : $totals->format($partsMetrics['gp_cents']).' known'],
+            ['label' => 'Labor GP', 'detail' => $laborCostComplete
+                ? $totals->format($laborMetrics['gp_cents'])
+                : 'Incomplete'],
         ];
+
+        // Incomplete costs: never present the known-subset sum as established total GP.
+        if ($costsComplete) {
+            $items[] = ['label' => 'Gross profit', 'detail' => $totals->format($grossProfitCents)];
+        } else {
+            $items[] = ['label' => 'Gross profit', 'detail' => 'Incomplete'];
+            $items[] = [
+                'label' => 'Known-cost contribution (partial)',
+                'detail' => $totals->format($grossProfitCents),
+            ];
+        }
+
+        if (! $partsCostComplete) {
+            $items[] = [
+                'label' => 'Unknown-cost parts sell',
+                'detail' => $totals->format($partsMetrics['unknown_sales_cents']),
+            ];
+            $items[] = [
+                'label' => 'Parts gross profit',
+                'detail' => 'Not established. Unknown acquisition cost is not treated as zero COGS.',
+            ];
+        }
+
+        if (! $laborCostComplete) {
+            $items[] = [
+                'label' => 'Labor gross profit',
+                'detail' => 'Not established. Unconfigured direct labor cost is not treated as zero COGS.',
+            ];
+        }
 
         if ($marginPercent !== null) {
             $items[] = ['label' => 'Margin', 'detail' => $marginPercent.'%'];
@@ -455,6 +568,8 @@ final class RepairOrderEstimateInstrumentProjection
 
         if ($laborMetrics['margin_percent'] !== null) {
             $items[] = ['label' => 'Labor margin', 'detail' => $laborMetrics['margin_percent'].'%'];
+        } elseif (! $laborCostComplete && ($laborMetrics['hours'] > 0 || $laborMetrics['sales_cents'] > 0)) {
+            $items[] = ['label' => 'Labor margin', 'detail' => 'Incomplete'];
         }
 
         if ($effectiveLaborRateCents !== null) {
@@ -463,6 +578,8 @@ final class RepairOrderEstimateInstrumentProjection
 
         if ($profitPerHourCents !== null) {
             $items[] = ['label' => 'Profit / hour', 'detail' => $totals->format($profitPerHourCents).'/hr'];
+        } elseif (! $costsComplete && $hours > 0) {
+            $items[] = ['label' => 'Profit / hour', 'detail' => 'Incomplete'];
         }
 
         if ($partsMixPercent !== null) {
@@ -475,21 +592,65 @@ final class RepairOrderEstimateInstrumentProjection
 
         $items[] = ['label' => 'Warranty exposure', 'detail' => $warrantyExposure['label']];
 
-        $footerParts = ['Parts target '.$targets['parts_margin_target_percent'].'%'];
-
-        if ($elrFloor !== null && $effectiveLaborRateCents !== null) {
-            $footerParts[] = $effectiveLaborRateCents >= $elrFloor
-                ? 'ELR at or above floor'
-                : 'ELR below floor '.$totals->format($elrFloor).'/hr';
-        } elseif ($marginPercent !== null && $marginPercent < $targets['parts_margin_target_percent']) {
-            $footerParts[] = 'Below target by '.($targets['parts_margin_target_percent'] - $marginPercent).'%';
+        $footerParts = [];
+        if (! $partsCostComplete) {
+            $footerParts[] = 'Parts cost incomplete. Unknown acquisition cost is not treated as zero COGS. Unknown-cost parts sell is excluded from established gross profit.';
+        }
+        if (! $laborCostComplete) {
+            $footerParts[] = 'Labor cost incomplete. Assign a loaded labor cost on the technician. Missing cost is not treated as an established zero rate.';
+        }
+        if (! $costsComplete) {
+            $footerParts[] = 'Known-cost contribution (partial) sums known parts GP, known labor GP, and shop fees only. It is not established total gross profit.';
+        }
+        if ($costsComplete) {
+            $footerParts[] = 'Parts target '.$targets['parts_margin_target_percent'].'%';
+            if ($elrFloor !== null && $effectiveLaborRateCents !== null) {
+                $footerParts[] = $effectiveLaborRateCents >= $elrFloor
+                    ? 'ELR at or above floor'
+                    : 'ELR below floor '.$totals->format($elrFloor).'/hr';
+            } elseif ($marginPercent !== null && $marginPercent < $targets['parts_margin_target_percent']) {
+                $footerParts[] = 'Below target by '.($targets['parts_margin_target_percent'] - $marginPercent).'%';
+            }
         }
 
         return [
             'title' => 'Repair order profitability',
             'items' => $items,
-            'footer' => implode(' · ', $footerParts),
+            'footer' => implode(' ', $footerParts),
         ];
+    }
+
+    /**
+     * @param  array{cost_complete: bool, cost_cents: int, cost_rate_cents: int|null}  $laborMetrics
+     */
+    private function laborCostDetail(array $laborMetrics, EstimateTotals $totals): string
+    {
+        if (! $laborMetrics['cost_complete']) {
+            return 'Unknown (assign technician loaded cost)';
+        }
+
+        if ((int) $laborMetrics['cost_cents'] === 0 && (int) ($laborMetrics['cost_rate_cents'] ?? 0) === 0) {
+            return $totals->format(0).' (established zero rate)';
+        }
+
+        return $totals->format($laborMetrics['cost_cents']);
+    }
+
+    /**
+     * @param  array{cost_complete: bool}  $laborMetrics
+     */
+    private function laborInspectFooter(RepairOrder $repairOrder, array $laborMetrics): ?string
+    {
+        $name = $repairOrder->assignedTechnician?->name;
+        if ($name !== null && $name !== '') {
+            return $laborMetrics['cost_complete']
+                ? 'Assigned · '.$name
+                : 'Assigned · '.$name.' · loaded labor cost not configured';
+        }
+
+        return $laborMetrics['cost_complete']
+            ? null
+            : 'No technician assigned with a configured loaded labor cost';
     }
 
     /**

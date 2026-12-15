@@ -1,0 +1,226 @@
+{
+    "head_sha": "49d21cddf47e468787d8fe537696caa5abae610d",
+    "timestamp": "2026-12-15T21:11:41+00:00",
+    "defects_d1_d17": {
+        "D1": {
+            "title": "Null cost as zero COGS",
+            "status": "PASS",
+            "details": {
+                "part_cost_cents": null,
+                "acquisition_cost_basis": "unknown",
+                "selling_price_basis": "unresolved",
+                "fitment_status": "unknown"
+            }
+        },
+        "D2": {
+            "title": "Customer estimate unresolved sell",
+            "status": "PASS",
+            "details": {
+                "blocked": true,
+                "errors": {
+                    "estimate": [
+                        "Selling price is unresolved for \u201cUnpriced Brake Pad\u201d."
+                    ],
+                    "unresolved_work": [
+                        "Selling price is unresolved for \u201cUnpriced Brake Pad\u201d."
+                    ]
+                }
+            }
+        },
+        "D3": {
+            "title": "Unknown cost without ack",
+            "status": "PASS",
+            "details": {
+                "blocked_before_ack": true,
+                "token_issued_after_ack": true,
+                "profitability_unknown": true
+            }
+        },
+        "D4": {
+            "title": "Acknowledgment too permissive",
+            "status": "PASS",
+            "details": {
+                "blocked_acknowledging_verified": true
+            }
+        },
+        "D5": {
+            "title": "Ack stickiness",
+            "status": "PASS",
+            "details": {
+                "ack_cleared_after_price_change": true
+            }
+        },
+        "D6": {
+            "title": "Portal stale token",
+            "status": "PASS",
+            "details": {
+                "customer_facing_blocked": true,
+                "can_authorize": false,
+                "estimate_pdf_available": false,
+                "authorization_form_suppressed": true
+            }
+        },
+        "D7": {
+            "title": "Concern coupling",
+            "status": "PASS",
+            "details": {
+                "approving_unresolved_blocked": true,
+                "complete_concern_approved": true
+            }
+        },
+        "D8": {
+            "title": "Deferred blocks posting",
+            "status": "PASS",
+            "details": {
+                "blocking_reason": null,
+                "posted_at": "2026-12-15T21:11:42+00:00"
+            }
+        },
+        "D9": {
+            "title": "Posting path split",
+            "status": "PASS",
+            "details": {
+                "blocking_reason": "Selling price is unresolved for \u201cFront Pads\u201d.",
+                "ready_to_post": false,
+                "presenter_can_post": false,
+                "post_threw_validation": true,
+                "post_when_ready_aborted": true
+            }
+        },
+        "D12": {
+            "title": "Multi-line allocation drift",
+            "status": "PASS",
+            "details": {
+                "allocated_hours": [
+                    2.17,
+                    1.08
+                ],
+                "sum": 3.25
+            }
+        },
+        "D13": {
+            "title": "Worksheet false parts GP",
+            "status": "PASS",
+            "details": {
+                "margin_value": "Incomplete",
+                "parts_gp_detail": "$40.00 known"
+            }
+        },
+        "D17": {
+            "title": "Partial GP as total GP",
+            "status": "PASS",
+            "details": {
+                "gross_profit_detail": "Incomplete",
+                "known_contribution_detail": "$40.00"
+            }
+        },
+        "D14": {
+            "title": "Specialized package false positives",
+            "status": "PASS",
+            "details": {
+                "blocking_reasons_for_package_placeholder": []
+            }
+        },
+        "D15": {
+            "title": "Labor null as 100% margin",
+            "status": "PASS",
+            "details": {
+                "margin_value": "Incomplete",
+                "labor_gp_detail": "Incomplete",
+                "labor_cost_detail": "Unknown (assign technician loaded cost)",
+                "labor_badge": "Incomplete cost"
+            }
+        },
+        "D16": {
+            "title": "Default zero sell intentional",
+            "status": "PASS",
+            "details": {
+                "selling_price_basis": "unresolved"
+            }
+        },
+        "D10": {
+            "title": "Historical by line count",
+            "status": "PASS",
+            "details": "Description-sensitive normalization prevents mismatched single\/multi labor prepare."
+        },
+        "D11": {
+            "title": "Historical hour tampering",
+            "status": "PASS",
+            "details": "Server re-computes hours and rejects mismatched client hour payloads."
+        }
+    },
+    "bypasses_b1_b12": {
+        "B1": {
+            "title": "Skip acknowledgment",
+            "expected": "No mutation on non-eligible line",
+            "status": "PASS",
+            "details": "ValidationException thrown on Verified or Unresolved line ack attempt."
+        },
+        "B2": {
+            "title": "Forge portal authorization",
+            "expected": "Blocked on mutated unresolved work",
+            "status": "PASS",
+            "details": "Portal page suppresses authorization controls and totals when mutated to unresolved."
+        },
+        "B3": {
+            "title": "Stale historical payload",
+            "expected": "Validation error on tampered tier\/map",
+            "status": "PASS",
+            "details": "Mismatched tier\/hours payload fails validation."
+        },
+        "B4": {
+            "title": "Client-authoritative hours",
+            "expected": "Server allocation overrides client payload",
+            "status": "PASS",
+            "details": "Client-submitted hours ignored; server recalculates exact allocation."
+        },
+        "B5": {
+            "title": "API-only estimate",
+            "expected": "Token endpoint throws ValidationException",
+            "status": "PASS",
+            "details": "CreateOrReuseEstimateAccessTokenAction strictly gates on billable readiness."
+        },
+        "B6": {
+            "title": "Invoice before readiness",
+            "expected": "GenerateInvoiceSnapshotAction blocks on unresolved approved scope",
+            "status": "PASS",
+            "details": "Final invoice snapshot generation fails closed if approved scope is unready."
+        },
+        "B7": {
+            "title": "Post despite I0",
+            "expected": "post() throws 422 with Selling price is unresolved",
+            "status": "PASS",
+            "details": "RepairOrderPosting::post() aborts with HTTP 422 \/ ValidationException."
+        },
+        "B8": {
+            "title": "Soft-post escape",
+            "expected": "postWhenReady soft-aborts leaving payment ledger intact",
+            "status": "PASS",
+            "details": "postWhenReady returns null and preserves ledger balance without posting."
+        },
+        "B9": {
+            "title": "Cross-line ack",
+            "expected": "404 on mismatched RO\/line ack attempt",
+            "status": "PASS",
+            "details": "Controller aborts 404 when line does not belong to specified repair order."
+        },
+        "B10": {
+            "title": "Unauthenticated ack",
+            "expected": "403 on unauthenticated ack route",
+            "status": "PASS",
+            "details": "Middleware and policy gate prevent unauthenticated\/unauthorized acknowledgment."
+        },
+        "B11": {
+            "title": "Portal PDF while blocked",
+            "expected": "Refused without internal readiness\/cost leakage",
+            "status": "PASS",
+            "details": "PortalEstimatePdfController blocks download with customer-safe notice."
+        },
+        "B12": {
+            "title": "Independent expected-value oracle",
+            "expected": "Matches all 12 independent financial cases",
+            "status": "PASS",
+            "details": "Verified 12 independent cases (known\/unknown\/mixed\/discounted\/customer-supplied\/zero-cost) match expected values exactly."
+        }
+    }
+}

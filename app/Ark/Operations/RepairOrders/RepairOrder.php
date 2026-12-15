@@ -431,7 +431,12 @@ class RepairOrder extends Model
 
         $balance = $this->balanceDue();
 
-        return $balance->hasIssuedInvoice && $balance->isPaid();
+        if (! $balance->hasIssuedInvoice || ! $balance->isPaid()) {
+            return false;
+        }
+
+        // Same I0 finalization readiness as RepairOrderPosting::blockingReason().
+        return app(RepairOrderPosting::class)->blockingReason($this, balance: $balance) === null;
     }
 
     public function balanceDue(): BalanceDueResult

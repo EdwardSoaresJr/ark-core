@@ -15,6 +15,7 @@ final class RepairOrderPosting
         private readonly BalanceDueCalculator $balanceDue,
         private readonly RepairOrderOperationalDates $operationalDates,
         private readonly OperationalEventRecorder $events,
+        private readonly BillableWorkReadiness $billableWorkReadiness,
     ) {}
 
     public function blockingReason(
@@ -48,6 +49,13 @@ final class RepairOrderPosting
             return 'Lost repair orders cannot be posted as sales.';
         }
 
+        // I0: only approved invoiceable work gates posting. Deferred/declined unresolved
+        // work must not block completed approved revenue from posting.
+        $unresolved = $this->billableWorkReadiness->blockingReasonsForFinalization($repairOrder);
+        if ($unresolved !== []) {
+            return $unresolved[0];
+        }
+
         return null;
     }
 
@@ -62,9 +70,13 @@ final class RepairOrderPosting
         return $this->applyPost($repairOrder, $actor);
     }
 
+    /**
+     * Soft auto-post after payment. Shares the same authoritative readiness policy as post().
+     * Returns the RO unchanged (without rolling back payment) when not ready.
+     */
     public function postWhenReady(RepairOrder $repairOrder, ?User $actor = null): RepairOrder
     {
-        if (! $repairOrder->readyToPost()) {
+        if ($this->blockingReason($repairOrder) !== null) {
             return $repairOrder;
         }
 

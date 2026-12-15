@@ -6,17 +6,25 @@ use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition;
 use App\Ark\Operations\RepairOrders\RepairOrderLine;
 use App\Ark\Operations\RepairOrders\RepairOrderLineType;
+use App\Ark\Operations\RepairOrders\RepairOrderWorkGroup;
 use App\Ark\Operations\Vehicles\Vehicle;
 use App\Ark\Vehicles\VehicleText;
 use Illuminate\Support\Collection;
 
 /**
  * Read-only Historical Work Recall resolver.
- * Prefer same WorkTemplate provenance → comparable vehicle config → sold labor median.
+ * Observation unit = complete eligible Repair Action (work group) sold labor hours.
+ * Never OEM / factory / book time.
  */
 final class ResolveHistoricalWorkRecall
 {
     private const YEAR_NEARBY = 1;
+
+    private const SAMPLE_GROUP_LIMIT = 100;
+
+    public function __construct(
+        private readonly AllocateHistoricalLaborHours $allocateHours = new AllocateHistoricalLaborHours,
+    ) {}
 
     public function for(RepairOrder $repairOrder, WorkTemplate $template): HistoricalWorkRecallProjection
     {
@@ -28,99 +36,124 @@ final class ResolveHistoricalWorkRecall
             return HistoricalWorkRecallProjection::none($templateDefault);
         }
 
-        $candidates = $this->candidateLaborLines($template->id, (int) $repairOrder->id);
+        $groups = $this->candidateWorkGroups($template->id, (int) $repairOrder->id);
 
-        if ($candidates->isEmpty()) {
+        if ($groups->isEmpty()) {
             return HistoricalWorkRecallProjection::none($templateDefault);
         }
 
-        $classified = $candidates
-            ->map(fn (RepairOrderLine $line): array => $this->classifyCandidate($vehicle, $line))
+        $classified = $groups
+            ->map(fn (array $group): array => $this->classifyGroup($vehicle, $group))
             ->filter(fn (array $row): bool => $row['tier'] !== null);
 
         if ($classified->isEmpty()) {
             return HistoricalWorkRecallProjection::none($templateDefault);
         }
 
-        $bestTier = [
-            HistoricalMatchTier::Exact,
-            HistoricalMatchTier::Likely,
-            HistoricalMatchTier::Possible,
-        ];
-
-        foreach ($bestTier as $tier) {
+        foreach ([HistoricalMatchTier::Exact, HistoricalMatchTier::Likely, HistoricalMatchTier::Possible] as $tier) {
             $bucket = $classified->filter(fn (array $row): bool => $row['tier'] === $tier);
 
             if ($bucket->isEmpty()) {
                 continue;
             }
 
-            return $this->buildProjection($tier, $bucket, $templateDefault);
+            return $this->buildProjection($tier, $bucket, $template, $templateDefault);
         }
 
         return HistoricalWorkRecallProjection::none($templateDefault);
     }
 
     /**
-     * @return Collection<int, RepairOrderLine>
+     * @return Collection<int, array{work_group: RepairOrderWorkGroup, hours: float, labor_lines: Collection<int, RepairOrderLine>, posted_at: mixed, vehicle: Vehicle}>
      */
-    private function candidateLaborLines(int $templateId, int $excludeRepairOrderId): Collection
+    private function candidateWorkGroups(int $templateId, int $excludeRepairOrderId): Collection
     {
-        return RepairOrderLine::query()
-            ->select('repair_order_lines.*')
-            ->join('repair_order_work_groups', 'repair_order_work_groups.id', '=', 'repair_order_lines.repair_order_work_group_id')
-            ->join('repair_order_concerns', 'repair_order_concerns.id', '=', 'repair_order_lines.repair_order_concern_id')
-            ->join('repair_orders', 'repair_orders.id', '=', 'repair_order_lines.repair_order_id')
-            ->join('vehicles', 'vehicles.id', '=', 'repair_orders.vehicle_id')
-            ->where('repair_order_work_groups.created_from_template_id', $templateId)
-            ->where('repair_order_lines.type', RepairOrderLineType::Labor->value)
-            ->where('repair_order_lines.quantity', '>', 0)
-            ->where('repair_orders.id', '!=', $excludeRepairOrderId)
-            ->whereNotNull('repair_orders.posted_at')
-            ->where(function ($query): void {
-                $query->whereNull('repair_orders.close_variant_key')
-                    ->orWhere('repair_orders.close_variant_key', '!=', 'lost');
+        $groups = RepairOrderWorkGroup::query()
+            ->where('created_from_template_id', $templateId)
+            ->whereHas('concern', function ($query) use ($excludeRepairOrderId): void {
+                $query->where('disposition', RepairOrderConcernDisposition::Approved->value)
+                    ->whereHas('repairOrder', function ($ro) use ($excludeRepairOrderId): void {
+                        $ro->where('id', '!=', $excludeRepairOrderId)
+                            ->whereNotNull('posted_at')
+                            ->where(function ($inner): void {
+                                $inner->whereNull('close_variant_key')
+                                    ->orWhere('close_variant_key', '!=', 'lost');
+                            });
+                    });
             })
-            ->where('repair_order_concerns.disposition', RepairOrderConcernDisposition::Approved->value)
-            ->with(['repairOrder.vehicle'])
-            ->orderByDesc('repair_orders.posted_at')
-            ->limit(100)
-            ->get();
+            ->with([
+                'concern.repairOrder.vehicle',
+                'lines' => function ($query): void {
+                    $query->where('type', RepairOrderLineType::Labor->value)
+                        ->where('quantity', '>', 0);
+                },
+            ])
+            ->get()
+            ->sortByDesc(fn (RepairOrderWorkGroup $group) => $group->concern?->repairOrder?->posted_at)
+            ->take(self::SAMPLE_GROUP_LIMIT)
+            ->values();
+
+        return $groups
+            ->map(function (RepairOrderWorkGroup $group): ?array {
+                $laborLines = $group->lines;
+                if ($laborLines->isEmpty()) {
+                    return null;
+                }
+
+                $repairOrder = $group->concern?->repairOrder;
+                $vehicle = $repairOrder?->vehicle;
+                if ($vehicle === null || $repairOrder === null) {
+                    return null;
+                }
+
+                return [
+                    'work_group' => $group,
+                    'hours' => round((float) $laborLines->sum(fn (RepairOrderLine $line): float => (float) $line->quantity), 2),
+                    'labor_lines' => $laborLines->values(),
+                    'posted_at' => $repairOrder->posted_at,
+                    'vehicle' => $vehicle,
+                ];
+            })
+            ->filter()
+            ->values();
     }
 
     /**
-     * @return array{tier: HistoricalMatchTier|null, hours: float, line: RepairOrderLine, reasons: list<string>, vehicle_summary: string}
+     * @param  array{work_group: RepairOrderWorkGroup, hours: float, labor_lines: Collection<int, RepairOrderLine>, posted_at: mixed, vehicle: Vehicle}  $group
+     * @return array{tier: HistoricalMatchTier|null, hours: float, group: array, reasons: list<string>, vehicle_summary: string, labor_line_count: int, labor_signatures: list<string>}
      */
-    private function classifyCandidate(Vehicle $current, RepairOrderLine $line): array
+    private function classifyGroup(Vehicle $current, array $group): array
     {
-        $historical = $line->repairOrder?->vehicle;
-        $hours = (float) $line->quantity;
+        $historical = $group['vehicle'];
+        $hours = $group['hours'];
+        $summary = $this->vehicleSummary($historical);
+        $laborLines = $group['labor_lines'];
+        $signatures = $laborLines->map(fn (RepairOrderLine $line): string => $this->laborSignature($line))->all();
 
-        if ($historical === null || $hours <= 0) {
-            return ['tier' => null, 'hours' => 0.0, 'line' => $line, 'reasons' => [], 'vehicle_summary' => ''];
+        if ($hours <= 0) {
+            return ['tier' => null, 'hours' => 0.0, 'group' => $group, 'reasons' => [], 'vehicle_summary' => $summary, 'labor_line_count' => 0, 'labor_signatures' => []];
+        }
+
+        if (! $this->sameMakeModel($current, $historical)) {
+            return ['tier' => null, 'hours' => $hours, 'group' => $group, 'reasons' => [], 'vehicle_summary' => $summary, 'labor_line_count' => $laborLines->count(), 'labor_signatures' => $signatures];
         }
 
         $reasons = [];
-        $summary = $this->vehicleSummary($historical);
-
-        if (! $this->sameMakeModel($current, $historical)) {
-            return ['tier' => null, 'hours' => $hours, 'line' => $line, 'reasons' => [], 'vehicle_summary' => $summary];
-        }
-
         $yearDelta = $this->yearDelta($current, $historical);
         $engineState = $this->engineComparison($current, $historical);
         $driveState = $this->drivetrainComparison($current, $historical);
 
-        // Configuration differences that can alter procedure → Possible only.
         if ($engineState === 'different') {
             $reasons[] = 'Engine differs from historical repair.';
 
             return [
                 'tier' => HistoricalMatchTier::Possible,
                 'hours' => $hours,
-                'line' => $line,
+                'group' => $group,
                 'reasons' => $reasons,
                 'vehicle_summary' => $summary,
+                'labor_line_count' => $laborLines->count(),
+                'labor_signatures' => $signatures,
             ];
         }
 
@@ -130,9 +163,11 @@ final class ResolveHistoricalWorkRecall
             return [
                 'tier' => HistoricalMatchTier::Possible,
                 'hours' => $hours,
-                'line' => $line,
+                'group' => $group,
                 'reasons' => $reasons,
                 'vehicle_summary' => $summary,
+                'labor_line_count' => $laborLines->count(),
+                'labor_signatures' => $signatures,
             ];
         }
 
@@ -142,9 +177,11 @@ final class ResolveHistoricalWorkRecall
             return [
                 'tier' => HistoricalMatchTier::Possible,
                 'hours' => $hours,
-                'line' => $line,
+                'group' => $group,
                 'reasons' => $reasons,
                 'vehicle_summary' => $summary,
+                'labor_line_count' => $laborLines->count(),
+                'labor_signatures' => $signatures,
             ];
         }
 
@@ -169,13 +206,14 @@ final class ResolveHistoricalWorkRecall
             return [
                 'tier' => HistoricalMatchTier::Exact,
                 'hours' => $hours,
-                'line' => $line,
+                'group' => $group,
                 'reasons' => ['Same make, model, year, engine, and drivetrain.'],
                 'vehicle_summary' => $summary,
+                'labor_line_count' => $laborLines->count(),
+                'labor_signatures' => $signatures,
             ];
         }
 
-        // Nearby year with known matching engine+drive, or unknowns → Likely.
         if (($yearDelta <= self::YEAR_NEARBY) && ($engineState === 'same' || $engineState === 'unknown') && ($driveState === 'same' || $driveState === 'unknown')) {
             if ($reasons === []) {
                 $reasons[] = 'Strong similarity with incomplete configuration.';
@@ -184,9 +222,11 @@ final class ResolveHistoricalWorkRecall
             return [
                 'tier' => HistoricalMatchTier::Likely,
                 'hours' => $hours,
-                'line' => $line,
+                'group' => $group,
                 'reasons' => $reasons,
                 'vehicle_summary' => $summary,
+                'labor_line_count' => $laborLines->count(),
+                'labor_signatures' => $signatures,
             ];
         }
 
@@ -195,18 +235,21 @@ final class ResolveHistoricalWorkRecall
         return [
             'tier' => HistoricalMatchTier::Possible,
             'hours' => $hours,
-            'line' => $line,
+            'group' => $group,
             'reasons' => $reasons,
             'vehicle_summary' => $summary,
+            'labor_line_count' => $laborLines->count(),
+            'labor_signatures' => $signatures,
         ];
     }
 
     /**
-     * @param  Collection<int, array{tier: HistoricalMatchTier, hours: float, line: RepairOrderLine, reasons: list<string>, vehicle_summary: string}>  $bucket
+     * @param  Collection<int, array{tier: HistoricalMatchTier, hours: float, group: array, reasons: list<string>, vehicle_summary: string, labor_line_count: int, labor_signatures: list<string>}>  $bucket
      */
     private function buildProjection(
         HistoricalMatchTier $tier,
         Collection $bucket,
+        WorkTemplate $template,
         ?float $templateDefault,
     ): HistoricalWorkRecallProjection {
         $hours = $bucket->map(fn (array $row): float => $row['hours'])->sort()->values();
@@ -215,13 +258,13 @@ final class ResolveHistoricalWorkRecall
         $max = $hours->max();
 
         $samples = $bucket->map(function (array $row): array {
-            $line = $row['line'];
-            $posted = $line->repairOrder?->posted_at;
+            $group = $row['group']['work_group'];
+            $posted = $row['group']['posted_at'];
 
             return [
                 'hours' => $row['hours'],
-                'repair_order_id' => (int) $line->repair_order_id,
-                'work_group_id' => (int) $line->repair_order_work_group_id,
+                'repair_order_id' => (int) ($group->concern?->repair_order_id ?? 0),
+                'work_group_id' => (int) $group->id,
                 'vehicle_summary' => $row['vehicle_summary'],
                 'posted_at' => $posted?->toDateString(),
             ];
@@ -234,12 +277,30 @@ final class ResolveHistoricalWorkRecall
             ->all();
 
         $mostRecent = $bucket
-            ->map(fn (array $row) => $row['line']->repairOrder?->posted_at)
+            ->map(fn (array $row) => $row['group']['posted_at'])
             ->filter()
             ->sortDesc()
             ->first();
 
         $summary = $bucket->first()['vehicle_summary'] ?? null;
+        $comparableStructure = $this->structureIsComparable($template, $bucket);
+        if (! $comparableStructure) {
+            $reasons[] = 'Historical labor structure is not comparable to this canned job — hours shown for reference only.';
+        }
+
+        $preparesLabor = $tier->mayPrepareLabor() && $comparableStructure && $median !== null;
+        $allocations = null;
+        if ($preparesLabor) {
+            $laborLines = $template->lines
+                ->filter(fn (WorkTemplateLine $line): bool => $line->type->isLabor())
+                ->values();
+            $weights = $laborLines->map(fn (WorkTemplateLine $line): float => (float) $line->quantity)->all();
+            $allocated = $this->allocateHours->proportionally($weights, $median);
+            $allocations = [];
+            foreach ($laborLines as $index => $line) {
+                $allocations[(int) $line->id] = $allocated[$index] ?? 0.0;
+            }
+        }
 
         return new HistoricalWorkRecallProjection(
             tier: $tier,
@@ -252,8 +313,46 @@ final class ResolveHistoricalWorkRecall
             reasons: $reasons,
             samples: $samples,
             templateDefaultHours: $templateDefault,
-            preparesLabor: $tier->mayPrepareLabor(),
+            preparesLabor: $preparesLabor,
+            hoursByTemplateLineId: $allocations,
         );
+    }
+
+    /**
+     * Equal labor-line count is necessary but not sufficient.
+     *
+     * @param  Collection<int, array{labor_line_count: int, labor_signatures: list<string>}>  $bucket
+     */
+    private function structureIsComparable(WorkTemplate $template, Collection $bucket): bool
+    {
+        $templateLabor = $template->lines
+            ->filter(fn (WorkTemplateLine $line): bool => $line->type->isLabor())
+            ->values();
+        $count = $templateLabor->count();
+
+        if ($count === 0) {
+            return false;
+        }
+
+        $templateSignatures = $templateLabor
+            ->map(fn (WorkTemplateLine $line): string => $this->normalizeText($line->description) ?? '')
+            ->all();
+
+        // Equal line count alone is never sufficient — including single-labor templates.
+        return $bucket->every(function (array $row) use ($count, $templateSignatures): bool {
+            if ($row['labor_line_count'] !== $count) {
+                return false;
+            }
+
+            // Require pairwise description signatures (order-sensitive). Without matching
+            // descriptions/operation identity, present history for reference only.
+            return $row['labor_signatures'] === $templateSignatures;
+        });
+    }
+
+    private function laborSignature(RepairOrderLine $line): string
+    {
+        return $this->normalizeText($line->description) ?? '';
     }
 
     /**
@@ -278,25 +377,19 @@ final class ResolveHistoricalWorkRecall
 
     private function templateLaborHours(WorkTemplate $template): ?float
     {
-        $labor = $template->lines->first(
-            fn (WorkTemplateLine $line): bool => $line->type->isLabor()
-        );
+        $hours = $template->lines
+            ->filter(fn (WorkTemplateLine $line): bool => $line->type->isLabor())
+            ->sum(fn (WorkTemplateLine $line): float => (float) $line->quantity);
 
-        if ($labor === null) {
-            return null;
-        }
-
-        $hours = (float) $labor->quantity;
-
-        return $hours > 0 ? $hours : null;
+        return $hours > 0 ? round((float) $hours, 2) : null;
     }
 
     private function sameMakeModel(Vehicle $a, Vehicle $b): bool
     {
-        $makeA = $this->normText($a->make);
-        $makeB = $this->normText($b->make);
-        $modelA = $this->normText($a->model);
-        $modelB = $this->normText($b->model);
+        $makeA = $this->normalizeText($a->make);
+        $makeB = $this->normalizeText($b->make);
+        $modelA = $this->normalizeText($a->model);
+        $modelB = $this->normalizeText($b->model);
 
         return $makeA !== null && $makeB !== null && $makeA === $makeB
             && $modelA !== null && $modelB !== null && $modelA === $modelB;
@@ -341,13 +434,13 @@ final class ResolveHistoricalWorkRecall
     {
         if ($vehicle->displacement_liters !== null) {
             $liters = number_format((float) $vehicle->displacement_liters, 1, '.', '');
-            $code = $this->normText($vehicle->engine_code);
+            $code = $this->normalizeText($vehicle->engine_code);
 
             return $code !== null ? $liters.'|'.$code : $liters;
         }
 
         foreach ([$vehicle->engine_display, $vehicle->engine_code, $vehicle->engine] as $candidate) {
-            $norm = $this->normText($candidate);
+            $norm = $this->normalizeText($candidate);
             if ($norm !== null) {
                 return $norm;
             }
@@ -374,7 +467,7 @@ final class ResolveHistoricalWorkRecall
         return implode(' ', $bits);
     }
 
-    private function normText(?string $value): ?string
+    private function normalizeText(?string $value): ?string
     {
         $clean = VehicleText::clean($value);
 

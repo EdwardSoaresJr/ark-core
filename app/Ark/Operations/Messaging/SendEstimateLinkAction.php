@@ -11,6 +11,7 @@ use App\Ark\Operations\Conversations\ConversationMessage;
 use App\Ark\Operations\Portal\CreateOrReuseEstimateAccessTokenAction;
 use App\Ark\Operations\Portal\CreatePortalShortLinkAction;
 use App\Ark\Operations\Portal\PortalShortLinkPurpose;
+use App\Ark\Operations\RepairOrders\BillableWorkReadiness;
 use App\Ark\Operations\RepairOrders\MarkEstimateAwaitingCustomerApprovalAction;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Platform\Communications\CommunicationMessageContext;
@@ -25,6 +26,7 @@ class SendEstimateLinkAction
         private readonly SendOutboundMessageAction $sender,
         private readonly CommunicationEventRecorder $communicationEvents,
         private readonly MarkEstimateAwaitingCustomerApprovalAction $markAwaitingApproval,
+        private readonly BillableWorkReadiness $billableWorkReadiness,
     ) {}
 
     /**
@@ -53,6 +55,8 @@ class SendEstimateLinkAction
         if ($repairOrder->outgoingEstimateIsDraftOnly()) {
             throw new RuntimeException(RepairOrder::ESTIMATE_SEND_DRAFT_ONLY_MESSAGE);
         }
+
+        $this->billableWorkReadiness->assertRepairOrderReadyForCustomerEstimate($repairOrder);
 
         if ($repairOrder->customer === null) {
             throw new RuntimeException('Repair order does not have a customer.');

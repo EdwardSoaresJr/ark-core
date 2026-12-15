@@ -12,6 +12,7 @@ use App\Ark\Operations\RepairOrders\WorksheetMutationIdempotency;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 final class ApplyWorkTemplateController
 {
@@ -20,6 +21,7 @@ final class ApplyWorkTemplateController
         RepairOrder $repairOrder,
         ApplyWorkTemplateAction $apply,
         RepairOrderConcurrency $concurrency,
+        ResolveHistoricalWorkRecall $historicalRecall,
     ): RedirectResponse {
         $repairOrder->ensureOpenForEditing();
         $concurrency->guard($request, $repairOrder);
@@ -43,6 +45,8 @@ final class ApplyWorkTemplateController
             'historical_labor_hours' => ['nullable', 'numeric', 'min:0', 'max:999.99'],
             'historical_match_tier' => ['nullable', 'string', 'in:exact,likely,possible,none'],
             'historical_labor_confirmed' => ['nullable', 'boolean'],
+            'apply_historical_labor' => ['nullable', 'boolean'],
+            'acknowledge_unknown_part_costs' => ['nullable', 'boolean'],
             'recommendation_intent' => ['nullable', Rule::enum(RecommendationIntent::class)],
             'recommendation_posture' => ['nullable', Rule::in(['must_do', 'should_do', 'could_do', 'information_only'])],
             WorksheetMutationIdempotency::FIELD => ['nullable', 'string', 'max:80'],
@@ -56,7 +60,12 @@ final class ApplyWorkTemplateController
             abort_unless((int) $concern->repair_order_id === (int) $repairOrder->id, 404);
         }
 
-        $laborOverride = $this->resolveLaborOverride($data);
+        $laborOverride = $this->resolveLaborOverride(
+            $repairOrder,
+            $template,
+            $data,
+            $historicalRecall,
+        );
 
         $newConcernIntent = $concern === null && filled($data['recommendation_intent'] ?? null)
             ? RecommendationIntent::from($data['recommendation_intent'])
@@ -80,6 +89,7 @@ final class ApplyWorkTemplateController
             $newConcernIntent,
             $newConcernPriority,
             $newConcernInformationOnly,
+            (bool) ($data['acknowledge_unknown_part_costs'] ?? false),
         );
 
         WorksheetMutationIdempotency::remember($repairOrder, 'work_template.apply', $idempotencyKey, [
@@ -93,29 +103,86 @@ final class ApplyWorkTemplateController
     }
 
     /**
+     * Re-resolve historical recall server-side. Client hours/tier are not authoritative.
+     *
      * @param  array<string, mixed>  $data
-     * @return array{hours: float, tier: string}|null
+     * @return array{tier: string, hours_by_template_line_id: array<int, float>}|null
      */
-    private function resolveLaborOverride(array $data): ?array
-    {
-        if (! filled($data['historical_labor_hours'] ?? null)) {
+    private function resolveLaborOverride(
+        RepairOrder $repairOrder,
+        WorkTemplate $template,
+        array $data,
+        ResolveHistoricalWorkRecall $historicalRecall,
+    ): ?array {
+        $wantsHistorical = (bool) ($data['apply_historical_labor'] ?? false)
+            || filled($data['historical_labor_hours'] ?? null);
+
+        if (! $wantsHistorical) {
             return null;
         }
 
-        $tier = HistoricalMatchTier::tryFrom((string) ($data['historical_match_tier'] ?? ''));
+        $projection = $historicalRecall->for($repairOrder, $template);
 
-        if ($tier === null || ! $tier->mayPrepareLabor()) {
+        if (! $projection->preparesLabor || $projection->hoursByTemplateLineId === null) {
+            if (filled($data['historical_labor_hours'] ?? null)) {
+                throw ValidationException::withMessages([
+                    'historical_labor_hours' => 'Historical labor is not available to prepare for this canned job. Review the guidance and use template defaults, or edit hours after adding.',
+                ]);
+            }
+
             return null;
         }
 
-        if ($tier->requiresReviewBeforeApply() && ! (bool) ($data['historical_labor_confirmed'] ?? false)) {
-            return null;
+        if ($projection->tier->requiresReviewBeforeApply() && ! (bool) ($data['historical_labor_confirmed'] ?? false)) {
+            throw ValidationException::withMessages([
+                'historical_labor_confirmed' => 'Confirm the historical labor suggestion before applying it.',
+            ]);
+        }
+
+        $clientTier = HistoricalMatchTier::tryFrom((string) ($data['historical_match_tier'] ?? ''));
+        if ($clientTier !== null && $this->tierRank($clientTier) > $this->tierRank($projection->tier)) {
+            throw ValidationException::withMessages([
+                'historical_match_tier' => 'Historical match tier is stale. Refresh canned job guidance and try again.',
+            ]);
+        }
+
+        if (filled($data['historical_labor_hours'] ?? null)) {
+            $clientHours = round((float) $data['historical_labor_hours'], 2);
+            $serverHours = round((float) $projection->medianHours, 2);
+            if (abs($clientHours - $serverHours) > 0.011) {
+                throw ValidationException::withMessages([
+                    'historical_labor_hours' => 'Historical labor hours are stale. Refresh canned job guidance and try again.',
+                ]);
+            }
+        }
+
+        // If the advisor reviewed a per-line map that no longer matches server allocation, require renewed review.
+        $clientMap = $data['hours_by_template_line_id'] ?? null;
+        if (is_array($clientMap) && $clientMap !== []) {
+            foreach ($projection->hoursByTemplateLineId as $templateLineId => $hours) {
+                $clientValue = $clientMap[$templateLineId] ?? $clientMap[(string) $templateLineId] ?? null;
+                if ($clientValue === null || abs(round((float) $clientValue, 2) - round((float) $hours, 2)) > 0.011) {
+                    throw ValidationException::withMessages([
+                        'historical_labor_hours' => 'Historical labor preparation changed since preview. Refresh canned job guidance and review again.',
+                    ]);
+                }
+            }
         }
 
         return [
-            'hours' => (float) $data['historical_labor_hours'],
-            'tier' => $tier->value,
+            'tier' => $projection->tier->value,
+            'hours_by_template_line_id' => $projection->hoursByTemplateLineId,
         ];
+    }
+
+    private function tierRank(HistoricalMatchTier $tier): int
+    {
+        return match ($tier) {
+            HistoricalMatchTier::Exact => 3,
+            HistoricalMatchTier::Likely => 2,
+            HistoricalMatchTier::Possible => 1,
+            HistoricalMatchTier::None => 0,
+        };
     }
 
     /**

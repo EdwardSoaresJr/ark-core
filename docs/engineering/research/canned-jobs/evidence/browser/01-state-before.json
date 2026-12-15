@@ -1,0 +1,21 @@
+{
+ "line_id": 3,
+ "description": "Front brake pads",
+ "part_cost_cents": null,
+ "unit_price_cents": 0,
+ "acquisition_cost_basis": "unknown",
+ "selling_price_basis": "unresolved",
+ "profitability_unknown": true,
+ "labors": [
+ {
+ "description": "Replace front brake pads and rotors",
+ "quantity": "1.00",
+ "labor_hours_overridden": false
+ },
+ {
+ "description": "Machine rotors",
+ "quantity": "0.50",
+ "labor_hours_overridden": false
+ }
+ ]
+}
