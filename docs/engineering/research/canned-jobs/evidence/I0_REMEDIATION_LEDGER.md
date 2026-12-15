@@ -2,7 +2,7 @@
 
 **Starting reviewed HEAD:** `49954440338770f6eb4138bd0ae1269898b43cd8`  
 **Architecture review HEAD:** `e06a0167cbe932c62cad9ccfe31273ec574fc79c`  
-**Final code remediation HEAD:** *(set after push — GP presentation correction)*  
+**Final code remediation HEAD:** `4c2a269fc9809b8b57d44b9d469a9187127bc654`  
 **Acceptance HEAD:** PR #381 branch tip (includes this ledger)  
 **Branch:** `feature/canned-jobs-i0-integrity`  
 **Worktree:** `/Users/edwardsoares/Herd/ark-core-i0-integrity`  
