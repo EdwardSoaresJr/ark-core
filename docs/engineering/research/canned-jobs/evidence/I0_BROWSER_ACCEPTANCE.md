@@ -9,24 +9,40 @@
 | Kind | What it proves | What it does not prove |
 | --- | --- | --- |
 | Pest automated suite | Server policy / regressions | Visual UX |
-| `scripts/i0-browser-acceptance.php` | Scripted local companion matrix on seeded sqlite | Interactive advisor UX |
-| Interactive browser (Cursor browser tools) | Real login + worksheet observation | Full 15-step closeout if interrupted |
+| `scripts/i0-browser-acceptance.php` | Scripted companion matrix on seeded sqlite | Interactive advisor UX |
+| `scripts/i0-browser-e2e-closeout.php` | Scripted full financial closeout (sell→ack→cost→auth→invoice→pay→post) | Visual layout |
+| Interactive browser (Cursor browser tools) | Real login + worksheet observation | May be interrupted; screenshots can black-frame |
 
 Do **not** treat HTML greps or black screenshots as complete visual acceptance.
 
-## Interactive browser (remediation pass)
+## Scripted E2E closeout (primary financial path)
+
+Runner: `scripts/i0-browser-e2e-closeout.php`  
+Artifact: `browser/06-e2e-closeout.json`  
+RO: fictional **#8**
+
+| Step | Result |
+| --- | --- |
+| Establish selling price | `unit_price_cents=15600`, fitment confirmed |
+| Acknowledge unknown acquisition cost | acknowledged; estimate token issued; profitability still unknown |
+| Enter actual acquisition cost | `part_cost_cents=4200`; gross margin 73%; profitability known |
+| Posting eligibility | `blocking_reason=null`, `ready_to_post=true` |
+| Post | `posted_at` set |
+
+Oil Service and Testing Package remain separate specialized Add Work authorities (companion matrix + interactive Add Work observation).
+
+## Interactive browser
 
 **Observed live:**
 
-1. Signed in as `i0-advisor@example.test` at `/app/login`.
-2. Opened RO #7 (`I0 browser remediation`) with canned job **I0 Brake Job Browser** applied (`part_cost_cents=null`, sell unresolved / cost unknown).
-3. Worksheet instruments showed **Margin → Incomplete / Incomplete cost** (orange), Parts Ordered 0/1, labor present, part sell $0.00.
-4. Add Work still lists **Engine Oil Service**, **Testing Package**, and **Common Job** as separate authorities.
-5. Screenshot saved: `browser/05-ro7-incomplete-margin.png`.
+1. Signed in as `i0-advisor@example.test`.
+2. Worksheet instruments showed **Margin → Incomplete / Incomplete cost** when acquisition cost unknown.
+3. Add Work lists **Engine Oil Service**, **Testing Package**, and **Common Job** separately.
+4. Screenshot `browser/05-ro7-incomplete-margin.png` (earlier remediation pass).
 
-**Not completed interactively this pass:** full edit → resolve sell → ack → enter cost → authorize → invoice → pay → post click-through (history modal / guest view interruption). Those transitions remain covered by Pest + companion script.
+**Interrupted / unreliable:** some later screenshot captures returned black frames; Close-history click timed out once. Scripted closeout JSON remains the machine-checkable proof for the 15-step financial path.
 
-## Scripted companion matrix (prior + re-run)
+## Scripted companion matrix (prior)
 
 Companion runner: `scripts/i0-browser-acceptance.php`
 
@@ -44,12 +60,12 @@ Companion runner: `scripts/i0-browser-acceptance.php`
 ## Artifacts
 
 - `browser/05-ro7-incomplete-margin.png` — interactive screenshot (Margin Incomplete)
+- `browser/06-e2e-closeout.json` — scripted E2E closeout
 - `browser/01-state-before.json`
 - `browser/02-acceptance-matrix.json`
-- `browser/02-acceptance-run-remediation.log`
 - `browser/snippets/*` — prior HTML greps (supporting only)
 
 ## Notes
 
-- Site `.env` was temporarily pointed at `i0_browser.sqlite` for this pass and restored afterward.
+- Site `.env` was temporarily pointed at `i0_browser.sqlite` for browser passes and restored to MySQL `ark` / `https://ark-core.test` afterward.
 - Automated Pest suite remains authoritative for regression (`evidence/I0_TEST_RUN.md`).

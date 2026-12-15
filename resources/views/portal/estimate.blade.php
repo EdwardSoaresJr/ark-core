@@ -96,8 +96,8 @@
             @if (! empty($customerFacingBlocked ?? false))
                 <div class="mt-5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950" role="alert">
                     <p class="font-semibold">This estimate is being updated by the shop</p>
-                    <p class="mt-1">Some recommended work still needs pricing or fitment confirmation before you can review or authorize it. Please contact the shop if you need help.</p>
-                    {{-- Do not list internal acquisition-cost details to customers. --}}
+                    <p class="mt-1">Some recommended work still needs pricing confirmation before you can review or authorize it. Please contact the shop if you need help.</p>
+                    {{-- Do not list internal acquisition-cost or readiness details to customers. --}}
                 </div>
             @elseif ($canAuthorize)
                 @include('portal.partials._estimate-authorize-instructions', [
@@ -256,7 +256,29 @@
             @endif
         </div>
 
-        @if ($concerns->isEmpty())
+        @if (! empty($customerFacingBlocked ?? false))
+            <div class="space-y-4 px-4 py-5 sm:px-6 lg:px-8">
+                @include('portal.partials._estimate-visit-context', [
+                    'snapshot' => $snapshot,
+                    'repairOrder' => $repairOrder,
+                ])
+                <p class="text-sm text-slate-600">
+                    Pricing for recommended work is still being prepared. Totals and authorization will return once the shop finishes updating this estimate.
+                </p>
+                {{-- Prior locked approvals may still collect deposit without relying on live unresolved totals. --}}
+                @if ($showDeposit && is_array($portalAuthorization ?? null))
+                    <div class="mt-4">
+                        @include('portal.partials._estimate-deposit-panel', [
+                            'token' => $token,
+                            'portalAuthorization' => $portalAuthorization,
+                            'square' => $square,
+                            'staffPreview' => $staffPreview ?? false,
+                            'payingRemaining' => $payingRemaining,
+                        ])
+                    </div>
+                @endif
+            </div>
+        @elseif ($concerns->isEmpty())
             <div class="space-y-4 px-4 py-5 sm:px-6 lg:px-8">
                 @include('portal.partials._estimate-visit-context', [
                     'snapshot' => $snapshot,

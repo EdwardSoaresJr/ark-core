@@ -157,7 +157,11 @@ final class PortalEstimatePage
             'evidenceToken' => $plainToken,
             'preparedOn' => $this->preparedOn->label($repairOrder),
             'token' => $plainToken,
-            'estimatePdfAvailable' => $document !== null && $this->documents->hasViewablePdf($document),
+            // Live estimate PDFs must not present incomplete work as an established quote.
+            // Issued/frozen invoice PDFs are served via vehicle records, not this live estimate link.
+            'estimatePdfAvailable' => ! $customerFacingBlocked
+                && $document !== null
+                && $this->documents->hasViewablePdf($document),
             'authorizationMode' => $this->authorization->authorizationMode($repairOrder),
             'canAuthorize' => $canAuthorize,
             'customerFacingBlocked' => $customerFacingBlocked,

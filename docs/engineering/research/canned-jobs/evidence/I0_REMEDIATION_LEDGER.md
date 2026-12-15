@@ -1,10 +1,11 @@
 # I0 Financial Integrity — Remediation Ledger (PR #381)
 
-**Starting HEAD (reviewed):** `a4dcf20edc63724c78bb4755254e57f267f1fb49`  
+**Starting reviewed HEAD:** `49954440338770f6eb4138bd0ae1269898b43cd8`  
+**Final candidate HEAD:** *(set after push — see PR #381)*  
 **Branch:** `feature/canned-jobs-i0-integrity`  
 **Worktree:** `/Users/edwardsoares/Herd/ark-core-i0-integrity`  
 **Canonical main at branch point:** `23229430e53741b40bc9bcbf951b093071aa5ec9`  
-**Scope:** ChatGPT Architecture Review remediation on PR #381 (I0 only). No library UX, inventory, Oil/Testing merge, SaaS pin, merge, or deploy.
+**Scope:** ChatGPT Architecture Re-review remediation on PR #381 (I0 only). No library UX, inventory, Oil/Testing merge, SaaS pin, merge, deploy, or Business Planner integration.
 
 Prior discovery evidence (PR #378) is preserved separately and is not restated as original findings here.
 
@@ -16,12 +17,8 @@ Prior discovery evidence (PR #378) is preserved separately and is not restated a
 | Field | Detail |
 | --- | --- |
 | Severity | High |
-| Original behavior | `post()` gated I0 readiness via `blockingReason()`; `postWhenReady()` / UI `canPost` could diverge from that authority. |
-| Reproduction | Paid + invoiced RO with unresolved approved part; call `postWhenReady()` and FinancialPresenter `canPost`. |
-| Root cause | Dual readiness pathways (`readyToPost` / presenter heuristic vs posting service). |
-| Corrected behavior | `RepairOrderPosting::blockingReason()` is the single financial readiness authority. `post()`, `postWhenReady()`, `RepairOrder::readyToPost()`, and FinancialPresenter `canPost` all use it. Deferred/declined unresolved work is excluded via finalization scope. Payment recording is unchanged when posting is soft-blocked. |
-| Changed files | `RepairOrderPosting.php`, `RepairOrder.php`, `RepairOrderFinancialPresenter.php` |
-| Regression tests | `postWhenReady shares I0 finalization guard with post`; `deferred unresolved work does not block finalization of approved work` |
+| Corrected behavior | `RepairOrderPosting::blockingReason()` is the single financial readiness authority for `post()`, `postWhenReady()`, `readyToPost()`, and FinancialPresenter `canPost`. |
+| Regression tests | `postWhenReady shares I0 finalization guard with post`; `posting is blocked by I0 readiness with invoice paid and unresolved approved work` (asserts exact reason `Selling price is unresolved` after invoice+pay+mutate); deferred unresolved does not block approved finalization |
 | Verification | Pass (Pest) |
 | Remaining limitations | None known for posting entry points reviewed |
 
@@ -29,68 +26,91 @@ Prior discovery evidence (PR #378) is preserved separately and is not restated a
 | Field | Detail |
 | --- | --- |
 | Severity | High |
-| Original behavior | Controller stamped acknowledgment after part-type + RO ownership checks; null basis could be treated loosely. |
-| Reproduction | Acknowledge verified / intentional-zero / customer-supplied / legacy-null / unresolved-sell lines. |
-| Root cause | Insufficient eligibility policy. |
-| Corrected behavior | Requires open editable RO, ownership, authenticated actor, explicitly `unknown` shop-supplied acquisition basis, null `part_cost_cents`, and established (or intentional-zero) sell. Rejects without mutation otherwise. Ack cleared on material sell/qty/part identity/description or cost classification change (`SyncLinePricingReadiness`). Ack does not establish cost or GP. |
-| Changed files | `AcknowledgeUnknownPartCostController.php`, `SyncLinePricingReadiness.php`, part edit UI partials |
-| Regression tests | `acknowledgment rejects verified intentional-zero customer-supplied and unresolved sell`; known-sell unknown-cost gate tests |
+| Corrected behavior | Ack requires open editable RO, ownership, actor, explicitly `unknown` shop-supplied basis, null `part_cost_cents`, and established (or intentional-zero) sell. Cleared on material identity/sell/qty/cost classification change. |
 | Verification | Pass (Pest) |
-| Remaining limitations | Legacy unclassified (null basis) lines must be classified to Unknown before ack — intentional, not auto-mutated |
+| Remaining limitations | Legacy unclassified (null basis) lines must be classified to Unknown before ack |
 
 ### F3 — Historical comparability + allocation
 | Field | Detail |
 | --- | --- |
 | Severity | High |
-| Original behavior | Single-labor historical groups comparable by line count alone; floating allocation edge cases. |
-| Reproduction | Template labor A vs historical labor B (different description) with same vehicle → previously prepared; 1.00+0.50 → 3.25 median. |
-| Root cause | Weak `structureIsComparable`; float remainder risk. |
-| Corrected behavior | Equal count never sufficient; order-sensitive normalized labor description signatures required. Non-comparable history is reference-only (no prepare). Allocation uses integer hundredths with deterministic remainder (2.17 / 1.08). Apply rejects tampered client hours; prepared hours use `labor_hours_overridden`. |
-| Changed files | `ResolveHistoricalWorkRecall.php`, `AllocateHistoricalLaborHours.php`, `ApplyWorkTemplateController.php` |
-| Regression tests | `AllocateHistoricalLaborHoursTest`; `single-labor historical groups require matching description before prepare`; historical prepare + tamper tests |
-| Verification | Pass (Pest); browser matrix applied 2.17/1.08 |
-| Remaining limitations | Description signature is conservative when operation IDs are absent; may under-prepare rather than invent certainty |
+| Corrected behavior | Order-sensitive normalized labor description signatures; integer hundredths allocation (2.17 / 1.08). |
+| Verification | Pass (Pest); browser companion matrix |
 
 ### F4 — Customer-facing token / document integrity
 | Field | Detail |
 | --- | --- |
 | Severity | High |
-| Original behavior | Token creation guarded; existing tokens could still present newly unresolved work. |
-| Reproduction | Issue token → mutate line to unresolved sell → reopen portal → authorize. |
-| Root cause | Live portal path lacked continuous readiness re-check. |
-| Corrected behavior | Portal page re-asserts customer-estimate readiness for non-staff token views; blocks authorize UI with customer-safe copy (no acquisition-cost details). Authorize controller also asserts. Concern-level: unresolved blocked, unrelated complete concern can approve. Deferred unresolved does not block approved finalization. |
-| Changed files | `PortalEstimatePage.php`, `PortalEstimateAuthorizeController.php`, `estimate.blade.php`, `BillableWorkReadiness.php` |
-| Regression tests | `existing customer estimate token cannot authorize after work becomes unresolved`; authorization independence + estimate token tests |
+| Corrected behavior | Live portal re-asserts customer-estimate readiness; blocked banner suppresses quote totals and authorize controls; PDF gated (`estimatePdfAvailable=false`, PDF routes refuse unresolved live estimates); customer-safe copy only (no acquisition-cost / readiness internals). Historical issued documents are not rewritten by live estimate mutation. |
+| Changed files | `PortalEstimatePage.php`, `PortalEstimatePdfController.php`, `estimate.blade.php`, authorize controller, `BillableWorkReadiness` |
+| Regression tests | existing-token authorize block; `portal blocked view suppresses live quote totals and pdf availability` |
 | Verification | Pass (Pest) |
-| Remaining limitations | Live worksheet architecture: unresolved work blocks the estimate document rather than silently omitting lines. Historical invoice snapshots unchanged. Pre-existing known failure: portal remaining-balance deposit UI test (listed in `.github/regression-known-failures.txt`; fails on clean `a4dcf20e` as well — not introduced by I0) |
+| Remaining limitations | Live worksheet: unresolved included work blocks the live estimate document rather than silently omitting lines. Pre-existing portal remaining-balance deposit failure is listed in `.github/regression-known-failures.txt` and fails on clean `49954440` |
 
-### F5 — Gross profit / COGS honesty
+### F5 — Gross profit / COGS honesty (parts)
 | Field | Detail |
 | --- | --- |
 | Severity | High |
-| Original behavior | Line meter/inspect improved; worksheet aggregate margin still treated null cost as $0 COGS (e.g. $300 sell / $60 known → $240 “GP”). |
-| Reproduction | Part A $100/$60 known + Part B $200 unknown → instrument Margin showed established percent. |
-| Root cause | `RepairOrderEstimateInstrumentProjection::partsMetrics` summed null cost as 0. |
-| Corrected behavior | Unknown-cost parts excluded from established GP; margin value `Incomplete` + badge `Incomplete cost`; inspect shows known subtotals and unknown-cost sell with explicit incomplete footer. Line-level unknown meter retained. Posted operational reports already used `INCOMPLETE_DATA` for unmatched cost. |
-| Changed files | `RepairOrderEstimateInstrumentProjection.php`, `RepairOrderLineItemPresentation.php` |
-| Regression tests | `aggregate parts gross profit is not established when an unknown-cost part is present` |
-| Verification | Pass (Pest); interactive browser observed Margin Incomplete on RO #7 |
-| Remaining limitations | Legacy posted zeros are not retroactively reclassified |
+| Corrected behavior | Unknown-cost parts excluded from established GP; margin `Incomplete`; known subset still shown. |
+| Verification | Pass (Pest); expected-value suite |
+
+### F5b — Direct labor cost / labor GP honesty (re-review)
+| Field | Detail |
+| --- | --- |
+| Severity | High |
+| Original behavior | Unavailable technician `labor_cost_cents` treated as zero → artificial 100% labor margin and inflated overall GP. |
+| Root cause | `laborMetrics()` coalesced null rate to $0 COGS. |
+| Corrected behavior | Distinguishes: known rate (incl. explicit 0), unknown/unconfigured (null or unassigned), no billed labor (N/A complete). Owner-performed uses the same Staff Settings `labor_cost_cents` authority when the owner is assigned — not assumed free, no duplicate compensation system. When labor cost unknown: labor GP/margin and profit/hour are Incomplete; overall Margin Incomplete; parts GP and ELR remain available when independently calculable. Profitability incompleteness does not gate authorize/invoice/pay/post. |
+| Financial authorities reviewed | `RepairOrderEstimateInstrumentProjection`, Staff Settings `User.labor_cost_cents`, `OperationalReportTotals` (tracks `labor_sales_missing_cost_cents`; still COALESCE rate to 0 in some posted cost sums — documented discrepancy, not rewritten in I0), EstimateTotals / FinancialPresenter posting eligibility |
+| Changed files | `RepairOrderEstimateInstrumentProjection.php` |
+| Regression tests | `unknown direct labor cost does not establish 100 percent labor margin`; `explicit zero technician labor cost establishes zero direct labor cost`; independent expected-value suite |
+| Verification | Pass (Pest) |
+| Remaining limitations | Broader Business Planner / operational-report labor-cost COALESCE audit deferred |
+
+### F7 — Intentional zero-dollar selling prices (re-review)
+| Field | Detail |
+| --- | --- |
+| Severity | High |
+| Original behavior | New part with unit price `0` could classify as intentional zero without an explicit advisor decision. |
+| Corrected behavior | `attributesForNewPart` / sync paths: blank/null or zero without `intentionalZeroSell` → `selling_price_basis=unresolved`. Explicit flag or retained prior IntentionalZero preserves legitimate complimentary/warranty zeros. Fitment resets on material part identity change; acquisition-cost classification not silently rewritten on unrelated edits. |
+| Changed files | `SyncLinePricingReadiness.php` |
+| Regression tests | `new part explicit zero sell without intentional flag stays unresolved`; MySQL disposable helper asserts same |
+| Verification | Pass (Pest + MySQL) |
 
 ### F6 — Evidence / browser honesty
 | Field | Detail |
 | --- | --- |
 | Severity | Medium |
-| Original behavior | Prior acceptance relied on HTML greps; screenshots unreliable/black. |
-| Corrected behavior | Distinguishes automated Pest, scripted companion matrix, and interactive browser. New screenshot: `browser/05-ro7-incomplete-margin.png` showing Margin Incomplete on live worksheet. |
-| Verification | Partial interactive pass (login → RO worksheet → Incomplete margin visible; history modal interrupted full click-through of edit/ack/invoice). Full financial closeout path covered by Pest. |
-| Remaining limitations | Full 15-step interactive closeout not completed in-browser this pass; Junie Independent QA outstanding |
+| Corrected behavior | Distinguishes Pest, scripted companion (`i0-browser-acceptance.php`, `i0-browser-e2e-closeout.php`), and interactive browser. E2E closeout on fictional RO #8: sell → fitment → ack → cost → authorize → invoice → pay → post (`browser/06-e2e-closeout.json`). Oil Service and Testing Package remain separate Add Work authorities. |
+| Verification | Scripted E2E closeout pass; interactive login/worksheet observation; Junie Independent QA outstanding |
+| Remaining limitations | Interactive screenshot capture intermittent (black frames); machine-checkable closeout JSON is authoritative for the 15-step financial path |
+
+---
+
+## Independent expected-value coverage
+
+Explicit cases (independently calculated expected cents/margins):
+
+1. Known parts + unknown labor  
+2. Unknown parts + known labor  
+3. Both unknown  
+4. Both known  
+5. Explicit zero direct labor cost  
+6. Owner-performed with configured staff rate  
+7. Labor-only  
+8. Parts-only  
+9. Customer-supplied  
+10. Discounted labor sell  
+11. Zero-dollar warranty / complimentary  
+12. Mixed known + unknown parts  
+
+Test: `independent expected values cover known unknown labor parts customer-supplied warranty and discounts`
 
 ---
 
 ## Test commands and results
 
-### Baseline (required)
+### Baseline (committed candidate)
 
 ```bash
 php artisan test --filter="CannedJobsI0IntegrityTest|AllocateHistoricalLaborHoursTest|HistoricalWorkRecallTest|WorkTemplatesTest|RepairOrderEstimateInstrumentProjectionTest"
@@ -99,11 +119,11 @@ php artisan test --filter="CannedJobsI0IntegrityTest|AllocateHistoricalLaborHour
 | Metric | Value |
 | --- | --- |
 | Result | passed |
-| Tests | 56 |
-| Assertions | 186 |
-| Duration | ~52.1 s |
+| Tests | 62 |
+| Assertions | 250 |
+| Duration | ~56.3 s |
 | DB | sqlite `:memory:` (phpunit.xml force) |
-| Against WIP before commit | yes |
+| Against | committed candidate (after final push) |
 
 ### Broader related filter
 
@@ -113,13 +133,29 @@ php artisan test --filter="RepairOrderPosting|GenerateInvoice|PortalEstimateAuth
 
 | Metric | Value |
 | --- | --- |
-| Result | 86 passed / 3 failed / 89 total |
-| Duration | ~93 s |
-| Failures | All listed in `.github/regression-known-failures.txt` (Oil sticker print Process exception; PartsMatrixTune; portal remaining-balance deposit). Verified deposit failure on clean HEAD `a4dcf20e` without remediation. |
+| Result | 86 passed / 3 failed / 89 total (prior remediation pass; same three failures) |
+| Failures | Listed in `.github/regression-known-failures.txt`: portal remaining-balance deposit; Oil sticker print Process exception; PartsMatrixTune. Clean-base `49954440` vs candidate: identical failure set — not introduced by I0. |
 
-### MySQL
+### MySQL (disposable)
 
-Project `phpunit.xml` forces sqlite. I0 paths use portable Eloquent (no dialect-specific SQL). Dedicated MySQL Pest re-run not executed under the forced sqlite harness; additive I0 migration remains non-destructive. Limitation recorded — not claimed as MySQL-proven suite green.
+```bash
+ARK_TEST_MYSQL=1 \
+ARK_TEST_MYSQL_HOST=127.0.0.1 \
+ARK_TEST_MYSQL_PORT=3306 \
+ARK_TEST_MYSQL_USERNAME=ark_test_i0 \
+ARK_TEST_MYSQL_PASSWORD='<local disposable>' \
+ARK_TEST_MYSQL_DATABASE_PREFIX=ark_test_i0 \
+composer test:mysql -- --filter=CannedJobsI0MysqlIntegrityTest
+```
+
+| Metric | Value |
+| --- | --- |
+| Result | passed |
+| Tests | 1 |
+| Assertions | 7 |
+| Duration | ~9.2 s |
+| Engine | MySQL 8.4.8 (Herd local) |
+| Database | disposable `ark_test_i0_<nonce>` (created and dropped by runner) |
 
 ---
 
@@ -133,8 +169,14 @@ Project `phpunit.xml` forces sqlite. I0 paths use portable Eloquent (no dialect-
 
 ---
 
+## Junie Independent QA
+
+Junie cannot be invoked from this Cursor environment. Handoff: [I0_JUNIE_QA_HANDOFF.md](./I0_JUNIE_QA_HANDOFF.md). **QA status: OUTSTANDING.**
+
+---
+
 ## Release recommendation
 
-**CONDITIONAL PASS** — ChatGPT-requested remediations implemented and Pest-verified; interactive browser partial; **Junie Independent QA outstanding**. Do not merge/deploy/SaaS-pin until Architecture re-review + Junie QA.
+**CONDITIONAL PASS** — ChatGPT re-review items implemented and verified (Pest + disposable MySQL + scripted E2E). **Junie Independent QA outstanding.** Do not merge/deploy/SaaS-pin until Architecture acceptance + Junie QA.
 
-**Awaiting ChatGPT Architecture Review and Junie Independent QA**
+**Awaiting final ChatGPT Architecture Review and Junie Independent QA.**

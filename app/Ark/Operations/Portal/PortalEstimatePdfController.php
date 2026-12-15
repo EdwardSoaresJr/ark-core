@@ -4,9 +4,11 @@ namespace App\Ark\Operations\Portal;
 
 use App\Ark\Operations\Documents\DocumentPdfHttpResponse;
 use App\Ark\Operations\Documents\EstimateDocumentService;
+use App\Ark\Operations\RepairOrders\BillableWorkReadiness;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 final class PortalEstimatePdfController
@@ -14,6 +16,7 @@ final class PortalEstimatePdfController
     public function __construct(
         private readonly ResolveEstimateAccessTokenAction $resolve,
         private readonly EstimateDocumentService $documents,
+        private readonly BillableWorkReadiness $billableWorkReadiness,
     ) {}
 
     public function view(string $token): Response
@@ -43,6 +46,14 @@ final class PortalEstimatePdfController
         abort_unless($accessToken !== null, 404);
 
         $repairOrder = $accessToken->repairOrder()->firstOrFail();
+
+        // Do not regenerate or serve a live estimate PDF while billable work is incomplete.
+        try {
+            $this->billableWorkReadiness->assertRepairOrderReadyForCustomerEstimate($repairOrder);
+        } catch (ValidationException) {
+            throw new NotFoundHttpException('This estimate is being updated by the shop. Please contact the shop if you need help.');
+        }
+
         $document = $this->documents->resolveForRepairOrder($repairOrder);
 
         if (! $this->documents->hasViewablePdf($document)) {

@@ -1,0 +1,24 @@
+{
+    "after_sell": {
+        "unit_price_cents": 15600,
+        "fitment": "confirmed",
+        "profitability_unknown": true
+    },
+    "after_ack": {
+        "acknowledged": true,
+        "token_issued": true,
+        "profitability_unknown": true
+    },
+    "after_cost": {
+        "part_cost_cents": 4200,
+        "profitability_unknown": false,
+        "gross_margin_percent": "73"
+    },
+    "before_post": {
+        "blocking_reason": null,
+        "ready_to_post": true
+    },
+    "after_post": {
+        "posted_at": "2026-12-15T19:07:31+00:00"
+    }
+}

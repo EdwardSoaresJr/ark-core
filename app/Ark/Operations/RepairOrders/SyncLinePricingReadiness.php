@@ -12,6 +12,8 @@ namespace App\Ark\Operations\RepairOrders;
  * - Unknown-cost acknowledgment is cleared when cost classification changes or material
  *   sell / quantity / part identity / description changes while acknowledgment is active.
  * - Unresolved $0 sell stays unresolved unless advisor marks intentional zero.
+ * - New-part explicit $0 without intentionalZeroSell stays unresolved (never silent intentional).
+ * - Material part identity change clears fitment confirmation.
  */
 final class SyncLinePricingReadiness
 {
@@ -56,13 +58,17 @@ final class SyncLinePricingReadiness
             $unitPriceCents > 0 => SellingPriceBasis::Established->value,
             $unitPriceCents === 0 && $priorSell === SellingPriceBasis::IntentionalZero => SellingPriceBasis::IntentionalZero->value,
             $unitPriceCents === 0 && $priorSell === SellingPriceBasis::Unresolved => SellingPriceBasis::Unresolved->value,
-            $unitPriceCents === 0 && $priorSell === null => SellingPriceBasis::IntentionalZero->value,
+            // Legacy null sell + $0 without intentional flag stays unresolved (not silent intentional).
+            $unitPriceCents === 0 && $priorSell === null => SellingPriceBasis::Unresolved->value,
             default => SellingPriceBasis::Unresolved->value,
         };
 
-        $fitment = $confirmFitment
-            ? FitmentStatus::Confirmed->value
-            : ($line->fitment_status?->value ?? FitmentStatus::Unknown->value);
+        $identityChanged = $this->partIdentityChanged($prior);
+        $fitment = match (true) {
+            $confirmFitment => FitmentStatus::Confirmed->value,
+            $identityChanged => FitmentStatus::Unknown->value,
+            default => $line->fitment_status?->value ?? FitmentStatus::Unknown->value,
+        };
 
         $ackAt = $line->unknown_cost_acknowledged_at;
         $ackBy = $line->unknown_cost_acknowledged_by_user_id;
@@ -111,7 +117,8 @@ final class SyncLinePricingReadiness
             $intentionalZeroSell && $sellCents === 0 => SellingPriceBasis::IntentionalZero->value,
             $unitPriceCents === null => SellingPriceBasis::Unresolved->value,
             $sellCents > 0 => SellingPriceBasis::Established->value,
-            $sellCents === 0 => SellingPriceBasis::IntentionalZero->value,
+            // Explicit $0 without intentionalZeroSell is unresolved, not complimentary.
+            $sellCents === 0 => SellingPriceBasis::Unresolved->value,
             default => SellingPriceBasis::Unresolved->value,
         };
 
@@ -157,6 +164,23 @@ final class SyncLinePricingReadiness
             return true;
         }
 
+        if ($this->partIdentityChanged($prior)) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * @param  array{
+     *     previous_part_number?: string|null,
+     *     new_part_number?: string|null,
+     *     previous_description?: string|null,
+     *     new_description?: string|null
+     * }  $prior
+     */
+    private function partIdentityChanged(array $prior): bool
+    {
         if (array_key_exists('previous_part_number', $prior)
             && array_key_exists('new_part_number', $prior)
             && trim((string) ($prior['previous_part_number'] ?? '')) !== trim((string) ($prior['new_part_number'] ?? ''))) {
