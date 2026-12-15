@@ -156,6 +156,19 @@ final class ApplyWorkTemplateController
             }
         }
 
+        // If the advisor reviewed a per-line map that no longer matches server allocation, require renewed review.
+        $clientMap = $data['hours_by_template_line_id'] ?? null;
+        if (is_array($clientMap) && $clientMap !== []) {
+            foreach ($projection->hoursByTemplateLineId as $templateLineId => $hours) {
+                $clientValue = $clientMap[$templateLineId] ?? $clientMap[(string) $templateLineId] ?? null;
+                if ($clientValue === null || abs(round((float) $clientValue, 2) - round((float) $hours, 2)) > 0.011) {
+                    throw ValidationException::withMessages([
+                        'historical_labor_hours' => 'Historical labor preparation changed since preview. Refresh canned job guidance and review again.',
+                    ]);
+                }
+            }
+        }
+
         return [
             'tier' => $projection->tier->value,
             'hours_by_template_line_id' => $projection->hoursByTemplateLineId,

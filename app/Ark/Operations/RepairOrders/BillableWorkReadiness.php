@@ -8,6 +8,11 @@ use Illuminate\Validation\ValidationException;
 /**
  * Server-side readiness for customer-facing and finalization gates (I0).
  * Legacy null bases are grandfathered as established/complete.
+ *
+ * Scopes:
+ * - Customer estimate: lines on concerns that count toward the customer estimate total.
+ * - Authorization: lines on the concern being authorized.
+ * - Final invoice / posting: approved invoiceable lines only (deferred/declined excluded).
  */
 final class BillableWorkReadiness
 {
@@ -66,10 +71,56 @@ final class BillableWorkReadiness
         return array_values(array_unique($reasons));
     }
 
+    /**
+     * Lines that appear on the customer estimate worksheet (excludes draft/deferred/declined).
+     *
+     * @return Collection<int, RepairOrderLine>
+     */
+    public function linesInCustomerEstimateScope(RepairOrder $repairOrder): Collection
+    {
+        $repairOrder->loadMissing(['lines.concern']);
+        $hasApproved = $repairOrder->concerns
+            ->contains(fn (RepairOrderConcern $concern): bool => $concern->disposition === RepairOrderConcernDisposition::Approved);
+
+        return $repairOrder->lines
+            ->filter(function (RepairOrderLine $line) use ($hasApproved): bool {
+                if (! $this->lineParticipatesInCustomerBillableScope($line)) {
+                    return false;
+                }
+
+                $disposition = $line->concern?->disposition;
+                if (! $disposition instanceof RepairOrderConcernDisposition) {
+                    return true;
+                }
+
+                return $disposition->countsTowardEstimateTotal($hasApproved);
+            })
+            ->values();
+    }
+
+    /**
+     * Lines included in the final invoice / posting authority (approved work only).
+     *
+     * @return Collection<int, RepairOrderLine>
+     */
+    public function linesInFinalInvoiceScope(RepairOrder $repairOrder): Collection
+    {
+        $repairOrder->loadMissing(['lines.concern']);
+
+        return $repairOrder->lines
+            ->filter(function (RepairOrderLine $line): bool {
+                if (! $this->lineParticipatesInCustomerBillableScope($line)) {
+                    return false;
+                }
+
+                return $line->concern?->disposition === RepairOrderConcernDisposition::Approved;
+            })
+            ->values();
+    }
+
     public function assertRepairOrderReadyForCustomerEstimate(RepairOrder $repairOrder): void
     {
-        $repairOrder->loadMissing('lines');
-        $reasons = $this->blockingReasonsForLines($repairOrder->lines);
+        $reasons = $this->blockingReasonsForLines($this->linesInCustomerEstimateScope($repairOrder));
         if ($reasons !== []) {
             throw ValidationException::withMessages([
                 'estimate' => $reasons[0],
@@ -92,16 +143,21 @@ final class BillableWorkReadiness
 
     public function assertRepairOrderReadyForFinalInvoice(RepairOrder $repairOrder): void
     {
-        $repairOrder->loadMissing('lines');
-        $reasons = $this->blockingReasonsForLines(
-            $repairOrder->lines->filter(fn (RepairOrderLine $line): bool => $this->lineParticipatesInCustomerBillableScope($line))
-        );
+        $reasons = $this->blockingReasonsForLines($this->linesInFinalInvoiceScope($repairOrder));
         if ($reasons !== []) {
             throw ValidationException::withMessages([
                 'invoice' => $reasons[0],
                 'unresolved_work' => $reasons,
             ]);
         }
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function blockingReasonsForFinalization(RepairOrder $repairOrder): array
+    {
+        return $this->blockingReasonsForLines($this->linesInFinalInvoiceScope($repairOrder));
     }
 
     public function profitabilityIsUnknown(RepairOrderLine $line): bool

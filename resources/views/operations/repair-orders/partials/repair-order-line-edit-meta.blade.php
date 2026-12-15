@@ -27,7 +27,7 @@
                     <span @class([
                         'ops-line-card__margin-label',
                         'ops-line-card__margin-label--'.$profitability['tone'],
-                    ])>{{ $profitability['label'] }} {{ $profitability['percent'] }}%</span>
+                    ])>{{ $profitability['label'] }}@if (($profitability['tone'] ?? '') !== 'unknown') {{ $profitability['percent'] }}%@endif</span>
                 @endif
                 @foreach ($editPricingSegments as $pricingSegment)
                     <span class="ops-line-card__facts-sep" aria-hidden="true">•</span>

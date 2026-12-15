@@ -4,62 +4,69 @@ namespace App\Ark\Operations\WorkTemplates;
 
 /**
  * Deterministic proportional allocation of prepared historical hours across template labor lines.
+ * Uses integer hundredths arithmetic to avoid floating-point drift.
  */
 final class AllocateHistoricalLaborHours
 {
     /**
-     * @param  list<float>  $templateHours  positive labor defaults in template order
+     * @param  list<float>  $templateHours  labor defaults in template order (nonnegative)
      * @return list<float> allocated hours (2 decimal places), sum equals round(total, 2)
      */
     public function proportionally(array $templateHours, float $totalHours): array
     {
-        $totalHours = round(max(0, $totalHours), 2);
-        $weights = array_map(static fn (float $h): float => max(0.0, $h), $templateHours);
-        $weightSum = array_sum($weights);
+        $totalHundredths = (int) round(max(0, $totalHours) * 100);
+        $weightHundredths = array_map(
+            static fn (float $h): int => (int) round(max(0.0, $h) * 100),
+            $templateHours,
+        );
+        $weightSum = array_sum($weightHundredths);
 
-        if ($weights === [] || $weightSum <= 0.0) {
+        if ($weightHundredths === [] || $weightSum <= 0) {
             return [];
         }
 
-        if (count($weights) === 1) {
-            return [$totalHours];
+        if (count($weightHundredths) === 1) {
+            return [$totalHundredths / 100];
         }
 
-        $raw = [];
-        foreach ($weights as $weight) {
-            $raw[] = $totalHours * ($weight / $weightSum);
+        $rawHundredths = [];
+        $floored = [];
+        foreach ($weightHundredths as $weight) {
+            // Exact rational share in hundredths; keep fractional remainder for largest-remainder.
+            $exact = ($totalHundredths * $weight) / $weightSum;
+            $floor = (int) floor($exact);
+            $rawHundredths[] = $exact;
+            $floored[] = $floor;
         }
 
-        $floored = array_map(static fn (float $h): float => floor($h * 100) / 100, $raw);
         $allocatedSum = array_sum($floored);
-        $residualCents = (int) round(($totalHours - $allocatedSum) * 100);
+        $residual = $totalHundredths - $allocatedSum;
 
-        // Largest remainder: give leftover hundredths to lines with largest fractional parts.
         $fractions = [];
-        foreach ($raw as $index => $value) {
-            $fractions[$index] = $value - $floored[$index];
+        foreach ($rawHundredths as $index => $exact) {
+            $fractions[$index] = $exact - $floored[$index];
         }
         arsort($fractions);
 
         $result = $floored;
         foreach (array_keys($fractions) as $index) {
-            if ($residualCents <= 0) {
+            if ($residual <= 0) {
                 break;
             }
-            $result[$index] = round($result[$index] + 0.01, 2);
-            $residualCents--;
+            $result[$index]++;
+            $residual--;
         }
 
-        // Guard exact total (floating noise).
-        $sum = round(array_sum($result), 2);
-        if ($sum !== $totalHours && $result !== []) {
+        // Exact total guard (should already hold with integer arithmetic).
+        $sum = array_sum($result);
+        if ($sum !== $totalHundredths && $result !== []) {
             $last = array_key_last($result);
-            $result[$last] = round($result[$last] + ($totalHours - $sum), 2);
+            $result[$last] += ($totalHundredths - $sum);
             if ($result[$last] < 0) {
-                $result[$last] = 0.0;
+                $result[$last] = 0;
             }
         }
 
-        return array_map(static fn (float $h): float => round(max(0.0, $h), 2), $result);
+        return array_map(static fn (int $h): float => round(max(0, $h) / 100, 2), $result);
     }
 }

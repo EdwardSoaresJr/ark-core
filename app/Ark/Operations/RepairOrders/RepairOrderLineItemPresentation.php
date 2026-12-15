@@ -225,7 +225,11 @@ final class RepairOrderLineItemPresentation
     /** Tabler text color for a profitabilityMeter() tone, matching the margin label palette. */
     public static function profitabilityTablerColor(string $tone): string
     {
-        return $tone === 'excellent' ? 'teal' : 'secondary';
+        return match ($tone) {
+            'excellent' => 'teal',
+            'unknown' => 'orange',
+            default => 'secondary',
+        };
     }
 
     /**
@@ -240,6 +244,15 @@ final class RepairOrderLineItemPresentation
     {
         if (! $line->isPart()) {
             return null;
+        }
+
+        if ($line->profitabilityIsUnknown() || $line->part_cost_cents === null) {
+            return [
+                'percent' => 0,
+                'fill_percent' => 0,
+                'tone' => 'unknown',
+                'label' => 'Unknown',
+            ];
         }
 
         $rawPercent = $line->grossMarginPercentage();

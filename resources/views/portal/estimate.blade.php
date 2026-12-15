@@ -93,7 +93,13 @@
                 ])
             </div>
 
-            @if ($canAuthorize)
+            @if (! empty($customerFacingBlocked ?? false))
+                <div class="mt-5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950" role="alert">
+                    <p class="font-semibold">This estimate is being updated by the shop</p>
+                    <p class="mt-1">Some recommended work still needs pricing or fitment confirmation before you can review or authorize it. Please contact the shop if you need help.</p>
+                    {{-- Do not list internal acquisition-cost details to customers. --}}
+                </div>
+            @elseif ($canAuthorize)
                 @include('portal.partials._estimate-authorize-instructions', [
                     'depositEnabled' => $depositEnabled,
                     'class' => 'mt-5',

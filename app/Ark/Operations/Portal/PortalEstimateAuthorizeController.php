@@ -11,6 +11,7 @@ use App\Ark\Operations\Communications\OperationalCommunicationDirection;
 use App\Ark\Operations\Communications\OperationalCommunicationType;
 use App\Ark\Operations\Financial\EstimateTotalsCalculator;
 use App\Ark\Operations\Financial\RepairOrderDefaultDepositCalculator;
+use App\Ark\Operations\RepairOrders\BillableWorkReadiness;
 use App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition;
 use App\Ark\Operations\Settings\ShopDisplayTimezone;
 use App\Ark\Operations\Settings\ShopSettings;
@@ -30,14 +31,27 @@ class PortalEstimateAuthorizeController
         EstimateTotalsCalculator $totalsCalculator,
         RepairOrderDefaultDepositCalculator $defaultDepositCalculator,
         CommunicationEventRecorder $communicationEvents,
+        BillableWorkReadiness $billableWorkReadiness,
     ): RedirectResponse {
         $accessToken = $resolve->execute($token, touchViewed: false);
 
         abort_unless($accessToken !== null, 404);
 
         $repairOrder = $accessToken->repairOrder()
-            ->with(['customer', 'concerns'])
+            ->with(['customer', 'concerns', 'lines'])
             ->firstOrFail();
+
+        // Re-check live worksheet readiness — token creation alone is insufficient.
+        try {
+            $billableWorkReadiness->assertRepairOrderReadyForCustomerEstimate($repairOrder);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return redirect()
+                ->route('portal.estimates.show', ['token' => $token])
+                ->withErrors([
+                    'authorization' => $e->errors()['estimate'][0]
+                        ?? 'This estimate has incomplete pricing and cannot be authorized yet.',
+                ]);
+        }
 
         $mode = $authorization->authorizationMode($repairOrder);
 

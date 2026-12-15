@@ -58,13 +58,8 @@ final class RepairOrderFinancialPresenter
         $depositWorkspaceLines = $this->defaultDepositCalculator->workspaceLines($repairOrder);
         $closeoutBlockingReason = $this->closeout->blockingReason($repairOrder, balance: $balance, invoice: $invoice);
         $isPaid = $balance->isPaid();
-        $canPost = $repairOrder->posted_at === null
-            && $repairOrder->close_variant_key !== 'lost'
-            && $balance->hasIssuedInvoice
-            && $isPaid;
-        $postBlockingReason = $canPost
-            ? null
-            : $this->posting->blockingReason($repairOrder, balance: $balance, invoice: $invoice);
+        $postBlockingReason = $this->posting->blockingReason($repairOrder, balance: $balance, invoice: $invoice);
+        $canPost = $postBlockingReason === null;
 
         $remainingSuggestedDepositCents = $this->depositGuard->remainingSuggestedDepositCents(
             $repairOrder,

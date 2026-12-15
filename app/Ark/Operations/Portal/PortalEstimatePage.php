@@ -9,12 +9,14 @@ use App\Ark\Operations\Documents\EstimateDocumentService;
 use App\Ark\Operations\Evidence\EvidenceProjection;
 use App\Ark\Operations\Evidence\RecordEvidenceCustomerPresentedAction;
 use App\Ark\Operations\Payments\CardPresentCaptureProjection;
+use App\Ark\Operations\RepairOrders\BillableWorkReadiness;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Operations\Settings\ShopSettings;
 use App\Ark\Runtime\Authorization\ArkCapability;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 
 final class PortalEstimatePage
 {
@@ -30,6 +32,7 @@ final class PortalEstimatePage
         private readonly PortalEstimateDepositProjection $depositProjection,
         private readonly EvidenceProjection $evidenceProjection,
         private readonly RecordEvidenceCustomerPresentedAction $recordEvidencePresented,
+        private readonly BillableWorkReadiness $billableWorkReadiness,
     ) {}
 
     public function shouldRecordCustomerView(Request $request): bool
@@ -100,6 +103,19 @@ final class PortalEstimatePage
         $pendingConcerns = $this->authorization->pendingRecommendedConcerns($repairOrder);
         $canAuthorize = $this->authorization->canAuthorize($repairOrder);
 
+        // Existing tokens must not expose newly unresolved billable work as a legitimate quote.
+        $customerFacingBlocked = false;
+        $customerFacingBlockReasons = [];
+        if (! $staffPreview && $accessToken !== null) {
+            try {
+                $this->billableWorkReadiness->assertRepairOrderReadyForCustomerEstimate($repairOrder);
+            } catch (ValidationException $e) {
+                $customerFacingBlocked = true;
+                $customerFacingBlockReasons = array_values($e->errors()['unresolved_work'] ?? [$e->getMessage()]);
+                $canAuthorize = false;
+            }
+        }
+
         $customerEvidence = $this->evidenceProjection
             ->forRepairOrder($repairOrder, customerFacing: true)
             ->map(function (array $row) use ($plainToken, $repairOrder): array {
@@ -144,6 +160,8 @@ final class PortalEstimatePage
             'estimatePdfAvailable' => $document !== null && $this->documents->hasViewablePdf($document),
             'authorizationMode' => $this->authorization->authorizationMode($repairOrder),
             'canAuthorize' => $canAuthorize,
+            'customerFacingBlocked' => $customerFacingBlocked,
+            'customerFacingBlockReasons' => $customerFacingBlockReasons,
             'pendingConcerns' => $pendingConcerns,
             'authorizationForm' => $canAuthorize
                 ? PortalEstimateAuthorizationFormProjection::fromSnapshotAndPendingConcerns($snapshot, $pendingConcerns)

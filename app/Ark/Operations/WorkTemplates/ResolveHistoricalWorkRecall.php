@@ -334,20 +334,18 @@ final class ResolveHistoricalWorkRecall
             return false;
         }
 
-        if ($count === 1) {
-            return $bucket->every(fn (array $row): bool => $row['labor_line_count'] === 1);
-        }
-
         $templateSignatures = $templateLabor
             ->map(fn (WorkTemplateLine $line): string => $this->normalizeText($line->description) ?? '')
             ->all();
 
+        // Equal line count alone is never sufficient — including single-labor templates.
         return $bucket->every(function (array $row) use ($count, $templateSignatures): bool {
             if ($row['labor_line_count'] !== $count) {
                 return false;
             }
 
-            // Require pairwise description signatures to match (order-sensitive).
+            // Require pairwise description signatures (order-sensitive). Without matching
+            // descriptions/operation identity, present history for reference only.
             return $row['labor_signatures'] === $templateSignatures;
         });
     }

@@ -61,6 +61,27 @@
                 'submitLabel' => 'Save Part',
             ])
 
+            <div class="mt-3 d-flex flex-column gap-2">
+                @if ($line->selling_price_basis === \App\Ark\Operations\RepairOrders\SellingPriceBasis::Unresolved
+                    || ((int) $line->unit_price_cents === 0 && $line->selling_price_basis !== \App\Ark\Operations\RepairOrders\SellingPriceBasis::IntentionalZero))
+                    <label class="form-check">
+                        <input type="checkbox" class="form-check-input" name="intentional_zero_sell" value="1">
+                        <span class="form-check-label">Set customer price as intentional $0 (authorized free / included)</span>
+                    </label>
+                @endif
+                @if ($line->fitment_status === \App\Ark\Operations\RepairOrders\FitmentStatus::RequiredUnresolved
+                    || $line->fitment_status === \App\Ark\Operations\RepairOrders\FitmentStatus::Unknown)
+                    <label class="form-check">
+                        <input type="checkbox" class="form-check-input" name="confirm_fitment" value="1">
+                        <span class="form-check-label">Confirm required fitment for this vehicle</span>
+                    </label>
+                @endif
+                <label class="form-check">
+                    <input type="checkbox" class="form-check-input" name="cost_is_estimated" value="1" @checked($line->acquisition_cost_basis === \App\Ark\Operations\RepairOrders\AcquisitionCostBasis::Estimated)>
+                    <span class="form-check-label">Acquisition cost is estimated (not yet verified)</span>
+                </label>
+            </div>
+
             <div class="mt-3">
                 @include('operations.repair-orders.partials.repair-order-line-financial-controls', [
                     'financialOptions' => app(\App\Ark\Operations\EstimatePricing\LineFinancialOptionsPresenter::class)

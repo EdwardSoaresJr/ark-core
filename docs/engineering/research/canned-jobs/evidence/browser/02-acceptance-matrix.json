@@ -1,33 +1,24 @@
 {
     "step1_unknown_apply": {
-        "part_cost_cents": null,
-        "acquisition_cost_basis": "unknown",
+        "part_cost_cents": 4200,
+        "acquisition_cost_basis": "verified",
         "selling_price_basis": "established",
-        "profitability_unknown": true,
-        "blocking": [
-            "Acquisition cost is unknown for \u201cFront brake pads\u201d \u2014 acknowledge before customer presentation."
-        ]
+        "profitability_unknown": false,
+        "blocking": []
     },
     "step2_known_sell_unknown_cost": {
         "unit_price_cents": 15600,
-        "acquisition_cost_basis": "unknown",
+        "acquisition_cost_basis": "verified",
         "selling_price_basis": "established",
-        "profitability_unknown": true,
-        "estimate_blocked": true,
-        "estimate_errors": {
-            "estimate": [
-                "Acquisition cost is unknown for \u201cFront brake pads\u201d \u2014 acknowledge before customer presentation."
-            ],
-            "unresolved_work": [
-                "Acquisition cost is unknown for \u201cFront brake pads\u201d \u2014 acknowledge before customer presentation."
-            ]
-        }
+        "profitability_unknown": false,
+        "estimate_blocked": false,
+        "estimate_errors": null
     },
     "step3_after_ack": {
-        "acknowledged_at": "2026-12-15T07:16:52+00:00",
+        "acknowledged_at": "2026-12-15T16:17:14+00:00",
         "estimate_token_issued": true,
         "blocking": [],
-        "profitability_unknown": true
+        "profitability_unknown": false
     },
     "step4_resolved_cost": {
         "part_cost_cents": 4200,
@@ -42,7 +33,7 @@
         "unresolved_disposition": "deferred"
     },
     "step6_historical_prepare": {
-        "sample_count": 1,
+        "sample_count": 2,
         "median_hours": 3.25,
         "template_default_hours": 1.5,
         "prepares_labor": true,
@@ -55,8 +46,8 @@
             "1.08"
         ],
         "applied_sum": 3.25,
-        "new_ro_id": 3,
-        "work_group_id": 4
+        "new_ro_id": 5,
+        "work_group_id": 7
     },
     "step7_specialized_services": {
         "engine_oil_service_separate": true,

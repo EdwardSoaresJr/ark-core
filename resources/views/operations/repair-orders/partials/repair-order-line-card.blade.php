@@ -27,7 +27,9 @@
     $lineEditUrl = $lineEditUrl ?? route('operations.repair-orders.show', ['repairOrder' => $repairOrder, 'editing_line' => $line->id]);
     $factPriceLabel = $isPartLine || $line->type->value === 'sublet' ? 'Cost' : 'Price';
     $factPriceValue = $isPartLine || $line->type->value === 'sublet'
-        ? ($line->part_cost_cents !== null ? $totals->format($line->part_cost_cents) : $totals->format($line->unit_price_cents))
+        ? ($line->part_cost_cents !== null
+            ? $totals->format($line->part_cost_cents)
+            : ($isPartLine ? 'Unknown' : $totals->format($line->unit_price_cents)))
         : $totals->format($line->unit_price_cents);
     $contextLines = $isViewMode
         ? RepairOrderLineItemPresentation::viewContextLines($line)
@@ -47,6 +49,14 @@
         )
         : collect();
     $canEditLine = $showActions && ! ($isTerminal ?? true) && $lineGrid !== 'review';
+    $canAcknowledgeUnknownCost = $isPartLine
+        && $canEditLine
+        && ! $line->isCustomerSupplied()
+        && $line->part_cost_cents === null
+        && $line->acquisition_cost_basis === \App\Ark\Operations\RepairOrders\AcquisitionCostBasis::Unknown
+        && $line->selling_price_basis === \App\Ark\Operations\RepairOrders\SellingPriceBasis::Established
+        && $line->unknown_cost_acknowledged_at === null
+        && auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersManage->value);
 @endphp
 
 @if ($isNoteLine)
@@ -252,7 +262,7 @@
                         :items="$profitabilityInspect['items'] ?? []"
                         :footer="$profitabilityInspect['footer'] ?? null"
                     >
-                        <span class="fw-medium text-{{ RepairOrderLineItemPresentation::profitabilityTablerColor($profitability['tone']) }}">{{ $profitability['label'] }} {{ $profitability['percent'] }}%</span>
+                        <span class="fw-medium text-{{ RepairOrderLineItemPresentation::profitabilityTablerColor($profitability['tone']) }}">{{ $profitability['label'] }}@if (($profitability['tone'] ?? '') !== 'unknown') {{ $profitability['percent'] }}%@endif</span>
                     </x-operations.inspect-popover>
                 @endif
             </div>
@@ -273,6 +283,23 @@
             @foreach ($contextLines as $contextLine)
                 <p class="small text-secondary mt-1 mb-0">{{ $contextLine }}</p>
             @endforeach
+
+            @if ($canAcknowledgeUnknownCost)
+                <form
+                    method="POST"
+                    action="{{ route('operations.repair-orders.lines.acknowledge-unknown-cost', [$repairOrder, $line]) }}"
+                    class="mt-2"
+                    data-line-card-ignore
+                >
+                    @csrf
+                    <button type="submit" class="btn btn-sm btn-outline-warning">
+                        Acknowledge unknown cost for customer presentation
+                    </button>
+                    <p class="small text-secondary mt-1 mb-0">Gross profit stays unknown until acquisition cost is entered.</p>
+                </form>
+            @elseif ($isPartLine && $line->unknown_cost_acknowledged_at && $line->profitabilityIsUnknown())
+                <p class="small text-orange mt-1 mb-0">Unknown cost acknowledged — profitability incomplete.</p>
+            @endif
 
             @php
                 $lineTreatment = \App\Ark\Operations\EstimatePricing\FinancialTreatment::fromStored($line->financial_treatment ?? null);

@@ -66,6 +66,17 @@ class RepairOrderLineUpdateController
                 $pricingAttributes['part_cost_cents'] ?? null,
                 (int) ($pricingAttributes['unit_price_cents'] ?? 0),
                 $request->boolean('confirm_fitment'),
+                $request->boolean('intentional_zero_sell'),
+                $request->boolean('cost_is_estimated'),
+                [
+                    'previous_quantity' => $prior['quantity'] ?? $line->quantity,
+                    'new_quantity' => $quantity,
+                    'previous_unit_price_cents' => $line->unit_price_cents,
+                    'previous_part_number' => $line->part_number,
+                    'new_part_number' => $pricingAttributes['part_number'] ?? null,
+                    'previous_description' => $line->description,
+                    'new_description' => $data['description'] ?? $line->description,
+                ],
             )
             : [
                 'acquisition_cost_basis' => AcquisitionCostBasis::NotApplicable->value,
