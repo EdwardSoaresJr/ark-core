@@ -1,7 +1,7 @@
 # I0 Financial Integrity — Remediation Ledger (PR #381)
 
 **Starting reviewed HEAD:** `49954440338770f6eb4138bd0ae1269898b43cd8`  
-**Final candidate HEAD:** *(set after push — see PR #381)*  
+**Final candidate HEAD:** `f2aee659e8fa4ee010ec97714cffc9e5bb585d18`  
 **Branch:** `feature/canned-jobs-i0-integrity`  
 **Worktree:** `/Users/edwardsoares/Herd/ark-core-i0-integrity`  
 **Canonical main at branch point:** `23229430e53741b40bc9bcbf951b093071aa5ec9`  
