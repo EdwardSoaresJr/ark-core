@@ -227,5 +227,10 @@ Cover:
 | DEF-64 catalog sync restores lanes | Yes | I / B | |
 | DEF-65 Today Parts received label | Yes | T | Copy. |
 | DEF-66 technicians lack procurement/RA manage | Policy | T | Current grants; do not widen via lifecycle. |
+| DEF-67 blade status identity checks | Yes | I | Use `is()` / slug value. Ready Pickup closeout warning is currently hidden. |
+| DEF-68 import unmapped Closed | Document | — | Historical import writer. Do not treat as verified close. |
+| DEF-69 shop-floor custom slug drop | Yes | I / P | Current-slug reporting/query fix. |
+| DEF-70 backfill forceFill | Document | — | Do not reuse as four-state migration. |
+| DEF-71 technician finding Draft→Estimate | Yes | I | Align catalog role with finding-note writer. |
 
 Each later PR is independently reviewable. No single enormous workflow PR. Integrity PRs must not require Slice L.

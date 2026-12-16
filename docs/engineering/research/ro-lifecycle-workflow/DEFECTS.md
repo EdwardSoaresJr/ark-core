@@ -306,6 +306,36 @@ Technician Today section `parts_received` is titled “Parts received” and lis
 
 Web procurement PATCH and Repair Action communication require `repair_orders.manage` (`routes/web.php:2084-2086`, `:2000-2002`). Default technicians have view, production, and lifecycle, not manage (`config/ark-permissions.php:82-88`). They can change concern production. Parts receipt and Repair Action Latest Update/status remain advisor/manage work unless a shop adds manage.
 
+## Additional source-verified defects from the delayed lifecycle, portal, permission, concern, and Shop Board audits
+
+Verified on Core `4e41b9f8` after the delayed audits. Alternative C still holds. These are current-code findings, not architecture changes.
+
+### DEF-67 Blade identity checks never match catalog-backed RO status
+
+`$repairOrder->status` is `RepairOrderWorkflowStatus` (`RepairOrderStatusCast.php:11-16`). Several views compare that object to a `RepairOrderStatus` enum with `===`:
+
+- Waiting Parts helper copy on the parts rail (`repair-order-rail-tab-parts.blade.php:58`)
+- Waiting Parts helper copy on the lifecycle panel (`repair-order-lifecycle-panel.blade.php:95`)
+- Ready Pickup closeout-blocking warning on the financial rail (`financial-rail.blade.php:368`)
+
+Those conditions are always false. The Ready Pickup closeout warning is therefore hidden even when `closeoutBlockingReason` is set. This is the same class of type mismatch as DEF-41. `->is(...)` or `status->value` is the working comparison. `RepairOrderOrientationEngine` already uses `status->enum()`, so those orientation labels still match system slugs (`RepairOrderOrientationEngine.php:85-114`).
+
+### DEF-68 Legacy import maps unmapped statuses to Closed without closeout
+
+`LegacyArkSmsValueMapper::mapRepairOrderStatus` returns `RepairOrderStatus::Closed` when the legacy status is empty or absent from `config('legacy-arksms-import.status_map')` (`:155-167`). The importer then persists that slug (`LegacyArkSmsImporter.php:264-288`). That write does not run `RepairOrderLifecycleTransition`, closeout authority, invoice, or posting. A later status project must not treat imported Closed rows as verified commercial close.
+
+### DEF-69 Shop-floor open query omits custom statuses
+
+`ShopFloorWorkProjection::openStatusSlugs` lists system enum cases that are not terminal (`:352-360`). Custom non-terminal slugs are not queried. Station/shop-floor surfaces can therefore hide custom open ROs even when the advisor board still shows them. This is another custom-slug dropout beside DEF-43 through DEF-45.
+
+### DEF-70 Status-catalog backfill rewrites slugs without lifecycle authority
+
+`BackfillRepairOrderStatusCatalogCommand` `forceFill`s status (`:81`) and maps `ready_for_work` → `approved` (`:25`). It is not scheduled. If run, it bypasses catalog gates, events from `move()`, and closeout. Architecture migration must not reuse this command as the four-state writer.
+
+### DEF-71 Technician finding notes can request Draft → Estimate without the catalog role
+
+Mobile concern notes require `canRecordFinding`, which is `InspectionCaptureLinks::canRecord` (`MobileConcernNoteStoreController.php:25-26`, `MobileStaffAccess.php:95-97`). That allows manage **or** lifecycle (`InspectionCaptureLinks.php:31-41`). `StoreRepairOrderConcernNoteLine` writes the note first, then moves a Draft RO to Estimate through `lifecycle->move` with the actor (`:36-52`). Default `draft → estimate` roles are admin and advisor (`RepairOrderStatusCatalogDefaults.php:192`). A default technician can therefore pass the finding HTTP gate, persist the note, and then receive a 422 from `move()` (`RepairOrderLifecycleTransition.php:256-267`) because the technician lacks the catalog role. This is a gate mismatch and a partial-write hazard, not a silent Draft→Estimate bypass.
+
 ## Not claimed
 
 - No live DB audit of invalid status values.

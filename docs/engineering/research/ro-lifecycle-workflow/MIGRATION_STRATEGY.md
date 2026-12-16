@@ -121,3 +121,5 @@ Before implementation, export distinct `repair_orders.status` values per tenant 
 - Auto-present newly added work.
 - Fabricate Declined/Deferred to make a closed RO look fully decided.
 - Execute migrate on production from this packet.
+- Reuse `BackfillRepairOrderStatusCatalogCommand` or legacy import Closed mapping as the four-state writer.
+- Treat imported Closed rows as verified closeout. Unmapped import statuses became Closed without invoice, payment, or posting gates (DEF-68).

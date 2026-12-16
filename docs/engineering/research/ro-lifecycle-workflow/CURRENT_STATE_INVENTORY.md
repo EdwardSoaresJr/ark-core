@@ -67,6 +67,8 @@ When the catalog is empty, fallback is `RepairOrderStatus::legacyAllowedOperatio
 | `AdvanceRepairOrderAfterCustomerAuthorizationAction` | toward Approved, then Ready for Work | yes |
 | `RetreatRepairOrderAfterAuthorizationRevocationAction` | Approved/WIP family → Waiting Approval | **no**, direct `update` (`:45`). Also called from disposition change and artisan retreat. |
 | `SendReviewRequestController` | optional Closed Paid | yes, `lifecycle->move` |
+| `LegacyArkSmsImporter` | mapped slug, or Closed when unmapped/empty | **no**. Unmapped import Closed is not closeout (DEF-68). |
+| `BackfillRepairOrderStatusCatalogCommand` | catalog slug rewrite, including `ready_for_work` → `approved` | **no**, `forceFill` (`:81`). Not scheduled (DEF-70). |
 | Diagnostics fixtures | test/demo rows | not production |
 
 `SendEstimateLinkAction` and `EstimateDocumentEmailDelivery` call the awaiting-approval marker after send. `RepairOrderEstimatePortalLinkController` mints a token and does **not** mark Waiting Approval.

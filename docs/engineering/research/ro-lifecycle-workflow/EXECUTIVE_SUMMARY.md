@@ -110,6 +110,9 @@ See [DEFECTS.md](DEFECTS.md). Reviewers should treat these as independent of the
 34. Shop Board `?tech=` matches only the first owned Repair Action, then the RO assignee (medium).
 35. Customer-supplied line edit can rewrite procurement without the transition graph; line delete does not resync concern Waiting Parts (medium).
 36. Status-catalog sync re-enables and renames system Shop Board lanes (medium, configuration).
+37. Blade `===` comparisons against `RepairOrderStatus` never match catalog-backed status, hiding Waiting Parts helper copy and the Ready Pickup closeout warning (medium, UI).
+38. Legacy import maps unmapped statuses to Closed without closeout (medium, historical writer).
+39. Shop-floor open query omits custom statuses (medium, reporting).
 
 ## Industry pattern worth keeping
 

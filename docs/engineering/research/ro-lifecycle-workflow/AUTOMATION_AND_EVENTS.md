@@ -10,7 +10,7 @@ Automatic RO status today:
 
 | Trigger | Result | Authority |
 | --- | --- | --- |
-| First estimate line, note, oil service, work template, deferred add, recommendation, RTE labor, PartsTech import, dealer quote | Draft → Estimate | lifecycle move (`StoreRepairOrderLine.php:128-129` and sibling writers) |
+| First estimate line, note, oil service, work template, deferred add, recommendation, RTE labor, PartsTech import, dealer quote | Draft → Estimate | lifecycle move (`StoreRepairOrderLine.php:128-129` and sibling writers). Finding notes write the note before that move; a technician actor can 422 after the note persists (DEF-71). |
 | SMS/email estimate send from Draft/Estimate | Waiting Approval if allowed | `MarkEstimateAwaitingCustomerApprovalAction` after send |
 | Customer/staff Record-approval with invoiceable approved work | Approved then Ready for Work if not past approval | `RecordCustomerAuthorizationAction` writes disposition without a disposition event, then `AdvanceRepairOrderAfterCustomerAuthorizationAction`. Portal authorize passes `actor = null`, which skips catalog role checks. |
 | Worksheet/mobile concern Approved | Disposition, event, scope; no I0 concern check | `UpdateConcernDispositionAction`. Does not itself advance RO lifecycle except retreat when no approved invoiceable work remains. |

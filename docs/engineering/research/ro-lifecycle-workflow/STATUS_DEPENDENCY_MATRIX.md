@@ -12,7 +12,7 @@ Core `4e41b9f8`. Paths are repository-relative. “Write” means the code store
 | Transitions | `RepairOrderStatusCatalog.php:329-374`; defaults `:191-234` |
 | Who may move | Catalog transition roles; desktop route `permission:repair_orders.manage\|repair_orders.lifecycle` (`routes/web.php:1688-1690`); mobile `MobileStaffAccess::canChangeRepairOrderLifecycle` requires `repair_orders.manage` (`MobileStaffAccess.php:121-130`) |
 | Central writer | `RepairOrderLifecycleTransition::move` `:239-379` |
-| Direct writer | `RetreatRepairOrderAfterAuthorizationRevocationAction.php:45` |
+| Direct writer | `RetreatRepairOrderAfterAuthorizationRevocationAction.php:45`; also import unmapped Closed (`LegacyArkSmsValueMapper.php:164`) and backfill `forceFill` (`BackfillRepairOrderStatusCatalogCommand.php:81`) |
 | Create writers | `RepairOrderDraftStoreController.php:41-48`; `AdvisorIntakeService.php:75-81`; `MoveRepairOrderConcernToNewRepairOrderAction.php:50` |
 | Auto writers | `StoreRepairOrderLine.php:128-129`; `MarkEstimateAwaitingCustomerApprovalAction.php:58-82`; `AdvanceRepairOrderAfterCustomerAuthorizationAction.php:47-67` |
 | Manual vs derived | Manual except the auto writers above |
