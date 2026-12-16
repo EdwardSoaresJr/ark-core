@@ -22,7 +22,7 @@ Assignment skip is staff-derived. `SoloShopOperations::isSoloOwnerShop()` is tru
 
 | Event | Production effect |
 | --- | --- |
-| Technician starts work on a Repair Action / concern | May set In Progress and, if authorized, may move primary Estimates → WIP. Does not authorize. Clock and payment do not do this. |
+| Technician starts work on a Repair Action / concern | Records production commencement. If authorized, production column In Progress. Does not authorize. Clock and payment do not do this. Ready for Work is authorized and not started. |
 | Clock in | None on the RO. |
 | Clock out | None. Not complete. |
 | Parts unresolved on a production-tracked concern | Waiting Parts via existing sync, but only after a procurement PATCH today. Line create, line edit, and line delete do not sync. |
@@ -33,7 +33,7 @@ Assignment skip is staff-derived. `SoloShopOperations::isSoloOwnerShop()` is tru
 
 ## Mixed RO
 
-One Repair Action waiting for parts, another in progress: RO primary stays WIP. Board should not force the whole car into Waiting Parts if other authorized work is active. Advisor sees both chips.
+One Repair Action waiting for parts, another in progress: RO primary stays Work in Progress. Production column stays In Progress or Ready for Work if remaining authorized work can proceed. Waiting Parts only when remaining authorized work cannot proceed. Additional recommendations appear in the Estimates workspace.
 
 Diagnosis before authorization: concern production already tracks Draft/Recommended. That is correct for testing packages. Testing Package staff `WorkAuthorization` is not customer Approved. Flag pay still requires Approved.
 

@@ -137,7 +137,7 @@ ARK does not have a Publish button for estimates. Closest mechanisms:
 
 None of these is a complete estimate release. Recommended is currently both “advisor decided this is the recommendation” and “customer may see it.” Those must split: Recommended can remain internal until presented. Document and evidence share controls should stay separate from estimate presentation. Staff preview must not mint a customer-usable token. Copy of a customer link must present first or refuse.
 
-Release work must cover every customer doorway listed above, including documents, inspection, short links, hub, and authenticated vehicle pages. Filtering only the estimate token page leaves the other doors open.
+Release work must cover every customer doorway listed above, including documents, inspection, short links, hub, and authenticated vehicle pages. Filtering only the estimate token page leaves the other doors open. The first integrity PR is this doorway set plus I0 and revoke. See [FIRST_INTEGRITY_PR.md](FIRST_INTEGRITY_PR.md).
 
 ## Portal pricing visibility
 

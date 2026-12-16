@@ -1,91 +1,72 @@
 # Acceptance criteria
 
-For later implementation after owner approval. This packet itself is accepted when an independent reviewer can trace claims to source and the owner register remains unsigned.
+For later implementation after owner approval. This packet itself is accepted when an independent reviewer can trace claims to source, the superseded five-column board is gone from the recommendation, and the owner register remains unsigned except for decisions the owner already established.
 
 ## Packet acceptance
 
 - Provenance distinguishes Core main, Stancl pin, documented production, unreleased I0/Phase 1a, and this proposal.
-- Inventory covers RO, concern, RA, parts, invoice, payment, appointment, inspection, clock, board, portal.
-- Dependency matrix cites files and methods.
-- Industry claims are sourced or marked unverified.
-- The original thirty scenarios are tabulated, plus unpaid unanswered-recommendation close.
+- Inventory and defect list DEF-01 through DEF-71 remain source-backed.
+- Four primary states are distinct from production columns.
+- Estimates workspace is a full-width operational view, not a modal or board lane.
+- Default production columns are Waiting Parts, Ready for Work, In Progress, Completed.
+- Dual workspace membership cannot duplicate records or double-count metrics.
+- Issue #388 is acknowledged and not implemented.
+- First integrity PR is bounded and independent of four-state UI.
 - No production workflow code changed.
-- Canned Jobs Phase 1b untouched.
+- Canned Jobs Phase 1b and PRs #385 / #387 untouched.
 - PR is documentation-only.
 
-## Later product acceptance (when implementation is authorized)
+## Later product acceptance
 
 ### Lifecycle
 
 - Staff see only Estimates, WIP, Completed, Closed as primary states.
-- Draft is not a selectable status.
-- Additional presented recommendations do not move WIP back to Estimates.
-- Close Paid, On account, and Lost still enforce current financial meaning.
-- Solo shops can complete a visit without unused intermediate statuses.
-- Authorization does not, by default, move Estimates to WIP. Start Work or production start does, unless the shop enables auto-advance.
+- Draft is not selectable.
+- Additional presented recommendations do not rewind WIP.
+- Authorization does not start In Progress.
 - Payment and clock-in do not start production.
-- Completed and Closed are allowed with unanswered recommendations. Staff are not required to fabricate Declined or Deferred.
+- Completed and Closed are allowed with unanswered recommendations.
 - Unauthorized performed or invoiced work still blocks finish and close.
+
+### Estimates workspace and board
+
+- Dedicated Estimates workspace is full width, with search, sort, filter, and RO Builder access.
+- Shop Board shows a prominent Estimates count and a return path.
+- Default production columns are the four approved columns.
+- Desktop Kanban is one horizontal row with independent overflow and no wrap or page-wide horizontal scroll.
+- Board, List, and Cards remain available.
+- Ready for Work excludes vehicles that are not present, unless the owner accepts another availability rule.
+- In Progress requires commencement evidence.
+- Waiting Parts requires remaining authorized work to be blocked.
+- Checked-in vehicles without authorized billable work remain visible without a fifth mandatory column.
+- Dual-listed ROs count once in production and once in the Estimates unique-RO badge.
 
 ### Release and portal
 
-- Unpresented Recommended work is absent from customer estimate token pages, PDFs, hub estimate content, login Review estimate, and vehicle estimate PDFs.
-- Login visit summaries omit Draft concern titles.
-- Request approval presents eligible work after I0 readiness. Copy of a customer link never bypasses presentation. Staff estimate, inspection, and payment previews do not mint a customer-usable token.
-- Token or hub existence is not treated as presentation of newly added Recommended work.
-- Additional work can be presented while authorized work continues.
-- Inspection customer URLs use the same publication gate as inspection share, or the owner explicitly accepts the current findings-only rule.
-- Failed SMS does not record a customer view.
-- First portal open still records view.
-- Authorize rejects a stale presented revision.
-- Home/vehicle do not 422 when Recommended pricing is unresolved; Review estimate stays hidden.
+- Unpresented Recommended work is absent from every customer doorway.
+- Request Approval presents eligible work after I0. Copy never bypasses presentation. Staff previews mint no customer-usable token.
+- Existing links do not expose later unpresented recommendations.
+- Home/vehicle do not 422 on unresolved I0 pricing.
 
 ### Integrity
 
-- I0 gates remain on every customer presentation and authorization path, including hub, worksheet Approved, and desktop line create.
-- Retreat uses lifecycle authority.
+- Slice I defects can be accepted on the current lifecycle without four-state UI.
+- First integrity PR covers doorway confidentiality, I0, and revoke.
 - Custom terminals cannot skip closeout.
-- Board/status change cannot post, pay, or authorize.
-- Ready Pickup invoice failure, including I0 unreadiness, is visible and does not silently stamp a completed pickup.
-- Close menus and PATCH use the same close-variant rules.
-- Paid close with blocked posting is visible or transactional; `posted_at` is not assumed from payment or close alone.
-- Issued invoices and approval events are not rewritten by workflow migration.
-- Slice I integrity defects can be accepted on the current lifecycle without four-state UI.
-- Oversized invoice refunds are rejected. Lost close with an unpaid issued invoice is explicit and audited.
-- Added unapproved scope on an Approved concern cannot be finished or invoiced as previously authorized work.
-
-### Board and technicians
-
-- Default five columns remain.
-- Mixed parts/approval conditions do not collapse to one false slug.
-- Technicians can start/complete authorized production without gaining close permission.
-- Clock out does not complete work.
-- Concern Completed, not Repair Action `complete`, is the production-complete authority unless Slice 3 moves production onto Repair Actions.
-- Mobile work list, mobile RO view, technician My Bay, and Today Assigned work use one assignment unit.
-- Shop Board technician filter matches every Repair Action owner on the RO.
-- Catalog sync does not re-enable a shop-deactivated system lane.
+- Ready Pickup invoice failure is visible.
+- Oversized refunds are rejected. Lost unpaid invoices are explicit and audited.
 
 ### Permissions
 
-- Server rejects under-privileged HTTP calls for present, authorize, complete, close, configure.
-- Close requires closeout capability.
-- Mobile authorization-exception HTTP matches the desktop manage gate. The action continues to require advisor/admin. Technicians are not treated as current exception writers.
-- Custom finished statuses cannot skip authorization or closeout.
-- Technicians cannot close, post, or present through lifecycle permission alone.
-- Staff HTTP cannot invoke null-actor transitions. Portal authorize may still use a null actor.
+- Technicians cannot close, post, or present through lifecycle permission.
+- Staff HTTP cannot invoke null-actor transitions.
 
-### Reports
+### Reports and migration
 
-- Metric cutover is flagged. Pre-cutover queries keep historical definitions.
-- Lost remains excluded from sales.
-- Waiting-parts counts are not stuck at zero.
-- Custom statuses remain in open counts and technician/advisor surfaces after mapping.
-
-### Migration
-
+- Unique-RO and opportunity counts are documented and used consistently.
 - Historical slugs and timestamps preserved.
-- Open customer links continue to work after classification. Verified presented and previously authorized work stays available. Newly added work is not auto-presented. Ambiguous legacy exposure follows the recovery procedure.
-- Rollback of application code still serves shops on legacy slugs.
+- Imported Closed and backfill writers are not migration authority.
+- Rollback still serves legacy slugs.
 
 ### Accessibility
 

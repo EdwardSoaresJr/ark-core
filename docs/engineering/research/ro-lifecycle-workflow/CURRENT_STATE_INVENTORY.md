@@ -12,6 +12,8 @@ Source: Core `4e41b9f8`. Hosted pin `800d0e79` matches this inventory except I0 
 
 ### System statuses
 
+Current default board lanes below are **current behavior**, not the recommended four-column production board.
+
 | Slug | Default label | Default board lane | Terminal | Notes |
 | --- | --- | --- | --- | --- |
 | `draft` | Draft | Estimates | no | Create default. Advisor board includes Draft (`operationalQueueValues` fallback and catalog `show_on_advisor_board`). |

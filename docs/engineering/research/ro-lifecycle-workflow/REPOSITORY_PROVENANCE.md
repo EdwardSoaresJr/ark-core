@@ -1,6 +1,6 @@
 # Repository provenance
 
-Investigation date: 15 December 2026. Local clones only. No production SSH, freeze, deploy, or data change.
+Investigation date: 15 December 2026. Architecture reconciliation on 16 December 2026 used the same Core `4e41b9f8` inventory. Local clones only. No production SSH, freeze, deploy, or data change.
 
 ## Canonical source
 

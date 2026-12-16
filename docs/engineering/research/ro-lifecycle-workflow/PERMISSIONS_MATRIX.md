@@ -71,6 +71,7 @@ Additive sync (`AdditiveAuthorizationSynchronizer`) adds missing default grants 
 | Reopen RO | `repair_orders.closeout`, owner decision |
 | Configure workflow | `settings.manage` |
 | Board columns | `settings.manage` |
+| Estimates workspace view | `operations.access` + `repair_orders.view` | Default technicians lack `operations.access`. Presentation, copy, and authorize stay manage/send gates. |
 
 ## Privilege and bypass risks
 

@@ -30,7 +30,7 @@ Each row is a recommendation, not current behavior.
 
 - Trigger: staff present eligible concerns.
 - Preconditions: I0 readiness; concerns Recommended; RO not Closed.
-- Result: presentation rows; token; Estimates → Waiting Approval label/column.
+- Result: presentation rows; token; Estimates workspace awaiting-approval queue. Waiting Approval is not a production Kanban column.
 - Idempotence: re-present same revision is a no-op; new revision updates presentation.
 - Concurrency: RO estimate version.
 - Audit: presentation event.
@@ -42,7 +42,7 @@ Each row is a recommendation, not current behavior.
 
 - Trigger: portal or shop authorization.
 - Preconditions: presented revision matches; I0; concern still Recommended.
-- Result: disposition Approved; ApprovalEvent. Record Work approved. Default: primary Estimates stays Estimates. Start Work or production start is the WIP trigger unless the shop enables auto-advance for same-day authorized work when the vehicle is present (D-16). Future appointments and authorized work awaiting vehicle arrival stay Estimates. Diagnostic-only authorization follows D-04.
+- Result: disposition Approved; ApprovalEvent. Record Work approved. Default: do not start In Progress. If the vehicle is present and authorized work can begin, production column Ready for Work and primary Work in Progress as production management. If the vehicle is not present, Awaiting Vehicle; not immediately dispatchable. Future appointments stay out of Ready for Work. Diagnostic-only authorization follows D-04. Shop automation modes: Automatic / Ask advisor / Notify only. Mandatory safeguards cannot be disabled.
 - Must not treat payment or clock-in as this trigger.
 - Portal authorize may still use a null actor. Staff HTTP must pass the authenticated actor. Null-actor transitions must not be reachable from staff HTTP.
 - Idempotence: same concern already Approved is no-op.
@@ -54,7 +54,7 @@ Each row is a recommendation, not current behavior.
 
 - Trigger: start production on authorized Repair Action.
 - Preconditions: concern Approved (or shop policy allows diagnostic Draft/Recommended production without billing).
-- Result: production In Progress; if primary Estimates and work is authorized, Start Work / production start may move WIP. Authorization alone does not.
+- Result: production In Progress. Authorization alone does not. Primary Work in Progress is production management, not this column.
 - Must not start from unauthorized billable repair.
 - Clock start is not this trigger.
 
@@ -110,6 +110,10 @@ Completed → invoice → Completed.
 Close → post → close.
 
 Status may follow facts; facts must not be written because a label changed, except explicit staff actions that already have their own authority (authorize, post, pay).
+
+## Issue #388 facts
+
+Do not build a second attention or notification engine here. Expose presentation, view, authorization, arrival, commencement, parts receipt, concern completion, invoice, payment, posting, close, and meaningful-progress timestamps. See [ISSUE_388_COORDINATION.md](ISSUE_388_COORDINATION.md).
 
 ## Competing writers to eliminate
 

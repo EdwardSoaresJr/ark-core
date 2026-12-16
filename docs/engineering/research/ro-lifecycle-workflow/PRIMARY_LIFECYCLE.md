@@ -9,108 +9,85 @@ User-facing primary states:
 3. **Completed**
 4. **Closed**
 
-Internal persistence state: **Draft** (or an equivalent `unreleased` flag). Staff do not select it. Board, lifecycle menus, and reports that are user-facing treat Draft as Estimates with a “not ready” internal marker, or hide empty Draft ROs from the board if the shop prefers. Default: show intake Drafts in Estimates so a checked-in vehicle is not invisible.
+These states are the visit lifecycle. They are not Kanban columns. Shop Board production columns are Waiting Parts, Ready for Work, In Progress, and Completed. The Estimates workspace is the sales projection.
 
-Do not rename the existing twelve-value enum in place. Introduce a primary-state projection (and later a persisted primary field if projection from legacy slugs is insufficient) and keep historical slugs.
+Internal persistence state: **Draft**. Staff do not select it. User-facing surfaces treat Draft as an unfinished estimate.
+
+Do not rename the existing twelve-value enum in place. Introduce a primary-state projection and keep historical slugs.
+
+One lifecycle authority remains `RepairOrderLifecycleTransition`. Authorization, estimate presentation, production progress, procurement, financial position, and vehicle availability stay independently tracked.
 
 ## What each current state actually controls
 
 See inventory. Mapping proposal for **new operational projection**, not a data wipe:
 
-| Current slug | Proposed primary | Proposed secondary / derived |
+| Current slug | Proposed primary | Production / sales projection |
 | --- | --- | --- |
-| `draft` | Estimates (internal draft) | none |
-| `estimate` | Estimates | Building Estimate optional label |
-| `waiting_approval` | Estimates | Waiting Approval derived from presented unapproved work, or optional label. Waiting Approval is not presentation proof. |
-| `approved` | Estimates if production has not started; WIP only if production already started | Ready for Work / authorized-not-started. Do not invent Repairing. |
-| `waiting_parts` | Work in Progress if production or Start Work already occurred; else Estimates with a parts blocker | Waiting Parts derived from approved unresolved parts |
-| `ready_for_work` | Estimates until Start Work or production start | Ready for Work derived. Authorization advance currently writes this slug. |
-| `in_progress` | Work in Progress | Repairing derived from production |
-| `quality_check` | Work in Progress | QC optional/configured |
-| `completed` | Completed | optional Final Review |
-| `invoiced` | Completed | invoice document event, not a stage |
-| `ready_pickup` | Completed | Ready for Pickup derived or optional |
-| `closed` | Closed | close variant remains |
+| `draft` | Estimates (internal draft) | Estimates workspace unfinished |
+| `estimate` | Estimates | Estimates workspace preparing |
+| `waiting_approval` | Estimates unless production already started | Estimates workspace awaiting approval. Not presentation proof. |
+| `approved` | Work in Progress if authorized work is being managed; else Estimates if nothing authorized can proceed yet | Ready for Work if vehicle present and work can start; Awaiting Vehicle if not present; Waiting Parts if all remaining authorized work is parts-blocked. Do not invent In Progress. |
+| `waiting_parts` | Work in Progress if authorized work is being managed | Waiting Parts only when remaining authorized work cannot proceed. If some authorized work can proceed, Ready for Work or In Progress. |
+| `ready_for_work` | Work in Progress | Ready for Work. Authorization advance currently writes this slug. Mapping must not invent In Progress. |
+| `in_progress` | Work in Progress | In Progress only with production-commencement evidence |
+| `quality_check` | Work in Progress | In Progress with QC label if QC is enabled |
+| `completed` | Completed | Completed column |
+| `invoiced` | Completed | invoice document event |
+| `ready_pickup` | Completed | Completed with pickup chip |
+| `closed` | Closed | off the board |
 
-Closed variants stay: Paid, On account, Lost. Lost is a closure reason family, not a fifth primary state.
+Closed variants stay: Paid, On account, Lost.
 
 ## Internal Draft
 
-Draft is necessary today:
-
-- Create controllers persist it before lines exist.
-- First line is the current signal that an estimate exists.
-- `requiresEstimateLines()` allows Draft and Estimate without lines; later statuses require lines.
-- `fromSlug` unknown → Draft is a separate bug; do not overload Draft as the unknown-status sink after migration.
-
-Keep Draft (or replace with `primary=estimates` + `estimate_started=false`) for:
-
-- RO row existence before priced lines
-- Document generation that must not present an empty customer estimate
-- Accidental-create cleanup before commercial activity
-
-Do not expose Draft in lifecycle menus, board chips, or customer copy.
+Keep Draft for RO existence before priced lines, unpresentable empty documents, and accidental-create cleanup. `fromSlug` unknown → Draft remains a migration hazard.
 
 ## Estimates
 
-Entry: RO created. Vehicle intake, inspection, diagnostics, estimate building, customer communication, waiting for authorization all live here.
-
-Authorization, payment, technician clocking, and production start are distinct.
+Entry: RO created. Intake, inspection, diagnostics before repair authorization, estimate building, presentation, and customer decision live here as **sales work**.
 
 | Fact | Meaning | Does not imply |
 | --- | --- | --- |
-| Work approved | Customer or staff authorization of presented scope | Technician started; vehicle in a bay |
-| Work ready to begin | Authorized, Start Work allowed; parts/assignment may still block | Repairing |
-| Work actively underway | Production In Progress or staff Start Work | Authorization of later recommendations |
+| Estimate preparation | Unfinished or being priced | Customer can see it |
+| Intentional presentation | Request Approval of eligible scope | Customer decided |
+| Customer authorization | Work approved | Production started, vehicle in a bay |
+| Vehicle arrival | Appointment Arrived or check-in | Authorization or production |
+| Work ready to begin | Authorized, vehicle available, at least one authorized concern can proceed | In Progress |
+| Work actively underway | Recorded production commencement | Authorization of later recommendations |
 
-Exit to Work in Progress: default is Start Work or actual production start on authorized work, not authorization alone. Owner decisions D-04 and D-16. Shop may configure auto-advance for same-day authorized work when the vehicle is present. Approved future appointments and authorized work awaiting vehicle arrival stay Estimates. Diagnostic-only authorization stays Estimates until Start Work unless the shop enables diagnostic WIP.
+Authorized diagnostic or inspection work may enter the production projection while repair recommendations stay in the Estimates workspace. Complimentary assessments and checked-in vehicles with no authorized billable work stay in Estimates / on-site visibility. Do not fabricate authorization.
 
-Current Core `AdvanceRepairOrderAfterCustomerAuthorizationAction` advances to Approved then Ready for Work after invoiceable approval. That is current behavior, not the recommended default. Mapping `approved` / `ready_for_work` must not invent Repairing.
-
-All recommendations declined: stay in Estimates until staff close Lost / no-work. Do not invent Declined as a primary state. Do not fabricate Declined merely to close.
+All recommendations declined: stay in Estimates until staff close Lost / no-work.
 
 ## Work in Progress
 
-Authorized work is being managed after Start Work or production start: parts, assignment, repair, additional recommendations, sublet, QC, road test. Authorization without Start Work is Work approved, not Work in Progress.
+Primary Work in Progress means authorized work is under production management. It includes Ready for Work, Waiting Parts, and In Progress columns. Primary WIP does **not** mean the In Progress column.
 
-Additional unreleased or pending recommendations **do not** return the RO to Estimates. Waiting Approval may appear as a derived blocker or optional label while primary state stays WIP. This matches current `AdvanceRepairOrderAfterCustomerAuthorizationAction::PAST_APPROVAL`.
+Additional unreleased or pending recommendations do not return the RO to Estimates. They appear in the Estimates workspace. Production placement stays on the production board.
 
-Exit to Completed: all authorized Repair Actions/concerns that the shop requires are complete, QC policy satisfied if enabled, and finished-status authorization checks pass. Declined, deferred, and unanswered recommendations do not block Completed if authorized work is done. Unanswered recommendations remain follow-up opportunities. Owner decisions D-08 / D-09. Unauthorized work actually performed is the mandatory integrity block.
+Exit to Completed: applicable authorized production is complete and required verification is satisfied. Unanswered recommendations do not block Completed. Unauthorized performed work does.
 
 ## Completed
 
-Applicable repair work is done. Remaining operational/admin steps:
+Applicable authorized production is complete. Payment, invoicing, customer notification, and pickup remain separately tracked. Completed is not paid, posted, or Closed.
 
-| Condition | Treatment |
-| --- | --- |
-| Ready for pickup | Derived or optional secondary; default board Completed column |
-| Awaiting payment | Derived from balance due; not a primary state |
-| Awaiting delivery | Optional label or appointment/commitment, not a required status |
-| Final review | Optional QC/advisor review label |
-| Customer notification | Communication event, not a status |
-| Vehicle release | Event / pickup timestamp; may be required by shop policy before Closed |
-
-Ready for Pickup today auto-attempts invoice issue. Keep invoice issue as a financial action, not as a synonym for Completed. Owner decision D-11.
+Ready for Pickup is a Completed chip, not a fifth primary state and not a default production column.
 
 ## Closed
 
-Visit is commercially finalized according to close variant and closeout authority.
+Commercially finalized according to close variant and closeout authority. Closed does not require zero balance. Closed does not require fabricated Declined or Deferred. Closed ROs leave the active production board. Closed ROs may still own follow-up recommendation opportunities.
 
-Closed does **not** require zero balance. On-account / fleet / commercial AR already exists. Paid close requires zero balance and then posts when ready. Lost close is a documented non-sale close with reason.
-
-Closed does **not** require every additional recommendation to be Declined or Deferred. A customer may leave without answering. Persist unanswered recommendations as follow-up independent of the closed RO. Preserve authorization for work actually performed and invoiced.
-
-Reopen: no current reopen path (`ensureOpenForEditing` aborts terminal). Corrections after close need an explicit reopen or a new RO / credit document. Owner decision D-14. Until reopen exists, comebacks are new ROs.
+No current reopen path. Owner decision D-14.
 
 ## Transition rules that must remain system-controlled
 
-- Authorization before finished statuses and before Start Work / In Progress on billable repair. Current Estimate→In Progress edge is too loose. Authorization still does not equal Start Work.
-- I0 pricing readiness before customer presentation and authorization.
-- Closeout authority, invoice integrity, posting, AR.
-- Tenant isolation.
-- Audit events for lifecycle, disposition, production, payments.
-- Card/board movement cannot skip those checks.
+- Authorization before finished statuses and before production start on billable repair. Current Estimate→In Progress edge is too loose.
+- Authorization still does not equal Start Work or In Progress.
+- I0 before presentation and authorization.
+- Closeout, invoice, posting, AR.
+- Tenant isolation and audit.
+- Board or workspace movement cannot skip those checks.
 
 ## Solo / mobile mechanic
 
-Solo shop already skips technician-assignment gate (`SoloShopOperations::requiresTechnicianAssignment`) when no active Advisor exists. Solo Shop / Mobile Mechanic profiles do not skip that gate by themselves. Primary states still apply. Secondary labels default off. One person uses contextual actions: Start estimate, Request approval, Start work, Complete, Close. Same-day authorization may be followed immediately by Start Work; portal approval alone does not start production.
+Primary states still apply. The production board can be a list. Same-day authorization with the vehicle present may go to Ready for Work immediately. Portal approval, payment, and clock-in still do not start In Progress.

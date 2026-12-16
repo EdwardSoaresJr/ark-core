@@ -1,231 +1,238 @@
 # Owner decisions
 
-Recommendations below are **not** approved owner decisions. Established assignment constraints are listed first. Independent review accepted Alternative C as the architectural foundation, subject to the corrections in this packet. That review acceptance is not owner approval of D-01 through D-22.
+This register is the final architecture register for PR #386. It is not a signature sheet. Do not mark every decision approved.
 
-## Established by the assignment
+Classifications:
+
+- **Established by the owner** — this assignment or an earlier owner instruction already decided the product rule.
+- **Previously accepted in discussion** — independent review or an earlier packet recommendation was accepted as the working constraint, still not an owner signature unless also established.
+- **Still unresolved** — a remaining material choice. Recommended answers are below.
+
+## Established by the owner
 
 | ID | Decision |
 | --- | --- |
 | E-01 | User-facing primary states are Estimates, Work in Progress, Completed, Closed. |
-| E-02 | Draft is not a user-facing primary or secondary status. Draft may remain an internal persistence concept. |
-| E-03 | Unfinished estimates stay hidden until ready for authorization. |
-| E-04 | Additional recommendations during authorized work must not force the RO back to Estimates. |
+| E-02 | Draft is not a user-facing primary or secondary status. Draft may remain internal persistence. |
+| E-03 | Unfinished estimates and unpresented recommendations stay private until intentional presentation. |
+| E-04 | Additional recommendations during authorized work must not rewind the RO to Estimates. |
 | E-05 | Shop owners configure operations; ARK supplies defaults. |
 | E-06 | Financial integrity, authorization, tenant isolation, and audit stay system-controlled. |
 | E-07 | Board movement must not silently authorize, post, pay, or skip integrity checks. |
-| E-08 | No Publish button merely because another system has one. |
+| E-08 | No Publish button merely because another system has one. Initial Request Approval is intentional presentation of eligible scope. |
 | E-09 | Implementation waits for independent review and owner approval. |
+| E-10 | Primary lifecycle states are not Kanban columns. |
+| E-11 | Estimates and Waiting Approval leave the default production Kanban. A dedicated full-width Estimates workspace is the sales surface. |
+| E-12 | Factory-default production columns are Waiting Parts, Ready for Work, In Progress, Completed. Closed leaves the board. |
+| E-13 | Estimates workspace and Shop Board are projections of the same RO. Simultaneous appearance is allowed. Records, revenue, balances, history, and authorization are not duplicated. |
+| E-14 | Authorization alone does not mean production started. In Progress requires actual production commencement. |
+| E-15 | Desktop Kanban remains one horizontal row with independent overflow. Columns must not wrap or create page-wide horizontal scroll. |
+| E-16 | Issue #388 follows lifecycle remediation. This packet does not implement attention, notifications, or header redesign. |
 
-## Review corrections that constrain later owner choices
+Independent review accepted Alternative C as the architectural foundation. That review acceptance is **previously accepted in discussion**. It is consistent with E-01 through E-16. It is not a separate owner signature of every remaining D-row.
 
-These are architectural constraints from the independent review. They are not signed owner decisions.
+## Review constraints that still bind later choices
 
-| ID | Constraint |
-| --- | --- |
-| R-01 | Alternative C remains the recommended foundation. |
-| R-02 | Customer authorization, payment, technician clocking, and production start are distinct events. Authorization alone must not imply technicians have begun work or that the vehicle is in production. |
-| R-03 | Close must not require fabricating Declined or Deferred for unanswered recommendations. Unanswered recommendations remain follow-up opportunities independent of the closed RO. |
-| R-04 | Deliberate presentation of eligible concern scope is the customer-release boundary. Token or hub existence is not proof that all Recommended work was presented. |
-| R-05 | Integrity, customer-visibility, and financial defects can be remediated on the current lifecycle without the four-state migration. |
-| R-06 | Technicians must not gain implicit closeout, invoice posting, or customer presentation through broad lifecycle permissions. Null-actor transitions must not be exposed on staff HTTP. |
+| ID | Constraint | Classification |
+| --- | --- | --- |
+| R-01 | Alternative C remains the foundation: four primary states, optional labels, derived blockers. | Previously accepted in discussion; owner product direction now matches it. |
+| R-02 | Authorization, payment, clocking, and production start are distinct. | Established by E-14 and earlier review. |
+| R-03 | Close must not fabricate Declined or Deferred for unanswered recommendations. | Previously accepted in discussion and restated by this assignment. |
+| R-04 | Deliberate presentation is the customer-release boundary. Token or hub existence is not presentation proof. | Previously accepted in discussion and restated by this assignment. |
+| R-05 | Integrity defects can be fixed on the current lifecycle without four-state migration. | Previously accepted in discussion. |
+| R-06 | Technicians must not gain implicit closeout, posting, or presentation through lifecycle permission. Staff HTTP must not use a null actor. | Previously accepted in discussion. |
 
-## Open decisions
+## Reconciled D-01 through D-22
 
 ### D-01 Architecture alternative
 
-- **Question:** Adopt A, B, or C?
-- **Recommended:** C.
-- **Review:** Independent review accepts C as the foundation, subject to this packet’s corrections. Owner has not signed D-01.
-- **Alternatives:** A persisted secondary slug; B derived-only.
-- **Example:** Brake job waiting on pads while a later recommendation awaits approval. A can only show one secondary slug. C shows WIP + parts blocker + approval chip.
-- **Technical:** C needs derivation tests and optional label catalog.
-- **If A:** mixed blockers stay wrong. **If B:** custom shop language has no home unless labels are added later.
+- **Recommended final choice:** Alternative C, with the Estimates workspace and four-column production board as the projections.
+- **Classification:** Previously accepted in discussion. Owner-established lifecycle and board direction now match C. Named D-01 does not need to be reopened.
+- **Consequences:** No second status engine. Board columns are projections.
+- **Dependencies:** none for Slice I. Slice L/B/E implement the projections.
+- **Blocks integrity remediation?** No.
 
 ### D-02 Internal Draft representation
 
-- **Question:** Keep slug `draft` internally, or Estimates + `estimate_started` flag?
-- **Recommended:** Keep internal Draft slug through migration; hide it. Projection maps Draft → Estimates.
-- **Alternatives:** new boolean; auto-create in Estimate.
-- **Example:** Check-in creates a row before lines exist.
-- **Technical:** create paths and first-line move already use Draft.
-- **If auto Estimate on create:** empty ROs look like started estimates.
+- **Recommended final choice:** Keep internal `draft` through migration. Hide it. Projections map Draft to Estimates / unfinished estimate.
+- **Classification:** Established that Draft is not user-facing (E-02). The persistence representation is still a technical recommendation.
+- **Consequences:** Create paths keep working. Staff never select Draft.
+- **Dependencies:** Slice L.
+- **Blocks integrity remediation?** No.
 
 ### D-03 Waiting Approval column vs chip
 
-- **Question:** Keep Waiting Approval as a default board column?
-- **Recommended:** Yes, for Estimates-stage presented work. WIP additional approval stays in WIP with a chip; optional overlay.
-- **Alternatives:** column includes WIP cars; drop the column and use a chip only.
-- **Example:** Three cars awaiting first approval vs one WIP car with a new axle-seal recommendation.
-- **If WIP cars move to Waiting Approval column:** technicians lose the car from WIP view.
+- **Recommended final choice:** Do not keep Waiting Approval as a default production column. Awaiting-approval work lives in the Estimates workspace. Production cards may show an approval chip.
+- **Classification:** Established by E-11. The previous five-column D-03 recommendation is superseded.
+- **Consequences:** Production technicians keep the car. Advisors work approvals in Estimates.
+- **Dependencies:** Slice E after L, or a current-lifecycle Estimates page that still reads slugs if shipped earlier.
+- **Blocks integrity remediation?** No.
 
-### D-04 Diagnostic authorization and WIP
+### D-04 Diagnostic authorization and production
 
-- **Question:** Does authorized diagnostic work move the RO to WIP?
-- **Recommended:** No automatic primary-state move on diagnostic authorization alone. Authorized diagnosis is Work approved. Start Work or actual production start is Work actively underway. Small shops may use one Start Work action after authorization when the vehicle is present.
-- **Alternatives:** stay in Estimates until repair authorization; auto WIP on any diagnostic approval.
-- **Example:** Customer approves diagnosis only, then leaves. Vehicle is not in a bay.
-- **If auto WIP on diagnosis approval:** board claims production that has not started.
-- **If stay in Estimates until repair authorization and hide diagnosis:** use a Diagnosing label only after Start Work, not after approval alone.
+- **Recommended final choice:** Diagnostic authorization is Work approved, not In Progress. Authorized diagnostic or inspection work is eligible for Ready for Work or In Progress according to vehicle availability and actual commencement. Resulting repair recommendations remain in the Estimates workspace.
+- **Classification:** Established by this assignment that authorized diagnosis must remain production-visible. Exact Start Work default is the remaining D-16 detail.
+- **Consequences:** A vehicle in a bay for diagnosis is not hidden because repair recommendations are unapproved.
+- **Dependencies:** Slice L/C/T.
+- **Blocks integrity remediation?** No.
 
 ### D-05 Waiting Approval as release
 
-- **Question:** Is Request approval / Waiting Approval the release action?
-- **Recommended:** Presentation is the release. Initial Request Approval may place an Estimates-stage RO in Waiting Approval as a consequence of presentation. WIP additional recommendations require their own presentation and do not rewind the RO. Waiting Approval is not the portal gate.
-- **Alternatives:** separate Publish; release only on successful SMS.
-- **Example:** Advisor copies a link at the counter. Copy may mint a customer URL only after the same presentation as Request Approval.
-- **If status-only release:** WIP additional work cannot release without rewind, and a Waiting Approval slug would leak unpresented work.
+- **Recommended final choice:** Presentation is the release. Initial Request Approval may record Waiting Approval as an Estimates-workspace state. It is not the portal gate. WIP additional recommendations need their own presentation and do not rewind the RO.
+- **Classification:** Previously accepted in discussion and restated by this assignment.
+- **Consequences:** Waiting Approval is a sales-queue fact, not a production column.
+- **Dependencies:** Slice R.
+- **Blocks integrity remediation?** Partially. Slice I can close doorway/I0/revoke holes before presentation persistence.
 
 ### D-06 Publish button
 
-- **Question:** Add a Publish control?
-- **Recommended:** No. Use Request approval / Present recommendation.
-- **Alternatives:** Publish plus send.
-- **Example:** Tekmetric share/unshare is the analogue, named as share not Publish.
-- **If Publish added:** two verbs for one act.
+- **Recommended final choice:** No Publish control.
+- **Classification:** Established by E-08.
+- **Consequences:** One verb: Request approval / Present recommendation.
+- **Dependencies:** none.
+- **Blocks integrity remediation?** No.
 
 ### D-07 Copy link releases
 
-- **Question:** Does copying the portal link present the estimate?
-- **Recommended:** A copied customer link must never bypass presentation. Copy that returns a customer-usable URL must first present the same eligible scope as Request Approval, after I0 readiness. Staff-only preview must not mint a customer-usable token.
-- **Alternatives:** copy remains a staff preview only and never mints a customer URL.
-- **Example:** Customer at the counter scans a QR/link.
-- **If copy mints without presentation:** staff can leak unpresented work. That is today’s defect.
-- **If copy presents:** copy and Request Approval are the same release act with two delivery shapes.
+- **Recommended final choice:** A copied customer link never bypasses presentation. Copy that returns a customer URL presents first. Staff preview mints no customer-usable token.
+- **Classification:** Previously accepted in discussion and restated by this assignment.
+- **Consequences:** Counter QR/link is the same release act as Request Approval.
+- **Dependencies:** First integrity PR / Slice R.
+- **Blocks integrity remediation?** This is integrity work. It does not wait for four-state UI.
 
 ### D-08 Open recommendations at Completed
 
-- **Question:** May an RO enter Completed with unanswered Recommended concerns?
-- **Recommended:** Yes. Authorized work that was performed can be complete while additional recommendations remain unanswered. Show a follow-up chip. Do not require Declined or Deferred.
-- **Alternatives:** require decline/defer first.
-- **Example:** Brakes done; alignment recommendation unanswered.
-- **If required:** Completed is blocked by sales follow-up and advisors will fabricate dispositions.
+- **Recommended final choice:** Completed is allowed with unanswered recommendations. Show follow-up. Do not require Declined or Deferred.
+- **Classification:** Previously accepted in discussion and restated by this assignment.
+- **Consequences:** Production complete is not sales complete.
+- **Dependencies:** Slice L.
+- **Blocks integrity remediation?** No.
 
 ### D-09 Open recommendations at Closed
 
-- **Question:** Must open recommendations be resolved before Closed?
-- **Recommended:** No. A completed and paid RO may close with unanswered recommendations. Persist those recommendations as durable follow-up opportunities independent of the closed RO. Explicit Declined and Deferred remain customer decisions when the customer actually made them. Unauthorized work actually performed or invoiced remains a hard integrity block.
-- **Alternatives:** require decline/defer or a documented exception before paid/on-account close.
-- **Example:** Customer pays and leaves without answering a cabin-filter recommendation.
-- **If required:** close is blocked by unanswered sales follow-up, not by financial integrity.
-- **If allowed without follow-up records:** declined/deferred/unanswered metrics and later visits lose the opportunity.
+- **Recommended final choice:** A completed and paid RO may close with unanswered recommendations. Persist them as follow-up. Unauthorized performed or invoiced work remains a hard block.
+- **Classification:** Previously accepted in discussion and restated by this assignment.
+- **Consequences:** Close is financial/authorization integrity, not a fabricated customer decision.
+- **Dependencies:** Slice L / follow-up records.
+- **Blocks integrity remediation?** Unauthorized performed work is already an integrity concern.
 
 ### D-10 Zero-dollar and no-work close
 
-- **Question:** How do no-work visits close?
-- **Recommended:** Lost (or a no-sale close variant) with reason. Do not post as sales. A $0 authorized inspection that was performed may close Paid after a $0 invoice if shop policy bills $0.
-- **Alternatives:** new primary Cancelled.
-- **Example:** Customer cancels before arrival; RO created from appointment.
-- **If Cancelled primary:** extra terminal state without financial meaning.
+- **Recommended final choice:** Lost or no-sale close with reason. Do not post as sales. A performed $0 authorized inspection may close Paid after a $0 invoice if shop policy bills $0. Complimentary assessment with no billable authorization does not invent Approved work.
+- **Classification:** Still unresolved.
+- **Consequences:** Cancel-before-arrival and complimentary check-in need a close path that does not fake production or sales.
+- **Dependencies:** Slice L close variants. Not Slice I confidentiality.
+- **Blocks integrity remediation?** No.
 
 ### D-11 Invoice issue timing
 
-- **Question:** When is the invoice issued?
-- **Recommended:** Explicit issue, defaulting to Completed or Ready for Pickup action. Do not hide issue failure.
-- **Alternatives:** keep silent auto-issue on Ready Pickup.
-- **Example:** Ready Pickup today can succeed even if invoice generation throws a `RuntimeException`. An I0 `ValidationException` is not caught and can fail the request after status and `closed_at` are already written.
-- **If silent auto-issue remains:** close later fails confusingly. Queue chips can trigger the same side effect.
+- **Recommended final choice:** Explicit issue, defaulting to a Completed or Ready for Pickup action. Do not hide issue failure. Keep Ready Pickup failure visible on the current lifecycle.
+- **Classification:** Still unresolved as shop default. The current silent/uncaught Ready Pickup failure is an integrity defect regardless of the eventual default.
+- **Consequences:** Close later does not fail mysteriously. Queue chips cannot hide invoice failure.
+- **Dependencies:** Slice I for current Ready Pickup behavior. Slice L for Completed naming.
+- **Blocks integrity remediation?** The defect fix does not wait for the shop default.
 
 ### D-12 Waiting Approval vs delivery success
 
-- **Question:** Set Waiting Approval when presented, or only after successful send?
-- **Recommended:** When presented. Delivery failure is a separate communication fact. Presentation, not carrier success, is customer availability for in-person approval.
-- **Alternatives:** only after send success.
-- **Example:** SMS fails; customer is standing at the counter with a printed copy or presented link.
-- **If send-gated:** in-person approval has no Waiting Approval state.
+- **Recommended final choice:** Presentation sets the awaiting-decision queue. Delivery failure is a communication fact.
+- **Classification:** Previously accepted in discussion.
+- **Consequences:** Counter approval works when SMS fails.
+- **Dependencies:** Slice R.
+- **Blocks integrity remediation?** No.
 
 ### D-13 Additional approval board placement
 
-- **Question:** Where does a WIP RO with a presented additional recommendation sit?
-- **Recommended:** Work in Progress column + approval chip. Waiting Approval column remains the first-estimate queue.
-- **Alternatives:** move card to Waiting Approval; duplicate card.
-- **Example:** Brakes in progress; axle seal presented.
-- **If moved to Waiting Approval:** shop thinks authorized work stopped.
+- **Recommended final choice:** Production card stays in its production column with an approval chip. The additional recommendation appears in the Estimates workspace.
+- **Classification:** Established by E-04, E-11, and E-13. The previous “keep a Waiting Approval column” D-13 recommendation is superseded.
+- **Consequences:** Brakes stay In Progress. The axle seal is an Estimates opportunity.
+- **Dependencies:** Slice E and B.
+- **Blocks integrity remediation?** No.
 
 ### D-14 Reopen closed ROs
 
-- **Question:** Add reopen?
-- **Recommended:** Yes, later slice, with closeout permission, audit, and invoice correction rules. Comebacks default to a new RO. Do not combine reopen with the first integrity or four-state slices.
-- **Alternatives:** never reopen; always new RO even for invoice correction.
-- **Example:** Closed invoice has a wrong labor hour.
-- **If no reopen:** corrections need credit documents.
+- **Recommended final choice:** Later optional slice, closeout permission, audit, invoice correction rules. Comebacks default to a new RO.
+- **Classification:** Still unresolved. Do not combine with Slice I or four-state start.
+- **Consequences:** Closed invoice corrections need reopen or credit documents.
+- **Dependencies:** Slice O after L and I.
+- **Blocks integrity remediation?** No.
 
 ### D-15 QC required
 
-- **Question:** Is QC a default completion requirement?
-- **Recommended:** Off for solo/default; shop setting for multi-tech shops.
-- **Alternatives:** always require Quality Check status.
-- **Example:** Mobile mechanic completes the only authorized job.
-- **If always on:** extra click with no second person.
+- **Recommended final choice:** Off for solo/default. Shop setting for multi-tech shops. Completed requires QC only when enabled.
+- **Classification:** Still unresolved.
+- **Consequences:** Solo mechanics are not forced through a second-person gate.
+- **Dependencies:** Slice T/L.
+- **Blocks integrity remediation?** No.
 
-### D-16 Auto-advance Estimates → WIP on authorization
+### D-16 Production entry after authorization
 
-- **Question:** Automatic WIP on authorization?
-- **Recommended:** Default **off**. Authorization records Work approved. Primary stays Estimates until Start Work, technician production start on authorized work, or a shop-configured auto-advance. Practical small-shop default: after authorization, offer Start Work immediately; do not treat portal approval, payment, or clock-in as Start Work. Shops that want Tekmetric-style “approval moves the car into production management” may enable auto-advance for same-day authorized work when the vehicle is present. Approved future appointments and authorized work awaiting vehicle arrival stay Estimates until the vehicle is present and Start Work or the shop’s arrival rule runs.
-- **Alternatives:** auto WIP on any authorization, matching current `AdvanceRepairOrderAfterCustomerAuthorizationAction` and Tekmetric; manual Start Work only with no shop setting.
-- **Example:** Customer approves from the portal after hours for a next-day appointment.
-- **If default auto WIP:** approved cars look like they are in production overnight.
-- **If no setting and Start Work only:** larger shops that currently rely on authorization advance must change habit.
+- **Recommended final choice:** Authorization records Work approved. If the vehicle is present and at least one authorized concern can proceed, the production column is Ready for Work. If remaining authorized work is entirely parts-blocked, Waiting Parts. In Progress only after Start Work or other recorded production commencement. Future appointments and vehicles not physically available use Awaiting Vehicle and are not immediately dispatchable. Default auto-advance into In Progress stays off. Shops may configure Automatic / Ask advisor / Notify only for Start Work. Payment and clock-in never start production.
+- **Classification:** Established that authorization is not In Progress (E-14) and that Ready for Work is a default production column (E-12). Remaining: whether authorization plus vehicle present is enough for Ready for Work without a separate Start Work click, and the shop automation default.
+- **Consequences:** After-hours portal approval for tomorrow’s appointment does not look like a bay-ready car tonight.
+- **Dependencies:** Slice L/B/T. Slice I can still reject Estimate→In Progress without authorization on current slugs.
+- **Blocks integrity remediation?** No. Unauthorized In Progress is already a Slice I defect.
 
 ### D-17 Auto-complete when authorized work is done
 
-- **Question:** Automatic Completed?
-- **Recommended:** No by default. Suggest Complete Work.
-- **Alternatives:** auto Completed.
-- **Example:** Last concern marked complete by a technician.
-- **If auto:** advisor may not have reviewed pickup/payment.
+- **Recommended final choice:** No by default. Suggest Complete Work. Optional Automatic / Ask / Notify later, never skipping QC if QC is required.
+- **Classification:** Still unresolved.
+- **Consequences:** Advisor can still review pickup and payment.
+- **Dependencies:** Slice T/L.
+- **Blocks integrity remediation?** No.
 
 ### D-18 Drag-and-drop
 
-- **Question:** Add board drag?
-- **Recommended:** Not in the first implementation slices. Current board is click-through.
-- **Alternatives:** drag as lifecycle request.
-- **Example:** Advisor drags to Completed.
-- **If drag ships early:** financial bypass risk.
+- **Recommended final choice:** Not in the first implementation slices. Current board is click-through.
+- **Classification:** Still unresolved for a later slice. First slices should not add drag.
+- **Consequences:** Avoids financial bypass from a drop.
+- **Dependencies:** After authority-checked lifecycle.
+- **Blocks integrity remediation?** No.
 
 ### D-19 Custom terminal statuses
 
-- **Question:** Allow shops to create terminal statuses?
-- **Recommended:** No. Closed is the only terminal primary state. Custom labels cannot be terminal.
-- **Alternatives:** custom terminals that still run closeout.
-- **Example:** Shop creates “Archived” as terminal and skips invoice.
-- **If allowed without closeout:** integrity hole (current defect). Integrity remediation can forbid or closeout-gate custom terminals on the current lifecycle.
+- **Recommended final choice:** Closed is the only terminal primary state. Custom labels cannot be terminal. Slice I can forbid or closeout-gate today’s custom terminals on the current lifecycle.
+- **Classification:** Still unresolved as catalog policy. The current custom-terminal closeout bypass is an integrity defect either way.
+- **Consequences:** A shop cannot invent Archived and skip invoice rules.
+- **Dependencies:** Slice I for the defect. Slice L for the catalog rule.
+- **Blocks integrity remediation?** The defect fix can land on current slugs.
 
 ### D-20 Customer visibility of declined/deferred
 
-- **Question:** Keep declined/deferred visible on the portal?
-- **Recommended:** Yes, after they were presented or authorized. Unpresented decline is staff-only. Unanswered recommendations stay hidden until presented. After close, presented declined/deferred history remains on the contractual record; unanswered follow-up is a shop opportunity, not a forced customer decision.
-- **Alternatives:** hide declined; show unanswered recommendations to the customer without presentation.
-- **Example:** Customer declined alignment; later visit follow-up.
-- **If hidden:** customer cannot see what they declined.
-- **If unanswered work is shown without presentation:** unfinished recommendations leak.
+- **Recommended final choice:** Visible after presentation or authorization. Unpresented decline stays staff-only. Unanswered recommendations stay hidden until presented. After close, presented declined/deferred history remains on the contractual record.
+- **Classification:** Still unresolved.
+- **Consequences:** Customers can see what they declined. Unfinished recommendations do not leak.
+- **Dependencies:** Slice R.
+- **Blocks integrity remediation?** Slice I can hide Draft titles and unpresented Recommended work using a conservative rule.
 
 ### D-21 Hosted I0 prerequisite
 
-- **Question:** Must hosted shops receive I0 before lifecycle/release work?
-- **Recommended:** Yes. Integrity and presentation slices that touch customer surfaces also require I0 on the hosted pin before those slices ship hosted.
-- **Alternatives:** ship release rules on pin without I0.
-- **Example:** Production pin lacks `BillableWorkReadiness`.
-- **If skipped:** portal can present unresolved prices.
+- **Recommended final choice:** Hosted shops receive I0 before customer-surface integrity or presentation work ships hosted.
+- **Classification:** Still unresolved as a hosted release gate, and already a documented pin gap. Recommended: yes.
+- **Consequences:** Pin `800d0e79` cannot receive portal I0 behavior until I0 is pinned.
+- **Dependencies:** hosted pin PR after Core merge. Not this packet.
+- **Blocks integrity remediation?** Blocks **hosted** customer-surface rollout, not local Core Slice I development.
 
 ### D-22 Repair hub vs estimate token
 
-- **Question:** Should `/r/{code}` show estimate pricing before release?
-- **Recommended:** No. Hub may show visit status. Estimate totals/concerns follow the same presentation rule as the estimate token. Inspection customer URLs should use the existing share publication gate. Incidental hub codes minted by print, advertisement, or snapshot preparation are not presentation.
-- **Alternatives:** hub is always a full living estimate; inspection hub/login/print remain findings-only.
-- **Example:** Printing an inspection currently can mint hub access. Login can mint Review estimate. Vehicle records can list a generated estimate PDF.
-- **If hub or login remains open:** estimate release is bypassed.
+- **Recommended final choice:** Hub may show visit status. Estimate totals and concerns follow the same presentation rule as the estimate token. Inspection customer URLs use the share publication gate. Incidental hub codes are not presentation.
+- **Classification:** Previously accepted in discussion and restated by this assignment.
+- **Consequences:** Print, advertisement, and login cannot become a side-door estimate.
+- **Dependencies:** First integrity PR / Slice R.
+- **Blocks integrity remediation?** This is first-PR integrity work.
 
-## Remaining owner choices, concise
+## Remaining material questions
 
-Unsigned. Review constraints R-01–R-06 do not sign these.
+Only these still need owner answers. Each has a recommended answer.
 
-1. D-01 confirm Alternative C.
-2. D-04 / D-16 WIP timing: default Start Work vs shop auto-advance; diagnostic and future-appointment rules.
-3. D-05 / D-07 / D-12 / D-22 release: Request Approval, copy-link, send failure, hub/login/vehicle PDFs.
-4. D-08 / D-09 unanswered recommendations at Completed and Closed; follow-up records.
-5. D-10 / D-11 / D-14 no-work close, invoice issue timing, later reopen.
-6. D-15 / D-17 / D-18 QC, auto-complete, drag.
-7. D-19 custom terminals.
-8. D-20 declined/deferred visibility after presentation.
-9. D-21 hosted I0 before customer-surface integrity or release work.
-10. D-02 / D-03 / D-06 / D-13 Draft representation, Waiting Approval column, no Publish, WIP additional-approval placement.
+1. **D-16 production entry.** Customer approves brakes after hours for tomorrow’s 8 a.m. appointment. Recommended: Estimates workspace may show the approval; production board does not treat the car as Ready for Work until the vehicle is present. When the vehicle is here and work can start, Ready for Work is the default column without requiring In Progress. Start Work or technician production start moves In Progress.
+2. **Checked-in vehicle with no authorized billable work.** Complimentary look-over, or customer waiting on a first estimate. Recommended: Estimates workspace plus an On-site / Awaiting decision visibility strip or filter on Shop Board. No fifth mandatory Kanban column. Do not fabricate authorization.
+3. **D-10 complimentary or no-work close.** Customer declines everything or leaves after a free assessment. Recommended: Lost / no-sale with reason. Do not post sales. Do not invent Approved work to make the board look busy.
+4. **D-11 invoice issue default.** Recommended: explicit issue at Completed / pickup, with visible failure. Ready Pickup’s current silent failure is still fixed in integrity work.
+5. **D-15 / D-17 QC and auto-complete.** Last authorized concern is completed. Recommended: QC off for solo default; suggest Complete Work; do not auto-complete.
+6. **D-18 drag.** Recommended: no drag in first slices.
+7. **D-19 custom terminals.** Recommended: forbid custom terminals; Slice I still has to stop today’s closeout bypass.
+8. **D-20 declined/deferred portal visibility.** Recommended: show after presentation or decision; hide unanswered unpresented work.
+9. **D-21 hosted I0.** Recommended: I0 pin before hosted customer-surface integrity ships.
+10. **Automation defaults.** Parts received, Start Work, and Complete Work. Recommended: Notify only or Ask advisor for production moves; Automatic only where the owner later enables it. Mandatory safeguards stay on.
+
+Do not ask the owner to reconsider E-01 through E-16, D-03, D-06, or D-13 unless a newly discovered financial or security conflict appears. None was found.

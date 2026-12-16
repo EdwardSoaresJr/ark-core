@@ -2,9 +2,9 @@
 
 ## Principle
 
-Secondary statuses are optional labels. They are not lifecycle. They are not authorization. They are not financial documents. A shop can run with none enabled.
+Secondary statuses are optional labels. They are not lifecycle. They are not authorization. They are not financial documents. They are not Kanban columns. A shop can run with none enabled.
 
-Derived blockers are facts. Optional labels are judgments. Do not encode the same fact in both a label and a blocker that staff must keep in sync.
+Derived blockers are facts. Optional labels are judgments. Production columns are projections of authorized remaining work, commencement, and vehicle availability.
 
 ## Candidate library disposition
 
@@ -12,77 +12,82 @@ Derived blockers are facts. Optional labels are judgments. Do not encode the sam
 
 | Candidate | Disposition | Reason |
 | --- | --- | --- |
-| Awaiting Vehicle | Derived / appointment | Appointment Arrived or intake check-in is the event. Optional label only if the shop wants a pre-arrival estimate queue. |
-| Awaiting Inspection | Derived | Inspection incomplete vs required template. Optional label. |
-| Inspecting | Derived from inspection activity | Not a required status. |
-| Diagnosing | Optional label | Useful in larger shops; diagnosis is often authorized work. |
-| Building Estimate | Optional default label | Current `estimate` label. Can be the quiet default for Estimates. |
-| Waiting Approval | Derived + optional label + default board column | True when released work awaits customer decision. |
-| Waiting Warranty Approval | Optional label | Warranty is a billing/authorization party, not a primary state. |
-| Awaiting Customer Response | Communication / follow-up | Prefer decision schedule / follow-up records already in Work/Today. Do not duplicate. |
+| Awaiting Vehicle | Derived / appointment | Appointment Arrived or check-in is the event. Future appointments are not immediately dispatchable. |
+| On site / checked in | Derived check-in visibility | Complimentary assessment or waiting decision. Not a mandatory Kanban column. |
+| Awaiting Inspection | Derived | Inspection incomplete vs required template. |
+| Inspecting | Derived from inspection activity | |
+| Diagnosing | Optional label | After commencement, not after approval alone. |
+| Building Estimate | Optional default label | Quiet default for unfinished estimates. |
+| Waiting Approval | Derived + Estimates workspace queue | Presented work awaits a customer decision. Not a default production column. |
+| Waiting Warranty Approval | Optional label | Billing/authorization party. |
+| Awaiting Customer Response | Follow-up | Prefer existing follow-up records. |
 
 ### Work in Progress candidates
 
 | Candidate | Disposition | Reason |
 | --- | --- | --- |
-| Ready for Work | Derived | Authorized, parts ready, not started. Current hidden slug. Under the default recommendation this remains Estimates until Start Work. |
-| Waiting Parts | Derived blocker + default board column | Must be per approved remaining work, not whole RO unless all remaining authorized work is blocked. Optional manual override label with reason. Current advisor column follows stored `waiting_parts`. Concern sync updates only after a procurement PATCH. Parts pressure chips can appear without moving the card. |
+| Ready for Work | Derived + default production column | Authorized, vehicle available, work can begin, not started. |
+| Waiting Parts | Derived blocker + default production column | Only when remaining authorized work cannot proceed. |
 | Awaiting Technician | Derived | No Repair Action owner and no assigned technician. Solo shops suppress. |
-| Awaiting Bay | Optional label | Bay scheduling is not in current lifecycle authority. Do not invent bay engine here. |
-| Repairing | Derived from production In Progress | Optional label. |
-| Waiting Sublet | Optional label / parts-like blocker | Sublet lines exist as work type; no separate sublet status engine found. |
-| Awaiting Additional Approval | Derived | Released Recommended concerns while primary is WIP. |
-| On Hold | Optional label | Human pause. Not the same as Waiting Parts. |
-| Quality Control | Optional / shop-configured | Current `quality_check`. Not mandatory for one-person shops. |
-| Road Testing | Optional label | Event, not financial. |
-| Rework Required | Derived from QC fail or production reopen | Optional label. |
+| Awaiting Bay | Optional label | No bay engine in this packet. |
+| Repairing / In Progress | Derived from commencement | Default production column In Progress. |
+| Waiting Sublet | Optional label | No sublet status engine found. |
+| Awaiting Additional Approval | Derived chip + Estimates workspace | RO stays on the production board. |
+| On Hold | Optional label | Human pause. Not Waiting Parts. |
+| Quality Control | Optional / shop-configured | Not mandatory for one-person shops. |
+| Road Testing | Optional label | |
+| Rework Required | Derived from QC fail | |
 
 ### Completed candidates
 
 | Candidate | Disposition | Reason |
 | --- | --- | --- |
-| Ready for Pickup | Derived + default board column | Work complete and vehicle not released. |
-| Awaiting Payment | Derived from balance | Already `RepairOrderPaymentStatus`. |
+| Ready for Pickup | Derived chip on Completed column | Work complete, vehicle not released. Not a default production column. |
+| Awaiting Payment | Derived from balance | |
 | Awaiting Delivery | Optional label / appointment | |
 | Awaiting Final Review | Optional label | |
 
 ### Remove as statuses
 
-- Customer Notified — communication event (`EstimateSent`, view, call).
-- Invoiced — document state.
-- Paid — payment/invoice state.
-- Draft — internal only.
-- Approved — authorization fact. Work approved stays Estimates until Start Work or production start, unless the shop enables auto-advance (D-16).
+- Customer Notified — communication event
+- Invoiced — document state
+- Paid — payment state
+- Draft — internal only
+- Approved — authorization fact
+- Waiting Approval as a production Kanban column
 
 ## Persistence
 
-Recommended: nullable `workflow_label_slug` (or reuse current status slug as legacy secondary during migration) plus catalog rows with stable slugs and mutable display names.
-
-System logic keys off stable slugs and derived predicates, never display names.
+Nullable `workflow_label_slug` plus catalog rows with stable slugs and mutable display names. System logic keys off stable slugs and derived predicates.
 
 ## Defaults
 
-Default enabled labels (optional, shop can disable):
+Default enabled labels, shop can disable:
 
 - Building Estimate
 - Waiting Approval
 - Waiting Parts
+- Ready for Work
+- Awaiting Vehicle
 - Ready for Pickup
 
-Default derived blockers always computed even if labels are off:
+Default derived facts always computed:
 
 - Unreleased estimate work
 - Released work awaiting authorization
-- Approved parts unresolved
-- Authorized production incomplete
-- QC required and not passed (if shop enables QC)
+- Approved remaining work blocked by parts
+- Authorized work able to start
+- Production commenced
+- Vehicle present / awaiting vehicle
+- QC required and not passed, if enabled
 - Balance due
-- Unassigned authorized work (if shop requires assignment)
+- Unassigned authorized work, if required
+- Unanswered follow-up
 
 ## Archiving a label assigned to open ROs
 
-Do not orphan. Archive means: cannot assign to new ROs; existing ROs keep the slug for history and display a muted “archived label” until staff choose a replacement or clear it. Board mapping for archived labels falls back to the primary-state column.
+Archive: cannot assign to new ROs; existing ROs keep the slug until replaced. Board mapping falls back to the derived production column.
 
 ## Manual override of Waiting Parts
 
-Waiting Parts as a **column** may be a projection. Waiting Parts as a **label** may be set when parts are unresolved or when staff record an explicit hold. Clearing the label does not mark parts received. Receiving parts clears the derived blocker even if the label remains until staff clear it — UI should show the derived blocker independently of the label. Today that derived concern blocker updates only after `PartProcurementTransition`; line create and line edit can leave it stale.
+Clearing a Waiting Parts label does not mark parts received. Receiving parts clears the derived blocker. Column membership follows remaining authorized work, not the leftover slug. Current concern Waiting Parts updates only after `PartProcurementTransition`.

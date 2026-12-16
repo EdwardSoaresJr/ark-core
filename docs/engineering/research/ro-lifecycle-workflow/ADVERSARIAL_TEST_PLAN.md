@@ -62,7 +62,13 @@ For later implementation. Cases below are requirements, not results. This review
 
 30. Drop/move card cannot authorize or post (if drag exists).
 31. Archive label on open RO; card remains findable; cannot assign archived label to new ROs.
-32. Disable Waiting Parts column; parts-blocked cars remain visible in WIP.
+32. Disable Waiting Parts column; parts-blocked cars remain visible in In Progress or Ready for Work with a parts chip.
+32a. Desktop Kanban stays one horizontal row; columns do not wrap; page does not gain horizontal scroll.
+32b. One WIP RO with additional unpresented recommendations appears in Estimates and on the production board without duplicating sales or vehicle counts.
+32c. Authorization without commencement does not place the car in In Progress.
+32d. Future appointment authorization is not Ready for Work until the vehicle is present.
+32e. Checked-in vehicle with no authorized billable work stays visible without a fifth Kanban column.
+32f. Started work that becomes fully parts-blocked moves to Waiting Parts and keeps the commencement timestamp.
 33. Custom status mapping missing; migration refuses to guess terminal custom slugs.
 
 ## Migration and rollback
@@ -84,7 +90,7 @@ For later implementation. Cases below are requirements, not results. This review
 
 40. Ready Pickup RO is not counted as closed in the new metric definition after cutover.
 41. Pre-cutover report flag still uses old `completedStatuses` so historical dashboards do not jump mid-day without notice.
-50. Waiting-parts reports count ROs whose lane status is Waiting Parts.
+50. Waiting-parts reports count ROs whose remaining authorized work cannot proceed, not only a leftover `waiting_parts` slug. Dual Estimates appearance does not increment production car count.
 51. Scoreboard stalled drilldown with a custom status does not TypeError; custom ROs remain in the chosen open definition.
 52. Worksheet and mobile Approved of unresolved I0 work are rejected the same way Record-approval is rejected.
 53. Desktop-created part with unresolved sell/fitment/unknown cost cannot be presented or authorized because readiness columns are null.

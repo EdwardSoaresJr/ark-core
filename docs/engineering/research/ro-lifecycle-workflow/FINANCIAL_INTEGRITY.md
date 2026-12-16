@@ -83,7 +83,7 @@ Default graph allows waiting_approval → closed for admin/advisor. Lost from Es
 
 ## Integrity remediation before four-state migration
 
-These financial and closeout defects can be corrected on the current lifecycle: custom terminal closeout, closeout permission on PATCH, retreat writer, Estimate→WIP authorization safety, Ready Pickup invoice errors and `closed_at`, variant-aware menus, paid close/posting consistency, oversized refunds, Lost unpaid invoice handling, added unapproved scope on Approved concerns, and reporting `closed_at` semantics. See [IMPLEMENTATION_SLICES.md](IMPLEMENTATION_SLICES.md) Slice I.
+These financial and closeout defects can be corrected on the current lifecycle: custom terminal closeout, closeout permission on PATCH, retreat writer, Estimate→WIP authorization safety, Ready Pickup invoice errors and `closed_at`, variant-aware menus, paid close/posting consistency, oversized refunds, Lost unpaid invoice handling, added unapproved scope on Approved concerns, and reporting `closed_at` semantics. See [IMPLEMENTATION_SLICES.md](IMPLEMENTATION_SLICES.md) Slice I-B. The first integrity PR is customer confidentiality, not this closeout group. Completed production is not paid, posted, or Closed.
 
 Payment, authorization, clock, and production remain distinct. Unanswered recommendations are not a substitute integrity gate.
 

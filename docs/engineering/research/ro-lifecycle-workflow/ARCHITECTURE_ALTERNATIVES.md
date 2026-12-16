@@ -25,7 +25,7 @@ Recommended.
 - Persist primary lifecycle: Estimates, Work in Progress, Completed, Closed. Internal Draft remains for empty/unreleased persistence.
 - Persist optional secondary label, nullable, shop-configurable, never the authority for authorization or finance.
 - Derive blockers independently: parts, unreleased recommendations, unpaid balance, QC required, unassigned work, unfinished approved production.
-- Board placement is a controlled projection: primary state first, then derived blockers and optional label mapping. Manual card move requests a lifecycle/label change and still runs transition authority. It never writes financial records directly.
+- Board placement is a controlled projection of authorized remaining work, commencement, and vehicle availability. Default production columns are Waiting Parts, Ready for Work, In Progress, Completed. Sales work uses the dedicated Estimates workspace. Primary lifecycle is not the Kanban column set. Manual card move requests a lifecycle/label change and still runs transition authority. It never writes financial records directly.
 - Customer release is a presented-work event, not a primary-state implication.
 
 **Strengths:** Matches owner intent. Preserves shop language without forcing it. Handles mixed RO conditions. Reuses catalog, lanes, and `RepairOrderLifecycleTransition`. Mobile mechanic can disable secondary labels and unused columns. Reporting can keep historical slugs while new metrics use primary state + events.
@@ -53,4 +53,4 @@ A fully free status engine with shop-defined primary states would let a shop ren
 
 ## Recommendation
 
-Adopt C as the review-accepted foundation, still subject to unsigned owner decisions. Independent review accepts C; the owner has not signed D-01. Integrity Slice I in [IMPLEMENTATION_SLICES.md](IMPLEMENTATION_SLICES.md) can land on the current lifecycle before four-state projection, because today’s release, closeout, and competing-writer defects would undermine any new lifecycle. Ledger void, warranty coverage, and full invoicing redesign stay outside this project.
+Adopt C as the review-accepted foundation. Owner product direction now establishes four primary states, a dedicated Estimates workspace, and a four-column production board. Remaining D-rows stay unsigned unless already established. Integrity Slice I in [IMPLEMENTATION_SLICES.md](IMPLEMENTATION_SLICES.md) can land on the current lifecycle before four-state projection. Ledger void, warranty coverage, and full invoicing redesign stay outside this project.

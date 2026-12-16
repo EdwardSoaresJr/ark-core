@@ -1,67 +1,116 @@
 # Shop Board architecture
 
+The former five-column default — Estimates, Waiting Approval, Waiting Parts, Work in Progress, Completed — is superseded.
+
+Factory-default **production** columns, owner-approved:
+
+1. Waiting Parts
+2. Ready for Work
+3. In Progress
+4. Completed
+
+Estimates and Waiting Approval leave the default production Kanban. Advisors use the dedicated Estimates workspace. See [ESTIMATES_WORKSPACE.md](ESTIMATES_WORKSPACE.md).
+
+Primary lifecycle states are not these columns. One RO may appear on Shop Board and in Estimates at the same time.
+
 ## Current behavior
 
-Default lanes (`JobBoardLaneCatalogDefaults.php:23-66`):
+Default lanes today (`JobBoardLaneCatalogDefaults.php:23-66`): Estimates, Waiting Approval, Waiting Parts, Work in Progress, Completed. Placement follows `advisor_lane_key`. Waiting Parts membership is the stored `waiting_parts` slug. Parts pressure chips are separate and do not move the card.
 
-1. Estimates
-2. Waiting Approval
-3. Waiting Parts
-4. Work in Progress
-5. Completed
+There is no Shop Board drag writer. Cards open the RO. Queue status chips PATCH lifecycle and can trigger Ready Pickup invoice side effects.
 
-Placement: `JobBoardLaneCatalog::columnKeyForRepairOrder` reads the status definition’s `advisor_lane_key`, skips terminal/inactive/`show_on_advisor_board=false`, and falls back to lane mapping. Draft and Estimate map to Estimates. Quality Check maps to Work in Progress. Closed maps to no column. Unrecognized custom lane keys fall to the first configured lane (`JobBoardListPageBuilder.php:132-134`). Waiting Parts column membership is the stored `waiting_parts` slug. `partsPressure()` is a separate approved-parts chip (`RepairOrder.php:935-958`) and does not move the card. An Approved RO with unresolved parts stays on Work in Progress. Waiting Approval stays on its lane even with unresolved approved parts.
+Current Kanban CSS wraps: two columns from ~520px content, three from ~780px, five from ~1200px (`resources/css/tabler.css` `.ark-job-board-kanban-track`). That wrap is the defect E-15 forbids. Mobile already uses a column select and shows one lane. Keep that mobile pattern. Desktop must stay one horizontal row with independent board overflow and no page-wide horizontal scroll.
 
-Filters: search, technician, sort, list vs cards (`JobBoardListPageBuilder`). Technician match uses the first owned Repair Action, then `assigned_technician_id` (`:329-339`). A later Repair Action owner is missed (DEF-62).
+Technician `/app/workboard` uses four pressure bands. In Progress membership requires Repair Action ownership (DEF-60). `?tech=` matches only the first Repair Action owner (DEF-62). Catalog sync rewrites system lane active/name/sort (DEF-64).
 
-No Shop Board drag-and-drop writer was found. `ark-job-board-layout.js` switches List/Cards only. Home kanban cards are a read projection: the status badge links to the RO (`home-board-kanban.blade.php`, `home-board-card.blade.php`). Mobile Kanban uses a column select (`home-board-kanban.blade.php:16-22`). Kanban columns cap visible cards at 40; counts stay exact (`JobBoardListPage.php:22`). Cards ignore List lane tabs; search and technician filters still apply.
+## Production column rules
 
-Technician `/app/workboard` uses four pressure bands, not the advisor five lanes. In Progress membership requires Repair Action ownership (DEF-60). Waiting Parts and Quality Check are visible to every technician. Custom technician-board slugs are queried, then dropped from lanes (DEF-45).
+Evaluate **authorized remaining work** at concern and Repair Action level. Do not use simplistic any/all part counts as the only rule. Do not invent certainty from a procurement flag.
 
-Queue and technician workboard cards, intake qualification cards, and conversation context menus render `lifecycle-status-menu`. That menu POSTs `operations.repair-orders.lifecycle.update` for ordinary moves (`lifecycle-status-menu.blade.php:62-69`). Close choices send the user to the RO for confirmation (`RepairOrderLifecycleSelectProjection::boardMoves`, `:222-241`). A chip can therefore move an RO to Ready Pickup, stamp `closed_at`, and attempt invoice issue without opening the builder. Close still cannot silently post from the chip.
+### Waiting Parts
 
-Technician board uses different lane groups (`RepairOrderStatusCatalogDefaults::technicianWorkboardLanes`).
+Authorized remaining work cannot proceed because required parts are unavailable: sourcing, ordering, delivery, or replacement, and no other authorized work can proceed.
 
-Close options on those menus inherit the select-cache close check, which ignores the close variant (DEF-21). Server PATCH remains the authority.
+A deposit alone does not qualify.
 
-Settings: lane name, color, sort, active; at least one active lane. Custom statuses can create their own lane. Status-catalog sync rewrites system lane `active`, name, and sort order, preserving only color (DEF-64).
+If one concern is parts-blocked and another authorized concern can proceed, do **not** park the whole RO in Waiting Parts.
 
-## Recommendation
+### Ready for Work
 
-Keep the five familiar default columns. They are **projections**, not a second status engine.
+Authorized work is available to begin and has not started.
 
-| Column | Placement rule |
+Examples: labor-only repair; required parts already available or received; at least one authorized concern can proceed despite other concerns awaiting parts.
+
+Vehicle availability is separate. A future appointment or a vehicle not physically at the shop is not immediately dispatchable. Show **Awaiting Vehicle** or the existing arrival-posture chip. Recommended: those cars are not Ready for Work until the vehicle is present.
+
+### In Progress
+
+Authorized production work has actually started.
+
+Do not use In Progress because a customer approved an estimate.
+
+Authoritative commencement evidence, in order of preference:
+
+1. Staff Start Work on authorized work.
+2. Concern `production_status = in_progress` on an authorized concern.
+3. Repair Action start / `in_progress` on authorized work.
+
+A running technician clock is not required and is not sufficient by itself. Clock-in is attendance. Payment and deposits are not commencement.
+
+An RO can remain In Progress while paused, awaiting additional approval, or experiencing partial parts delays, if aggregate authorized work has started and the whole remaining job is not solely blocked.
+
+Work that started and later becomes entirely parts-blocked: keep the historical commencement timestamp; place the card in Waiting Parts; when parts enable work again, return to In Progress because commencement already happened, unless the shop’s automation mode asks the advisor.
+
+### Completed
+
+Applicable authorized production is complete and required verification or review is satisfied.
+
+Payment, invoicing, customer notification, and pickup are chips, not column authority. Closed leaves the board.
+
+## Simultaneous projections
+
+Example: brakes authorized and started; axle seal recommendation prepared. Shop Board keeps In Progress. Estimates workspace lists the additional recommendation. Approval expands authorized scope without regressing production.
+
+Checked-in vehicles with no authorized billable work, complimentary assessments, and customers occupying space while deciding: Estimates workspace plus an On-site / Awaiting decision strip or filter. Do not add a fifth mandatory Kanban column without owner approval. Do not hide a physically present vehicle that is performing authorized diagnosis merely because repair recommendations are unapproved.
+
+## Count semantics
+
+| Surface | Count |
 | --- | --- |
-| Estimates | Primary Estimates, including presented work still awaiting a decision if the Waiting Approval column is not used, and authorized-not-started cars under the default D-16 recommendation. Waiting Approval column remains the first-estimate queue of presented unapproved work (D-03). |
-| Waiting Approval | Primary Estimates or WIP **and** presented work awaiting decision. WIP cars with additional approval stay visible here **or** in WIP with an approval chip — owner decision D-13. Recommended: stay in WIP, Waiting Approval column also lists them as a filter/lane overlay so additional approval is not lost. Simpler default: WIP column with Waiting Approval chip; Waiting Approval column includes Estimates-stage waiting cars only. |
-| Waiting Parts | Primary WIP **and** remaining authorized work blocked on parts. If some Repair Actions can proceed, prefer WIP with a parts chip rather than hiding the car in Waiting Parts. |
-| Work in Progress | Primary WIP and not solely parked by the Waiting Parts rule above. Authorization without Start Work is not WIP under the default recommendation. |
-| Completed | Primary Completed. Closed stays off the board. Recent pickup overflow can remain a Completed subview. |
+| Shop Board column | Unique repair orders in that production placement |
+| Shop Board Estimates badge | Unique repair orders with an advisor estimate action |
+| Estimates workspace header | Unique repair orders in the sales query |
+| Opportunity expansion | Individual recommendations or estimate opportunities |
 
-Configurable: column order, names, colors, enable/disable extra columns, map optional labels to columns. System columns Estimates / WIP / Completed should remain available even if renamed.
+A dual-listed RO is one vehicle and one financial record. Sales, posted revenue, and production car counts never add the Estimates appearance.
 
-## Persisted vs derived
+## Cards, list, and overflow
 
-Board column is a **derived projection**. Do not persist `board_column` on the RO. Persist primary state, optional label, and the facts that derivation needs.
+Preserve Board, List, and Cards. Cards remain a compact production card, not a second worksheet.
 
-Manual movement: if drag-and-drop is later added, drop target requests a lifecycle or label change through `RepairOrderLifecycleTransition` / label writer. Dropping on Completed runs completion gates. Dropping on Closed is forbidden or opens the close dialog. Dropping never authorizes, posts, or captures payment.
+Card content, at most:
 
-Current home board has no drag. Queue status chips are already lifecycle moves, including Ready Pickup side effects. Do not add drag, and do not let chip moves authorize, post, capture payment, or skip invoice-issue failure handling. Chip Ready Pickup must use the same visible invoice-failure rules as the RO menu.
+- Vehicle and customer
+- Technician assignment
+- Parts availability chip
+- Promised completion if present
+- Production commencement / Ready for Work distinction
+- Vehicle availability
+- Additional approval indicator
+- Completed: pickup and payment chips
 
-## Multiple simultaneous blockers
+Do not overload every data point. Click opens the RO. No drag in first slices.
 
-Card shows primary state, one operational label, and at most two blocker chips (parts, approval, unpaid, unassigned, authorized-not-started, unanswered follow-up). Overflow in the RO, not a wall of badges.
+Owner-configurable column names, colors, order, and extra mapped columns remain presentation. They are not lifecycle or financial authority. System columns above remain available even if renamed. Catalog sync must not restore a deactivated system lane.
 
-Unassigned work: filter, not a column, unless the shop adds a custom column mapped from the Awaiting Technician label.
+## Manual movement
 
-## Completed and closed visibility
+If drag is later added, drop requests a lifecycle or label change through authority. Dropping never authorizes, posts, or captures payment. Current queue chips must use the same gates as the RO menu, including visible Ready Pickup invoice failure.
 
-Completed remains on the board until Closed or until the shop’s pickup overflow rule. Closed never occupies a default column. Archived labels do not remove the card; they fall back to the primary column.
+## Technician filters
 
-## Technician and advisor filters
-
-Keep tech filter. Match every Repair Action owner, not only the first owner. Add unassigned filter. Advisor filter only if assignment of advisor exists as a stored field; this review did not treat advisor assignment as a lifecycle status. Technician My Bay must use the same assignment unit as the technician’s RO view and production writes.
+Match every Repair Action owner and Primary Technician according to the documented assignment unit. Do not keep DEF-62’s first-owner-only match.
 
 ## Contradiction to avoid
 
-A Waiting Parts **column** that requires the RO status `waiting_parts` will disagree with derived parts truth. After migration, column membership must follow derived approved-parts blockers, with optional label as a hint.
+A Waiting Parts column that requires the stored `waiting_parts` slug will disagree with derived remaining-work truth. After migration, column membership follows derived authorized remaining work. Receipt of parts does not establish In Progress. One blocked concern does not block the others. Additional approval does not regress production.

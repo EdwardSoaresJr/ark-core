@@ -42,8 +42,8 @@ Default workflow:
 1. RO in Estimates. Concerns Draft or unpresented Recommended.
 2. Advisor finishes pricing. I0 readiness must pass for presented lines.
 3. **Request approval** (candidate name): present eligible Recommended concerns, mint or reuse token, optionally send SMS/email.
-4. If primary state is Estimates, move secondary/board to Waiting Approval. Delivery failure still leaves work presented and available; toast distinguishes send vs availability.
-5. Customer or staff authorization of presented work. Authorization records Work approved. Default Start Work / production start moves WIP; authorization alone does not. Authorized work may proceed independently of later recommendations.
+4. If primary state is Estimates, the Estimates workspace shows awaiting approval. Delivery failure still leaves work presented and available; toast distinguishes send vs availability.
+5. Customer or staff authorization of presented work. Authorization records Work approved. If the vehicle is present and work can begin, production column Ready for Work. In Progress only after Start Work or other commencement evidence. Authorized work may proceed independently of later recommendations.
 
 A copied customer link must never bypass presentation. If copy returns a customer-usable URL, it must first present the same eligible work as Request Approval, after I0 readiness. Staff-only estimate preview currently does not mint a token and must stay that way. Inspection and payment staff previews currently mint hour-long customer-usable tokens; those preview paths must stop minting. Owner decision D-07.
 
@@ -54,7 +54,7 @@ Brake job authorized. RO in WIP. Technician finds axle seal.
 1. Advisor adds a new concern. It starts Draft (current create). Pricing happens internally.
 2. Advisor marks it Recommended. Still unpresented. Customer hub/token must **not** show it.
 3. Advisor presents that concern. Customer can approve/decline/defer it.
-4. RO stays WIP. Approved brakes continue.
+4. RO stays Work in Progress. Production column stays In Progress. The additional recommendation appears in the Estimates workspace. Approved brakes continue.
 5. Previously authorized scope, amounts, deposits, and approval history stay intact.
 
 If the customer already has a living token, the token remains valid, but the snapshot filters unpresented concerns.
@@ -68,14 +68,14 @@ Send is notification. Release is presentation. Order:
 3. Mint token.
 4. Attempt delivery.
 5. Record EstimateSent on success.
-6. If Estimates, set Waiting Approval label/column.
-7. If WIP, do not change primary state.
+6. If Estimates, set the Estimates workspace awaiting-approval queue. Do not create a production Waiting Approval column.
+7. If WIP, do not change primary state or production column merely because additional work was presented.
 
 If delivery fails after present+token, customer availability exists if the customer already had the prior URL; a new URL exists in the failed-send response only if the action returns it to staff. Do not mark viewed.
 
 ### Waiting Approval as release?
 
-Waiting Approval can be the **Estimates-stage name** for “presented and awaiting decision.” It cannot be the portal gate, and it cannot be the only release mechanism, because WIP additional work must release without returning to Estimates. Owner decision D-05.
+Waiting Approval can be the Estimates-workspace name for “presented and awaiting decision.” It is not a default production column, not the portal gate, and not the only release mechanism. WIP additional work releases without returning to Estimates. Existing customer links must not expose subsequently added unpresented recommendations. Owner decision D-05.
 
 ### Failed delivery vs viewed
 
