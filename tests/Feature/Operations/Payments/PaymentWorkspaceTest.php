@@ -143,8 +143,12 @@ test('a rejected amount reopens the workspace with the error inside it', functio
     $workspace = $xpath->query('//*[@data-payment-workspace]')->item(0);
     $modal = $xpath->query('.//*[@data-payment-workspace-modal]', $workspace)->item(0);
 
+    $error = $xpath->query('.//*[@data-payment-workspace-error]', $modal)->item(0);
+
     expect($workspace->getAttribute('x-data'))->toContain('open: true')
         ->and($modal->getAttribute('data-payment-workspace-dismiss'))->toBe('free')
+        ->and($error)->toBeInstanceOf(DOMElement::class)
+        ->and($error->textContent)->toContain($message)
         ->and($modal->textContent)->toContain($message)
         ->and($xpath->query('.//input[@name="reference"]', $modal)->item(0)->getAttribute('value'))->toBe('Synthetic check 42')
         ->and(RepairOrderLedgerEntry::query()->where('repair_order_id', $repairOrder->id)->count())->toBe(0);
