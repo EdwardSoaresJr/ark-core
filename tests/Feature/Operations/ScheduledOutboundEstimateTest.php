@@ -132,6 +132,7 @@ test('scheduled job sends through delivery action and snapshots recipient phone'
 
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
     $repairOrder = scheduledOutboundEstimateRepairOrder();
+    $revision = presentCustomerEstimate($repairOrder, $advisor);
 
     $row = ScheduledOutboundMessage::query()->create([
         'type' => ScheduledOutboundMessageType::EstimateSend,
@@ -142,7 +143,11 @@ test('scheduled job sends through delivery action and snapshots recipient phone'
         'delivery_mode' => 'sms',
         'recipient_phone' => PhoneNumber::normalize('7195558080'),
         'recipient_email' => null,
-        'payload_json' => null,
+        'payload_json' => [
+            'presentation_revision_id' => $revision->id,
+            'presentation_fingerprint' => $revision->fingerprint,
+            'presented_pdf_path' => $revision->pdf_path,
+        ],
         'requested_at' => now('UTC')->subHour(),
     ]);
 

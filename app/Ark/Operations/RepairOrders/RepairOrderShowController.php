@@ -46,6 +46,7 @@ class RepairOrderShowController
         EvidenceProjection $evidenceProjection,
         DocumentProjection $documentProjection,
         WorkCompletionAuthorization $authorization,
+        \App\Ark\Operations\Presentation\CustomerEstimatePresentation $presentation,
     ): View {
         if (RepairOrderProductionLandingGate::applies($request->user())) {
             return app(RepairOrderProductionLandingController::class)($request, $repairOrder);
@@ -145,6 +146,11 @@ class RepairOrderShowController
             ),
             ...InspectionWorkspaceTabBadgeProjection::for($repairOrder, $request->user()),
             'recommendationAwareness' => RecommendationAwarenessProjection::forRepairOrder($repairOrder),
+            'presentationReviewRequired' => $presentation->reviewRequired($repairOrder),
+            'presentationReviewExplanation' => $presentation->reviewExplanation($repairOrder),
+            'presentationRevision' => $presentation->currentRevision($repairOrder),
+            'presentationEligibleConcernIds' => app(\App\Ark\Operations\Presentation\PresentedEstimateSnapshotBuilder::class)
+                ->presentableConcernIds($repairOrder),
         ]);
     }
 }

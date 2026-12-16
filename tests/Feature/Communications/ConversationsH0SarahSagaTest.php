@@ -166,6 +166,7 @@ test('H0 Sarah saga - Six Ones after every operational step', function (): void 
 
     // 8. Estimate viewed
     $tick('2026-07-13 17:00:00');
+    presentCustomerEstimate($repairOrder);
     $token = EstimateAccessToken::createForPlainToken($repairOrder, str_repeat('s', 64));
     app(RecordPortalEstimateViewAction::class)->execute($repairOrder->fresh(), $token);
     ConversationsH0::assertSixOnes($customer, $repairOrder->fresh(), $advisor, 'Estimate viewed');

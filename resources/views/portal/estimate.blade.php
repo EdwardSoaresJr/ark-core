@@ -311,6 +311,8 @@
                             'authorizationLanguage' => $authorizationLanguage,
                             'discountNote' => $totalsBreakdown['discount_note'] ?? null,
                             'depositEnabled' => $depositEnabled,
+                            'presentationRevisionId' => $presentationRevisionId ?? null,
+                            'presentationFingerprint' => $presentationFingerprint ?? null,
                         ])
                     @endif
 
@@ -410,6 +412,8 @@
                                 'discountNote' => $totalsBreakdown['discount_note'] ?? null,
                                 'alpineScope' => 'root',
                                 'depositEnabled' => $depositEnabled,
+                                'presentationRevisionId' => $presentationRevisionId ?? null,
+                                'presentationFingerprint' => $presentationFingerprint ?? null,
                             ])
                         </div>
                     @endif

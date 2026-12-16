@@ -75,7 +75,9 @@
                     @endif
                 </div>
 
-                @if ($concerns->isNotEmpty())
+                @if (! empty($customer_facing_blocked))
+                    <p class="mt-3 text-sm text-slate-600">This estimate is being updated by the shop. Please contact the shop if you need help.</p>
+                @elseif ($concerns->isNotEmpty())
                     <ul class="mt-3 divide-y divide-slate-100 border-t border-slate-100">
                         @foreach ($concerns as $concern)
                             <li class="flex items-start justify-between gap-3 py-2.5 text-sm">

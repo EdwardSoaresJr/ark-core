@@ -187,6 +187,7 @@ test('a concern added after approval stays pending and the earlier approval does
         ->and(app(WorkCompletionAuthorization::class)->customerApprovalCovers($laterLine->fresh(['concern'])))->toBeFalse()
         ->and(app(PortalEstimateAuthorization::class)->canAuthorize($repairOrder->fresh()))->toBeTrue();
 
+    presentCustomerEstimate($repairOrder);
     EstimateAccessToken::createForPlainToken($repairOrder, reauthPortalToken());
 
     $this->get(route('portal.estimates.show', ['token' => reauthPortalToken()]))
@@ -196,6 +197,7 @@ test('a concern added after approval stays pending and the earlier approval does
 
     $this->post(route('portal.estimates.authorize', ['token' => reauthPortalToken()]), [
         'confirmed_name' => 'Morgan Brown',
+        ...portalPresentationFields($repairOrder),
         'concern_dispositions' => [$later->id => RepairOrderConcernDisposition::Approved->value],
     ])->assertRedirect();
 
@@ -232,6 +234,7 @@ test('removing an approved line keeps the approval history and shows the line as
         ->assertSee('Front brake pads', false)
         ->assertDontSee('Needs authorization', false);
 
+    presentCustomerEstimate($repairOrder);
     EstimateAccessToken::createForPlainToken($repairOrder, reauthPortalToken());
     auth()->logout();
 
@@ -259,6 +262,7 @@ test('removing an approved line keeps the approval history and shows the line as
 
 test('the customer portal shows changed approved work as waiting for approval', function () {
     [$repairOrder, $concern, $labor] = reauthApprovedRepairOrder();
+    presentCustomerEstimate($repairOrder);
     EstimateAccessToken::createForPlainToken($repairOrder, reauthPortalToken());
 
     $this->get(route('portal.estimates.show', ['token' => reauthPortalToken()]))
@@ -443,6 +447,7 @@ test('portal line amounts reconcile with the concern total before tax and fees',
 
     expect($labor->total_cents)->toBeGreaterThan($labor->subtotal_cents);
 
+    presentCustomerEstimate($repairOrder);
     EstimateAccessToken::createForPlainToken($repairOrder, reauthPortalToken());
     auth()->logout();
 

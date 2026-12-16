@@ -11,7 +11,10 @@ use App\Ark\Operations\Communications\OperationalCommunicationDirection;
 use App\Ark\Operations\Communications\OperationalCommunicationType;
 use App\Ark\Operations\Financial\EstimateTotalsCalculator;
 use App\Ark\Operations\Financial\RepairOrderDefaultDepositCalculator;
+use App\Ark\Operations\Presentation\CustomerEstimatePresentation;
 use App\Ark\Operations\RepairOrders\BillableWorkReadiness;
+use App\Ark\Operations\RepairOrders\RepairOrder;
+use Illuminate\Support\Facades\DB;
 use App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition;
 use App\Ark\Operations\Settings\ShopDisplayTimezone;
 use App\Ark\Operations\Settings\ShopSettings;
@@ -32,6 +35,7 @@ class PortalEstimateAuthorizeController
         RepairOrderDefaultDepositCalculator $defaultDepositCalculator,
         CommunicationEventRecorder $communicationEvents,
         BillableWorkReadiness $billableWorkReadiness,
+        CustomerEstimatePresentation $presentation,
     ): RedirectResponse {
         $accessToken = $resolve->execute($token, touchViewed: false);
 
@@ -53,18 +57,54 @@ class PortalEstimateAuthorizeController
                 ]);
         }
 
-        $mode = $authorization->authorizationMode($repairOrder);
+        $signatureRequired = ShopSettings::current()->portalSignatureRequired();
 
-        if ($mode === PortalEstimateAuthorizationMode::None) {
+        $identity = $request->validate([
+            'confirmed_name' => ['required', 'string', 'max:255'],
+            'presentation_revision_id' => ['required', 'integer'],
+            'presentation_fingerprint' => ['required', 'string', 'size:64'],
+            'concern_dispositions' => ['sometimes', 'array'],
+            'concern_dispositions.*' => ['required', Rule::enum(RepairOrderConcernDisposition::class)],
+            'notes' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $replayDispositions = collect($identity['concern_dispositions'] ?? [])
+            ->mapWithKeys(fn (string $disposition, string|int $concernId): array => [(int) $concernId => $disposition])
+            ->all();
+
+        if ($presentation->isIdempotentAuthorizationReplay(
+            $repairOrder,
+            $identity['presentation_revision_id'],
+            $identity['presentation_fingerprint'],
+            $replayDispositions,
+        )) {
+            $approval = $repairOrder->approvalEvents()->latest('id')->first();
+            if ($approval !== null) {
+                return redirect()
+                    ->route('portal.estimates.show', ['token' => $token])
+                    ->with('portal_authorization', [
+                        'approval_id' => $approval->id,
+                        'approved_amount_cents' => $approval->approved_amount_cents,
+                        'approved_amount' => Money::ofMinor($approval->approved_amount_cents, 'USD')->formatTo('en_US'),
+                        'deposit_amount_cents' => 0,
+                        'deposit_amount' => Money::ofMinor(0, 'USD')->formatTo('en_US'),
+                        'approved_by' => $approval->approved_by,
+                        'approved_at_label' => ShopDisplayTimezone::format($approval->approved_at, 'M j, Y \a\t g:i A'),
+                        'source' => $approval->source->value,
+                    ]);
+            }
+        }
+
+        if (! $presentation->canCustomerAuthorize($repairOrder)) {
             return redirect()
                 ->route('portal.estimates.show', ['token' => $token])
                 ->withErrors(['authorization' => 'This estimate is no longer waiting for your approval.']);
         }
 
-        $signatureRequired = ShopSettings::current()->portalSignatureRequired();
-
         $data = $request->validate([
             'confirmed_name' => ['required', 'string', 'max:255'],
+            'presentation_revision_id' => ['required', 'integer'],
+            'presentation_fingerprint' => ['required', 'string', 'size:64'],
             'concern_dispositions' => ['required', 'array'],
             'concern_dispositions.*' => ['required', Rule::enum(RepairOrderConcernDisposition::class)],
             'notes' => ['nullable', 'string', 'max:2000'],
@@ -74,13 +114,33 @@ class PortalEstimateAuthorizeController
             ] : []),
         ]);
 
-        $pendingConcerns = $authorization->pendingRecommendedConcerns($repairOrder);
-        $pendingIds = $pendingConcerns->pluck('id')->all();
+        if (! $presentation->submittedRevisionMatches(
+            $repairOrder,
+            $data['presentation_revision_id'],
+            $data['presentation_fingerprint'],
+        )) {
+            return redirect()
+                ->route('portal.estimates.show', ['token' => $token])
+                ->withErrors(['authorization' => 'This estimate changed after it was presented. Review the current presented revision before authorizing.']);
+        }
 
-        $concernDispositions = collect($data['concern_dispositions'] ?? [])
-            ->mapWithKeys(fn (string $disposition, string|int $concernId): array => [(int) $concernId => $disposition])
-            ->filter(fn (string $disposition, int $concernId): bool => in_array($concernId, $pendingIds, true))
-            ->all();
+        $pendingConcerns = $presentation->pendingPresentedConcerns($repairOrder);
+        $pendingIds = $pendingConcerns->pluck('id')->all();
+        $revision = $presentation->currentRevision($repairOrder);
+        abort_unless($revision !== null, 409);
+
+        $submittedIds = collect($data['concern_dispositions'] ?? [])
+            ->mapWithKeys(fn (string $disposition, string|int $concernId): array => [(int) $concernId => $disposition]);
+
+        foreach ($submittedIds->keys() as $concernId) {
+            if (! in_array((int) $concernId, $pendingIds, true) || ! in_array((int) $concernId, $revision->concernIds(), true)) {
+                return redirect()
+                    ->route('portal.estimates.show', ['token' => $token])
+                    ->withErrors(['authorization' => 'Authorization included work that was not in the presented revision.']);
+            }
+        }
+
+        $concernDispositions = $submittedIds->all();
 
         if (count($concernDispositions) !== count($pendingIds)) {
             return back()
@@ -118,16 +178,66 @@ class PortalEstimateAuthorizeController
             default => ApprovalType::Partial,
         };
 
-        $approval = $recordAuthorization->execute(
-            repairOrder: $repairOrder,
-            approvalType: $approvalType,
-            source: ApprovalSource::Portal,
-            approvedBy: trim($data['confirmed_name']),
-            approvedAmountCents: null,
-            notes: filled($data['notes'] ?? null) ? trim($data['notes']) : null,
-            concernDispositions: $concernDispositions,
-            signatureDataUrl: filled($data['signature_data'] ?? null) ? trim($data['signature_data']) : null,
-        );
+        $approvedConcernIds = collect($concernDispositions)
+            ->filter(fn (string $disposition): bool => $disposition === RepairOrderConcernDisposition::Approved->value)
+            ->keys()
+            ->map(fn (int|string $id): int => (int) $id)
+            ->values()
+            ->all();
+
+        $presentedAmountCents = $presentation->presentedAuthorizedAmountCents($revision, $approvedConcernIds);
+        $accessTokenId = $accessToken->id;
+
+        $approval = DB::transaction(function () use (
+            $repairOrder,
+            $presentation,
+            $data,
+            $recordAuthorization,
+            $approvalType,
+            $presentedAmountCents,
+            $concernDispositions,
+            $revision,
+            $accessTokenId,
+        ) {
+            $lockedToken = EstimateAccessToken::query()->whereKey($accessTokenId)->lockForUpdate()->first();
+            if ($lockedToken === null || ! $lockedToken->isUsable()) {
+                return 'revoked';
+            }
+
+            $locked = RepairOrder::query()->whereKey($repairOrder->id)->lockForUpdate()->firstOrFail();
+
+            if (! $presentation->submittedRevisionMatches(
+                $locked,
+                $data['presentation_revision_id'],
+                $data['presentation_fingerprint'],
+            )) {
+                return null;
+            }
+
+            return $recordAuthorization->execute(
+                repairOrder: $locked,
+                approvalType: $approvalType,
+                source: ApprovalSource::Portal,
+                approvedBy: trim($data['confirmed_name']),
+                approvedAmountCents: $presentedAmountCents,
+                notes: filled($data['notes'] ?? null) ? trim($data['notes']) : null,
+                concernDispositions: $concernDispositions,
+                signatureDataUrl: filled($data['signature_data'] ?? null) ? trim($data['signature_data']) : null,
+                presentationRevisionId: $revision->id,
+                presentationFingerprint: $revision->fingerprint,
+                authorizedSnapshot: $revision->snapshot_json,
+            );
+        });
+
+        if ($approval === 'revoked') {
+            abort(404);
+        }
+
+        if ($approval === null) {
+            return redirect()
+                ->route('portal.estimates.show', ['token' => $token])
+                ->withErrors(['authorization' => 'This estimate changed after it was presented. Review the current presented revision before authorizing.']);
+        }
 
         $totalsCalculator->recalculateRepairOrder($repairOrder->fresh());
 

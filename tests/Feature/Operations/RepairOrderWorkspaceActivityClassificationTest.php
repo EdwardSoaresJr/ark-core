@@ -34,6 +34,7 @@ test('comms tab owns estimate sends and estimate views while portal tab shows po
 
     $repairOrder = workspaceActivityRepairOrder();
     $plainToken = str_repeat('c', 64);
+    presentCustomerEstimate($repairOrder);
     EstimateAccessToken::createForPlainToken($repairOrder, $plainToken);
 
     app(CommunicationEventRecorder::class)->record(

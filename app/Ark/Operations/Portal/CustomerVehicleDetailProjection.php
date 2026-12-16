@@ -7,7 +7,9 @@ use App\Ark\Operations\Documents\CustomerFacingEstimateStatus;
 use App\Ark\Operations\Documents\EstimateDocument;
 use App\Ark\Operations\Documents\EstimateDocumentService;
 use App\Ark\Operations\Financial\FinancialDocumentType;
+use App\Ark\Operations\Inspections\GuardInspectionCustomerPublication;
 use App\Ark\Operations\Inspections\InspectionFindingCardProjection;
+use App\Ark\Operations\Presentation\CustomerEstimatePresentation;
 use App\Ark\Operations\PhoneNumber;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Operations\RepairOrders\RepairOrderStatus;
@@ -25,6 +27,7 @@ final class CustomerVehicleDetailProjection
         private readonly CustomerFacingEstimateStatus $estimateStatus,
         private readonly EstimateDocumentService $documents,
         private readonly CreateOrReuseEstimateAccessTokenAction $estimateTokens,
+        private readonly CustomerEstimatePresentation $presentation,
     ) {}
 
     /**
@@ -134,15 +137,25 @@ final class CustomerVehicleDetailProjection
             ->sortByDesc(fn (EstimateDocument $document): int => $document->generated_at?->timestamp ?? 0)
             ->first();
 
-        $needsAttention = $statusLabel === 'Awaiting your approval';
+        $reviewable = $this->presentation->customerMayReviewEstimate($repairOrder)
+            && $this->presentation->customerEstimateIsReady($repairOrder);
+        $needsAttention = $reviewable && $this->presentation->canCustomerAuthorize($repairOrder);
         $reviewUrl = null;
         $reviewLabel = null;
 
         if ($needsAttention) {
-            $accessToken = $this->estimateTokens->execute($repairOrder);
-            $reviewUrl = route('portal.estimates.show', ['token' => $accessToken->plainToken]);
-            $reviewLabel = 'estimate';
-        } elseif ($primaryDocument instanceof EstimateDocument && $this->documents->hasViewablePdf($primaryDocument)) {
+            try {
+                $accessToken = $this->estimateTokens->execute($repairOrder);
+                $reviewUrl = route('portal.estimates.show', ['token' => $accessToken->plainToken]);
+                $reviewLabel = 'estimate';
+            } catch (\Illuminate\Validation\ValidationException|\RuntimeException) {
+                $reviewUrl = null;
+                $needsAttention = false;
+            }
+        } elseif (
+            $this->presentation->customerMayReceiveEstimatePdf($repairOrder)
+            && $primaryDocument instanceof EstimateDocument
+        ) {
             $reviewUrl = route('portal.vehicles.documents.view', [$vehicle, $primaryDocument]);
             $reviewLabel = $this->documentLabel($primaryDocument);
         }
@@ -180,6 +193,10 @@ final class CustomerVehicleDetailProjection
             return null;
         }
 
+        if (app(GuardInspectionCustomerPublication::class)->blockReason($repairOrder) !== null) {
+            return null;
+        }
+
         return route('portal.vehicles.inspections.show', [
             'vehicle' => $vehicle,
             'repairOrder' => $repairOrder,
@@ -188,9 +205,27 @@ final class CustomerVehicleDetailProjection
 
     private function visitSummary(RepairOrder $repairOrder): string
     {
+        $presentedIds = $this->presentation->currentRevision($repairOrder)?->concernIds() ?? [];
+        $authorizedIds = $repairOrder->concerns
+            ->filter(fn ($concern): bool => $concern->disposition === \App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition::Approved)
+            ->map(fn ($concern): int => (int) $concern->id)
+            ->all();
+
         $concern = $repairOrder->concerns
             ->sortBy('position')
-            ->first();
+            ->first(function ($concern) use ($presentedIds, $authorizedIds): bool {
+                $disposition = $concern->disposition;
+                if ($disposition === \App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition::Draft) {
+                    return false;
+                }
+                if ($disposition === \App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition::Recommended) {
+                    return in_array((int) $concern->id, $presentedIds, true);
+                }
+
+                return in_array((int) $concern->id, $presentedIds, true)
+                    || in_array((int) $concern->id, $authorizedIds, true)
+                    || $disposition === \App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition::Approved;
+            });
 
         $summary = trim((string) ($concern?->summary ?? ''));
 
@@ -199,8 +234,28 @@ final class CustomerVehicleDetailProjection
         }
 
         $fallback = trim((string) ($repairOrder->concern_summary ?? ''));
+        $unsafeTitles = $repairOrder->concerns
+            ->filter(function ($concern) use ($presentedIds, $authorizedIds): bool {
+                if ($concern->disposition === \App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition::Draft) {
+                    return true;
+                }
+                if ($concern->disposition === \App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition::Recommended) {
+                    return ! in_array((int) $concern->id, $presentedIds, true);
+                }
 
-        return $fallback !== '' ? $fallback : 'Service visit';
+                return ! in_array((int) $concern->id, $presentedIds, true)
+                    && ! in_array((int) $concern->id, $authorizedIds, true)
+                    && $concern->disposition !== \App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition::Approved;
+            })
+            ->map(fn ($concern): string => trim((string) $concern->summary))
+            ->filter()
+            ->all();
+
+        if ($fallback === '' || in_array($fallback, $unsafeTitles, true)) {
+            return 'Service visit';
+        }
+
+        return $fallback;
     }
 
     /**
@@ -212,6 +267,13 @@ final class CustomerVehicleDetailProjection
         return $repairOrders
             ->flatMap(fn (RepairOrder $repairOrder) => $repairOrder->estimateDocuments
                 ->filter(fn (EstimateDocument $document): bool => $document->generated_at !== null)
+                ->filter(function (EstimateDocument $document) use ($repairOrder): bool {
+                    if ($document->isInvoice()) {
+                        return true;
+                    }
+
+                    return $this->presentation->customerMayReceiveEstimatePdf($repairOrder);
+                })
                 ->map(fn (EstimateDocument $document): array => [
                     'row' => $this->documentRow($document, $repairOrder, $vehicle),
                     'sort_ts' => $document->generated_at?->timestamp ?? 0,
@@ -233,11 +295,16 @@ final class CustomerVehicleDetailProjection
 
         if (
             $document->document_type === FinancialDocumentType::Estimate
-            && $this->estimateStatus->labelForRepairOrder($repairOrder) === 'Awaiting your approval'
+            && $this->presentation->canCustomerAuthorize($repairOrder)
+            && $this->presentation->customerEstimateIsReady($repairOrder)
         ) {
-            $accessToken = $this->estimateTokens->execute($repairOrder);
-            $reviewUrl = route('portal.estimates.show', ['token' => $accessToken->plainToken]);
-            $reviewLabel = 'Review estimate';
+            try {
+                $accessToken = $this->estimateTokens->execute($repairOrder);
+                $reviewUrl = route('portal.estimates.show', ['token' => $accessToken->plainToken]);
+                $reviewLabel = 'Review estimate';
+            } catch (\Illuminate\Validation\ValidationException|\RuntimeException) {
+                $reviewUrl = null;
+            }
         }
 
         return [

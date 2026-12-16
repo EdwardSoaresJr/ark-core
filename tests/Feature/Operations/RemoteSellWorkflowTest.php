@@ -96,10 +96,12 @@ test('portal authorization advances repair order toward production', function ()
     $concern = $repairOrder->concerns()->firstOrFail();
 
     $plainToken = str_repeat('f', 64);
+    presentCustomerEstimate($repairOrder);
     EstimateAccessToken::createForPlainToken($repairOrder, $plainToken);
 
     $this->post(route('portal.estimates.authorize', ['token' => $plainToken]), [
         'confirmed_name' => 'Comm Customer',
+        ...portalPresentationFields(),
         'concern_dispositions' => [
             $concern->id => RepairOrderConcernDisposition::Approved->value,
         ],
@@ -130,10 +132,12 @@ test('portal authorization requires signature when shop setting enabled', functi
     $concern = $repairOrder->concerns()->firstOrFail();
 
     $plainToken = str_repeat('g', 64);
+    presentCustomerEstimate($repairOrder);
     EstimateAccessToken::createForPlainToken($repairOrder, $plainToken);
 
     $this->post(route('portal.estimates.authorize', ['token' => $plainToken]), [
         'confirmed_name' => 'Comm Customer',
+        ...portalPresentationFields(),
         'concern_dispositions' => [
             $concern->id => RepairOrderConcernDisposition::Approved->value,
         ],
@@ -145,6 +149,7 @@ test('portal authorization requires signature when shop setting enabled', functi
 
     $this->post(route('portal.estimates.authorize', ['token' => $plainToken]), [
         'confirmed_name' => 'Comm Customer',
+        ...portalPresentationFields(),
         'concern_dispositions' => [
             $concern->id => RepairOrderConcernDisposition::Approved->value,
         ],

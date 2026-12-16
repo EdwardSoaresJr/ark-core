@@ -157,6 +157,7 @@ test('portal estimate opens with customer safe projection and no pdf requirement
     ]);
 
     $plainToken = str_repeat('a', 64);
+    presentCustomerEstimate($repairOrder);
     EstimateAccessToken::createForPlainToken($repairOrder, $plainToken, [
         'created_by_user_id' => null,
     ]);
@@ -177,6 +178,7 @@ test('portal estimate renders without marketing financing chrome', function () {
     $repairOrder = estimateLinkRepairOrder();
 
     $plainToken = str_repeat('a', 64);
+    presentCustomerEstimate($repairOrder);
     EstimateAccessToken::createForPlainToken($repairOrder, $plainToken, [
         'created_by_user_id' => null,
     ]);
@@ -198,6 +200,7 @@ test('portal estimate hides draft concerns from customer view', function () {
     ]);
 
     $plainToken = str_repeat('d', 64);
+    presentCustomerEstimate($repairOrder);
     EstimateAccessToken::createForPlainToken($repairOrder, $plainToken);
 
     $this->get(route('portal.estimates.show', ['token' => $plainToken]))
@@ -223,6 +226,7 @@ test('portal estimate shows approved customer status when only approved work is 
     $repairOrder->update(['status' => RepairOrderStatus::WaitingApproval]);
 
     $plainToken = str_repeat('e', 64);
+    presentCustomerEstimate($repairOrder);
     EstimateAccessToken::createForPlainToken($repairOrder, $plainToken);
 
     $this->get(route('portal.estimates.show', ['token' => $plainToken]))
@@ -252,6 +256,7 @@ test('portal estimate uses customer-facing part labels matching estimate pdf', f
     app(EstimateTotalsCalculator::class)->recalculateRepairOrder($repairOrder->fresh());
 
     $plainToken = str_repeat('f', 64);
+    presentCustomerEstimate($repairOrder);
     EstimateAccessToken::createForPlainToken($repairOrder->fresh(), $plainToken);
 
     $this->get(route('portal.estimates.show', ['token' => $plainToken]))
@@ -268,6 +273,7 @@ test('portal estimate denies revoked token', function () {
     $repairOrder = estimateLinkRepairOrder();
 
     $plainToken = str_repeat('b', 64);
+    presentCustomerEstimate($repairOrder);
     EstimateAccessToken::createForPlainToken($repairOrder, $plainToken, [
         'revoked_at' => now(),
     ]);
@@ -345,6 +351,7 @@ test('portal estimate shows step indicator and collapsible service details', fun
     app(EstimateTotalsCalculator::class)->recalculateRepairOrder($repairOrder->fresh());
 
     $plainToken = str_repeat('g', 64);
+    presentCustomerEstimate($repairOrder);
     EstimateAccessToken::createForPlainToken($repairOrder, $plainToken);
 
     $this->get(route('portal.estimates.show', ['token' => $plainToken]))
@@ -514,9 +521,9 @@ test('sending an estimate does not authorize work', function () {
 
     $this->post(route('portal.estimates.authorize', ['token' => $plainToken]), [
         'confirmed_name' => 'Morgan Brown',
+        ...portalPresentationFields($repairOrder),
         'concern_dispositions' => [
             $recommended->id => RepairOrderConcernDisposition::Approved->value,
-            $draft->id => RepairOrderConcernDisposition::Approved->value,
         ],
     ])->assertRedirect(route('portal.estimates.show', ['token' => $plainToken]));
 

@@ -165,7 +165,7 @@ test('staff preview token does not invalidate existing customer inspection link'
         ->assertSee('Staff preview')
         ->assertSee('Vehicle Inspection');
 
-    expect(InspectionAccessToken::query()->count())->toBe(2);
+    expect(InspectionAccessToken::query()->count())->toBe(1);
 
     $this->get(route('portal.inspections.show', ['token' => $plainToken]))
         ->assertOk()

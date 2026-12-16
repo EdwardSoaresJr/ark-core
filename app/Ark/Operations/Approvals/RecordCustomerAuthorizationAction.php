@@ -43,6 +43,9 @@ final class RecordCustomerAuthorizationAction
         array $concernDispositions,
         ?string $signatureDataUrl = null,
         ?User $actor = null,
+        ?int $presentationRevisionId = null,
+        ?string $presentationFingerprint = null,
+        ?array $authorizedSnapshot = null,
     ): ApprovalEvent {
         $repairOrder->ensureOpenForEditing();
         $repairOrder->loadMissing(['concerns', 'customer']);
@@ -61,6 +64,9 @@ final class RecordCustomerAuthorizationAction
             $concernDispositions,
             $signaturePath,
             $actor,
+            $presentationRevisionId,
+            $presentationFingerprint,
+            $authorizedSnapshot,
         ): ApprovalEvent {
             $this->applyConcernDispositions($repairOrder, $concernDispositions);
             $this->recordApprovedScopes($repairOrder, $concernDispositions, $actor);
@@ -75,7 +81,9 @@ final class RecordCustomerAuthorizationAction
 
             $approval = ApprovalEvent::query()->create([
                 'visit_id' => $repairOrder->id,
-                'estimate_snapshot_reference' => $this->estimateSnapshotReference($repairOrder),
+                'estimate_snapshot_reference' => $presentationRevisionId !== null
+                    ? 'presentation-revision-'.$presentationRevisionId
+                    : $this->estimateSnapshotReference($repairOrder),
                 'approval_type' => $approvalType,
                 'approved_amount_cents' => $resolvedAmountCents,
                 'source' => $source,
@@ -83,6 +91,9 @@ final class RecordCustomerAuthorizationAction
                 'approved_at' => now(),
                 'notes' => $notes,
                 'signature_path' => $signaturePath,
+                'presentation_revision_id' => $presentationRevisionId,
+                'presentation_fingerprint' => $presentationFingerprint,
+                'authorized_snapshot_json' => $authorizedSnapshot,
             ]);
 
             $this->documents->markDirtyForRepairOrder($repairOrder);

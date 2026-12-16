@@ -8,6 +8,16 @@
     :fragment-url="route('operations.repair-orders.customer-display.fragment', $repairOrder)"
 >
     <div class="flex h-full flex-col px-8 py-6 lg:px-10 lg:py-7">
+        @if (! empty($presentationReviewRequired) && auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersManage->value))
+            <div class="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950" data-customer-display-present>
+                <p class="font-semibold">Unpresented work stays hidden on this display.</p>
+                <p class="mt-1">{{ $presentationReviewExplanation }}</p>
+                <form method="post" action="{{ route('operations.repair-orders.estimate-presentation.store', $repairOrder) }}" class="mt-2">
+                    @csrf
+                    <button type="submit" class="rounded-md bg-slate-950 px-3 py-2 text-sm font-semibold text-white">Request Approval</button>
+                </form>
+            </div>
+        @endif
         <header class="mb-6 flex shrink-0 items-end justify-between gap-6">
             <div class="min-w-0">
                 <p class="text-sm font-semibold uppercase tracking-[0.16em] text-slate-500">{{ $display['shop_name'] }}</p>

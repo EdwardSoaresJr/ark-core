@@ -45,6 +45,7 @@ beforeEach(function () {
 
 test('the customer portal estimate never shows internal scoped notes or third party participant details', function () {
     $plainToken = str_repeat('f', 64);
+    presentCustomerEstimate($this->ro);
     EstimateAccessToken::createForPlainToken($this->ro, $plainToken);
 
     $page = $this->get(route('portal.estimates.show', ['token' => $plainToken]));

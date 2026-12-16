@@ -471,10 +471,12 @@ test('hosted estimate deposit charges through Platform keyed capture after autho
         'unit_price_cents' => 15593,
     ]);
     $plainToken = str_repeat('c', 64);
+    presentCustomerEstimate($repairOrder);
     EstimateAccessToken::createForPlainToken($repairOrder, $plainToken);
 
     $this->post(route('portal.estimates.authorize', ['token' => $plainToken]), [
         'confirmed_name' => 'Morgan Brown',
+        ...portalPresentationFields($repairOrder),
         'concern_dispositions' => [
             $concern->id => RepairOrderConcernDisposition::Approved->value,
         ],

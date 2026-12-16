@@ -9,6 +9,7 @@ use App\Ark\Operations\Documents\EstimateDocumentService;
 use App\Ark\Operations\Evidence\EvidenceProjection;
 use App\Ark\Operations\Evidence\RecordEvidenceCustomerPresentedAction;
 use App\Ark\Operations\Payments\CardPresentCaptureProjection;
+use App\Ark\Operations\Presentation\CustomerEstimatePresentation;
 use App\Ark\Operations\RepairOrders\BillableWorkReadiness;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Operations\Settings\ShopSettings;
@@ -33,6 +34,7 @@ final class PortalEstimatePage
         private readonly EvidenceProjection $evidenceProjection,
         private readonly RecordEvidenceCustomerPresentedAction $recordEvidencePresented,
         private readonly BillableWorkReadiness $billableWorkReadiness,
+        private readonly CustomerEstimatePresentation $presentation,
     ) {}
 
     public function shouldRecordCustomerView(Request $request): bool
@@ -94,14 +96,19 @@ final class PortalEstimatePage
         $collectionSummary = $depositState['collectionSummary'];
         $paymentNotice = $depositState['paymentNotice'];
 
-        $snapshot = $this->snapshot->forRepairOrder($repairOrder);
+        $snapshot = $this->presentation->customerSnapshot($repairOrder, $staffPreview);
         $document = EstimateDocument::query()
             ->where('repair_order_id', $repairOrder->id)
             ->where('document_type', 'estimate')
             ->first();
 
-        $pendingConcerns = $this->authorization->pendingRecommendedConcerns($repairOrder);
-        $canAuthorize = $this->authorization->canAuthorize($repairOrder);
+        $pendingConcerns = $staffPreview
+            ? $this->authorization->pendingRecommendedConcerns($repairOrder)
+            : $this->presentation->pendingPresentedConcerns($repairOrder);
+        $canAuthorize = $staffPreview
+            ? $this->authorization->canAuthorize($repairOrder)
+            : $this->presentation->canCustomerAuthorize($repairOrder);
+        $revision = $this->presentation->currentRevision($repairOrder);
 
         // Existing tokens must not expose newly unresolved billable work as a legitimate quote.
         $customerFacingBlocked = false;
@@ -160,10 +167,13 @@ final class PortalEstimatePage
             // Live estimate PDFs must not present incomplete work as an established quote.
             // Issued/frozen invoice PDFs are served via vehicle records, not this live estimate link.
             'estimatePdfAvailable' => ! $customerFacingBlocked
-                && $document !== null
-                && $this->documents->hasViewablePdf($document),
-            'authorizationMode' => $this->authorization->authorizationMode($repairOrder),
+                && $this->presentation->customerMayReceiveEstimatePdf($repairOrder),
+            'authorizationMode' => $canAuthorize
+                ? $this->authorization->authorizationMode($repairOrder)
+                : \App\Ark\Operations\Portal\PortalEstimateAuthorizationMode::None,
             'canAuthorize' => $canAuthorize,
+            'presentationRevisionId' => $revision?->id,
+            'presentationFingerprint' => $revision?->fingerprint,
             'customerFacingBlocked' => $customerFacingBlocked,
             'customerFacingBlockReasons' => $customerFacingBlockReasons,
             'pendingConcerns' => $pendingConcerns,

@@ -577,6 +577,7 @@ test('pricing release e2e reconciles authoritative cents across builder estimate
     });
 
     $plainToken = str_repeat('b', 64);
+    presentCustomerEstimate($ro);
     EstimateAccessToken::createForPlainToken($ro, $plainToken, ['created_by_user_id' => $this->admin->id]);
     $this->get(route('portal.estimates.show', ['token' => $plainToken]))
         ->assertOk()

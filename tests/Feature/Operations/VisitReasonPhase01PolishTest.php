@@ -40,6 +40,7 @@ test('portal estimate shows visit reason once, then recommended work', function 
     ]);
 
     $plainToken = str_repeat('v', 64);
+    presentCustomerEstimate($repairOrder);
     EstimateAccessToken::createForPlainToken($repairOrder, $plainToken, [
         'created_by_user_id' => null,
     ]);
@@ -85,6 +86,7 @@ test('portal estimate does not show preliminary notice when VIN is on record', f
     );
 
     $plainToken = str_repeat('w', 64);
+    presentCustomerEstimate($repairOrder);
     EstimateAccessToken::createForPlainToken($repairOrder, $plainToken, [
         'created_by_user_id' => null,
     ]);

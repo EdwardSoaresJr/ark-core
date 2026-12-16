@@ -149,6 +149,7 @@ function portalViewGateEstimate(): array
         'position' => 1,
     ]);
 
+    presentCustomerEstimate($repairOrder);
     $access = app(CreateOrReuseEstimateAccessTokenAction::class)->execute($repairOrder);
 
     return [$repairOrder->fresh(), $access->plainToken];

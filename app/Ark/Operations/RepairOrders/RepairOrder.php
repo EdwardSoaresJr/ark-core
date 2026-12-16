@@ -38,7 +38,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
-#[Fillable(['public_id', 'growth_session_id', 'repair_order_id', 'encounter_id', 'customer_id', 'default_billing_posture', 'shop_fee_rules', 'shop_fee_profile', 'commercial_pricing_profile', 'tax_profile', 'labor_pricing_profile', 'vehicle_id', 'assigned_technician_id', 'required_inspection_template_id', 'inspection_lifecycle_policy', 'inspection_waived_at', 'inspection_waived_by', 'inspection_waived_reason', 'status', 'close_variant_key', 'lost_reason_key', 'lost_reason_note', 'lost_reason_recorded_at', 'lost_reason_recorded_by', 'review_request_sent', 'review_not_requested_reason', 'review_request_recorded_at', 'review_request_recorded_by', 'estimate_version', 'estimate_version_actor_id', 'estimate_version_at', 'payment_status', 'collection_disposition', 'collection_disposition_reason', 'paid_at', 'concern_summary', 'visit_reason', 'tow_incoming', 'waiting_here', 'drop_off', 'needs_shuttle', 'on_site', 'warranty', 'warranty_organization_id', 'warranty_claim_reference', 'warranty_adjuster_person_id', 'fleet', 'appointment', 'mileage_in', 'mileage_out', 'opened_at', 'closed_at', 'posted_at'])]
+#[Fillable(['public_id', 'growth_session_id', 'repair_order_id', 'encounter_id', 'customer_id', 'default_billing_posture', 'shop_fee_rules', 'shop_fee_profile', 'commercial_pricing_profile', 'tax_profile', 'labor_pricing_profile', 'vehicle_id', 'assigned_technician_id', 'required_inspection_template_id', 'inspection_lifecycle_policy', 'inspection_waived_at', 'inspection_waived_by', 'inspection_waived_reason', 'status', 'close_variant_key', 'lost_reason_key', 'lost_reason_note', 'lost_reason_recorded_at', 'lost_reason_recorded_by', 'review_request_sent', 'review_not_requested_reason', 'review_request_recorded_at', 'review_request_recorded_by', 'estimate_version', 'estimate_version_actor_id', 'estimate_version_at', 'current_presentation_revision_id', 'presentation_review_required', 'presentation_review_reason', 'payment_status', 'collection_disposition', 'collection_disposition_reason', 'paid_at', 'concern_summary', 'visit_reason', 'tow_incoming', 'waiting_here', 'drop_off', 'needs_shuttle', 'on_site', 'warranty', 'warranty_organization_id', 'warranty_claim_reference', 'warranty_adjuster_person_id', 'fleet', 'appointment', 'mileage_in', 'mileage_out', 'opened_at', 'closed_at', 'posted_at'])]
 class RepairOrder extends Model
 {
     protected static function booted(): void
@@ -136,6 +136,8 @@ class RepairOrder extends Model
             'repair_order_id' => 'integer',
             'estimate_version' => 'integer',
             'estimate_version_at' => 'datetime',
+            'current_presentation_revision_id' => 'integer',
+            'presentation_review_required' => 'boolean',
             'status' => RepairOrderStatusCast::class,
             'payment_status' => RepairOrderPaymentStatus::class,
             'collection_disposition' => RepairOrderCollectionDisposition::class,

@@ -6,7 +6,7 @@ use App\Ark\Operations\Documents\CustomerFacingEstimateStatus;
 use App\Ark\Operations\Evidence\EvidenceAttachable;
 use App\Ark\Operations\Evidence\EvidenceProjection;
 use App\Ark\Operations\Financial\CustomerEstimateTotalsPresentation;
-use App\Ark\Operations\Portal\PortalEstimateSnapshot;
+use App\Ark\Operations\Presentation\CustomerEstimatePresentation;
 use App\Ark\Operations\Settings\ShopSettings;
 use Illuminate\Support\Collection;
 
@@ -19,7 +19,7 @@ use Illuminate\Support\Collection;
 final class CustomerDisplayProjection
 {
     public function __construct(
-        private readonly PortalEstimateSnapshot $snapshot,
+        private readonly CustomerEstimatePresentation $presentation,
         private readonly EvidenceProjection $evidence,
         private readonly CustomerFacingEstimateStatus $estimateStatus,
     ) {}
@@ -31,7 +31,7 @@ final class CustomerDisplayProjection
     {
         $repairOrder->loadMissing(['customer', 'vehicle']);
 
-        $snapshot = $this->snapshot->forRepairOrder($repairOrder);
+        $snapshot = $this->presentation->customerSnapshot($repairOrder);
         $photos = $this->evidence->forRepairOrder($repairOrder, customerFacing: true);
         $photosByConcern = $photos
             ->filter(fn (array $row): bool => ($row['attachable_kind'] ?? null) === EvidenceAttachable::KIND_CONCERN && ($row['is_image'] ?? false))

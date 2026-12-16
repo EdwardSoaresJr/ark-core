@@ -60,6 +60,19 @@ class DispatchScheduledOutboundEstimateJob implements ShouldQueue
         $payload = is_array($row->payload_json) ? $row->payload_json : [];
         $acknowledgeMissingVin = (bool) ($payload['acknowledge_missing_vin'] ?? false);
         $staffNote = isset($payload['staff_note']) ? (string) $payload['staff_note'] : null;
+        $scheduledRevisionId = isset($payload['presentation_revision_id'])
+            ? (int) $payload['presentation_revision_id']
+            : null;
+
+        if ($scheduledRevisionId === null) {
+            $row->forceFill([
+                'status' => ScheduledOutboundMessageStatus::Failed,
+                'failed_at' => now('UTC'),
+                'failure_reason' => 'Scheduled estimate send is missing the presented revision stored at schedule time.',
+            ])->save();
+
+            return;
+        }
         $conversation = $row->conversation_id !== null
             ? $row->conversation()->first()
             : null;
@@ -74,6 +87,8 @@ class DispatchScheduledOutboundEstimateJob implements ShouldQueue
                 $acknowledgeMissingVin,
                 recipientPhone: $row->recipient_phone,
                 conversation: $conversation,
+                establishPresentation: false,
+                requiredPresentationRevisionId: $scheduledRevisionId,
             );
 
             $row->forceFill([

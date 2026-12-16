@@ -25,7 +25,7 @@ final class RepairOrderInspectionPrintController
     {
         $this->assertHasFindings($repairOrder);
         $mode = $this->page->normalizeMode($request->query('view') ?: InspectionReportProjection::MODE_SIMPLE);
-        [$liveUrl] = $this->liveReport($repairOrder, $request->user());
+        [$liveUrl] = $this->customerLiveReport($repairOrder, $request->user());
         $html = $this->page->printHtml($repairOrder, $mode, $liveUrl, null);
 
         return response($html, 200, ['Content-Type' => 'text/html; charset=UTF-8']);
@@ -35,7 +35,7 @@ final class RepairOrderInspectionPrintController
     {
         $this->assertHasFindings($repairOrder);
         $mode = $this->page->normalizeMode($request->query('view') ?: InspectionReportProjection::MODE_DETAILED);
-        [$liveUrl] = $this->liveReport($repairOrder, $request->user());
+        [$liveUrl] = $this->customerLiveReport($repairOrder, $request->user());
         $html = $this->page->printHtml($repairOrder, $mode, $liveUrl, null);
 
         try {
@@ -62,8 +62,12 @@ final class RepairOrderInspectionPrintController
     /**
      * @return array{0: string}
      */
-    private function liveReport(RepairOrder $repairOrder, mixed $actor): array
+    private function customerLiveReport(RepairOrder $repairOrder, mixed $actor): array
     {
+        if (app(\App\Ark\Operations\Inspections\GuardInspectionCustomerPublication::class)->blockReason($repairOrder) !== null) {
+            return [''];
+        }
+
         $access = $this->portalAccess->execute($repairOrder, $actor instanceof \App\Models\User ? $actor : null);
         $url = route('portal.repair.inspection.show', ['code' => $access->public_code]);
 

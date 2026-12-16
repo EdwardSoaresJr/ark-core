@@ -2,15 +2,18 @@
 
 namespace App\Ark\Operations\Portal;
 
+use App\Ark\Operations\Presentation\CustomerEstimatePresentation;
 use App\Ark\Operations\RepairOrders\BillableWorkReadiness;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Models\User;
 use Illuminate\Support\Str;
+use RuntimeException;
 
 final class CreateOrReuseEstimateAccessTokenAction
 {
     public function __construct(
         private readonly BillableWorkReadiness $billableWorkReadiness,
+        private readonly CustomerEstimatePresentation $presentation,
     ) {}
 
     public function execute(
@@ -33,6 +36,10 @@ final class CreateOrReuseEstimateAccessTokenAction
         }
 
         $this->billableWorkReadiness->assertRepairOrderReadyForCustomerEstimate($repairOrder);
+
+        if (! $this->presentation->customerMayReviewEstimate($repairOrder)) {
+            throw new RuntimeException('Present the estimate before creating a customer link.');
+        }
 
         $hadActiveCustomerTokens = $this->hasActiveCustomerTokens($repairOrder);
 

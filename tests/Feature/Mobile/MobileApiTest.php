@@ -1676,7 +1676,7 @@ test('advisor can fetch mobile inspection portal preview url', function (): void
         ->getJson('/api/mobile/repair-orders/'.$repairOrder->repair_order_id.'/inspection-portal-preview')
         ->assertOk()
         ->assertJsonStructure(['url'])
-        ->assertJsonPath('url', fn ($url) => is_string($url) && str_contains($url, '/portal/inspections/'));
+        ->assertJsonPath('url', fn ($url) => is_string($url) && str_contains($url, '/inspection-portal-preview'));
 });
 
 test('staff can register mobile device for observability', function (): void {
