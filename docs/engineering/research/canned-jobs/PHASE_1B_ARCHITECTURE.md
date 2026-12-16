@@ -14,10 +14,10 @@ One shop-local table. No `shop_id`. Tenant isolation is the shop database.
 | Column | Rules |
 | --- | --- |
 | `id` | Surrogate primary key. |
-| `key` | Immutable unique identifier. Lowercase snake. Default keys are the twelve accepted keys. Shop-created keys are generated once and never used as the staff label. |
+| `key` | Immutable unique identifier. Lowercase snake. Maximum 64 characters, including any collision suffix. Default keys are the twelve accepted keys. Shop-created keys are generated once and never used as the staff label. Empty, punctuation-only, and reserved bases become `category`. A key collision retries with a bounded suffix and fails with a key-reservation validation error. |
 | `name` | Display name. Required. Trimmed. |
 | `name_normalized` | Case-insensitive uniqueness key. Stored as the trimmed, whitespace-collapsed, lowercased name. Unique across active and archived rows. Database unique index. |
-| `position` | Unsigned integer. Category library order. |
+| `position` | Unsigned integer. Category library order. Unique. Duplicate or gapped positions are compacted to `1..n` before a reorder swap. |
 | `archived_at` | Nullable timestamp. Null means the category may receive new assignments. |
 | `is_system` | Boolean. True for the twelve seeded defaults. Keys stay immutable. Staff may rename, reorder, and archive system categories, including Other. |
 | `timestamps` | Standard. |
@@ -89,7 +89,9 @@ Controllers:
 - `CannedJobCategoryController` owns category CRUD.
 - Bulk assignment uses a dedicated category-only path. It does not resubmit definition payloads.
 - Writer create, update, and duplicate accept category under the assignment rules.
-- Create-only review fingerprint includes the selected category.
+- Create-only review fingerprint includes the selected category. Malformed category input stays distinct from a valid id.
+- Category identifiers and lock versions accept only a positive integer or a digit string matching `^[1-9][0-9]*$`. Null, empty, and `uncategorized` remain Uncategorized. Fractional values, scientific notation, overflow, arrays, and booleans are rejected before any write.
+- Back from create review returns to the create form with the reviewed draft restored, including intentional blank and zero quantities. Unauthorized money is not restored. Back from duplicate review returns to the source job with the reviewed category selection restored. An abandoned review token cannot confirm the earlier review.
 - `SchemaPresence` checks table and `category_id` independently. Negative answers are not cached. Presence keys stay connection- and database-scoped.
 
 ## Permission matrix
@@ -133,13 +135,19 @@ Duplication:
 
 ## Assignment, archive, and locking
 
-Lock order for every category-sensitive write:
+Lock order is the same for every category-sensitive write. Category rows are always locked by ascending id. Lifecycle writes that can touch more than one category lock every category row. Assignment and definition writes lock only the involved category ids.
 
-1. Destination or target category row, when a category id is involved, `FOR UPDATE`.
+1. Category rows by ascending id, `FOR UPDATE`. Create, rename, reorder, archive, and restore lock every category. Assignment, create, edit, and duplicate lock the involved category ids.
 2. Affected `work_templates` rows by ascending id, `FOR UPDATE`.
 3. Their lines, when the write also mutates lines.
 
-Archive locks the category first. Assignment then waits, re-reads `archived_at`, and rejects a new archived assignment.
+Do not take a shop-wide lock beyond the category rows required by that write.
+
+Archive locks every category row first, then sets `archived_at` on the target. Assignment then waits, re-reads `archived_at`, and rejects a new archived assignment.
+
+Reorder locks every category, compacts positions when they are not unique `1..n`, then swaps the target with its display neighbor through a temporary position so equal positions cannot make the move a no-op. Display order is position, then name, then id.
+
+Partial-schema recovery is documented in [PHASE_1B_RECOVERY.md](PHASE_1B_RECOVERY.md). Orphan `category_id` values stop recovery and are not nulled automatically.
 
 Bulk assignment validates manage authority, every selected id, versions, and destination. Unknown, forged, duplicate, or invalid ids fail the whole operation. Stale `lock_version` fails the whole operation. Success increments each definition `lock_version` and does not change lines, money, notes, or recommendation metadata.
 
