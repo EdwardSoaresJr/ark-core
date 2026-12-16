@@ -15,7 +15,8 @@ Historical packet headers that still say “implementation unauthorized” descr
 3. [PHASE_1B_INVENTORY.md](PHASE_1B_INVENTORY.md)  
 4. [PHASE_1B_ARCHITECTURE.md](PHASE_1B_ARCHITECTURE.md)  
 5. [PHASE_1B_LIBRARY.md](PHASE_1B_LIBRARY.md)  
-6. [PHASE_1B_ACCEPTANCE.md](PHASE_1B_ACCEPTANCE.md)
+6. [PHASE_1B_ACCEPTANCE.md](PHASE_1B_ACCEPTANCE.md)  
+7. [PHASE_1B_RECOVERY.md](PHASE_1B_RECOVERY.md)
 
 ## Accepted Phase 1 packet
 

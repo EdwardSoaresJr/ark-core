@@ -5,7 +5,6 @@ namespace App\Ark\Operations\WorkTemplates;
 use App\Ark\Runtime\Authorization\CannedJobCatalogAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 final class CannedJobBulkCategoryController
@@ -55,14 +54,19 @@ final class CannedJobBulkCategoryController
 
         $destination = WorkTemplateCategoryCatalog::nullableId($request->input('category_id'));
 
-        DB::transaction(function () use ($ids, $versions, $destination): void {
+        WorkTemplateCategoryCatalog::assignmentTransaction(function () use ($ids, $versions, $destination): void {
             $previews = WorkTemplate::query()->whereIn('id', $ids)->get(['id', 'category_id']);
-            WorkTemplateCategoryCatalog::lockCategories([
+            $lockedCategories = WorkTemplateCategoryCatalog::lockCategories([
                 $destination,
                 ...$previews->pluck('category_id')->all(),
             ]);
-            $resolved = WorkTemplateCategoryCatalog::resolveNewAssignment($destination);
             $templates = WorkTemplateCategoryCatalog::lockTemplates($ids);
+
+            WorkTemplateCategoryCatalog::assertLockedCategoryIds($lockedCategories, [
+                $destination,
+                ...$templates->pluck('category_id')->all(),
+            ]);
+            $resolved = WorkTemplateCategoryCatalog::resolveNewAssignment($destination);
 
             if ($templates->count() !== count($ids)) {
                 throw ValidationException::withMessages([

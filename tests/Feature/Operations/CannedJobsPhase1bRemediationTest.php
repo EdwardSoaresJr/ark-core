@@ -16,8 +16,11 @@ use App\Ark\Runtime\Authorization\ArkRole;
 use App\Ark\Runtime\Database\SchemaPresence;
 use App\Models\User;
 use Database\Seeders\ArkAuthorizationSeeder;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
+use Tests\Support\Phase1bArchiveRace;
 
 beforeEach(function (): void {
     $this->seed(ArkAuthorizationSeeder::class);
@@ -607,4 +610,275 @@ test('orphan category ids stop recovery instead of discarding assignments', func
 
     expect(fn () => $migration->up())->toThrow(RuntimeException::class);
     expect((int) $job->fresh()->category_id)->toBe(999999);
+});
+
+test('manage duplicate honors an explicit active category and keeps source defaults otherwise', function (): void {
+    $manager = phase1bRemediationStaff([
+        ArkCapability::CannedJobsManage->value,
+        ArkCapability::CannedJobsCreate->value,
+        ArkCapability::CannedJobsPricing->value,
+    ]);
+    $brakes = WorkTemplateCategory::query()->where('key', 'brakes')->firstOrFail();
+    $cooling = WorkTemplateCategory::query()->where('key', 'cooling_system')->firstOrFail();
+    $active = phase1bRemediationJob('Active manage source', ['category_id' => $brakes->id]);
+
+    $this->actingAs($manager)
+        ->post(route('operations.canned-jobs.duplicate', $active), ['category_id' => $cooling->id])
+        ->assertRedirect();
+    $chosen = WorkTemplate::query()->where('title', 'Active manage source (copy)')->firstOrFail();
+    expect((int) $chosen->category_id)->toBe((int) $cooling->id)
+        ->and((int) $chosen->lines->first()->unit_price_cents)->toBe(12500);
+
+    $this->actingAs($manager)
+        ->post(route('operations.canned-jobs.duplicate', $active))
+        ->assertRedirect();
+    $defaulted = WorkTemplate::query()->where('title', 'Active manage source (copy)')->orderByDesc('id')->firstOrFail();
+    expect((int) $defaulted->category_id)->toBe((int) $brakes->id);
+
+    $this->actingAs($manager)
+        ->post(route('operations.canned-jobs.duplicate', $active), ['category_id' => ''])
+        ->assertRedirect();
+    $uncategorized = WorkTemplate::query()->where('title', 'Active manage source (copy)')->orderByDesc('id')->firstOrFail();
+    expect($uncategorized->category_id)->toBeNull();
+});
+
+test('manage duplicate from an archived source defaults to uncategorized unless an active category is submitted', function (): void {
+    $manager = phase1bRemediationStaff([
+        ArkCapability::CannedJobsManage->value,
+        ArkCapability::CannedJobsCreate->value,
+    ]);
+    $brakes = WorkTemplateCategory::query()->where('key', 'brakes')->firstOrFail();
+    $cooling = WorkTemplateCategory::query()->where('key', 'cooling_system')->firstOrFail();
+    $job = phase1bRemediationJob('Archived manage source', [
+        'category_id' => $brakes->id,
+        'unit_price_cents' => 9900,
+    ]);
+    $brakes->forceFill(['archived_at' => now()])->save();
+
+    $this->actingAs($manager)
+        ->post(route('operations.canned-jobs.duplicate', $job))
+        ->assertRedirect();
+    $defaulted = WorkTemplate::query()->where('title', 'Archived manage source (copy)')->firstOrFail();
+    expect($defaulted->category_id)->toBeNull()
+        ->and($defaulted->lines->first()->unit_price_cents)->toBeNull();
+
+    $this->actingAs($manager)
+        ->post(route('operations.canned-jobs.duplicate', $job), ['category_id' => $cooling->id])
+        ->assertRedirect();
+    $chosen = WorkTemplate::query()->where('title', 'Archived manage source (copy)')->orderByDesc('id')->firstOrFail();
+    expect((int) $chosen->category_id)->toBe((int) $cooling->id)
+        ->and($chosen->lines->first()->unit_price_cents)->toBeNull();
+});
+
+test('manage duplicate rejects archived invalid and newly archived destinations without a partial copy', function (): void {
+    $manager = phase1bRemediationStaff([
+        ArkCapability::CannedJobsManage->value,
+        ArkCapability::CannedJobsCreate->value,
+    ]);
+    $brakes = WorkTemplateCategory::query()->where('key', 'brakes')->firstOrFail();
+    $cooling = WorkTemplateCategory::query()->where('key', 'cooling_system')->firstOrFail();
+    $job = phase1bRemediationJob('Reject manage source', ['category_id' => $brakes->id]);
+    $cooling->forceFill(['archived_at' => now()])->save();
+
+    $this->actingAs($manager)
+        ->from(route('operations.canned-jobs.show', $job))
+        ->post(route('operations.canned-jobs.duplicate', $job), ['category_id' => $cooling->id])
+        ->assertSessionHasErrors('category_id');
+    $this->actingAs($manager)
+        ->from(route('operations.canned-jobs.show', $job))
+        ->post(route('operations.canned-jobs.duplicate', $job), ['category_id' => '1e2'])
+        ->assertSessionHasErrors('category_id');
+    $this->actingAs($manager)
+        ->from(route('operations.canned-jobs.show', $job))
+        ->post(route('operations.canned-jobs.duplicate', $job), ['category_id' => 999999])
+        ->assertSessionHasErrors('category_id');
+
+    expect(WorkTemplate::query()->where('title', 'Reject manage source (copy)')->exists())->toBeFalse();
+});
+
+test('create-only duplicate still requires review before an explicit category is stored', function (): void {
+    $creator = phase1bRemediationStaff([ArkCapability::CannedJobsCreate->value]);
+    $brakes = WorkTemplateCategory::query()->where('key', 'brakes')->firstOrFail();
+    $cooling = WorkTemplateCategory::query()->where('key', 'cooling_system')->firstOrFail();
+    $job = phase1bRemediationJob('Reviewed manage distinction', ['category_id' => $brakes->id]);
+
+    $review = $this->actingAs($creator)
+        ->post(route('operations.canned-jobs.duplicate', $job), ['category_id' => $cooling->id])
+        ->assertOk()
+        ->assertSee('Cooling System');
+    expect(WorkTemplate::query()->where('title', 'Reviewed manage distinction (copy)')->exists())->toBeFalse();
+
+    preg_match('/name="review_token" value="([a-f0-9]{64})"/', $review->getContent(), $match);
+    $this->actingAs($creator)
+        ->post(route('operations.canned-jobs.duplicate', $job), [
+            'title' => 'Reviewed manage distinction (copy)',
+            'description' => 'Pads',
+            'internal_note' => null,
+            'recommendation_intent' => 'maintenance',
+            'category_id' => $cooling->id,
+            'review_token' => $match[1],
+            'lines' => [
+                ['type' => 'labor', 'description' => 'Replace pads', 'quantity' => '1.00'],
+            ],
+        ])
+        ->assertRedirect();
+
+    $copy = WorkTemplate::query()->where('title', 'Reviewed manage distinction (copy)')->firstOrFail();
+    expect((int) $copy->category_id)->toBe((int) $cooling->id);
+});
+
+test('unique category constraint failures keep name and key validation messages distinct', function (): void {
+    $brakes = WorkTemplateCategory::query()->where('key', 'brakes')->firstOrFail();
+
+    $nameFailure = null;
+    try {
+        WorkTemplateCategory::query()->create([
+            'key' => 'name_probe',
+            'name' => 'BRAKES',
+            'position' => ((int) WorkTemplateCategory::query()->max('position')) + 1,
+            'is_system' => false,
+        ]);
+    } catch (QueryException $exception) {
+        $nameFailure = $exception;
+    }
+    expect($nameFailure)->toBeInstanceOf(QueryException::class)
+        ->and(WorkTemplateCategoryCatalog::isNameConstraint($nameFailure))->toBeTrue()
+        ->and(WorkTemplateCategoryCatalog::isKeyConstraint($nameFailure))->toBeFalse();
+
+    try {
+        WorkTemplateCategoryCatalog::rejectDuplicateName($nameFailure);
+        $this->fail('Duplicate category names must be rejected.');
+    } catch (ValidationException $exception) {
+        expect($exception->errors()['name'][0])->toBe('A category with that name already exists.');
+    }
+
+    $keyFailure = null;
+    try {
+        WorkTemplateCategory::query()->create([
+            'key' => $brakes->key,
+            'name' => 'Key probe',
+            'position' => ((int) WorkTemplateCategory::query()->max('position')) + 1,
+            'is_system' => false,
+        ]);
+    } catch (QueryException $exception) {
+        $keyFailure = $exception;
+    }
+    expect($keyFailure)->toBeInstanceOf(QueryException::class)
+        ->and(WorkTemplateCategoryCatalog::isKeyConstraint($keyFailure))->toBeTrue()
+        ->and(WorkTemplateCategoryCatalog::isNameConstraint($keyFailure))->toBeFalse();
+
+    try {
+        WorkTemplateCategoryCatalog::rejectDuplicateName($keyFailure);
+        $this->fail('Duplicate category keys must be rejected.');
+    } catch (ValidationException $exception) {
+        expect($exception->errors()['name'][0])->toBe('A category key could not be reserved. Try a different name.');
+    }
+
+    $admin = phase1bRemediationStaff(role: ArkRole::Admin);
+    $this->actingAs($admin)
+        ->from(route('operations.canned-jobs.categories.index'))
+        ->post(route('operations.canned-jobs.categories.store'), ['name' => 'brakes'])
+        ->assertSessionHasErrors(['name' => 'A category with that name already exists.']);
+
+    expect(fn () => WorkTemplateCategoryCatalog::nextKey('Brakes', 1))
+        ->toThrow(ValidationException::class, 'A category key could not be reserved. Try a different name.');
+});
+
+test('archive race evaluator reports a forbidden assignment from observed state', function (): void {
+    $forbidden = Phase1bArchiveRace::evaluate([
+        'assign_status' => 302,
+        'archive_status' => 302,
+        'assign_committed_at' => 20.0,
+        'archive_committed_at' => 10.0,
+        'job_category_id' => 3,
+        'archived_category_id' => 3,
+        'category_archived' => true,
+        'previous_category_id' => null,
+    ]);
+    $preserved = Phase1bArchiveRace::evaluate([
+        'assign_status' => 302,
+        'archive_status' => 302,
+        'assign_committed_at' => 10.0,
+        'archive_committed_at' => 20.0,
+        'job_category_id' => 3,
+        'archived_category_id' => 3,
+        'category_archived' => true,
+        'previous_category_id' => null,
+    ]);
+    $rejected = Phase1bArchiveRace::evaluate([
+        'assign_status' => 422,
+        'archive_status' => 302,
+        'assign_committed_at' => 20.0,
+        'archive_committed_at' => 10.0,
+        'job_category_id' => null,
+        'archived_category_id' => 3,
+        'category_archived' => true,
+        'previous_category_id' => null,
+    ]);
+
+    $unknownOrder = Phase1bArchiveRace::evaluate([
+        'assign_status' => 302,
+        'archive_status' => 302,
+        'assign_committed_at' => 10.0,
+        'archive_committed_at' => 10.0,
+        'job_category_id' => 3,
+        'archived_category_id' => 3,
+        'category_archived' => true,
+        'previous_category_id' => null,
+    ]);
+
+    expect($forbidden['forbidden'])->toBeTrue()
+        ->and($forbidden['order'])->toBe('archive_before_assignment')
+        ->and($preserved['forbidden'])->toBeFalse()
+        ->and($preserved['preserved_existing'])->toBeTrue()
+        ->and($rejected['forbidden'])->toBeFalse()
+        ->and($rejected['rejected_new_assignment'])->toBeTrue()
+        ->and($unknownOrder['forbidden'])->toBeTrue()
+        ->and($unknownOrder['order'])->toBe('same_timestamp');
+});
+
+test('manage bulk assignment accepts explicit eligible ids outside the current page selection', function (): void {
+    $manager = phase1bRemediationStaff([
+        ArkCapability::CannedJobsManage->value,
+        ArkCapability::CannedJobsCreate->value,
+    ]);
+    $brakes = WorkTemplateCategory::query()->where('key', 'brakes')->firstOrFail();
+    $first = phase1bRemediationJob('Bulk explicit one');
+    $second = phase1bRemediationJob('Bulk explicit two');
+
+    $this->actingAs($manager)
+        ->post(route('operations.canned-jobs.bulk-category'), [
+            'ids' => [$first->id, $second->id],
+            'lock_versions' => [
+                $first->id => $first->lock_version,
+                $second->id => $second->lock_version,
+            ],
+            'category_id' => $brakes->id,
+            'confirmed' => '1',
+        ])
+        ->assertRedirect();
+
+    expect((int) $first->fresh()->category_id)->toBe((int) $brakes->id)
+        ->and((int) $second->fresh()->category_id)->toBe((int) $brakes->id)
+        ->and((int) $first->fresh()->lock_version)->toBe(2);
+});
+
+test('recovery migration down preserves category schema and the original down is destructive', function (): void {
+    $job = phase1bRemediationJob('Rollback survivor', [
+        'category_id' => WorkTemplateCategory::query()->where('key', 'brakes')->value('id'),
+        'unit_price_cents' => 4400,
+    ]);
+    $money = (int) $job->lines->first()->unit_price_cents;
+
+    $recovery = require database_path('migrations/2026_12_17_010000_canned_jobs_phase_1b_category_recovery.php');
+    $recovery->down();
+    SchemaPresence::flush();
+    expect(Schema::hasTable('work_template_categories'))->toBeTrue()
+        ->and(Schema::hasColumn('work_templates', 'category_id'))->toBeTrue()
+        ->and((int) $job->fresh()->category_id)->toBeGreaterThan(0)
+        ->and((int) $job->fresh()->lines->first()->unit_price_cents)->toBe($money);
+
+    $original = file_get_contents(database_path('migrations/2026_12_16_230000_canned_jobs_phase_1b_categories.php'));
+    expect($original)->toContain("dropColumn('category_id')")
+        ->and($original)->toContain("dropIfExists('work_template_categories')");
 });

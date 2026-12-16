@@ -118,7 +118,7 @@ final class WorkTemplateSettingsController
             $expectedLockVersion,
             $expectedUpdatedAt,
             $categoryId,
-            $categorySubmitted && CannedJobCatalogAccess::requiresCreateReview($request->user()),
+            $categorySubmitted,
         );
         $this->review->clearDraft($request);
         $status = CannedJobCatalogAccess::canPrice($request->user())

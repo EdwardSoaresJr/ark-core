@@ -11,7 +11,7 @@ Oil Service and Testing Package stay separate Add Work cards.
 - Records item **Canned Jobs**, visible with `repair_orders.manage` or any canned-job catalog capability.
 - Catalog-only authors can open that library without `repair_orders.manage`.
 - Add Canned Job / apply remains `repair_orders.manage` only.
-- Settings → Workflow keeps a library link. Current label there is **Common Jobs**.
+- Settings → Workflow keeps a library link. The label there is **Canned Jobs**.
 - Unused controls are omitted; routes still 403.
 
 ## Desktop library

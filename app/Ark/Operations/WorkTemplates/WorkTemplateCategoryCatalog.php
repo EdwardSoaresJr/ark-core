@@ -5,8 +5,10 @@ namespace App\Ark\Operations\WorkTemplates;
 use App\Ark\Runtime\Database\SchemaPresence;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 
 /**
  * Shop-local canned-job categories. Organizational only.
@@ -203,7 +205,56 @@ final class WorkTemplateCategoryCatalog
         return (int) $source->id;
     }
 
-    public static function nextKey(string $name): string
+    /**
+     * @template TReturn
+     *
+     * @param  callable(): TReturn  $callback
+     * @return TReturn
+     */
+    public static function assignmentTransaction(callable $callback): mixed
+    {
+        $attempts = 0;
+
+        while (true) {
+            $attempts++;
+
+            try {
+                return DB::transaction($callback);
+            } catch (CategoryAssignmentLockRetry) {
+                if ($attempts >= 3) {
+                    abort(409, 'This canned job changed while the category assignment was being saved. Try again.');
+                }
+            }
+        }
+    }
+
+    /**
+     * @param  Collection<int, WorkTemplateCategory>  $locked
+     * @param  list<int|string|null>  $requiredIds
+     */
+    public static function assertLockedCategoryIds(Collection $locked, array $requiredIds): void
+    {
+        foreach ($requiredIds as $id) {
+            if ($id === null || $id === '') {
+                continue;
+            }
+
+            $parsed = self::positiveInt($id, 'category_id', 'Choose an existing category.');
+            if ($locked->has($parsed)) {
+                continue;
+            }
+
+            if (! WorkTemplateCategory::query()->whereKey($parsed)->exists()) {
+                throw ValidationException::withMessages([
+                    'category_id' => 'Choose an existing category.',
+                ]);
+            }
+
+            throw new CategoryAssignmentLockRetry;
+        }
+    }
+
+    public static function nextKey(string $name, int $attemptLimit = 100000): string
     {
         $base = Str::slug(self::normalizeName($name), '_');
         $base = trim(preg_replace('/_+/', '_', $base) ?? $base, '_');
@@ -222,7 +273,7 @@ final class WorkTemplateCategoryCatalog
             in_array($key, self::RESERVED_KEYS, true)
             || WorkTemplateCategory::query()->where('key', $key)->exists()
         ) {
-            if ($suffix > 100000) {
+            if ($suffix > $attemptLimit) {
                 throw ValidationException::withMessages([
                     'name' => 'A category key could not be reserved. Try a different name.',
                 ]);
@@ -271,16 +322,19 @@ final class WorkTemplateCategoryCatalog
             throw $exception;
         }
 
-        $message = strtolower($exception->getMessage());
-        if (str_contains($message, 'work_tpl_cat_key_unique') || preg_match('/\bkey\b/', $message) === 1) {
+        if (self::isKeyConstraint($exception)) {
             throw ValidationException::withMessages([
                 'name' => 'A category key could not be reserved. Try a different name.',
             ]);
         }
 
-        throw ValidationException::withMessages([
-            'name' => 'A category with that name already exists.',
-        ]);
+        if (self::isNameConstraint($exception)) {
+            throw ValidationException::withMessages([
+                'name' => 'A category with that name already exists.',
+            ]);
+        }
+
+        throw $exception;
     }
 
     public static function isKeyConstraint(QueryException $exception): bool
@@ -292,8 +346,19 @@ final class WorkTemplateCategoryCatalog
         $message = strtolower($exception->getMessage());
 
         return str_contains($message, 'work_tpl_cat_key_unique')
-            || str_contains($message, 'work_template_categories.key')
-            || (str_contains($message, 'unique') && str_contains($message, '.key'));
+            || str_contains($message, 'work_template_categories.key');
+    }
+
+    public static function isNameConstraint(QueryException $exception): bool
+    {
+        if (! self::isUniqueConstraint($exception) || self::isKeyConstraint($exception)) {
+            return false;
+        }
+
+        $message = strtolower($exception->getMessage());
+
+        return str_contains($message, 'work_tpl_cat_name_unique')
+            || str_contains($message, 'work_template_categories.name_normalized');
     }
 
     public static function nullableId(mixed $raw): ?int
@@ -462,3 +527,10 @@ final class WorkTemplateCategoryCatalog
         return $candidate;
     }
 }
+
+/**
+ * Raised inside an assignment transaction when a locked template's category
+ * identity changed after the category lock set was chosen. The transaction
+ * rolls back before any write, then the caller retries with a fresh preview.
+ */
+final class CategoryAssignmentLockRetry extends RuntimeException {}

@@ -5,7 +5,6 @@ namespace App\Ark\Operations\WorkTemplates;
 use App\Ark\Operations\RepairOrders\RepairOrderLineType;
 use App\Ark\Runtime\Authorization\CannedJobCatalogAccess;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -22,7 +21,7 @@ final class CannedJobCatalogWriter
         $this->assertCreateMoneyAllowed($payload['lines'], $actor);
         CatalogMoney::assertLines($payload['lines']);
 
-        return DB::transaction(function () use ($payload): WorkTemplate {
+        return WorkTemplateCategoryCatalog::assignmentTransaction(function () use ($payload): WorkTemplate {
             $categoryId = WorkTemplateCategoryCatalog::resolveNewAssignment($payload['category_id'] ?? null);
             $position = ((int) WorkTemplate::query()->max('position')) + 1;
             $attributes = [
@@ -56,16 +55,24 @@ final class CannedJobCatalogWriter
 
         CatalogMoney::assertLines($payload['lines']);
 
-        return DB::transaction(function () use ($workTemplate, $payload, $actor): WorkTemplate {
+        return WorkTemplateCategoryCatalog::assignmentTransaction(function () use ($workTemplate, $payload, $actor): WorkTemplate {
             $preview = WorkTemplate::query()->whereKey($workTemplate->id)->firstOrFail();
             $submittedCategory = array_key_exists('category_id', $payload);
-            WorkTemplateCategoryCatalog::lockCategories([
+            $submittedCategoryId = $submittedCategory
+                ? WorkTemplateCategoryCatalog::nullableId($payload['category_id'] ?? null)
+                : null;
+            $lockedCategories = WorkTemplateCategoryCatalog::lockCategories([
                 $preview->category_id,
-                $submittedCategory ? WorkTemplateCategoryCatalog::nullableId($payload['category_id'] ?? null) : null,
+                $submittedCategoryId,
             ]);
 
             $template = WorkTemplate::query()->whereKey($workTemplate->id)->lockForUpdate()->firstOrFail();
             $lines = $template->lines()->lockForUpdate()->get()->keyBy('id');
+
+            WorkTemplateCategoryCatalog::assertLockedCategoryIds($lockedCategories, [
+                $template->category_id,
+                $submittedCategoryId,
+            ]);
 
             $this->assertFreshToken($template, $payload['updated_at'] ?? null, $payload['lock_version'] ?? null);
 
@@ -152,7 +159,7 @@ final class CannedJobCatalogWriter
         abort_unless(CannedJobCatalogAccess::canCreate($actor), 403);
         $copyMoney = CannedJobCatalogAccess::canPrice($actor);
 
-        return DB::transaction(function () use ($source, $copyMoney, $expectedLockVersion, $expectedUpdatedAt, $categoryId, $categorySubmitted): WorkTemplate {
+        return WorkTemplateCategoryCatalog::assignmentTransaction(function () use ($source, $copyMoney, $expectedLockVersion, $expectedUpdatedAt, $categoryId, $categorySubmitted): WorkTemplate {
             $preview = WorkTemplate::query()->whereKey($source->id)->firstOrFail();
             $sourceCategory = null;
             if (WorkTemplateCategoryCatalog::schemaReady()) {
@@ -162,13 +169,18 @@ final class CannedJobCatalogWriter
             $intended = $categorySubmitted
                 ? WorkTemplateCategoryCatalog::nullableId($categoryId)
                 : WorkTemplateCategoryCatalog::defaultDuplicateCategory($sourceCategory);
-            WorkTemplateCategoryCatalog::lockCategories([
+            $lockedCategories = WorkTemplateCategoryCatalog::lockCategories([
                 WorkTemplateCategoryCatalog::schemaReady() ? $preview->category_id : null,
                 $intended,
             ]);
 
             $locked = WorkTemplate::query()->whereKey($source->id)->lockForUpdate()->firstOrFail();
             $lines = $locked->lines()->orderBy('position')->lockForUpdate()->get();
+
+            WorkTemplateCategoryCatalog::assertLockedCategoryIds($lockedCategories, [
+                WorkTemplateCategoryCatalog::schemaReady() ? $locked->category_id : null,
+                $intended,
+            ]);
 
             if ($expectedLockVersion !== null) {
                 abort_unless((int) $locked->lock_version === $expectedLockVersion, 403);

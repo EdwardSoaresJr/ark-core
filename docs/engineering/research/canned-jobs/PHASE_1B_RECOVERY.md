@@ -31,3 +31,16 @@ Safe procedure:
 5. Confirm the library still shows the intended assignments and that apply still works.
 
 Do not use `migrate:fresh` on a shop. Application rollback may leave the additive schema in place. Down on the recovery migration only drops the unique position index.
+
+## Rollback limitations
+
+The original category migration `down` drops `work_templates.category_id` and `work_template_categories`. Canned-job rows, lines, and catalog money survive. Category assignments and category definitions do not. That schema rollback is destructive and is not a lossless application rollback.
+
+Data-preserving operational rollback:
+
+1. Leave `work_template_categories` and `work_templates.category_id` in place.
+2. Roll the application code back to the previous release.
+3. Do not run `migrate:rollback` for the category migrations on a shop that has category rows or assignments.
+4. If a later release is restored, the preserved schema remains compatible with recovery.
+
+Fresh install, upgrade, and supported recovery run the two additive migrations in order. This note does not authorize a live migrate.

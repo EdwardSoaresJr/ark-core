@@ -35,7 +35,7 @@
 | B25 | Create-only users may assign an existing active category during create and reviewed duplicate. They cannot recategorize an existing definition. |
 | B26 | Review fingerprint includes category. Changing category after review invalidates confirmation. |
 | B27 | If the selected category is archived between review and confirmation, no definition is created. |
-| B28 | Manage bulk assignment is atomic, page-scoped, and category-only. Stale or invalid selection fails with no partial write. |
+| B28 | Manage bulk assignment is atomic and category-only. Page-scoped selection is a library UI behavior, not an additional authorization boundary. A manage-authorized actor may submit explicit eligible job ids. Stale or invalid selection fails with no partial write. |
 | B29 | Missing category table and missing `category_id` column are handled independently. A reviewed category is not silently discarded. |
 | B30 | Reserved keys `all` and `uncategorized` cannot be used as category keys. |
 
@@ -90,7 +90,7 @@ Existing Phase 1a authorization, remediation, staff-delegation, MySQL backfill, 
 - Search `LIKE` on title, description, note, and line descriptions. Measure catalogs of about 100, 1,000, and 5,000 definitions. Report query counts, timings, memory, and N+1 observations from actual runs.
 - Settings pointer loads no catalog rows.
 - Picker remains limit 25.
-- Category reorder writes a small position list in one transaction.
+- Category reorder moves one category up or down in one transaction.
 - Seed twelve rows. Do not scan or rewrite templates during seed.
 
 ## Implementation sequence
@@ -106,7 +106,7 @@ Existing Phase 1a authorization, remediation, staff-delegation, MySQL backfill, 
 
 ## Staff management audit obligation
 
-Phase 1b must audit Staff protections for a non-admin actor changing an administrator’s credentials, email, PIN, activation, or invitations. Confirmed issues are reported separately. Phase 1b does not silently expand into a Staff security rewrite.
+Phase 1b must audit Staff protections for a non-admin actor changing an administrator’s credentials, email, PIN, activation, or invitations. The confirmed Staff privilege finding remains a separate restricted remediation workstream, recorded by this acceptance obligation. Phase 1b does not silently expand into a Staff security rewrite and does not change Staff controllers or Staff routes.
 
 ## Remaining risks
 
@@ -118,7 +118,7 @@ Phase 1b must audit Staff protections for a non-admin actor changing an administ
 | Rolling hosted code before tenant migrate | Independent schema checks. Jobs remain usable. |
 | Search cost at thousands of jobs | Pagination and measured evidence. |
 | Archive/assignment races | Shared lock order. MySQL tests. |
-| Bulk selection leaking across pages | Clear selection when the result set changes. No all-results action. |
+| Bulk selection leaking across pages | Select this page selects only the visible page. Changing search, filters, sort, or page remounts the library and clears selection. There is no select-all-results action. The write authority validates explicit ids and does not require pagination state. |
 
 No D1b decision remains open.
 

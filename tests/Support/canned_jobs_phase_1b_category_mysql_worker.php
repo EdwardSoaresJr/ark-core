@@ -9,6 +9,7 @@ use App\Models\User;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Tests\Support\DisposableMySqlIntegration;
@@ -47,6 +48,17 @@ try {
         $template = WorkTemplate::query()->findOrFail((int) $payload['id']);
         app(CannedJobCatalogWriter::class)->update($template, $payload, $user);
         $status = 302;
+    } elseif ($action === 'duplicate-category') {
+        $template = WorkTemplate::query()->findOrFail((int) $payload['id']);
+        app(CannedJobCatalogWriter::class)->duplicate(
+            $template,
+            $user,
+            isset($payload['lock_version']) ? (int) $payload['lock_version'] : null,
+            isset($payload['updated_at']) ? (string) $payload['updated_at'] : null,
+            $payload['category_id'] ?? null,
+            array_key_exists('category_id', $payload),
+        );
+        $status = 302;
     } elseif ($action === 'bulk') {
         app(CannedJobBulkCategoryController::class)($request);
         $status = 302;
@@ -64,4 +76,18 @@ try {
     $status = 409;
 }
 
-echo json_encode(['status' => $status], JSON_THROW_ON_ERROR);
+$finishedAt = microtime(true);
+$committedAt = null;
+if ($status === 302) {
+    try {
+        $committedAt = (float) DB::selectOne('select unix_timestamp(now(6)) as committed_at')->committed_at;
+    } catch (Throwable) {
+        $committedAt = $finishedAt;
+    }
+}
+
+echo json_encode([
+    'status' => $status,
+    'committed_at' => $committedAt,
+    'finished_at' => $finishedAt,
+], JSON_THROW_ON_ERROR);
