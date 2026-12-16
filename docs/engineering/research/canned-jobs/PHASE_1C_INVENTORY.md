@@ -111,14 +111,57 @@ Library manage is not required to apply a job. Catalog-only users cannot apply.
 | Idempotency and RO version guard | Retain |
 | I0 cost and sell bases | Retain |
 | Oil and Testing separation | Retain |
-| Common Job copy in the RO picker | Improve. Phase 1 accepted Canned Jobs terminology. |
+| Common Job copy in the RO picker | Improve. Recommended D1c-1 uses Canned Job. Not accepted. |
 | Search limited to title and description | Improve. Reuse library search fields, still paginated. |
+| Search returns full line payloads for up to 25 jobs | Improve. Summary rows, then one-job preview. |
 | No category filter | Missing for Phase 1b categories |
 | No Uncategorized or archived-category labeling | Missing |
-| Preview omits fees, notes, and resolved RO money | Improve if owner accepts a financial preview |
-| No stale template token on apply | Missing |
+| Unknown library category falls back to All | Do not copy onto the picker. Invalid filter must stay explicit. |
+| Preview omits fees, notes, quantities on some lines, and incomplete pricing | Improve as structural preview. Dollar preview stays deferred under recommended D1c-2. |
+| No stale template token on apply | Missing. `lock_version` alone is not enough. See readiness notes below. |
 | No duplicate-operation warning | Missing. Current apply allows a second copy. |
-| One job per submit | Current. Multi-job apply is not present. |
-| Unwired assist POST | Optional dead-call cleanup. Not a Dragon feature. |
-| Recently used jobs | Not present. `created_from_template_id` is provenance, not a usage index. |
+| One job per submit | Current. Recommended D1c-4 keeps one job per request. |
+| Unwired assist POST | Recommended D1c-9 removes it. Not a Dragon feature. |
+| Recently used jobs | Not present. Recommended D1c-6 defers this. |
 | Sublet on templates | Out of Phase 1c. Phase 2. |
+
+## Readiness reconfirmation
+
+Source rechecked on the same baseline after the first packet.
+
+### Writer and apply integrity
+
+- `ApplyWorkTemplateAction` remains the only production writer from a template onto a repair order.
+- Apply still creates independent repair order records and stores `created_from_template_id` on the new work group. `WorkTemplatesTest` still proves a later template edit does not rewrite applied lines.
+- `ApplyWorkTemplateController` still calls `RepairOrderConcurrency::guard()` and `WorksheetMutationIdempotency` for `work_template.apply`. The workspace form still posts `opened_estimate_version`.
+- Concern attach and new-concern creation remain the current branches in `ApplyWorkTemplateAction`.
+- Historical hours and tier are still re-resolved in `ApplyWorkTemplateController::resolveLaborOverride()`.
+- I0 unknown cost, intentional zero, and unresolved sell remain in `createLineFromBlueprint()`.
+- Pricing, tax, and shop fees still run through `RepairOrderLinePricing` and `EstimateTotalsCalculator::recalculateRepairOrder()`.
+- Phase 1b categories remain organizational. Apply does not read category for labor, tax, or shop fees.
+
+### Current apply contradictions
+
+These are current behaviors the recommended contracts must address. They are not accepted changes.
+
+1. Apply does not compare a preview version. The controller loads the template at submit and applies whatever is current then. A preview can be silently replaced.
+2. `ApplyWorkTemplateAction` loads template lines before its write transaction and does not lock the template. Retirement is checked before that transaction.
+3. `WorkTemplate::retire()` and `restoreFromRetirement()` do not increment `lock_version`. `WorkTemplateSettingsController::retire()` calls `retire()` with no version check.
+4. `CannedJobCatalogWriter::update()` does increment `lock_version` after reconciling lines, including line-only edits through the library save path. Category assignment through `WorkTemplateCategoryCatalog::touchTemplate()` also increments it.
+5. Category rename and archive change the displayed category label without changing the template `lock_version`.
+6. A direct line update, such as the detach test in `WorkTemplatesTest`, does not increment `lock_version`.
+7. Search currently eager-loads lines and returns `previewPayload()` for every result, including description and internal note, with a limit of 25 and no page cursor.
+8. Current preview shows labor descriptions and part descriptions. It does not show fees, notes, or incomplete cost or sell. Historical hours can be confirmed before apply.
+9. The picker still says Common Job, saved work, and shop template. `RepairOrderBuilderWorkspaceModalTest` still asserts `+ Common Job`.
+10. Historical match selection still posts to unregistered assist URLs from `host.blade.php` and `ark-saved-work-picker.js`.
+11. Apply still moves a Draft repair order to Estimate and still marks non-frozen estimate documents through `EstimateDocumentService::markDirtyForRepairOrder()`.
+12. A fee with a null template price is stored as zero by current apply. That is established zero on the repair order, not unresolved sell.
+13. `RepairOrderConcurrency` skips the version comparison when `opened_estimate_version` is omitted, while still taking the repair order lock when `guard()` runs. The current modal posts the field. Phase 1c should keep posting it.
+
+### Slice I-A baseline
+
+Slice I-A is not on this canonical baseline. The reviewed branch is `origin/feature/slice-i-a-customer-presentation` at `c6b1cd6d6dc9fe0e35d11bc8e5977959736f94cc`. Its merge base with current main is `4e41b9f8556b8cb542117fe6db16113bbc85d9c0`, before the Phase 1b merges.
+
+On that branch, `ApplyWorkTemplateAction` is unchanged relative to current main. Presentation is a separate action. `PresentEstimateAction` is the deliberate presentation write. Slice I-A tests require newly added recommended work to stay hidden on an existing customer token until re-presented, and require a commercial edit to keep the last presented revision. Token creation without presentation is refused.
+
+Phase 1c implementation must use the presentation rules that are actually on its implementation baseline. If Slice I-A has merged, applied recommended work must remain unpresented until that deliberate action. This packet does not modify the Slice I-A branch.
