@@ -14,7 +14,7 @@ Not authorized until owner approval. Order follows the dependency audit: integri
 
 **Rollback:** revert application; no destructive schema.
 
-**Acceptance:** defects DEF-01–DEF-06, DEF-08, DEF-10, DEF-11, DEF-21, DEF-23, DEF-31, DEF-32, DEF-34–DEF-38 in [DEFECTS.md](DEFECTS.md) closed or explicitly accepted.
+**Acceptance:** defects DEF-01–DEF-06, DEF-08, DEF-10, DEF-11, DEF-21, DEF-23, DEF-31, DEF-32, DEF-34–DEF-38, DEF-40, DEF-42, DEF-48 in [DEFECTS.md](DEFECTS.md) closed or explicitly accepted.
 
 **Exclusions:** four-state UI, board drag, reporting rewrite.
 
@@ -86,19 +86,19 @@ Not authorized until owner approval. Order follows the dependency audit: integri
 
 **Migration:** none beyond settings default.
 
-**Tests:** technician cannot close; can complete own authorized work.
+**Tests:** technician cannot close; can complete own authorized work. Mobile exception write requires manage. Desktop technician surfaces either keep documented shop-wide discovery or gain assignment scope as a later security slice; do not silently widen the gap.
 
 **Rollback:** previous technician lanes by slug.
 
 ## Slice 6 — Migration completion and reporting
 
-**Scope:** Report definitions switch to primary + events. `closedBetween` no longer treats Ready Pickup as closed. Dual-write can stop for new moves after report cutover.
+**Scope:** Report definitions switch to primary + events. `closedBetween` no longer treats Ready Pickup as closed. Fix waiting-parts `===` counts, custom-slug scoreboard/inventory/technician-lane drops, and open-count disagreement. Dual-write can stop for new moves after report cutover.
 
 **Dependencies:** Slices 2–5, metric freeze window.
 
 **Migration:** tenant mapping of custom slugs.
 
-**Tests:** historical report fixtures with old slugs still compute old numbers until cutover flag.
+**Tests:** historical report fixtures with old slugs still compute old numbers until cutover flag. Waiting-parts reports count Waiting Parts ROs. Custom-status ROs remain countable and do not crash stalled drilldown.
 
 **Rollback:** report flag back to slug queries.
 

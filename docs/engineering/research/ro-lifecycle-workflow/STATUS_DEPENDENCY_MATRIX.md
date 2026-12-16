@@ -18,7 +18,7 @@ Core `4e41b9f8`. Paths are repository-relative. “Write” means the code store
 | Manual vs derived | Manual except the auto writers above |
 | Financial | Close variants and posting in `move()` `:281-346`; `RepairOrderCloseoutAuthority.php` (Financial namespace) `:21-61`; `RepairOrderPosting.php:21-84`. Ready Pickup also `applyClose` `:317-319`. Select-cache close check omits variant `:68-69`. Paid `postWhenReady` can no-op `:333-335`. |
 | Customer visibility | Hub `status_detail` `RepairPortalHubProjection.php:78`; customer-facing estimate status is concern-derived `CustomerFacingEstimateStatus.php:11-19` |
-| Reporting | `OperationalReportDateScope.php:93-154`; waiting-approval queues `OperationalReportController.php:80`, `OperationalIntelligence.php:46`, `ShopBehaviorPulse.php:22`, `AdvisorQueuePressure.php:31` |
+| Reporting | `OperationalReportDateScope.php:93-154`; waiting-approval queues `OperationalReportController.php:80`, `OperationalIntelligence.php:46`, `ShopBehaviorPulse.php:22`, `AdvisorQueuePressure.php:31`. Waiting-parts `===` bug `OperationalIntelligence.php:322`, `AdvisorQueuePressure.php:33`. Scoreboard `status->enum()` `ShopOperatingScoreboard.php:258`. |
 | Technician | Assignment gate `:109-116`; technician board slugs in `RepairOrderStatusCatalogDefaults.php:96-126`; Today lens `TodayOperationalComposer.php` |
 | Notifications | Send paths record `EstimateSent`; status change is not itself a customer notification |
 | Audit | `OperationalEventName::RepairOrderLifecycleChanged` in `move()` `:348-358` and retreat `:48-56` |
@@ -120,13 +120,14 @@ These statuses are real and operational, but they are not RO lifecycle slugs. Ap
 ## Competing writers
 
 1. `RepairOrderLifecycleTransition::move` — intended authority.
-2. `RetreatRepairOrderAfterAuthorizationRevocationAction` — direct status write.
+2. `RetreatRepairOrderAfterAuthorizationRevocationAction` — direct status write, including disposition and artisan callers.
 3. Create controllers — initial Draft, acceptable if later moves go through authority.
 4. Repair Action status dropdown — operational, not RO lifecycle, but advisors can make it contradict production.
+5. Portal authorization advance uses `actor = null` and therefore skips catalog role checks. That is customer-path, not a second staff writer.
 
 ## Catalog configuration writers
 
-`RepairOrderStatusCatalogSettingsController` → `RepairOrderStatusCatalogUpdater` (`settings.manage`). Can rename statuses, toggle board flags, add custom statuses (including terminal), add transitions, change transition roles. `JobBoardLaneSettingsController` → lane name/color/order/active.
+`RepairOrderStatusCatalogSettingsController` → `RepairOrderStatusCatalogUpdater` (`settings.manage`). Can rename statuses, toggle board flags, add custom statuses (including terminal), add transitions, change transition roles. Does not archive statuses (`active` is create-only). Custom from-status cannot close (`RepairOrderStatusCatalog.php:343-347`). `JobBoardLaneSettingsController` → lane name/color/order/active.
 
 ## SaaS overlay
 

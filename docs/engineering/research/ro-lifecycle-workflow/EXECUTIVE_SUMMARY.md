@@ -86,6 +86,10 @@ See [DEFECTS.md](DEFECTS.md). Reviewers should treat these as independent of the
 16. Inspection publication gate is bypassed on hub, login, and staff print QR (high, inspection share).
 17. Vehicle records can serve generated estimate PDFs without send or presentation (medium, portal).
 18. Portal home/vehicle can 422 when login token mint hits unresolved I0 pricing (medium).
+19. Mobile authorization exception is gated by view, not manage (medium-high, privilege).
+20. Custom statuses cannot close, and custom finished slugs skip the hardcoded finished-status authorization list (medium).
+21. Waiting-parts counts are always zero on Operational Intelligence and Advisor Queue Pressure (medium, reporting).
+22. Custom slugs drop from scoreboard buckets, inventory filters, and technician lanes; stalled scoreboard drilldown can TypeError (medium).
 
 ## Industry pattern worth keeping
 

@@ -57,11 +57,15 @@ For later implementation after owner approval. This packet itself is accepted wh
 
 - Server rejects under-privileged HTTP calls for present, authorize, complete, close, configure.
 - Close requires closeout capability.
+- Mobile authorization-exception write matches the desktop manage gate, unless the owner explicitly keeps technician exceptions.
+- Custom finished statuses cannot skip authorization or closeout.
 
 ### Reports
 
 - Metric cutover is flagged. Pre-cutover queries keep historical definitions.
 - Lost remains excluded from sales.
+- Waiting-parts counts are not stuck at zero.
+- Custom statuses remain in open counts and technician/advisor surfaces after mapping.
 
 ### Migration
 

@@ -33,8 +33,8 @@ Unknown slug currently displays/falls back as Draft via `RepairOrderStatus::from
 | `invoiced` | Completed | | unpaid | Document state, not primary |
 | `ready_pickup` | Completed | Ready for Pickup | unpaid / unreleased | |
 | `closed` | Closed | variant paid/on_account/lost | AR if on account | |
-| custom non-terminal | map by shop lane: Estimates / WIP / Completed, else WIP | custom label slug preserved | | Owner must confirm mapping for custom slugs that do not match default lanes |
-| custom terminal | **do not auto-map to Closed** | keep slug readable | | Ambiguous financial close. Require owner mapping before treating as Closed |
+| custom non-terminal | map by shop lane: Estimates / WIP / Completed, else WIP | custom label slug preserved | | Owner must confirm mapping for custom slugs that do not match default lanes. Current close and some reports already drop custom slugs. |
+| custom terminal | **do not auto-map to Closed** | keep slug readable | | Ambiguous financial close. Require owner mapping before treating as Closed. Scoreboard already hides custom terminals from open; pulse still counts them. |
 
 ## Presentation backfill
 
@@ -68,7 +68,7 @@ Migration job records per-tenant progress. Failed tenant retries from last RO id
 
 ## Custom status mapping workshop
 
-Before implementation, export distinct `repair_orders.status` values per tenant (read-only diagnostic, not in this assignment). Owner maps each custom slug to primary + label.
+Before implementation, export distinct `repair_orders.status` values per tenant (read-only diagnostic, not in this assignment). Owner maps each custom slug to primary + label. Catalog settings cannot archive a status today, so migration must not assume archived custom slugs already exist as a first-class state.
 
 ## What not to do
 

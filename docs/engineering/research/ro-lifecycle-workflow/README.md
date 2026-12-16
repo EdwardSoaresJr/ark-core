@@ -8,7 +8,7 @@
 
 This packet reconciles ARK’s repair-order lifecycle, concern and Repair Action states, technician workflow, Shop Board, customer authorization, portal visibility, and commercial close. It does not implement the proposed architecture.
 
-A follow-up source pass after the first documentation PR added closeout, posting, refund, and board-chip findings in [DEFECTS.md](DEFECTS.md) DEF-21 through DEF-33, then customer-doorway findings DEF-34 through DEF-39. Those findings were verified on Core `4e41b9f8`. They do not change the recommended Alternative C lifecycle. Estimate release must cover login, hub, vehicle PDFs, and inspection URLs, not only the estimate token page.
+A follow-up source pass after the first documentation PR added closeout, posting, refund, and board-chip findings in [DEFECTS.md](DEFECTS.md) DEF-21 through DEF-33, then customer-doorway findings DEF-34 through DEF-39, then permission/catalog/reporting findings DEF-40 through DEF-48. Those findings were verified on Core `4e41b9f8`. They do not change the recommended Alternative C lifecycle. Estimate release must cover login, hub, vehicle PDFs, and inspection URLs, not only the estimate token page. Report cutover must not inherit the current waiting-parts type mismatch or custom-slug dropouts.
 
 ## Start here
 

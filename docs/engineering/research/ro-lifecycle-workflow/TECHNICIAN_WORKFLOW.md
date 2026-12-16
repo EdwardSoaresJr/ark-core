@@ -8,7 +8,7 @@
 - Repair Action owner and Latest Update.
 - Shop clock in/out (`TechnicianTimeSession`) — attendance, not job completion.
 - Inspection capture; DVI queue includes estimate and waiting approval slugs (`RepairOrderStatus::techDviQueueValues`).
-- Mobile lifecycle is blocked unless `repair_orders.manage` (`MobileStaffAccess.php:121-127`). Default technicians have `repair_orders.lifecycle` but not manage, so phone status changes are advisor/owner. Desktop lifecycle route allows the lifecycle capability, so a technician with default grants can PATCH desktop lifecycle if the catalog role allows the edge.
+- Mobile lifecycle is blocked unless `repair_orders.manage` (`MobileStaffAccess.php:121-127`). Default technicians have `repair_orders.lifecycle` but not manage, so phone status changes are advisor/owner. Desktop lifecycle route allows the lifecycle capability, so a technician with default grants can PATCH desktop lifecycle if the catalog role allows the edge. Desktop show, index, production status, and lifecycle are not assignment-scoped. Mobile view and production are assigned-only. Mobile authorization-exception write currently uses view, not manage.
 
 ## Assignment
 

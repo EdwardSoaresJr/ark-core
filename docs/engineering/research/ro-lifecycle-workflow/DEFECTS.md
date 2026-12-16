@@ -28,7 +28,7 @@ Pin `800d0e79` token create does not call `BillableWorkReadiness` (class absent)
 
 ### DEF-06 Authorization retreat bypasses lifecycle authority
 
-`RetreatRepairOrderAfterAuthorizationRevocationAction` writes `waiting_approval` directly. Skips catalog role checks, assignment/parts/mileage/closeout gates, and the normal move path. Can rewind In Progress.
+`RetreatRepairOrderAfterAuthorizationRevocationAction` writes `waiting_approval` directly. Skips catalog role checks, assignment/parts/mileage/closeout gates, and the normal move path. Can rewind In Progress. Callers include disposition change (`UpdateConcernDispositionAction.php:67-71`), authorization with no remaining approved work (`RecordCustomerAuthorizationAction.php:93-97`), and artisan `ark:repair-orders:retreat-without-approved-work` (`RetreatRepairOrdersWithoutApprovedWorkCommand.php`).
 
 ### DEF-07 Estimate/Waiting Approval → In Progress without authorization
 
@@ -66,7 +66,7 @@ Setting persists; create paths always Draft. Shop configuration implies a start 
 
 ### DEF-15 Desktop vs mobile lifecycle permission split
 
-Technicians default to lifecycle without manage. Mobile blocks them. Desktop route allows lifecycle. Catalog still role-gates edges, including several technician In Progress moves.
+Technicians default to lifecycle without manage. Mobile blocks them. Desktop route allows lifecycle and does not check assignment. Catalog still role-gates edges, including several technician In Progress moves. Desktop show/index/PDF and production-status writes are likewise unscoped for technicians; mobile view and production require assignment.
 
 ### DEF-16 Board hide can drop open ROs
 
@@ -185,6 +185,46 @@ Authenticated document lists include any EstimateDocument with `generated_at` an
 ### DEF-39 Staff invoice PDF open marks the invoice presented
 
 Non-preview staff invoice PDF open calls `markPresentedToCustomer` (`EstimateDocumentPdfController.php:17-20`). That is invoice-only and freezes silent living invoice refresh even if the customer never received the file. It is not an estimate release control. Later invoice-release work must not treat staff PDF open as customer presentation unless the owner chooses that.
+
+## Permission, catalog, and reporting defects found after the portal pass
+
+Verified on Core `4e41b9f8`. These do not change Alternative C. Slice 0/4/5 must not assume current reports or custom-status close already work.
+
+### DEF-40 Mobile authorization exception is view-gated
+
+Desktop exception store requires `repair_orders.manage`. Mobile `MobileAuthorizationExceptionController` requires only `canViewRepairOrder` (`:25`). An assigned technician can record an authorization exception without manage. That exception can cover otherwise unauthorized lines.
+
+### DEF-41 Waiting-parts counts are always zero on two reports
+
+`OperationalIntelligence.php:322` and `AdvisorQueuePressure.php:33` compare `workboardLaneStatus() === RepairOrderStatus::WaitingParts`. The method returns `RepairOrderWorkflowStatus`. Sibling reports use `->is(...)` and work. Waiting-parts pressure is currently under-reported on those two surfaces.
+
+### DEF-42 Custom statuses cannot close
+
+`canTransitionSlug` requires a built-in enum from-status when the target is `closed` (`RepairOrderStatusCatalog.php:343-347`). Settings can add a custom → closed edge, and paid close still requires pickup/invoiced/completed unless the variant bypasses rules (`RepairOrderCloseoutAuthority.php:32-38`). Custom “ready” statuses cannot paid-close.
+
+### DEF-43 Custom slugs fall out of scoreboard buckets and can crash stalled drilldown
+
+Scoreboard classifies with `status->enum()`, which is null for custom slugs (`ShopOperatingScoreboard.php:258`, `:886`). Custom open ROs still count as open (`:998-1001`) but miss WIP/parts/QC/pickup buckets. Stalled drilldown passes that null into `isActiveProduction(RepairOrderStatus $status)` (`:895`, `:1034`). If a stall age is configured and a custom-status RO is old enough, that is a TypeError.
+
+### DEF-44 Inventory and dashboard filters drop custom slugs
+
+RO index status filter uses `RepairOrderStatus::tryFrom` (`RepairOrderIndexController.php:25`). Dashboard `statusRow` does the same (`ShopDashboardProjectionBuilder.php:215`) and then builds inventory URLs from the enum or null (`:231`). Custom rows appear; drill-down opens the unfiltered open queue.
+
+### DEF-45 Technician workboard lanes drop custom technician-board statuses
+
+Technician lane resolution maps slugs through `RepairOrderStatus::tryFrom` and drops nulls (`RepairOrderStatusCatalog.php:213-216`). Advisor lanes keep slug strings.
+
+### DEF-46 Open-count definitions disagree
+
+Scoreboard open = not closed and not terminal. Shop pulse open = not closed, including custom terminals. Ops report open queue = advisor-board slugs. Lifecycle work must pick one open definition before renaming slugs, or dashboards will move for unrelated reasons.
+
+### DEF-47 Status archive is not shipped
+
+Catalog reads `ro_statuses.active`. Settings create statuses as active and never write `active` afterward (`RepairOrderStatusCatalogUpdater.php:117`, update path `:220-296`). There is no archive/deactivate/delete status action. Lane `active` is the only archive-like control. The proposed archive-status behavior does not exist yet.
+
+### DEF-48 Finished-status authorization is a hardcoded slug list
+
+`WorkCompletionAuthorization::FINISHED_STATUSES` is quality_check, completed, invoiced, ready_pickup, closed (`:30-37`). A custom finished or terminal slug skips that unauthorized-work lifecycle check. Combined with DEF-05, custom terminals can skip both closeout and finished-status authorization.
 
 ## Not claimed
 

@@ -65,7 +65,8 @@ When the catalog is empty, fallback is `RepairOrderStatus::legacyAllowedOperatio
 | `MobileRepairOrderLifecycleController` | same | yes |
 | `MarkEstimateAwaitingCustomerApprovalAction` | Draft\|Estimate → Waiting Approval | yes, if catalog allows |
 | `AdvanceRepairOrderAfterCustomerAuthorizationAction` | toward Approved, then Ready for Work | yes |
-| `RetreatRepairOrderAfterAuthorizationRevocationAction` | Approved/WIP family → Waiting Approval | **no**, direct `update` (`:45`) |
+| `RetreatRepairOrderAfterAuthorizationRevocationAction` | Approved/WIP family → Waiting Approval | **no**, direct `update` (`:45`). Also called from disposition change and artisan retreat. |
+| `SendReviewRequestController` | optional Closed Paid | yes, `lifecycle->move` |
 | Diagnostics fixtures | test/demo rows | not production |
 
 `SendEstimateLinkAction` and `EstimateDocumentEmailDelivery` call the awaiting-approval marker after send. `RepairOrderEstimatePortalLinkController` mints a token and does **not** mark Waiting Approval.
@@ -184,6 +185,8 @@ Checklist item status is observational (`good` / `monitor` / `needs_attention` /
 ## 12. Shop Board configuration
 
 `job_board_lanes`: key, name, color, sort_order, active, is_system. Defaults in `JobBoardLaneCatalogDefaults`. Settings route `PATCH /app/settings/shop/job-board-lanes` behind `settings.manage`. Custom statuses may create an own lane (`RepairOrderStatusCatalogUpdater::ensureOwnLane`). Closed / inactive / `show_on_advisor_board = false` statuses return no column.
+
+Status catalog settings can rename, recolor, relane, toggle board flags, create custom statuses including terminal, and edit transitions/roles. Custom statuses cannot close: `canTransitionSlug` requires a built-in from-enum for `closed`. Settings never archives a status; `active` is written on create and not updated later.
 
 ## 13. Portal access objects
 

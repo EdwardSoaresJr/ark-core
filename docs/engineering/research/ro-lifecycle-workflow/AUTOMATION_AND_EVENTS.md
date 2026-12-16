@@ -4,16 +4,22 @@
 
 Central authority: `RepairOrderLifecycleTransition`. Events: `RepairOrderLifecycleChanged`, concern disposition/production, estimate sent/viewed, posted, part procurement event names.
 
+No Eloquent observer or queued job was found that rewrites RO status. `OperationalEvent` listeners push/recommend; they do not move status. Parts sync updates concern production, not RO status. Clock does not update production.
+
 Automatic RO status today:
 
 | Trigger | Result | Authority |
 | --- | --- | --- |
-| First estimate line on Draft | Estimate | lifecycle move |
-| SMS/email estimate send from Draft/Estimate | Waiting Approval if allowed | lifecycle move after send |
-| Customer/staff authorization with invoiceable approved work | Approved then Ready for Work if not past approval | lifecycle move |
-| Authorization fully revoked | Waiting Approval | **direct write** |
+| First estimate line, note, oil service, work template, deferred add, recommendation, RTE labor, PartsTech import, dealer quote | Draft → Estimate | lifecycle move (`StoreRepairOrderLine.php:128-129` and sibling writers) |
+| SMS/email estimate send from Draft/Estimate | Waiting Approval if allowed | `MarkEstimateAwaitingCustomerApprovalAction` after send |
+| Customer/staff authorization with invoiceable approved work | Approved then Ready for Work if not past approval | `AdvanceRepairOrderAfterCustomerAuthorizationAction` via lifecycle. Portal authorize passes `actor = null`, which skips catalog role checks. |
+| Disposition change or authorization with no remaining approved work | Waiting Approval | **direct write** (`UpdateConcernDispositionAction.php:67-71`, `RetreatRepairOrderAfterAuthorizationRevocationAction.php:45`) |
+| Artisan `ark:repair-orders:retreat-without-approved-work` | same retreat | same action (`RetreatRepairOrdersWithoutApprovedWorkCommand.php`) |
+| Ready for pickup | stamp `closed_at`; attempt invoice issue | lifecycle `move` |
+| Terminal close | final PDF; paid `postWhenReady`; on-account AR post | lifecycle `move` |
+| Review request `close_paid` | Closed Paid if not terminal | `SendReviewRequestController.php:71-76` |
 
-Parts sync updates concern production, not RO status. Clock does not update production.
+Solo-shop auto-assign and relaxed In Progress assignment are status-adjacent. They do not write RO status.
 
 ## Proposed automations
 

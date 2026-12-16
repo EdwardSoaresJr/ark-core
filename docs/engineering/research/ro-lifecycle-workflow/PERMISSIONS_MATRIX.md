@@ -27,17 +27,20 @@ Additive sync (`AdditiveAuthorizationSynchronizer`) adds missing default grants 
 
 | Action | Current gate | Notes |
 | --- | --- | --- |
-| View ROs | `repair_orders.view` + mobile view rules | Technician mobile view limited |
-| Edit estimates | manage / estimates.manage on mutating routes | Confirm each line route in later implementation |
+| View ROs (desktop index/show/PDF) | `repair_orders.view` (`routes/web.php:909-910`, `:1458-1460`) | No technician assignment filter. Show redirects technician-lens users to production landing with no ownership check (`RepairOrderShowController.php:50-52`, `RepairOrderProductionLandingController.php:14-24`). Documented as currently unscoped in `docs/operations/technician-discovery-audit.md:138-144`. |
+| View ROs (mobile / tech app) | `MobileStaffAccess::canViewRepairOrder` | Technician must be `assigned_technician_id` (`MobileStaffAccess.php:88-89`). |
+| Edit estimates | manage / estimates.manage on mutating routes | Desktop disposition/authorization require `repair_orders.manage`. |
+| Record authorization exception | Desktop `repair_orders.manage` (`routes/web.php:1941-1943`). Mobile `canViewRepairOrder` only (`MobileAuthorizationExceptionController.php:25`). | Assigned technician can record an exception on mobile without manage. |
 | Copy estimate portal link | `repair_orders.manage` (`routes/web.php:1319-1321`) | Does not release via Waiting Approval |
 | Staff-assisted customer portal | `repair_orders.manage` (`routes/web.php:1359-1361`) | Logs staff in as the customer. Customer-session visibility rules then apply. |
 | Send estimate SMS | `operations.access` on conversation send-estimate | Email additionally requires manage inside controller |
 | Record customer authorization (shop) | concern disposition routes | Must remain server-side |
 | Portal authorize | valid token + Recommended concerns + I0 on main | No staff capability |
 | Assign technicians | manage paths | |
-| Change operational status (desktop) | manage **or** lifecycle | Technicians with lifecycle can hit desktop PATCH |
-| Change operational status (mobile) | manage | Technicians blocked |
-| Complete concern production | production controllers | Completion authorization check |
+| Change operational status (desktop) | manage **or** lifecycle | Technicians with lifecycle can PATCH any RO id. Catalog roles still gate the edge. No assignment check on `RepairOrderLifecycleController`. |
+| Change operational status (mobile) | manage | Technicians blocked (`MobileStaffAccess.php:121-129`). |
+| Review request + optional paid close | same as lifecycle (`routes/web.php:1692-1694`) | `close_paid` calls `lifecycle->move(..., closed, paid)` (`SendReviewRequestController.php:71-76`). Default technician catalog does not grant `ready_pickup → closed`. |
+| Complete concern production | Desktop manage **or** `production.access` (`routes/web.php:1937-1938`, `RepairOrderConcernProductionStatusController.php:21-24`) | Desktop does not require assignment. Mobile production update requires view, which for technicians is assigned-only (`MobileStaffAccess.php:100-107`). |
 | QC / RO Completed | lifecycle transition + catalog roles | |
 | Close RO | lifecycle PATCH; close roles in catalog, plus admin/advisor fallbacks | Controller does not check `repair_orders.closeout`. Queue chips use the same PATCH; close chips confirm on the RO first. |
 | Post RO | `repair_orders.closeout` | Separate from close PATCH. Allowed after Closed. Payment does not post. |
@@ -70,7 +73,11 @@ Additive sync (`AdditiveAuthorizationSynchronizer`) adds missing default grants 
 4. Hidden buttons are not authorization. Every present/authorize/complete/close action must abort on the server.
 5. Portal token is a bearer URL. Release must control what the snapshot includes, not only who can mint the URL.
 6. Custom transition roles in settings can grant technician close if an admin adds that edge. Settings must not allow a transition that skips closeout authority.
-7. `actor === null` in `canTransitionSlug` skips role checks (`RepairOrderStatusCatalog.php:366-368`). Internal callers must not use null actor for privileged moves.
+7. `actor === null` in `canTransitionSlug` skips role checks (`RepairOrderStatusCatalog.php:366-368`). Portal authorize calls `RecordCustomerAuthorizationAction` without an actor (`PortalEstimateAuthorizeController.php:121-130`), which advances lifecycle with `$actor = null` (`RecordCustomerAuthorizationAction.php:92`, `AdvanceRepairOrderAfterCustomerAuthorizationAction.php:52-66`). That is intended for customer authorization, not a staff HTTP bypass. Internal callers must not use null actor for privileged staff moves.
+8. Desktop technicians can open, produce, and PATCH lifecycle on ROs that are not assigned to them. Mobile scopes technicians to assignment. Future workflow work should not widen that desktop gap.
+9. Mobile API routes use Sanctum and active-staff middleware without capability middleware (`routes/api.php:143`). Each controller must authorize itself.
+10. Custom statuses cannot close. `canTransitionSlug` requires `RepairOrderStatus::tryFrom($fromSlug)` when the target is `closed` (`RepairOrderStatusCatalog.php:343-347`). A Settings-added custom → closed edge still fails.
+11. Finished-status unauthorized-work checks use a hardcoded slug list (`WorkCompletionAuthorization.php:30-37`). A custom finished status skips that gate.
 
 ## Direct HTTP
 

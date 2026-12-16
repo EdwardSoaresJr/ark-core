@@ -43,7 +43,9 @@ For later implementation. Cases below are requirements, not results. This review
 22. Technician with only lifecycle cannot close even if catalog role is mis-set, once closeout is required.
 23. Advisor without settings.manage cannot change lanes or statuses.
 24. Direct PATCH lifecycle with a finished status and unauthorized installed work returns 422.
-25. Null-actor internal transition cannot be invoked from HTTP.
+25. Null-actor internal transition cannot be invoked from HTTP. Portal authorize may still use a null actor; staff HTTP must not.
+48. Assigned technician cannot record a mobile authorization exception without manage, once that gate matches desktop.
+49. Custom status cannot skip finished-status authorization or closeout. Custom → closed either works through closeout authority or is rejected; it must not fail only because `tryFrom` is null.
 
 ## Concurrency
 
@@ -75,6 +77,8 @@ For later implementation. Cases below are requirements, not results. This review
 
 40. Ready Pickup RO is not counted as closed in the new metric definition after cutover.
 41. Pre-cutover report flag still uses old `completedStatuses` so historical dashboards do not jump mid-day without notice.
+50. Waiting-parts reports count ROs whose lane status is Waiting Parts.
+51. Scoreboard stalled drilldown with a custom status does not TypeError; custom ROs remain in the chosen open definition.
 
 ## Accessibility / UX abuse
 

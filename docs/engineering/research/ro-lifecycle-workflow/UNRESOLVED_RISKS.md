@@ -21,6 +21,7 @@
 - Presentation backfill that is too strict locks customers out of in-flight authorizations; too loose preserves today’s leak for open ROs.
 - Custom status mapping guessed during migration can mis-close or hide work.
 - Report cutover without a flag changes historical dashboard numbers.
+- Rewriting reports onto new primary states without first fixing waiting-parts `===`, custom-slug `enum()`, and disagreeing open counts will mix old defects into the new architecture.
 
 ## Architectural risks
 
