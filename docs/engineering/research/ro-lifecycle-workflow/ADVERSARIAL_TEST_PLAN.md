@@ -6,6 +6,11 @@ For later implementation. Cases below are requirements, not results. This review
 
 1. Mint inspection/hub access on an unpresented estimate; customer must not see prices or Recommended lines.
 2. Copy estimate link before presentation; customer must not authorize hidden work.
+2a. Logged-in vehicle/home with Recommended unpresented work must not mint or show Review estimate.
+2b. Logged-in home/vehicle with a Draft concern must not print that Draft title.
+2c. Unresolved I0 Recommended pricing must hide Review estimate on home/vehicle rather than 422 the page.
+2d. Hub, login inspection, and staff print QR must obey the same inspection publication gate as inspection share, unless the owner accepts findings-only.
+2e. Vehicle records must not serve an unpresented estimate PDF.
 3. Present estimate; customer authorizes; advisor adds Recommended concern; same token must not show the new concern until presented.
 4. Present additional concern; customer declines; brakes authorization and amounts unchanged.
 5. Edit presented Recommended price after customer opened the page; authorize must fail stale revision or re-show the new presented revision, never silently approve the old amount against new lines.

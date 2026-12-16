@@ -175,7 +175,7 @@ Posting (`RepairOrderPosting`) requires issued invoice, zero balance, not Lost, 
 
 ## 10. Inspections
 
-Checklist item status is observational (`good` / `monitor` / `needs_attention` / `failed` / `na`), not an RO lifecycle. Portal inspection is available on `/r/{code}/inspection` when findings exist (`RepairPortalHubProjection.php:68-93`). Inspection share uses inspection access tokens, separate from estimate tokens.
+Checklist item status is observational (`good` / `monitor` / `needs_attention` / `failed` / `na`), not an RO lifecycle. Portal inspection is available on `/r/{code}/inspection` when findings exist (`RepairPortalHubProjection.php:68-93`). Inspection share uses inspection access tokens, separate from estimate tokens. Share/send of those tokens requires `GuardInspectionCustomerPublication`. Hub, authenticated vehicle inspection, and staff print QR require findings only.
 
 ## 11. Technician time
 
@@ -196,7 +196,9 @@ Checklist item status is observational (`good` / `monitor` / `needs_attention` /
 
 `EstimateAccessToken::isUsable()` checks `revoked_at` and `expires_at`. Customer token create sets `expires_at` only when `expiresInDays` is passed; send/copy paths do not pass it, so `expires_at` is null (`CreateOrReuseEstimateAccessTokenAction.php:41-45`). Tests set estimate-token `revoked_at`; no staff estimate-unshare writer was found. Token create always inserts a new row; the reuse flag means an earlier active token still exists (`:38-48`). Older customer tokens remain usable unless expired or revoked outside the send path.
 
-Hub access can be minted by inspection print (`RepairOrderInspectionPrintController.php:67`) and portal advertisement (`RepairPortalAdvertisementProjection.php:38`). `revokeAndReplace` exists for compromise but has no staff route in this review.
+Hub access can be minted by inspection print (`RepairOrderInspectionPrintController.php:67`) and portal advertisement (`RepairPortalAdvertisementProjection.php:38`). `DocumentPdfPresenter::prepareForCustomer` attaches that advertisement, so a living estimate or hub snapshot can mint the code. `revokeAndReplace` exists for compromise but has no staff route in this review.
+
+Authenticated portal is a fourth doorway. `CustomerVehicleDetailProjection` lists Draft/open visits, prints the first concern summary, mints estimate tokens for Recommended work, lists generated estimate/invoice PDFs, and offers inspection URLs when findings exist. Staff can open that portal as the customer via `portal-session`.
 
 Documents library share (`documents.customer_visible`, default false) and RO evidence visibility are separate customer-share controls. They do not gate estimate concern presentation.
 

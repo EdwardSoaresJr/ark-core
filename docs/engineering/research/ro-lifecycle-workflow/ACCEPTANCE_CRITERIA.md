@@ -25,12 +25,15 @@ For later implementation after owner approval. This packet itself is accepted wh
 
 ### Release and portal
 
-- Unpresented Recommended work is absent from customer estimate token pages, PDFs, and hub estimate content.
+- Unpresented Recommended work is absent from customer estimate token pages, PDFs, hub estimate content, login Review estimate, and vehicle estimate PDFs.
+- Login visit summaries omit Draft concern titles.
 - Request approval / copy-link presents eligible work after I0 readiness.
 - Additional work can be presented while authorized work continues.
+- Inspection customer URLs use the same publication gate as inspection share, or the owner explicitly accepts the current findings-only rule.
 - Failed SMS does not record a customer view.
 - First portal open still records view.
 - Authorize rejects a stale presented revision.
+- Home/vehicle do not 422 when Recommended pricing is unresolved; Review estimate stays hidden.
 
 ### Integrity
 

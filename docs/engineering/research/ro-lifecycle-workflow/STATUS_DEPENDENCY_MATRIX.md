@@ -95,9 +95,11 @@ Core `4e41b9f8`. Paths are repository-relative. “Write” means the code store
 
 | Object | Writers | Readers | Gate |
 | --- | --- | --- | --- |
-| Estimate token | `CreateOrReuseEstimateAccessTokenAction` from send, email, portal-link copy | `ResolveEstimateAccessTokenAction`, show/pdf/authorize/deposit | Token usable; null expiry unless caller passes days; main I0 readiness on create and live page. No staff revoke writer found. |
-| Repair hub access | `CreateOrReuseRepairOrderPortalAccessAction` from inspection print, advertisement, other document paths | `RepairPortalShowController` | Active public code; **no** I0 re-check in hub controller. `revokeAndReplace` has no staff route found. |
-| Inspection token | inspection portal-link controller | inspection portal | Findings / token |
+| Estimate token | `CreateOrReuseEstimateAccessTokenAction` from send, email, portal-link copy, **and** login vehicle/home Review estimate | `ResolveEstimateAccessTokenAction`, show/pdf/authorize/deposit | Token usable; null expiry unless caller passes days; main I0 readiness on create and live page. Login mint can 422 the page. No staff revoke writer found. Resend leaves prior tokens usable. |
+| Repair hub access | `CreateOrReuseRepairOrderPortalAccessAction` from inspection print, advertisement / `prepareForCustomer` | `RepairPortalShowController`, hub inspection | Active public code; **no** I0 re-check in hub controller. `revokeAndReplace` has no staff route found. |
+| Inspection token | inspection portal-link controller / inspection send, after `GuardInspectionCustomerPublication` | inspection portal show | Token usable. Show does not re-check publication. No Core revoke writer found. |
+| Portal login session | customer challenge; staff `portal-session` | home, vehicle, documents, inspection | Ownership. Draft visit summaries. Review estimate mint. Vehicle PDFs by `generated_at`. |
+| Short link | `CreatePortalShortLinkAction` | `/go/{code}` redirect | Unexpired destination. No presentation check. |
 | Document `customer_visible` | `SetDocumentVisibilityAction` | customer document lists | Default false; file share, not estimate release |
 | Evidence visibility | `RepairOrderEvidenceVisibilityController` | customer evidence projection | Shared evidence only |
 

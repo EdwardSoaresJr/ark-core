@@ -2,7 +2,7 @@
 
 ## Current authorization unit
 
-Concern disposition Recommended is the pending customer decision. Portal `canAuthorize` is true when the RO is not terminal and at least one Recommended concern exists (`PortalEstimateAuthorization.php:33-48`). Waiting Approval is irrelevant.
+Concern disposition Recommended is the pending customer decision. Portal `canAuthorize` is true when the RO is not terminal and at least one Recommended concern exists (`PortalEstimateAuthorization.php:33-48`). Waiting Approval is irrelevant. A logged-in vehicle page mints that same authorize-capable token when the customer-facing label is `Awaiting your approval` (`CustomerVehicleDetailProjection.php:136-144`). Authorize POST then covers whatever Recommended concerns are pending now, including work added after the original link.
 
 Staff can record authorization from the shop (worksheet disposition / approval actions). Portal records per-concern approve/decline/defer through `RecordCustomerAuthorizationAction`, which on main checks `assertConcernReadyForAuthorization` before Approved.
 

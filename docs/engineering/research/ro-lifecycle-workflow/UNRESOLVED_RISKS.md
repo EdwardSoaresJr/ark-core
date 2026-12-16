@@ -13,6 +13,7 @@
 ## Product risks if implementation starts too early
 
 - Shipping four-state UI without presentation/release leaves the confidentiality defect in a prettier header.
+- Filtering only the estimate token page leaves login Review estimate, hub, vehicle PDFs, and short links as release bypasses.
 - Completing the visit before fixing Ready Pickup / paid-close posting can hide I0 failures and drop posted sales.
 - Close-menu cache that ignores variant can teach advisors that On account is unavailable when the server would accept it.
 - Shipping release rules to hosted shops before I0 pin leaves unresolved prices visible.

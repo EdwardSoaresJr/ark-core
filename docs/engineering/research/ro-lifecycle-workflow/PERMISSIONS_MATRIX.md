@@ -30,6 +30,7 @@ Additive sync (`AdditiveAuthorizationSynchronizer`) adds missing default grants 
 | View ROs | `repair_orders.view` + mobile view rules | Technician mobile view limited |
 | Edit estimates | manage / estimates.manage on mutating routes | Confirm each line route in later implementation |
 | Copy estimate portal link | `repair_orders.manage` (`routes/web.php:1319-1321`) | Does not release via Waiting Approval |
+| Staff-assisted customer portal | `repair_orders.manage` (`routes/web.php:1359-1361`) | Logs staff in as the customer. Customer-session visibility rules then apply. |
 | Send estimate SMS | `operations.access` on conversation send-estimate | Email additionally requires manage inside controller |
 | Record customer authorization (shop) | concern disposition routes | Must remain server-side |
 | Portal authorize | valid token + Recommended concerns + I0 on main | No staff capability |

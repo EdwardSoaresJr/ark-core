@@ -6,7 +6,7 @@ Ranked by severity. These are current-code findings on Core `4e41b9f8` unless no
 
 ### DEF-01 Customer visibility is not an intentional release
 
-Recommended concerns are customer-visible (`RepairOrderConcernDisposition::visibleToCustomer`). Estimate show/authorize do not check Waiting Approval. Portal-link copy mints a token without moving status (`RepairOrderEstimatePortalLinkController`). Unpublished in the owner sense is not enforced.
+Recommended concerns are customer-visible (`RepairOrderConcernDisposition::visibleToCustomer`). Estimate show/authorize do not check Waiting Approval. Portal-link copy mints a token without moving status (`RepairOrderEstimatePortalLinkController`). A logged-in vehicle page also mints an authorize-capable token whenever the customer-facing label is `Awaiting your approval` (`CustomerVehicleDetailProjection.php:136-144`). Unpublished in the owner sense is not enforced.
 
 ### DEF-02 Living links expose later recommendations
 
@@ -14,7 +14,7 @@ Recommended concerns are customer-visible (`RepairOrderConcernDisposition::visib
 
 ### DEF-03 Repair hub skips I0 readiness and authorization gate
 
-`RepairPortalShowController` renders living snapshot totals/concerns with only public-code resolution. No `BillableWorkReadiness` re-check. Hub is not the authorize POST, but it discloses estimate content. On main, token pages re-check I0; hub does not.
+`RepairPortalShowController` renders living snapshot totals/concerns with only public-code resolution. No `BillableWorkReadiness` re-check. Hub is not the authorize POST, but it discloses estimate content. On main, token pages re-check I0 and hide totals when blocked (`PortalEstimatePage.php:106-116`); hub does not. Opening a living estimate snapshot also mints hub access through `prepareForCustomer` → Repair Portal advertisement (`PortalEstimateSnapshot.php:22-28`, `DocumentPdfPresenter.php:32,43-46,125-139`).
 
 ### DEF-04 Hosted pin/production lack I0
 
@@ -50,7 +50,7 @@ Ready Pickup is not terminal, so `move()` runs outside a transaction (`RepairOrd
 
 ### DEF-11 Estimate tokens stay live; no staff unshare
 
-Customer estimate tokens are created with null `expires_at` unless a caller passes `expiresInDays`. Send/copy do not. `revoked_at` is honored if set, but no staff estimate-token revoke action was found. Hub `revokeAndReplace` exists without a staff route. Documents/evidence share toggles do not revoke estimate URLs. Combined with DEF-01/02, a leaked estimate or hub URL stays live.
+Customer estimate tokens are created with null `expires_at` unless a caller passes `expiresInDays`. Send/copy do not. `revoked_at` is honored if set, but no staff estimate-token revoke action was found. Resend creates a new token and leaves the previous token usable (`SendEstimateLinkTest.php:128-141`). Hub `revokeAndReplace` exists without a staff route. Documents/evidence share toggles do not revoke estimate URLs. Inspection tokens likewise have no Core revoke writer and null customer expiry. Short links redirect without a presentation check. Combined with DEF-01/02, a leaked estimate, hub, inspection, or short URL stays live.
 
 ### DEF-12 Repair Action status duplicates production/parts/approval
 
@@ -157,6 +157,34 @@ Home Shop Board cards are a read projection: status is a badge link to the RO (`
 ### DEF-33 Warranty coverage is hardcoded to zero
 
 `FinancialPositionCalculator.php:24` sets `$coverageCents = 0` with comment `F7 - keep interface; return zero`. Customer responsibility and remaining customer balance ignore warranty/insurance coverage in financial position. Mixed warranty and customer-pay visits cannot rely on that projection for the warranty-pay portion.
+
+## Customer-doorway defects found after the closeout pass
+
+Verified on Core `4e41b9f8`. These extend DEF-01/03/11. They do not change Alternative C. Release must cover every customer surface, not only the estimate token page.
+
+### DEF-34 Login portal shows Draft visit titles
+
+`CustomerVehicleDetailProjection::visitSummary` uses the first concern by position with no disposition filter (`:189-198`). Home and vehicle pages print that summary (`home.blade.php:94`, `vehicles/show.blade.php:58`). Active visits include Draft when that slug is on the advisor board (`:64-67`, `RepairOrderStatus.php:121-126`). Estimate cards hide Draft; login summaries currently do not.
+
+### DEF-35 Login portal mints estimate tokens for Recommended work
+
+When `labelForRepairOrder` is `Awaiting your approval`, vehicle detail mints a customer estimate token and exposes Review estimate (`CustomerVehicleDetailProjection.php:136-144`, `:234-241`). Home builds cards through the same projection. Test: Recommended work on an In Progress RO produces `/portal/estimates/` (`PortalVehicleDetailTest.php:100-155`). No send or Waiting Approval is required.
+
+### DEF-36 Portal home/vehicle can 422 on unresolved Recommended pricing
+
+That mint calls `CreateOrReuseEstimateAccessTokenAction`, which asserts I0 customer-estimate readiness and throws `ValidationException` (`:35`, `BillableWorkReadiness.php:121-128`). Controllers do not catch it. A logged-in customer opening home or vehicle during unfinished pricing can fail the page instead of seeing the visit without Review estimate. Estimate HTML catches the same exception and sets `customerFacingBlocked`.
+
+### DEF-37 Inspection publication gate is share/send only
+
+`GuardInspectionCustomerPublication` runs on inspection portal-link copy and inspection SMS send. Hub, `/r/{code}/inspection`, authenticated vehicle inspection, and staff inspection print/QR show recorded findings without that gate. Print also mints hub access (`RepairOrderInspectionPrintController.php:65-69`). Share-link publication can be bypassed once any of those URLs exists.
+
+### DEF-38 Vehicle records expose generated estimate PDFs
+
+Authenticated document lists include any EstimateDocument with `generated_at` and a viewable PDF, including estimates (`CustomerVehicleDetailProjection.php:210-223`). `PortalVehicleDocumentAccess` checks ownership, vehicle, `generated_at`, and PDF presence only (`:16-27`). Staff opening an estimate PDF can set `generated_at`. No send or presentation check.
+
+### DEF-39 Staff invoice PDF open marks the invoice presented
+
+Non-preview staff invoice PDF open calls `markPresentedToCustomer` (`EstimateDocumentPdfController.php:17-20`). That is invoice-only and freezes silent living invoice refresh even if the customer never received the file. It is not an estimate release control. Later invoice-release work must not treat staff PDF open as customer presentation unless the owner chooses that.
 
 ## Not claimed
 

@@ -191,7 +191,7 @@ Recommendations below are **not** approved decisions. Established assignment con
 ### D-22 Repair hub vs estimate token
 
 - **Question:** Should `/r/{code}` show estimate pricing before release?
-- **Recommended:** No. Hub may show visit status and inspection if shared, but estimate totals/concerns follow the same presentation rule.
-- **Alternatives:** hub is always a full living estimate.
-- **Example:** Printing an inspection currently can mint hub access.
-- **If hub remains open:** estimate release is bypassed.
+- **Recommended:** No. Hub may show visit status. Estimate totals/concerns follow the same presentation rule. Inspection customer URLs should use the existing share publication gate.
+- **Alternatives:** hub is always a full living estimate; inspection hub/login/print remain findings-only.
+- **Example:** Printing an inspection currently can mint hub access. Login can mint Review estimate. Vehicle records can list a generated estimate PDF.
+- **If hub or login remains open:** estimate release is bypassed.

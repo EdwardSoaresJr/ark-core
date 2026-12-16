@@ -4,7 +4,7 @@ Not authorized until owner approval. Order follows the dependency audit: integri
 
 ## Slice 0 — Integrity prerequisites
 
-**Scope:** Retreat through lifecycle authority. Forbid or closeout-gate custom terminals. Hub `/r/{code}` I0 readiness and presentation filter. Token unshare/revoke staff action. Close PATCH requires closeout capability. Do not start WIP from unauthorized billable work without exception. Surface Ready Pickup invoice failure, including I0 `ValidationException`, and do not leave a pickup write committed if issue is refused unless the owner accepts that split. Make close menus use the selected variant. Align paid-close posting so a blocked post is visible. Keep explicit post after Closed as the recovery path.
+**Scope:** Retreat through lifecycle authority. Forbid or closeout-gate custom terminals. Hub `/r/{code}` I0 readiness and presentation filter. Login portal Draft-summary filter and Review-estimate presentation gate. Catch I0 failure on home/vehicle so unfinished pricing hides Review estimate instead of 422ing. Inspection customer surfaces use the existing publication gate. Vehicle estimate PDFs follow presentation. Token unshare/revoke staff action for estimate, inspection, and hub. Close PATCH requires closeout capability. Do not start WIP from unauthorized billable work without exception. Surface Ready Pickup invoice failure, including I0 `ValidationException`, and do not leave a pickup write committed if issue is refused unless the owner accepts that split. Make close menus use the selected variant. Align paid-close posting so a blocked post is visible. Keep explicit post after Closed as the recovery path.
 
 **Dependencies:** I0 on the target Core revision. Hosted shops need I0 pin before this ships hosted.
 
@@ -14,13 +14,13 @@ Not authorized until owner approval. Order follows the dependency audit: integri
 
 **Rollback:** revert application; no destructive schema.
 
-**Acceptance:** defects DEF-01–DEF-06, DEF-08, DEF-10, DEF-21, DEF-23, DEF-31, DEF-32 in [DEFECTS.md](DEFECTS.md) closed or explicitly accepted.
+**Acceptance:** defects DEF-01–DEF-06, DEF-08, DEF-10, DEF-11, DEF-21, DEF-23, DEF-31, DEF-32, DEF-34–DEF-38 in [DEFECTS.md](DEFECTS.md) closed or explicitly accepted.
 
 **Exclusions:** four-state UI, board drag, reporting rewrite.
 
 ## Slice 1 — Presentation / estimate release
 
-**Scope:** Persist concern presentation. Customer snapshots filter unpresented Recommended. Request approval / copy-link present eligible work. SMS/email notify after present. View ≠ send. Additional recommendation present without RO rewind. Presented-revision check on authorize.
+**Scope:** Persist concern presentation. Every customer doorway filters unpresented Recommended: token page, PDF, hub, login Review estimate, vehicle estimate PDF, short-link destination. Request approval / copy-link present eligible work. SMS/email notify after present. View ≠ send. Additional recommendation present without RO rewind. Presented-revision check on authorize. Login visit summaries omit Draft concerns.
 
 **Dependencies:** Slice 0 hub/token controls.
 

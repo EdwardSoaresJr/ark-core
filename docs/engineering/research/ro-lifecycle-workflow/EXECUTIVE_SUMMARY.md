@@ -41,7 +41,11 @@ Current behavior fails that test in several ways:
 - Recommended concerns are customer-visible as soon as a token or hub code exists.
 - Living tokens pick up newly Recommended additional work without a new release.
 - Portal-link copy does not move Waiting Approval.
-- Repair hub access can be minted by document print / portal advertisement / inspection print, independently of estimate send.
+- A logged-in vehicle page mints an estimate token when Recommended work exists, including during WIP.
+- Login visit summaries can print a Draft concern title.
+- Repair hub access can be minted by document/estimate presentation, portal advertisement, or inspection print, independently of estimate send.
+- Inspection share links require publication readiness; hub, login, and staff print QR show recorded findings without that gate.
+- Vehicle records can list generated estimate PDFs without a send.
 - Notification success is not customer view. First portal open records view; SMS delivery does not.
 
 Waiting Approval can serve as the **intentional release action** if, and only if, release is defined as “present this eligible work to the customer,” not as “the RO is in this status.” Additional recommendations must be releasable without moving the whole RO backward.
@@ -64,7 +68,7 @@ Estimate → In Progress is a default catalog edge for technician, admin, and ad
 
 See [DEFECTS.md](DEFECTS.md). Reviewers should treat these as independent of the proposed architecture:
 
-1. Customer can see and, with an estimate token, authorize Recommended work without a release action (high).
+1. Customer can see and, with an estimate token or logged-in Review estimate, authorize Recommended work without a release action (high).
 2. Living estimate links expose newly Recommended additional work during WIP (high).
 3. Custom terminal statuses skip closeout authority (high).
 4. Repair hub `/r/{code}` shows living estimate content without I0 readiness re-check (high on main; worse on pin).
@@ -78,6 +82,10 @@ See [DEFECTS.md](DEFECTS.md). Reviewers should treat these as independent of the
 12. Desktop lifecycle route allows `repair_orders.lifecycle` without `repair_orders.closeout`; catalog close fallbacks can also ignore removed close edges (medium, permission).
 13. Invoice refunds are not capped to collected money; invoice void is modeled but not written (medium, ledger/correction).
 14. Queue status chips PATCH lifecycle, including Ready Pickup invoice side effects (medium, board).
+15. Login portal shows Draft visit titles and mints estimate tokens for Recommended work (high, portal).
+16. Inspection publication gate is bypassed on hub, login, and staff print QR (high, inspection share).
+17. Vehicle records can serve generated estimate PDFs without send or presentation (medium, portal).
+18. Portal home/vehicle can 422 when login token mint hits unresolved I0 pricing (medium).
 
 ## Industry pattern worth keeping
 

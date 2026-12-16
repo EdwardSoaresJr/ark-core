@@ -176,7 +176,7 @@ Ledger refund/void. If Closed, correction requires reopen or credit document. St
 
 ## 25. Customer attempts unpublished estimate
 
-Proposed: no token until release; existing token shows only presented concerns; hub estimate card hidden until presentation. Current: token or hub code can show Recommended work.
+Proposed: no customer doorway shows unpresented Recommended work. Existing token, hub, login Review estimate, vehicle estimate PDF, and short link follow the same presentation rule. Inspection customer URLs follow the existing publication gate. Current: token, hub code, or logged-in Review estimate can show Recommended work. Login summaries can show a Draft title. Hub/login/print can show inspection findings without the share publication gate.
 
 ## 26. Concurrent advisor and technician changes
 
