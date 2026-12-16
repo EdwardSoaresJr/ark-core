@@ -48,7 +48,7 @@ Phase 3+ Applicability, inventory, reporting (still deferred)
 
 ### Phase 1 product
 
-Split for review: **1a** capabilities · **1b** library/categories · **1c** preview/apply · **1d** save-as. See [PHASE_1_IMPLEMENTATION_SLICES.md](PHASE_1_IMPLEMENTATION_SLICES.md) and [PHASE_1A_ACCEPTANCE.md](PHASE_1A_ACCEPTANCE.md). Implementation remains unauthorized pending independent review.
+Split for review: **1a** capabilities · **1b** library/categories · **1c** preview/apply · **1d** save-as. See [PHASE_1_IMPLEMENTATION_SLICES.md](PHASE_1_IMPLEMENTATION_SLICES.md) and [PHASE_1A_ACCEPTANCE.md](PHASE_1A_ACCEPTANCE.md). 1a includes individual extras, Admin-assignment hardening, identity-safe line updates, and catalog-only visibility. Role-default editing stays deferred. Implementation remains unauthorized pending independent re-review of the guardrail packet.
 
 - UI **Canned Jobs**; first-class library; categories; search  
 - Delegated create/manage/pricing capabilities (D3/D4/D21)  

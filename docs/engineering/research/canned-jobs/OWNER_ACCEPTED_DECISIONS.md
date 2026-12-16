@@ -1,7 +1,7 @@
 # Owner-accepted architectural decisions
 
 **I0 implementation:** merged PR [#381](https://github.com/EdwardSoaresJr/ark-core/pull/381) at `9001a41711faacf01245cc8a540c5bf667ece4ef`.  
-**Phase 1 direction:** owner approved 2026-12-15. Capability mapping approved: `canned_jobs.create`, `canned_jobs.manage`, `canned_jobs.pricing`. Independent review of the committed packet is pending. Implementation not started.
+**Phase 1 direction:** owner approved 2026-12-15. Capability mapping approved. Independent review of `1803acba` was CONDITIONAL PASS. Guardrail docs are the next review target. Implementation not started.
 
 These decisions close the corresponding rows in [OPEN_DECISIONS.md](OPEN_DECISIONS.md). Fixed package allocation and fee inclusion remain Phase 2.
 
@@ -9,7 +9,7 @@ These decisions close the corresponding rows in [OPEN_DECISIONS.md](OPEN_DECISIO
 | --- | --- | --- |
 | D1 | User-facing terminology Phase 1: **Canned Jobs** | Accepted |
 | D2 | First-class operational library in Phase 1 | Accepted |
-| D3 | Delegated catalog management. Approved mapping: create (including duplicate and save-as), manage existing, catalog pricing. Create does not imply manage. Apply stays `repair_orders.manage`. Role defaults configurable via Staff Additional Permissions and role denies. | **Accepted (Phase 1)** |
+| D3 | Delegated catalog management. Approved mapping: create (including duplicate and save-as), manage existing, catalog pricing. Create does not imply manage. Apply stays `repair_orders.manage`. Phase 1a delegates individual extras. Role-wide default edits stay deferred until owner/admin authorization is accepted. Durable role denies remain in `ark_role_permission_denies`. | **Accepted (Phase 1)** |
 | D4 | Catalog pricing authority is independent of RO `pricing.override`. Discounting an RO does not grant reusable catalog pricing. | **Accepted (Phase 1)** |
 | D5 | Save existing Repair Actions as reusable canned jobs | Accepted |
 | D6 | Customizable organizational categories; owner initial list; stable keys; uncategorized templates preserved; categories do not control rates, matrices, tax, or reporting | **Accepted (Phase 1)** |

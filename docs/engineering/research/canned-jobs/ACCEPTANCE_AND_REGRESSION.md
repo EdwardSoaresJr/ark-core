@@ -63,6 +63,12 @@
 | P22 | Staff extras cannot be self-granted or granted beyond the actor’s held allowlisted caps |
 | P23 | Second deploy/sync does not restore revoked canned-job grants |
 | P24 | Live category-minima example is recorded; preview still equals apply on current LaborAuthority |
+| P25 | Catalog index is reachable with canned-job caps and without `repair_orders.manage` |
+| P26 | Apply/picker still require `repair_orders.manage` |
+| P27 | Create-only save shows confirmation and no edit action |
+| P28 | Manage-only reorder preserves each line id’s prices |
+| P29 | Stale, forged-id, or forged-price updates roll back with no write |
+| P30 | Non-admin Staff actor cannot assign Admin; role-default editor is absent in 1a |
 
 ## Suites to extend
 
@@ -72,6 +78,7 @@
 - `AllocateHistoricalLaborHoursTest`  
 - `AdditiveAuthorizationSyncTest`  
 - `StaffNavigationTest`  
+- `StaffMemberManagementTest`  
 - `LaborRateAuthorityTest`  
 - Document/portal/authorization feature tests  
 - `RepairOrderPartsProcurementTest` for customer-supplied interaction  

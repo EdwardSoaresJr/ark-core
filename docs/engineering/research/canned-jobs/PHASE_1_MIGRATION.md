@@ -63,6 +63,7 @@ Seed (`ArkAuthorizationSeeder::syncPermissions`) remains for fresh installs and 
 
 ## Schema beyond permissions
 
-1a: permission rows + optional backfill marker. Reuse `ark_role_permission_denies`.  
+1a: permission rows + optional backfill marker. Reuse `ark_role_permission_denies`. Line identity uses existing `work_template_lines.id`. Add a concurrency token only if `updated_at` is insufficient.  
+1a does not ship a Staff role-default editor. Deploy additive sync may still grant missing Admin defaults when no deny row exists.  
 1b: additive category table + nullable `work_templates.category_key`.  
-No rewrite of template identities or historical RO money.
+No rewrite of template identities or historical RO money. Identity-safe updates keep line ids; they do not recreate lines.

@@ -30,9 +30,11 @@ Owner-accepted architectural direction for I0 / Phase 1 product framing is recor
 
 ## Remaining architecture-review items
 
-- ADR CJ-007: whether stamped labor category `minimum_hours` should be read from the RO stamp. Phase 1 preview/apply keep current `LaborAuthority` until that correction is accepted.
-- Pre-existing `EstimateTotalsCalculator` tax fallback when context tax is null.
-- Optional 1c cleanup of the unwired Dragon Assist POST. Not a Phase 1 feature.
+- Independent re-review of the 1a guardrails on PR #383. Implementation stays unauthorized until that review accepts them.
+- Role-default editor deferred until owner/admin authorization is specified and tested.
+- ADR CJ-007: stamped labor category minima. Separate from 1a. Not a pricing-engine rewrite.
+- Pre-existing `EstimateTotalsCalculator` tax fallback when context tax is null. Separate audit.
+- Optional later cleanup of the unwired Dragon Assist POST. Not a Phase 1 feature.
 
 ## Still deferred
 

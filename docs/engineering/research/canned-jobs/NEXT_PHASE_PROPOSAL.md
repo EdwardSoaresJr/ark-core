@@ -2,7 +2,7 @@
 
 **Prerequisite:** I0 CLOSED on main (`9001a417`).  
 **Recommended next phase:** **Phase 1 Product — Canned Jobs Library UX**  
-**Status:** Capability mapping approved. Architecture packet is for independent review. **Do not implement** until that review accepts the packet.
+**Status:** CONDITIONAL PASS on `1803acba`. Guardrail docs must be re-reviewed. **Do not implement** until that review accepts them.
 
 Authoritative packet:
 
@@ -15,6 +15,7 @@ Authoritative packet:
 - [PHASE_1_WORKFLOWS.md](PHASE_1_WORKFLOWS.md)
 - [PHASE_1_IMPLEMENTATION_SLICES.md](PHASE_1_IMPLEMENTATION_SLICES.md)
 - [PHASE_1A_ACCEPTANCE.md](PHASE_1A_ACCEPTANCE.md)
+- [PHASE_1A_LINE_IDENTITY.md](PHASE_1A_LINE_IDENTITY.md)
 
 Discovery hub origin: PR [#378](https://github.com/EdwardSoaresJr/ark-core/pull/378). I0 closure + this packet: PR [#383](https://github.com/EdwardSoaresJr/ark-core/pull/383).
 
@@ -42,7 +43,7 @@ Phase 2 (fixed/mixed packages, allocator, sublet, preferred vendors) remains blo
 | --- | --- |
 | UI terminology **Canned Jobs** | D1 accepted |
 | First-class library + nav | D2 accepted |
-| Delegated create / manage / catalog pricing | D3 / D4 / D21 direction accepted; mapping pending review |
+| Delegated create / manage / catalog pricing | D3 / D4 / D21 mapping approved; 1a guardrails pending re-review |
 | Organizational categories; owner initial list | D6 accepted |
 | Save-as from RO (strip PII) | D5 accepted |
 | Dynamic + legacy line prices only | D7 accepted |
@@ -83,9 +84,9 @@ Phase 2 (fixed/mixed packages, allocator, sublet, preferred vendors) remains blo
 
 ## Permission mapping (proposal, pending review)
 
-Existing `settings.manage`, `repair_orders.manage`, and `pricing.override` cannot express D3/D4. Proposed capabilities: `canned_jobs.create`, `canned_jobs.manage`, `canned_jobs.pricing`. See [PERMISSIONS_MATRIX.md](PERMISSIONS_MATRIX.md).
+Existing `settings.manage`, `repair_orders.manage`, and `pricing.override` cannot express D3/D4. Approved capabilities: `canned_jobs.create`, `canned_jobs.manage`, `canned_jobs.pricing`. See [PERMISSIONS_MATRIX.md](PERMISSIONS_MATRIX.md).
 
-Earlier discovery leans that mapped catalog write to `RepairOrdersManage`, and review comments that preferred `SettingsManage`, are superseded as **direction**. The detailed three-capability mapping still needs architecture review before implementation.
+Earlier discovery leans that mapped catalog write to `RepairOrdersManage`, and review comments that preferred `SettingsManage`, are superseded as **direction**. The CONDITIONAL PASS accepted the three-capability mapping subject to the 1a guardrails now in this packet. Implementation stays unauthorized until that guardrail revision is re-reviewed.
 
 ---
 

@@ -1,10 +1,10 @@
 # Phase 1 repository audit — capabilities, templates, pricing
 
-**Status:** Architecture audit for independent review. No application changes.  
+**Status:** Architecture audit for independent re-review after CONDITIONAL PASS. No application changes.  
 **I0 on main:** `9001a41711faacf01245cc8a540c5bf667ece4ef`  
 **Product boundary:** [docs/PRODUCT_BOUNDARY.md](../../../PRODUCT_BOUNDARY.md)  
 **Approved mapping:** `canned_jobs.create` / `manage` / `pricing`  
-**Companion packet:** [PERMISSIONS_MATRIX.md](PERMISSIONS_MATRIX.md), [PHASE_1_STAFF_DELEGATION.md](PHASE_1_STAFF_DELEGATION.md), [PHASE_1_MIGRATION.md](PHASE_1_MIGRATION.md), [PHASE_1_FINANCIAL_PREVIEW.md](PHASE_1_FINANCIAL_PREVIEW.md), [PHASE_1_ASSIST_ROUTE.md](PHASE_1_ASSIST_ROUTE.md), [PHASE_1_WORKFLOWS.md](PHASE_1_WORKFLOWS.md), [PHASE_1_IMPLEMENTATION_SLICES.md](PHASE_1_IMPLEMENTATION_SLICES.md), [PHASE_1A_ACCEPTANCE.md](PHASE_1A_ACCEPTANCE.md)
+**Companion packet:** [PERMISSIONS_MATRIX.md](PERMISSIONS_MATRIX.md), [PHASE_1_STAFF_DELEGATION.md](PHASE_1_STAFF_DELEGATION.md), [PHASE_1A_LINE_IDENTITY.md](PHASE_1A_LINE_IDENTITY.md), [PHASE_1_MIGRATION.md](PHASE_1_MIGRATION.md), [PHASE_1_FINANCIAL_PREVIEW.md](PHASE_1_FINANCIAL_PREVIEW.md), [PHASE_1_ASSIST_ROUTE.md](PHASE_1_ASSIST_ROUTE.md), [PHASE_1_WORKFLOWS.md](PHASE_1_WORKFLOWS.md), [PHASE_1_IMPLEMENTATION_SLICES.md](PHASE_1_IMPLEMENTATION_SLICES.md), [PHASE_1A_ACCEPTANCE.md](PHASE_1A_ACCEPTANCE.md)
 
 ---
 
@@ -46,7 +46,7 @@ Delegation, escalation, and migration details are in the companion Staff and mig
 | Recall | `HistoricalWorkRecallController` | `repair_orders.manage` |
 | Apply | `ApplyWorkTemplateController` + `ApplyWorkTemplateAction` | `repair_orders.manage` |
 
-`WorkTemplate` has no `category_key`. `previewPayload()` omits prices. Duplicate currently copies `unit_price_cents` and `part_cost_cents` with no separate pricing check.
+`WorkTemplate` has no `category_key`. `previewPayload()` omits prices. Duplicate currently copies `unit_price_cents` and `part_cost_cents` with no separate pricing check. `WorkTemplateSettingsController::update` deletes and recreates lines, so 1a must switch to identity-safe updates ([PHASE_1A_LINE_IDENTITY.md](PHASE_1A_LINE_IDENTITY.md)). Staff invite/update can currently assign Admin without an actor-is-admin check ([PHASE_1_STAFF_DELEGATION.md](PHASE_1_STAFF_DELEGATION.md)).
 
 Shop isolation is one database per tenant. `work_templates` has no `tenant_id`.
 

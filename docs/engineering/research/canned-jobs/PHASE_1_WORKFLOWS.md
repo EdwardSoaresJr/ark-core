@@ -9,6 +9,8 @@ Oil Service and Testing Package stay separate Add Work cards.
 ## Navigation
 
 - Records item **Canned Jobs**, visible with `repair_orders.manage` or any canned-job catalog capability.
+- Catalog-only authors can open that library without `repair_orders.manage`.
+- Add Canned Job / apply remains `repair_orders.manage` only.
 - Settings → Workflow keeps a library link. Current label there is **Common Jobs**.
 - Unused controls are omitted; routes still 403.
 
@@ -25,7 +27,7 @@ Oil Service and Testing Package stay separate Add Work cards.
 +------------------------------------------------------------------+
 ```
 
-Search uses `WorkTemplate::scopeSearch`. Completeness needs prices; today’s `previewPayload()` omits them. Duplicate is shown when the user has `canned_jobs.create`. Edit/retire/restore/categories require `canned_jobs.manage`.
+Search uses `WorkTemplate::scopeSearch` on this catalog index. Completeness needs prices; today’s `previewPayload()` omits them. Duplicate is shown when the user has `canned_jobs.create`. Edit/retire/restore/categories require `canned_jobs.manage`. This library is not the RO Add Canned Job picker. The picker stays `repair_orders.manage`.
 
 ## Mobile library
 
@@ -54,9 +56,13 @@ Keys: `diagnostics`, `maintenance`, `brakes`, `steering_suspension`, `engine_mec
 
 `canned_jobs.manage` may create, rename, reorder, archive. Keys stay stable. Uncategorized templates remain. Categories never set rates, matrices, tax, or reports.
 
+## Create-only review
+
+Create-only users fill the draft, then review the complete definition before Save. After save they see: “Canned job saved. Editing it requires Manage canned jobs.” No Edit button. Opening the saved job is read-only.
+
 ## Create / edit
 
-Price fields disabled without `canned_jobs.pricing`. Hours and quantities remain editable with manage only. Blank cost = unknown. Explicit zero needs confirmation and pricing authority.
+Manage users edit existing jobs. Price fields disabled without `canned_jobs.pricing`. Hours and quantities remain editable with manage only. Blank cost = unknown. Explicit zero needs confirmation and pricing authority. Line money stays on the original line id when rows are reordered.
 
 ## Duplicate
 
@@ -74,8 +80,10 @@ Rename Common Job to Add Canned Job. Quick apply only when readiness is complete
 
 | Control | Shown when |
 | --- | --- |
+| Catalog library | RO manage or any canned-job capability |
 | New / Duplicate / Save as | `canned_jobs.create` |
 | Edit / retire / restore / categories | `canned_jobs.manage` |
 | Catalog price inputs | `canned_jobs.pricing` |
 | Add Canned Job | `repair_orders.manage` |
-| Additional Permissions | Staff managers who can open Staff settings |
+| Additional Permissions | Staff managers editing another employee |
+| Role-default editor | Not in Phase 1a |

@@ -3,7 +3,7 @@
 **Status:** Architecture contract for independent review. I0 invariants remain mandatory.  
 **No second calculator.**  
 **Do not silently redefine existing RO financial snapshot semantics.**  
-**Correction for review:** [required LaborAuthority minima correction](#required-correction-for-architecture-review)
+**Correction for review:** [required LaborAuthority minima correction](#required-correction-for-architecture-review). That correction is separate from Phase 1a and does not authorize a pricing-engine rewrite. The nullable tax fallback is the same: tracked, not changed in 1a.
 
 ## I0 invariants (must not regress)
 
