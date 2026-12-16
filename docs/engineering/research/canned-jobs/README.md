@@ -1,11 +1,34 @@
-# Canned Jobs — engineering research
+# Canned Jobs — research & design hub
 
 **I0 Financial Integrity:** CLOSED on main — merge `9001a417` (PR [#381](https://github.com/EdwardSoaresJr/ark-core/pull/381)).  
-**Closure evidence:** [evidence/I0_CLOSURE.md](evidence/I0_CLOSURE.md)  
-**Next phase (proposal only):** [NEXT_PHASE_PROPOSAL.md](NEXT_PHASE_PROPOSAL.md) — Phase 1 Product / Library UX  
+**Phase 1:** Capability mapping approved. Architecture packet committed for independent review. Application implementation unauthorized.  
+**Review packet:** PR [#383](https://github.com/EdwardSoaresJr/ark-core/pull/383)  
+**Discovery PR:** [#378](https://github.com/EdwardSoaresJr/ark-core/pull/378) — research preserved; Phase 1 architecture lives on #383.
 
-Full discovery hub, ADRs, and sequencing drafts remain on open PR [#378](https://github.com/EdwardSoaresJr/ark-core/pull/378). Recommend merging that hub after updating status to “I0 closed / Phase 1 proposed.”
+## Start here (Phase 1 review)
 
-## Evidence (on main)
+1. [OWNER_ACCEPTED_DECISIONS.md](OWNER_ACCEPTED_DECISIONS.md)  
+2. [PHASE_1_REPOSITORY_AUDIT.md](PHASE_1_REPOSITORY_AUDIT.md)  
+3. [PERMISSIONS_MATRIX.md](PERMISSIONS_MATRIX.md)  
+4. [PHASE_1_STAFF_DELEGATION.md](PHASE_1_STAFF_DELEGATION.md)  
+5. [PHASE_1_MIGRATION.md](PHASE_1_MIGRATION.md)  
+6. [PHASE_1_FINANCIAL_PREVIEW.md](PHASE_1_FINANCIAL_PREVIEW.md)  
+7. [PHASE_1_ASSIST_ROUTE.md](PHASE_1_ASSIST_ROUTE.md)  
+8. [PHASE_1_WORKFLOWS.md](PHASE_1_WORKFLOWS.md)  
+9. [PHASE_1_IMPLEMENTATION_SLICES.md](PHASE_1_IMPLEMENTATION_SLICES.md)  
+10. [PHASE_1A_ACCEPTANCE.md](PHASE_1A_ACCEPTANCE.md)  
+11. [ACCEPTANCE_AND_REGRESSION.md](ACCEPTANCE_AND_REGRESSION.md)  
+12. [evidence/I0_CLOSURE.md](evidence/I0_CLOSURE.md)
 
-See [evidence/](evidence/) — remediation ledger, tests, browser, Junie QA, CI MySQL selection, closure.
+## Discovery (preserved)
+
+| Doc | Topic |
+| --- | --- |
+| [ADVISOR_WORKFLOWS.md](ADVISOR_WORKFLOWS.md) | Earlier UX concepts |
+| [PROPOSED_DATA_MODEL.md](PROPOSED_DATA_MODEL.md) | Additive schema |
+| [SPECIALIZED_SERVICES.md](SPECIALIZED_SERVICES.md) | Oil / Testing stay separate |
+| [IMPLEMENTATION_SEQUENCING.md](IMPLEMENTATION_SEQUENCING.md) | Phase order |
+| [NEXT_PHASE_PROPOSAL.md](NEXT_PHASE_PROPOSAL.md) | Phase 1 pointer |
+| [draft-adrs/](draft-adrs/) | CJ-001–007 |
+
+**Status: Architecture finalization for independent review. Implementation unauthorized.**

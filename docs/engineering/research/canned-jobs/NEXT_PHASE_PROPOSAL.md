@@ -2,8 +2,21 @@
 
 **Prerequisite:** I0 CLOSED on main (`9001a417`).  
 **Recommended next phase:** **Phase 1 Product — Canned Jobs Library UX**  
-**Status:** Proposal only — **do not implement** until Architecture Review + owner authorization.  
-**Discovery hub:** PR [#378](https://github.com/EdwardSoaresJr/ark-core/pull/378) (`IMPLEMENTATION_SEQUENCING.md`, `ADVISOR_WORKFLOWS.md`, `OWNER_ACCEPTED_DECISIONS.md`).
+**Status:** Capability mapping approved. Architecture packet is for independent review. **Do not implement** until that review accepts the packet.
+
+Authoritative packet:
+
+- [PHASE_1_REPOSITORY_AUDIT.md](PHASE_1_REPOSITORY_AUDIT.md)
+- [PERMISSIONS_MATRIX.md](PERMISSIONS_MATRIX.md)
+- [PHASE_1_STAFF_DELEGATION.md](PHASE_1_STAFF_DELEGATION.md)
+- [PHASE_1_MIGRATION.md](PHASE_1_MIGRATION.md)
+- [PHASE_1_FINANCIAL_PREVIEW.md](PHASE_1_FINANCIAL_PREVIEW.md)
+- [PHASE_1_ASSIST_ROUTE.md](PHASE_1_ASSIST_ROUTE.md)
+- [PHASE_1_WORKFLOWS.md](PHASE_1_WORKFLOWS.md)
+- [PHASE_1_IMPLEMENTATION_SLICES.md](PHASE_1_IMPLEMENTATION_SLICES.md)
+- [PHASE_1A_ACCEPTANCE.md](PHASE_1A_ACCEPTANCE.md)
+
+Discovery hub origin: PR [#378](https://github.com/EdwardSoaresJr/ark-core/pull/378). I0 closure + this packet: PR [#383](https://github.com/EdwardSoaresJr/ark-core/pull/383).
 
 ---
 
@@ -14,11 +27,12 @@ Owner sequencing (accepted): **I0 integrity before library UX**. I0 is merged. T
 - Rename Common Job → **Canned Jobs**
 - First-class operational library (not Settings-only)
 - Categories + search
+- Delegated catalog capabilities (D3/D4/D21)
 - Save-as from Repair Action (PII strip)
 - Apply review UX for incomplete jobs (server gates already exist)
 - Contextual price preview via existing calculators
 
-Phase 2 (fixed/mixed packages, allocator, sublet, preferred vendors) remains blocked on open D8/D17/D18/D22 and must not start here.
+Phase 2 (fixed/mixed packages, allocator, sublet, preferred vendors) remains blocked on open D8/D17/D18/D22.
 
 ---
 
@@ -28,7 +42,8 @@ Phase 2 (fixed/mixed packages, allocator, sublet, preferred vendors) remains blo
 | --- | --- |
 | UI terminology **Canned Jobs** | D1 accepted |
 | First-class library + nav | D2 accepted |
-| Lightweight `category_key` | D6 — confirm in Phase 1 |
+| Delegated create / manage / catalog pricing | D3 / D4 / D21 direction accepted; mapping pending review |
+| Organizational categories; owner initial list | D6 accepted |
 | Save-as from RO (strip PII) | D5 accepted |
 | Dynamic + legacy line prices only | D7 accepted |
 | Apply review when unresolved sell/cost/fitment | Builds on I0 gates |
@@ -50,14 +65,7 @@ Phase 2 (fixed/mixed packages, allocator, sublet, preferred vendors) remains blo
 
 ---
 
-## Dependencies
-
-### Soft / documentation
-
-1. Merge or rebase discovery hub [#378](https://github.com/EdwardSoaresJr/ark-core/pull/378) so sequencing/ADRs sit on main beside I0 evidence.
-2. Confirm Phase 1 open rows: **D3** (create/save-as permission), **D4** (pricing-policy permission), **D6** (category list), **D21** (reuse vs new ArkCapability).
-
-### Hard / technical (already on main)
+## Hard dependencies already on main
 
 | Dependency | Role |
 | --- | --- |
@@ -69,113 +77,33 @@ Phase 2 (fixed/mixed packages, allocator, sublet, preferred vendors) remains blo
 | `WorkTemplate` / `WorkTemplateLine` / Settings CRUD | Extend — do not replace |
 | `WorkTemplateSearchController` | Library search foundation |
 | Workspace modal Common Job picker | Rename + review path |
+| `ArkCapability` + Spatie + additive sync + deny table | Authorization foundation |
 
 ---
 
-## Reusable components audit (reuse, do not rewrite)
+## Permission mapping (proposal, pending review)
 
-| Component | Path | Phase 1 use |
-| --- | --- | --- |
-| WorkTemplate model + lines | `app/Ark/Operations/WorkTemplates/` | Sole definition store (ADR extend-template) |
-| Settings editor | `resources/views/operations/settings/partials/work-template-settings.blade.php` | Keep for advanced/admin; library becomes primary |
-| RO apply modal | `workspace-modal/host.blade.php` (“Common Job”) | Rename; add review strip for incomplete |
-| Search API | `WorkTemplateSearchController` | Power library + picker |
-| Apply action | `ApplyWorkTemplateAction` | Unchanged contract; UI only |
-| Historical recall | `ResolveHistoricalWorkRecall`, `AllocateHistoricalLaborHours` | Surface in review apply; no new client-authoritative hours |
-| Line readiness sync | `SyncLinePricingReadiness` | Save-as + editor must set bases correctly |
-| Billable readiness | `BillableWorkReadiness` | Drive “needs review” badges / block quick-apply |
-| Estimate instruments | `RepairOrderEstimateInstrumentProjection` | Preview incomplete margin |
-| Acknowledge unknown cost | `AcknowledgeUnknownPartCostController` | Worksheet path remains; library must not invent new cost semantics |
-| Capabilities | Existing `RepairOrdersManage` / settings capabilities | Prefer reuse (D21) |
+Existing `settings.manage`, `repair_orders.manage`, and `pricing.override` cannot express D3/D4. Proposed capabilities: `canned_jobs.create`, `canned_jobs.manage`, `canned_jobs.pricing`. See [PERMISSIONS_MATRIX.md](PERMISSIONS_MATRIX.md).
 
-**Do not invent:** parallel template tables, a second apply pipeline, client-side historical hour authority, package allocator, inventory side effects, or new commercial provider SDKs.
+Earlier discovery leans that mapped catalog write to `RepairOrdersManage`, and review comments that preferred `SettingsManage`, are superseded as **direction**. The detailed three-capability mapping still needs architecture review before implementation.
 
 ---
 
-## Acceptance criteria (proposed)
+## Suggested delivery slices
 
-### Library
+1. **1a — Capability and authorization foundation**
+2. **1b — Library navigation, categories, management**
+3. **1c — Contextual preview and apply experience**
+4. **1d — Save-as and final acceptance**
 
-1. First-class **Canned Jobs** nav entry; Settings no longer the only editor.
-2. Search by title/description; filter by category and active/archived.
-3. Create / edit / duplicate / retire-restore preserve apply-and-detach semantics.
-4. Editor never stores unknown acquisition cost as verified `$0` (I0 regression).
-5. Explicit zero sell requires intentional flag (I0 regression).
+Details, migrations, risks, and independent QA: [PHASE_1_IMPLEMENTATION_SLICES.md](PHASE_1_IMPLEMENTATION_SLICES.md).
 
-### Apply from RO
-
-6. Picker label **Add Canned Job** (not Common Job).
-7. **Quick apply** only when included lines pass readiness for customer-facing completeness (or shop-defined “complete enough” matching server `BillableWorkReadiness` for estimate scope).
-8. **Review apply** when any unresolved sell, unknown cost without ack eligibility path, or historical prepare available — advisor sees incomplete pricing honestly.
-9. Historical prepare still yields exact hundredths (e.g. 2.17+1.08); tampered client hours rejected.
-
-### Save-as
-
-10. Save from Repair Action strips customer PII, VIN/plate, approvals, payments, portal tokens.
-11. Part costs default to unknown unless advisor opts into “last known estimate.”
-12. Resulting template applies through the same `ApplyWorkTemplateAction` path.
-
-### Specialized services
-
-13. Engine Oil Service and Testing Package remain separate Add Work authorities.
-
-### Regression
-
-14. Full I0 Pest filter green; MySQL disposable helper green when `ARK_TEST_MYSQL=1`; focused CI does not fail disposable MySQL tests without opt-in.
-15. No SaaS pin / deploy in the Phase 1 implementation PR unless separately authorized.
-
----
-
-## Architectural risks
-
-| Risk | Mitigation |
-| --- | --- |
-| Library teaches broken pricing again | Gate every create/edit/save-as path on `SyncLinePricingReadiness`; I0 regression suite required in PR |
-| Quick-apply bypasses review | Server remains source of truth; UI convenience only |
-| Duplicate template systems | Extend WorkTemplate only (draft ADR CJ-001) |
-| Permission sprawl | Confirm D3/D4/D21 before new capabilities |
-| Category taxonomy thrash | Lightweight keys Phase 1; no OEM catalog coupling |
-| Historical UX regression | Reuse server re-resolve; no client-authoritative hours |
-| Scope creep into Phase 2 packages | Explicit out-of-scope; stop if allocator requested |
-| Product boundary | No proprietary parts/labor/SMS/payment SDKs in Core library |
-
----
-
-## Suggested delivery slices (still Phase 1)
-
-1. **1a — Naming + nav + library shell** (browse/search/retire) over existing templates  
-2. **1b — Editor parity** with Settings line editor + I0 readiness honesty  
-3. **1c — RO apply rename + review strip** wired to readiness  
-4. **1d — Save-as from RO** with PII strip  
-
-Each slice: Implement and PR; no deploy/pin unless authorized.
-
----
-
-## Open owner decisions before kickoff
-
-- D3 — create/save-as capability mapping  
-- D4 — who may set/update price policy from RO  
-- D6 — initial category list  
-- D21 — confirm no new ArkCapability  
-
-### Permission-model tension (resolve in Architecture Review)
-
-| Source | Lean |
-| --- | --- |
-| Hub [`PERMISSIONS_MATRIX.md`](https://github.com/EdwardSoaresJr/ark-core/blob/docs/canned-jobs-discovery-examples/docs/engineering/research/canned-jobs/PERMISSIONS_MATRIX.md) (PR #378) | Catalog create/edit often mapped toward `RepairOrdersManage` |
-| ChatGPT architecture comments on #378 | Prefer **`SettingsManage`** (or explicit pricing capability) for **shop-wide catalog mutations**; avoid silently widening Settings CRUD via RO roles |
-
-**Phase 1 must pick one rule** before library create/edit/retire/save-as/update-existing ships. Do not invent a parallel capability unless D21 says otherwise.
-
-### Preview contract (resolve in Architecture Review)
-
-When previewing from an open RO, use that RO’s frozen commercial/tax profile via existing `RepairOrderLinePricing` / calculator paths — not “latest shop settings only.” Library-without-RO preview remains indicative. Apply must revalidate; stale historical prepare forces review.
+Each slice: Implement and PR when authorized. No deploy/pin.
 
 ---
 
 ## Recommendation
 
-Authorize **Phase 1 Product (Canned Jobs Library UX)** as the next implementation program after Architecture Review. Keep Phase 2 package/vendor/sublet work closed. Do not deploy I0 or Phase 1 to production or advance SaaS Core pins in this proposal.
+Review the capability mapping and slice plan. Keep Phase 2 package/vendor/sublet work closed. Do not deploy I0 or Phase 1 to production or advance SaaS Core pins in this proposal.
 
-**Release: PR OPEN (docs proposal).** Implementation not started.
+**Release: PR OPEN (docs).** Implementation not started.
