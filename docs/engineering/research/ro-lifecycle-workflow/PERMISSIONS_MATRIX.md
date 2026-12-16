@@ -34,9 +34,12 @@ Additive sync (`AdditiveAuthorizationSynchronizer`) adds missing default grants 
 | Complete Repair Action communication | `repair_orders.manage` (`routes/web.php:2000-2002`) | `complete` does not run work-completion authorization. |
 | Copy estimate portal link | `repair_orders.manage` (`routes/web.php:1319-1321`) | Does not release via Waiting Approval |
 | Staff-assisted customer portal | `repair_orders.manage` (`routes/web.php:1359-1361`) | Logs staff in as the customer. Customer-session visibility rules then apply. |
-| Send estimate SMS | `operations.access` on conversation send-estimate | Email additionally requires manage inside controller |
+| Front-counter customer display | `repair_orders.manage` (`routes/web.php:1323-1329`) | Customer-facing. Living snapshot today. Opening display is not presentation. |
+| Staff estimate preview | `repair_orders.manage` (`routes/web.php:1331-1333`) | Tokenless staff view. |
+| Send estimate SMS | desktop conversation / RO send-estimate `operations.access` (`routes/web.php:1254-1256`, `:1311-1313`) | Email additionally requires manage inside the controller (`SendEstimateLinkController.php:48-50`). |
+| Mobile send estimate | `POST /api/mobile/repair-orders/{id}/send-estimate` | Sanctum and `EnsureApiStaffActive` only (`routes/api.php:143`, `:167-168`). No capability middleware. Authentication alone is insufficient. |
 | Record customer authorization (shop) | concern disposition routes | Must remain server-side |
-| Portal authorize | valid token + Recommended concerns + I0 on main | No staff capability |
+| Portal authorize | valid token + Recommended concerns + I0 on main | No staff capability. Distinct customer action. |
 | Assign technicians | manage paths | |
 | Change part procurement | `repair_orders.manage` (`routes/web.php:2084-2086`) | Default technicians cannot receive/order parts on web. |
 | Repair Action communication / complete | `repair_orders.manage` (`routes/web.php:2000-2002`) | Default technicians can change concern production, not Repair Action status. |
@@ -56,10 +59,14 @@ Additive sync (`AdditiveAuthorizationSynchronizer`) adds missing default grants 
 | --- | --- |
 | View ROs | `repair_orders.view` |
 | Edit estimates | `repair_orders.manage` / `estimates.manage` as today |
-| Present estimate / request approval | `repair_orders.manage` only. `repair_orders.lifecycle` must not present. |
+| Present estimate / request approval | `repair_orders.manage` only. `repair_orders.lifecycle` must not present. Desktop and mobile must enforce the same capability. |
+| Re-present changed scope | `repair_orders.manage`. Distinct from sending another SMS or email. |
+| Send estimate | After I-A, send establishes presentation. Desktop and mobile send require `repair_orders.manage`. `operations.access` alone is insufficient. |
 | Copy customer estimate link | `repair_orders.manage`. Copy that returns a customer-usable URL must present first. Lifecycle must not copy. |
-| Staff estimate preview | `repair_orders.manage`. Must not mint a customer-usable token. Current estimate preview is tokenless. |
+| Revoke customer access | `repair_orders.manage`. Lifecycle must not revoke. |
+| Staff estimate preview | `repair_orders.manage`. Must not mint a customer-usable token. Current estimate preview is tokenless. Preview may show unfinished work. |
 | Staff inspection/payment preview | `repair_orders.manage`. Current inspection and payment previews mint hour-long customer-usable tokens. Future preview must not. |
+| Customer-display launch | `repair_orders.manage`. Display is customer-facing. Opening it must not present unfinished work. |
 | Record authorization | `repair_orders.manage`. Portal authorize remains token-based, not a staff capability. |
 | Assign technicians | `repair_orders.manage` |
 | Change operational label / primary state | `repair_orders.manage` or `repair_orders.lifecycle`. Technician lifecycle is floor production only: Start Work, QC, complete production. It is not closeout, invoice posting, or customer presentation. |
@@ -71,13 +78,13 @@ Additive sync (`AdditiveAuthorizationSynchronizer`) adds missing default grants 
 | Reopen RO | `repair_orders.closeout`, owner decision |
 | Configure workflow | `settings.manage` |
 | Board columns | `settings.manage` |
-| Estimates workspace view | `operations.access` + `repair_orders.view` | Default technicians lack `operations.access`. Presentation, copy, and authorize stay manage/send gates. |
+| Estimates workspace view | `operations.access` + `repair_orders.view` | Default technicians lack `operations.access`. Presentation, send, copy, re-present, revoke, and authorize stay manage or token gates. |
 
 ## Privilege and bypass risks
 
 1. Desktop lifecycle OR-gate: lifecycle without manage can change status if catalog roles allow. Default technician role includes lifecycle and several In Progress edges, including estimate → in_progress.
 2. Close via lifecycle PATCH does not require `repair_orders.closeout`, while posting does. Advisor defaults include both, so this is latent for custom grants. Catalog paid-close and lost-close fallbacks can also allow admin/advisor close after a settings change removes the matching Closed edge (`RepairOrderStatusCatalog.php:420-438`, `:684-720`).
-3. Send-estimate SMS on `operations.access` can mint tokens and move Waiting Approval after send. Confirm technician operations.access: default technician lacks operations.access, so default technicians cannot use that route.
+3. Send-estimate SMS on desktop uses `operations.access` and can mint tokens and move Waiting Approval after send. Default technician lacks `operations.access`, so that web route is closed. Mobile send-estimate currently has no capability middleware. A default technician who can authenticate to the mobile API must still be refused presentation, send, copy, re-present, revoke, and customer-display launch.
 4. Hidden buttons are not authorization. Every present/authorize/complete/close action must abort on the server.
 5. Portal token is a bearer URL. Release must control what the snapshot includes, not only who can mint the URL.
 6. Custom transition roles in settings can grant technician close if an admin adds that edge. Settings must not allow a transition that skips closeout authority.
@@ -103,12 +110,14 @@ Confirmed on Core `4e41b9f8` `config/ark-permissions.php` and `routes/web.php`:
 | Review-request paid close | Same `manage\|lifecycle` gate; `close_paid` calls lifecycle close (`SendReviewRequestController.php:30-33`, `:71-76`). | Same closeout requirement. |
 | Invoice generate/refresh/post | `closeout` (`:1684-1686`, `:1696-1702`). | Keep. Lifecycle must not substitute. |
 | Estimate portal-link copy | `manage` (`:1319-1321`). Mints customer URL without presentation. | Keep manage. Copy must present first or refuse. Lifecycle must not be added. |
-| Staff estimate preview | `manage` (`:1331-1333`). Current preview is tokenless (`RepairOrderPortalEstimatePreviewController.php:14-20`). | Keep tokenless. |
+| Customer display | `manage` (`:1323-1329`). Living snapshot. Staff-launched but customer-facing. | Keep manage. Opening display must not present unfinished work. |
+| Staff estimate preview | `manage` (`:1331-1333`). Current preview is tokenless (`RepairOrderPortalEstimatePreviewController.php:14-20`). | Keep tokenless. Preview may show unfinished work. |
 | Staff inspection preview | `manage` (`:1339-1341`). Mints a one-hour inspection token and renders customer `/portal/inspections/{token}` URLs (`RepairOrderPortalInspectionPreviewController.php:21-27`, `PortalInspectionPage.php:58`). Mobile preview returns that customer URL (`MobileRepairOrderInspectionPortalPreviewController.php:26-29`). | Preview must not mint a customer-usable token. |
 | Staff payment preview | `manage`. Mints a one-hour pay token (`RepairOrderPortalPaymentPreviewController.php:31`, `CreateCustomerPayTokenAction.php:24-27`). | Preview must not mint a customer-usable token. |
-| Send estimate SMS | `operations.access`. Default technician lacks that grant. | Keep. Lifecycle must not send or present. |
+| Desktop send estimate | `operations.access`. Email also requires manage. Default technician lacks `operations.access`. | After I-A, send presents first and requires `repair_orders.manage`. Lifecycle must not send or present. |
+| Mobile send estimate | Sanctum only (`routes/api.php:167-168`). No capability check. | Same `repair_orders.manage` present/send gate as desktop. Default technicians must not acquire presentation authority from mobile access. |
 | Staff-assisted portal session | `manage`. | Keep. After login, customer visibility rules apply. Session is not presentation. |
 
 ## Direct HTTP
 
-Lifecycle, disposition, production, portal-link, preview, send-estimate, invoice, post, and close are HTTP endpoints. Tests must hit those endpoints with under-privileged users, not only hide UI controls. A technician with only lifecycle must fail present, copy, post, invoice, and close. Staff HTTP must not invoke null-actor close or lifecycle moves.
+Lifecycle, disposition, production, portal-link, preview, customer-display, desktop send-estimate, mobile send-estimate, invoice, post, and close are HTTP endpoints. Tests must hit those endpoints with under-privileged users, not only hide UI controls. A technician with only lifecycle must fail present, copy, send, preview-mint, revoke, post, invoice, and close. A default technician posting directly to mobile send-estimate must be refused. Staff HTTP must not invoke null-actor close or lifecycle moves. Customer authorization remains a distinct token-authorized customer action.

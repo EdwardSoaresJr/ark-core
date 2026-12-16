@@ -8,7 +8,7 @@ Not authorized until owner approval and independent review. Integrity remediatio
 Hosted I0 pin (D-21), if releasing hosted
         │
         ▼
-Slice I-A — Customer confidentiality, I0 doorways, presentation persistence, revoke
+Slice I-A — Customer confidentiality, complete commercial presentation, authorization revision, doorway permissions, revoke
         │
         ├── Slice I-B — closeout, retreat, Ready Pickup, posting, refunds, Lost invoice
         └── Slice I-C — permissions, Estimate→In Progress authorization, DEF-67–71
@@ -64,7 +64,7 @@ Do not implement contradictory temporary board placement.
 
 ## Slice I-A
 
-See [FIRST_INTEGRITY_PR.md](FIRST_INTEGRITY_PR.md). Confidentiality boundary and minimum presentation persistence live here.
+See [FIRST_INTEGRITY_PR.md](FIRST_INTEGRITY_PR.md). Confidentiality, complete commercial presentation persistence, authorization revision integrity, doorway permissions, I-A advisor recovery, and revocation live here. Later lifecycle, label, and commencement migrations stay in later slices.
 
 ## Slice I-B / I-C
 

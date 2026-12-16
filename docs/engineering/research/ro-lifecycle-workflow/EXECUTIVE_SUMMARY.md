@@ -47,13 +47,13 @@ Unfinished estimates and unpresented recommendations remain private. Initial Req
 
 Ambiguous historical presentation hides uncertain Recommended scope until staff review and intentional re-presentation. Verified presented scope and previously authorized contractual history stay available. Do not mass-revoke customer links. Do not fabricate presentation history.
 
-Slice I-A delivers those confidentiality guarantees, including minimum durable presentation persistence. Slice R later owns Estimates-workspace presentation UX and reporting. Do not describe the confidentiality issue as resolved if I-A still lets living links show current Recommended work.
+Slice I-A delivers those confidentiality guarantees, including complete durable commercial presentation persistence, authorization against that exact revision, doorway permissions, I-A advisor recovery, and revoke. Slice R later owns Estimates-workspace presentation UX and reporting. Do not describe the confidentiality issue as resolved if I-A still lets living links show current Recommended work or records later live totals as customer-approved.
 
 Close must not fabricate Declined or Deferred. Unauthorized performed or invoiced work remains a hard integrity block. Complimentary assessment is not automatically Lost. Completed No Charge, Closed No Sale, and Lost opportunity are closeout or reporting classifications, not extra primary states or Kanban columns. See [OWNER_DECISIONS.md](OWNER_DECISIONS.md) D-10.
 
 ## Financial integrity
 
-A status or board move must not bypass I0, authorization, approved-scope restrictions, invoice integrity, or the payment ledger. Closed is not paid. Integrity defects can be fixed on the current lifecycle before four-state migration. The first bounded integrity PR is customer confidentiality, I0 doorways, presentation persistence, authorization revision integrity, and token/hub revocation. See [FIRST_INTEGRITY_PR.md](FIRST_INTEGRITY_PR.md). Hosted customer-surface release requires I0 on the pin. That hosted prerequisite does not block isolated Core development.
+A status or board move must not bypass I0, authorization, approved-scope restrictions, invoice integrity, or the payment ledger. Closed is not paid. Integrity defects can be fixed on the current lifecycle before four-state migration. The first bounded integrity PR is customer confidentiality, I0 doorways, complete commercial presentation persistence, authorization revision integrity, doorway permissions including mobile send, I-A advisor recovery, and token/hub revocation. See [FIRST_INTEGRITY_PR.md](FIRST_INTEGRITY_PR.md). Hosted customer-surface release requires I0 on the pin and Edward/Molly cutover acceptance. That hosted prerequisite does not block isolated Core development.
 
 A rollback must not silently restore the living-snapshot leak. See [MIGRATION_STRATEGY.md](MIGRATION_STRATEGY.md).
 

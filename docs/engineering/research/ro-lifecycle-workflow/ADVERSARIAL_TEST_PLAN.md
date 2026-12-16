@@ -24,6 +24,23 @@ For later implementation. Cases below are requirements, not results. This review
 10c. Staff records Declined or Deferred on a never-presented recommendation; customer doorways still hide it.
 10d. Short link to an unpresented estimate must not expose Recommended prices or lines.
 10e. Concurrent presentation and concern edit: presentation commits one revision; the other request reloads or fails closed. No mixed presented snapshot.
+10f. Tax-profile change without an `estimate_version` increment: customer still sees the last presented tax stamp and amounts. Authorize of the old revision fails. Live totals are not recorded as approved.
+10g. Discount or shop-fee change after presentation: last presented allocation remains visible. Authorize of the stale revision fails.
+10h. Sublet or package allocation change after presentation: same revision rule. Authorize cannot silently approve the new allocation.
+10i. Customer-facing narrative or customer-visible note change after presentation: last presented representation remains visible until re-present.
+10j. Document-total, discount, fee, or tax change after presentation: authorize records presented totals only.
+10k. Partial authorization of a subset of presented concerns: declined/deferred presented concerns keep presented amounts. Penny reconciliation uses presented cents and HALF_UP rounding. Authorized amount is the presented authorized total.
+10l. Concurrent edits and presentation: one revision commits. Authorize and later pages cannot mix old and new commercial amounts.
+10m. Concurrent authorization and revocation: revoked token cannot authorize. The authorization either records the presented snapshot or fails closed.
+10n. Stale presented-revision submission is rejected. Missing revision identity or fingerprint is rejected and cannot fall back to live totals.
+10o. Email attachment generation uses the presented revision. Delayed or retried scheduled delivery does not attach later living work.
+10p. Customer-display launch does not publish unfinished Recommended work. Display shows presented or previously authorized scope only.
+10q. Default technician POSTs mobile send-estimate directly. Request is refused. Desktop send without presentation capability is refused.
+10r. Closed-RO stored estimate PDF is not served unless it is a presented revision or previously authorized contractual history.
+10s. Inspection print and durable token publication obey `GuardInspectionCustomerPublication`. Print mint is not estimate presentation.
+10t. Tenant migration with missing presentation rows hides uncertain Recommended scope. Missing rows are not treated as presented.
+10u. Re-presentation after cutover preserves previously authorized history and amounts. Existing valid customer link shows the newly presented revision. Re-present does not send SMS or email.
+10v. Advisor recovery identifies the affected estimate, explains why review is required, opens the existing RO, reviews eligible scope and totals, and re-presents selected scope without rebuilding the estimate.
 
 ## Authorization and finance
 
@@ -53,7 +70,10 @@ For later implementation. Cases below are requirements, not results. This review
 
 ## Permissions and HTTP
 
-21. Technician without manage cannot POST present, close, post, or copy portal link. Lifecycle permission alone does not grant those actions.
+21. Technician without manage cannot POST present, send, close, post, copy portal link, re-present, revoke, or launch customer display. Lifecycle permission alone does not grant those actions.
+21a. Default technician POST to `/api/mobile/repair-orders/{id}/send-estimate` is refused.
+21b. Staff preview of unfinished work does not mint a customer-usable authorize token.
+21c. Customer authorize remains token-authorized and is distinct from staff send or preview.
 22. Technician with only lifecycle cannot close even if catalog role is mis-set, once closeout is required.
 23. Advisor without settings.manage cannot change lanes or statuses.
 24. Direct PATCH lifecycle with a finished status and unauthorized installed work returns 422.
@@ -101,6 +121,11 @@ For later implementation. Cases below are requirements, not results. This review
 36f. Rollback onto previous Core that ignores presentation rows does not restore the living leak unless an emergency customer-surface restriction hides uncertain Recommended scope first.
 36g. Tenant without presentation rows hides uncertain Recommended scope. Missing rows are not treated as presented.
 36h. Historical Lost `diagnostic_only` rows are not rewritten into Completed No Charge by I-A.
+36i. Advisor recovery of an ambiguous historical estimate does not auto-send communications and does not mass-revoke the existing valid customer link.
+36j. Previously authorized amounts remain unchanged during re-presentation of later Recommended scope.
+36k. Rollback without restoring living-snapshot exposure: previous Core plus emergency restriction keeps uncertain Recommended scope hidden. Revocation and presentation rows remain.
+36l. Queued estimate send cancelled after a later edit still cannot attach the later living PDF if a delivery job retries.
+36m. SQLite and disposable MySQL cover doorway, authorize, revision, revoke, email, display, mobile permission, recovery, and concurrent presentation/edit tests. Tests do not point at a live shop.
 
 ## Solo and fleet
 

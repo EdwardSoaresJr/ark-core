@@ -12,7 +12,7 @@ Canonical Core `4e41b9f8` already has sales and follow-up machinery. The Estimat
 
 | Existing surface | Current authority | Reuse |
 | --- | --- | --- |
-| Shop Board Estimates and Waiting Approval lanes | `JobBoardLaneCatalogDefaults` maps `draft`/`estimate` to Estimates and `waiting_approval` to Waiting Approval | Replace those production lanes with a link into this workspace. Keep card, list, and RO Builder navigation. |
+| Shop Board Estimates and Waiting Approval lanes | `app/Ark/Operations/Workboard/JobBoardLaneCatalogDefaults.php` maps `draft`/`estimate` to Estimates and `waiting_approval` to Waiting Approval | Replace those production lanes with a link into this workspace. Keep card, list, and RO Builder navigation. |
 | Today pipeline | `TodayPipelineProjection` counts `waiting_approval` estimate totals and Approved / Waiting Parts / Ready for Work as approved-not-started | Keep Today as the personal action surface. Do not copy those slug queries as the workspace membership rule after presentation exists. |
 | Estimate follow-up | `EstimateFollowUpLifecycle` already builds call/follow-up candidates from viewed estimates and assigned advisor | Reuse candidate identity and RO Builder URLs. Do not invent a second follow-up queue. |
 | Recommendations | `Recommendation`, `RecordRecommendationPresentationAction`, present/decision/follow-up/add-to-estimate routes | Durable follow-up for declined, deferred, and unanswered recommendations. Presentation of a recommendation is not customer authorization and is not estimate-concern presentation unless the concern itself is presented. |
@@ -38,7 +38,7 @@ A repair order appears when any of these are true:
 
 Authorized diagnostic or inspection work in production does **not** remove resulting repair recommendations from this workspace. Brake production stays on Shop Board. The leaking axle seal recommendation stays here.
 
-Complimentary assessments and checked-in vehicles with no authorized billable work appear here as unfinished estimates / check-in context. They do not enter a production Kanban column until authorized work exists. See [SHOP_BOARD_ARCHITECTURE.md](SHOP_BOARD_ARCHITECTURE.md). Ambiguous historical Recommended scope shows a staff review / re-present banner here. Customer doorways keep that uncertain scope hidden until intentional re-presentation.
+Complimentary assessments and checked-in vehicles with no authorized billable work appear here as unfinished estimates / check-in context. They do not enter a production Kanban column until authorized work exists. See [SHOP_BOARD_ARCHITECTURE.md](SHOP_BOARD_ARCHITECTURE.md). I-A recovery lives on the existing RO. Ambiguous historical Recommended scope shows a staff review / re-present action there. This later workspace may list those estimates. Customer doorways keep that uncertain scope hidden until intentional re-presentation. Recovery is not a substitute for I-A confidentiality.
 
 ## Queues and filters
 
@@ -85,7 +85,7 @@ Issue #388 later adds Needs Attention to the shared header. That control is not 
 
 ## Permissions
 
-View: `operations.access` plus `repair_orders.view`. Mutating estimate, present, authorize, and copy-link remain `repair_orders.manage` or the current send gates. Default technicians must not present, copy, or authorize through this workspace. Lifecycle permission must not present work.
+View: `operations.access` plus `repair_orders.view`. Mutating estimate, present, send, authorize, copy-link, re-present, and revoke remain `repair_orders.manage`. Default technicians must not present, send, copy, or authorize through this workspace. Lifecycle permission must not present work.
 
 ## Dual appearance example
 

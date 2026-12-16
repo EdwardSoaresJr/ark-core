@@ -134,12 +134,13 @@ Technician does not see Close, Request approval, or the Estimates sales workspac
 
 ## Customer portal
 
-Unpresented: no prices or unpresented Recommended work on any doorway.
-Presented: current authorize UI at the presented revision.
+Unpresented: no prices or unpresented Recommended work on any doorway, including customer display and email PDF.
+Presented: current authorize UI at the complete presented commercial revision.
 Additional work: only presented concerns appear; authorized brakes remain Approved.
-Ambiguous historical Recommended scope stays hidden until staff re-present.
+Ambiguous historical Recommended scope stays hidden until staff re-present on the existing RO.
 Modified presented work shows the last presented revision until re-presented.
 Staff preview mints no customer-usable token.
+Re-present is distinct from sending another SMS or email.
 
 ## Settings
 

@@ -30,9 +30,9 @@ Each row is a recommendation, not current behavior. Distinguish deterministic bo
 
 - Trigger: staff present eligible concerns.
 - Preconditions: I0 readiness; concerns Recommended; RO not Closed.
-- Result: presentation rows; token; Estimates workspace awaiting-approval queue. Waiting Approval is not a production Kanban column.
-- Idempotence: re-present same revision is a no-op; new revision updates presentation.
-- Concurrency: RO estimate version.
+- Result: complete presented commercial revision, fingerprint, and token. Waiting Approval is not a production Kanban column. Slice R later owns Estimates-workspace queues.
+- Idempotence: re-present same fingerprint is a no-op; new customer-visible commercial revision updates presentation.
+- Concurrency: presented revision identity and fingerprint under `RepairOrderConcurrency` row lock. `estimate_version` alone is insufficient.
 - Audit: presentation event.
 - Failure: do not mark viewed; delivery failure separate.
 - Override: staff can un-present unapproved concerns.

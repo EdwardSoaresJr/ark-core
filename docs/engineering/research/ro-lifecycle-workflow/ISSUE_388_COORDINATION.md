@@ -36,7 +36,7 @@ The attention system must eventually read both Estimates and Shop Board contexts
 
 | Fact | Current source | Needed later |
 | --- | --- | --- |
-| Estimate presented | send/view records; recommendation `Presented` events; I-A concern presentation rows and presented revision | `presented_at`, presenter, revision, concern scope, presented lines/qty/hours/prices |
+| Estimate presented | send/view records; recommendation `Presented` events; I-A concern presentation rows and presented revision | `presented_at`, presenter, revision fingerprint, concern scope, complete customer-visible commercial snapshot. Send/view is not presentation. |
 | Customer viewed estimate | portal first-open | keep distinct from send |
 | Authorization / decline / defer | concern disposition, `ApprovalEvent`, recommendation decisions | per concern, with revision |
 | Unanswered recommendation | Recommended after presentation, no decision | follow-up opportunity, including after Closed |

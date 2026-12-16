@@ -135,7 +135,7 @@ Core `4e41b9f8`. Paths are repository-relative. “Write” means the code store
 | Writers | None on the home board. Queue chips PATCH lifecycle |
 | Tech filter | First owned Repair Action, then RO assignee (`JobBoardListPageBuilder.php:329-339`) |
 | Technician My Bay | Repair Action owner for In Progress (`WorkboardLens.php:150`) |
-| Catalog sync | `JobBoardLaneCatalogDefaults::sync` rewrites system lane active/name/sort |
+| Catalog sync | `app/Ark/Operations/Workboard/JobBoardLaneCatalogDefaults.php` `sync` rewrites system lane active/name/sort |
 
 ## Appointment / inspection / clock
 
@@ -152,7 +152,7 @@ These statuses are real and operational, but they are not RO lifecycle slugs. Ap
 
 ## Catalog configuration writers
 
-`RepairOrderStatusCatalogSettingsController` → `RepairOrderStatusCatalogUpdater` (`settings.manage`). Can rename statuses, toggle board flags, add custom statuses (including terminal), add transitions, change transition roles. Does not archive statuses (`active` is create-only). Custom from-status cannot close (`RepairOrderStatusCatalog.php:343-347`). `JobBoardLaneSettingsController` → lane name/color/order/active. `repair-orders:sync-status-catalog` rewrites system lane name, sort, and active through `JobBoardLaneCatalogDefaults::sync`.
+`RepairOrderStatusCatalogSettingsController` → `RepairOrderStatusCatalogUpdater` (`settings.manage`). Can rename statuses, toggle board flags, add custom statuses (including terminal), add transitions, change transition roles. Does not archive statuses (`active` is create-only). Custom from-status cannot close (`RepairOrderStatusCatalog.php:343-347`). `JobBoardLaneSettingsController` → lane name/color/order/active. `repair-orders:sync-status-catalog` rewrites system lane name, sort, and active through `app/Ark/Operations/Workboard/JobBoardLaneCatalogDefaults.php` `sync`.
 
 ## SaaS overlay
 

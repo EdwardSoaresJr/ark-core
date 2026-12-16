@@ -17,6 +17,9 @@ For later implementation after owner approval. This packet itself is accepted wh
 - Recommended owner defaults are recorded as pending acceptance, not as a signed register.
 - Issue #388 is acknowledged and not implemented.
 - First integrity PR is bounded and independent of four-state UI, closeout redesign, and Kanban.
+- Complete commercial snapshot, authorization fingerprint, doorway inventory, mobile permission, and legacy cutover contracts are specified.
+- `presentedConcerns()` is not treated as intentional presentation authority.
+- Estimate freeze claims distinguish living refresh, invoice `markPresentedToCustomer`, and terminal close. Send/view is not contractual freezing.
 - No production workflow code changed.
 - Canned Jobs Phase 1b and PRs #385 / #387 untouched.
 - PR is documentation-only and remains open.
@@ -52,16 +55,21 @@ For later implementation after owner approval. This packet itself is accepted wh
 
 ### Release and portal
 
-- Unpresented Recommended work is absent from every customer doorway.
-- Request Approval presents eligible work after I0. Copy never bypasses presentation. Staff previews mint no customer-usable token.
+- Unpresented Recommended work is absent from every customer doorway, including customer display, email PDF, mobile send, and closed-RO stored estimate PDFs.
+- Request Approval presents eligible work after I0. Copy never bypasses presentation. Send presents before delivery. Staff previews mint no customer-usable token.
 - Existing links do not expose later unpresented recommendations or later revisions of presented work.
 - Existing URL is not treated as presentation.
 - Ambiguous historical Recommended scope stays hidden until staff re-present.
 - Previously authorized work and verified presented contractual history remain available.
-- Authorize rejects a stale presented revision.
+- Authorize rejects a stale, missing, or superseded presented revision and records presented amounts.
+- Tax-profile, discount, shop-fee, sublet, package, narrative, and document-total changes cannot silently change the amount being authorized.
+- Partial authorization uses existing allocation and rounding and preserves previously authorized amounts.
+- Email attachments and delayed delivery use the presented revision.
+- Customer display does not publish unfinished work.
 - Unpresented Declined/Deferred staff dispositions stay hidden.
 - Home/vehicle do not 422 on unresolved I0 pricing.
 - Login Draft titles stay hidden.
+- I-A advisor recovery identifies affected estimates and re-presents selected scope without auto-send.
 
 ### Integrity
 
@@ -75,8 +83,10 @@ For later implementation after owner approval. This packet itself is accepted wh
 
 ### Permissions
 
-- Technicians cannot close, post, or present through lifecycle permission.
+- Technicians cannot close, post, present, send, copy, re-present, or revoke through lifecycle permission or mobile authentication alone.
+- Desktop and mobile present/send/copy/re-present/revoke/preview enforce equivalent capabilities.
 - Staff HTTP cannot invoke null-actor transitions.
+- Customer authorization remains a distinct token-authorized customer action.
 
 ### Reports and migration
 
@@ -87,6 +97,9 @@ For later implementation after owner approval. This packet itself is accepted wh
 - Rollback preserves revocation records and presentation rows.
 - Tenant migration treats missing presentation rows as hidden uncertain Recommended scope, not as presented.
 - Hosted customer-surface release waits for I0 on the pin.
+- Hosted rollout is preceded by a read-only impact inventory of affected open repair orders.
+- Edward and Molly accept operational cutover before hosted release.
+- I-A migration adds presentation and revocation fields only. Later lifecycle and commencement migrations stay later.
 
 ### Accessibility
 

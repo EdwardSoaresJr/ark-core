@@ -85,7 +85,7 @@ RO status is persisted and mostly manually selected from a catalog-constrained m
 
 ### Financial / portal / reporting effects
 
-- Terminal Closed freezes living estimate documents (`RepairOrder::estimateDocumentIsFrozen()`, `:341-344`).
+- Terminal Closed freezes living estimate document refresh (`RepairOrder::estimateDocumentIsFrozen()`, `:341-344`). Estimate send and portal view are not that freeze.
 - Closed Paid posts when ready. If posting is blocked, close still commits and `posted_at` stays null.
 - Closed On account posts AR inside the close transaction. Unfinished-work acknowledgment is paid-close only.
 - Ready Pickup stamps `closed_at` and attempts invoice issue. Ordinary issue failure is swallowed; I0 `ValidationException` is not.
@@ -172,9 +172,9 @@ I0 on main: `BillableWorkReadiness` gates customer estimate pages, portal/staff 
 
 ## 7. Estimates and invoices
 
-`estimate_documents` types include estimate and invoice. Contractual freeze: issued invoice, `customer_presented_at`, or `issued_at` (`EstimateDocumentService.php:157-168`). `markPresentedToCustomer()` currently applies to invoices only (`EstimateDocument.php:131-137`).
+`estimate_documents` types include estimate and invoice. `EstimateDocumentService::contractualSnapshotIsFrozen` treats a document as frozen when it is a legacy import, an issued invoice, `customer_presented_at` is set, or `issued_at` is set (`:157-168`). `markPresentedToCustomer()` currently applies to invoices only (`EstimateDocument.php:131-139`). Estimate send, portal view, token mint, and hub existence do not set estimate `customer_presented_at` and are not contractual estimate freezing.
 
-Living estimate PDFs refresh until the RO is terminal. Issued invoice PDFs are not rebuilt by open.
+Living estimate PDFs refresh until the RO is terminal (`resolveForRepairOrder`, `:302-316`). Issued invoice PDFs are not rebuilt by open. Closed-RO stored estimate PDFs can still be served from the stored file.
 
 Invoice commercial status enum: `InvoiceStatus` issued / partially_paid / paid / voided.
 
@@ -198,7 +198,7 @@ Checklist item status is observational (`good` / `monitor` / `needs_attention` /
 
 ## 12. Shop Board configuration
 
-`job_board_lanes`: key, name, color, sort_order, active, is_system. Defaults in `JobBoardLaneCatalogDefaults`. Home columns are active lanes sorted by `sort_order` (`JobBoardLaneCatalog.php:45-58`). Settings route `PATCH /app/settings/shop/job-board-lanes` behind `settings.manage`. Custom statuses may create an own lane (`RepairOrderStatusCatalogUpdater::ensureOwnLane`). Closed / inactive / `show_on_advisor_board = false` statuses return no column. `JobBoardLaneCatalogDefaults::sync` rewrites system lane name, sort, and active on catalog sync. Technician board is `/app/workboard`. Advisor `/app/workboard` redirects to Shop Board. There is no lane-move route.
+`job_board_lanes`: key, name, color, sort_order, active, is_system. Defaults in `app/Ark/Operations/Workboard/JobBoardLaneCatalogDefaults.php`. Home columns are active lanes sorted by `sort_order` (`JobBoardLaneCatalog.php:45-58`). Settings route `PATCH /app/settings/shop/job-board-lanes` behind `settings.manage`. Custom statuses may create an own lane (`RepairOrderStatusCatalogUpdater::ensureOwnLane`). Closed / inactive / `show_on_advisor_board = false` statuses return no column. `JobBoardLaneCatalogDefaults::sync` rewrites system lane name, sort, and active on catalog sync. Technician board is `/app/workboard`. Advisor `/app/workboard` redirects to Shop Board. There is no lane-move route.
 
 Status catalog settings can rename, recolor, relane, toggle board flags, create custom statuses including terminal, and edit transitions/roles. Custom statuses cannot close: `canTransitionSlug` requires a built-in from-enum for `closed`. Settings never archives a status; `active` is written on create and not updated later.
 

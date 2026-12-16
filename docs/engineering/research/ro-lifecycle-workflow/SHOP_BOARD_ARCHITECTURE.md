@@ -17,7 +17,7 @@ Production placement is a derived projection. Slice B must not ship until Slice 
 
 ## Current behavior
 
-Default lanes today (`JobBoardLaneCatalogDefaults.php:23-66`): Estimates, Waiting Approval, Waiting Parts, Work in Progress, Completed. Placement follows `advisor_lane_key`. Waiting Parts membership is the stored `waiting_parts` slug. Parts pressure chips are separate and do not move the card.
+Default lanes today (`app/Ark/Operations/Workboard/JobBoardLaneCatalogDefaults.php:23-66`): Estimates, Waiting Approval, Waiting Parts, Work in Progress, Completed. Placement follows `advisor_lane_key`. Waiting Parts membership is the stored `waiting_parts` slug. Parts pressure chips are separate and do not move the card.
 
 There is no Shop Board drag writer. Cards open the RO. Queue status chips PATCH lifecycle and can trigger Ready Pickup invoice side effects.
 

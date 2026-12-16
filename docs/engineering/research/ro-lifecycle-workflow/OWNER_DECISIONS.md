@@ -192,5 +192,6 @@ Recommended defaults above are recorded. The owner still needs to accept or chan
 8. D-21 hosted pin timing.
 9. Automation mode defaults for Start Work, parts-enabled return to In Progress, and Complete Work.
 10. D-18 drag, later.
+11. Operational cutover acceptance by Edward and Molly before hosted I-A release, including the read-only impact inventory of affected open repair orders.
 
-Do not ask the owner to reconsider E-01 through E-16, D-03, D-06, or D-13.
+Do not ask the owner to reconsider E-01 through E-16, D-03, D-06, or D-13. Isolated Core I-A development may be authorized separately from hosted cutover acceptance.

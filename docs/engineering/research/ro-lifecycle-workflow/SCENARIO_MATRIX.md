@@ -47,7 +47,7 @@ Estimates workspace. Awaiting Vehicle. Not Ready for Work. Portal hidden until p
 
 ## 5. Partial estimate approval
 
-Authorized portion can enter Ready for Work if the availability condition is met and work can start. Unanswered Recommended stays in Estimates as follow-up. Do not fabricate Declined.
+Authorized portion can enter Ready for Work if the availability condition is met and work can start. Unanswered Recommended stays in Estimates as follow-up. Do not fabricate Declined. Authorization records presented amounts for the approved concerns. Partial approval uses existing allocation and rounding.
 
 ## 6. Multiple concerns, mixed authorization
 
@@ -143,7 +143,7 @@ Serialize lifecycle and estimate mutations. Derived board refreshes after commit
 
 ## 27. Authorization arrives while estimate is being edited
 
-Authorize the presented revision only. Stale revision rejected.
+Authorize the presented revision only. Stale, missing, or superseded commercial revisions are rejected. Later live totals are not recorded as customer-approved.
 
 ## 28. Shop changes workflow configuration with open ROs
 
@@ -151,7 +151,7 @@ Archived labels remain until replaced. Disabled columns remap by derived product
 
 ## 29. Legacy RO upgraded
 
-`approved` / `ready_for_work` map to Ready for Work only with authorization, availability, and no commencement evidence. Do not invent In Progress. `waiting_parts` maps to Waiting Parts only if the RO is available and remaining authorized work cannot proceed. Parts-blocked future arrivals stay scheduled. Closed stays Closed. Presentation classification does not treat token existence as presentation. Ambiguous Recommended scope stays hidden until staff re-present. See [MIGRATION_STRATEGY.md](MIGRATION_STRATEGY.md).
+`approved` / `ready_for_work` map to Ready for Work only with authorization, availability, and no commencement evidence. Do not invent In Progress. `waiting_parts` maps to Waiting Parts only if the RO is available and remaining authorized work cannot proceed. Parts-blocked future arrivals stay scheduled. Closed stays Closed. Presentation classification does not treat token, hub, send, or view existence as presentation. Ambiguous Recommended scope stays hidden until staff re-present on the existing RO. Existing valid links remain. Previous approvals stay intact. See [MIGRATION_STRATEGY.md](MIGRATION_STRATEGY.md).
 
 ## 30. One-person mobile mechanic
 

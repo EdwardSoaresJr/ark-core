@@ -11,8 +11,11 @@
 
 - Shipping four-state UI or the new workspaces without presentation/release leaves the confidentiality defect in a prettier page.
 - Shipping I-A without durable presentation persistence cannot stop living links from leaking newly added or modified unpresented work. Do not describe that as resolved.
-- Filtering only the estimate token page leaves login, hub, vehicle PDFs, short links, and preview-minted tokens as bypasses.
+- Filtering only the estimate token page leaves login, hub, vehicle PDFs, short links, customer display, email PDFs, mobile send, preview-minted tokens, and closed-RO stored PDFs as bypasses.
 - Keeping ambiguous in-flight Recommended work visible for convenience discloses uncertain scope.
+- Authorizing against live totals or `estimate_version` alone can record a tax, discount, fee, or allocation the customer never saw.
+- Mobile send-estimate without a capability check can present work if later send is treated as presentation.
+- Manufacturing a presented commercial revision from send, view, token, or hub history would invent evidence the current records cannot prove.
 - Application rollback onto a previous Core that ignores presentation rows silently restores the living-snapshot leak unless an emergency customer-surface restriction is enabled first.
 - Shipping hosted customer-surface integrity before an I0 pin leaves unresolved prices visible. Isolated Core development may proceed.
 - Combining Slice I with four-state migration delays security and financial fixes.
@@ -39,13 +42,15 @@
 ## Remaining blockers
 
 1. Owner approval of this packet and remaining recommended defaults in [OWNER_DECISIONS.md](OWNER_DECISIONS.md).
-2. Independent architecture review of the revised packet. PR #386 stays open until that acceptance.
+2. Independent audit of `92b123cb` returned CONDITIONAL PASS. This revision addresses those I-A contract findings. PR #386 stays open until remaining owner acceptance.
 3. Hosted I0 pin before hosted customer-surface integrity (D-21). Not a blocker to isolated Core I-A development.
 4. Read-only custom-status inventory before mapping workshops. Not performed here.
-5. Canned Jobs Phase 1b remains under independent review on PRs #385 and #387. Later lifecycle PRs must not share that branch.
-6. Issue #388 remains sequenced after lifecycle remediation.
-7. Slice I-A implementation is a later bounded PR. This session does not begin it.
+5. Read-only hosted impact inventory of open repair orders whose unapproved Recommended scope cannot prove a presented commercial revision. Not performed here.
+6. Edward and Molly accept operational cutover before hosted I-A release.
+7. Canned Jobs Phase 1b remains under independent review on PRs #385 and #387. Later lifecycle PRs must not share that branch.
+8. Issue #388 remains sequenced after lifecycle remediation.
+9. Slice I-A implementation is a later bounded PR. This session does not begin it.
 
 ## What this packet cannot decide
 
-Whether the owner accepts the recommended defaults for D-10 naming and $0 invoice policy, D-11 invoice issuance, D-14 reopen, D-15/D-17 QC and completion, D-16 mobile/fleet availability wording, D-18 drag, D-19 custom terminals, D-20 declined/deferred wording, D-21 hosted pin timing, and automation mode defaults. Those remaining questions have recommended answers pending acceptance. Whether production currently matches Stancl PR #558 requires an authorized host check.
+Whether the owner accepts the recommended defaults for D-10 naming and $0 invoice policy, D-11 invoice issuance, D-14 reopen, D-15/D-17 QC and completion, D-16 mobile/fleet availability wording, D-18 drag, D-19 custom terminals, D-20 declined/deferred wording, D-21 hosted pin timing, and automation mode defaults. Those remaining questions have recommended answers pending acceptance. Whether Edward and Molly accept the I-A operational cutover remains a hosted-release decision. Whether production currently matches Stancl PR #558 requires an authorized host check.

@@ -1,8 +1,8 @@
 # RO lifecycle, Estimates workspace, Shop Board, and customer portal architecture
 
-**Status:** Final architecture packet for PR #386 after independent-review corrections. Implementation is not authorized. Keep PR #386 open until final owner acceptance and independent review.
+**Status:** Final architecture packet for PR #386 after independent-audit I-A contract corrections. Independent audit of `92b123cb` returned CONDITIONAL PASS. Implementation is not authorized. Keep PR #386 open until owner acceptance of remaining defaults and operational cutover.
 **Canonical Core reviewed:** `4e41b9f8556b8cb542117fe6db16113bbc85d9c0`.
-**Architecture branch HEAD at the start of this revision:** `e2cadba97e7fbd94be8bdfbb12173d90d1613fb2`.
+**Architecture branch HEAD at the start of this revision:** `92b123cb067ed648a10c2a3472adff47d2aabcc1`.
 **Worktree:** `/Users/edwardsoares/Herd/ark-core-ro-architecture` on `docs/ro-lifecycle-workflow-architecture`.
 **Out of scope:** Canned Jobs Phase 1b (PRs #385 and #387), SaaS onboarding, VizyPay, hosted Core pin, Issue #388 implementation, Slice I-A application code.
 **Date:** 16 December 2026.
@@ -62,7 +62,7 @@ Verified defect inventory DEF-01 through DEF-71 and source provenance are preser
 
 ## Recommendation in one paragraph
 
-Adopt Alternative C. Staff see Estimates, Work in Progress, Completed, and Closed. Draft stays internal. Advisors use a full-width Estimates workspace. Production uses four default columns: Waiting Parts, Ready for Work, In Progress, Completed. One repair order may appear in both workspaces. Customer release is intentional presentation of eligible concern scope. An existing customer URL is not presentation. I-A persists the presented revision so living links cannot leak newly added or modified unpresented work. Authorization is not In Progress. Unanswered recommendations may remain follow-up after Completed or Closed. Complimentary assessment is not automatically Lost. Integrity remediation starts with customer confidentiality and can land on the current lifecycle.
+Adopt Alternative C. Staff see Estimates, Work in Progress, Completed, and Closed. Draft stays internal. Advisors use a full-width Estimates workspace. Production uses four default columns: Waiting Parts, Ready for Work, In Progress, Completed. One repair order may appear in both workspaces. Customer release is intentional presentation of eligible concern scope. An existing customer URL is not presentation. I-A persists the complete customer-visible commercial revision so living links cannot leak newly added or modified unpresented work and authorization cannot approve later live totals. Authorization is not In Progress. Unanswered recommendations may remain follow-up after Completed or Closed. Complimentary assessment is not automatically Lost. Integrity remediation starts with customer confidentiality and can land on the current lifecycle.
 
 ## Established vs recommended
 

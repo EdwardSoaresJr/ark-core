@@ -2,7 +2,7 @@
 
 Do not run this against live environments in this assignment. Live status distributions were not queried.
 
-Integrity remediation in Slice I does not require four-state migration. I-A requires presentation classification and durable presentation persistence before any customer doorway can claim confidentiality.
+Integrity remediation in Slice I does not require four-state migration. I-A requires presentation classification, complete commercial presentation persistence, and a minimal RO recovery action before any customer doorway can claim confidentiality.
 
 ## Principles
 
@@ -13,13 +13,14 @@ Integrity remediation in Slice I does not require four-state migration. I-A requ
 - Do not assume Closed means verified financial closeout.
 - Do not assume Draft means the vehicle is not physically present.
 - Do not assume estimate presentation means all current recommendations were presented.
-- Token or hub existence is not presentation of all Recommended work.
+- Token, hub, send, or view existence is not presentation of all Recommended work and is not contractual estimate freezing.
 - Newly added work is never classified as previously presented.
 - Previously valid approvals and contractual documents stay intact.
 - Simultaneous Estimates and Shop Board appearance must not rewrite financial or production history.
 - Do not reuse `BackfillRepairOrderStatusCatalogCommand` or legacy import Closed mapping as the new migration authority.
 - Do not mass-revoke customer links.
 - Do not fabricate presentation history.
+- Do not automatically re-present or send during migration.
 
 ## Inventory of persisted RO statuses
 
@@ -46,34 +47,59 @@ System slugs listed in the inventory. Custom shop statuses live in `ro_statuses`
 
 ## Presentation classification
 
-Classify each concern on an open RO. An existing customer URL is not proof of presentation.
+Classify each concern on an open RO. An existing customer URL is not proof of presentation. Existing send, view, token, and hub records generally cannot prove the exact commercial revision previously presented.
 
 | Class | Evidence | Customer visibility after I-A | Recovery |
 | --- | --- | --- | --- |
-| Verified previously presented | Presentation, send, or view record that names this concern **and** the presented revision of lines, quantities, labor hours, and prices | Remains visible and authorizable only at that presented revision | Keep links. Do not re-hide verified scope. |
-| Previously authorized | `ApprovalEvent` / concern Approved, including later declined or deferred after a recorded decision | Remains visible as authorized or decided history at the authorized amounts | Preserve amounts and events. Later edits are a new revision. |
-| Incidental link | Token, hub, short link, login Review estimate, print QR, or vehicle PDF minted without a presentation record | Unpresented Recommended stays hidden | Existing URL may still open, filtered. Staff must present before uncertain Recommended scope is exposed or authorized. |
-| Ambiguous historical presentation | Recommended work currently visible, with send/view evidence that does **not** identify concern scope or revision | Uncertain Recommended scope is **hidden** | Staff review and intentional re-presentation are required before exposure or authorization. Do not keep currently visible uncertain scope available. |
+| Verified previously presented | A durable presentation record that names this concern **and** the complete presented commercial revision | Remains visible and authorizable only at that presented revision | Keep links. Do not re-hide verified scope. Current send/view rows do not meet this test. |
+| Previously authorized | `ApprovalEvent` / `ApprovedWorkScope` / concern Approved, including later declined or deferred after a recorded decision | Remains visible as authorized or decided history at the authorized amounts | Preserve amounts and events. Later edits are a new revision. |
+| Incidental link | Token, hub, short link, login Review estimate, print QR, vehicle PDF, email, or customer display without a presentation record | Unpresented Recommended stays hidden | Existing URL may still open, filtered. Staff must present before uncertain Recommended scope is exposed or authorized. |
+| Ambiguous historical presentation | Recommended work currently visible, with send/view/token/hub evidence that does **not** identify concern scope or commercial revision | Uncertain Recommended scope is **hidden** | Staff review and intentional re-presentation are required before exposure or authorization. |
 | Newly added recommendations | Concern created or moved to Recommended after the last verified presentation, with no presentation row | Hidden until presented | Same living token remains valid for already classified work. |
-| Existing concern modified after presentation | Presented concern later changed in lines, quantities, labor hours, or prices | Customer sees the last presented revision. New revision hidden and not authorizable | Staff re-present the new revision. |
+| Existing concern modified after presentation | Presented concern later changed in customer-visible representation or commercial amounts | Customer sees the last presented revision. New revision hidden and not authorizable | Staff re-present the new revision. |
 | Changed authorization revision | Customer opens an older revision after staff edited presented work | Authorize rejects the stale revision | Reload the newly presented revision. |
 
-Draft stays hidden. Previously authorized work and verified presented Declined/Deferred stay visible. Staff-recorded Declined/Deferred that was never presented stays hidden.
+Draft stays hidden. Previously authorized work stays visible. Staff-recorded Declined/Deferred that was never presented stays hidden. Closed-RO stored estimate PDFs follow the same presentation serve rule. Issued invoices keep existing contractual rules.
+
+## I-A schema versus later migrations
+
+I-A adds only presentation, snapshot, fingerprint, classification, recovery-needed, and revocation fields. Dual-read those fields.
+
+Later slices add primary-state, label, and commencement columns. Do not mix those later migrations into the I-A migration.
 
 ## Staged release migration
 
-1. I-A: I0 on every doorway; durable presentation rows; stop incidental minting; add revoke; classify; hide uncertain, new, and modified unpresented scope.
-2. Write presentation rows only for verified presented and previously authorized work. Do not present-all.
-3. Turn on the unpresented filter for new and modified Recommended work immediately.
+1. I-A: I0 on every doorway; complete presentation rows; stop incidental minting; add revoke; classify; hide uncertain, new, and modified unpresented scope; add RO recovery.
+2. Write presentation rows only for previously authorized work and any later verified presentation. Do not present-all. Do not treat send/view as verified revision evidence.
+3. Turn on the unpresented filter immediately.
 4. Slice R adds Estimates-workspace presentation UX and reporting. It does not first establish the hide rule.
 5. Slice L mapping is independent of presentation classification.
 6. Estimates workspace and four-column board read the new projections. They do not rewrite invoices or approvals.
+
+## Legacy cutover and advisor recovery
+
+Before hosted rollout, produce a read-only impact inventory of affected open repair orders. This architecture assignment does not query live shops.
+
+I-A recovery lives on the existing RO:
+
+1. Identify affected estimates requiring presentation review.
+2. Explain why customer visibility requires review.
+3. Open the existing RO directly.
+4. Review current eligible scope and commercial totals.
+5. Intentionally re-present the selected scope.
+6. Preserve previous approvals.
+7. Allow the existing valid customer link to work with the newly presented revision.
+8. Distinguish re-presentation from sending another SMS or email.
+
+Do not require advisors to rebuild estimates. Do not automatically re-present every affected estimate. Do not automatically send communications during migration or recovery.
+
+Edward and Molly accept the operational cutover before hosted release.
 
 ## In-flight customer recovery
 
 1. Keep the current token/hub URL valid unless staff revoke a leaked URL.
 2. Show verified presented and previously authorized work only.
-3. Hide ambiguous historical Recommended scope until staff re-present. Show staff a review/re-present banner. Do not leave uncertain scope customer-visible for convenience.
+3. Hide ambiguous historical Recommended scope until staff re-present. Show the RO recovery action. Do not leave uncertain scope customer-visible for convenience.
 4. Hide newly added and modified unpresented revisions.
 5. If I0 fails, hide prices and authorize. Do not 422 the whole portal page.
 6. Replacement mint after revoke happens only through presentation.
@@ -82,21 +108,27 @@ Do not mass-revoke open customer links.
 
 ## Open vs closed ROs
 
-Open: write primary projection fields if added; keep `status` slug during compatibility.
-Closed: do not rewrite status. Unanswered recommendations remain follow-up.
+Open: classify presentation; keep `status` slug during compatibility.
+Closed: do not rewrite status. Unanswered recommendations remain follow-up. Stored estimate PDFs still require a presented revision or previously authorized contractual history.
 Invoices/payments: untouched.
 Imported Closed: historical, not verified closeout.
 Historical Lost `diagnostic_only`: leave stored. Do not rewrite those rows into Completed No Charge during I-A.
 
 ## Compatibility window
 
-1. Add nullable primary/label/presentation/revision/commencement columns.
-2. Dual-read.
-3. Dual-write until reports migrate.
-4. Reports switch after Slice I date fixes.
-5. Stop writing obsolete slugs for new moves.
+I-A:
 
-Tenant migration is local and retryable. Old Core must keep serving unmigrated rows. New Core must tolerate missing presentation rows by treating uncertain Recommended scope as hidden, not as presented.
+1. Add nullable presentation, snapshot, fingerprint, classification, and revocation fields.
+2. Dual-read. Missing presentation rows hide uncertain Recommended scope.
+
+Later slices:
+
+3. Add primary/label/commencement columns when those slices ship.
+4. Dual-write until reports migrate.
+5. Reports switch after Slice I date fixes.
+6. Stop writing obsolete slugs for new moves.
+
+Tenant migration is local and retryable. Presentation tables stay in the shop database. Old Core must keep serving unmigrated rows. New Core must tolerate missing presentation rows by treating uncertain Recommended scope as hidden, not as presented.
 
 ## Rolling SaaS upgrade
 
@@ -117,12 +149,14 @@ A rollback must not silently restore a known confidentiality vulnerability.
 - Delete Draft rows.
 - Rewrite ApprovalEvent history.
 - Treat Ready Pickup as Closed in stored history.
-- Classify token existence as presentation of every Recommended concern.
+- Classify token, hub, send, or view existence as presentation of every Recommended concern.
+- Treat historical send or view activity as contractual estimate freezing.
 - Keep ambiguous in-flight Recommended work visible.
-- Auto-present newly added or modified work.
+- Auto-present or auto-send during cutover.
 - Fabricate Declined/Deferred or presentation history.
 - Treat imported Closed rows as verified closeout.
 - Rewrite historical Lost `diagnostic_only` into Completed No Charge during confidentiality work.
 - Reuse backfill or import writers.
 - Double-count a dual-listed RO.
 - Execute migrate on production from this packet.
+- Mix later lifecycle migrations into I-A.
