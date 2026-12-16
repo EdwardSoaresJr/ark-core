@@ -3,7 +3,15 @@
     $workTemplates = $workTemplates ?? collect();
 @endphp
 
+@php
+    $canCreateCannedJobs = auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::CannedJobsCreate->value);
+    $canManageCannedJobs = auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::CannedJobsManage->value);
+    $canPriceCannedJobs = auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::CannedJobsPricing->value);
+@endphp
+
 <div data-settings-work-templates>
+    <p class="mb-3"><a href="{{ route('operations.canned-jobs.index') }}">Open Canned Jobs catalog</a></p>
+    @if ($canCreateCannedJobs)
     <form
         method="POST"
         action="{{ route('operations.settings.shop.work-templates.store') }}"
@@ -80,6 +88,7 @@
                         <label class="form-label" :for="`work-template-line-${index}-quantity`" x-text="line.type === 'labor' ? 'Hours' : 'Qty'"></label>
                         <input type="number" step="0.01" min="0" :id="`work-template-line-${index}-quantity`" :name="`lines[${index}][quantity]`" x-model="line.quantity" class="form-control">
                     </div>
+                    @if ($canPriceCannedJobs)
                     <div class="col-5 col-md-2">
                         <label class="form-label" :for="`work-template-line-${index}-price`" x-text="line.type === 'labor' ? 'Rate $' : (line.type === 'fee' ? 'Fee $' : 'Sell $')"></label>
                         <input type="text" inputmode="decimal" :id="`work-template-line-${index}-price`" :name="`lines[${index}][unit_price]`" x-model="line.unit_price" class="form-control" placeholder="0.00">
@@ -88,6 +97,7 @@
                         <label class="form-label" :for="`work-template-line-${index}-cost`">Cost $</label>
                         <input type="text" inputmode="decimal" :id="`work-template-line-${index}-cost`" :name="`lines[${index}][part_cost]`" x-model="line.part_cost" class="form-control" placeholder="parts">
                     </div>
+                    @endif
                     <div class="col-2 col-md-1 text-end">
                         <button type="button" class="btn btn-icon btn-ghost-secondary" aria-label="Remove line" @click="removeLine(index)" :disabled="lines.length <= 1">×</button>
                     </div>
@@ -98,6 +108,7 @@
             <button type="submit" class="btn btn-primary">Create Common Job</button>
         </div>
     </form>
+    @endif
 
     <div class="subheader mb-2">Shop library</div>
     @forelse ($workTemplates as $template)
@@ -122,10 +133,14 @@
                         @endif
                     </div>
                     <div class="d-flex flex-wrap gap-2">
+                        <a href="{{ route('operations.canned-jobs.show', $template) }}" class="btn btn-sm">Open</a>
+                        @if ($canCreateCannedJobs)
                         <form method="POST" action="{{ route('operations.settings.shop.work-templates.duplicate', $template) }}">
                             @csrf
                             <button type="submit" class="btn btn-sm">Duplicate</button>
                         </form>
+                        @endif
+                        @if ($canManageCannedJobs)
                         @if ($template->isRetired())
                             <form method="POST" action="{{ route('operations.settings.shop.work-templates.restore', $template) }}">
                                 @csrf
@@ -138,6 +153,7 @@
                                 @method('PATCH')
                                 <button type="submit" class="btn btn-sm btn-outline-warning">Retire</button>
                             </form>
+                        @endif
                         @endif
                     </div>
                 </div>
@@ -166,12 +182,14 @@
                     @endforeach
                 </ul>
 
-                @unless ($template->isRetired())
+                @if ($canManageCannedJobs && ! $template->isRetired())
                     <details class="mt-3">
                         <summary class="small fw-medium" style="cursor: pointer">Edit</summary>
                         <form method="POST" action="{{ route('operations.settings.shop.work-templates.update', $template) }}" class="mt-3">
                             @csrf
                             @method('PUT')
+                            <input type="hidden" name="updated_at" value="{{ $template->updated_at?->toJSON() }}">
+                            <input type="hidden" name="lock_version" value="{{ $template->lock_version ?? 1 }}">
                             <div class="row g-3">
                                 <div class="col-12">
                                     <label for="work-template-edit-title-{{ $template->id }}" class="form-label required">Title</label>
@@ -206,6 +224,7 @@
                             @foreach ($template->lines as $index => $line)
                                 @php($lineId = 'work-template-'.$template->id.'-line-'.$index)
                                 <div class="row g-2 align-items-end border rounded p-2 mx-0 mt-2">
+                                    <input type="hidden" name="lines[{{ $index }}][id]" value="{{ $line->id }}">
                                     <div class="col-6 col-md-2">
                                         <label for="{{ $lineId }}-type" class="form-label">Type</label>
                                         <select id="{{ $lineId }}-type" name="lines[{{ $index }}][type]" class="form-select">
@@ -222,6 +241,7 @@
                                         <label for="{{ $lineId }}-quantity" class="form-label">Qty / hours</label>
                                         <input id="{{ $lineId }}-quantity" type="number" step="0.01" min="0" name="lines[{{ $index }}][quantity]" value="{{ $line->quantity }}" class="form-control">
                                     </div>
+                                    @if ($canPriceCannedJobs)
                                     <div class="col-6 col-md-2">
                                         <label for="{{ $lineId }}-price" class="form-label">Rate / sell / fee $</label>
                                         <input id="{{ $lineId }}-price" type="text" inputmode="decimal" name="lines[{{ $index }}][unit_price]" value="{{ $line->unit_price_cents !== null ? number_format($line->unit_price_cents / 100, 2, '.', '') : '' }}" class="form-control" placeholder="sell">
@@ -230,6 +250,7 @@
                                         <label for="{{ $lineId }}-cost" class="form-label">Cost $</label>
                                         <input id="{{ $lineId }}-cost" type="text" inputmode="decimal" name="lines[{{ $index }}][part_cost]" value="{{ $line->part_cost_cents !== null ? number_format($line->part_cost_cents / 100, 2, '.', '') : '' }}" class="form-control" placeholder="part cost">
                                     </div>
+                                    @endif
                                 </div>
                             @endforeach
                             <div class="text-end mt-3">
@@ -237,7 +258,7 @@
                             </div>
                         </form>
                     </details>
-                @endunless
+                @endif
             </div>
         </article>
     @empty

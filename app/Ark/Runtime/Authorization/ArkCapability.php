@@ -18,6 +18,9 @@ enum ArkCapability: string
     case EstimatesManage = 'estimates.manage';
     case EstimateDocumentsManage = 'estimate_documents.manage';
     case PricingOverride = 'pricing.override';
+    case CannedJobsCreate = 'canned_jobs.create';
+    case CannedJobsManage = 'canned_jobs.manage';
+    case CannedJobsPricing = 'canned_jobs.pricing';
     case ProcurementCancel = 'procurement.cancel';
     case FinancialView = 'financial.view';
     case FinancialManage = 'financial.manage';

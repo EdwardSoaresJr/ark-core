@@ -1381,6 +1381,7 @@ SurfaceRouting::appRoutes(function (): void {
             ->name('operations.staff.index');
 
         require __DIR__.'/operations/settings.php';
+        require __DIR__.'/operations/canned-jobs.php';
 
         Route::post('/app/customers', CustomerStoreController::class)
             ->middleware('permission:'.ArkCapability::CustomersManage->value)

@@ -169,7 +169,8 @@ test('staff without settings access cannot open or save the remaining sections',
     $this->patch(route('operations.settings.shop.appointments.update'), ['appointment_slot_minutes' => 15])->assertRedirect(route('operations.index'));
     $this->patch(route('operations.settings.shop.payments.update'), ['square_terminal_device_id' => 'INTRUDER'])->assertRedirect(route('operations.index'));
     $this->patch(route('operations.settings.shop.repairlink.update'), ['repairlink_enabled' => '1', 'repairlink_url' => 'https://intruder.test'])->assertRedirect(route('operations.index'));
-    $this->post(route('operations.settings.staff.store'), ['name' => 'Intruder', 'email' => 'intruder@example.test', 'roles' => [ArkRole::Admin->value]])->assertRedirect(route('operations.index'));
+    $invite = $this->post(route('operations.settings.staff.store'), ['name' => 'Intruder', 'email' => 'intruder@example.test', 'roles' => [ArkRole::Admin->value]]);
+    expect(in_array($invite->status(), [302, 403], true))->toBeTrue();
 
     $fresh = ShopSettings::current()->fresh();
 

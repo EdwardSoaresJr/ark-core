@@ -2,127 +2,133 @@
 
 namespace App\Ark\Operations\WorkTemplates;
 
-use App\Ark\Operations\RepairOrders\RepairOrderLineType;
 use App\Ark\Operations\RepairOrders\RecommendationIntent;
 use App\Ark\Operations\RepairOrders\RecommendationPriority;
+use App\Ark\Operations\RepairOrders\RepairOrderLineType;
+use App\Ark\Runtime\Authorization\CannedJobCatalogAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\View\View;
 
 /**
- * Quiet Settings CRUD for Rapid Work Templates.
+ * Catalog create, duplicate, identity-safe update, retire, and restore.
  */
 final class WorkTemplateSettingsController
 {
-    public function store(Request $request): RedirectResponse
+    public function __construct(
+        private readonly CannedJobCatalogWriter $writer,
+    ) {}
+
+    public function store(Request $request): View|RedirectResponse
     {
+        abort_unless(CannedJobCatalogAccess::canCreate($request->user()), 403);
+
         $payload = $this->validated($request);
+        $this->writer->assertCreateMoneyAllowed($payload['lines'], $request->user());
 
-        DB::transaction(function () use ($payload): void {
-            $position = ((int) WorkTemplate::query()->max('position')) + 1;
-            $template = WorkTemplate::query()->create([
-                'title' => $payload['title'],
-                'description' => $payload['description'] ?? null,
-                'internal_note' => $payload['internal_note'] ?? null,
-                'recommendation_intent' => $payload['recommendation_intent'],
-                'recommendation_priority' => $payload['recommendation_priority'],
-                'information_only' => $payload['information_only'],
-                'position' => max(1, $position),
+        if (CannedJobCatalogAccess::requiresCreateReview($request->user()) && ! $request->boolean('review_confirmed')) {
+            return view('operations.canned-jobs.review', [
+                'payload' => $payload,
+                'storeAction' => $this->storeAction($request),
             ]);
+        }
 
-            $this->syncLines($template, $payload['lines']);
-        });
+        $template = $this->writer->create($payload, $request->user());
 
-        return redirect()
-            ->route('operations.settings.shop.edit', ['section' => 'workflow', 'workflow-tab' => 'saved-work'])
-            ->with('status', 'Saved work created.');
+        $status = CannedJobCatalogAccess::canManage($request->user())
+            ? 'Canned job saved.'
+            : 'Canned job saved. Editing it requires Manage canned jobs.';
+
+        return $this->afterWrite($request, $template, $status);
     }
 
     public function update(Request $request, WorkTemplate $workTemplate): RedirectResponse
     {
-        $payload = $this->validated($request);
+        abort_unless(CannedJobCatalogAccess::canManage($request->user()), 403);
 
-        DB::transaction(function () use ($workTemplate, $payload): void {
-            $workTemplate->update([
-                'title' => $payload['title'],
-                'description' => $payload['description'] ?? null,
-                'internal_note' => $payload['internal_note'] ?? null,
-                'recommendation_intent' => $payload['recommendation_intent'],
-                'recommendation_priority' => $payload['recommendation_priority'],
-                'information_only' => $payload['information_only'],
-            ]);
+        $payload = $this->validated($request, updating: true);
+        $template = $this->writer->update($workTemplate, $payload, $request->user());
 
-            $workTemplate->lines()->delete();
-            $this->syncLines($workTemplate, $payload['lines']);
-        });
-
-        return redirect()
-            ->route('operations.settings.shop.edit', ['section' => 'workflow', 'workflow-tab' => 'saved-work'])
-            ->with('status', 'Saved work updated.');
+        return $this->afterWrite($request, $template, 'Canned job updated.');
     }
 
-    public function duplicate(WorkTemplate $workTemplate): RedirectResponse
+    public function duplicate(Request $request, WorkTemplate $workTemplate): View|RedirectResponse
     {
-        $workTemplate->loadMissing('lines');
+        abort_unless(CannedJobCatalogAccess::canCreate($request->user()), 403);
 
-        DB::transaction(function () use ($workTemplate): void {
-            $copy = WorkTemplate::query()->create([
-                'title' => $workTemplate->title.' (copy)',
-                'description' => $workTemplate->description,
-                'internal_note' => $workTemplate->internal_note,
-                'recommendation_intent' => $workTemplate->recommendationIntent()?->value,
-                'recommendation_priority' => $workTemplate->recommendationPriority()?->value,
-                'information_only' => $workTemplate->isInformationOnly(),
-                'position' => ((int) WorkTemplate::query()->max('position')) + 1,
+        if (CannedJobCatalogAccess::requiresCreateReview($request->user()) && ! $request->boolean('review_confirmed')) {
+            $workTemplate->loadMissing('lines');
+            $copyMoney = CannedJobCatalogAccess::canPrice($request->user());
+
+            return view('operations.canned-jobs.review', [
+                'payload' => [
+                    'title' => $workTemplate->title.' (copy)',
+                    'description' => $workTemplate->description,
+                    'internal_note' => $workTemplate->internal_note,
+                    'recommendation_intent' => $workTemplate->recommendationIntent()?->value,
+                    'recommendation_priority' => $workTemplate->recommendationPriority()?->value,
+                    'information_only' => $workTemplate->isInformationOnly(),
+                    'lines' => $workTemplate->lines->map(fn ($line) => [
+                        'type' => $line->type->value,
+                        'description' => $line->description,
+                        'quantity' => $line->quantity,
+                        'unit_price' => $copyMoney && $line->unit_price_cents !== null
+                            ? number_format($line->unit_price_cents / 100, 2, '.', '')
+                            : null,
+                        'part_cost' => $copyMoney && $line->part_cost_cents !== null
+                            ? number_format($line->part_cost_cents / 100, 2, '.', '')
+                            : null,
+                    ])->all(),
+                ],
+                'storeAction' => $request->routeIs('operations.canned-jobs.*')
+                    ? route('operations.canned-jobs.duplicate', $workTemplate)
+                    : route('operations.settings.shop.work-templates.duplicate', $workTemplate),
             ]);
+        }
 
-            foreach ($workTemplate->lines as $line) {
-                $copy->lines()->create([
-                    'type' => $line->type,
-                    'description' => $line->description,
-                    'quantity' => $line->quantity,
-                    'unit_price_cents' => $line->unit_price_cents,
-                    'part_cost_cents' => $line->part_cost_cents,
-                    'position' => $line->position,
-                ]);
-            }
-        });
+        $copy = $this->writer->duplicate($workTemplate, $request->user());
+        $status = CannedJobCatalogAccess::canPrice($request->user())
+            ? 'Canned job duplicated.'
+            : 'This copy keeps the work steps. Catalog prices stay blank until someone with catalog pricing authority sets them.';
 
-        return redirect()
-            ->route('operations.settings.shop.edit', ['section' => 'workflow', 'workflow-tab' => 'saved-work'])
-            ->with('status', 'Saved work duplicated.');
+        if (CannedJobCatalogAccess::requiresCreateReview($request->user())) {
+            $status .= ' Editing it requires Manage canned jobs.';
+        }
+
+        return $this->afterWrite($request, $copy, $status);
     }
 
-    public function retire(WorkTemplate $workTemplate): RedirectResponse
+    public function retire(Request $request, WorkTemplate $workTemplate): RedirectResponse
     {
+        abort_unless(CannedJobCatalogAccess::canManage($request->user()), 403);
+
         $workTemplate->retire();
 
-        return redirect()
-            ->route('operations.settings.shop.edit', ['section' => 'workflow', 'workflow-tab' => 'saved-work'])
-            ->with('status', 'Saved work retired.');
+        return $this->afterWrite($request, $workTemplate, 'Canned job retired.');
     }
 
-    public function restore(WorkTemplate $workTemplate): RedirectResponse
+    public function restore(Request $request, WorkTemplate $workTemplate): RedirectResponse
     {
+        abort_unless(CannedJobCatalogAccess::canManage($request->user()), 403);
+
         $workTemplate->restoreFromRetirement();
 
-        return redirect()
-            ->route('operations.settings.shop.edit', ['section' => 'workflow', 'workflow-tab' => 'saved-work'])
-            ->with('status', 'Saved work restored.');
+        return $this->afterWrite($request, $workTemplate, 'Canned job restored.');
     }
 
     /**
-     * @return array{title: string, description: ?string, internal_note: ?string, recommendation_intent: string, lines: list<array<string, mixed>>}
+     * @return array{title: string, description: ?string, internal_note: ?string, recommendation_intent: ?string, recommendation_priority: ?string, information_only: bool, updated_at?: string, lines: list<array<string, mixed>>}
      */
-    private function validated(Request $request): array
+    public function validated(Request $request, bool $updating = false): array
     {
-        $data = $request->validate([
+        $rules = [
             'title' => ['required', 'string', 'max:191'],
             'description' => ['nullable', 'string', 'max:1000'],
             'internal_note' => ['nullable', 'string', 'max:2000'],
             'recommendation_intent' => ['nullable', 'string', 'max:32'],
             'recommendation_posture' => ['nullable', Rule::in(['must_do', 'should_do', 'could_do', 'information_only'])],
+            'review_confirmed' => ['nullable', 'boolean'],
             'lines' => ['required', 'array', 'min:1'],
             'lines.*.type' => ['required', Rule::in([
                 RepairOrderLineType::Labor->value,
@@ -134,19 +140,57 @@ final class WorkTemplateSettingsController
             'lines.*.quantity' => ['nullable', 'numeric', 'min:0', 'max:99999.99'],
             'lines.*.unit_price' => ['nullable', 'string', 'max:32'],
             'lines.*.part_cost' => ['nullable', 'string', 'max:32'],
-        ]);
+        ];
 
+        if ($updating) {
+            $rules['updated_at'] = ['required', 'string', 'max:64'];
+            $rules['lock_version'] = ['required', 'integer', 'min:1'];
+            $rules['lines.*.id'] = ['nullable', 'integer', 'min:1'];
+        }
+
+        $data = $request->validate($rules);
         $assignment = $this->assignment($data);
+        $inputLines = array_values($request->input('lines', []));
+        $lines = [];
 
-        return [
+        foreach (array_values($data['lines']) as $index => $row) {
+            $input = is_array($inputLines[$index] ?? null) ? $inputLines[$index] : [];
+            $line = [
+                'type' => $row['type'],
+                'description' => $row['description'],
+                'quantity' => $row['quantity'] ?? null,
+            ];
+
+            if (array_key_exists('id', $input)) {
+                $line['id'] = $input['id'];
+            }
+            if (array_key_exists('unit_price', $input)) {
+                $line['unit_price'] = $input['unit_price'];
+            }
+            if (array_key_exists('part_cost', $input)) {
+                $line['part_cost'] = $input['part_cost'];
+            }
+
+            $lines[] = $line;
+        }
+
+        $payload = [
             'title' => trim($data['title']),
             'description' => filled($data['description'] ?? null) ? trim((string) $data['description']) : null,
             'internal_note' => filled($data['internal_note'] ?? null) ? trim((string) $data['internal_note']) : null,
             'recommendation_intent' => $assignment['recommendation_intent'],
             'recommendation_priority' => $assignment['recommendation_priority'],
+            'recommendation_posture' => $data['recommendation_posture'] ?? null,
             'information_only' => $assignment['information_only'],
-            'lines' => array_values($data['lines']),
+            'lines' => $lines,
         ];
+
+        if ($updating) {
+            $payload['updated_at'] = (string) $data['updated_at'];
+            $payload['lock_version'] = (int) $data['lock_version'];
+        }
+
+        return $payload;
     }
 
     /**
@@ -192,49 +236,23 @@ final class WorkTemplateSettingsController
         ];
     }
 
-    /**
-     * @param  list<array<string, mixed>>  $lines
-     */
-    private function syncLines(WorkTemplate $template, array $lines): void
+    private function afterWrite(Request $request, WorkTemplate $template, string $status): RedirectResponse
     {
-        foreach ($lines as $index => $row) {
-            $type = RepairOrderLineType::from($row['type']);
-            $quantity = isset($row['quantity']) && $row['quantity'] !== ''
-                ? (string) $row['quantity']
-                : ($type->isLabor() ? '1.00' : '1.00');
-
-            $unitPriceCents = null;
-            if (in_array($type, [RepairOrderLineType::Fee, RepairOrderLineType::Part, RepairOrderLineType::Labor], true)) {
-                $unitPriceCents = $this->dollarsToCents($row['unit_price'] ?? null);
-            }
-
-            $partCostCents = $type->isPart()
-                ? $this->dollarsToCents($row['part_cost'] ?? null)
-                : null;
-
-            $template->lines()->create([
-                'type' => $type,
-                'description' => trim((string) $row['description']),
-                'quantity' => $quantity,
-                'unit_price_cents' => $unitPriceCents,
-                'part_cost_cents' => $partCostCents,
-                'position' => $index + 1,
-            ]);
+        if ($request->routeIs('operations.canned-jobs.*')) {
+            return redirect()
+                ->route('operations.canned-jobs.show', $template)
+                ->with('status', $status);
         }
+
+        return redirect()
+            ->route('operations.settings.shop.edit', ['section' => 'workflow', 'workflow-tab' => 'saved-work'])
+            ->with('status', $status);
     }
 
-    private function dollarsToCents(mixed $raw): ?int
+    private function storeAction(Request $request): string
     {
-        if ($raw === null) {
-            return null;
-        }
-
-        $normalized = preg_replace('/[^0-9.]/', '', str_replace(',', '', trim((string) $raw))) ?? '';
-
-        if ($normalized === '' || ! is_numeric($normalized)) {
-            return null;
-        }
-
-        return (int) round(((float) $normalized) * 100);
+        return $request->routeIs('operations.canned-jobs.*')
+            ? route('operations.canned-jobs.store')
+            : route('operations.settings.shop.work-templates.store');
     }
 }

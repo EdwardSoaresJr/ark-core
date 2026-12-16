@@ -48,6 +48,7 @@
                 <legend class="form-label">Roles</legend>
                 <div class="d-flex flex-wrap gap-3">
                     @foreach ($staffRoles as $role)
+                        @continue($role === ArkRole::Admin && ! auth()->user()?->hasRole(ArkRole::Admin->value))
                         <label class="form-check mb-0">
                             <input
                                 type="checkbox"
@@ -234,18 +235,22 @@
                             @endif
                             <div class="d-flex flex-wrap gap-3">
                                 @foreach ($staffRoles as $role)
+                                    @continue($role === ArkRole::Admin && ! auth()->user()?->hasRole(ArkRole::Admin->value) && ! $member->hasRole(ArkRole::Admin->value))
                                     <label class="form-check mb-0">
                                         <input
                                             type="checkbox"
                                             name="roles[]"
                                             value="{{ $role->value }}"
                                             x-model="roles"
-                                            @disabled($member->isMasterAdmin() && $role === ArkRole::Admin)
+                                            @disabled(($member->isMasterAdmin() && $role === ArkRole::Admin) || ($role === ArkRole::Admin && ! auth()->user()?->hasRole(ArkRole::Admin->value)))
                                             class="form-check-input"
                                         >
                                         <span class="form-check-label">{{ $role->label() }}</span>
                                     </label>
                                 @endforeach
+                                @if ($member->hasRole(ArkRole::Admin->value) && ! auth()->user()?->hasRole(ArkRole::Admin->value))
+                                    <input type="hidden" name="roles[]" value="{{ ArkRole::Admin->value }}">
+                                @endif
                             </div>
                             @if ($member->isMasterAdmin())
                                 <div class="form-hint">Master admin keeps the admin role permanently.</div>
@@ -317,6 +322,45 @@
                                 placeholder="8"
                             >
                         </div>
+                        @if ($member->id !== auth()->id())
+                            @php($staffPermissionSnapshot = app(\App\Ark\Runtime\Authorization\StaffCapabilityDelegation::class)->snapshot($member))
+                            <div class="col-12" data-staff-additional-permissions>
+                                <div class="subheader">Inherited from roles</div>
+                                <ul class="mb-2">
+                                    @forelse ($staffPermissionSnapshot['inherited_labels'] as $inherited)
+                                        <li>{{ $inherited['label'] }}</li>
+                                    @empty
+                                        <li class="text-secondary">No inherited canned-job capabilities</li>
+                                    @endforelse
+                                </ul>
+                                <fieldset>
+                                    <legend class="form-label">Additional permissions</legend>
+                                    <input type="hidden" name="extra_permissions_submitted" value="1">
+                                    @foreach ($staffPermissionSnapshot['extras'] as $extra)
+                                        @php($extraLocked = $extra['inherited'] || ! auth()->user()?->can($extra['value']))
+                                        @if ($extraLocked && $extra['direct'])
+                                            <input type="hidden" name="extra_permissions[]" value="{{ $extra['value'] }}">
+                                        @endif
+                                        <label class="form-check">
+                                            <input
+                                                type="checkbox"
+                                                class="form-check-input"
+                                                name="extra_permissions[]"
+                                                value="{{ $extra['value'] }}"
+                                                @checked($extra['direct'] || $extra['inherited'])
+                                                @disabled($extraLocked)
+                                            >
+                                            <span class="form-check-label">
+                                                {{ $extra['label'] }}
+                                                @if ($extra['inherited'])
+                                                    <span class="text-secondary">Included with role</span>
+                                                @endif
+                                            </span>
+                                        </label>
+                                    @endforeach
+                                </fieldset>
+                            </div>
+                        @endif
                         @if ($member->hasPasswordSet())
                             <div class="col-12 col-md-6">
                                 <label for="staff-password-{{ $member->id }}" class="form-label">New password</label>

@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Ark\Runtime\Authorization\AdditiveAuthorizationSynchronizer;
+use App\Ark\Runtime\Authorization\CannedJobsAuthorizationBackfill;
 use Illuminate\Console\Command;
 
 class SyncAuthorizationAdditiveCommand extends Command
@@ -16,6 +17,10 @@ class SyncAuthorizationAdditiveCommand extends Command
     {
         $dryRun = (bool) $this->option('dry-run');
         $summary = $synchronizer->sync($dryRun);
+
+        if (! $dryRun) {
+            app(CannedJobsAuthorizationBackfill::class)->run();
+        }
 
         $this->line('authorization_sync='.($dryRun ? 'dry_run' : 'applied'));
         $this->line('permissions_created='.count($summary['permissions_created']));
