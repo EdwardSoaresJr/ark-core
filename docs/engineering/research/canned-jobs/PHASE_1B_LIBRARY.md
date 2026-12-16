@@ -147,6 +147,7 @@ Retired jobs never appear for non-manage browsers, including search, filters, an
 - “Select this page” selects the visible page only.
 - There is no “select every search result” operation in this phase.
 - Changing filters, search, sort, or page clears selection. The UI must not keep hidden ids from a previous page.
+- Page scope is the library selection UI. It is not a separate server authorization boundary. A manage-authorized write may include explicit eligible job ids that pass authorization, validation, stale-version, and atomicity checks.
 - Confirmation shows the selected count and destination.
 - Cancel clears the pending assignment. Clear selection clears checkboxes.
 - Destinations: an active category, or Uncategorized.

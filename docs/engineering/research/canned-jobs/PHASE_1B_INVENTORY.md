@@ -64,7 +64,9 @@ Create-only users can browse and open saved jobs read-only. They are not offered
 
 ## Settings-based saved-work management
 
-`ShopSettingsPageController` still loads **all** templates with lines for Settings → Workflow → Saved work / Common Jobs.
+This section records the pre-Phase 1b Settings editor. Phase 1b replaces that editor with a **Canned Jobs** library pointer. The historical labels below are the discovery observation, not the current Settings surface.
+
+`ShopSettingsPageController` loaded **all** templates with lines for Settings → Workflow → Saved work / Common Jobs at discovery time.
 
 `resources/views/operations/settings/partials/work-template-settings.blade.php`:
 
@@ -76,7 +78,7 @@ Create-only users can browse and open saved jobs read-only. They are not offered
 
 This is the dual-editor drift risk named in the accepted Phase 1 slices. The Settings GET is reachable only with `settings.manage`. Catalog-only authors never see it. Settings authors who also hold canned-job capabilities can still mutate the catalog from two UIs.
 
-User-facing copy on that Settings surface still says **Common Jobs**. Library copy says **Canned Jobs**.
+That inventory describes the pre-Phase 1b Settings editor. Phase 1b replaces that surface with a **Canned Jobs** library pointer. Library copy says **Canned Jobs**.
 
 ## Navigation
 

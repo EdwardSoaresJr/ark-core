@@ -73,7 +73,7 @@ Keep existing 1a routes. Add category and bulk-assignment routes. Keep Settings 
 | GET | `/app/canned-jobs/categories` | manage | Category management. |
 | POST | `/app/canned-jobs/categories` | manage | Create category. |
 | PATCH | `/app/canned-jobs/categories/{category}` | manage | Rename. |
-| PATCH | `/app/canned-jobs/categories/reorder` | manage | Persist position list. |
+| PATCH | `/app/canned-jobs/categories/reorder` | manage | Move the category up or down one display position. |
 | PATCH | `/app/canned-jobs/categories/{category}/archive` | manage | Archive. |
 | PATCH | `/app/canned-jobs/categories/{category}/restore` | manage | Restore. |
 
@@ -128,8 +128,11 @@ If the selected category is archived between review and confirmation, reject the
 
 Duplication:
 
-- Active source category may be preselected.
-- Archived source category defaults to Uncategorized. The actor may choose an active category. The copy must not receive a new archived assignment.
+- No category submitted: use the source-category default. An active source category is copied. An archived source defaults to Uncategorized.
+- An explicitly submitted Uncategorized value saves Uncategorized.
+- An explicitly submitted active category is saved for any actor authorized to duplicate, including manage. Create-only actors still review and confirm before the copy is stored.
+- An explicit archived, invalid, or newly archived destination is rejected. No partial copy is created.
+- The actor may choose an active category. The copy must not receive a new archived assignment.
 - Without `canned_jobs.pricing`, duplicated money stays null.
 - Source identity, lock version, and `updated_at` remain required. Duplicate still locks source and lines inside the write transaction.
 
@@ -142,6 +145,8 @@ Lock order is the same for every category-sensitive write. Category rows are alw
 3. Their lines, when the write also mutates lines.
 
 Do not take a shop-wide lock beyond the category rows required by that write.
+
+After the template rows are locked, re-read each locked template’s `category_id`. If a current category was not in the category lock set, roll the transaction back before any write and retry with a fresh preview. Retry at most three times, then return a conflict. Category rows are never locked after a template lock.
 
 Archive locks every category row first, then sets `archived_at` on the target. Assignment then waits, re-reads `archived_at`, and rejects a new archived assignment.
 
@@ -178,7 +183,9 @@ When either is absent:
 
 Fresh Core, existing Core, and hosted `tenants:migrate` all run the same migration. This packet does not authorize a live pin or migrate.
 
-Application rollback may leave additive schema in place. Down must not delete templates or rewrite money. Do not run `migrate:fresh` on a shop to recover.
+Application rollback may leave additive schema in place. The original category migration `down` removes `work_templates.category_id` and `work_template_categories`. Template rows and catalog money survive. Category assignments and category definitions do not. That schema rollback is not a lossless application rollback.
+
+The data-preserving operational rollback is to leave the additive category schema in place and roll the application code back. Do not `migrate:rollback` the category migrations on a shop that has category assignments. Recovery `down` only drops the unique position index. Do not run `migrate:fresh` on a shop to recover.
 
 Re-running seed inserts only missing keys. Shop renames, reorders, and archives survive.
 
