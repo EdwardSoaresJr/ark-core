@@ -1,0 +1,73 @@
+# Adversarial test plan
+
+For later implementation. Cases below are requirements, not results. This review did not execute them.
+
+## Portal and release
+
+1. Mint inspection/hub access on an unpresented estimate; customer must not see prices or Recommended lines.
+2. Copy estimate link before presentation; customer must not authorize hidden work.
+3. Present estimate; customer authorizes; advisor adds Recommended concern; same token must not show the new concern until presented.
+4. Present additional concern; customer declines; brakes authorization and amounts unchanged.
+5. Edit presented Recommended price after customer opened the page; authorize must fail stale revision or re-show the new presented revision, never silently approve the old amount against new lines.
+6. Raise an Approved line; customer must see pending increase, not a rewritten prior approval.
+7. SMS send throws after token create; RO may be presented; viewed_at remains null.
+8. Staff preview must not create a customer-usable token that bypasses presentation.
+9. Expired or revoked token returns 404; hub code revoke likewise.
+10. I0 unresolved sell/fitment/unknown cost blocks present, show, PDF, and authorize on token and hub.
+
+## Authorization and finance
+
+11. Estimate → Start Work without authorization of billable repair is rejected unless a documented shop/diagnostic policy applies.
+12. Install unapproved part; lifecycle Completed rejected.
+13. Paid close with balance due rejected.
+14. On-account close with zero balance rejected.
+15. Lost close requires reason; does not post sales.
+16. Custom terminal status cannot close without closeout authority.
+17. Retreat after removing last approval uses lifecycle authority and records the event.
+18. Ready Pickup invoice generation failure is visible; close still requires invoice.
+19. Posted invoice snapshot unchanged after later workflow label change.
+20. Refund/void after close does not rewrite approval history.
+
+## Permissions and HTTP
+
+21. Technician without manage cannot POST present, close, or copy portal link.
+22. Technician with only lifecycle cannot close even if catalog role is mis-set, once closeout is required.
+23. Advisor without settings.manage cannot change lanes or statuses.
+24. Direct PATCH lifecycle with a finished status and unauthorized installed work returns 422.
+25. Null-actor internal transition cannot be invoked from HTTP.
+
+## Concurrency
+
+26. Two advisors present the same revision; second is idempotent.
+27. Customer authorizes while advisor edits lines; one wins; no partial disposition without event.
+28. Technician completes concern while advisor closes; close waits or rejects unfinished authorized work per policy.
+29. Parts receive and status label edit concurrent; derived blocker wins over stale label.
+
+## Board and configuration
+
+30. Drop/move card cannot authorize or post (if drag exists).
+31. Archive label on open RO; card remains findable; cannot assign archived label to new ROs.
+32. Disable Waiting Parts column; parts-blocked cars remain visible in WIP.
+33. Custom status mapping missing; migration refuses to guess terminal custom slugs.
+
+## Migration and rollback
+
+34. Closed historical RO keeps slug `ready_pickup` history events and Closed current state as stored.
+35. Application rollback still renders legacy status labels.
+36. Dual-write mismatch detector: primary and slug projection disagree → fail closed on financial actions.
+
+## Solo and fleet
+
+37. Solo mechanic can request approval, start, complete, close Paid without assignment.
+38. Fleet on-account close leaves AR collectible.
+39. Zero-dollar no-work Lost close does not appear in sales metrics.
+
+## Reporting
+
+40. Ready Pickup RO is not counted as closed in the new metric definition after cutover.
+41. Pre-cutover report flag still uses old `completedStatuses` so historical dashboards do not jump mid-day without notice.
+
+## Accessibility / UX abuse
+
+42. Status cannot be changed by a non-focusable click target only; keyboard path exists.
+43. Blocker chips have text, not color alone.

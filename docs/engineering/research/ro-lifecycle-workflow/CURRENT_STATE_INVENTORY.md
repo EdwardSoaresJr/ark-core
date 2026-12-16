@@ -1,0 +1,214 @@
+# Current-state inventory
+
+Source: Core `4e41b9f8`. Hosted pin `800d0e79` matches this inventory except I0 `BillableWorkReadiness` and later Canned Jobs Phase 1a files, which are absent on the pin. Line numbers refer to Core main.
+
+## 1. Repair order lifecycle status
+
+**Field:** `repair_orders.status`, `string(32)`, default `'draft'` (`database/migrations/2026_05_31_210820_create_repair_orders_table.php:15`).  
+**Cast:** `RepairOrderStatusCast` → `RepairOrderWorkflowStatus` (`app/Ark/Operations/RepairOrders/RepairOrderStatusCast.php`).  
+**Enum:** `RepairOrderStatus` (`app/Ark/Operations/RepairOrders/RepairOrderStatus.php:7-20`).  
+**Catalog:** `ro_statuses`, `ro_status_variants`, `ro_status_transitions`, `ro_status_transition_roles`. Bootstrapped by `RepairOrderStatusCatalog` / `RepairOrderStatusCatalogDefaults`.  
+**Unknown slug fallback:** `RepairOrderStatus::fromSlug()` returns `Draft` when `tryFrom` fails (`RepairOrderStatus.php:22-26`). Custom statuses are stored as slugs and wrapped by `RepairOrderWorkflowStatus`, not by the enum.
+
+### System statuses
+
+| Slug | Default label | Default board lane | Terminal | Notes |
+| --- | --- | --- | --- | --- |
+| `draft` | Draft | Estimates | no | Create default. Advisor board includes Draft (`operationalQueueValues` fallback and catalog `show_on_advisor_board`). |
+| `estimate` | Building Estimate | Estimates | no | First line auto-move from Draft. |
+| `waiting_approval` | Waiting Approval | Waiting Approval | no | Legacy slug `awaiting_approval` normalizes here (`RepairOrderWorkflowStatus.php:36`). |
+| `approved` | Approved | Work in Progress | no | Auto target after customer authorization if not past approval. |
+| `waiting_parts` | Waiting Parts | Waiting Parts | no | Manual/catalog move. Parts do **not** auto-set this RO status. |
+| `ready_for_work` | Ready for Work | Work in Progress | no | Hidden from forward lifecycle menus (`RepairOrderLifecycleSelectProjection.php:22-25`). Parts-block applies here. |
+| `in_progress` | In Progress | Work in Progress | no | Mileage in default. Assignment gate unless solo shop. |
+| `quality_check` | Quality Check | Work in Progress | no | Mileage out default. Finished-status authorization applies. |
+| `completed` | Completed | Completed | no | Mileage out default. Close source. |
+| `invoiced` | Invoiced | Completed | no | Hidden from forward menus. Document truth, not a user stage. |
+| `ready_pickup` | Ready for Pickup | Completed | no | Auto-attempts final invoice issue. Close source. |
+| `closed` | Closed | none | yes | Requires variant. Off the board. |
+
+Customer copy exists per catalog row (`RepairOrderStatusCatalogDefaults.php:134-146`). Portal hub currently shows `statusDisplayLabel()` plus concern-derived customer estimate status, not only that customer copy.
+
+### Close variants
+
+| Key | Label | Metrics | Bypass standard close rules |
+| --- | --- | --- | --- |
+| `paid` | Paid | yes | no |
+| `on_account` | On account | yes | no |
+| `lost` | Lost | no | yes |
+
+`enforce_standard_close_rules` is true only on system Closed. Custom statuses created with `is_terminal` get `enforce_standard_close_rules = false` (`RepairOrderStatusCatalogUpdater.php:114-116`).
+
+### Default transitions
+
+Canonical edges are in `RepairOrderStatusCatalogDefaults::transitionDefinitions()` (`:191-234`). Notable edges:
+
+- `draft → estimate` admin, advisor
+- `estimate → in_progress` technician, admin, advisor
+- `waiting_approval → in_progress` technician, admin, advisor
+- `waiting_approval → closed` admin, advisor
+- `invoiced → closed` admin only in the default graph
+- `ready_pickup → closed` admin, advisor
+- Custom statuses and shop-added edges are preserved by `deactivateNonCanonicalTransitions()`
+
+When the catalog is empty, fallback is `RepairOrderStatus::legacyAllowedOperationalTransitions()` (`RepairOrderStatus.php:164-178`), which is a smaller graph.
+
+### Writers of `repair_orders.status`
+
+| Path | What it writes | Through lifecycle authority? |
+| --- | --- | --- |
+| `RepairOrderDraftStoreController` | `Draft` on create | create, not a move |
+| `AdvisorIntakeService` | `Draft` on create | create |
+| `MoveRepairOrderConcernToNewRepairOrderAction` | new RO `Draft` | create |
+| `StoreRepairOrderLine` | Draft → Estimate | yes, `lifecycle->move` (`StoreRepairOrderLine.php:128-129`) |
+| `RepairOrderLifecycleController` | requested slug / close variant | yes |
+| `MobileRepairOrderLifecycleController` | same | yes |
+| `MarkEstimateAwaitingCustomerApprovalAction` | Draft\|Estimate → Waiting Approval | yes, if catalog allows |
+| `AdvanceRepairOrderAfterCustomerAuthorizationAction` | toward Approved, then Ready for Work | yes |
+| `RetreatRepairOrderAfterAuthorizationRevocationAction` | Approved/WIP family → Waiting Approval | **no**, direct `update` (`:45`) |
+| Diagnostics fixtures | test/demo rows | not production |
+
+`SendEstimateLinkAction` and `EstimateDocumentEmailDelivery` call the awaiting-approval marker after send. `RepairOrderEstimatePortalLinkController` mints a token and does **not** mark Waiting Approval.
+
+### Readers (representative)
+
+Board projection, lifecycle menus, reports, Today/technician surfaces, portal hub status label, mileage gates, posting/closeout, `estimateDocumentIsFrozen()` via `isTerminal()`, technician DVI queue, operational queues. Full matrix: [STATUS_DEPENDENCY_MATRIX.md](STATUS_DEPENDENCY_MATRIX.md).
+
+### Manual vs derived
+
+RO status is persisted and mostly manually selected from a catalog-constrained menu. Automatic writers: first line, estimate send (Draft/Estimate only), customer authorization advance, authorization revocation retreat. Parts, timers, and production do not write RO status.
+
+### Financial / portal / reporting effects
+
+- Terminal Closed freezes living estimate documents (`RepairOrder::estimateDocumentIsFrozen()`, `:341-344`).
+- Closed Paid posts when ready. Closed On account posts AR inside the close transaction.
+- Ready Pickup attempts invoice issue.
+- Waiting Approval does not by itself hide or reveal portal content.
+- Reports use status slugs for waiting-approval queues and for “completed” date windows.
+
+### Shop setting that is stored but unused on create
+
+`shop_settings.default_estimate_state` defaults to `estimate` and is fillable (`ShopSettings.php:92`, `:792`). No application create path reads it. Create always persists Draft. Tests still persist the setting (`ShopSettingsTest.php`).
+
+## 2. Concern disposition
+
+**Field:** `repair_order_concerns.disposition`, default `'draft'` (`create_repair_order_concerns_table.php:20`; later migration set default to `draft` after an intervening `recommended` default).  
+**Enum:** `RepairOrderConcernDisposition` — `draft`, `recommended`, `approved`, `deferred`, `declined`.
+
+| Disposition | Customer visible | Counts toward current estimate total | Tracks production |
+| --- | --- | --- | --- |
+| Draft | no | no | yes |
+| Recommended | yes | yes until any concern is Approved, then no | yes |
+| Approved | yes | yes | yes |
+| Deferred | yes | no | no |
+| Declined | yes | no | no |
+
+`visibleToCustomer()` equals `showsInScopeHeader()`, which is “not Draft” (`RepairOrderConcernDisposition.php:85-93`). Declined and Deferred remain customer-visible.
+
+**Create:** `RepairOrderConcernStoreController` writes Draft (`:91-95`).  
+**Update authority:** `UpdateConcernDispositionAction` — disposition, production reset only when leaving the production path, events, totals, retreat if no approved invoiceable work remains, invoice refresh.
+
+Customer portal authorization is per Recommended concern (`PortalEstimateAuthorization::authorizationMode`).
+
+## 3. Concern production status
+
+**Field:** `repair_order_concerns.production_status`, default `'pending'` (`2026_06_24_100000_add_production_status_to_repair_order_concerns.php:12`).  
+**Enum:** `ScopeProductionStatus` — `pending`, `in_progress`, `waiting_parts`, `completed`.
+
+Writers:
+
+- `UpdateConcernProductionStatusAction` (desktop + mobile controllers)
+- `ScopeProductionStatusFromPartsSync` — may set Waiting Parts or clear Waiting Parts back to Pending; does not invent In Progress (`ScopeProductionStatusFromPartsSync.php`)
+- Disposition change resets to Pending when Deferred/Declined
+
+Draft and Recommended **do** track production so diagnosis can start before authorization (`RepairOrderConcern.php:230-238`). Flag recognition requires Approved (`earnsFlagRecognition()`).
+
+## 4. Repair Actions (work groups)
+
+**Table:** `repair_order_work_groups`. Domain name in UI is Repair Action. Model `RepairOrderWorkGroup`.  
+**Status field:** `status`, default `'pending'` (`2026_08_04_010000_add_repair_action_status_and_latest_update.php:12`).  
+**Enum:** `RepairActionStatus` — `pending`, `in_progress`, `waiting_parts`, `waiting_approval`, `complete`.
+
+This enum duplicates RO authorization, concern production, and parts blockers. Writer: `UpdateRepairActionCommunicationAction` sets status and/or Latest Update independently of concern production.
+
+Ownership: `owner_type` / `owner_user_id`. In Progress gate accepts RO `assigned_technician_id` **or** a Repair Action owner (`RepairOrderLifecycleTransition.php:107-115`).
+
+Lines may belong to a work group (`repair_order_lines.repair_order_work_group_id`).
+
+## 5. Work authorization packages
+
+**Table:** `work_authorizations`.  
+**Enum:** `WorkAuthorizationStatus` — `authorized`, `in_progress`, `completed`, `cancelled`.  
+These are bay/package records, not customer authorization. Customer authorization is `ApprovalEvent` + concern disposition.
+
+## 6. Line / parts / fitment
+
+Part lines carry `PartProcurementState`: `none`, `sourcing`, `ordered`, `partial`, `received`, `backordered`, `installed`, `canceled`, `awaiting_customer`.  
+`PartLineSource`: `shop_supplied` / `customer_supplied`. Customer-supplied labels differ (`PartProcurementState.php:17-43`).
+
+Unresolved for approved parts: `RepairOrder::hasUnresolvedApprovedParts()` (`RepairOrder.php:851-855`). This blocks Ready for Work only, not In Progress (`RepairOrderLifecycleTransition.php:123-135`).
+
+`FitmentStatus::RequiredUnresolved` blocks customer-facing sell (`FitmentStatus.php:16-19`).
+
+I0 on main: `BillableWorkReadiness` gates customer estimate, authorization of a concern, and final invoice/posting.
+
+## 7. Estimates and invoices
+
+`estimate_documents` types include estimate and invoice. Contractual freeze: issued invoice, `customer_presented_at`, or `issued_at` (`EstimateDocumentService.php:157-168`). `markPresentedToCustomer()` currently applies to invoices only (`EstimateDocument.php:131-137`).
+
+Living estimate PDFs refresh until the RO is terminal. Issued invoice PDFs are not rebuilt by open.
+
+Invoice commercial status enum: `InvoiceStatus` issued / partially_paid / paid / voided.
+
+## 8. Payments and AR
+
+`RepairOrderPaymentStatus` unpaid / paid is a projection, not the lifecycle slug. Ledger entries, deposits, refunds, and voids are financial records. Terminal ROs with unpaid issued invoices remain collectible unless Lost (`RepairOrder::allowsAccountsReceivableCollection()`, `:827-840`).
+
+Posting (`RepairOrderPosting`) requires issued invoice, zero balance, not Lost, and on main I0 approved-scope readiness (`RepairOrderPosting.php:21-59`).
+
+## 9. Appointments
+
+`AppointmentStatus`: scheduled, confirmed, arrived (label “Checked in”), no_show, completed, canceled. Appointment status is independent of RO status. Check-in / intake creates an RO in Draft; it does not complete the appointment automatically in the lifecycle transition class.
+
+## 10. Inspections
+
+Checklist item status is observational (`good` / `monitor` / `needs_attention` / `failed` / `na`), not an RO lifecycle. Portal inspection is available on `/r/{code}/inspection` when findings exist (`RepairPortalHubProjection.php:68-93`). Inspection share uses inspection access tokens, separate from estimate tokens.
+
+## 11. Technician time
+
+`TechnicianTimeSessionStatus`: open, closed, needs_resolution, deleted. Clock-in/out is shop attendance (`ClockInTechnicianAction`), not bound to a repair order or Repair Action. There is no job-clock entity in `app/Ark/Operations/Labor`. Stopping a clock must not complete a repair; starting a clock must not authorize work. Neither currently writes RO or concern production status.
+
+## 12. Shop Board configuration
+
+`job_board_lanes`: key, name, color, sort_order, active, is_system. Defaults in `JobBoardLaneCatalogDefaults`. Settings route `PATCH /app/settings/shop/job-board-lanes` behind `settings.manage`. Custom statuses may create an own lane (`RepairOrderStatusCatalogUpdater::ensureOwnLane`). Closed / inactive / `show_on_advisor_board = false` statuses return no column.
+
+## 13. Portal access objects
+
+| Object | Table | Purpose |
+| --- | --- | --- |
+| Estimate access token | `estimate_access_tokens` | `/portal/estimates/{token}` |
+| Repair portal access | `repair_order_portal_accesses` | durable `/r/{code}` hub |
+| Inspection access token | `inspection_access_tokens` | inspection share |
+| Portal short link | communications short links | SMS estimate URLs |
+
+`EstimateAccessToken::isUsable()` checks `revoked_at` and `expires_at`. Customer token create sets `expires_at` only when `expiresInDays` is passed; send/copy paths do not pass it, so `expires_at` is null (`CreateOrReuseEstimateAccessTokenAction.php:41-45`). Tests set estimate-token `revoked_at`; no staff estimate-unshare writer was found. Token create always inserts a new row; the reuse flag means an earlier active token still exists (`:38-48`). Older customer tokens remain usable unless expired or revoked outside the send path.
+
+Hub access can be minted by inspection print (`RepairOrderInspectionPrintController.php:67`) and portal advertisement (`RepairPortalAdvertisementProjection.php:38`). `revokeAndReplace` exists for compromise but has no staff route in this review.
+
+Documents library share (`documents.customer_visible`, default false) and RO evidence visibility are separate customer-share controls. They do not gate estimate concern presentation.
+
+## 14. Notifications vs availability
+
+`RecordPortalEstimateViewAction` records first customer open. Communication type `EstimateSent` records outbound send. `last_viewed_at` is token-level. Send success does not set viewed. Waiting Approval move is a send-side effect on Draft/Estimate only; WIP send toasts “Estimate sent. Status stayed …”.
+
+## 15. Permissions
+
+Capabilities in `ArkCapability`. Role defaults in `config/ark-permissions.php`. Details: [PERMISSIONS_MATRIX.md](PERMISSIONS_MATRIX.md).
+
+## 16. Background / observers
+
+Lifecycle events go through `OperationalEventRecorder` (`RepairOrderLifecycleChanged`, concern disposition, production, part procurement event names). This investigation did not find a queued job that rewrites RO status. Status writes are request-path actions listed above.
+
+## 17. Tests covering current semantics
+
+Representative: `SendEstimateLinkTest`, `RepairOrderAuthorizationRetreatTest`, `RemoteSellWorkflowTest`, lifecycle/closeout feature tests, I0 portal integrity tests on main. This packet did not re-run the full suite.

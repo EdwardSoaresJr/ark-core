@@ -1,0 +1,90 @@
+# Executive summary
+
+Independent architecture review brief for ARK repair-order lifecycle, authorization, Shop Board, technician workflow, and customer portal.
+
+## Question
+
+How should ARK present and enforce the repair-order visit from estimate through commercial close, for shops ranging from a mobile mechanic to a multi-role facility, without sacrificing financial integrity or historical accuracy?
+
+## Answer
+
+Keep one lifecycle authority. Collapse user-facing RO stages to four primary states. Treat operational progress as optional secondary labels plus derived blockers. Authorize and release work at concern / presented-scope level. Do not make the Shop Board a second status engine.
+
+Recommended architecture: **Alternative C — hybrid lifecycle, optional secondary statuses, independently derived blockers.**
+
+## What the code actually does today
+
+Canonical Core (`4e41b9f8`) stores a catalog-backed slug on `repair_orders.status`. Twelve system statuses mix lifecycle, authorization, parts, bay progress, QC, invoicing, and pickup:
+
+`draft`, `estimate`, `waiting_approval`, `approved`, `waiting_parts`, `ready_for_work`, `in_progress`, `quality_check`, `completed`, `invoiced`, `ready_pickup`, `closed`.
+
+Create paths persist `draft`. The first estimate line auto-moves Draft → Estimate through `RepairOrderLifecycleTransition`. Close requires a variant (`paid`, `on_account`, or `lost`). Paid close posts when the invoice is issued and the balance is zero. On-account close posts the remaining balance to Accounts Receivable. Lost close bypasses standard close rules and requires a lost reason.
+
+Authorization is not an RO status. It is concern disposition (`draft` / `recommended` / `approved` / `deferred` / `declined`) plus `ApprovalEvent` records. Production lives on the concern (`production_status`) and, separately, on Repair Actions (`repair_order_work_groups.status`).
+
+The Shop Board is a projection of the current status’s `advisor_lane_key`. Default lanes are Estimates, Waiting Approval, Waiting Parts, Work in Progress, and Completed. There is no board drag-and-drop writer.
+
+Customer estimate pages resolve a **living** snapshot. Waiting Approval is not the portal gate. Any usable estimate token or `/r/{code}` repair-hub access can show Recommended work. Copying a portal link mints a token without moving status. SMS/email send attempts Draft|Estimate → Waiting Approval **after** the token exists. I0 readiness on Core main blocks unresolved pricing on live estimate pages and authorize posts. The repair hub `/r/{code}` does **not** re-check that readiness and does not gate authorization. Hosted pin `800d0e79` lacks I0 entirely.
+
+## Why four primary states work
+
+Shops already think in visit stages: prepare the estimate, do authorized work, finish the work, close the visit. The current twelve statuses force advisors to maintain several overlapping facts as if they were stages. Waiting Parts, Waiting Approval, Ready for Pickup, and Invoiced are conditions or document events. They should not be the spine of the lifecycle.
+
+Draft remains necessary as an internal create/empty-estimate state. Staff should not see it. `RepairOrderStatus::fromSlug()` currently falls unknown slugs back to Draft — that fallback is a migration hazard and must not be reused as a user-facing default.
+
+## Customer visibility
+
+Owner intent: unfinished estimates stay hidden until ready for authorization.
+
+Current behavior fails that test in several ways:
+
+- Recommended concerns are customer-visible as soon as a token or hub code exists.
+- Living tokens pick up newly Recommended additional work without a new release.
+- Portal-link copy does not move Waiting Approval.
+- Repair hub access can be minted by document print / portal advertisement / inspection print, independently of estimate send.
+- Notification success is not customer view. First portal open records view; SMS delivery does not.
+
+Waiting Approval can serve as the **intentional release action** if, and only if, release is defined as “present this eligible work to the customer,” not as “the RO is in this status.” Additional recommendations must be releasable without moving the whole RO backward.
+
+## Financial integrity
+
+A status change must not bypass I0 pricing readiness, unknown-cost acknowledgement, authorization, approved-scope restrictions, frozen financial authority, tax authority, invoice integrity, or the payment ledger.
+
+Closed is not the same as paid. Fleet and commercial accounts already close On account with a remaining balance. Vehicle release, invoice posting, payment, and close are distinct events. `OperationalReportDateScope::completedStatuses()` currently treats Closed, ReadyPickup, Invoiced, and Completed as “completed” for `closedBetween()`. A rename without a metric rewrite would silently change historical reporting.
+
+Custom catalog statuses may be marked terminal. Closeout authority runs only when the target slug is `closed`. A custom terminal status can therefore skip paid/on-account rules. That is a confirmed integrity defect.
+
+Authorization revocation writes `waiting_approval` directly, skipping `RepairOrderLifecycleTransition`. That is a competing writer.
+
+Estimate → In Progress is a default catalog edge for technician, admin, and advisor. Finished-status authorization checks do not run on that move. Lifecycle start of bay work is not the same as customer authorization, but the current graph allows In Progress before approval.
+
+## Highest-severity existing defects
+
+See [DEFECTS.md](DEFECTS.md). Reviewers should treat these as independent of the proposed architecture:
+
+1. Customer can see and, with an estimate token, authorize Recommended work without a release action (high).
+2. Living estimate links expose newly Recommended additional work during WIP (high).
+3. Custom terminal statuses skip closeout authority (high).
+4. Repair hub `/r/{code}` shows living estimate content without I0 readiness re-check (high on main; worse on pin).
+5. Hosted pin/production lack I0 portal and posting gates (high for hosted shops).
+6. Retreat after authorization revocation bypasses lifecycle authority (medium-high).
+7. `closedBetween` counts Ready Pickup / Invoiced / Completed as closed-window completions (medium, reporting).
+8. Ready for Pickup auto-issues invoice and swallows failure (medium).
+9. Lost close bypasses standard close rules (medium; may be intentional, must stay explicit).
+10. Desktop lifecycle route allows `repair_orders.lifecycle` without `repair_orders.closeout`; close permission is not separately enforced on that controller (medium, permission).
+
+## Industry pattern worth keeping
+
+Tekmetric separates immutable workflow columns/statuses from customizable labels. Approval of at least one job moves Estimates → Work-in-Progress. Completed is Balance due vs Ready to post. Estimate links can be unshared. Customer view is a distinct event from send.
+
+Shopmonkey keeps commercial status as Estimate / Repair Order / Invoice and lets workflow columns convert those commercial states on drop — a pattern ARK should **not** copy, because a card move would then change financial document type.
+
+Mitchell 1 keeps additional work as Sub-Estimates until Sell Revision transfers approved revisions onto the open RO. That matches ARK’s additional-recommendation problem better than rewinding the whole visit.
+
+## What this packet does not do
+
+It does not implement the new workflow, migrate shops, advance the SaaS pin, deploy, or change Canned Jobs Phase 1b. Owner decisions remain unapproved until signed in [OWNER_DECISIONS.md](OWNER_DECISIONS.md).
+
+## Review request
+
+Approve or reject Alternative C, then sign the owner register. Implementation slices in [IMPLEMENTATION_SLICES.md](IMPLEMENTATION_SLICES.md) start with integrity prerequisites, then customer release, then lifecycle projection. No slice should ship a board move that authorizes or posts.

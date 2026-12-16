@@ -1,0 +1,106 @@
+# Automation and events
+
+## Existing writers and events
+
+Central authority: `RepairOrderLifecycleTransition`. Events: `RepairOrderLifecycleChanged`, concern disposition/production, estimate sent/viewed, posted, part procurement event names.
+
+Automatic RO status today:
+
+| Trigger | Result | Authority |
+| --- | --- | --- |
+| First estimate line on Draft | Estimate | lifecycle move |
+| SMS/email estimate send from Draft/Estimate | Waiting Approval if allowed | lifecycle move after send |
+| Customer/staff authorization with invoiceable approved work | Approved then Ready for Work if not past approval | lifecycle move |
+| Authorization fully revoked | Waiting Approval | **direct write** |
+
+Parts sync updates concern production, not RO status. Clock does not update production.
+
+## Proposed automations
+
+Each row is a recommendation, not current behavior.
+
+### Estimate presented / request approval
+
+- Trigger: staff present eligible concerns.
+- Preconditions: I0 readiness; concerns Recommended; RO not Closed.
+- Result: presentation rows; token; Estimates → Waiting Approval label/column.
+- Idempotence: re-present same revision is a no-op; new revision updates presentation.
+- Concurrency: RO estimate version.
+- Audit: presentation event.
+- Failure: do not mark viewed; delivery failure separate.
+- Override: staff can un-present unapproved concerns.
+- Notification: optional send after present.
+
+### Customer approves applicable work
+
+- Trigger: portal or shop authorization.
+- Preconditions: presented revision matches; I0; concern still Recommended.
+- Result: disposition Approved; ApprovalEvent; if primary Estimates, advance to WIP (default).
+- Idempotence: same concern already Approved is no-op.
+- Concurrency: reject stale revision.
+- Manual override: staff authorization with recorded method.
+- Notification: staff attention, not a customer status fiction.
+
+### Technician starts authorized work
+
+- Trigger: start production on authorized Repair Action.
+- Preconditions: concern Approved (or shop policy allows diagnostic Draft/Recommended production without billing).
+- Result: production In Progress; if primary Estimates and work is authorized, may move WIP.
+- Must not start from unauthorized billable repair.
+- Clock start is not this trigger.
+
+### Required parts received
+
+- Trigger: procurement received/installed/customer in hand.
+- Result: clear parts blocker; concern Waiting Parts → Pending if no other unresolved approved parts.
+- Do not auto-set In Progress.
+- RO Waiting Parts column updates by derivation.
+
+### All authorized work completed
+
+- Trigger: last authorized concern/RA completed.
+- Preconditions: work-completion authorization.
+- Result: suggest Completed; do not auto-close. Optional auto-complete if shop enables it and QC policy satisfied.
+- Idempotence: already Completed is no-op.
+
+### QC passes
+
+- Trigger: verification passed if QC enabled.
+- Result: allow Completed. Fail reopens production.
+
+### Invoice posted
+
+- Trigger: post action or paid close when ready.
+- Preconditions: issued invoice, zero balance, I0, not lost.
+- Result: posted_at. Not a lifecycle primary change by itself.
+
+### Payment recorded
+
+- Trigger: ledger payment.
+- Result: balance projection; paid close still explicit unless shop enables auto-close-when-paid-and-released. Default: do not auto-close.
+
+### Vehicle released
+
+- Trigger: staff records release.
+- Result: release event; Ready for Pickup blocker clears.
+- Not payment.
+
+## Central authority
+
+Extend `RepairOrderLifecycleTransition`. Do not add a second engine. Retreat must call the authority. Presentation should be a document/authorization service, not a status side effect.
+
+No event sourcing. Operational events already provide audit. Derived blockers recompute from current facts.
+
+## Circular chains to avoid
+
+Present → status Waiting Approval → present.  
+Authorization → Approved → authorization.  
+Parts received → RO waiting_parts → parts.  
+Completed → invoice → Completed.  
+Close → post → close.
+
+Status may follow facts; facts must not be written because a label changed, except explicit staff actions that already have their own authority (authorize, post, pay).
+
+## Competing writers to eliminate
+
+`RetreatRepairOrderAfterAuthorizationRevocationAction` direct update. Custom terminal close skip. Any future board drop that writes `repair_orders.status` directly.

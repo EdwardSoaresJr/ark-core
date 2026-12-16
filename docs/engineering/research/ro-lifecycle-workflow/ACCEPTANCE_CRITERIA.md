@@ -1,0 +1,68 @@
+# Acceptance criteria
+
+For later implementation after owner approval. This packet itself is accepted when an independent reviewer can trace claims to source and the owner register remains unsigned.
+
+## Packet acceptance
+
+- Provenance distinguishes Core main, Stancl pin, documented production, unreleased I0/Phase 1a, and this proposal.
+- Inventory covers RO, concern, RA, parts, invoice, payment, appointment, inspection, clock, board, portal.
+- Dependency matrix cites files and methods.
+- Industry claims are sourced or marked unverified.
+- Thirty scenarios are tabulated.
+- No production workflow code changed.
+- Canned Jobs Phase 1b untouched.
+- PR is documentation-only.
+
+## Later product acceptance (when implementation is authorized)
+
+### Lifecycle
+
+- Staff see only Estimates, WIP, Completed, Closed as primary states.
+- Draft is not a selectable status.
+- Additional presented recommendations do not move WIP back to Estimates.
+- Close Paid, On account, and Lost still enforce current financial meaning.
+- Solo shops can complete a visit without unused intermediate statuses.
+
+### Release and portal
+
+- Unpresented Recommended work is absent from customer estimate token pages, PDFs, and hub estimate content.
+- Request approval / copy-link presents eligible work after I0 readiness.
+- Additional work can be presented while authorized work continues.
+- Failed SMS does not record a customer view.
+- First portal open still records view.
+- Authorize rejects a stale presented revision.
+
+### Integrity
+
+- I0 gates remain on every customer presentation and authorization path, including hub.
+- Retreat uses lifecycle authority.
+- Custom terminals cannot skip closeout.
+- Board/status change cannot post, pay, or authorize.
+- Issued invoices and approval events are not rewritten by workflow migration.
+
+### Board and technicians
+
+- Default five columns remain.
+- Mixed parts/approval conditions do not collapse to one false slug.
+- Technicians can start/complete authorized production without gaining close permission.
+- Clock out does not complete work.
+
+### Permissions
+
+- Server rejects under-privileged HTTP calls for present, authorize, complete, close, configure.
+- Close requires closeout capability.
+
+### Reports
+
+- Metric cutover is flagged. Pre-cutover queries keep historical definitions.
+- Lost remains excluded from sales.
+
+### Migration
+
+- Historical slugs and timestamps preserved.
+- Open customer links continue to work after backfill rules.
+- Rollback of application code still serves shops on legacy slugs.
+
+### Accessibility
+
+- New controls meet the project WCAG 2.2 AA engineering standard on the changed surfaces, with evidence, without claiming certification.

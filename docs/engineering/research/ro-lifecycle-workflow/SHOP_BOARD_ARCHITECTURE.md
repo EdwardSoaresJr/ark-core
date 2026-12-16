@@ -1,0 +1,61 @@
+# Shop Board architecture
+
+## Current behavior
+
+Default lanes (`JobBoardLaneCatalogDefaults.php:23-66`):
+
+1. Estimates
+2. Waiting Approval
+3. Waiting Parts
+4. Work in Progress
+5. Completed
+
+Placement: `JobBoardLaneCatalog::columnKeyForRepairOrder` reads the status definition’s `advisor_lane_key`, skips terminal/inactive/`show_on_advisor_board=false`, and falls back to lane mapping. Draft and Estimate map to Estimates. Closed maps to no column. Unrecognized custom lane keys fall to the first configured lane (`JobBoardListPageBuilder.php:132-134`).
+
+Filters: search, technician, sort, list vs cards (`JobBoardListPageBuilder`). Technician options come from advisor home projections.
+
+No Shop Board drag-and-drop writer was found. Kanban is a read projection (`home-board-kanban.blade.php`). Card click opens the RO. Lifecycle change is the RO menu.
+
+Technician board uses different lane groups (`RepairOrderStatusCatalogDefaults::technicianWorkboardLanes`).
+
+Settings: lane name, color, sort, active; at least one active lane. Custom statuses can create their own lane.
+
+## Recommendation
+
+Keep the five familiar default columns. They are **projections**, not a second status engine.
+
+| Column | Placement rule |
+| --- | --- |
+| Estimates | Primary Estimates, and no released work awaiting authorization |
+| Waiting Approval | Primary Estimates or WIP **and** presented work awaiting decision. WIP cars with additional approval stay visible here **or** in WIP with an approval chip — owner decision D-13. Recommended: stay in WIP, Waiting Approval column also lists them as a filter/lane overlay so additional approval is not lost. Simpler default: WIP column with Waiting Approval chip; Waiting Approval column includes Estimates-stage waiting cars only. |
+| Waiting Parts | Primary WIP **and** remaining authorized work blocked on parts. If some Repair Actions can proceed, prefer WIP with a parts chip rather than hiding the car in Waiting Parts. |
+| Work in Progress | Primary WIP and not solely parked by the Waiting Parts rule above |
+| Completed | Primary Completed. Closed stays off the board. Recent pickup overflow can remain a Completed subview. |
+
+Configurable: column order, names, colors, enable/disable extra columns, map optional labels to columns. System columns Estimates / WIP / Completed should remain available even if renamed.
+
+## Persisted vs derived
+
+Board column is a **derived projection**. Do not persist `board_column` on the RO. Persist primary state, optional label, and the facts that derivation needs.
+
+Manual movement: if drag-and-drop is later added, drop target requests a lifecycle or label change through `RepairOrderLifecycleTransition` / label writer. Dropping on Completed runs completion gates. Dropping on Closed is forbidden or opens the close dialog. Dropping never authorizes, posts, or captures payment.
+
+Current board has no drag, which already satisfies the financial-safety constraint. Do not add drag until transition authority and release rules are in place.
+
+## Multiple simultaneous blockers
+
+Card shows primary state, one operational label, and at most two blocker chips (parts, approval, unpaid, unassigned). Overflow in the RO, not a wall of badges.
+
+Unassigned work: filter, not a column, unless the shop adds a custom column mapped from the Awaiting Technician label.
+
+## Completed and closed visibility
+
+Completed remains on the board until Closed or until the shop’s pickup overflow rule. Closed never occupies a default column. Archived labels do not remove the card; they fall back to the primary column.
+
+## Technician and advisor filters
+
+Keep tech filter. Add unassigned filter. Advisor filter only if assignment of advisor exists as a stored field; this review did not treat advisor assignment as a lifecycle status.
+
+## Contradiction to avoid
+
+A Waiting Parts **column** that requires the RO status `waiting_parts` will disagree with derived parts truth. After migration, column membership must follow derived approved-parts blockers, with optional label as a hint.
