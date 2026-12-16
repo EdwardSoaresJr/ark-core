@@ -12,6 +12,7 @@ use App\Models\User;
 use Database\Seeders\ArkAuthorizationSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Spatie\Permission\PermissionRegistrar;
 
 beforeEach(function (): void {
     $this->seed(ArkAuthorizationSeeder::class);
@@ -128,7 +129,8 @@ test('library paginates searches filters and keeps picker search unchanged', fun
     $this->actingAs($admin)
         ->getJson(route('operations.work-templates.search', ['q' => 'hidden note alpha']))
         ->assertOk()
-        ->assertJsonCount(0, 'templates');
+        ->assertJsonPath('templates.0.title', 'Job 02')
+        ->assertJsonMissingPath('templates.0.lines');
 });
 
 test('default categories seed idempotently and preserve shop edits', function (): void {
@@ -520,14 +522,14 @@ function phase1bDropCategoryColumn(): void
         Schema::table('work_templates', function ($table): void {
             $table->dropForeign(['category_id']);
         });
-    } catch (\Throwable) {
+    } catch (Throwable) {
     }
 
     try {
         Schema::table('work_templates', function ($table): void {
             $table->dropIndex('work_tpl_category_idx');
         });
-    } catch (\Throwable) {
+    } catch (Throwable) {
     }
 
     if (Schema::hasColumn('work_templates', 'category_id')) {
@@ -760,7 +762,7 @@ test('category authorization rejects forged and unauthorized http mutations', fu
     expect($job->fresh()->title)->toBe('Guarded job');
 
     $manager->revokePermissionTo(ArkCapability::CannedJobsManage->value);
-    app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+    app(PermissionRegistrar::class)->forgetCachedPermissions();
     $this->actingAs($manager->fresh())
         ->post(route('operations.canned-jobs.categories.store'), ['name' => 'Revoked'])
         ->assertForbidden();

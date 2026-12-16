@@ -203,11 +203,11 @@
             <button
                 type="button"
                 class="btn btn-sm"
-                aria-label="Add Common Job"
-                title="Add Common Job to this concern"
+                aria-label="Add Canned Job"
+                title="Add Canned Job to this concern"
                 @click="window.dispatchEvent(new CustomEvent('ark-workspace-modal-open', { detail: { task: 'saved-work', context: { concernId: {{ $concern->id }} }, invokeEl: $event.currentTarget } }))"
             >
-                + Common Job
+                + Canned Job
             </button>
         </div>
     @endif
@@ -220,11 +220,11 @@
             <button
                 type="button"
                 class="btn btn-sm"
-                aria-label="Add Common Job"
-                title="Add Common Job to this concern"
+                aria-label="Add Canned Job"
+                title="Add Canned Job to this concern"
                 @click="window.dispatchEvent(new CustomEvent('ark-workspace-modal-open', { detail: { task: 'saved-work', context: { concernId: {{ $concern->id }} }, invokeEl: $event.currentTarget } }))"
             >
-                + Common Job
+                + Canned Job
             </button>
             <button
                 type="button"
@@ -277,12 +277,12 @@
             <button
                 type="button"
                 class="btn btn-sm"
-                aria-label="Add Common Job"
-                title="Add Common Job to this concern"
+                aria-label="Add Canned Job"
+                title="Add Canned Job to this concern"
                 @click="window.dispatchEvent(new CustomEvent('ark-workspace-modal-open', { detail: { task: 'saved-work', context: { concernId: {{ $concern->id }} }, invokeEl: $event.currentTarget } }))"
             >
                 @include('operations.repair-orders.partials.workspace-modal.compose-icon', ['icon' => 'saved-work'])
-                <span class="ms-1" data-compose-label>Common Job</span>
+                <span class="ms-1" data-compose-label>Canned Job</span>
             </button>
             @foreach ($scopeComposeButtons as $composeButton)
                 <button

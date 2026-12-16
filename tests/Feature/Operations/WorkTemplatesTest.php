@@ -349,6 +349,7 @@ test('apply endpoint can attach saved work to an existing concern', function () 
             'work_template_id' => $template->id,
             'repair_order_concern_id' => $concern->id,
             WorksheetMutationIdempotency::FIELD => 'tpl-apply-existing-concern',
+            ...cannedJobApplyFields($user, $repairOrder, $template),
         ])
         ->assertRedirect();
 
@@ -367,6 +368,7 @@ test('apply endpoint is idempotent for the same worksheet key', function () {
     $payload = [
         'work_template_id' => $template->id,
         WorksheetMutationIdempotency::FIELD => 'tpl-apply-test-1',
+        ...cannedJobApplyFields($user, $repairOrder, $template),
     ];
 
     $this->actingAs($user)
@@ -391,10 +393,16 @@ test('search finds templates by partial title', function () {
     makeWorkTemplateFixture('Spark Plug Replacement');
 
     $this->actingAs($user)
-        ->getJson(route('operations.work-templates.search', ['q' => 'front bra']))
+        ->getJson(route('operations.work-templates.search', ['q' => 'Spark Plug']))
         ->assertOk()
         ->assertJsonCount(1, 'templates')
-        ->assertJsonPath('templates.0.title', 'Front Brake Service');
+        ->assertJsonPath('templates.0.title', 'Spark Plug Replacement');
+
+    $this->actingAs($user)
+        ->getJson(route('operations.work-templates.search', ['q' => 'front bra']))
+        ->assertOk()
+        ->assertJsonFragment(['title' => 'Front Brake Service'])
+        ->assertJsonFragment(['title' => 'Spark Plug Replacement']);
 });
 
 test('labor from template uses shop labor pricing authority', function () {

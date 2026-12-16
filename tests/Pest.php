@@ -6,6 +6,7 @@ use App\Ark\Operations\Approvals\ApprovalType;
 use App\Ark\Operations\Conversations\Conversation;
 use App\Ark\Operations\Conversations\ConversationContactSurface;
 use App\Ark\Operations\Customers\Customer;
+use App\Ark\Operations\Payments\Capture\PaymentCaptureReadinessProjection;
 use App\Ark\Operations\PhoneNumber;
 use App\Ark\Operations\RepairOrders\ConcernBillingPosture;
 use App\Ark\Operations\RepairOrders\RepairOrder;
@@ -21,8 +22,10 @@ use App\Ark\Platform\Voice\ManagedVoiceGate;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
+use Tests\Support\FakeStanclTenancy;
 use Tests\TestCase;
 
+require_once __DIR__.'/Support/CannedJobApplyFixture.php';
 require_once __DIR__.'/Support/FinancialAuthorityFixture.php';
 require_once __DIR__.'/Support/FinancialCloseout.php';
 require_once __DIR__.'/Support/PostedInvoiceSnapshot.php';
@@ -62,7 +65,7 @@ pest()->extend(TestCase::class)
     ->beforeEach(function (): void {
         // Hosted catalog / FakeStancl fixtures must not leak across Feature files in focused CI.
         clearHostedTenantCatalog();
-        \Tests\Support\FakeStanclTenancy::clear();
+        FakeStanclTenancy::clear();
 
         if (! Schema::hasTable('shop_settings') || ! Schema::hasColumn('shop_settings', 'shop_timezone')) {
             return;
@@ -72,7 +75,7 @@ pest()->extend(TestCase::class)
         ManagedVoiceGate::resetMemo();
         // Take-payment readiness is process-memoized; prior Feature files in a focused
         // suite can leave ready=false and hide "Take payment" / Reader UI.
-        \App\Ark\Operations\Payments\Capture\PaymentCaptureReadinessProjection::resetMemo();
+        PaymentCaptureReadinessProjection::resetMemo();
 
         $settings = ShopSettings::current();
 

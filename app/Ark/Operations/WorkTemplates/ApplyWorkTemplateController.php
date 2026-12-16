@@ -9,6 +9,7 @@ use App\Ark\Operations\RepairOrders\RepairOrderConcern;
 use App\Ark\Operations\RepairOrders\RepairOrderConcurrency;
 use App\Ark\Operations\RepairOrders\RepairOrderLine;
 use App\Ark\Operations\RepairOrders\WorksheetMutationIdempotency;
+use App\Ark\Runtime\Authorization\ArkCapability;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -22,21 +23,31 @@ final class ApplyWorkTemplateController
         ApplyWorkTemplateAction $apply,
         RepairOrderConcurrency $concurrency,
         ResolveHistoricalWorkRecall $historicalRecall,
+        WorkTemplateApplyLock $applyLock,
+        AppliedCannedJobDuplicates $duplicates,
     ): RedirectResponse {
         $repairOrder->ensureOpenForEditing();
-        $concurrency->guard($request, $repairOrder);
 
         $idempotencyKey = WorksheetMutationIdempotency::keyFrom($request);
-        $cached = WorksheetMutationIdempotency::recall($repairOrder, 'work_template.apply', $idempotencyKey);
-        if (is_array($cached) && isset($cached['work_group_id'])) {
-            return redirect()
-                ->route('operations.repair-orders.show', $repairOrder)
-                ->withFragment('repair-action-'.$cached['work_group_id'])
-                ->with('status', 'Saved work added.');
+        $replay = $this->replay($repairOrder, $idempotencyKey);
+        if ($replay instanceof RedirectResponse) {
+            return $replay;
         }
+
+        $concurrency->guard($request, $repairOrder);
+
+        $replay = $this->replay($repairOrder, $idempotencyKey);
+        if ($replay instanceof RedirectResponse) {
+            return $replay;
+        }
+
+        abort_unless($request->user()?->can(ArkCapability::RepairOrdersManage->value) === true, 403);
 
         $data = $request->validate([
             'work_template_id' => ['required', 'integer', 'exists:work_templates,id'],
+            'lock_version' => ['required', 'integer', 'min:1'],
+            'preview_fingerprint' => ['required', 'string', 'size:64'],
+            'confirm_duplicate' => ['nullable', 'boolean'],
             'repair_order_concern_id' => [
                 'nullable',
                 'integer',
@@ -53,6 +64,20 @@ final class ApplyWorkTemplateController
         ]);
 
         $template = WorkTemplate::query()->findOrFail($data['work_template_id']);
+        $template = $applyLock->lock($template);
+
+        if ($template->isRetired()) {
+            throw ValidationException::withMessages([
+                'work_template_id' => 'That canned job has been retired.',
+            ]);
+        }
+
+        if ((int) $template->lock_version !== (int) $data['lock_version']
+            || ! WorkTemplateApplyFingerprint::matches($template, $data['preview_fingerprint'])) {
+            throw ValidationException::withMessages([
+                'preview_fingerprint' => 'This canned job changed since preview. Refresh the preview and try again.',
+            ]);
+        }
 
         $concern = null;
         if (filled($data['repair_order_concern_id'] ?? null)) {
@@ -66,6 +91,12 @@ final class ApplyWorkTemplateController
             $data,
             $historicalRecall,
         );
+
+        if ($duplicates->for($repairOrder, $template)->isNotEmpty() && ! (bool) ($data['confirm_duplicate'] ?? false)) {
+            throw ValidationException::withMessages([
+                'confirm_duplicate' => 'This canned job is already on this repair order. Confirm to apply it again.',
+            ]);
+        }
 
         $newConcernIntent = $concern === null && filled($data['recommendation_intent'] ?? null)
             ? RecommendationIntent::from($data['recommendation_intent'])
@@ -100,6 +131,19 @@ final class ApplyWorkTemplateController
             ->route('operations.repair-orders.show', $repairOrder)
             ->withFragment('repair-action-'.$result['work_group']->id)
             ->with('status', self::statusMessage($result));
+    }
+
+    private function replay(RepairOrder $repairOrder, ?string $idempotencyKey): ?RedirectResponse
+    {
+        $cached = WorksheetMutationIdempotency::recall($repairOrder, 'work_template.apply', $idempotencyKey);
+        if (! is_array($cached) || ! isset($cached['work_group_id'])) {
+            return null;
+        }
+
+        return redirect()
+            ->route('operations.repair-orders.show', $repairOrder)
+            ->withFragment('repair-action-'.$cached['work_group_id'])
+            ->with('status', 'Canned job added.');
     }
 
     /**
@@ -156,7 +200,6 @@ final class ApplyWorkTemplateController
             }
         }
 
-        // If the advisor reviewed a per-line map that no longer matches server allocation, require renewed review.
         $clientMap = $data['hours_by_template_line_id'] ?? null;
         if (is_array($clientMap) && $clientMap !== []) {
             foreach ($projection->hoursByTemplateLineId as $templateLineId => $hours) {
@@ -198,11 +241,11 @@ final class ApplyWorkTemplateController
             ->first();
 
         if ($conflict === null) {
-            return 'Saved work added.';
+            return 'Canned job added.';
         }
 
         return sprintf(
-            'Saved work added. Its labor price of $%s/hr differs from the %s labor rate of $%s/hr; confirm which rate to bill.',
+            'Canned job added. Its labor price of $%s/hr differs from the %s labor rate of $%s/hr; confirm which rate to bill.',
             number_format($conflict['quoted_cents'] / 100, 2),
             $conflict['billing'],
             number_format($conflict['program_cents'] / 100, 2),

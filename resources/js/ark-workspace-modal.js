@@ -47,7 +47,7 @@ export function arkWorkspaceModal(config = {}) {
         note: 'Add Note',
         oil: 'Engine Oil Service',
         testing: 'Testing Package',
-        'saved-work': 'Common Job',
+        'saved-work': 'Canned Job',
         evidence: 'Photo',
         document: 'Paperwork',
         'hub-document': 'Add Document',
@@ -79,7 +79,7 @@ export function arkWorkspaceModal(config = {}) {
         note: '',
         oil: 'Authorize this maintenance package.',
         testing: 'Authorize this testing package.',
-        'saved-work': 'Creates a new concern. Recommendation status comes from the saved job - change it if needed.',
+        'saved-work': 'Preview the canned job, then apply it.',
         evidence: 'Attach a photo, video, or PDF to this repair order.',
         document: 'Scan, upload, or attach existing paperwork for this visit.',
         'hub-document': 'Scan or upload paperwork for this customer.',
@@ -111,7 +111,7 @@ export function arkWorkspaceModal(config = {}) {
         note: 'Add Note',
         oil: 'Add Engine Oil Service',
         testing: 'Authorize Testing Package',
-        'saved-work': 'Add Work',
+        'saved-work': 'Apply',
         evidence: 'Attach Photo',
         document: '',
         'hub-document': '',
@@ -263,7 +263,7 @@ export function arkWorkspaceModal(config = {}) {
             }
 
             if (this.task === 'saved-work' && this.context?.concernId) {
-                return 'Adds a Repair Action under this concern. Nothing is applied until you add it.';
+                return 'Adds a Repair Action under this concern.';
             }
 
             if (this.task === 'review-estimate-notes' && this.context.concernId) {
@@ -492,6 +492,11 @@ export function arkWorkspaceModal(config = {}) {
             this.open = true;
 
             this.$nextTick(() => {
+                if (this.task === 'saved-work') {
+                    const panel = this.$el?.querySelector?.('[x-show="task === \'saved-work\'"]');
+                    window.Alpine?.$data?.(panel)?.resetForOpen?.();
+                }
+
                 this.syncLineCreateForm();
                 this.syncDeleteAvailability();
                 this.focusFirstUsefulInput();
@@ -1113,14 +1118,20 @@ export function arkWorkspaceModal(config = {}) {
                 const panel = form.closest('[x-data]');
                 const picker = window.Alpine?.$data?.(panel);
 
-                if (! picker?.selectedId) {
-                    this.validationMessage = 'Select a Common Job to add.';
+                if (! picker?.selectedId || ! picker?.previewFingerprint) {
+                    this.validationMessage = 'Select a canned job to apply.';
 
                     return false;
                 }
 
                 if (picker?.recall?.requires_review && ! picker?.laborConfirmed) {
                     this.validationMessage = 'Confirm suggested hours from shop history, or clear the suggestion.';
+
+                    return false;
+                }
+
+                if (picker?.duplicates?.length && ! picker?.duplicateConfirmed) {
+                    this.validationMessage = 'Confirm to apply this canned job again.';
 
                     return false;
                 }

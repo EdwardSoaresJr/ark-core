@@ -1,31 +1,54 @@
 /**
- * Workspace Modal Saved Work picker - search, Historical Work Recall, Dragon Assist (async).
+ * Repair order Canned Job picker: search, structural preview, historical labor.
  */
 export function arkSavedWorkPicker(config = {}) {
     return {
         searchUrl: config.searchUrl || '',
+        previewUrlTemplate: config.previewUrlTemplate || '',
         recallUrlTemplate: config.recallUrlTemplate || '',
-        assistUrlTemplate: config.assistUrlTemplate || '',
-        assistStatusUrlTemplate: config.assistStatusUrlTemplate || '',
         concernId: config.concernId || null,
         priorities: config.priorities || [],
         recommendationPosture: config.defaultPosture || '',
         query: '',
+        category: 'all',
+        categories: [],
         results: [],
+        page: 1,
+        hasMore: false,
+        filterState: 'ok',
+        filterMessage: '',
         selected: null,
         selectedId: null,
+        preview: null,
+        duplicates: [],
+        duplicateConfirmed: false,
+        lockVersion: null,
+        previewFingerprint: '',
         recall: null,
-        assist: null,
-        assistStatus: null,
-        assistPollTimer: null,
         laborHours: '',
         laborConfirmed: false,
         loading: false,
+        previewLoading: false,
         recallLoading: false,
+        errorMessage: '',
+        activeIndex: -1,
 
         async boot() {
+            await this.resetForOpen();
+        },
+
+        async resetForOpen() {
+            this.query = '';
+            this.category = 'all';
+            this.clearSelection();
+            this.errorMessage = '';
+            this.filterState = 'ok';
+            this.filterMessage = '';
             this.syncFromModal();
             await this.search();
+            this.$nextTick?.(() => {
+                this.$el?.querySelector?.('#workspace-saved-work-search')?.focus();
+            });
         },
 
         syncFromModal() {
@@ -49,18 +72,28 @@ export function arkSavedWorkPicker(config = {}) {
             }
         },
 
-        async search() {
+        async search(reset = true) {
             if (! this.searchUrl) {
                 return;
             }
 
+            if (reset) {
+                this.page = 1;
+                this.results = [];
+                this.activeIndex = -1;
+                this.clearSelection();
+            }
+
             this.loading = true;
+            this.errorMessage = '';
 
             try {
                 const url = new URL(this.searchUrl, window.location.origin);
                 if (this.query.trim() !== '') {
                     url.searchParams.set('q', this.query.trim());
                 }
+                url.searchParams.set('category', this.category || 'all');
+                url.searchParams.set('page', String(this.page));
 
                 const response = await fetch(url.toString(), {
                     headers: {
@@ -72,32 +105,123 @@ export function arkSavedWorkPicker(config = {}) {
 
                 if (! response.ok) {
                     this.results = [];
-
+                    this.hasMore = false;
+                    this.errorMessage = 'Canned jobs could not be loaded.';
                     return;
                 }
 
                 const payload = await response.json();
-                this.results = Array.isArray(payload.templates) ? payload.templates : [];
+                const rows = Array.isArray(payload.templates) ? payload.templates : [];
+                this.results = reset ? rows : this.results.concat(rows);
+                this.hasMore = Boolean(payload.has_more);
+                this.categories = Array.isArray(payload.categories) ? payload.categories : [];
+                this.filterState = payload.filter?.state || 'ok';
+                this.filterMessage = payload.filter?.message || '';
             } catch {
                 this.results = [];
+                this.hasMore = false;
+                this.errorMessage = 'Canned jobs could not be loaded.';
             } finally {
                 this.loading = false;
             }
         },
 
-        async select(item) {
-            this.stopAssistPoll();
+        async loadMore() {
+            if (! this.hasMore || this.loading) {
+                return;
+            }
+
+            this.page += 1;
+            await this.search(false);
+        },
+
+        async changeCategory() {
+            this.clearSelection();
+            await this.search();
+        },
+
+        clearSelection() {
+            this.selected = null;
+            this.selectedId = null;
+            this.preview = null;
+            this.duplicates = [];
+            this.duplicateConfirmed = false;
+            this.lockVersion = null;
+            this.previewFingerprint = '';
+            this.recall = null;
+            this.laborConfirmed = false;
+            this.laborHours = '';
+        },
+
+        async select(item, index = -1) {
             this.selected = item;
             this.selectedId = item?.id ?? null;
+            this.activeIndex = index;
+            this.preview = null;
+            this.duplicates = [];
+            this.duplicateConfirmed = false;
+            this.lockVersion = null;
+            this.previewFingerprint = '';
             this.recall = null;
-            this.assist = null;
-            this.assistStatus = null;
             this.laborConfirmed = false;
-            this.laborHours = this.templateLaborHours(item) ?? '';
-            this.recommendationPosture = item?.information_only
-                ? 'information_only'
-                : (item?.recommendation_priority || item?.recommendation_posture || '');
+            this.laborHours = '';
+            this.errorMessage = '';
 
+            if (! this.selectedId) {
+                return;
+            }
+
+            await Promise.all([this.loadPreview(), this.loadRecall()]);
+        },
+
+        async loadPreview() {
+            if (! this.previewUrlTemplate || ! this.selectedId) {
+                return;
+            }
+
+            this.previewLoading = true;
+
+            try {
+                const url = new URL(
+                    this.previewUrlTemplate.replace('__TEMPLATE__', String(this.selectedId)),
+                    window.location.origin,
+                );
+                if (this.concernId) {
+                    url.searchParams.set('concern_id', String(this.concernId));
+                }
+
+                const response = await fetch(url.toString(), {
+                    headers: {
+                        Accept: 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    credentials: 'same-origin',
+                });
+
+                if (! response.ok) {
+                    this.errorMessage = 'This canned job preview is no longer available.';
+                    this.clearSelection();
+                    return;
+                }
+
+                const payload = await response.json();
+                this.preview = payload.preview || null;
+                this.duplicates = Array.isArray(payload.duplicates) ? payload.duplicates : [];
+                this.lockVersion = payload.lock_version ?? null;
+                this.previewFingerprint = payload.preview_fingerprint || '';
+                this.recommendationPosture = this.preview?.information_only
+                    ? 'information_only'
+                    : (this.preview?.recommendation_priority || this.preview?.recommendation_posture || '');
+                this.laborHours = this.templateLaborHours(this.preview) ?? '';
+            } catch {
+                this.errorMessage = 'This canned job preview could not be loaded.';
+                this.preview = null;
+            } finally {
+                this.previewLoading = false;
+            }
+        },
+
+        async loadRecall() {
             if (! this.selectedId || ! this.recallUrlTemplate) {
                 return;
             }
@@ -126,10 +250,6 @@ export function arkSavedWorkPicker(config = {}) {
                 } else if (this.recall?.template_default_hours != null) {
                     this.laborHours = String(this.recall.template_default_hours);
                 }
-
-                if (this.recall && this.recall.tier !== 'none') {
-                    this.requestAssist();
-                }
             } catch {
                 this.recall = null;
             } finally {
@@ -137,98 +257,36 @@ export function arkSavedWorkPicker(config = {}) {
             }
         },
 
-        async requestAssist() {
-            if (! this.assistUrlTemplate || ! this.selectedId) {
+        onSearchKey(event) {
+            if (event.key === 'ArrowDown') {
+                event.preventDefault();
+                this.moveSelection(1);
+            } else if (event.key === 'ArrowUp') {
+                event.preventDefault();
+                this.moveSelection(-1);
+            } else if (event.key === 'Enter' && this.activeIndex >= 0 && this.results[this.activeIndex]) {
+                event.preventDefault();
+                this.select(this.results[this.activeIndex], this.activeIndex);
+            }
+        },
+
+        moveSelection(delta) {
+            if (this.results.length === 0) {
                 return;
             }
 
-            this.assistStatus = 'reviewing';
-
-            try {
-                const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
-                const url = this.assistUrlTemplate.replace('__TEMPLATE__', String(this.selectedId));
-                const response = await fetch(url, {
-                    method: 'POST',
-                    headers: {
-                        Accept: 'application/json',
-                        'Content-Type': 'application/json',
-                        'X-Requested-With': 'XMLHttpRequest',
-                        ...(csrf ? { 'X-CSRF-TOKEN': csrf } : {}),
-                    },
-                    credentials: 'same-origin',
-                    body: '{}',
-                });
-
-                if (! response.ok) {
-                    this.assistStatus = null;
-
-                    return;
-                }
-
-                const payload = await response.json();
-                this.assist = payload.assist || null;
-
-                if (this.assist?.available) {
-                    this.assistStatus = 'ready';
-
-                    return;
-                }
-
-                if (this.assist?.request_id) {
-                    this.pollAssist(this.assist.request_id);
-                } else {
-                    this.assistStatus = null;
-                }
-            } catch {
-                this.assistStatus = null;
-            }
+            const next = Math.min(this.results.length - 1, Math.max(0, this.activeIndex + delta));
+            this.activeIndex = next;
+            const button = this.$el?.querySelector?.(`[data-canned-job-index="${next}"]`);
+            button?.focus();
         },
 
-        pollAssist(requestId) {
-            this.stopAssistPoll();
-            let attempts = 0;
-
-            this.assistPollTimer = window.setInterval(async () => {
-                attempts += 1;
-                if (attempts > 30 || ! this.assistStatusUrlTemplate) {
-                    this.stopAssistPoll();
-                    this.assistStatus = null;
-
-                    return;
-                }
-
-                try {
-                    const url = this.assistStatusUrlTemplate.replace('__ASSIST__', encodeURIComponent(requestId));
-                    const response = await fetch(url, {
-                        headers: {
-                            Accept: 'application/json',
-                            'X-Requested-With': 'XMLHttpRequest',
-                        },
-                        credentials: 'same-origin',
-                    });
-
-                    if (! response.ok) {
-                        return;
-                    }
-
-                    const payload = await response.json();
-                    this.assist = payload.assist || null;
-
-                    if (this.assist?.available || this.assist?.status === 'failed') {
-                        this.assistStatus = this.assist?.available ? 'ready' : null;
-                        this.stopAssistPoll();
-                    }
-                } catch {
-                    // Keep polling quietly.
-                }
-            }, 2000);
+        linesOf(type) {
+            return (this.preview?.lines || []).filter((line) => line.type === type);
         },
 
-        stopAssistPoll() {
-            if (this.assistPollTimer) {
-                window.clearInterval(this.assistPollTimer);
-                this.assistPollTimer = null;
-            }
+        incompletePricing() {
+            return (this.preview?.lines || []).filter((line) => line.unknown_cost || line.unresolved_sell);
         },
 
         templateLaborHours(item) {
@@ -238,11 +296,15 @@ export function arkSavedWorkPicker(config = {}) {
         },
 
         canSubmit() {
-            if (! this.selectedId) {
+            if (! this.selectedId || ! this.previewFingerprint || this.previewLoading) {
                 return false;
             }
 
             if (this.recall?.requires_review && ! this.laborConfirmed) {
+                return false;
+            }
+
+            if (this.duplicates.length > 0 && ! this.duplicateConfirmed) {
                 return false;
             }
 
@@ -259,6 +321,12 @@ export function arkSavedWorkPicker(config = {}) {
             }
 
             return this.laborHours || '';
+        },
+
+        cancel() {
+            const modal = this.$el?.closest?.('#workspace-modal-host');
+            const data = modal ? window.Alpine?.$data?.(modal) : null;
+            data?.close?.({ force: true });
         },
     };
 }
