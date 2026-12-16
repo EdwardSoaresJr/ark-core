@@ -205,8 +205,8 @@ D1–D17, B1–B12: all **PASS** in `adversarial_results.json`. A–G: all check
 
 ## Release recommendation
 
-**READY FOR OWNER MERGE APPROVAL** — ChatGPT Architecture PASS + Junie Independent QA PASS + evidence on branch. Application SHA frozen at `49d21cdd`.
+**CLOSED — MERGED TO MAIN** as `9001a41711faacf01245cc8a540c5bf667ece4ef` (PR #381).
 
-Do **not** merge, deploy, or advance SaaS Core pins without explicit owner authorization. Do not begin subsequent Canned Jobs phases from this closeout.
+Accepted application SHA `49d21cdd`; CI MySQL skip `7ed3d4b4`. Final closure: [I0_CLOSURE.md](./I0_CLOSURE.md). Next phase proposal: [../NEXT_PHASE_PROPOSAL.md](../NEXT_PHASE_PROPOSAL.md).
 
-**Release: PR OPEN. Final release approval pending.**
+Production deploy and SaaS Core pin were **not** advanced. Do not begin Phase 1 implementation until Architecture Review of the next-phase proposal + owner authorization.
