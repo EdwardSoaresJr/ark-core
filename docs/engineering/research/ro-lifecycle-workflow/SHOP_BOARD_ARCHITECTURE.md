@@ -14,9 +14,13 @@ Placement: `JobBoardLaneCatalog::columnKeyForRepairOrder` reads the status defin
 
 Filters: search, technician, sort, list vs cards (`JobBoardListPageBuilder`). Technician options come from advisor home projections.
 
-No Shop Board drag-and-drop writer was found. Kanban is a read projection (`home-board-kanban.blade.php`). Card click opens the RO. Lifecycle change is the RO menu.
+No Shop Board drag-and-drop writer was found. Home kanban cards are a read projection: the status badge links to the RO (`home-board-kanban.blade.php`, `home-board-card.blade.php:85-88`).
+
+Queue and technician workboard cards, intake qualification cards, and conversation context menus render `lifecycle-status-menu`. That menu POSTs `operations.repair-orders.lifecycle.update` for ordinary moves (`lifecycle-status-menu.blade.php:62-69`). Close choices send the user to the RO for confirmation (`RepairOrderLifecycleSelectProjection::boardMoves`, `:222-241`). A chip can therefore move an RO to Ready Pickup, stamp `closed_at`, and attempt invoice issue without opening the builder. Close still cannot silently post from the chip.
 
 Technician board uses different lane groups (`RepairOrderStatusCatalogDefaults::technicianWorkboardLanes`).
+
+Close options on those menus inherit the select-cache close check, which ignores the close variant (DEF-21). Server PATCH remains the authority.
 
 Settings: lane name, color, sort, active; at least one active lane. Custom statuses can create their own lane.
 
@@ -40,7 +44,7 @@ Board column is a **derived projection**. Do not persist `board_column` on the R
 
 Manual movement: if drag-and-drop is later added, drop target requests a lifecycle or label change through `RepairOrderLifecycleTransition` / label writer. Dropping on Completed runs completion gates. Dropping on Closed is forbidden or opens the close dialog. Dropping never authorizes, posts, or captures payment.
 
-Current board has no drag, which already satisfies the financial-safety constraint. Do not add drag until transition authority and release rules are in place.
+Current home board has no drag. Queue status chips are already lifecycle moves, including Ready Pickup side effects. Do not add drag, and do not let chip moves authorize, post, capture payment, or skip invoice-issue failure handling. Chip Ready Pickup must use the same visible invoice-failure rules as the RO menu.
 
 ## Multiple simultaneous blockers
 

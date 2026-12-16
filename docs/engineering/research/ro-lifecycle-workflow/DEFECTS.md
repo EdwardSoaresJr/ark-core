@@ -42,11 +42,11 @@ Route allows manage or lifecycle. Posting route requires closeout. Close is a co
 
 ### DEF-09 `closedBetween` treats unfinished close as completed
 
-`completedStatuses()` includes ReadyPickup, Invoiced, and Completed. `closedAtSql` falls back to `updated_at` for those statuses. Cycle-time and “closed” windows can include cars still in the shop.
+`completedStatuses()` includes ReadyPickup, Invoiced, and Completed. `closedAtSql` falls back to `updated_at` for those statuses. Ready Pickup also stamps `closed_at` (`RepairOrderLifecycleTransition.php:317-319`, `RepairOrderOperationalDates.php:23-32,61-63`). Cycle-time and “closed” windows can include cars still in the shop, using the pickup timestamp as the close date.
 
-### DEF-10 Ready Pickup auto-invoice failure is silent
+### DEF-10 Ready Pickup auto-invoice failure is silent or uncaught
 
-`issueFinalInvoiceIfEligible` catches `RuntimeException` and logs. Status still becomes Ready Pickup. Later close blocks on missing invoice.
+Ready Pickup is not terminal, so `move()` runs outside a transaction (`RepairOrderLifecycleTransition.php:367-369`). The status write and `closed_at` stamp happen before invoice issue (`:317-323`). `issueFinalInvoiceIfEligible` catches only `RuntimeException` and logs (`:399-408`). I0 final-invoice readiness throws `ValidationException` (`BillableWorkReadiness.php:144-150`, called from `GenerateInvoiceSnapshotAction.php:31`). That exception is not swallowed. The RO can already be Ready Pickup with `closed_at` set when the request fails. Ordinary generation failures stay Ready Pickup without an invoice; later close then blocks on missing invoice. `RepairOrderLifecycleController.php:110-122` reports issue success only after the fact.
 
 ### DEF-11 Estimate tokens stay live; no staff unshare
 
@@ -89,6 +89,74 @@ Intentional in catalog (`bypass_standard_close_rules`). Remains a risk if Lost i
 ### DEF-20 Clock is not job-scoped
 
 Not a defect if documented. Becomes a defect if later automation treats clock-out as repair complete.
+
+## Closeout and ledger defects found after the first packet
+
+These were verified against Core `4e41b9f8` after the first architecture PR. They do not change the recommended four-state architecture. They do change Slice 0 integrity work.
+
+### DEF-21 Close menus ignore the selected close variant
+
+Lifecycle select and board menus pass a `RepairOrderLifecycleSelectCache` into `blockingReason`. For non-lost close, that path uses `selectCache->standardCloseBlockingReason()` (`RepairOrderLifecycleTransition.php:68-69`), which calls `RepairOrderCloseoutAuthority::blockingReason()` **without** the variant (`RepairOrderLifecycleSelectCache.php:73-79`). Paid blocking then applies to On account:
+
+- Remaining balance disables Closed - On account in the dropdown/chip menu, even though server PATCH would allow it.
+- Zero balance can leave Closed - On account enabled; PATCH still rejects it (`RepairOrderCloseoutAuthority.php:54-59`).
+
+`RepairOrderLifecycleController` does not pass the cache (`RepairOrderLifecycleController.php:43-49`). Server close still uses the real variant. This is a UI/server split, not a silent financial bypass. Surfaces: RO lifecycle select (`repair-order-lifecycle-select.blade.php`), workboard/queue cards, intake qualification cards, conversation context menus.
+
+### DEF-22 On-account close skips unfinished-work acknowledgment
+
+Paid and on-account close both run unauthorized-work hard blocks (`RepairOrderLifecycleTransition.php:80-84`). Operational unfinished-work acknowledgment applies to Closed only when the variant is `paid` (`RepairOrderOperationalOutstandingWork.php:39-47`). On-account close can skip the finish/pickup unfinished-work challenge that paid close still requires. Unauthorized unapproved work remains blocked. Added lines on an already Approved concern still follow the temporary `blocksWork()` policy (DEF-27).
+
+### DEF-23 Paid close can leave Closed, paid, and unposted
+
+Paid close calls `RepairOrderPosting::postWhenReady` inside the close transaction (`RepairOrderLifecycleTransition.php:333-335`). If posting is blocked, including I0 finalization unreadiness (`RepairOrderPosting.php:51-57`), `postWhenReady` returns the RO unchanged (`:77-83`). Close still commits. Sales reports key off `posted_at` (`OperationalReportDateScope.php:209-221`). Result: Closed + zero balance + issued invoice, missing from posted sales, until someone uses the explicit post route.
+
+`postWhenReady` is documented as “soft auto-post after payment” (`RepairOrderPosting.php:73-75`). `RecordLedgerEntryAction::recordPayment` does not call posting (`:44-108`). The only Core caller of `postWhenReady` is paid close (`RepairOrderLifecycleTransition.php:334`). Recording the final payment does not post.
+
+### DEF-24 Lost close can abandon an unpaid issued invoice
+
+Lost bypasses standard close rules (`RepairOrderCloseoutAuthority.php:28-30`). Lost is excluded from posted sales (`OperationalReportDateScope.php:214-218`) and from AR collection (`RepairOrder.php:833-834`). An issued unpaid invoice can remain on a Lost RO while collection and sales treat the visit as not collectible and not a sale. Intentional for true no-work Lost. Hazardous if Lost is used to close a visit that should have been Paid or On account. Keep Lost explicit and audited (DEF-19).
+
+### DEF-25 Catalog close-role fallbacks ignore removed close edges
+
+If the catalog has statuses but no matching Closed transition role for the actor:
+
+- Paid / on-account close still succeeds for admin or advisor from Ready Pickup, Completed, or Invoiced (`RepairOrderStatusCatalog.php:420-438`, `:706-720`).
+- Lost close falls back to admin or advisor from any from-status (`:684-704`).
+
+Removing a close edge in settings does not fully revoke those roles’ close ability. Combined with DEF-08, close permission is catalog-plus-fallback, not `repair_orders.closeout`.
+
+### DEF-26 Waive copy claims a reopen that does not exist
+
+`WaiveRepairOrderBalanceAction.php:36-38` rejects a terminal RO with “Reopen financial closeout before waiving a balance.” No reopen writer was found. Closed financial corrections have no first-class path (DEF-18). The message implies a recovery action staff cannot take.
+
+### DEF-27 Added work on an Approved concern does not block finish
+
+Temporary policy (`docs/operations/approved-scope-coverage.md`, `WorkCompletionAuthorization.php:657-669`): labor or a part added after approval stays out of approved dollars and the invoice, but `blocksWork()` returns false when the concern is Approved. Install, completion, and finished RO status can proceed. The extra work is not represented as previously authorized. Documented temporary policy, still an integrity limitation for completion and close.
+
+### DEF-28 Invoice refunds are not capped to collected money
+
+Staff refund routes validate `amount` min `0.01` and max `999999.99` (`RepairOrderLedgerRefundController.php:22-24`, mobile equivalent). `recordRefund` requires an issued invoice (`RecordLedgerEntryAction.php:111-124`). `record()` rejects amounts `<= 0` (`:478-479`). Invoice refunds are not capped to payments plus deposits collected. Pre-invoice deposit refunds **are** capped to unapplied deposits (`:143-147`). Balance math adds refunds back (`BalanceDueCalculator.php:151`). An oversized refund increases remaining due instead of being rejected.
+
+### DEF-29 `InvoiceStatus::Voided` is modeled and read, not written
+
+Readers exclude or return Voided invoices (`BalanceDueCalculator.php:43,69,98,173`, report totals, PDF refresh, customer show). No Core application writer of invoice `voided` was found. Invoice correction after issue has no void action. Combined with no reopen, issued-invoice correction is incomplete.
+
+### DEF-30 Explicit post is allowed after close and does not require an open RO
+
+`RepairOrderPostController` posts without `ensureOpenForEditing`. `RepairOrderPosting::post` still requires closeout capability (`routes/web.php:1684-1686`) and I0/invoice/balance/lost gates. This is the recovery path for DEF-23. It is not a second close. Architecture work must keep post after Closed available when Paid close left the RO unposted, and must not treat Closed as forbidding a still-valid post.
+
+### DEF-31 Workboard status chips are lifecycle writers
+
+Home Shop Board cards are a read projection: status is a badge link to the RO (`home-board-card.blade.php:85-88`). Queue/technician workboard cards, intake qualification cards, and conversation context menus use `lifecycle-status-menu`. Non-close moves, including Ready Pickup, POST the same lifecycle PATCH (`lifecycle-status-menu.blade.php:62-69`, `card.blade.php:20-38`). Close options require RO confirmation (`RepairOrderLifecycleSelectProjection.php:222-241`). A chip move to Ready Pickup can stamp `closed_at` and attempt invoice issue without opening the RO. There is still no drag-and-drop writer. Chips are not a second engine, but they are a status-move surface with financial side effects.
+
+### DEF-32 Lifecycle finish checks omit I0 invoice readiness
+
+`blockingReason` for lifecycle moves does not call `BillableWorkReadiness`. I0 is enforced at invoice generate and at posting. Ready Pickup can therefore be selected while I0 would refuse the auto-issue. Combined with DEF-10, I0 failure can occur after the status/`closed_at` write.
+
+### DEF-33 Warranty coverage is hardcoded to zero
+
+`FinancialPositionCalculator.php:24` sets `$coverageCents = 0` with comment `F7 - keep interface; return zero`. Customer responsibility and remaining customer balance ignore warranty/insurance coverage in financial position. Mixed warranty and customer-pay visits cannot rely on that projection for the warranty-pay portion.
 
 ## Not claimed
 

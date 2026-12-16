@@ -109,7 +109,7 @@ Verification date: 15 December 2026. Official help/docs preferred. Marketing pag
 | Custom labels | Yes, per column | Custom workflow columns | Sub-estimate tabs | Custom RO statuses + lanes |
 | Job-level auth | Per job | Per service | Sub-estimate transfer | Per concern |
 | Additional work | Unshare/re-share links; jobs | Recommended services | Sub-estimates until sold | Living snapshot auto-exposes Recommended |
-| Board move | Status/label, approval auto-move | Can convert commercial status | N/A (order screen) | Projection only; no drag writer found |
+| Board move | Status/label, approval auto-move | Can convert commercial status | N/A (order screen) | Home board is a projection with no drag writer. Queue chips PATCH lifecycle. |
 | Post vs paid | Explicit Ready to post | Optional paid→invoice | Post writes history | Paid close posts; on-account AR |
 | Customer view event | Notification + board icons (blog) | Not verified | Not verified | First portal open recorded |
 

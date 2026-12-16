@@ -4,17 +4,17 @@ Not authorized until owner approval. Order follows the dependency audit: integri
 
 ## Slice 0 — Integrity prerequisites
 
-**Scope:** Retreat through lifecycle authority. Forbid or closeout-gate custom terminals. Hub `/r/{code}` I0 readiness and presentation filter. Token unshare/revoke staff action. Close PATCH requires closeout capability. Do not start WIP from unauthorized billable work without exception. Surface Ready Pickup invoice failure.
+**Scope:** Retreat through lifecycle authority. Forbid or closeout-gate custom terminals. Hub `/r/{code}` I0 readiness and presentation filter. Token unshare/revoke staff action. Close PATCH requires closeout capability. Do not start WIP from unauthorized billable work without exception. Surface Ready Pickup invoice failure, including I0 `ValidationException`, and do not leave a pickup write committed if issue is refused unless the owner accepts that split. Make close menus use the selected variant. Align paid-close posting so a blocked post is visible. Keep explicit post after Closed as the recovery path.
 
 **Dependencies:** I0 on the target Core revision. Hosted shops need I0 pin before this ships hosted.
 
 **Migration:** none required beyond optional token revoke timestamps already present.
 
-**Tests:** authorization retreat feature tests; custom terminal close rejection; hub unpublished content; permission tests for close and lifecycle.
+**Tests:** authorization retreat feature tests; custom terminal close rejection; hub unpublished content; permission tests for close and lifecycle; Ready Pickup I0 failure; on-account menu vs PATCH; paid close with posting blocked; chip Ready Pickup.
 
 **Rollback:** revert application; no destructive schema.
 
-**Acceptance:** defects D1–D6, D10 in [DEFECTS.md](DEFECTS.md) closed or explicitly accepted.
+**Acceptance:** defects DEF-01–DEF-06, DEF-08, DEF-10, DEF-21, DEF-23, DEF-31, DEF-32 in [DEFECTS.md](DEFECTS.md) closed or explicitly accepted.
 
 **Exclusions:** four-state UI, board drag, reporting rewrite.
 

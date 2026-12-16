@@ -8,6 +8,8 @@
 
 This packet reconciles ARK’s repair-order lifecycle, concern and Repair Action states, technician workflow, Shop Board, customer authorization, portal visibility, and commercial close. It does not implement the proposed architecture.
 
+A follow-up source pass after the first documentation PR added closeout, posting, refund, and board-chip findings in [DEFECTS.md](DEFECTS.md) DEF-21 through DEF-33. Those findings were verified on Core `4e41b9f8`. They do not change the recommended Alternative C lifecycle.
+
 ## Start here
 
 1. [EXECUTIVE_SUMMARY.md](EXECUTIVE_SUMMARY.md) — review brief, recommendation, ranked defects.

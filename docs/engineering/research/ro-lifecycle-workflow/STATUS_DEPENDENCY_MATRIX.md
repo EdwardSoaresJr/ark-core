@@ -16,7 +16,7 @@ Core `4e41b9f8`. Paths are repository-relative. “Write” means the code store
 | Create writers | `RepairOrderDraftStoreController.php:41-48`; `AdvisorIntakeService.php:75-81`; `MoveRepairOrderConcernToNewRepairOrderAction.php:50` |
 | Auto writers | `StoreRepairOrderLine.php:128-129`; `MarkEstimateAwaitingCustomerApprovalAction.php:58-82`; `AdvanceRepairOrderAfterCustomerAuthorizationAction.php:47-67` |
 | Manual vs derived | Manual except the auto writers above |
-| Financial | Close variants and posting in `move()` `:281-346`; `RepairOrderCloseoutAuthority.php:21-61`; `RepairOrderPosting.php:21-84` |
+| Financial | Close variants and posting in `move()` `:281-346`; `RepairOrderCloseoutAuthority.php` (Financial namespace) `:21-61`; `RepairOrderPosting.php:21-84`. Ready Pickup also `applyClose` `:317-319`. Select-cache close check omits variant `:68-69`. Paid `postWhenReady` can no-op `:333-335`. |
 | Customer visibility | Hub `status_detail` `RepairPortalHubProjection.php:78`; customer-facing estimate status is concern-derived `CustomerFacingEstimateStatus.php:11-19` |
 | Reporting | `OperationalReportDateScope.php:93-154`; waiting-approval queues `OperationalReportController.php:80`, `OperationalIntelligence.php:46`, `ShopBehaviorPulse.php:22`, `AdvisorQueuePressure.php:31` |
 | Technician | Assignment gate `:109-116`; technician board slugs in `RepairOrderStatusCatalogDefaults.php:96-126`; Today lens `TodayOperationalComposer.php` |
@@ -37,8 +37,8 @@ Core `4e41b9f8`. Paths are repository-relative. “Write” means the code store
 | `quality_check` | Finished-status authorization; mileage out | QC pass record (no separate QC enum found) |
 | `completed` | Close source; operational outstanding acknowledgment on some finished moves | Invoice issued |
 | `invoiced` | Hidden menu; close source | Invoice status enum |
-| `ready_pickup` | Auto invoice attempt; pickup board; close source | Payment |
-| `closed` | Terminal freeze; AR collection rule; metrics via variant | Zero balance, except Paid variant |
+| `ready_pickup` | Auto invoice attempt; pickup board; close source; stamps `closed_at` | Payment; sales posting |
+| `closed` | Terminal freeze; AR collection rule; metrics via variant; paid `postWhenReady` | Zero balance, except Paid variant; Lost AR collection |
 
 ## Close variant `close_variant_key`
 
@@ -106,9 +106,10 @@ Core `4e41b9f8`. Paths are repository-relative. “Write” means the code store
 | Field | Write | Read |
 | --- | --- | --- |
 | Invoice document issued | Ready Pickup attempt; explicit invoice actions; close refresh | Closeout, posting, AR |
-| `posted_at` | `RepairOrderPosting::applyPost` | Already-posted block |
+| `posted_at` | `RepairOrderPosting::applyPost` from explicit post or paid-close `postWhenReady` | Already-posted block; sales `posted_at` window |
 | `posted_to_receivables_at` | `PostRepairOrderToReceivablesAction` on on-account close | On-account close success |
-| Ledger / balance | Payment, deposit, refund, void actions | Closeout, posting, payment status projection |
+| Ledger / balance | Payment, deposit, refund actions. No invoice-void writer found. | Closeout, posting, payment status projection. Voided status is read if present. |
+| `closed_at` | `RepairOrderOperationalDates::applyClose` on Ready Pickup or any terminal slug | `closedBetween` via `closedAtSql` |
 
 ## Appointment / inspection / clock
 

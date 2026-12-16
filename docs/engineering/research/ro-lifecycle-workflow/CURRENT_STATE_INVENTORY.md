@@ -81,10 +81,13 @@ RO status is persisted and mostly manually selected from a catalog-constrained m
 ### Financial / portal / reporting effects
 
 - Terminal Closed freezes living estimate documents (`RepairOrder::estimateDocumentIsFrozen()`, `:341-344`).
-- Closed Paid posts when ready. Closed On account posts AR inside the close transaction.
-- Ready Pickup attempts invoice issue.
+- Closed Paid posts when ready. If posting is blocked, close still commits and `posted_at` stays null.
+- Closed On account posts AR inside the close transaction. Unfinished-work acknowledgment is paid-close only.
+- Ready Pickup stamps `closed_at` and attempts invoice issue. Ordinary issue failure is swallowed; I0 `ValidationException` is not.
+- Payment recording does not post. Explicit post after close is allowed.
 - Waiting Approval does not by itself hide or reveal portal content.
-- Reports use status slugs for waiting-approval queues and for “completed” date windows.
+- Reports use status slugs for waiting-approval queues and for “completed” date windows. Sales use `posted_at`, not payment date.
+- Home board status badges are read-only links. Queue/workboard chips PATCH lifecycle. Close from chips requires RO confirmation. Close menus use a cache path that omits the close variant.
 
 ### Shop setting that is stored but unused on create
 

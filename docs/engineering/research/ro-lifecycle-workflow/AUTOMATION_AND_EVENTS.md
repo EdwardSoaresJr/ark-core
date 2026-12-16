@@ -70,9 +70,9 @@ Each row is a recommendation, not current behavior.
 
 ### Invoice posted
 
-- Trigger: post action or paid close when ready.
+- Trigger: explicit post, or paid close `postWhenReady`. Payment does not post.
 - Preconditions: issued invoice, zero balance, I0, not lost.
-- Result: posted_at. Not a lifecycle primary change by itself.
+- Result: `posted_at`. Not a lifecycle primary change by itself. Today paid close can succeed while `postWhenReady` no-ops if posting is blocked. Future automation must make that split visible or transactional.
 
 ### Payment recorded
 

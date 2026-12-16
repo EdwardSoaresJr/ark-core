@@ -105,8 +105,8 @@ Recommendations below are **not** approved decisions. Established assignment con
 - **Question:** When is the invoice issued?
 - **Recommended:** Explicit issue, defaulting to Completed or Ready for Pickup action. Do not hide issue failure.
 - **Alternatives:** keep silent auto-issue on Ready Pickup.
-- **Example:** Ready Pickup today can succeed even if invoice generation throws.
-- **If silent auto-issue remains:** close later fails confusingly.
+- **Example:** Ready Pickup today can succeed even if invoice generation throws a `RuntimeException`. An I0 `ValidationException` is not caught and can fail the request after status and `closed_at` are already written.
+- **If silent auto-issue remains:** close later fails confusingly. Queue chips can trigger the same side effect.
 
 ### D-12 Waiting Approval vs delivery success
 

@@ -38,6 +38,9 @@ For later implementation after owner approval. This packet itself is accepted wh
 - Retreat uses lifecycle authority.
 - Custom terminals cannot skip closeout.
 - Board/status change cannot post, pay, or authorize.
+- Ready Pickup invoice failure, including I0 unreadiness, is visible and does not silently stamp a completed pickup.
+- Close menus and PATCH use the same close-variant rules.
+- Paid close with blocked posting is visible or transactional; `posted_at` is not assumed from payment or close alone.
 - Issued invoices and approval events are not rewritten by workflow migration.
 
 ### Board and technicians

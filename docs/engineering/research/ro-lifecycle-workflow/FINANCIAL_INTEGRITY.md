@@ -22,10 +22,16 @@ I0 protections on Core main are binding. Hosted pin `800d0e79` does not include 
 | Invoice issued | Ready Pickup auto-attempt; explicit generate | Explicit financial action; auto-issue optional shop policy |
 | Payment | Ledger | Unchanged |
 | Vehicle released | Not a first-class lifecycle field found; Ready Pickup is the proxy | Record release event; shop may require it before Closed |
-| Posted | Paid close `postWhenReady`; explicit post route requires `repair_orders.closeout` | Unchanged rules |
+| Posted | Paid close `postWhenReady`; explicit post route requires `repair_orders.closeout`. Payment does not post. | Unchanged rules. Paid close must not silently leave unposted sales. |
 | Closed | Variants paid / on_account / lost | Primary Closed |
 
-Ready Pickup invoice auto-issue catches `RuntimeException` and logs (`RepairOrderLifecycleTransition.php:399-408`). The status still moves. That can leave Ready Pickup without an invoice. Close then blocks on missing invoice for non-lost variants.
+Ready Pickup is non-terminal, so the move is not transactional (`RepairOrderLifecycleTransition.php:367-369`). Status and `closed_at` are written before invoice issue (`:317-323`). Auto-issue catches `RuntimeException` and logs (`:399-408`). I0 readiness throws `ValidationException` (`BillableWorkReadiness.php:144-150`), which that catch does not swallow. Ordinary failure leaves Ready Pickup without an invoice; I0 failure can fail the request after the pickup write. Close then blocks on missing invoice for non-lost variants.
+
+Paid close calls `postWhenReady` (`:333-335`). If posting is blocked, close still commits. `RecordLedgerEntryAction::recordPayment` does not post. Explicit post after close is allowed and is the current recovery for an unposted Paid close (`RepairOrderPostController`; no `ensureOpenForEditing`).
+
+On-account close posts AR inside the close transaction (`:337-346`). Lost close does not post sales and is not AR-collectible (`RepairOrder.php:833-834`). Lost can still leave an issued unpaid invoice on the RO.
+
+Lifecycle select menus compute close blocking without the close variant when the select cache is present (`RepairOrderLifecycleTransition.php:68-69`, `RepairOrderLifecycleSelectCache.php:73-79`). Server PATCH uses the real variant. On-account close with a remaining balance can appear blocked in the UI and still succeed if submitted from the RO close form.
 
 ## Close rules today
 
@@ -49,9 +55,13 @@ Concern billing class / warranty fields exist on `RepairOrderConcern`. Mixed war
 
 Deposits can be collected from the portal after authorization. Partial payments leave balance due. Refunds and voids are ledger operations. None of these should be implied by a board move. Closed On account remains collectible. Lost is not collectible (`allowsAccountsReceivableCollection`).
 
+Invoice refunds require an issued invoice and a positive amount. They are not capped to money collected. Pre-invoice deposit refunds are capped to unapplied deposits (`RecordLedgerEntryAction.php:111-147`). `InvoiceStatus::Voided` is read by balance and report code; no Core writer of that status was found.
+
+On-account close enforces unauthorized-work hard blocks and skips the paid-close unfinished-work acknowledgment (`RepairOrderOperationalOutstandingWork.php:45-47`). Added lines on an Approved concern do not block finish under the current temporary policy (`WorkCompletionAuthorization.php:663-669`). Warranty coverage in financial position is hardcoded to zero (`FinancialPositionCalculator.php:24`).
+
 ## Corrections after close
 
-Terminal ROs cannot be edited (`ensureOpenForEditing`). There is no reopen. Invoice correction after close needs either reopen with audit or a credit/new RO. Do not rewrite historical invoices to make workflow look clean. Owner decision D-14.
+Terminal ROs cannot be edited (`ensureOpenForEditing`). There is no reopen. Waive copy tells staff to reopen closeout (`WaiveRepairOrderBalanceAction.php:36-38`). Invoice correction after close needs either reopen with audit or a credit/new RO. Do not rewrite historical invoices to make workflow look clean. Owner decision D-14. Explicit post after a Paid close that left `posted_at` null must remain possible.
 
 ## Comebacks
 

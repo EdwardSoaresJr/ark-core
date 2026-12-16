@@ -24,9 +24,13 @@ For later implementation. Cases below are requirements, not results. This review
 15. Lost close requires reason; does not post sales.
 16. Custom terminal status cannot close without closeout authority.
 17. Retreat after removing last approval uses lifecycle authority and records the event.
-18. Ready Pickup invoice generation failure is visible; close still requires invoice.
+18. Ready Pickup invoice generation failure is visible; close still requires invoice. I0 unreadiness must not leave an uncaught exception after the pickup write unless the owner accepts that split.
 19. Posted invoice snapshot unchanged after later workflow label change.
-20. Refund/void after close does not rewrite approval history.
+20. Refund/void after close does not rewrite approval history. Oversized invoice refund is rejected.
+44. On-account close with remaining balance is available in the lifecycle menu when server rules allow it; zero-balance on-account stays blocked in both menu and PATCH.
+45. Paid close with I0 posting block leaves a visible unposted state; explicit post after close still works for closeout users.
+46. Queue status chip Ready Pickup uses the same invoice-failure handling as the RO menu.
+47. Lost close with an issued unpaid invoice is explicit, excluded from AR collection and posted sales, and audited.
 
 ## Permissions and HTTP
 

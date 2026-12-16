@@ -22,7 +22,7 @@ Create paths persist `draft`. The first estimate line auto-moves Draft → Estim
 
 Authorization is not an RO status. It is concern disposition (`draft` / `recommended` / `approved` / `deferred` / `declined`) plus `ApprovalEvent` records. Production lives on the concern (`production_status`) and, separately, on Repair Actions (`repair_order_work_groups.status`).
 
-The Shop Board is a projection of the current status’s `advisor_lane_key`. Default lanes are Estimates, Waiting Approval, Waiting Parts, Work in Progress, and Completed. There is no board drag-and-drop writer.
+The Shop Board is a projection of the current status’s `advisor_lane_key`. Default lanes are Estimates, Waiting Approval, Waiting Parts, Work in Progress, and Completed. There is no board drag-and-drop writer. Home board cards open the RO. Queue/workboard status chips POST the same lifecycle PATCH and can move a car to Ready Pickup, which stamps `closed_at` and attempts invoice issue. Close from those chips requires RO confirmation.
 
 Customer estimate pages resolve a **living** snapshot. Waiting Approval is not the portal gate. Any usable estimate token or `/r/{code}` repair-hub access can show Recommended work. Copying a portal link mints a token without moving status. SMS/email send attempts Draft|Estimate → Waiting Approval **after** the token exists. I0 readiness on Core main blocks unresolved pricing on live estimate pages and authorize posts. The repair hub `/r/{code}` does **not** re-check that readiness and does not gate authorization. Hosted pin `800d0e79` lacks I0 entirely.
 
@@ -56,6 +56,8 @@ Custom catalog statuses may be marked terminal. Closeout authority runs only whe
 
 Authorization revocation writes `waiting_approval` directly, skipping `RepairOrderLifecycleTransition`. That is a competing writer.
 
+Close, post, payment, AR, and invoice issue are separate authorities. Payment does not post. Paid close is the automatic sales-post trigger and can no-op. On-account close skips unfinished-work acknowledgment. Added work on an already Approved concern currently does not block finish.
+
 Estimate → In Progress is a default catalog edge for technician, admin, and advisor. Finished-status authorization checks do not run on that move. Lifecycle start of bay work is not the same as customer authorization, but the current graph allows In Progress before approval.
 
 ## Highest-severity existing defects
@@ -67,11 +69,15 @@ See [DEFECTS.md](DEFECTS.md). Reviewers should treat these as independent of the
 3. Custom terminal statuses skip closeout authority (high).
 4. Repair hub `/r/{code}` shows living estimate content without I0 readiness re-check (high on main; worse on pin).
 5. Hosted pin/production lack I0 portal and posting gates (high for hosted shops).
-6. Retreat after authorization revocation bypasses lifecycle authority (medium-high).
-7. `closedBetween` counts Ready Pickup / Invoiced / Completed as closed-window completions (medium, reporting).
-8. Ready for Pickup auto-issues invoice and swallows failure (medium).
-9. Lost close bypasses standard close rules (medium; may be intentional, must stay explicit).
-10. Desktop lifecycle route allows `repair_orders.lifecycle` without `repair_orders.closeout`; close permission is not separately enforced on that controller (medium, permission).
+6. Ready Pickup writes status and `closed_at` before invoice issue; I0 `ValidationException` is not caught (high on I0 shops).
+7. Retreat after authorization revocation bypasses lifecycle authority (medium-high).
+8. Paid close can succeed while posting is blocked, leaving a paid Closed RO out of posted sales (medium-high).
+9. Close menus evaluate Paid blocking for every non-lost variant, so On account can look blocked or allowed incorrectly (medium).
+10. `closedBetween` counts Ready Pickup / Invoiced / Completed as closed-window completions; Ready Pickup also stamps `closed_at` (medium, reporting).
+11. Lost close bypasses standard close rules and can abandon an unpaid issued invoice (medium; may be intentional, must stay explicit).
+12. Desktop lifecycle route allows `repair_orders.lifecycle` without `repair_orders.closeout`; catalog close fallbacks can also ignore removed close edges (medium, permission).
+13. Invoice refunds are not capped to collected money; invoice void is modeled but not written (medium, ledger/correction).
+14. Queue status chips PATCH lifecycle, including Ready Pickup invoice side effects (medium, board).
 
 ## Industry pattern worth keeping
 

@@ -13,6 +13,8 @@
 ## Product risks if implementation starts too early
 
 - Shipping four-state UI without presentation/release leaves the confidentiality defect in a prettier header.
+- Completing the visit before fixing Ready Pickup / paid-close posting can hide I0 failures and drop posted sales.
+- Close-menu cache that ignores variant can teach advisors that On account is unavailable when the server would accept it.
 - Shipping release rules to hosted shops before I0 pin leaves unresolved prices visible.
 - Dual-write bugs can desynchronize primary state and legacy slug; financial actions must fail closed on mismatch.
 - Presentation backfill that is too strict locks customers out of in-flight authorizations; too loose preserves today’s leak for open ROs.
