@@ -81,7 +81,11 @@ final class CannedJobCatalogWriter
                     continue;
                 }
 
-                $id = (int) $row['id'];
+                $id = WorkTemplateCategoryCatalog::positiveInt(
+                    $row['id'],
+                    'lines',
+                    'Each canned job line needs a valid identity.',
+                );
                 if (in_array($id, $submittedIds, true)) {
                     throw ValidationException::withMessages([
                         'lines' => 'Each canned job line may appear only once.',
@@ -120,7 +124,11 @@ final class CannedJobCatalogWriter
                     continue;
                 }
 
-                $line = $lines->get((int) $row['id']);
+                $line = $lines->get(WorkTemplateCategoryCatalog::positiveInt(
+                    $row['id'],
+                    'lines',
+                    'Each canned job line needs a valid identity.',
+                ));
                 $this->reconcileLine($line, $row, $position, $actor);
                 $keep[] = $line->id;
             }
@@ -378,7 +386,10 @@ final class CannedJobCatalogWriter
             abort(409);
         }
 
-        if ((int) $lockVersion !== (int) $template->lock_version) {
+        $parsedVersion = is_int($lockVersion)
+            ? $lockVersion
+            : WorkTemplateCategoryCatalog::lockVersion($lockVersion);
+        if ($parsedVersion !== (int) $template->lock_version) {
             abort(409);
         }
     }

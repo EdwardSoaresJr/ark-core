@@ -15,14 +15,14 @@
                     'schemaReady' => $schemaReady,
                     'showCategory' => true,
                     'activeCategories' => $activeCategories,
-                    'payload' => old() ?: [
+                    'payload' => old() ?: ($draft ?? [
                         'title' => '',
                         'description' => '',
                         'internal_note' => '',
                         'recommendation_posture' => '',
                         'recommendation_intent' => 'maintenance',
                         'lines' => [['type' => 'labor', 'description' => '', 'quantity' => '1.00', 'unit_price' => '', 'part_cost' => '']],
-                    ],
+                    ]),
                 ])
             </div>
             <div class="card-footer text-end">

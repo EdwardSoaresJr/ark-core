@@ -4,6 +4,7 @@ namespace App\Ark\Operations\WorkTemplates;
 
 use App\Ark\Runtime\Database\SchemaPresence;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -13,6 +14,10 @@ use Illuminate\Validation\ValidationException;
 final class WorkTemplateCategoryCatalog
 {
     public const RESERVED_KEYS = ['all', 'uncategorized'];
+
+    public const KEY_MAX_LENGTH = 64;
+
+    public const LOCK_VERSION_MAX = 4294967295;
 
     /**
      * @return list<array{key: string, name: string, position: int}>
@@ -70,10 +75,15 @@ final class WorkTemplateCategoryCatalog
                 continue;
             }
 
+            $position = $default['position'];
+            if (WorkTemplateCategory::query()->where('position', $position)->exists()) {
+                $position = ((int) WorkTemplateCategory::query()->max('position')) + 1;
+            }
+
             WorkTemplateCategory::query()->create([
                 'key' => $default['key'],
-                'name' => $default['name'],
-                'position' => $default['position'],
+                'name' => self::availableSeedName($default['name'], $default['key']),
+                'position' => max(1, $position),
                 'is_system' => true,
             ]);
         }
@@ -103,14 +113,18 @@ final class WorkTemplateCategoryCatalog
 
     /**
      * @param  list<int|null>  $categoryIds
-     * @return \Illuminate\Support\Collection<int, WorkTemplateCategory>
+     * @return Collection<int, WorkTemplateCategory>
      */
-    public static function lockCategories(array $categoryIds): \Illuminate\Support\Collection
+    public static function lockCategories(array $categoryIds): Collection
     {
-        $ids = array_values(array_unique(array_filter(
-            array_map(static fn (mixed $id): int => (int) $id, $categoryIds),
-            static fn (int $id): bool => $id > 0,
-        )));
+        $ids = [];
+        foreach ($categoryIds as $id) {
+            if ($id === null || $id === '') {
+                continue;
+            }
+            $ids[] = self::positiveInt($id, 'category_id', 'Choose an existing category.');
+        }
+        $ids = array_values(array_unique($ids));
         sort($ids);
 
         if ($ids === [] || ! self::schemaReady()) {
@@ -192,17 +206,30 @@ final class WorkTemplateCategoryCatalog
     public static function nextKey(string $name): string
     {
         $base = Str::slug(self::normalizeName($name), '_');
+        $base = trim(preg_replace('/_+/', '_', $base) ?? $base, '_');
         if ($base === '' || in_array($base, self::RESERVED_KEYS, true)) {
             $base = 'category';
         }
 
-        $key = $base;
+        $base = rtrim(substr($base, 0, self::KEY_MAX_LENGTH - 11), '_');
+        if ($base === '' || in_array($base, self::RESERVED_KEYS, true)) {
+            $base = 'category';
+        }
+
+        $key = substr($base, 0, self::KEY_MAX_LENGTH);
         $suffix = 2;
         while (
             in_array($key, self::RESERVED_KEYS, true)
             || WorkTemplateCategory::query()->where('key', $key)->exists()
         ) {
-            $key = $base.'_'.$suffix;
+            if ($suffix > 100000) {
+                throw ValidationException::withMessages([
+                    'name' => 'A category key could not be reserved. Try a different name.',
+                ]);
+            }
+
+            $suffixText = '_'.$suffix;
+            $key = rtrim(substr($base, 0, self::KEY_MAX_LENGTH - strlen($suffixText)), '_').$suffixText;
             $suffix++;
         }
 
@@ -244,9 +271,29 @@ final class WorkTemplateCategoryCatalog
             throw $exception;
         }
 
+        $message = strtolower($exception->getMessage());
+        if (str_contains($message, 'work_tpl_cat_key_unique') || preg_match('/\bkey\b/', $message) === 1) {
+            throw ValidationException::withMessages([
+                'name' => 'A category key could not be reserved. Try a different name.',
+            ]);
+        }
+
         throw ValidationException::withMessages([
             'name' => 'A category with that name already exists.',
         ]);
+    }
+
+    public static function isKeyConstraint(QueryException $exception): bool
+    {
+        if (! self::isUniqueConstraint($exception)) {
+            return false;
+        }
+
+        $message = strtolower($exception->getMessage());
+
+        return str_contains($message, 'work_tpl_cat_key_unique')
+            || str_contains($message, 'work_template_categories.key')
+            || (str_contains($message, 'unique') && str_contains($message, '.key'));
     }
 
     public static function nullableId(mixed $raw): ?int
@@ -255,13 +302,52 @@ final class WorkTemplateCategoryCatalog
             return null;
         }
 
-        if (! is_numeric($raw) || (int) $raw < 1) {
-            throw ValidationException::withMessages([
-                'category_id' => 'Choose an existing category.',
-            ]);
+        return self::positiveInt($raw, 'category_id', 'Choose an existing category.');
+    }
+
+    public static function positiveInt(mixed $raw, string $field, string $message, int $max = PHP_INT_MAX): int
+    {
+        if (is_bool($raw) || is_array($raw) || is_object($raw) || is_float($raw) || $raw === null) {
+            throw ValidationException::withMessages([$field => $message]);
         }
 
-        return (int) $raw;
+        if (is_int($raw)) {
+            if ($raw < 1 || $raw > $max) {
+                throw ValidationException::withMessages([$field => $message]);
+            }
+
+            return $raw;
+        }
+
+        if (! is_string($raw)) {
+            throw ValidationException::withMessages([$field => $message]);
+        }
+
+        $value = trim($raw);
+        if ($value === '' || preg_match('/^[1-9][0-9]*$/', $value) !== 1) {
+            throw ValidationException::withMessages([$field => $message]);
+        }
+
+        if (strlen($value) > strlen((string) $max)) {
+            throw ValidationException::withMessages([$field => $message]);
+        }
+
+        $parsed = (int) $value;
+        if ($parsed < 1 || $parsed > $max || (string) $parsed !== $value) {
+            throw ValidationException::withMessages([$field => $message]);
+        }
+
+        return $parsed;
+    }
+
+    public static function lockVersion(mixed $raw): int
+    {
+        return self::positiveInt(
+            $raw,
+            'lock_version',
+            'Each selected canned job needs a current version.',
+            self::LOCK_VERSION_MAX,
+        );
     }
 
     /**
@@ -288,9 +374,58 @@ final class WorkTemplateCategoryCatalog
         return WorkTemplateCategory::query()->active()->ordered()->get()->all();
     }
 
-    public static function lockTemplates(array $ids): \Illuminate\Support\Collection
+    /**
+     * Lock every category row by ascending id. Category lifecycle writes that can
+     * touch more than one category use this order. Assignment locks the involved
+     * category ids in the same ascending-id order, then templates, then lines.
+     *
+     * @return Collection<int, WorkTemplateCategory>
+     */
+    public static function lockAllCategories(): Collection
     {
-        $ids = array_values(array_unique(array_map('intval', $ids)));
+        if (! self::tableReady()) {
+            return collect();
+        }
+
+        return WorkTemplateCategory::query()
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get()
+            ->keyBy('id');
+    }
+
+    /**
+     * @param  Collection<int, WorkTemplateCategory>  $locked
+     */
+    public static function resequenceLocked(Collection $locked): void
+    {
+        $ordered = $locked->sortBy([
+            ['position', 'asc'],
+            ['name', 'asc'],
+            ['id', 'asc'],
+        ])->values();
+
+        $positions = $ordered->map(fn (WorkTemplateCategory $category): int => (int) $category->position)->all();
+        $expected = $ordered->isEmpty() ? [] : range(1, $ordered->count());
+        if ($positions === $expected) {
+            return;
+        }
+
+        $offset = ((int) $ordered->max('position')) + $ordered->count() + 1;
+        foreach ($ordered as $index => $category) {
+            $category->forceFill(['position' => $offset + $index])->save();
+        }
+        foreach ($ordered as $index => $category) {
+            $category->forceFill(['position' => $index + 1])->save();
+        }
+    }
+
+    public static function lockTemplates(array $ids): Collection
+    {
+        $ids = array_values(array_unique(array_map(
+            static fn (mixed $id): int => self::positiveInt($id, 'ids', 'One or more selected canned jobs could not be updated.'),
+            $ids,
+        )));
         sort($ids);
 
         return WorkTemplate::query()
@@ -307,5 +442,23 @@ final class WorkTemplateCategoryCatalog
             'category_id' => $categoryId,
         ])->save();
         $template->increment('lock_version');
+    }
+
+    private static function availableSeedName(string $name, string $key): string
+    {
+        $candidate = $name;
+        $suffix = 2;
+        while (WorkTemplateCategory::query()->where('name_normalized', self::normalizeName($candidate))->exists()) {
+            $tail = ' ('.$key.($suffix > 2 ? ' '.$suffix : '').')';
+            $candidate = rtrim(substr($name, 0, max(1, 80 - strlen($tail)))).$tail;
+            $suffix++;
+            if ($suffix > 50) {
+                throw ValidationException::withMessages([
+                    'name' => 'A default category name could not be reserved. Rename the colliding category, then rerun category recovery.',
+                ]);
+            }
+        }
+
+        return $candidate;
     }
 }

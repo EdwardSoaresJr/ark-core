@@ -1,5 +1,6 @@
 <?php
 
+use App\Ark\Operations\WorkTemplates\CannedJobBulkCategoryController;
 use App\Ark\Operations\WorkTemplates\WorkTemplate;
 use App\Ark\Operations\WorkTemplates\WorkTemplateCategory;
 use App\Ark\Operations\WorkTemplates\WorkTemplateCategoryCatalog;
@@ -7,6 +8,7 @@ use App\Ark\Runtime\Authorization\ArkCapability;
 use App\Models\User;
 use Database\Seeders\ArkAuthorizationSeeder;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Http\Request;
 use Symfony\Component\Process\Process;
 use Tests\Support\DisposableMySqlIntegration;
 use Tests\Support\TestEnvironment;
@@ -127,31 +129,114 @@ $first = WorkTemplate::query()->create(['title' => 'Bulk A', 'position' => 2, 'l
 $second = WorkTemplate::query()->create(['title' => 'Bulk B', 'position' => 3, 'lock_version' => 1]);
 $maintenance = WorkTemplateCategory::query()->where('key', 'maintenance')->firstOrFail();
 
-$bulkRequest = Illuminate\Http\Request::create('/app/canned-jobs/bulk-category', 'POST', [
+$bulkRequest = Request::create('/app/canned-jobs/bulk-category', 'POST', [
     'ids' => [$first->id, $second->id],
     'lock_versions' => [$first->id => 1, $second->id => 1],
     'category_id' => $maintenance->id,
     'confirmed' => '1',
 ]);
 $bulkRequest->setUserResolver(static fn () => $manager);
-app(App\Ark\Operations\WorkTemplates\CannedJobBulkCategoryController::class)($bulkRequest);
+app(CannedJobBulkCategoryController::class)($bulkRequest);
 
 $staleFirst = $first->fresh();
 $staleSecond = $second->fresh();
 $stalePartial = 0;
 try {
-    $staleRequest = Illuminate\Http\Request::create('/app/canned-jobs/bulk-category', 'POST', [
+    $staleRequest = Request::create('/app/canned-jobs/bulk-category', 'POST', [
         'ids' => [$staleFirst->id, $staleSecond->id],
         'lock_versions' => [$staleFirst->id => 1, $staleSecond->id => (int) $staleSecond->lock_version],
         'category_id' => '',
         'confirmed' => '1',
     ]);
     $staleRequest->setUserResolver(static fn () => $manager);
-    app(App\Ark\Operations\WorkTemplates\CannedJobBulkCategoryController::class)($staleRequest);
+    app(CannedJobBulkCategoryController::class)($staleRequest);
 } catch (Throwable) {
     $stalePartial = ((int) $staleFirst->fresh()->category_id === (int) $maintenance->id
         && $staleSecond->fresh()->category_id === null) ? 1 : 0;
 }
+
+$keyRace = $runPair(
+    'create-category',
+    ['name' => 'Shop Bay Alpha'],
+    'create-category',
+    ['name' => 'Shop-Bay-Alpha'],
+);
+$keyRows = WorkTemplateCategory::query()->whereIn('name', ['Shop Bay Alpha', 'Shop-Bay-Alpha'])->get();
+$keyCollisionSafe = $keyRows->count() === 2
+    && $keyRows->pluck('key')->unique()->count() === 2
+    && $keyRows->every(fn (WorkTemplateCategory $category): bool => strlen((string) $category->key) <= 64)
+    && collect($keyRace)->every(fn (array $row): bool => (int) $row['status'] === 302);
+
+$positionRace = $runPair(
+    'create-category',
+    ['name' => 'Concurrent position A'],
+    'create-category',
+    ['name' => 'Concurrent position B'],
+);
+$positionsUnique = WorkTemplateCategory::query()->pluck('position')->unique()->count() === WorkTemplateCategory::query()->count()
+    && collect($positionRace)->every(fn (array $row): bool => (int) $row['status'] === 302);
+
+$electrical = WorkTemplateCategory::query()->where('key', 'electrical')->firstOrFail();
+$assignJob = WorkTemplate::query()->create([
+    'title' => 'Reorder assign job',
+    'position' => 4,
+    'lock_version' => 1,
+]);
+$assignJob->lines()->create([
+    'type' => 'labor',
+    'description' => 'Inspect',
+    'quantity' => '1.00',
+    'position' => 1,
+]);
+$reorderAssign = $runPair(
+    'reorder-category',
+    ['category_id' => $electrical->id, 'direction' => 'up'],
+    'assign-category',
+    [
+        'id' => $assignJob->id,
+        'title' => 'Reorder assign job',
+        'description' => null,
+        'internal_note' => null,
+        'recommendation_intent' => 'maintenance',
+        'recommendation_priority' => null,
+        'information_only' => false,
+        'category_id' => $electrical->id,
+        'updated_at' => $assignJob->fresh()->updated_at?->toJSON(),
+        'lock_version' => (int) $assignJob->fresh()->lock_version,
+        'lines' => [[
+            'id' => $assignJob->lines()->first()->id,
+            'type' => 'labor',
+            'description' => 'Inspect',
+            'quantity' => '1.00',
+        ]],
+    ],
+);
+$reorderAssignSafe = collect($reorderAssign)->every(fn (array $row): bool => in_array((int) $row['status'], [302, 409], true))
+    && WorkTemplateCategory::query()->pluck('position')->unique()->count() === WorkTemplateCategory::query()->count()
+    && (int) $assignJob->fresh()->category_id === (int) $electrical->id;
+
+$heating = WorkTemplateCategory::query()->where('key', 'heating_ac')->firstOrFail();
+$reorderArchive = $runPair(
+    'reorder-category',
+    ['category_id' => $heating->id, 'direction' => 'down'],
+    'archive-category',
+    ['category_id' => $heating->id],
+);
+$reorderArchiveSafe = collect($reorderArchive)->every(fn (array $row): bool => (int) $row['status'] === 302)
+    && $heating->fresh()->isArchived()
+    && WorkTemplateCategory::query()->pluck('position')->unique()->count() === WorkTemplateCategory::query()->count();
+
+$cooling = WorkTemplateCategory::query()->where('key', 'cooling_system')->firstOrFail();
+$beforeCooling = (int) $cooling->fresh()->position;
+$competingReorder = $runPair(
+    'reorder-category',
+    ['category_id' => $cooling->id, 'direction' => 'up'],
+    'reorder-category',
+    ['category_id' => $cooling->id, 'direction' => 'up'],
+);
+$competingSafe = collect($competingReorder)->every(fn (array $row): bool => (int) $row['status'] === 302)
+    && WorkTemplateCategory::query()->pluck('position')->unique()->count() === WorkTemplateCategory::query()->count()
+    && (int) $cooling->fresh()->position !== $beforeCooling;
 
 echo json_encode([
     'driver' => 'mysql',
@@ -174,5 +259,30 @@ echo json_encode([
             $staleFirst->fresh()->category_id,
             $staleSecond->fresh()->category_id,
         ],
+    ],
+    'key_race' => [
+        'safe' => $keyCollisionSafe,
+        'statuses' => $keyRace,
+        'keys' => $keyRows->pluck('key')->all(),
+    ],
+    'position_race' => [
+        'safe' => $positionsUnique,
+        'statuses' => $positionRace,
+    ],
+    'reorder_assign' => [
+        'safe' => $reorderAssignSafe,
+        'statuses' => $reorderAssign,
+        'job_category_id' => $assignJob->fresh()->category_id,
+    ],
+    'reorder_archive' => [
+        'safe' => $reorderArchiveSafe,
+        'statuses' => $reorderArchive,
+        'archived' => $heating->fresh()->isArchived(),
+    ],
+    'competing_reorder' => [
+        'safe' => $competingSafe,
+        'statuses' => $competingReorder,
+        'position_before' => $beforeCooling,
+        'position_after' => (int) $cooling->fresh()->position,
     ],
 ], JSON_THROW_ON_ERROR);

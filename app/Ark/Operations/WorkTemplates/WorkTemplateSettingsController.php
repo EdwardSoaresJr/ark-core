@@ -34,12 +34,14 @@ final class WorkTemplateSettingsController
                 $this->review->consume($request, $payload, 'create');
             } else {
                 WorkTemplateCategoryCatalog::resolveNewAssignment($payload['category_id'] ?? null);
+                $this->review->rememberDraft($request, $payload, 'create');
 
                 return view('operations.canned-jobs.review', [
                     'payload' => $payload,
                     'storeAction' => $this->storeAction($request),
                     'reviewToken' => $this->review->issue($request, $payload, 'create'),
                     'categoryLabel' => $this->categoryLabel($payload['category_id'] ?? null),
+                    'backUrl' => route('operations.canned-jobs.create', ['resume' => 1]),
                 ]);
             }
         }
@@ -49,6 +51,7 @@ final class WorkTemplateSettingsController
         }
 
         $template = $this->writer->create($payload, $request->user());
+        $this->review->clearDraft($request);
 
         $status = CannedJobCatalogAccess::canManage($request->user())
             ? 'Canned job saved.'
@@ -91,6 +94,11 @@ final class WorkTemplateSettingsController
                 $categoryId = $confirmed['category_id'] ?? null;
             } else {
                 WorkTemplateCategoryCatalog::resolveNewAssignment($payload['category_id'] ?? null);
+                $this->review->rememberDraft($request, $payload, 'duplicate', $workTemplate);
+                $backUrl = route('operations.canned-jobs.show', $workTemplate);
+                $backUrl .= (str_contains($backUrl, '?') ? '&' : '?').http_build_query([
+                    'duplicate_category' => $payload['category_id'] ?? '',
+                ]);
 
                 return view('operations.canned-jobs.review', [
                     'payload' => $payload,
@@ -99,6 +107,7 @@ final class WorkTemplateSettingsController
                         : route('operations.settings.shop.work-templates.duplicate', $workTemplate),
                     'reviewToken' => $this->review->issue($request, $payload, 'duplicate', $workTemplate),
                     'categoryLabel' => $this->categoryLabel($payload['category_id'] ?? null),
+                    'backUrl' => $backUrl,
                 ]);
             }
         }
@@ -111,6 +120,7 @@ final class WorkTemplateSettingsController
             $categoryId,
             $categorySubmitted && CannedJobCatalogAccess::requiresCreateReview($request->user()),
         );
+        $this->review->clearDraft($request);
         $status = CannedJobCatalogAccess::canPrice($request->user())
             ? 'Canned job duplicated.'
             : 'This copy keeps the work steps. Catalog prices stay blank until someone with catalog pricing authority sets them.';
@@ -168,8 +178,8 @@ final class WorkTemplateSettingsController
 
         if ($updating) {
             $rules['updated_at'] = ['required', 'string', 'max:64'];
-            $rules['lock_version'] = ['required', 'integer', 'min:1'];
-            $rules['lines.*.id'] = ['nullable', 'integer', 'min:1'];
+            $rules['lock_version'] = ['required'];
+            $rules['lines.*.id'] = ['nullable'];
         }
 
         $data = $request->validate($rules);
@@ -185,8 +195,12 @@ final class WorkTemplateSettingsController
                 'quantity' => $row['quantity'] ?? null,
             ];
 
-            if (array_key_exists('id', $input)) {
-                $line['id'] = $input['id'];
+            if (array_key_exists('id', $input) && $input['id'] !== null && $input['id'] !== '') {
+                $line['id'] = WorkTemplateCategoryCatalog::positiveInt(
+                    $input['id'],
+                    'lines',
+                    'Each canned job line needs a valid identity.',
+                );
             }
             if (array_key_exists('unit_price', $input)) {
                 $line['unit_price'] = $input['unit_price'];
@@ -215,7 +229,7 @@ final class WorkTemplateSettingsController
 
         if ($updating) {
             $payload['updated_at'] = (string) $data['updated_at'];
-            $payload['lock_version'] = (int) $data['lock_version'];
+            $payload['lock_version'] = WorkTemplateCategoryCatalog::lockVersion($request->input('lock_version'));
         }
 
         return $payload;
@@ -274,6 +288,10 @@ final class WorkTemplateSettingsController
     private function categoryLabel(mixed $categoryId): string
     {
         if (! WorkTemplateCategoryCatalog::schemaReady() || $categoryId === null || $categoryId === '') {
+            return 'Uncategorized';
+        }
+
+        if (! is_int($categoryId) && ! (is_string($categoryId) && preg_match('/^[1-9][0-9]*$/', $categoryId) === 1)) {
             return 'Uncategorized';
         }
 

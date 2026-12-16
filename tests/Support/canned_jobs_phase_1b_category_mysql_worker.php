@@ -7,7 +7,9 @@ use App\Ark\Operations\WorkTemplates\WorkTemplate;
 use App\Ark\Operations\WorkTemplates\WorkTemplateCategory;
 use App\Models\User;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Tests\Support\DisposableMySqlIntegration;
 use Tests\Support\TestEnvironment;
@@ -48,14 +50,17 @@ try {
     } elseif ($action === 'bulk') {
         app(CannedJobBulkCategoryController::class)($request);
         $status = 302;
+    } elseif ($action === 'reorder-category') {
+        app(CannedJobCategoryController::class)->reorder($request);
+        $status = 302;
     } else {
         throw new RuntimeException('Unknown worker action.');
     }
 } catch (HttpExceptionInterface $exception) {
     $status = $exception->getStatusCode();
-} catch (Illuminate\Validation\ValidationException $exception) {
+} catch (ValidationException $exception) {
     $status = 422;
-} catch (Illuminate\Database\QueryException $exception) {
+} catch (QueryException $exception) {
     $status = 409;
 }
 

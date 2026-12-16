@@ -11,5 +11,10 @@ test('phase 1b category uniqueness archive races and bulk assignment hold on dis
         ->and($result['unique']['rejected'])->toBe(1)
         ->and($result['archive_race']['new_assignment_on_archived'])->toBe(0)
         ->and($result['bulk']['assigned'])->toBe(2)
-        ->and($result['bulk']['stale_partial'])->toBe(0);
+        ->and($result['bulk']['stale_partial'])->toBe(0)
+        ->and($result['key_race']['safe'])->toBeTrue()
+        ->and($result['position_race']['safe'])->toBeTrue()
+        ->and($result['reorder_assign']['safe'])->toBeTrue()
+        ->and($result['reorder_archive']['safe'])->toBeTrue()
+        ->and($result['competing_reorder']['safe'])->toBeTrue();
 })->skip(getenv('ARK_TEST_MYSQL') !== '1', 'Disposable MySQL integration requires ARK_TEST_MYSQL=1');

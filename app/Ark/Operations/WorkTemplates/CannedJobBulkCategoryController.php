@@ -17,13 +17,19 @@ final class CannedJobBulkCategoryController
 
         $data = $request->validate([
             'ids' => ['required', 'array', 'min:1'],
-            'ids.*' => ['required', 'integer', 'min:1'],
             'lock_versions' => ['required', 'array'],
             'category_id' => ['nullable'],
             'confirmed' => ['accepted'],
         ]);
 
-        $ids = array_map('intval', $data['ids']);
+        $ids = [];
+        foreach ($data['ids'] as $rawId) {
+            $ids[] = WorkTemplateCategoryCatalog::positiveInt(
+                $rawId,
+                'ids',
+                'One or more selected canned jobs could not be updated.',
+            );
+        }
         if (count($ids) !== count(array_unique($ids))) {
             throw ValidationException::withMessages([
                 'ids' => 'Each canned job may be selected only once.',
@@ -38,12 +44,7 @@ final class CannedJobBulkCategoryController
                 ]);
             }
             $raw = $data['lock_versions'][$id] ?? $data['lock_versions'][(string) $id];
-            if (! is_numeric($raw) || (int) $raw < 1) {
-                throw ValidationException::withMessages([
-                    'lock_versions' => 'Each selected canned job needs a current version.',
-                ]);
-            }
-            $versions[$id] = (int) $raw;
+            $versions[$id] = WorkTemplateCategoryCatalog::lockVersion($raw);
         }
 
         if (count($data['lock_versions']) !== count($ids)) {
@@ -52,7 +53,7 @@ final class CannedJobBulkCategoryController
             ]);
         }
 
-        $destination = WorkTemplateCategoryCatalog::nullableId($data['category_id'] ?? null);
+        $destination = WorkTemplateCategoryCatalog::nullableId($request->input('category_id'));
 
         DB::transaction(function () use ($ids, $versions, $destination): void {
             $previews = WorkTemplate::query()->whereIn('id', $ids)->get(['id', 'category_id']);

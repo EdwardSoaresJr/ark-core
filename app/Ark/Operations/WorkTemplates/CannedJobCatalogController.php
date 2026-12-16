@@ -5,6 +5,7 @@ namespace App\Ark\Operations\WorkTemplates;
 use App\Ark\Runtime\Authorization\CannedJobCatalogAccess;
 use App\Ark\Ui\Collection\CollectionSortState;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 final class CannedJobCatalogController
@@ -18,7 +19,8 @@ final class CannedJobCatalogController
         $canManage = CannedJobCatalogAccess::canManage($request->user());
         $term = trim((string) $request->query('q', ''));
         $status = (string) $request->query('status', 'active');
-        $category = trim((string) $request->query('category', 'all'));
+        $categoryQuery = $request->query('category', 'all');
+        $category = is_string($categoryQuery) ? trim($categoryQuery) : 'all';
 
         if (! in_array($status, ['active', 'retired', 'all'], true)) {
             $status = 'active';
@@ -109,11 +111,19 @@ final class CannedJobCatalogController
     {
         abort_unless(CannedJobCatalogAccess::canCreate($request->user()), 403);
 
+        $review = app(CannedJobCreateReview::class);
+        $draft = null;
+        if ($request->boolean('resume')) {
+            $review->abandonReview($request);
+            $draft = $review->draft($request, CannedJobCatalogAccess::canPrice($request->user()));
+        }
+
         return view('operations.canned-jobs.create', [
             'canPrice' => CannedJobCatalogAccess::canPrice($request->user()),
             'requiresReview' => CannedJobCatalogAccess::requiresCreateReview($request->user()),
             'schemaReady' => WorkTemplateCategoryCatalog::schemaReady(),
             'activeCategories' => WorkTemplateCategoryCatalog::activeOptions(),
+            'draft' => $draft,
         ]);
     }
 
@@ -135,6 +145,25 @@ final class CannedJobCatalogController
         $duplicateCategoryId = $schemaReady
             ? WorkTemplateCategoryCatalog::defaultDuplicateCategory($workTemplate->category)
             : null;
+        if ($schemaReady && $request->exists('duplicate_category')) {
+            app(CannedJobCreateReview::class)->abandonReview($request);
+            $requested = $request->query('duplicate_category');
+            try {
+                $duplicateCategoryId = $requested === null || $requested === ''
+                    ? null
+                    : WorkTemplateCategoryCatalog::nullableId($requested);
+            } catch (ValidationException) {
+                abort(422, 'Choose an existing category.');
+            }
+            if ($duplicateCategoryId !== null) {
+                $allowed = collect($activeCategories)->contains(
+                    fn (WorkTemplateCategory $category): bool => (int) $category->id === $duplicateCategoryId,
+                );
+                if (! $allowed) {
+                    $duplicateCategoryId = WorkTemplateCategoryCatalog::defaultDuplicateCategory($workTemplate->category);
+                }
+            }
+        }
 
         return view('operations.canned-jobs.show', [
             'template' => $workTemplate,

@@ -36,19 +36,29 @@ final class CannedJobCategoryController
             'name' => ['required', 'string', 'max:80'],
         ])['name']);
 
-        try {
-            DB::transaction(function () use ($name): void {
-                WorkTemplateCategoryCatalog::assertNameAvailable($name);
-                $position = ((int) WorkTemplateCategory::query()->max('position')) + 1;
-                WorkTemplateCategory::query()->create([
-                    'key' => WorkTemplateCategoryCatalog::nextKey($name),
-                    'name' => $name,
-                    'position' => max(1, $position),
-                    'is_system' => false,
-                ]);
-            });
-        } catch (QueryException $exception) {
-            WorkTemplateCategoryCatalog::rejectDuplicateName($exception);
+        $attempts = 0;
+        while (true) {
+            $attempts++;
+            try {
+                DB::transaction(function () use ($name): void {
+                    $locked = WorkTemplateCategoryCatalog::lockAllCategories();
+                    WorkTemplateCategoryCatalog::resequenceLocked($locked);
+                    WorkTemplateCategoryCatalog::assertNameAvailable($name);
+                    $position = ((int) WorkTemplateCategory::query()->max('position')) + 1;
+                    WorkTemplateCategory::query()->create([
+                        'key' => WorkTemplateCategoryCatalog::nextKey($name),
+                        'name' => $name,
+                        'position' => max(1, $position),
+                        'is_system' => false,
+                    ]);
+                });
+                break;
+            } catch (QueryException $exception) {
+                if ($attempts < 5 && WorkTemplateCategoryCatalog::isKeyConstraint($exception)) {
+                    continue;
+                }
+                WorkTemplateCategoryCatalog::rejectDuplicateName($exception);
+            }
         }
 
         return redirect()
@@ -67,9 +77,11 @@ final class CannedJobCategoryController
 
         try {
             DB::transaction(function () use ($category, $name): void {
-                $locked = WorkTemplateCategory::query()->whereKey($category->id)->lockForUpdate()->firstOrFail();
-                WorkTemplateCategoryCatalog::assertNameAvailable($name, (int) $locked->id);
-                $locked->forceFill(['name' => $name])->save();
+                $locked = WorkTemplateCategoryCatalog::lockAllCategories();
+                $row = $locked->get((int) $category->id);
+                abort_unless($row instanceof WorkTemplateCategory, 404);
+                WorkTemplateCategoryCatalog::assertNameAvailable($name, (int) $row->id);
+                $row->forceFill(['name' => $name])->save();
             });
         } catch (QueryException $exception) {
             WorkTemplateCategoryCatalog::rejectDuplicateName($exception);
@@ -86,13 +98,22 @@ final class CannedJobCategoryController
         abort_unless(WorkTemplateCategoryCatalog::schemaReady(), 409);
 
         $direction = (string) $request->validate([
-            'category_id' => ['required', 'integer', 'min:1'],
             'direction' => ['required', 'in:up,down'],
         ])['direction'];
-        $categoryId = (int) $request->input('category_id');
+        $categoryId = WorkTemplateCategoryCatalog::positiveInt(
+            $request->input('category_id'),
+            'category_id',
+            'Choose an existing category.',
+        );
 
         DB::transaction(function () use ($categoryId, $direction): void {
-            $categories = WorkTemplateCategory::query()->ordered()->lockForUpdate()->get()->values();
+            $locked = WorkTemplateCategoryCatalog::lockAllCategories();
+            WorkTemplateCategoryCatalog::resequenceLocked($locked);
+            $categories = $locked->sortBy([
+                ['position', 'asc'],
+                ['name', 'asc'],
+                ['id', 'asc'],
+            ])->values();
             $index = $categories->search(fn (WorkTemplateCategory $category): bool => (int) $category->id === $categoryId);
             if ($index === false) {
                 throw ValidationException::withMessages([
@@ -105,11 +126,14 @@ final class CannedJobCategoryController
                 return;
             }
 
-            $current = $categories[$index];
-            $neighbor = $categories[$swapWith];
+            $current = $categories[$index]->fresh();
+            $neighbor = $categories[$swapWith]->fresh();
             $currentPosition = (int) $current->position;
-            $current->forceFill(['position' => (int) $neighbor->position])->save();
+            $neighborPosition = (int) $neighbor->position;
+            $temporary = ((int) WorkTemplateCategory::query()->max('position')) + 1;
+            $current->forceFill(['position' => $temporary])->save();
             $neighbor->forceFill(['position' => $currentPosition])->save();
+            $current->forceFill(['position' => $neighborPosition])->save();
         });
 
         return redirect()
@@ -123,9 +147,11 @@ final class CannedJobCategoryController
         abort_unless(WorkTemplateCategoryCatalog::schemaReady(), 409);
 
         DB::transaction(function () use ($category): void {
-            $locked = WorkTemplateCategory::query()->whereKey($category->id)->lockForUpdate()->firstOrFail();
-            if ($locked->archived_at === null) {
-                $locked->forceFill(['archived_at' => now()])->save();
+            $locked = WorkTemplateCategoryCatalog::lockAllCategories();
+            $row = $locked->get((int) $category->id);
+            abort_unless($row instanceof WorkTemplateCategory, 404);
+            if ($row->archived_at === null) {
+                $row->forceFill(['archived_at' => now()])->save();
             }
         });
 
@@ -140,9 +166,11 @@ final class CannedJobCategoryController
         abort_unless(WorkTemplateCategoryCatalog::schemaReady(), 409);
 
         DB::transaction(function () use ($category): void {
-            $locked = WorkTemplateCategory::query()->whereKey($category->id)->lockForUpdate()->firstOrFail();
-            WorkTemplateCategoryCatalog::assertNameAvailable($locked->name, (int) $locked->id);
-            $locked->forceFill(['archived_at' => null])->save();
+            $locked = WorkTemplateCategoryCatalog::lockAllCategories();
+            $row = $locked->get((int) $category->id);
+            abort_unless($row instanceof WorkTemplateCategory, 404);
+            WorkTemplateCategoryCatalog::assertNameAvailable($row->name, (int) $row->id);
+            $row->forceFill(['archived_at' => null])->save();
         });
 
         return redirect()

@@ -22,7 +22,7 @@
                     @foreach ($payload['lines'] as $line)
                         <li>
                             {{ ucfirst($line['type']) }} — {{ $line['description'] }}
-                            @if (! empty($line['quantity']))
+                            @if (array_key_exists('quantity', $line) && $line['quantity'] !== null && $line['quantity'] !== '')
                                 · {{ $line['quantity'] }}
                             @endif
                             @php
@@ -70,7 +70,7 @@
                 @endif
             @endforeach
             <div class="card-footer d-flex justify-content-between">
-                <a href="{{ route('operations.canned-jobs.create') }}" class="btn">Back</a>
+                <a href="{{ $backUrl ?? route('operations.canned-jobs.create', ['resume' => 1]) }}" class="btn">Back</a>
                 <button type="submit" class="btn btn-primary">Save canned job</button>
             </div>
         </form>
