@@ -8,30 +8,32 @@ Legend for portal: Hidden = unpresented/Draft; Presented = customer can see; Aut
 
 | | |
 | --- | --- |
-| Primary | Estimates → WIP → Completed → Closed Paid |
-| Secondary | Building Estimate → none |
-| Concern | Draft → Recommended → Approved |
+| Primary | Estimates through authorization; WIP after Start Work or production start; then Completed → Closed Paid |
+| Secondary | Building Estimate → Waiting Approval after presentation → Ready for Work after approval |
+| Concern | Draft → Recommended → presented Recommended → Approved |
 | RA auth | follows concern |
-| RA production | Pending → In Progress → Completed |
-| Blockers | none after approval |
-| Board | Estimates → WIP → Completed → off board |
-| Portal | Hidden until Request approval; then Presented/Auth; after approve, authorized scope visible |
-| Next | Start work, complete, close paid |
-| Finance | Invoice, payment, post on paid close |
+| RA production | Pending until Start Work / production start → In Progress → Completed |
+| Blockers | none after Start Work if parts/assignment are ready |
+| Board | Estimates (including authorized-not-started) → WIP → Completed → off board |
+| Portal | Hidden until presentation; then Presented/Auth; after approve, authorized scope visible. Copy cannot bypass presentation. |
+| Next | Start work, complete, close paid. Small shop may Start Work immediately after same-day authorization; portal approval alone does not Start Work. |
+| Finance | Invoice, payment, post on paid close. Payment is not Start Work. |
 
-Current: send or portal-link copy can expose Recommended without Waiting Approval.
+Current: send or portal-link copy can expose Recommended without Waiting Approval. Current authorization advance writes Approved then Ready for Work without requiring production start.
 
 ## 2. Diagnostic-only appointment
 
 | | |
 | --- | --- |
-| Primary | Estimates → WIP (if diagnosis authorized) → Completed → Closed |
-| Secondary | Diagnosing optional |
+| Primary | Estimates after diagnosis authorization; WIP after Start Work or diagnosis production start; then Completed → Closed |
+| Secondary | Diagnosing optional, after Start Work, not after approval alone |
 | Concern | Diagnosis Approved; no repair concern or repair never presented |
 | Production | Diagnosis In Progress → Completed |
-| Board | WIP while diagnosing |
+| Board | Estimates while diagnosis is authorized and not started; WIP while diagnosing |
 | Portal | Diagnosis package presented/authorized; repair not visible if never presented |
 | Finance | Invoice authorized diagnosis only |
+
+Owner decision D-04. Default: diagnostic authorization is Work approved. Start Work is Work underway.
 
 ## 3. Diagnosis completed, repair declined
 
@@ -47,24 +49,24 @@ Current: send or portal-link copy can expose Recommended without Waiting Approva
 
 | | |
 | --- | --- |
-| Primary | Estimates |
-| Secondary | Awaiting Vehicle optional; else Building Estimate |
+| Primary | Estimates, including after authorization if the vehicle has not arrived |
+| Secondary | Awaiting Vehicle optional; else Building Estimate; Waiting Approval if presented |
 | Appointment | Scheduled/Confirmed, independent |
 | Portal | Hidden until presented; shop may present a pre-arrival estimate |
 | Board | Estimates |
-| Finance | No invoice |
+| Finance | No invoice. Payment or deposit is not production start. |
 
-Current intake still creates Draft RO; appointment Arrived does not start WIP.
+Current intake still creates Draft RO; appointment Arrived does not start WIP. Approved future appointments stay Estimates under D-16.
 
 ## 5. Partial estimate approval
 
 | | |
 | --- | --- |
-| Primary | Estimates → WIP after any approval |
-| Concerns | One Approved, others Declined or still Recommended if not decided |
-| Portal | Mixed dispositions visible if presented |
-| Board | WIP; remaining Recommended is a follow-up, not a rewind |
-| Finance | Totals/invoice follow Approved only |
+| Primary | Estimates after partial approval until Start Work; then WIP. Remaining unanswered Recommended does not rewind WIP later. |
+| Concerns | One Approved, others Declined, Deferred, or still unanswered Recommended if not decided |
+| Portal | Mixed presented dispositions visible; unanswered unpresented work stays hidden |
+| Board | Estimates or WIP according to Start Work. Remaining unanswered Recommended is a follow-up chip, not a rewind |
+| Finance | Totals/invoice follow Approved only. Unanswered recommendations are not fabricated as Declined |
 
 Current portal is already per-concern. RO Waiting Approval vs Approved is the coarse duplicate.
 
@@ -140,7 +142,7 @@ Primary Completed. Secondary Ready for Pickup. Blocker: vehicle not released; ma
 
 ## 17. Prepaid repair awaiting completion
 
-Deposit/payment exists, work not done. Primary WIP or Estimates. Balance may be zero or credit. Payment does not complete or close. Tekmetric credit-due analogue: if paid exceeds invoice, payment projection must show credit, not Closed.
+Deposit/payment exists, work not done. Primary Estimates until Start Work, then WIP. Balance may be zero or credit. Payment does not Start Work, complete, or close. Tekmetric credit-due analogue: if paid exceeds invoice, payment projection must show credit, not Closed.
 
 ## 18. Fleet vehicle released on account
 
@@ -194,11 +196,15 @@ Current: custom statuses can be created terminal; deactivating board flags can h
 
 ## 29. Legacy RO upgraded
 
-Open `waiting_parts` → primary WIP, derived parts blocker, optional Waiting Parts label. Closed stays Closed with original variant and timestamps. Historical events keep original slugs. Portal tokens remain valid; presentation backfill: already-visible Recommended work on open tokens is treated as presented so customers are not suddenly locked out mid-authorization. Owner may choose stricter backfill (D-22 related).
+Open `waiting_parts` → primary WIP if Start Work or production already occurred, otherwise Estimates with a parts blocker, plus derived parts truth and optional Waiting Parts label. `approved` / `ready_for_work` stay Estimates until Start Work; mapping must not invent Repairing. Closed stays Closed with original variant and timestamps. Unanswered recommendations on closed ROs become follow-up records, not fabricated Declined or Deferred. Historical events keep original slugs. Portal tokens remain valid. Classification does **not** treat token or hub existence as presentation of all Recommended work. Verified presented and previously authorized work stays available. Ambiguous legacy exposure follows the in-flight recovery procedure. Newly added Recommended work is never auto-presented. See [MIGRATION_STRATEGY.md](MIGRATION_STRATEGY.md).
 
 ## 30. One-person mobile mechanic
 
-Solo shop: assignment gate is skipped only when no active Advisor exists. Sole staff auto-assign requires exactly one active staff user. Operational profile Solo Shop / Mobile Mechanic does not skip assignment by itself. Secondary labels off. Board can be a list. Actions: Request approval, Start work, Complete, Close. QC off. I0 and authorization still on.
+Solo shop: assignment gate is skipped only when no active Advisor exists. Sole staff auto-assign requires exactly one active staff user. Operational profile Solo Shop / Mobile Mechanic does not skip assignment by itself. Secondary labels off. Board can be a list. Actions: Request approval, Start work, Complete, Close. After same-day authorization with the vehicle present, Start Work may follow immediately. Portal approval, payment, and clock-in are still not Start Work. QC off. I0 and authorization still on. Unanswered recommendations do not block a paid close.
+
+## 31. Unanswered recommendation at paid close
+
+Recommended additional work presented during WIP. Customer pays for authorized brakes and leaves without answering the recommendation. Primary Completed → Closed Paid if authorized work was performed and invoiced. The unanswered recommendation stays Recommended and becomes a durable follow-up. Staff must not mark it Declined or Deferred to unlock close. If unauthorized work was actually performed or invoiced, finish and close stay blocked.
 
 ## Contradictions that revised the architecture
 
@@ -210,3 +216,6 @@ Solo shop: assignment gate is skipped only when no active Advisor exists. Sole s
 6. Board drop converting commercial state (Shopmonkey) fails financial safety; ARK board stays a projection.
 7. Worksheet Approved currently can authorize unresolved I0 work. Customer Record-approval cannot. Scenario 1 and 27 must use one Approved gate.
 8. Diagnostic Testing Package can be staff-authorized while the concern stays Recommended. Scenario 2 must not treat that `WorkAuthorization` as customer approval.
+9. Authorization is not production. Scenarios 1, 2, 4, 5, and 17 must not treat approval, payment, or clock-in as WIP.
+10. Token or hub existence is not presentation. Scenario 29 must classify legacy exposure instead of treating already-visible Recommended work as presented solely because a link exists.
+11. Close is not a customer-decision fabrication. Scenario 31 must close a paid RO with an unanswered recommendation.

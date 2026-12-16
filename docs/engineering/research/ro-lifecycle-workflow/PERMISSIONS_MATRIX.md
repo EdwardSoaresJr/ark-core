@@ -56,15 +56,19 @@ Additive sync (`AdditiveAuthorizationSynchronizer`) adds missing default grants 
 | --- | --- |
 | View ROs | `repair_orders.view` |
 | Edit estimates | `repair_orders.manage` / `estimates.manage` as today |
-| Present estimate / request approval | `repair_orders.manage` |
-| Record authorization | `repair_orders.manage` |
+| Present estimate / request approval | `repair_orders.manage` only. `repair_orders.lifecycle` must not present. |
+| Copy customer estimate link | `repair_orders.manage`. Copy that returns a customer-usable URL must present first. Lifecycle must not copy. |
+| Staff estimate preview | `repair_orders.manage`. Must not mint a customer-usable token. Current estimate preview is tokenless. |
+| Staff inspection/payment preview | `repair_orders.manage`. Current inspection and payment previews mint hour-long customer-usable tokens. Future preview must not. |
+| Record authorization | `repair_orders.manage`. Portal authorize remains token-based, not a staff capability. |
 | Assign technicians | `repair_orders.manage` |
-| Change operational label / primary state | `repair_orders.manage` or `repair_orders.lifecycle` (technician floor moves only) |
+| Change operational label / primary state | `repair_orders.manage` or `repair_orders.lifecycle`. Technician lifecycle is floor production only: Start Work, QC, complete production. It is not closeout, invoice posting, or customer presentation. |
 | Complete Repair Actions | production + view; technicians |
 | QC | lifecycle or manage, shop policy |
-| Complete RO | lifecycle/manage + completion gates |
-| Close RO | `repair_orders.closeout` **and** lifecycle route — closeout currently not required on the PATCH |
-| Reopen RO | `repair_orders.closeout` or destructive, owner decision |
+| Complete RO | lifecycle/manage + completion gates. Completion is not close. |
+| Invoice generate / refresh / post | `repair_orders.closeout` |
+| Close RO | `repair_orders.closeout` **and** the lifecycle route. Closeout is currently not required on PATCH or review-request paid close. Technician lifecycle alone must not close. |
+| Reopen RO | `repair_orders.closeout`, owner decision |
 | Configure workflow | `settings.manage` |
 | Board columns | `settings.manage` |
 
@@ -76,7 +80,7 @@ Additive sync (`AdditiveAuthorizationSynchronizer`) adds missing default grants 
 4. Hidden buttons are not authorization. Every present/authorize/complete/close action must abort on the server.
 5. Portal token is a bearer URL. Release must control what the snapshot includes, not only who can mint the URL.
 6. Custom transition roles in settings can grant technician close if an admin adds that edge. Settings must not allow a transition that skips closeout authority.
-7. `actor === null` in `canTransitionSlug` skips role checks (`RepairOrderStatusCatalog.php:366-368`). Portal authorize calls `RecordCustomerAuthorizationAction` without an actor (`PortalEstimateAuthorizeController.php:121-130`), which advances lifecycle with `$actor = null` (`RecordCustomerAuthorizationAction.php:92`, `AdvanceRepairOrderAfterCustomerAuthorizationAction.php:52-66`). That is intended for customer authorization, not a staff HTTP bypass. Internal callers must not use null actor for privileged staff moves.
+7. `actor === null` in `canTransitionSlug` and `canClose` skips role checks (`RepairOrderStatusCatalog.php:366-368`, `:416-418`). Portal authorize currently advances lifecycle with a null actor. That is intended for customer authorization, not a staff HTTP bypass. Current desktop lifecycle PATCH and review-request paid close pass `$request->user()` (`RepairOrderLifecycleController.php:93-98`, `SendReviewRequestController.php:71-76`). Future staff HTTP must keep a real actor. Null-actor transitions must not be exposed on staff HTTP.
 8. Desktop technicians can open, produce, and PATCH lifecycle on ROs that are not assigned to them. Mobile scopes technicians to assignment. Future workflow work should not widen that desktop gap.
 9. Mobile API routes use Sanctum and active-staff middleware without capability middleware (`routes/api.php:143`). Each controller must authorize itself.
 10. Custom statuses cannot close. `canTransitionSlug` requires `RepairOrderStatus::tryFrom($fromSlug)` when the target is `closed` (`RepairOrderStatusCatalog.php:343-347`). A Settings-added custom → closed edge still fails.
@@ -86,6 +90,24 @@ Additive sync (`AdditiveAuthorizationSynchronizer`) adds missing default grants 
 14. Technician My Bay In Progress membership uses Repair Action ownership. Lifecycle start still accepts Primary Technician. Assignment and board membership can disagree.
 15. Status-catalog sync can undo shop lane deactivation without a settings.manage action on that request.
 
+## Permission review against current grants and HTTP
+
+Confirmed on Core `4e41b9f8` `config/ark-permissions.php` and `routes/web.php`:
+
+| Actor / path | Current fact | Proposed constraint |
+| --- | --- | --- |
+| Default technician | `view`, `lifecycle`, `production.access`. No `manage`, `closeout`, `operations.access`, `estimates.manage`. | Keep. Do not add closeout, posting, or presentation to technician defaults. |
+| Default advisor/admin | `manage` and `closeout`. No default `lifecycle`. | Close still needs `closeout` on PATCH. Manage without closeout must not close. |
+| Desktop lifecycle PATCH | `manage\|lifecycle` (`routes/web.php:1688-1690`). Controller does not check `closeout`. | Close moves additionally require `closeout`. Technician lifecycle must not close, post, or present. |
+| Review-request paid close | Same `manage\|lifecycle` gate; `close_paid` calls lifecycle close (`SendReviewRequestController.php:30-33`, `:71-76`). | Same closeout requirement. |
+| Invoice generate/refresh/post | `closeout` (`:1684-1686`, `:1696-1702`). | Keep. Lifecycle must not substitute. |
+| Estimate portal-link copy | `manage` (`:1319-1321`). Mints customer URL without presentation. | Keep manage. Copy must present first or refuse. Lifecycle must not be added. |
+| Staff estimate preview | `manage` (`:1331-1333`). Current preview is tokenless (`RepairOrderPortalEstimatePreviewController.php:14-20`). | Keep tokenless. |
+| Staff inspection preview | `manage` (`:1339-1341`). Mints a one-hour inspection token and renders customer `/portal/inspections/{token}` URLs (`RepairOrderPortalInspectionPreviewController.php:21-27`, `PortalInspectionPage.php:58`). Mobile preview returns that customer URL (`MobileRepairOrderInspectionPortalPreviewController.php:26-29`). | Preview must not mint a customer-usable token. |
+| Staff payment preview | `manage`. Mints a one-hour pay token (`RepairOrderPortalPaymentPreviewController.php:31`, `CreateCustomerPayTokenAction.php:24-27`). | Preview must not mint a customer-usable token. |
+| Send estimate SMS | `operations.access`. Default technician lacks that grant. | Keep. Lifecycle must not send or present. |
+| Staff-assisted portal session | `manage`. | Keep. After login, customer visibility rules apply. Session is not presentation. |
+
 ## Direct HTTP
 
-Lifecycle, disposition, production, portal-link, send-estimate, and close are HTTP endpoints. Tests must hit those endpoints with under-privileged users, not only hide UI controls.
+Lifecycle, disposition, production, portal-link, preview, send-estimate, invoice, post, and close are HTTP endpoints. Tests must hit those endpoints with under-privileged users, not only hide UI controls. A technician with only lifecycle must fail present, copy, post, invoice, and close. Staff HTTP must not invoke null-actor close or lifecycle moves.

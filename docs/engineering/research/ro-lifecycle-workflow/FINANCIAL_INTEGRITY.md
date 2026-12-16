@@ -47,6 +47,10 @@ Paid close posts if invoice issued, balance zero, not lost, I0 finalization read
 
 Zero-dollar / no-work: Lost reasons include diagnostic_only, duplicate_cleanup, no_response. A $0 approved visit can close Paid if invoice exists and balance is zero. No-work should not post as sales if Lost. Owner decision D-10.
 
+Unanswered recommendations are not a closeout financial gate. Paid/on-account close may proceed when performed and invoiced work is authorized and closeout rules pass. Fabricating Declined or Deferred to unlock close is forbidden. Unauthorized work actually performed or invoiced remains blocked.
+
+Warranty coverage hardcoded to zero and unused invoice void are ledger/warranty gaps. They are confirmed, and they are not required to ship the status project. Do not fold that redesign into lifecycle slices.
+
 ## Warranty, fleet, customer-pay
 
 Concern billing class / warranty fields exist on `RepairOrderConcern`. Mixed warranty and customer-pay on one RO is a billing split, not a second lifecycle. Waiting Warranty Approval is an optional label. Close On account covers fleet AR. Customer-pay portion still needs collection tracking via balance projection.
@@ -57,7 +61,7 @@ Deposits can be collected from the portal after authorization. Partial payments 
 
 Invoice refunds require an issued invoice and a positive amount. They are not capped to money collected. Pre-invoice deposit refunds are capped to unapplied deposits (`RecordLedgerEntryAction.php:111-147`). `InvoiceStatus::Voided` is read by balance and report code; no Core writer of that status was found.
 
-On-account close enforces unauthorized-work hard blocks and skips the paid-close unfinished-work acknowledgment (`RepairOrderOperationalOutstandingWork.php:45-47`). Added lines on an Approved concern do not block finish under the current temporary policy (`WorkCompletionAuthorization.php:657-669`). Warranty coverage in financial position is hardcoded to zero (`FinancialPositionCalculator.php:24`).
+On-account close enforces unauthorized-work hard blocks and skips the paid-close unfinished-work acknowledgment (`RepairOrderOperationalOutstandingWork.php:45-47`). Unanswered recommendations are not that unfinished-work acknowledgment and must not be converted to Declined or Deferred to close. Added lines on an Approved concern do not block finish under the current temporary policy (`WorkCompletionAuthorization.php:657-669`). That added unapproved scope is an integrity concern and can be fixed on the current lifecycle. Warranty coverage in financial position is hardcoded to zero (`FinancialPositionCalculator.php:24`).
 
 Worksheet Approved can succeed with unresolved I0 pricing. Portal and staff Record-approval cannot. Desktop-created lines with null readiness columns do not fail `BillableWorkReadiness` until those columns are written. Package, fee, and sublet lines on an Approved concern enter approved invoice dollars without labor/part coverage. Repair Action `complete` does not consult approved-scope coverage.
 
@@ -77,6 +81,12 @@ New RO linked to prior vehicle/customer. Do not reopen the closed financial docu
 
 Default graph allows waiting_approval → closed for admin/advisor. Lost from Estimates is how shops close no-work / declined-all without fabricating invoice payment. Keep an explicit close reason. Do not auto-close on decline-all without staff confirmation.
 
+## Integrity remediation before four-state migration
+
+These financial and closeout defects can be corrected on the current lifecycle: custom terminal closeout, closeout permission on PATCH, retreat writer, Estimate→WIP authorization safety, Ready Pickup invoice errors and `closed_at`, variant-aware menus, paid close/posting consistency, oversized refunds, Lost unpaid invoice handling, added unapproved scope on Approved concerns, and reporting `closed_at` semantics. See [IMPLEMENTATION_SLICES.md](IMPLEMENTATION_SLICES.md) Slice I.
+
+Payment, authorization, clock, and production remain distinct. Unanswered recommendations are not a substitute integrity gate.
+
 ## I0 and hosted rollout
 
-Any lifecycle implementation that changes portal presentation must include I0 gates on every customer surface, including `/r/{code}`. Hosted shops still on `800d0e79` must receive I0 before or with release-visibility work.
+Any work that changes portal presentation must include I0 gates on every customer surface, including `/r/{code}`. Integrity Slice I also needs I0 on hub and posting paths. Hosted shops still on `800d0e79` must receive I0 before or with those customer-surface or posting gates. Four-state migration is not the prerequisite.

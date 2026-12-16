@@ -23,14 +23,14 @@ A status rename must not silently change historical financial reporting. Metrics
 | Declined / deferred work | concern disposition | Stable if dispositions preserved |
 | Waiting-parts duration | currently status `waiting_parts` if timed from status | Should become derived blocker intervals |
 | Customer approval duration | status waiting_approval duration is a proxy | Prefer presented_at → authorized_at |
-| WIP | status family approved/ready/in_progress/qc | Primary WIP |
+| WIP | status family approved/ready/in_progress/qc | Primary WIP after Start Work / production start. `approved` and `ready_for_work` must not be counted as Repairing. Under the default recommendation, authorized-not-started cars remain Estimates. |
 
 ## Which metrics should use lifecycle vs events
 
 | Use primary lifecycle | Use recorded events |
 | --- | --- |
-| Open vs Completed vs Closed counts | Authorization rate, decline, defer |
-| Cars in Estimates vs WIP | Approval duration |
+| Open vs Completed vs Closed counts | Authorization rate, decline, defer, unanswered follow-up |
+| Cars in Estimates vs WIP after Start Work | Approval duration from presentation, not from Waiting Approval |
 | | Parts wait duration |
 | | Cycle time opened → work completed → released → closed |
 | | Posted sales date (Tekmetric posts on posted date; ARK posting is `posted_at`) |

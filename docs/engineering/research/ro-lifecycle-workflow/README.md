@@ -1,6 +1,6 @@
 # RO lifecycle, workflow, Shop Board, and customer portal architecture
 
-**Status:** Architecture packet for independent review. Implementation is not authorized.  
+**Status:** Architecture packet after independent review corrections. Alternative C is the review-accepted foundation. Owner decisions D-01 through D-22 remain unsigned. Implementation is not authorized.  
 **Canonical Core reviewed:** `4e41b9f8556b8cb542117fe6db16113bbc85d9c0` (`origin/main`, merge of PR #384).  
 **Worktree:** `/Users/edwardsoares/Herd/ark-core-ro-architecture` on `docs/ro-lifecycle-workflow-architecture`.  
 **Out of scope:** Canned Jobs Phase 1b (open PR #385 and the uncommitted Phase 1b checkout were not modified).  
@@ -8,7 +8,11 @@
 
 This packet reconciles ARK’s repair-order lifecycle, concern and Repair Action states, technician workflow, Shop Board, customer authorization, portal visibility, and commercial close. It does not implement the proposed architecture.
 
-A follow-up source pass after the first documentation PR added closeout, posting, refund, and board-chip findings in [DEFECTS.md](DEFECTS.md) DEF-21 through DEF-33, then customer-doorway findings DEF-34 through DEF-39, then permission/catalog/reporting findings DEF-40 through DEF-48, then concern / Repair Action findings DEF-49 through DEF-59, then Shop Board / technician-membership findings DEF-60 through DEF-66. Those findings were verified on Core `4e41b9f8`. They do not change the recommended Alternative C lifecycle. Estimate release must cover login, hub, vehicle PDFs, and inspection URLs, not only the estimate token page. Worksheet Approved and desktop line create can skip I0. Portal/staff authorization writers are not the worksheet disposition writer. Technician My Bay In Progress membership is Repair Action ownership, not Primary Technician. Report cutover must not inherit the current waiting-parts type mismatch or custom-slug dropouts.
+A follow-up source pass after the first documentation PR added closeout, posting, refund, and board-chip findings in [DEFECTS.md](DEFECTS.md) DEF-21 through DEF-33, then customer-doorway findings DEF-34 through DEF-39, then permission/catalog/reporting findings DEF-40 through DEF-48, then concern / Repair Action findings DEF-49 through DEF-59, then Shop Board / technician-membership findings DEF-60 through DEF-66. Those findings were verified on Core `4e41b9f8`. They do not change the recommended Alternative C lifecycle.
+
+Independent review accepted Alternative C as the foundation, subject to these corrections: authorization is not production start; unanswered recommendations may remain follow-up after Completed or Closed; deliberate presentation is the customer-release boundary; token or hub existence is not presentation of all Recommended work; integrity and customer-visibility defects can be fixed on the current lifecycle without four-state migration. D-01 through D-22 stay unsigned.
+
+Estimate release must cover login, hub, vehicle PDFs, and inspection URLs, not only the estimate token page. Worksheet Approved and desktop line create can skip I0. Portal/staff authorization writers are not the worksheet disposition writer. Technician My Bay In Progress membership is Repair Action ownership, not Primary Technician. Report cutover must not inherit the current waiting-parts type mismatch or custom-slug dropouts. Staff estimate preview currently does not mint a token. Inspection and payment staff previews currently mint hour-long customer-usable tokens.
 
 ## Start here
 
@@ -53,7 +57,7 @@ A follow-up source pass after the first documentation PR added closeout, posting
 
 ## Recommendation in one paragraph
 
-Adopt Alternative C: four user-facing primary lifecycle states (Estimates, Work in Progress, Completed, Closed), optional secondary labels, independently derived operational blockers, and customer release at the presented concern/work package rather than a whole-RO Waiting Approval flag. Keep internal Draft as a persistence/document state that staff never select. Keep `RepairOrderLifecycleTransition` as the single RO status writer. Do not add a separate Publish control, event-sourced workflow engine, or new permissions. A Shop Board card move must never authorize work, post an invoice, capture payment, or skip I0 readiness.
+Adopt Alternative C: four user-facing primary lifecycle states (Estimates, Work in Progress, Completed, Closed), optional secondary labels, independently derived operational blockers, and customer release at the presented concern/work package rather than a whole-RO Waiting Approval flag. Keep internal Draft as a persistence/document state that staff never select. Keep `RepairOrderLifecycleTransition` as the single RO status writer. Do not add a separate Publish control, event-sourced workflow engine, or new permissions. A Shop Board card move must never authorize work, post an invoice, capture payment, or skip I0 readiness. Authorization records Work approved. Default production entry is Start Work or actual production start, not portal approval. Close must not require fabricating Declined or Deferred for unanswered recommendations. Integrity remediation can land on the current lifecycle before four-state projection.
 
 ## Established vs unapproved
 
@@ -66,13 +70,9 @@ Established by the owner assignment:
 - Shop owners configure operations; ARK supplies defaults.
 - Financial integrity, I0 protections, tenant isolation, and audit remain system-controlled.
 
-Not approved until the owner register is signed:
+Not approved until the owner register is signed. Remaining owner choices are listed at the end of [OWNER_DECISIONS.md](OWNER_DECISIONS.md). Review constraints R-01 through R-06 do not sign D-01 through D-22.
 
-- Whether Waiting Approval is a secondary label, a board column, a release action, or all three.
-- Whether Closed requires a zero balance.
-- Whether open Recommended concerns must be resolved before Completed or Closed.
-- Default secondary library.
-- Whether Shop Board drag-and-drop is introduced.
+Closed already does not require a zero balance: Paid requires zero, On account keeps AR, Lost is a non-sale close. The unsigned close choices are no-work Lost policy, invoice-issue timing, and later reopen, not whether unanswered recommendations must be fabricated as Declined.
 
 ## Investigation limits
 

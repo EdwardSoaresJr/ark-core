@@ -5,7 +5,7 @@ For later implementation. Cases below are requirements, not results. This review
 ## Portal and release
 
 1. Mint inspection/hub access on an unpresented estimate; customer must not see prices or Recommended lines.
-2. Copy estimate link before presentation; customer must not authorize hidden work.
+2. Copy estimate link before presentation; copy must refuse or present first. A copied URL must not authorize hidden work. Staff preview must not mint a customer-usable token.
 2a. Logged-in vehicle/home with Recommended unpresented work must not mint or show Review estimate.
 2b. Logged-in home/vehicle with a Draft concern must not print that Draft title.
 2c. Unresolved I0 Recommended pricing must hide Review estimate on home/vehicle rather than 422 the page.
@@ -16,15 +16,19 @@ For later implementation. Cases below are requirements, not results. This review
 5. Edit presented Recommended price after customer opened the page; authorize must fail stale revision or re-show the new presented revision, never silently approve the old amount against new lines.
 6. Raise an Approved line; customer must see pending increase, not a rewritten prior approval.
 7. SMS send throws after token create; RO may be presented; viewed_at remains null.
-8. Staff preview must not create a customer-usable token that bypasses presentation.
+8. Staff estimate preview must not create a customer-usable token. Staff inspection and payment previews must not mint hour-long customer-usable tokens. A leaked preview URL must not authorize or pay.
 9. Expired or revoked token returns 404; hub code revoke likewise.
 10. I0 unresolved sell/fitment/unknown cost blocks present, show, PDF, and authorize on token and hub.
 
 ## Authorization and finance
 
 11. Estimate → Start Work without authorization of billable repair is rejected unless a documented shop/diagnostic policy applies.
+11a. Customer authorization alone does not Start Work or set Repairing. After-hours portal approval for a future appointment stays Estimates under the default recommendation.
+11b. Payment and technician clock-in do not move the RO to WIP or Completed.
 12. Install unapproved part; lifecycle Completed rejected.
 13. Paid close with balance due rejected.
+13a. Paid close of a completed RO with an unanswered additional recommendation succeeds if performed/invoiced work is authorized. The recommendation remains a follow-up. Staff are not required to mark it Declined or Deferred.
+13b. Close is rejected when unauthorized work was actually performed or invoiced.
 14. On-account close with zero balance rejected.
 15. Lost close requires reason; does not post sales.
 16. Custom terminal status cannot close without closeout authority.
@@ -39,7 +43,7 @@ For later implementation. Cases below are requirements, not results. This review
 
 ## Permissions and HTTP
 
-21. Technician without manage cannot POST present, close, or copy portal link.
+21. Technician without manage cannot POST present, close, post, or copy portal link. Lifecycle permission alone does not grant those actions.
 22. Technician with only lifecycle cannot close even if catalog role is mis-set, once closeout is required.
 23. Advisor without settings.manage cannot change lanes or statuses.
 24. Direct PATCH lifecycle with a finished status and unauthorized installed work returns 422.
@@ -66,6 +70,9 @@ For later implementation. Cases below are requirements, not results. This review
 34. Closed historical RO keeps slug `ready_pickup` history events and Closed current state as stored.
 35. Application rollback still renders legacy status labels.
 36. Dual-write mismatch detector: primary and slug projection disagree → fail closed on financial actions.
+36a. Token existence does not present newly added Recommended work.
+36b. In-flight customer reviewing a classified estimate keeps verified presented and previously authorized work after cutover.
+36c. Ambiguous legacy exposure follows the recovery procedure; staff can re-present; newly added work stays hidden.
 
 ## Solo and fleet
 

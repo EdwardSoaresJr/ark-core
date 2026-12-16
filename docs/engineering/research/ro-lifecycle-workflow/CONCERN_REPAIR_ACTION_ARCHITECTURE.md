@@ -48,7 +48,7 @@ Use existing dispositions. Do not add a parallel enum.
 | Declined | Declined |
 | Deferred | Deferred |
 
-Not Requested must remain customer-hidden.
+Not Requested must remain customer-hidden. Recommended stays the unanswered customer decision until the customer actually Declines or Defers, or the shop later records an explicit customer decision. Close must not rewrite Recommended to Declined or Deferred. Unanswered Recommended after close remains a follow-up opportunity.
 
 ### Production (persist on concern today; Repair Action is the better long-term unit)
 

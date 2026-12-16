@@ -32,10 +32,10 @@ Keep the five familiar default columns. They are **projections**, not a second s
 
 | Column | Placement rule |
 | --- | --- |
-| Estimates | Primary Estimates, and no released work awaiting authorization |
+| Estimates | Primary Estimates, including presented work still awaiting a decision if the Waiting Approval column is not used, and authorized-not-started cars under the default D-16 recommendation. Waiting Approval column remains the first-estimate queue of presented unapproved work (D-03). |
 | Waiting Approval | Primary Estimates or WIP **and** presented work awaiting decision. WIP cars with additional approval stay visible here **or** in WIP with an approval chip — owner decision D-13. Recommended: stay in WIP, Waiting Approval column also lists them as a filter/lane overlay so additional approval is not lost. Simpler default: WIP column with Waiting Approval chip; Waiting Approval column includes Estimates-stage waiting cars only. |
 | Waiting Parts | Primary WIP **and** remaining authorized work blocked on parts. If some Repair Actions can proceed, prefer WIP with a parts chip rather than hiding the car in Waiting Parts. |
-| Work in Progress | Primary WIP and not solely parked by the Waiting Parts rule above |
+| Work in Progress | Primary WIP and not solely parked by the Waiting Parts rule above. Authorization without Start Work is not WIP under the default recommendation. |
 | Completed | Primary Completed. Closed stays off the board. Recent pickup overflow can remain a Completed subview. |
 
 Configurable: column order, names, colors, enable/disable extra columns, map optional labels to columns. System columns Estimates / WIP / Completed should remain available even if renamed.
@@ -50,7 +50,7 @@ Current home board has no drag. Queue status chips are already lifecycle moves, 
 
 ## Multiple simultaneous blockers
 
-Card shows primary state, one operational label, and at most two blocker chips (parts, approval, unpaid, unassigned). Overflow in the RO, not a wall of badges.
+Card shows primary state, one operational label, and at most two blocker chips (parts, approval, unpaid, unassigned, authorized-not-started, unanswered follow-up). Overflow in the RO, not a wall of badges.
 
 Unassigned work: filter, not a column, unless the shop adds a custom column mapped from the Awaiting Technician label.
 

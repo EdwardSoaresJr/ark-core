@@ -10,7 +10,7 @@ How should ARK present and enforce the repair-order visit from estimate through 
 
 Keep one lifecycle authority. Collapse user-facing RO stages to four primary states. Treat operational progress as optional secondary labels plus derived blockers. Authorize and release work at concern / presented-scope level. Do not make the Shop Board a second status engine.
 
-Recommended architecture: **Alternative C — hybrid lifecycle, optional secondary statuses, independently derived blockers.**
+Recommended architecture: **Alternative C — hybrid lifecycle, optional secondary statuses, independently derived blockers.** Independent review accepts C as the foundation, subject to the corrections in this packet. Owner decisions D-01 through D-22 remain unsigned.
 
 ## What the code actually does today
 
@@ -48,7 +48,7 @@ Current behavior fails that test in several ways:
 - Vehicle records can list generated estimate PDFs without a send.
 - Notification success is not customer view. First portal open records view; SMS delivery does not.
 
-Waiting Approval can serve as the **intentional release action** if, and only if, release is defined as “present this eligible work to the customer,” not as “the RO is in this status.” Additional recommendations must be releasable without moving the whole RO backward.
+Deliberate presentation of eligible concern scope is the customer-release boundary. Initial Request Approval may place an Estimates RO in Waiting Approval as a consequence of presentation. Additional recommendations during WIP stay on the WIP RO and need their own release. A copied customer link must never bypass presentation. Staff preview must not mint a customer-usable token. Token or hub existence is not proof that all Recommended work was presented. Waiting Approval is not the portal gate.
 
 ## Financial integrity
 
@@ -63,6 +63,12 @@ Authorization revocation writes `waiting_approval` directly, skipping `RepairOrd
 Close, post, payment, AR, and invoice issue are separate authorities. Payment does not post. Paid close is the automatic sales-post trigger and can no-op. On-account close skips unfinished-work acknowledgment. Added work on an already Approved concern currently does not block finish.
 
 Estimate → In Progress is a default catalog edge for technician, admin, and advisor. Finished-status authorization checks do not run on that move. Lifecycle start of bay work is not the same as customer authorization, but the current graph allows In Progress before approval.
+
+Authorization, payment, technician clocking, and production are distinct. Recommended default: authorization records Work approved; Start Work or actual production start is Work underway. Current Core advances Approved then Ready for Work after authorization. That is not the recommended default (D-16). Approved future appointments and authorized work awaiting vehicle arrival stay Estimates.
+
+Close must not require fabricating Declined or Deferred for unanswered recommendations. Unanswered recommendations remain follow-up opportunities. Unauthorized work actually performed or invoiced remains the mandatory integrity concern.
+
+Integrity, customer-visibility, and financial defects can be remediated on the current lifecycle before four-state migration. Ledger void, warranty coverage, and full invoicing redesign stay separate.
 
 ## Highest-severity existing defects
 
@@ -107,7 +113,7 @@ See [DEFECTS.md](DEFECTS.md). Reviewers should treat these as independent of the
 
 ## Industry pattern worth keeping
 
-Tekmetric separates immutable workflow columns/statuses from customizable labels. Approval of at least one job moves Estimates → Work-in-Progress. Completed is Balance due vs Ready to post. Estimate links can be unshared. Customer view is a distinct event from send.
+Tekmetric separates immutable workflow columns/statuses from customizable labels. Approval of at least one job currently moves Estimates → Work-in-Progress in Tekmetric. ARK’s recommended default does **not** copy that auto-advance: authorization is Work approved; Start Work or production start is Work underway, unless a shop enables auto-advance (D-16). Completed is Balance due vs Ready to post. Estimate links can be unshared. Customer view is a distinct event from send.
 
 Shopmonkey keeps commercial status as Estimate / Repair Order / Invoice and lets workflow columns convert those commercial states on drop — a pattern ARK should **not** copy, because a card move would then change financial document type.
 
@@ -119,4 +125,4 @@ It does not implement the new workflow, migrate shops, advance the SaaS pin, dep
 
 ## Review request
 
-Approve or reject Alternative C, then sign the owner register. Implementation slices in [IMPLEMENTATION_SLICES.md](IMPLEMENTATION_SLICES.md) start with integrity prerequisites, then customer release, then lifecycle projection. No slice should ship a board move that authorizes or posts.
+Review has accepted Alternative C as the foundation, subject to these corrections. Owner still signs the register. Implementation starts with Slice I integrity on the current lifecycle, then presentation, then four-state projection. No slice should ship a board move that authorizes or posts. Remaining owner choices are listed at the end of [OWNER_DECISIONS.md](OWNER_DECISIONS.md).

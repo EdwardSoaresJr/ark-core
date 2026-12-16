@@ -30,7 +30,7 @@ Recommended.
 
 **Strengths:** Matches owner intent. Preserves shop language without forcing it. Handles mixed RO conditions. Reuses catalog, lanes, and `RepairOrderLifecycleTransition`. Mobile mechanic can disable secondary labels and unused columns. Reporting can keep historical slugs while new metrics use primary state + events.
 
-**Weaknesses:** More design work than A. Derivation rules must be documented and tested. Shops that treat today’s Waiting Parts slug as truth need a migration that both maps the slug and starts deriving from parts.
+**Weaknesses:** More design work than A. Derivation rules must be documented and tested. Shops that treat today’s Waiting Parts slug as truth need a migration that both maps the slug and starts deriving from parts. Authorization must not be treated as production start. Presentation must not be inferred from token or hub existence.
 
 ## Comparison
 
@@ -53,4 +53,4 @@ A fully free status engine with shop-defined primary states would let a shop ren
 
 ## Recommendation
 
-Adopt C. Implement it only after owner approval. Prerequisites in [IMPLEMENTATION_SLICES.md](IMPLEMENTATION_SLICES.md) should land first, because today’s release and competing-writer defects would undermine any new lifecycle.
+Adopt C as the review-accepted foundation, still subject to unsigned owner decisions. Independent review accepts C; the owner has not signed D-01. Integrity Slice I in [IMPLEMENTATION_SLICES.md](IMPLEMENTATION_SLICES.md) can land on the current lifecycle before four-state projection, because today’s release, closeout, and competing-writer defects would undermine any new lifecycle. Ledger void, warranty coverage, and full invoicing redesign stay outside this project.

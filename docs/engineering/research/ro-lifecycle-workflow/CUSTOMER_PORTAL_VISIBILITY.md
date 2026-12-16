@@ -13,9 +13,13 @@
 | Vehicle document PDF | `/portal/vehicles/{vehicle}/documents/{document}` | customer session | Stored EstimateDocument PDF, including estimates |
 | Staff-assisted portal | `GET /app/repair-orders/{id}/portal-session` | `repair_orders.manage` | Logs the staff browser in as the customer |
 
-Staff preview of the estimate page is in-app and does not create a customer token (`PortalEstimatePage` staff preview). Staff portal-session is an intentional assisted view, not a customer-initiated release (`RepairOrderPortalSessionController.php:14-45`, `routes/web.php:1359-1361`). After that login, the same customer-session visibility rules apply.
+Staff estimate preview is in-app and currently does not create a customer token (`RepairOrderPortalEstimatePreviewController.php:14-20`, `PortalEstimatePage.php:54-66`). `CreateOrReuseEstimateAccessTokenAction` still has a `forStaffPreview` mint path (`:22-32`); estimate preview must not start using it to produce a customer-usable URL.
 
-Waiting Approval, EstimateSent, and send history are not show gates on any of these surfaces. A usable token, active hub code, or portal session is enough.
+Staff inspection preview currently mints a one-hour inspection token and renders customer inspection URLs (`RepairOrderPortalInspectionPreviewController.php:21-27`, `PortalInspectionPage.php:58`). Mobile inspection preview returns that customer URL (`MobileRepairOrderInspectionPortalPreviewController.php:26-29`). Staff payment preview currently mints a one-hour pay token (`RepairOrderPortalPaymentPreviewController.php:31`). Those preview tokens are customer-resolvable until expiry. Future staff-only preview must not mint a customer-usable token.
+
+Staff portal-session is an intentional assisted view, not a customer-initiated release (`RepairOrderPortalSessionController.php:14-45`, `routes/web.php:1359-1361`). After that login, the same customer-session visibility rules apply. Portal-session is not presentation.
+
+Waiting Approval, EstimateSent, and send history are not show gates on any of these surfaces. A usable token, active hub code, or portal session is enough. Token or hub existence is not proof that all Recommended work was intentionally presented.
 
 ## What customers can see today
 
@@ -131,7 +135,9 @@ ARK does not have a Publish button for estimates. Closest mechanisms:
 - Repair hub access has `revokeAndReplace` for compromise (`CreateOrReuseRepairOrderPortalAccessAction.php:54-74`). No staff HTTP caller was found; `RepairPortalAccessTest` exercises it.
 - Short links `/go/{code}` redirect if not expired (`PortalShortLinkRedirectController.php:13-21`, `PortalShortLink.php:36-41`). No send-state or presentation check. Purpose resend overwrites `destination_url` on the existing code (`CreatePortalShortLinkAction.php:19-36`).
 
-None of these is a complete estimate release. Recommended is currently both “advisor decided this is the recommendation” and “customer may see it.” Those must split: Recommended can remain internal until presented. Document and evidence share controls should stay separate from estimate presentation.
+None of these is a complete estimate release. Recommended is currently both “advisor decided this is the recommendation” and “customer may see it.” Those must split: Recommended can remain internal until presented. Document and evidence share controls should stay separate from estimate presentation. Staff preview must not mint a customer-usable token. Copy of a customer link must present first or refuse.
+
+Release work must cover every customer doorway listed above, including documents, inspection, short links, hub, and authenticated vehicle pages. Filtering only the estimate token page leaves the other doors open.
 
 ## Portal pricing visibility
 
@@ -141,4 +147,14 @@ Customer presentation policies for labor and parts already exist (`CustomerLabor
 
 A customer with a previously minted token or hub code can open unfinished Recommended work. A logged-in customer can also receive a newly minted Review estimate URL when Recommended work exists, including on an In Progress RO. Draft concern titles can appear on login visit summaries. Inspection results can appear on hub/login/print-QR without the share publication gate. Unpublished in the owner sense is **not** enforced today.
 
-Release work must cover every customer doorway: estimate token, hub, authenticated portal, vehicle PDFs, inspection surfaces, and short-link redirects. Filtering only the estimate token page leaves the other doors open.
+Proposed visibility after presentation:
+
+- Unpresented Recommended: hidden on every doorway.
+- Presented Recommended: visible and authorizable.
+- Previously authorized work: visible as authorized history.
+- Presented Declined/Deferred: visible as decided history (D-20).
+- Unanswered recommendations after close: shop follow-up, not a forced customer decision and not a reason to hide previously presented declined/deferred history.
+- Newly added Recommended work: hidden until its own presentation.
+- Staff preview tokens, if any still exist during cutover, are incidental links, not presentation.
+
+In-flight recovery and legacy classification: [MIGRATION_STRATEGY.md](MIGRATION_STRATEGY.md).

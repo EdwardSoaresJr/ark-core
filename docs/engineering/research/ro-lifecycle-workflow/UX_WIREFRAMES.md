@@ -59,10 +59,11 @@ Click opens RO. No drag in first slices. Filters: tech, unassigned, approval, pa
 | --- | --- |
 | Estimates, unpresented | Request approval |
 | Estimates, presented | Record authorization / wait |
-| WIP, authorized, not started | Start work |
+| Estimates, authorized, not started | Start work |
+| WIP, authorized, production underway | Complete work when authorized production is done |
 | WIP, production done | Complete work |
 | Completed, unpaid | Take payment |
-| Completed, paid or on account | Close |
+| Completed, paid or on account | Close. Unanswered recommendations do not require Declined or Deferred. |
 | Closed | View invoice / AR |
 
 Names are candidates, not approved copy. Prefer verbs over status maintenance.
@@ -91,11 +92,12 @@ Concerns stacked
 
 Unpresented: inspection/status only if hub policy allows; no prices.  
 Presented: current estimate portal authorize UI.  
-Additional work: only presented concerns appear; prior authorized work remains as Approved.
+Additional work: only presented concerns appear; prior authorized work remains as Approved.  
+Staff preview of the estimate page currently does not mint a token. Inspection and payment staff previews currently mint hour-long customer-usable tokens; future preview must not.
 
 ## Settings
 
-Workflow settings already exist behind `settings.manage`. Proposed extra: enable secondary labels, QC required, auto-advance on authorization. Board lane editor remains.
+Workflow settings already exist behind `settings.manage`. Proposed extra: enable secondary labels, QC required, optional auto-advance on authorization for same-day work when the vehicle is present. Default auto-advance off. Board lane editor remains.
 
 ## Terminology
 

@@ -22,7 +22,7 @@ Assignment skip is staff-derived. `SoloShopOperations::isSoloOwnerShop()` is tru
 
 | Event | Production effect |
 | --- | --- |
-| Technician starts work on a Repair Action / concern | May set In Progress. Does not authorize. |
+| Technician starts work on a Repair Action / concern | May set In Progress and, if authorized, may move primary Estimates → WIP. Does not authorize. Clock and payment do not do this. |
 | Clock in | None on the RO. |
 | Clock out | None. Not complete. |
 | Parts unresolved on a production-tracked concern | Waiting Parts via existing sync, but only after a procurement PATCH today. Line create, line edit, and line delete do not sync. |
@@ -43,7 +43,7 @@ Changing Repair Action owner does not change authorization or RO primary state. 
 
 ## Completion vs RO Completed
 
-Concern/RA complete is local. RO Completed requires shop completion policy: all authorized production complete, QC if required, unfinished-work acknowledgment if anything remains. Current operational closeout acknowledgment is a soft challenge, not a hard gate (`RepairOrderLifecycleSelectProjection.php:68-71`). Preserve that distinction unless owner D-09 hardens it.
+Concern/RA complete is local. RO Completed requires shop completion policy: all authorized production complete, QC if required. Unanswered recommendations do not block Completed (D-08). Current operational closeout acknowledgment is a soft challenge for remaining operational work, not a hard gate (`RepairOrderLifecycleSelectProjection.php:68-71`). D-09 does not require Declined or Deferred before Closed. Unauthorized work actually performed remains a hard integrity block. Clock and payment do not complete work.
 
 ## QC and rework
 

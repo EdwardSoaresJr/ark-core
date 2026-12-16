@@ -10,7 +10,7 @@ Portal and staff Record-approval write concern disposition without `ConcernDispo
 
 Testing Package records staff `WorkAuthorization` Authorized while the concern stays Recommended. That permission is diagnosis bay work, not customer Approved.
 
-After authorization, `AdvanceRepairOrderAfterCustomerAuthorizationAction` moves toward Approved / Ready for Work only if the RO is not already past approval. WIP ROs stay in WIP when additional work is later approved. That part already matches owner intent.
+After authorization, `AdvanceRepairOrderAfterCustomerAuthorizationAction` moves toward Approved / Ready for Work only if the RO is not already past approval. That current advance is not the recommended four-state default. Recommended: authorization records Work approved; Start Work or production start is Work underway (D-16). WIP ROs stay in WIP when additional work is later approved. Portal authorize passes a null actor into that advance. Staff authorization must keep a real actor.
 
 If the last approved invoiceable work is removed, retreat writes Waiting Approval directly and can pull an In Progress RO backward.
 
@@ -22,7 +22,7 @@ Risk: if an approved concern’s price is edited before the customer re-approves
 
 ## Proposed release model
 
-Do **not** add a Publish button unless owner decision D-06 chooses it. Prefer a release action that can be the same motion as moving to Waiting Approval **for the first estimate**, and a concern-level present action for additional work. Existing document and evidence “Show to Customer” toggles must not be reused as estimate release; they share files, not concern pricing.
+Do **not** add a Publish button unless owner decision D-06 chooses it. Deliberate presentation of eligible concern scope is the customer-release boundary. Initial Request Approval may place an Estimates-stage RO in Waiting Approval as a consequence of presentation. Additional recommendations during WIP remain on the WIP RO and require their own presentation. Token or hub existence is not proof that all Recommended work was presented. Existing document and evidence “Show to Customer” toggles must not be reused as estimate release; they share files, not concern pricing.
 
 ### Release object
 
@@ -43,9 +43,9 @@ Default workflow:
 2. Advisor finishes pricing. I0 readiness must pass for presented lines.
 3. **Request approval** (candidate name): present eligible Recommended concerns, mint or reuse token, optionally send SMS/email.
 4. If primary state is Estimates, move secondary/board to Waiting Approval. Delivery failure still leaves work presented and available; toast distinguishes send vs availability.
-5. Customer or staff authorization of presented work. Authorized work may proceed independently of later recommendations.
+5. Customer or staff authorization of presented work. Authorization records Work approved. Default Start Work / production start moves WIP; authorization alone does not. Authorized work may proceed independently of later recommendations.
 
-Copying a link is a release if the owner wants copy-link to mean “I am giving the customer this estimate.” Recommended: copy-link presents the same eligible work as Request approval, so availability and release cannot diverge. Owner decision D-07.
+A copied customer link must never bypass presentation. If copy returns a customer-usable URL, it must first present the same eligible work as Request Approval, after I0 readiness. Staff-only estimate preview currently does not mint a token and must stay that way. Inspection and payment staff previews currently mint hour-long customer-usable tokens; those preview paths must stop minting. Owner decision D-07.
 
 ### Additional recommendation during WIP
 
@@ -75,7 +75,7 @@ If delivery fails after present+token, customer availability exists if the custo
 
 ### Waiting Approval as release?
 
-Waiting Approval can be the **Estimates-stage name** for “presented and awaiting decision.” It cannot be the only release mechanism, because WIP additional work must release without returning to Estimates. Owner decision D-05.
+Waiting Approval can be the **Estimates-stage name** for “presented and awaiting decision.” It cannot be the portal gate, and it cannot be the only release mechanism, because WIP additional work must release without returning to Estimates. Owner decision D-05.
 
 ### Failed delivery vs viewed
 
@@ -92,4 +92,6 @@ Scenario 27: advisor edits while customer authorizes.
 
 ## Previously authorized work
 
-Never rewrite ApprovalEvent amounts to match later edits. New approval is a new event. Declined additional work stays declined and visible as history if it was presented.
+Never rewrite ApprovalEvent amounts to match later edits. New approval is a new event. Declined additional work stays declined and visible as history if it was presented. Unanswered recommendations are not rewritten to Declined or Deferred in order to close. New recommendations added after a link was minted are not previously presented.
+
+Legacy classification and in-flight recovery: [MIGRATION_STRATEGY.md](MIGRATION_STRATEGY.md).
