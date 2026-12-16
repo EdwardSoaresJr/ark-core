@@ -1,6 +1,7 @@
 <?php
 
 use App\Ark\Operations\WorkTemplates\CannedJobCatalogWriter;
+use App\Ark\Operations\WorkTemplates\CannedJobCreateReview;
 use App\Ark\Operations\WorkTemplates\CatalogMoney;
 use App\Ark\Operations\WorkTemplates\WorkTemplate;
 use App\Ark\Runtime\Authorization\AdditiveAuthorizationSynchronizer;
@@ -13,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 beforeEach(function (): void {
     $this->seed(ArkAuthorizationSeeder::class);
@@ -319,6 +321,60 @@ test('create-only duplicate confirmation is bound to the source version', functi
         ->assertForbidden();
 
     expect(WorkTemplate::query()->where('title', 'Priced brakes (copy)')->count())->toBe(1);
+});
+
+test('duplicate copy refuses an intervening source edit inside the protected write', function (): void {
+    $creator = remediationStaff([ArkCapability::CannedJobsCreate->value]);
+    $template = remediationPricedJob();
+    $expectedVersion = (int) $template->lock_version;
+    $expectedUpdatedAt = $template->updated_at?->toJSON();
+
+    $template->title = 'Edited after review';
+    $template->lock_version = $expectedVersion + 1;
+    $template->save();
+
+    try {
+        app(CannedJobCatalogWriter::class)->duplicate($template->fresh(), $creator, $expectedVersion, $expectedUpdatedAt);
+        $this->fail('Expected the intervening source edit to abort the copy.');
+    } catch (HttpException $exception) {
+        expect($exception->getStatusCode())->toBe(403);
+    }
+
+    expect(WorkTemplate::query()->where('title', 'Edited after review (copy)')->exists())->toBeFalse()
+        ->and(WorkTemplate::query()->where('title', 'Priced brakes (copy)')->exists())->toBeFalse();
+});
+
+test('a consumed review token row cannot be reused', function (): void {
+    $creator = remediationStaff([ArkCapability::CannedJobsCreate->value]);
+
+    $review = $this->actingAs($creator)
+        ->post(route('operations.canned-jobs.store'), remediationCreatePayload())
+        ->assertOk();
+    $token = remediationReviewToken($review->getContent());
+
+    $this->actingAs($creator)
+        ->post(route('operations.canned-jobs.store'), remediationCreatePayload(['review_token' => $token]))
+        ->assertRedirect();
+
+    expect(DB::table('ark_canned_job_review_tokens')->where('token_hash', hash('sha256', $token))->whereNotNull('consumed_at')->count())->toBe(1);
+
+    $this->actingAs($creator)
+        ->withSession([
+            'canned_jobs.create_review' => [
+                'token_hash' => hash('sha256', $token),
+                'user_id' => $creator->id,
+                'action' => 'create',
+                'source_id' => null,
+                'lock_version' => null,
+                'updated_at' => null,
+                'payload_hash' => app(CannedJobCreateReview::class)->fingerprint(remediationCreatePayload()),
+                'expires_at' => now()->addMinutes(10)->getTimestamp(),
+            ],
+        ])
+        ->post(route('operations.canned-jobs.store'), remediationCreatePayload(['review_token' => $token]))
+        ->assertForbidden();
+
+    expect(WorkTemplate::query()->where('title', 'Create only job')->count())->toBe(1);
 });
 
 test('catalog money parser keeps blank unknown and explicit zero distinct', function (): void {

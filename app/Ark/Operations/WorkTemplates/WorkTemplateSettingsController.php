@@ -65,13 +65,18 @@ final class WorkTemplateSettingsController
     {
         abort_unless(CannedJobCatalogAccess::canCreate($request->user()), 403);
 
+        $expectedLockVersion = null;
+        $expectedUpdatedAt = null;
+
         if (CannedJobCatalogAccess::requiresCreateReview($request->user())) {
             $payload = $this->duplicateReviewPayload($workTemplate, $request->user());
 
             if ($this->review->hasToken($request)) {
                 $confirmed = $this->validated($request);
                 CatalogMoney::assertLines($confirmed['lines']);
-                $this->review->consume($request, $confirmed, 'duplicate', $workTemplate->fresh());
+                $state = $this->review->consume($request, $confirmed, 'duplicate', $workTemplate->fresh());
+                $expectedLockVersion = (int) ($state['lock_version'] ?? 0);
+                $expectedUpdatedAt = is_string($state['updated_at'] ?? null) ? $state['updated_at'] : null;
             } else {
                 return view('operations.canned-jobs.review', [
                     'payload' => $payload,
@@ -83,7 +88,7 @@ final class WorkTemplateSettingsController
             }
         }
 
-        $copy = $this->writer->duplicate($workTemplate, $request->user());
+        $copy = $this->writer->duplicate($workTemplate, $request->user(), $expectedLockVersion, $expectedUpdatedAt);
         $status = CannedJobCatalogAccess::canPrice($request->user())
             ? 'Canned job duplicated.'
             : 'This copy keeps the work steps. Catalog prices stay blank until someone with catalog pricing authority sets them.';

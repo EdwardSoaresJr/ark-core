@@ -32,6 +32,9 @@ if ($kernel->call('migrate', ['--force' => true, '--quiet' => true]) !== 0) {
 }
 $kernel->call('db:seed', ['--class' => ArkAuthorizationSeeder::class, '--force' => true]);
 
+DB::statement('SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+$isolation = (string) (DB::selectOne('select @@transaction_isolation as isolation')->isolation ?? '');
+
 $resetIncomplete = static function (): void {
     DB::table('ark_authorization_backfills')->delete();
 };
@@ -98,14 +101,38 @@ $deniedAdminManage = $deniedAdmin->fresh()->can(ArkCapability::CannedJobsManage-
 $plainAdvisorManage = $plainAdvisor->fresh()->can(ArkCapability::CannedJobsManage->value);
 
 $resetIncomplete();
-$raceAuthor = $author();
+$snapshotAuthor = $author();
 $worker = dirname(__FILE__).'/canned_jobs_phase_1a_backfill_mysql_worker.php';
 $environment = getenv();
 $sanitized = array_fill_keys(array_unique(array_merge(array_keys($environment), array_keys($_ENV), array_keys($_SERVER))), false);
 $sanitized = array_merge($sanitized, DisposableMySqlIntegration::subprocessEnvironment((string) getenv('ARK_TEST_MYSQL_CONTEXT')));
 
-$first = new Process([PHP_BINARY, $worker, '800'], dirname(__DIR__, 2), $sanitized);
-$second = new Process([PHP_BINARY, $worker, '0'], dirname(__DIR__, 2), $sanitized);
+$readyFile = sys_get_temp_dir().'/ark-canned-rr-ready-'.bin2hex(random_bytes(8));
+$doneFile = sys_get_temp_dir().'/ark-canned-rr-done-'.bin2hex(random_bytes(8));
+$snapshot = new Process([PHP_BINARY, $worker, 'snapshot', $readyFile, $doneFile], dirname(__DIR__, 2), $sanitized);
+$snapshot->setTimeout(60);
+$snapshot->start();
+$readyDeadline = microtime(true) + 20;
+while (! is_file($readyFile)) {
+    if (microtime(true) > $readyDeadline) {
+        throw new RuntimeException('REPEATABLE READ snapshot waiter did not establish its snapshot: '.$snapshot->getErrorOutput());
+    }
+    usleep(20_000);
+}
+$snapshotWinner = app(CannedJobsAuthorizationBackfill::class)->run();
+file_put_contents($doneFile, '1');
+$snapshot->wait();
+@unlink($readyFile);
+@unlink($doneFile);
+if (! $snapshot->isSuccessful()) {
+    throw new RuntimeException('REPEATABLE READ snapshot waiter failed: '.$snapshot->getErrorOutput());
+}
+$snapshotResult = json_decode($snapshot->getOutput(), true, flags: JSON_THROW_ON_ERROR);
+
+$resetIncomplete();
+$raceAuthor = $author();
+$first = new Process([PHP_BINARY, $worker, 'run', '800'], dirname(__DIR__, 2), $sanitized);
+$second = new Process([PHP_BINARY, $worker, 'run', '0'], dirname(__DIR__, 2), $sanitized);
 $first->setTimeout(90);
 $second->setTimeout(90);
 $first->start();
@@ -126,11 +153,26 @@ $concurrency = [
     'race_author_create' => $raceAuthor->fresh()->hasDirectPermission(ArkCapability::CannedJobsCreate->value),
     'race_author_manage' => $raceAuthor->fresh()->hasDirectPermission(ArkCapability::CannedJobsManage->value),
     'race_author_pricing' => $raceAuthor->fresh()->hasDirectPermission(ArkCapability::CannedJobsPricing->value),
+    'direct_grant_rows' => DB::table(config('permission.table_names.model_has_permissions'))
+        ->where('model_type', User::class)
+        ->where('model_id', $raceAuthor->id)
+        ->whereIn('permission_id', DB::table(config('permission.table_names.permissions'))
+            ->whereIn('name', [
+                ArkCapability::CannedJobsCreate->value,
+                ArkCapability::CannedJobsManage->value,
+                ArkCapability::CannedJobsPricing->value,
+            ])
+            ->pluck('id'))
+        ->count(),
 ];
 
 echo json_encode([
     'driver' => config('database.default'),
     'database' => $mysql['database'],
+    'isolation' => $isolation,
+    'snapshot' => $snapshotResult,
+    'snapshot_winner' => $snapshotWinner,
+    'snapshot_author_create' => $snapshotAuthor->fresh()->hasDirectPermission(ArkCapability::CannedJobsCreate->value),
     'failure' => $failure,
     'retry' => $retry,
     'idempotent' => $idempotent,

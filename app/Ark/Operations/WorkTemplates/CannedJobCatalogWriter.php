@@ -111,24 +111,35 @@ final class CannedJobCatalogWriter
         });
     }
 
-    public function duplicate(WorkTemplate $source, User $actor): WorkTemplate
-    {
+    public function duplicate(
+        WorkTemplate $source,
+        User $actor,
+        ?int $expectedLockVersion = null,
+        ?string $expectedUpdatedAt = null,
+    ): WorkTemplate {
         abort_unless(CannedJobCatalogAccess::canCreate($actor), 403);
-        $source->loadMissing('lines');
         $copyMoney = CannedJobCatalogAccess::canPrice($actor);
 
-        return DB::transaction(function () use ($source, $copyMoney): WorkTemplate {
+        return DB::transaction(function () use ($source, $copyMoney, $expectedLockVersion, $expectedUpdatedAt): WorkTemplate {
+            $locked = WorkTemplate::query()->whereKey($source->id)->lockForUpdate()->firstOrFail();
+            $lines = $locked->lines()->orderBy('position')->lockForUpdate()->get();
+
+            if ($expectedLockVersion !== null) {
+                abort_unless((int) $locked->lock_version === $expectedLockVersion, 403);
+                abort_unless($locked->updated_at?->toJSON() === $expectedUpdatedAt, 403);
+            }
+
             $copy = WorkTemplate::query()->create([
-                'title' => $source->title.' (copy)',
-                'description' => $source->description,
-                'internal_note' => $source->internal_note,
-                'recommendation_intent' => $source->recommendationIntent()?->value,
-                'recommendation_priority' => $source->recommendationPriority()?->value,
-                'information_only' => $source->isInformationOnly(),
+                'title' => $locked->title.' (copy)',
+                'description' => $locked->description,
+                'internal_note' => $locked->internal_note,
+                'recommendation_intent' => $locked->recommendationIntent()?->value,
+                'recommendation_priority' => $locked->recommendationPriority()?->value,
+                'information_only' => $locked->isInformationOnly(),
                 'position' => ((int) WorkTemplate::query()->max('position')) + 1,
             ]);
 
-            foreach ($source->lines as $line) {
+            foreach ($lines as $line) {
                 $copy->lines()->create([
                     'type' => $line->type,
                     'description' => $line->description,

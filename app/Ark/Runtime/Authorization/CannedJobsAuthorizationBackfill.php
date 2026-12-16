@@ -47,7 +47,7 @@ final class CannedJobsAuthorizationBackfill
                 $ownsClaim = $this->claimOrObserveCompletion();
 
                 try {
-                    if (! $ownsClaim || $this->completed()) {
+                    if (! $ownsClaim || $this->completedCurrent()) {
                         return ['ran' => false, 'users_granted' => 0, 'already_complete' => true];
                     }
 
@@ -114,6 +114,18 @@ final class CannedJobsAuthorizationBackfill
     }
 
     /**
+     * Current/locking read. REPEATABLE READ must not reuse a snapshot taken
+     * before this worker acquired the claim.
+     */
+    private function completedCurrent(): bool
+    {
+        return DB::table('ark_authorization_backfills')
+            ->where('key', self::MARKER)
+            ->lockForUpdate()
+            ->value('key') !== null;
+    }
+
+    /**
      * @return list<string>
      */
     public function capabilities(): array
@@ -158,7 +170,7 @@ final class CannedJobsAuthorizationBackfill
             }
         }
 
-        if ($this->completed()) {
+        if ($this->completedCurrent()) {
             return false;
         }
 
