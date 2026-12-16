@@ -1,7 +1,6 @@
 <?php
 
 use App\Ark\Operations\Customers\Customer;
-use App\Ark\Operations\Financial\EstimateTotalsCalculator;
 use App\Ark\Operations\RepairOrders\RecommendationIntent;
 use App\Ark\Operations\RepairOrders\RecommendationPriority;
 use App\Ark\Operations\RepairOrders\RepairOrder;
@@ -17,7 +16,6 @@ use App\Ark\Operations\WorkTemplates\WorkTemplate;
 use App\Ark\Runtime\Authorization\ArkRole;
 use App\Models\User;
 use Database\Seeders\ArkAuthorizationSeeder;
-use Illuminate\Support\Facades\Cache;
 
 function makeWorkTemplateFixture(string $title = 'Front Brake Service'): WorkTemplate
 {
@@ -129,11 +127,12 @@ test('shop persists saved work part cost, sell price, and fee', function () {
         ->and((int) $template->lines[2]->unit_price_cents)->toBe(1500);
 });
 
-test('shop persists dollar strings with $ and commas on saved work lines', function () {
+test('shop rejects dollar strings with $ and commas on saved work lines', function () {
     $this->seed(ArkAuthorizationSeeder::class);
     $user = User::factory()->create()->assignRole(ArkRole::Admin->value);
 
     $this->actingAs($user)
+        ->from(route('operations.settings.shop.edit', ['section' => 'workflow', 'workflow-tab' => 'saved-work']))
         ->post(route('operations.settings.shop.work-templates.store'), [
             'title' => 'Dollar String Job',
             'description' => null,
@@ -143,14 +142,9 @@ test('shop persists dollar strings with $ and commas on saved work lines', funct
                 ['type' => 'part', 'description' => 'Pads', 'quantity' => '1', 'unit_price' => '1,249.50', 'part_cost' => '$42.50'],
             ],
         ])
-        ->assertRedirect();
+        ->assertSessionHasErrors();
 
-    $template = WorkTemplate::query()->where('title', 'Dollar String Job')->first();
-
-    expect($template)->not->toBeNull()
-        ->and((int) $template->lines[0]->unit_price_cents)->toBe(18500)
-        ->and((int) $template->lines[1]->unit_price_cents)->toBe(124950)
-        ->and((int) $template->lines[1]->part_cost_cents)->toBe(4250);
+    expect(WorkTemplate::query()->where('title', 'Dollar String Job')->exists())->toBeFalse();
 });
 
 test('applying saved work copies part sell, part cost, and fee onto the repair order', function () {

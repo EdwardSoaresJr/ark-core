@@ -209,12 +209,23 @@ test('create only users review before save and cannot edit after', function (): 
 
     expect(WorkTemplate::query()->where('title', 'Create only job')->exists())->toBeFalse();
 
+    $review = $this->actingAs($creator)
+        ->post(route('operations.canned-jobs.store'), [
+            'title' => 'Create only job',
+            'description' => 'Review me',
+            'recommendation_intent' => 'maintenance',
+            'lines' => [
+                ['type' => 'labor', 'description' => 'Inspect', 'quantity' => '1.00'],
+            ],
+        ]);
+    preg_match('/name="review_token" value="([a-f0-9]{64})"/', $review->getContent(), $tokenMatch);
+
     $this->actingAs($creator)
         ->post(route('operations.canned-jobs.store'), [
             'title' => 'Create only job',
             'description' => 'Review me',
             'recommendation_intent' => 'maintenance',
-            'review_confirmed' => '1',
+            'review_token' => $tokenMatch[1] ?? '',
             'lines' => [
                 ['type' => 'labor', 'description' => 'Inspect', 'quantity' => '1.00'],
             ],
@@ -555,8 +566,22 @@ test('create-only users cannot retire restore or duplicate-write before review',
 
     expect(WorkTemplate::query()->where('title', 'Priced brakes (copy)')->exists())->toBeFalse();
 
+    $duplicateReview = $this->actingAs($creator)
+        ->post(route('operations.canned-jobs.duplicate', $template));
+    preg_match('/name="review_token" value="([a-f0-9]{64})"/', $duplicateReview->getContent(), $duplicateToken);
+
     $this->actingAs($creator)
-        ->post(route('operations.canned-jobs.duplicate', $template), ['review_confirmed' => '1'])
+        ->post(route('operations.canned-jobs.duplicate', $template), [
+            'review_token' => $duplicateToken[1] ?? '',
+            'title' => 'Priced brakes (copy)',
+            'description' => 'Pads',
+            'recommendation_intent' => 'maintenance',
+            'recommendation_posture' => '',
+            'lines' => [
+                ['type' => 'labor', 'description' => 'Labor', 'quantity' => '1.50', 'unit_price' => '', 'part_cost' => ''],
+                ['type' => 'part', 'description' => 'Pads', 'quantity' => '1.00', 'unit_price' => '', 'part_cost' => ''],
+            ],
+        ])
         ->assertRedirect();
 
     $copy = WorkTemplate::query()->where('title', 'Priced brakes (copy)')->firstOrFail();

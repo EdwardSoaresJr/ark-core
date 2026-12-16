@@ -18,6 +18,7 @@ final class WorkTemplateSettingsController
 {
     public function __construct(
         private readonly CannedJobCatalogWriter $writer,
+        private readonly CannedJobCreateReview $review,
     ) {}
 
     public function store(Request $request): View|RedirectResponse
@@ -26,12 +27,18 @@ final class WorkTemplateSettingsController
 
         $payload = $this->validated($request);
         $this->writer->assertCreateMoneyAllowed($payload['lines'], $request->user());
+        CatalogMoney::assertLines($payload['lines']);
 
-        if (CannedJobCatalogAccess::requiresCreateReview($request->user()) && ! $request->boolean('review_confirmed')) {
-            return view('operations.canned-jobs.review', [
-                'payload' => $payload,
-                'storeAction' => $this->storeAction($request),
-            ]);
+        if (CannedJobCatalogAccess::requiresCreateReview($request->user())) {
+            if ($this->review->hasToken($request)) {
+                $this->review->consume($request, $payload, 'create');
+            } else {
+                return view('operations.canned-jobs.review', [
+                    'payload' => $payload,
+                    'storeAction' => $this->storeAction($request),
+                    'reviewToken' => $this->review->issue($request, $payload, 'create'),
+                ]);
+            }
         }
 
         $template = $this->writer->create($payload, $request->user());
@@ -48,6 +55,7 @@ final class WorkTemplateSettingsController
         abort_unless(CannedJobCatalogAccess::canManage($request->user()), 403);
 
         $payload = $this->validated($request, updating: true);
+        CatalogMoney::assertLines($payload['lines']);
         $template = $this->writer->update($workTemplate, $payload, $request->user());
 
         return $this->afterWrite($request, $template, 'Canned job updated.');
@@ -57,34 +65,22 @@ final class WorkTemplateSettingsController
     {
         abort_unless(CannedJobCatalogAccess::canCreate($request->user()), 403);
 
-        if (CannedJobCatalogAccess::requiresCreateReview($request->user()) && ! $request->boolean('review_confirmed')) {
-            $workTemplate->loadMissing('lines');
-            $copyMoney = CannedJobCatalogAccess::canPrice($request->user());
+        if (CannedJobCatalogAccess::requiresCreateReview($request->user())) {
+            $payload = $this->duplicateReviewPayload($workTemplate, $request->user());
 
-            return view('operations.canned-jobs.review', [
-                'payload' => [
-                    'title' => $workTemplate->title.' (copy)',
-                    'description' => $workTemplate->description,
-                    'internal_note' => $workTemplate->internal_note,
-                    'recommendation_intent' => $workTemplate->recommendationIntent()?->value,
-                    'recommendation_priority' => $workTemplate->recommendationPriority()?->value,
-                    'information_only' => $workTemplate->isInformationOnly(),
-                    'lines' => $workTemplate->lines->map(fn ($line) => [
-                        'type' => $line->type->value,
-                        'description' => $line->description,
-                        'quantity' => $line->quantity,
-                        'unit_price' => $copyMoney && $line->unit_price_cents !== null
-                            ? number_format($line->unit_price_cents / 100, 2, '.', '')
-                            : null,
-                        'part_cost' => $copyMoney && $line->part_cost_cents !== null
-                            ? number_format($line->part_cost_cents / 100, 2, '.', '')
-                            : null,
-                    ])->all(),
-                ],
-                'storeAction' => $request->routeIs('operations.canned-jobs.*')
-                    ? route('operations.canned-jobs.duplicate', $workTemplate)
-                    : route('operations.settings.shop.work-templates.duplicate', $workTemplate),
-            ]);
+            if ($this->review->hasToken($request)) {
+                $confirmed = $this->validated($request);
+                CatalogMoney::assertLines($confirmed['lines']);
+                $this->review->consume($request, $confirmed, 'duplicate', $workTemplate->fresh());
+            } else {
+                return view('operations.canned-jobs.review', [
+                    'payload' => $payload,
+                    'storeAction' => $request->routeIs('operations.canned-jobs.*')
+                        ? route('operations.canned-jobs.duplicate', $workTemplate)
+                        : route('operations.settings.shop.work-templates.duplicate', $workTemplate),
+                    'reviewToken' => $this->review->issue($request, $payload, 'duplicate', $workTemplate),
+                ]);
+            }
         }
 
         $copy = $this->writer->duplicate($workTemplate, $request->user());
@@ -128,7 +124,7 @@ final class WorkTemplateSettingsController
             'internal_note' => ['nullable', 'string', 'max:2000'],
             'recommendation_intent' => ['nullable', 'string', 'max:32'],
             'recommendation_posture' => ['nullable', Rule::in(['must_do', 'should_do', 'could_do', 'information_only'])],
-            'review_confirmed' => ['nullable', 'boolean'],
+            'review_token' => ['nullable', 'string', 'size:64'],
             'lines' => ['required', 'array', 'min:1'],
             'lines.*.type' => ['required', Rule::in([
                 RepairOrderLineType::Labor->value,
@@ -254,5 +250,38 @@ final class WorkTemplateSettingsController
         return $request->routeIs('operations.canned-jobs.*')
             ? route('operations.canned-jobs.store')
             : route('operations.settings.shop.work-templates.store');
+    }
+
+    /**
+     * @return array{title: string, description: ?string, internal_note: ?string, recommendation_intent: ?string, recommendation_priority: ?string, recommendation_posture: string, information_only: bool, lines: list<array<string, mixed>>}
+     */
+    private function duplicateReviewPayload(WorkTemplate $workTemplate, mixed $user): array
+    {
+        $workTemplate->loadMissing('lines');
+        $copyMoney = CannedJobCatalogAccess::canPrice($user);
+        $informationOnly = $workTemplate->isInformationOnly();
+        $priority = $workTemplate->recommendationPriority()?->value;
+        $intent = $workTemplate->recommendationIntent()?->value ?? RecommendationIntent::Maintenance->value;
+
+        return [
+            'title' => trim($workTemplate->title.' (copy)'),
+            'description' => filled($workTemplate->description) ? trim((string) $workTemplate->description) : null,
+            'internal_note' => filled($workTemplate->internal_note) ? trim((string) $workTemplate->internal_note) : null,
+            'recommendation_intent' => $intent,
+            'recommendation_priority' => $informationOnly ? null : $priority,
+            'recommendation_posture' => $informationOnly ? 'information_only' : (string) ($priority ?? ''),
+            'information_only' => $informationOnly,
+            'lines' => $workTemplate->lines->map(fn ($line) => [
+                'type' => $line->type->value,
+                'description' => $line->description,
+                'quantity' => (string) $line->quantity,
+                'unit_price' => $copyMoney && $line->unit_price_cents !== null
+                    ? number_format($line->unit_price_cents / 100, 2, '.', '')
+                    : null,
+                'part_cost' => $copyMoney && $line->part_cost_cents !== null
+                    ? number_format($line->part_cost_cents / 100, 2, '.', '')
+                    : null,
+            ])->all(),
+        ];
     }
 }

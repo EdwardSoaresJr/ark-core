@@ -20,6 +20,7 @@ final class CannedJobCatalogWriter
     {
         abort_unless(CannedJobCatalogAccess::canCreate($actor), 403);
         $this->assertCreateMoneyAllowed($payload['lines'], $actor);
+        CatalogMoney::assertLines($payload['lines']);
 
         return DB::transaction(function () use ($payload): WorkTemplate {
             $position = ((int) WorkTemplate::query()->max('position')) + 1;
@@ -47,6 +48,8 @@ final class CannedJobCatalogWriter
     public function update(WorkTemplate $workTemplate, array $payload, User $actor): WorkTemplate
     {
         abort_unless(CannedJobCatalogAccess::canManage($actor), 403);
+
+        CatalogMoney::assertLines($payload['lines']);
 
         return DB::transaction(function () use ($workTemplate, $payload, $actor): WorkTemplate {
             $template = WorkTemplate::query()->whereKey($workTemplate->id)->lockForUpdate()->firstOrFail();
@@ -167,10 +170,10 @@ final class CannedJobCatalogWriter
             : '1.00';
 
         $unitPriceCents = $this->usesUnitPrice($type)
-            ? $this->dollarsToCents($row['unit_price'] ?? null)
+            ? CatalogMoney::centsOrNull($row['unit_price'] ?? null, 'unit_price')
             : null;
         $partCostCents = $type->isPart()
-            ? $this->dollarsToCents($row['part_cost'] ?? null)
+            ? CatalogMoney::centsOrNull($row['part_cost'] ?? null, 'part_cost')
             : null;
 
         return $template->lines()->create([
@@ -257,8 +260,8 @@ final class CannedJobCatalogWriter
         }
 
         $raw = $row[$field];
-        $blank = $raw === null || trim((string) $raw) === '';
-        $submitted = $blank ? null : $this->dollarsToCents($raw);
+        $blank = CatalogMoney::isBlank($raw);
+        $submitted = $blank ? null : CatalogMoney::centsOrNull($raw, $field);
 
         if (! CannedJobCatalogAccess::canPrice($actor)) {
             if ($blank && $stored !== null) {
@@ -325,20 +328,5 @@ final class CannedJobCatalogWriter
             RepairOrderLineType::Part,
             RepairOrderLineType::Fee,
         ], true);
-    }
-
-    private function dollarsToCents(mixed $raw): ?int
-    {
-        if ($raw === null) {
-            return null;
-        }
-
-        $normalized = preg_replace('/[^0-9.]/', '', str_replace(',', '', trim((string) $raw))) ?? '';
-
-        if ($normalized === '' || ! is_numeric($normalized)) {
-            return null;
-        }
-
-        return (int) round(((float) $normalized) * 100);
     }
 }

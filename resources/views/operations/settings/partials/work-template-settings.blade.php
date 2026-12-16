@@ -11,6 +11,9 @@
 
 <div data-settings-work-templates>
     <p class="mb-3"><a href="{{ route('operations.canned-jobs.index') }}">Open Canned Jobs catalog</a></p>
+    @if ($errors->any())
+        <div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>
+    @endif
     @if ($canCreateCannedJobs)
     <form
         method="POST"

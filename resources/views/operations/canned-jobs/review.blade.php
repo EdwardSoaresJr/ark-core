@@ -24,13 +24,23 @@
                             @if (! empty($line['quantity']))
                                 · {{ $line['quantity'] }}
                             @endif
-                            @if (! empty($line['unit_price']))
-                                · ${{ $line['unit_price'] }}
-                            @else
+                            @php
+                                $unitPrice = $line['unit_price'] ?? null;
+                                $partCost = $line['part_cost'] ?? null;
+                                $unitPriceBlank = $unitPrice === null || trim((string) $unitPrice) === '';
+                                $partCostBlank = $partCost === null || trim((string) $partCost) === '';
+                            @endphp
+                            @if ($unitPriceBlank)
                                 · price blank
+                            @else
+                                · ${{ $unitPrice }}
                             @endif
-                            @if (! empty($line['part_cost']))
-                                · cost ${{ $line['part_cost'] }}
+                            @if (array_key_exists('part_cost', $line))
+                                @if ($partCostBlank)
+                                    · cost blank
+                                @else
+                                    · cost ${{ $partCost }}
+                                @endif
                             @endif
                         </li>
                     @endforeach
@@ -40,7 +50,7 @@
 
         <form method="POST" action="{{ $storeAction }}" class="card">
             @csrf
-            <input type="hidden" name="review_confirmed" value="1">
+            <input type="hidden" name="review_token" value="{{ $reviewToken }}">
             <input type="hidden" name="title" value="{{ $payload['title'] }}">
             <input type="hidden" name="description" value="{{ $payload['description'] }}">
             <input type="hidden" name="internal_note" value="{{ $payload['internal_note'] }}">

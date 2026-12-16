@@ -3,6 +3,9 @@
         @if (! $canPrice)
             <div class="alert alert-info" role="status">Catalog prices stay blank until someone with catalog pricing authority sets them.</div>
         @endif
+        @if ($errors->any())
+            <div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>
+        @endif
 
         <form method="POST" action="{{ route('operations.canned-jobs.store') }}" class="card">
             @csrf
