@@ -4,8 +4,11 @@ use App\Ark\Operations\Communications\CommunicationEvent;
 use App\Ark\Operations\Communications\OperationalCommunicationChannel;
 use App\Ark\Operations\Communications\OperationalCommunicationDirection;
 use App\Ark\Operations\Communications\OperationalCommunicationType;
+use App\Ark\Operations\Conversations\Conversation;
+use App\Ark\Operations\Conversations\ConversationContactSurface;
 use App\Ark\Operations\Conversations\ConversationMessage;
 use App\Ark\Operations\Conversations\ConversationParticipantType;
+use App\Ark\Operations\Conversations\ConversationStatus;
 use App\Ark\Operations\Customers\Customer;
 use App\Ark\Operations\Documents\CustomerFacingDocumentBoundary;
 use App\Ark\Operations\Documents\EstimateSnapshotBuilder;
@@ -16,6 +19,7 @@ use App\Ark\Operations\Messaging\RepairOrderConversationSendProjection;
 use App\Ark\Operations\PhoneNumber;
 use App\Ark\Operations\Portal\EstimateAccessToken;
 use App\Ark\Operations\Portal\PortalEstimateAuthorization;
+use App\Ark\Operations\Presentation\EstimatePresentationRevision;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Operations\RepairOrders\RepairOrderConcern;
 use App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition;
@@ -544,10 +548,59 @@ test('a failed estimate text does not move the repair order to waiting approval'
         ->assertStatus(422)
         ->assertJsonPath('message', 'Outbound SMS failed.');
 
+    $token = EstimateAccessToken::query()->where('repair_order_id', $repairOrder->id)->first();
+
     expect(ConversationMessage::query()->count())->toBe(0)
         ->and(CommunicationEvent::query()->where('event_type', OperationalCommunicationType::EstimateSent)->exists())->toBeFalse()
         ->and($repairOrder->fresh()->status->is(RepairOrderStatus::Estimate))->toBeTrue()
-        ->and($concern->fresh()->disposition)->toBe(RepairOrderConcernDisposition::Recommended);
+        ->and($concern->fresh()->disposition)->toBe(RepairOrderConcernDisposition::Recommended)
+        ->and(EstimatePresentationRevision::query()->count())->toBe(1)
+        ->and($token)->not->toBeNull()
+        ->and($token?->last_viewed_at)->toBeNull();
+});
+
+test('send presents before delivery and a later edit does not change the stored revision', function () {
+    bindFakeOutboundSms();
+    seedMobileSmsCapability('7195558080');
+
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $repairOrder = estimateLinkRepairOrder();
+    $line = $repairOrder->lines()->firstOrFail();
+
+    $this->actingAs($advisor)
+        ->postJson(route('operations.repair-orders.conversation-actions.send-estimate', $repairOrder), [
+            'delivery' => 'sms',
+            'timing' => 'now',
+        ])
+        ->assertOk();
+
+    $revision = EstimatePresentationRevision::query()->sole();
+    $presentedTotal = (int) data_get($revision->snapshot_json, 'totals.total_cents');
+    $line->forceFill([
+        'unit_price_cents' => 25000,
+        'subtotal_cents' => 25000,
+        'total_cents' => 25000,
+    ])->save();
+
+    expect((int) data_get($revision->fresh()->snapshot_json, 'totals.total_cents'))->toBe($presentedTotal)
+        ->and(CommunicationEvent::query()->where('event_type', OperationalCommunicationType::EstimateSent)->exists())->toBeTrue();
+});
+
+test('technician cannot send estimate from the conversation endpoint', function () {
+    $repairOrder = estimateLinkRepairOrder();
+    $technician = User::factory()->create()->assignRole(ArkRole::Technician->value);
+    $conversation = Conversation::query()->create([
+        'customer_id' => $repairOrder->customer_id,
+        'contact_surface' => ConversationContactSurface::Phone,
+        'contact_address' => '7195558080',
+        'status' => ConversationStatus::Open,
+    ]);
+
+    $this->actingAs($technician)
+        ->postJson(route('operations.communications.conversations.send-estimate', $conversation))
+        ->assertForbidden();
+
+    expect(EstimatePresentationRevision::query()->count())->toBe(0);
 });
 
 function estimateLinkRepairOrder(): RepairOrder

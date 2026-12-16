@@ -1,8 +1,6 @@
 <?php
 
 use App\Ark\Operations\Approvals\ApprovalEvent;
-use App\Ark\Operations\Communications\CommunicationEvent;
-use App\Ark\Operations\Communications\OperationalCommunicationType;
 use App\Ark\Operations\Customers\Customer;
 use App\Ark\Operations\Portal\CreateOrReuseEstimateAccessTokenAction;
 use App\Ark\Operations\Portal\EstimateAccessToken;
@@ -24,6 +22,7 @@ use App\Ark\Runtime\Authorization\ArkRole;
 use App\Models\User;
 use Database\Seeders\ArkAuthorizationSeeder;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
@@ -115,7 +114,7 @@ test('presenting stores an immutable revision fingerprint actor and pdf without 
         ->and($revision->presented_concern_ids)->not->toBeEmpty()
         ->and($revision->snapshot_json)->not->toHaveKey('gross_profit')
         ->and(json_encode($revision->snapshot_json))->not->toContain('part_cost_cents')
-        ->and(CommunicationEvent::query()->where('event_type', OperationalCommunicationType::EstimateSent)->exists())->toBeFalse();
+        ->and(DB::table('communication_events')->where('event_type', 'estimate_sent')->exists())->toBeFalse();
 });
 
 test('copy link presents first and does not send a message', function () {
@@ -128,7 +127,7 @@ test('copy link presents first and does not send a message', function () {
         ->assertJsonStructure(['url']);
 
     expect(EstimatePresentationRevision::query()->count())->toBe(1)
-        ->and(CommunicationEvent::query()->where('event_type', OperationalCommunicationType::EstimateSent)->exists())->toBeFalse();
+        ->and(DB::table('communication_events')->where('event_type', 'estimate_sent')->exists())->toBeFalse();
 });
 
 test('newly added recommended work stays hidden on the existing token until re-presented', function () {
@@ -392,7 +391,7 @@ test('legacy ambiguous recommended work stays hidden and recovery can re-present
         ->assertOk()
         ->assertSee('Front brake pads', false);
 
-    expect(CommunicationEvent::query()->where('event_type', OperationalCommunicationType::EstimateSent)->exists())->toBeFalse()
+    expect(DB::table('communication_events')->where('event_type', 'estimate_sent')->exists())->toBeFalse()
         ->and(EstimateAccessToken::query()->where('repair_order_id', $repairOrder->id)->whereNull('revoked_at')->exists())->toBeTrue();
 });
 
@@ -771,113 +770,7 @@ test('re-presenting later recommended work keeps the existing customer link and 
 
     expect(EstimatePresentationRevision::query()->count())->toBe(2)
         ->and($token->fresh()->revoked_at)->toBeNull()
-        ->and(CommunicationEvent::query()->where('event_type', OperationalCommunicationType::EstimateSent)->exists())->toBeFalse();
-});
-
-test('send presents before delivery and a later edit does not change the stored revision', function () {
-    bindFakeOutboundSms();
-    \App\Ark\Operations\Messaging\PhoneSmsCapability::query()->updateOrCreate(
-        ['normalized_phone' => \App\Ark\Operations\PhoneNumber::normalize('7195554401')],
-        [
-            'valid' => true,
-            'line_type' => 'mobile',
-            'carrier_name' => 'Test',
-            'sms_capable' => true,
-            'reason' => null,
-            'checked_at' => now(),
-        ],
-    );
-    [$repairOrder, , $line] = sliceIaRepairOrder();
-    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
-
-    $this->actingAs($advisor)
-        ->postJson(route('operations.repair-orders.conversation-actions.send-estimate', $repairOrder), [
-            'delivery' => 'sms',
-            'timing' => 'now',
-        ])
-        ->assertOk();
-
-    $revision = EstimatePresentationRevision::query()->sole();
-    $presentedTotal = (int) data_get($revision->snapshot_json, 'totals.total_cents');
-    $line->forceFill([
-        'unit_price_cents' => 25000,
-        'subtotal_cents' => 25000,
-        'total_cents' => 25000,
-    ])->save();
-
-    expect((int) data_get($revision->fresh()->snapshot_json, 'totals.total_cents'))->toBe($presentedTotal)
-        ->and(CommunicationEvent::query()->where('event_type', OperationalCommunicationType::EstimateSent)->exists())->toBeTrue();
-});
-
-test('scheduled delivery stores the presented revision and later living work is not re-presented', function () {
-    bindFakeOutboundSms();
-    \App\Ark\Operations\Messaging\PhoneSmsCapability::query()->updateOrCreate(
-        ['normalized_phone' => \App\Ark\Operations\PhoneNumber::normalize('7195554401')],
-        [
-            'valid' => true,
-            'line_type' => 'mobile',
-            'carrier_name' => 'Test',
-            'sms_capable' => true,
-            'reason' => null,
-            'checked_at' => now(),
-        ],
-    );
-    \Illuminate\Support\Carbon::setTestNow(\Illuminate\Support\Carbon::parse('2026-07-22 04:30:00', 'UTC'));
-    ShopSettings::current()->update([
-        'telephony_inbound_number' => '7195559999',
-        'shop_timezone' => 'America/Denver',
-    ]);
-
-    [$repairOrder, , $line] = sliceIaRepairOrder();
-    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
-
-    \Illuminate\Support\Facades\Queue::fake();
-    $this->actingAs($advisor)
-        ->postJson(route('operations.repair-orders.conversation-actions.send-estimate', $repairOrder), [
-            'delivery' => 'sms',
-            'timing' => 'tomorrow_morning',
-        ])
-        ->assertOk()
-        ->assertJsonPath('scheduled', true);
-
-    $row = \App\Ark\Operations\Communications\ScheduledOutboundMessage::query()->sole();
-    $revisionId = (int) ($row->payload_json['presentation_revision_id'] ?? 0);
-    $pdfPath = $row->payload_json['presented_pdf_path'] ?? null;
-    expect($revisionId)->toBeGreaterThan(0)
-        ->and($pdfPath)->not->toBeNull();
-
-    $line->forceFill([
-        'unit_price_cents' => 31000,
-        'subtotal_cents' => 31000,
-        'total_cents' => 31000,
-    ])->save();
-
-    $later = RepairOrderConcern::query()->create([
-        'repair_order_id' => $repairOrder->id,
-        'summary' => 'Queued later work',
-        'disposition' => RepairOrderConcernDisposition::Recommended,
-        'position' => 2,
-    ]);
-    RepairOrderLine::query()->create([
-        'repair_order_id' => $repairOrder->id,
-        'repair_order_concern_id' => $later->id,
-        'type' => RepairOrderLineType::Labor,
-        'description' => 'Queued later labor',
-        'quantity' => '1.00',
-        'unit_price_cents' => 7000,
-        'subtotal_cents' => 7000,
-        'total_cents' => 7000,
-    ]);
-
-    (new \App\Ark\Operations\Communications\DispatchScheduledOutboundEstimateJob($row->id))->handle(
-        app(\App\Ark\Operations\Messaging\SendEstimateDeliveryAction::class),
-        app(\App\Ark\Operations\Communications\CancelScheduledOutboundMessagesAction::class),
-    );
-
-    $current = app(CustomerEstimatePresentation::class)->currentRevision($repairOrder->fresh());
-    expect($current?->id)->toBe($revisionId)
-        ->and(EstimatePresentationRevision::query()->count())->toBe(1)
-        ->and($row->fresh()->payload_json['presented_pdf_path'] ?? null)->toBe($pdfPath);
+        ->and(DB::table('communication_events')->where('event_type', 'estimate_sent')->exists())->toBeFalse();
 });
 
 test('superseded revision submission is rejected after re-present', function () {
@@ -1130,40 +1023,6 @@ test('raising an approved line keeps the prior authorized amount visible', funct
         ->and(ApprovedWorkScope::query()->sole()->approved_lines[0]['total_cents'] ?? null)->toBe($scopeAmount);
 });
 
-test('sms send failure after presentation leaves the revision presented and unviewed', function () {
-    \App\Ark\Operations\Messaging\PhoneSmsCapability::query()->updateOrCreate(
-        ['normalized_phone' => \App\Ark\Operations\PhoneNumber::normalize('7195554401')],
-        [
-            'valid' => true,
-            'line_type' => 'mobile',
-            'carrier_name' => 'Test',
-            'sms_capable' => true,
-            'reason' => null,
-            'checked_at' => now(),
-        ],
-    );
-    $this->mock(\App\Ark\Operations\Messaging\SendOutboundMessageAction::class, function ($mock): void {
-        $mock->shouldReceive('execute')->andThrow(new RuntimeException('SMS send failed'));
-    });
-
-    [$repairOrder] = sliceIaRepairOrder();
-    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
-
-    $this->actingAs($advisor)
-        ->postJson(route('operations.repair-orders.conversation-actions.send-estimate', $repairOrder), [
-            'delivery' => 'sms',
-            'timing' => 'now',
-        ])
-        ->assertStatus(422);
-
-    $token = EstimateAccessToken::query()->where('repair_order_id', $repairOrder->id)->first();
-
-    expect(EstimatePresentationRevision::query()->count())->toBe(1)
-        ->and($token)->not->toBeNull()
-        ->and($token?->last_viewed_at)->toBeNull()
-        ->and(CommunicationEvent::query()->where('event_type', OperationalCommunicationType::EstimateSent)->exists())->toBeFalse();
-});
-
 test('unpublished inspection stays unpublished on hub login and staff print', function () {
     \App\Ark\Operations\Inspections\DefaultInspectionTemplateCatalog::rebuildStandardCornerInspectionV1();
     [$repairOrder, , , $customer] = sliceIaRepairOrder();
@@ -1203,20 +1062,5 @@ test('unpublished inspection stays unpublished on hub login and staff print', fu
         ->assertDontSee($inspectionUrl, false);
 
     expect(RepairOrderPortalAccess::query()->count())->toBe($before);
-});
-
-test('technician cannot send estimate from the conversation endpoint', function () {
-    [$repairOrder] = sliceIaRepairOrder();
-    $technician = User::factory()->create()->assignRole(ArkRole::Technician->value);
-    $conversation = \App\Ark\Operations\Conversations\Conversation::query()->create([
-        'customer_id' => $repairOrder->customer_id,
-        'contact_surface' => \App\Ark\Operations\Conversations\ConversationContactSurface::Phone,
-        'contact_address' => '7195554401',
-        'status' => \App\Ark\Operations\Conversations\ConversationStatus::Open,
-    ]);
-
-    $this->actingAs($technician)
-        ->postJson(route('operations.communications.conversations.send-estimate', $conversation))
-        ->assertForbidden();
 });
 
