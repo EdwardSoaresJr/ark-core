@@ -22,7 +22,9 @@ Risk: if an approved concern’s price is edited before the customer re-approves
 
 ## Proposed release model
 
-Do **not** add a Publish button unless owner decision D-06 chooses it. Deliberate presentation of eligible concern scope is the customer-release boundary. Initial Request Approval may place an Estimates-stage RO in Waiting Approval as a consequence of presentation. Additional recommendations during WIP remain on the WIP RO and require their own presentation. Token or hub existence is not proof that all Recommended work was presented. Existing document and evidence “Show to Customer” toggles must not be reused as estimate release; they share files, not concern pricing.
+Do **not** add a Publish button. Owner decision D-06 is established: no Publish control. Deliberate presentation of eligible concern scope is the customer-release boundary. Initial Request Approval may place an Estimates-stage RO in Waiting Approval as a consequence of presentation. Additional recommendations during WIP remain on the WIP RO and require their own presentation. Token or hub existence is not proof that all Recommended work was presented. An existing customer URL is not presentation. Existing document and evidence “Show to Customer” toggles must not be reused as estimate release; they share files, not concern pricing.
+
+Slice I-A persists the presented revision and enforces it on every customer doorway. Slice R later owns Estimates-workspace presentation UX. I-A confidentiality must not wait for Slice R.
 
 ### Release object
 
@@ -31,9 +33,12 @@ Release at **presented concern / work package**, not the whole RO, not each line
 Persist, for each concern:
 
 - `presented_at` / `presented_by` / `presentation_revision` (or a presentation row)
-- customer visibility requires disposition ≠ Draft **and** presentation exists (or disposition already Approved/Declined/Deferred from a prior presentation)
+- presented snapshot of concern identity, included lines, quantities, labor hours, and prices
+- customer visibility requires disposition ≠ Draft **and** a verified presentation revision, or previously authorized / previously decided history after presentation
 
-Draft remains unpresented. Recommended + unpresented = internal recommendation. Recommended + presented = customer can see and authorize.
+Draft remains unpresented. Recommended + unpresented = internal recommendation. Recommended + presented = customer can see and authorize that presented revision. Modified presented work stays at the last presented revision until re-presented. Ambiguous historical Recommended scope stays hidden until staff re-present. Staff-recorded Declined/Deferred that was never presented stays hidden.
+
+I-A owns this persistence because a hide rule cannot distinguish newly added or modified unpresented work from verified presented scope without it.
 
 ### First estimate
 
@@ -43,7 +48,7 @@ Default workflow:
 2. Advisor finishes pricing. I0 readiness must pass for presented lines.
 3. **Request approval** (candidate name): present eligible Recommended concerns, mint or reuse token, optionally send SMS/email.
 4. If primary state is Estimates, the Estimates workspace shows awaiting approval. Delivery failure still leaves work presented and available; toast distinguishes send vs availability.
-5. Customer or staff authorization of presented work. Authorization records Work approved. If the vehicle is present and work can begin, production column Ready for Work. In Progress only after Start Work or other commencement evidence. Authorized work may proceed independently of later recommendations.
+5. Customer or staff authorization of presented work. Authorization records Work approved. If the availability condition is met and work can begin, production projection Ready for Work without a separate Start Work click. In Progress only after Start Work or other commencement evidence. Authorized work may proceed independently of later recommendations. Future appointments stay scheduled.
 
 A copied customer link must never bypass presentation. If copy returns a customer-usable URL, it must first present the same eligible work as Request Approval, after I0 readiness. Staff-only estimate preview currently does not mint a token and must stay that way. Inspection and payment staff previews currently mint hour-long customer-usable tokens; those preview paths must stop minting. Owner decision D-07.
 
@@ -86,12 +91,12 @@ Keep first-open as view. Surface send failure on the RO. Waiting Approval may st
 Scenario 27: advisor edits while customer authorizes.
 
 - Authorization must snapshot the presented revision. If the revision changed, reject authorization and reload.
-- Current code authorizes current concern lines, not a frozen presentation revision. That is a defect for living estimates.
-- Estimate version / concurrency already exists on RO mutations (`RepairOrderConcurrency` on lifecycle). Portal authorize does not use that staff concurrency token. Recommend a presented-revision check.
+- Current code authorizes current concern lines, not a frozen presentation revision. That is a defect for living estimates. I-A must reject a stale presented revision.
+- Estimate version / concurrency already exists on RO mutations (`RepairOrderConcurrency` on lifecycle). Portal authorize does not use that staff concurrency token. I-A requires a presented-revision check.
 - Worksheet Approved of unresolved I0 work must fail the same way Record-approval fails. Desktop line create must write readiness columns so null bases cannot grandfather a later Approved write.
 
 ## Previously authorized work
 
-Never rewrite ApprovalEvent amounts to match later edits. New approval is a new event. Declined additional work stays declined and visible as history if it was presented. Unanswered recommendations are not rewritten to Declined or Deferred in order to close. New recommendations added after a link was minted are not previously presented.
+Never rewrite ApprovalEvent amounts to match later edits. New approval is a new event. Declined additional work stays declined and visible as history if it was presented. Unanswered recommendations are not rewritten to Declined or Deferred in order to close. New recommendations added after a link was minted are not previously presented. Ambiguous historical Recommended work is not previously presented. Preserve valid historical approvals. Do not fabricate presentation history.
 
 Legacy classification and in-flight recovery: [MIGRATION_STRATEGY.md](MIGRATION_STRATEGY.md).

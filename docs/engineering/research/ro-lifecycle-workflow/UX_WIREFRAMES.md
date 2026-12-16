@@ -76,26 +76,26 @@ Navigation: Operations keeps Shop Board. Advisors also get Estimates immediately
 One horizontal row. Independent board overflow. No wrap. No page-wide horizontal scroll.
 
 ```
-Shop Board   [Estimates 12]   Board | List | Cards     Tech ▾  On site
+Shop Board   [Estimates 12]   Board | List | Cards     Tech ▾  Available
 ┌──────────────┬──────────────┬──────────────┬──────────────┐
 │ Waiting      │ Ready for    │ In Progress  │ Completed    │
 │ Parts    3   │ Work     4   │          6   │          2   │
 │              │              │              │              │
 │ F-150        │ Civic        │ Accord       │ RAV4         │
 │ pads ordered │ brakes ready │ brakes       │ pickup       │
-│ Jordan       │ Awaiting     │ + approval   │ unpaid       │
-│              │ Vehicle      │ Jordan       │              │
+│ On site      │ On site      │ + approval   │ unpaid       │
+│ Jordan       │ not started  │ Jordan       │              │
 └──────────────┴──────────────┴──────────────┴──────────────┘
-On site, no authorized billable work: 2   [View]
+Scheduled / Awaiting Vehicle: 2   On site, no authorized billable work: 2   [View]
 ```
 
 Four columns give more usable card width than the previous five- or six-column proposals. If a shop adds mapped columns, the board scrolls horizontally inside the board scroller only.
 
-Civic in Ready for Work is authorized and not started. The Awaiting Vehicle chip keeps a tomorrow appointment from looking dispatchable tonight.
+Civic in Ready for Work is on site, authorized, and not started. A tomorrow appointment is scheduled / Awaiting Vehicle visibility. It is not a Ready for Work card.
 
 Accord stays In Progress while the axle seal waits in Estimates.
 
-The On-site strip is visibility, not a fifth Kanban column.
+The scheduled strip and the on-site strip are visibility, not a fifth Kanban column. Ready for Work counts are immediately dispatchable cars only.
 
 ## Mobile advisor
 
@@ -120,24 +120,30 @@ Mobile uses the existing column select, not squeezed four columns. Estimates is 
 
 ```
 Today
+Available now
 Civic · brakes
 Ready for Work
 [Start]
+Scheduled
+Outback · oil  tomorrow  Awaiting Vehicle
+
 Latest update: …
 ```
 
-Technician does not see Close, Request approval, or the Estimates sales workspace unless granted. Production actions stay on the concern/RA. Clock is not Start.
+Technician does not see Close, Request approval, or the Estimates sales workspace unless granted. Production actions stay on the concern/RA. Clock is not Start. Dispatch lists separate immediately available work from scheduled work.
 
 ## Customer portal
 
-Unpresented: no prices or unpresented Recommended work on any doorway.  
-Presented: current authorize UI.  
-Additional work: only presented concerns appear; authorized brakes remain Approved.  
+Unpresented: no prices or unpresented Recommended work on any doorway.
+Presented: current authorize UI at the presented revision.
+Additional work: only presented concerns appear; authorized brakes remain Approved.
+Ambiguous historical Recommended scope stays hidden until staff re-present.
+Modified presented work shows the last presented revision until re-presented.
 Staff preview mints no customer-usable token.
 
 ## Settings
 
-Existing workflow settings behind `settings.manage`. Proposed extras: labels, QC, automation mode Automatic / Ask advisor / Notify only, auto-advance. Default In Progress auto-advance off. Board lane editor remains. Mandatory safeguards cannot be disabled.
+Existing workflow settings behind `settings.manage`. Proposed extras: labels, QC, automation mode Automatic / Ask advisor / Notify only, auto-advance. Default In Progress auto-advance off. Ready for Work and Waiting Parts are projections, not automatic lifecycle transitions. Board lane editor remains. Mandatory safeguards cannot be disabled.
 
 ## Terminology
 

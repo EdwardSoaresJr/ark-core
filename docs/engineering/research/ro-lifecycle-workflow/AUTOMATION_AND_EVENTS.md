@@ -24,7 +24,7 @@ Solo-shop auto-assign and relaxed In Progress assignment are status-adjacent. Th
 
 ## Proposed automations
 
-Each row is a recommendation, not current behavior.
+Each row is a recommendation, not current behavior. Distinguish deterministic board projections from automatic lifecycle transitions. Ready for Work and Waiting Parts reflect established authorization, availability, and parts-readiness facts. They do not require unnecessary manual status maintenance. Actual production commencement must be recorded. Consequential transitions use conservative Automatic / Ask advisor / Notify only defaults. Mandatory authorization, permission, completion, and financial safeguards remain non-configurable.
 
 ### Estimate presented / request approval
 
@@ -42,7 +42,7 @@ Each row is a recommendation, not current behavior.
 
 - Trigger: portal or shop authorization.
 - Preconditions: presented revision matches; I0; concern still Recommended.
-- Result: disposition Approved; ApprovalEvent. Record Work approved. Default: do not start In Progress. If the vehicle is present and authorized work can begin, production column Ready for Work and primary Work in Progress as production management. If the vehicle is not present, Awaiting Vehicle; not immediately dispatchable. Future appointments stay out of Ready for Work. Diagnostic-only authorization follows D-04. Shop automation modes: Automatic / Ask advisor / Notify only. Mandatory safeguards cannot be disabled.
+- Result: disposition Approved; ApprovalEvent. Record Work approved. Default: do not start In Progress. If the availability condition is met and authorized work can begin, the production projection is Ready for Work and primary Work in Progress as production management. Ready for Work does not require a separate Start Work click. If the vehicle, mobile window, or fleet unit is not available, scheduled / Awaiting Vehicle visibility; not immediately dispatchable. Future appointments stay out of Ready for Work. Diagnostic-only authorization follows D-04. Shop automation modes: Automatic / Ask advisor / Notify only for consequential transitions such as Start Work, not for the Ready for Work projection itself. Mandatory safeguards cannot be disabled.
 - Must not treat payment or clock-in as this trigger.
 - Portal authorize may still use a null actor. Staff HTTP must pass the authenticated actor. Null-actor transitions must not be reachable from staff HTTP.
 - Idempotence: same concern already Approved is no-op.
@@ -69,7 +69,7 @@ Each row is a recommendation, not current behavior.
 
 - Trigger: last authorized concern/RA completed.
 - Preconditions: work-completion authorization.
-- Result: suggest Completed; do not auto-close. Optional auto-complete if shop enables it and QC policy satisfied.
+- Result: suggest Completed; do not automatically complete the RO by default. Optional auto-complete if shop enables it. If QC is enabled, suggestion and any later automation cannot bypass required QC.
 - Idempotence: already Completed is no-op.
 
 ### QC passes
@@ -102,11 +102,11 @@ No event sourcing. Operational events already provide audit. Derived blockers re
 
 ## Circular chains to avoid
 
-Present → status Waiting Approval → present.  
-Authorization → WIP → authorization.  
-Authorization → Start Work → authorization.  
-Parts received → RO waiting_parts → parts.  
-Completed → invoice → Completed.  
+Present → status Waiting Approval → present.
+Authorization → WIP → authorization.
+Authorization → Start Work → authorization.
+Parts received → RO waiting_parts → parts.
+Completed → invoice → Completed.
 Close → post → close.
 
 Status may follow facts; facts must not be written because a label changed, except explicit staff actions that already have their own authority (authorize, post, pay).

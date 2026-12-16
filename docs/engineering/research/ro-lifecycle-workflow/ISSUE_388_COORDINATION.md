@@ -36,11 +36,11 @@ The attention system must eventually read both Estimates and Shop Board contexts
 
 | Fact | Current source | Needed later |
 | --- | --- | --- |
-| Estimate presented | send/view records; recommendation `Presented` events; future concern presentation rows | `presented_at`, presenter, revision, concern scope |
+| Estimate presented | send/view records; recommendation `Presented` events; I-A concern presentation rows and presented revision | `presented_at`, presenter, revision, concern scope, presented lines/qty/hours/prices |
 | Customer viewed estimate | portal first-open | keep distinct from send |
 | Authorization / decline / defer | concern disposition, `ApprovalEvent`, recommendation decisions | per concern, with revision |
 | Unanswered recommendation | Recommended after presentation, no decision | follow-up opportunity, including after Closed |
-| Vehicle arrived / checked in | appointment Arrived, `VisitCheckInAction`, `ArrivalPostureProjection` | availability, not production start |
+| Vehicle arrived / checked in | appointment Arrived, `VisitCheckInAction`, `ArrivalPostureProjection` | availability, not production start. Mobile service window and fleet release are availability analogues. Future appointments are not immediately dispatchable. |
 | Production started | concern `production_status`, Repair Action start, Start Work | commencement timestamp that survives later Waiting Parts |
 | Parts received | procurement state | do not treat receipt as commencement |
 | Concern / authorized work completed | concern Completed after work-completion authorization | one concern complete does not complete the RO |

@@ -1,10 +1,10 @@
 # RO lifecycle, Estimates workspace, Shop Board, and customer portal architecture
 
-**Status:** Final architecture packet for PR #386 after the owner-approved four-state lifecycle, dedicated Estimates workspace, and four-column production Shop Board. Implementation is not authorized. Stop for owner approval and independent review.  
-**Canonical Core reviewed:** `4e41b9f8556b8cb542117fe6db16113bbc85d9c0`.  
-**Architecture branch HEAD at the start of this revision:** `baa693c04d3311ad83cbe61b3c8e42eb5245274e`.  
-**Worktree:** `/Users/edwardsoares/Herd/ark-core-ro-architecture` on `docs/ro-lifecycle-workflow-architecture`.  
-**Out of scope:** Canned Jobs Phase 1b (PRs #385 and #387), SaaS onboarding, VizyPay, hosted Core pin, Issue #388 implementation.  
+**Status:** Final architecture packet for PR #386 after independent-review corrections. Implementation is not authorized. Keep PR #386 open until final owner acceptance and independent review.
+**Canonical Core reviewed:** `4e41b9f8556b8cb542117fe6db16113bbc85d9c0`.
+**Architecture branch HEAD at the start of this revision:** `e2cadba97e7fbd94be8bdfbb12173d90d1613fb2`.
+**Worktree:** `/Users/edwardsoares/Herd/ark-core-ro-architecture` on `docs/ro-lifecycle-workflow-architecture`.
+**Out of scope:** Canned Jobs Phase 1b (PRs #385 and #387), SaaS onboarding, VizyPay, hosted Core pin, Issue #388 implementation, Slice I-A application code.
 **Date:** 16 December 2026.
 
 This packet reconciles repair-order lifecycle, concern and Repair Action states, technician workflow, sales and production projections, customer authorization, portal visibility, and commercial close. It does not implement the proposed architecture.
@@ -23,7 +23,8 @@ Verified defect inventory DEF-01 through DEF-71 and source provenance are preser
 6. [UX_WIREFRAMES.md](UX_WIREFRAMES.md)
 7. [IMPLEMENTATION_SLICES.md](IMPLEMENTATION_SLICES.md)
 8. [FIRST_INTEGRITY_PR.md](FIRST_INTEGRITY_PR.md)
-9. [ISSUE_388_COORDINATION.md](ISSUE_388_COORDINATION.md)
+9. [MIGRATION_STRATEGY.md](MIGRATION_STRATEGY.md)
+10. [ISSUE_388_COORDINATION.md](ISSUE_388_COORDINATION.md)
 
 ## Packet
 
@@ -39,14 +40,14 @@ Verified defect inventory DEF-01 through DEF-71 and source provenance are preser
 | [ESTIMATES_WORKSPACE.md](ESTIMATES_WORKSPACE.md) | Dedicated sales workspace |
 | [SHOP_BOARD_ARCHITECTURE.md](SHOP_BOARD_ARCHITECTURE.md) | Four-column production board |
 | [CONCERN_REPAIR_ACTION_ARCHITECTURE.md](CONCERN_REPAIR_ACTION_ARCHITECTURE.md) | Authorization vs production units |
-| [CUSTOMER_PORTAL_VISIBILITY.md](CUSTOMER_PORTAL_VISIBILITY.md) | Customer doorways |
+| [CUSTOMER_PORTAL_VISIBILITY.md](CUSTOMER_PORTAL_VISIBILITY.md) | Customer doorways and confidentiality |
 | [AUTHORIZATION_AND_ESTIMATE_RELEASE.md](AUTHORIZATION_AND_ESTIMATE_RELEASE.md) | Presentation and authorization |
 | [TECHNICIAN_WORKFLOW.md](TECHNICIAN_WORKFLOW.md) | Assignment and commencement |
-| [FINANCIAL_INTEGRITY.md](FINANCIAL_INTEGRITY.md) | Close, posting, AR, I0 |
+| [FINANCIAL_INTEGRITY.md](FINANCIAL_INTEGRITY.md) | Close, posting, AR, I0, no-charge |
 | [PERMISSIONS_MATRIX.md](PERMISSIONS_MATRIX.md) | Current grants and bypasses |
 | [AUTOMATION_AND_EVENTS.md](AUTOMATION_AND_EVENTS.md) | Automations and #388 facts |
 | [SCENARIO_MATRIX.md](SCENARIO_MATRIX.md) | Scenario and placement matrix |
-| [MIGRATION_STRATEGY.md](MIGRATION_STRATEGY.md) | Evidence-based mapping |
+| [MIGRATION_STRATEGY.md](MIGRATION_STRATEGY.md) | Evidence-based mapping and rollback |
 | [REPORTING_IMPACT.md](REPORTING_IMPACT.md) | Count and metric cutover |
 | [UX_WIREFRAMES.md](UX_WIREFRAMES.md) | Desktop and mobile concepts |
 | [ARCHITECTURE_ALTERNATIVES.md](ARCHITECTURE_ALTERNATIVES.md) | A/B/C comparison |
@@ -61,14 +62,14 @@ Verified defect inventory DEF-01 through DEF-71 and source provenance are preser
 
 ## Recommendation in one paragraph
 
-Adopt Alternative C. Staff see Estimates, Work in Progress, Completed, and Closed. Draft stays internal. Advisors use a full-width Estimates workspace. Production uses four default columns: Waiting Parts, Ready for Work, In Progress, Completed. One repair order may appear in both workspaces. Customer release is intentional presentation of eligible concern scope. Authorization is not In Progress. Unanswered recommendations may remain follow-up after Completed or Closed. Integrity remediation starts with customer confidentiality and can land on the current lifecycle.
+Adopt Alternative C. Staff see Estimates, Work in Progress, Completed, and Closed. Draft stays internal. Advisors use a full-width Estimates workspace. Production uses four default columns: Waiting Parts, Ready for Work, In Progress, Completed. One repair order may appear in both workspaces. Customer release is intentional presentation of eligible concern scope. An existing customer URL is not presentation. I-A persists the presented revision so living links cannot leak newly added or modified unpresented work. Authorization is not In Progress. Unanswered recommendations may remain follow-up after Completed or Closed. Complimentary assessment is not automatically Lost. Integrity remediation starts with customer confidentiality and can land on the current lifecycle.
 
-## Established vs unapproved
+## Established vs recommended
 
 Owner-established: four primary states; Draft not user-facing; unfinished estimates private; additional recommendations do not rewind WIP; no Publish; dedicated Estimates workspace; four production columns; dual projections; authorization is not production start; desktop board is one horizontal row; #388 follows later.
 
-Remaining owner questions are listed at the end of [OWNER_DECISIONS.md](OWNER_DECISIONS.md).
+Recommended defaults pending owner acceptance, remaining genuine questions, and the unsigned register are in [OWNER_DECISIONS.md](OWNER_DECISIONS.md). Independent review is not a signed owner decision register.
 
 ## Authorization of this packet
 
-No production implementation, merge, deployment, live migration, customer-record modification, SaaS Core pin advancement, Canned Jobs Phase 1b change, or Issue #388 implementation is part of this work.
+No production implementation, merge, deployment, live migration, customer-record modification, SaaS Core pin advancement, Canned Jobs Phase 1b change, Slice I-A application work, or Issue #388 implementation is part of this work. The next authorized engineering task is a separate, bounded Slice I-A implementation PR after owner acceptance and independent review.

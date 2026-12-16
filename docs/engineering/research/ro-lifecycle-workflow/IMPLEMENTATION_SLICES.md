@@ -1,34 +1,35 @@
 # Implementation slices
 
-Not authorized until owner approval and independent review. Integrity remediation can ship on the current lifecycle. Estimates workspace, four-state projection, and four-column Shop Board wait until those integrity defects are closed or explicitly accepted. Canned Jobs Phase 1b, PRs #385 and #387, SaaS onboarding, VizyPay, and the hosted pin are excluded. Issue #388 is later and is not a slice of this project.
+Not authorized until owner approval and independent review. Integrity remediation can ship on the current lifecycle. Estimates workspace, four-state projection, and four-column Shop Board wait until those integrity defects are closed or explicitly accepted. Canned Jobs Phase 1b, PRs #385 and #387, SaaS onboarding, VizyPay, Business Planner, and the hosted pin are excluded. Issue #388 is later.
 
 ## Dependency graph
 
 ```
-Hosted I0 pin (D-21), if shipping hosted
+Hosted I0 pin (D-21), if releasing hosted
         │
         ▼
-Slice I — Integrity on current lifecycle
+Slice I-A — Customer confidentiality, I0 doorways, presentation persistence, revoke
         │
-        ├── I-A first PR: portal doorways, I0, presentation boundary, token/hub revoke
-        ├── I-B closeout, retreat, Ready Pickup, menus, posting, refunds, Lost invoice
-        ├── I-C permissions, Estimate→WIP authorization, DEF-67–71 application defects
-        └── historical import/backfill hazards documented, not used as writers
+        ├── Slice I-B — closeout, retreat, Ready Pickup, posting, refunds, Lost invoice
+        └── Slice I-C — permissions, Estimate→In Progress authorization, DEF-67–71
         │
         ▼
-Slice R — Intentional estimate presentation
+Slice R — Estimates presentation UX, follow-up records, presentation reporting
         │
         ▼
 Slice L — Four-state lifecycle
         │
-        ├── Slice E — Dedicated Estimates workspace
-        ├── Slice B — Four-column production Shop Board
-        ├── Slice C — Concern / Repair Action reconciliation
-        ├── Slice W — Production readiness and commencement
-        └── Slice T — Technician workflow
+        ├── Slice E — Dedicated Estimates workspace (after R; presentation-aware queues)
+        └── Slice W — Production readiness, availability, and commencement authorities
+                │
+                ├── Slice C — Concern / Repair Action reconciliation
+                └── Slice B — Four-column production Shop Board
+                        │
+                        ▼
+                    Slice T — Technician workflow
         │
         ▼
-Slice P — Reporting and operational UX
+Slice P — Reporting and operational UX (after L, B, and E)
         │
         ▼
 Slice O — Reopen / correction (optional, D-14)
@@ -39,72 +40,68 @@ Issue #388 — Attention, automation consumers, header redesign
 
 Ledger void, warranty coverage, and full invoicing redesign stay off this graph.
 
-First implementation PR plan: [FIRST_INTEGRITY_PR.md](FIRST_INTEGRITY_PR.md).
+## Independent vs shared authorities
 
-## Slice I — Integrity on the current lifecycle
+| Slice | May proceed independently? | Shared authority required first |
+| --- | --- | --- |
+| I-A | Yes, on current lifecycle | I0 on the Core revision being changed. Hosted release waits for I0 pin. |
+| I-B | Yes, after or beside I-A | Current closeout/invoice authorities. Not presentation. |
+| I-C | Yes, after or beside I-A | Current permission and I0 writers. |
+| R | No | I-A presentation persistence and doorway filter. |
+| L | No | R, or at least I-A if L is limited to staff primary-state mapping with no customer-surface change. Recommended: after R. |
+| W | No | L primary state, plus current concern authorization, procurement, arrival/check-in, and commencement evidence. |
+| C | After L; may proceed beside W | Must not invent a second production authority. |
+| B | No | **W**. Slice B must not ship temporary slug placement that later contradicts derived Ready for Work / Waiting Parts / In Progress. |
+| T | No | B and W assignment/availability/dispatch lists. |
+| E | After R | Presentation-aware sales queues. A slug-only Estimates page is not the accepted workspace. |
+| P | After L/B/E | Unique-RO counts and metric cutover. |
+| O | After L close semantics | |
+| #388 | After lifecycle remediation | Events from R/L/W. |
 
-**Scope:** Fix confirmed security, customer-visibility, and financial-integrity defects without renaming primary states or shipping the new workspaces.
+Slice B does **not** wait for Repair Action status deprecation. It does wait for Slice W remaining-work, availability, and commencement facts. Slice C may later move production rollup onto Repair Actions; until then W derives from concern authorization, concern production, procurement, and recorded commencement.
 
-Cover every customer doorway, token/hub revoke, I0, custom terminal closeout, direct lifecycle writers, unauthorized additional scope, invoice issuance and posting, refund limits, Lost unpaid invoice, permission/transaction inconsistencies, reporting `closed_at`, and application-level DEF-67 through DEF-71.
+Do not implement contradictory temporary board placement.
 
-Separate historical import Closed mapping (DEF-68) and catalog backfill `forceFill` (DEF-70) from ordinary application defects. Do not reuse those writers as migration authority.
+## Slice I-A
 
-**Can land before four-state:** yes.
+See [FIRST_INTEGRITY_PR.md](FIRST_INTEGRITY_PR.md). Confidentiality boundary and minimum presentation persistence live here.
 
-**First PR:** I-A confidentiality / I0 / revoke. Later I-B and I-C remain independently reviewable.
+## Slice I-B / I-C
 
-## Slice R — Intentional estimate presentation
+Unchanged later integrity PRs. Historical import Closed mapping (DEF-68) and catalog backfill (DEF-70) stay documented hazards, not writers.
 
-Persist concern-level presentation. Every doorway filters unpresented Recommended work. Request Approval and copy-link present before minting a customer URL. Additional recommendations present without RO rewind. Presented-revision check on authorize. Existing customer links must not expose subsequently added unpresented recommendations. Use the migration classification and in-flight recovery in [MIGRATION_STRATEGY.md](MIGRATION_STRATEGY.md).
+## Slice R
 
-I-A may include a conservative hide rule. Slice R is the durable presentation authority if I-A ships only doorway/I0/revoke.
+After I-A. Presentation queues, follow-up records, notification after presentation, and presentation reporting. Not the first hide rule.
 
-## Slice L — Four-state lifecycle
+## Slice L
 
-Primary projection. Hide Draft. Map legacy slugs. Dual-write. Authorization does not start In Progress. Ready for Work / Waiting Parts / commencement follow [SHOP_BOARD_ARCHITECTURE.md](SHOP_BOARD_ARCHITECTURE.md). Unanswered recommendations do not block Completed or Closed.
+Primary projection. Hide Draft. Authorization does not start In Progress.
 
-## Slice E — Estimates workspace
+## Slice W
 
-Full-width advisor workspace. Reuse Today follow-up, recommendation records, approval forecast, and RO Builder. Shop Board Estimates count and return path. No duplicate records. See [ESTIMATES_WORKSPACE.md](ESTIMATES_WORKSPACE.md).
+Derive remaining authorized work, parts readiness, availability, and commencement. Receipt is not start. Started-then-fully-blocked preserves history and places Waiting Parts only when the vehicle/service condition is available.
 
-A slug-based Estimates page could theoretically ship on the current lifecycle after I-A, but presentation-aware queues belong after Slice R.
+## Slice B
 
-## Slice B — Four-column production Shop Board
+Four columns. Uses W facts. Ready for Work is immediately available work only. Scheduled / Awaiting Vehicle is a filter or strip, not Ready for Work. Horizontal overflow. No drag.
 
-Default columns Waiting Parts, Ready for Work, In Progress, Completed. Derived remaining-work placement. Horizontal single-row overflow. Board/List/Cards. Dual appearance with Estimates. Catalog sync preserves shop lane settings. Fix wrap CSS. No drag.
+## Slice E
 
-## Slice C — Concern / Repair Action reconciliation
+Full-width Estimates workspace after presentation-aware queues exist.
 
-RA status becomes projection. One disposition write path, or dual-write events, I0, production reset, and `ApprovedWorkScope`. Parts create/update/delete sync concern Waiting Parts. RA `complete` is not concern Completed.
+## Slice C / T / P / O
 
-## Slice W — Production readiness and commencement
-
-Derive remaining authorized work, parts readiness, vehicle availability, and commencement timestamps. Receipt is not start. Started-then-fully-blocked preserves history and places Waiting Parts.
-
-## Slice T — Technician workflow
-
-Same assignment unit across My Bay, mobile, and Today. Start/complete authorized production. Clock does not complete or start production. Technicians do not gain closeout, posting, or presentation.
-
-## Slice P — Reporting and operational UX
-
-Metric cutover after Slice I date fixes. Unique-RO counts vs opportunity counts. Dual workspace appearance cannot double-count sales, vehicles, revenue, or production. Header chips on the RO. Accessibility verification. Do not implement the #388 header here.
-
-## Slice O — Reopen / correction
-
-Optional, D-14.
-
-## Issue #388
-
-After lifecycle remediation. Consume the events in [ISSUE_388_COORDINATION.md](ISSUE_388_COORDINATION.md). Do not build a second attention engine during Slice I–P.
+As previously scoped, with T dispatch lists distinguishing scheduled work from immediately available Ready for Work.
 
 ## Defect remediation on the current lifecycle
 
 | Defect | Current-lifecycle fix? | Slice | Notes |
 | --- | --- | --- | --- |
-| DEF-01 visibility not a release | Partial | I-A then R | |
-| DEF-02 living links expose later recs | Partial | I-A then R | |
+| DEF-01 visibility not a release | Yes | I-A | Durable presentation in I-A. |
+| DEF-02 living links expose later recs | Yes | I-A | Existing URLs filter new/modified unpresented work. |
 | DEF-03 hub skips I0 | Yes | I-A | |
-| DEF-04 pin lacks I0 | Pin, not lifecycle | I / D-21 | Hosted prerequisite. |
+| DEF-04 pin lacks I0 | Pin | I / D-21 | Hosted release prerequisite. |
 | DEF-05 custom terminals skip closeout | Yes | I-B | |
 | DEF-06 retreat writer | Yes | I-B | |
 | DEF-07 Estimate→In Progress without auth | Yes | I-C | |
@@ -134,18 +131,18 @@ After lifecycle remediation. Consume the events in [ISSUE_388_COORDINATION.md](I
 | DEF-31 queue chips PATCH | Yes | I-B | |
 | DEF-32 lifecycle omits I0 invoice readiness | Yes | I-B | |
 | DEF-33 warranty coverage hardcoded 0 | Separate | — | |
-| DEF-34–39 portal doorways | Yes | I-A then R | |
+| DEF-34–39 portal doorways | Yes | I-A | |
 | DEF-40 mobile exception HTTP | Yes | I-C | |
 | DEF-41 waiting-parts `===` | Yes | I-C | |
 | DEF-42 custom cannot close | Yes | I-B | |
 | DEF-43–46 scoreboard/inventory/open counts | Yes | I-C / P | |
 | DEF-47 status archive missing | Later | L / B | |
 | DEF-48 finished-status hardcoded slugs | Yes | I-B | |
-| DEF-49 worksheet Approved skips I0 | Yes | I-C / I-A | Authorization integrity. |
+| DEF-49 worksheet Approved skips I0 | Yes | I-C | Authorization write integrity. I-A still enforces I0 on customer authorize. |
 | DEF-50 authorization writers skip events | Yes | I-C / C | |
 | DEF-51 Record-approval skips later Recommended | Yes | I-C | |
 | DEF-52 desktop line create omits I0 columns | Yes | I-C | |
-| DEF-53 parts sync only on procurement PATCH | Yes | I-C / C / W | |
+| DEF-53 parts sync only on procurement PATCH | Yes | I-C / W | |
 | DEF-54 Testing Package vs Recommended | Document | C | |
 | DEF-55 RA complete skips coverage | Yes | I-C / C | |
 | DEF-56 timeline mapper key | Yes | I-C | |
@@ -157,7 +154,7 @@ After lifecycle remediation. Consume the events in [ISSUE_388_COORDINATION.md](I
 | DEF-64 catalog sync restores lanes | Yes | I-C / B | |
 | DEF-65 Today Parts received label | Yes | T | |
 | DEF-66 technicians lack procurement/RA manage | Policy | T | |
-| DEF-67 blade status identity checks | Yes | I-C | Application defect. |
+| DEF-67 blade status identity checks | Yes | I-C | |
 | DEF-68 import unmapped Closed | Document | — | Historical import hazard. |
 | DEF-69 shop-floor custom slug drop | Yes | I-C / P | |
 | DEF-70 backfill forceFill | Document | — | Do not reuse as migration writer. |

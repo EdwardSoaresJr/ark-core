@@ -8,7 +8,7 @@ Simultaneous appearance in Estimates and Shop Board cannot double-count sales, v
 
 | Metric | Count unit |
 | --- | --- |
-| Open production cars | Unique ROs on the production board |
+| Open production cars | Unique ROs on the production board. Scheduled / Awaiting Vehicle cars are not Ready for Work counts |
 | Estimates queue | Unique ROs with advisor estimate action |
 | Estimate opportunities | Recommendation or estimate-opportunity rows |
 | Posted sales / ARO | `posted_at`, not workspace membership |
@@ -60,9 +60,12 @@ During dual-write, reports that must not move keep reading legacy slugs until a 
 - Measure approval duration from presentation.
 - Measure waiting parts from remaining authorized work, after fixing the `===` mismatch.
 - Keep Lost out of sales.
+- Distinguish Completed No Charge, Closed No Sale, and Lost opportunity so complimentary assessments do not inflate lost-opportunity counts and unperformed no-sale visits do not inflate production or conversion metrics (D-10).
+- Current courtesy/goodwill posted-sales treatment stays until a later reporting slice changes it.
 - Count custom slugs by catalog mapping, not `enum()`.
 - Unify open-RO counts.
 - Keep Estimates opportunity counts out of production car counts.
 - Do not treat imported Closed as verified posted sales.
+- Do not treat approved future appointments as immediately dispatchable production cars.
 
 This packet does not change report code.

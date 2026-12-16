@@ -24,7 +24,7 @@ Canonical Core `4e41b9f8` already has sales and follow-up machinery. The Estimat
 
 There is currently no dedicated `assigned_advisor_id` on the repair order. Advisor assignment in this workspace is a filter over the existing follow-up owner / advisor lens (`TodayOwnerResolver`, estimate follow-up “assigned advisor”), not a new lifecycle field. If a stored advisor assignment is later required, it is a staffing fact, not a status.
 
-Current recommendation presentation (`PresentRecommendationController`) records a `Presented` event on a `Recommendation`. That is follow-up presentation. Concern-level customer estimate presentation remains a Slice R concern. Do not treat a recommendation Presented event as proof that a Recommended concern was released to a customer token.
+Current recommendation presentation (`PresentRecommendationController`) records a `Presented` event on a `Recommendation`. That is follow-up presentation. Concern-level customer estimate presentation persistence and doorway confidentiality belong in Slice I-A. Slice R later owns Estimates-workspace presentation queues. Do not treat a recommendation Presented event as proof that a Recommended concern was released to a customer token.
 
 ## Membership
 
@@ -38,7 +38,7 @@ A repair order appears when any of these are true:
 
 Authorized diagnostic or inspection work in production does **not** remove resulting repair recommendations from this workspace. Brake production stays on Shop Board. The leaking axle seal recommendation stays here.
 
-Complimentary assessments and checked-in vehicles with no authorized billable work appear here as unfinished estimates / check-in context. They do not enter a production Kanban column until authorized work exists. See [SHOP_BOARD_ARCHITECTURE.md](SHOP_BOARD_ARCHITECTURE.md).
+Complimentary assessments and checked-in vehicles with no authorized billable work appear here as unfinished estimates / check-in context. They do not enter a production Kanban column until authorized work exists. See [SHOP_BOARD_ARCHITECTURE.md](SHOP_BOARD_ARCHITECTURE.md). Ambiguous historical Recommended scope shows a staff review / re-present banner here. Customer doorways keep that uncertain scope hidden until intentional re-presentation.
 
 ## Queues and filters
 

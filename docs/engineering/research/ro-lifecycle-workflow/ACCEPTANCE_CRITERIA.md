@@ -1,6 +1,6 @@
 # Acceptance criteria
 
-For later implementation after owner approval. This packet itself is accepted when an independent reviewer can trace claims to source, the superseded five-column board is gone from the recommendation, and the owner register remains unsigned except for decisions the owner already established.
+For later implementation after owner approval. This packet itself is accepted when an independent reviewer can trace claims to source, the superseded five-column board is gone from the recommendation, confidentiality and placement contradictions are closed, and the owner register remains unsigned except for decisions the owner already established.
 
 ## Packet acceptance
 
@@ -10,11 +10,16 @@ For later implementation after owner approval. This packet itself is accepted wh
 - Estimates workspace is a full-width operational view, not a modal or board lane.
 - Default production columns are Waiting Parts, Ready for Work, In Progress, Completed.
 - Dual workspace membership cannot duplicate records or double-count metrics.
+- Ready for Work wireframes do not depict Awaiting Vehicle cars as dispatchable Ready for Work cards.
+- Ambiguous historical Recommended scope is hidden until staff re-present.
+- Slice I-A includes minimum durable presentation persistence.
+- Slice B depends on Slice W availability, remaining-work, and commencement authorities.
+- Recommended owner defaults are recorded as pending acceptance, not as a signed register.
 - Issue #388 is acknowledged and not implemented.
-- First integrity PR is bounded and independent of four-state UI.
+- First integrity PR is bounded and independent of four-state UI, closeout redesign, and Kanban.
 - No production workflow code changed.
 - Canned Jobs Phase 1b and PRs #385 / #387 untouched.
-- PR is documentation-only.
+- PR is documentation-only and remains open.
 
 ## Later product acceptance
 
@@ -27,6 +32,7 @@ For later implementation after owner approval. This packet itself is accepted wh
 - Payment and clock-in do not start production.
 - Completed and Closed are allowed with unanswered recommendations.
 - Unauthorized performed or invoiced work still blocks finish and close.
+- Complimentary assessment is not automatically Lost. D-10 classifications do not add primary states or Kanban columns.
 
 ### Estimates workspace and board
 
@@ -35,26 +41,37 @@ For later implementation after owner approval. This packet itself is accepted wh
 - Default production columns are the four approved columns.
 - Desktop Kanban is one horizontal row with independent overflow and no wrap or page-wide horizontal scroll.
 - Board, List, and Cards remain available.
-- Ready for Work excludes vehicles that are not present, unless the owner accepts another availability rule.
+- Ready for Work excludes approved future appointments, Awaiting Vehicle cars, unreleased fleet units, and mobile visits outside the service-availability condition, unless the owner accepts another availability rule.
+- Ready for Work does not require a separate Start Work click once availability and proceedable authorized work exist.
 - In Progress requires commencement evidence.
-- Waiting Parts requires remaining authorized work to be blocked.
+- Waiting Parts requires availability and remaining authorized work to be blocked.
+- Non-parts pause stays In Progress.
 - Checked-in vehicles without authorized billable work remain visible without a fifth mandatory column.
 - Dual-listed ROs count once in production and once in the Estimates unique-RO badge.
+- Production counts and technician dispatch lists distinguish scheduled work from immediately available work.
 
 ### Release and portal
 
 - Unpresented Recommended work is absent from every customer doorway.
 - Request Approval presents eligible work after I0. Copy never bypasses presentation. Staff previews mint no customer-usable token.
-- Existing links do not expose later unpresented recommendations.
+- Existing links do not expose later unpresented recommendations or later revisions of presented work.
+- Existing URL is not treated as presentation.
+- Ambiguous historical Recommended scope stays hidden until staff re-present.
+- Previously authorized work and verified presented contractual history remain available.
+- Authorize rejects a stale presented revision.
+- Unpresented Declined/Deferred staff dispositions stay hidden.
 - Home/vehicle do not 422 on unresolved I0 pricing.
+- Login Draft titles stay hidden.
 
 ### Integrity
 
 - Slice I defects can be accepted on the current lifecycle without four-state UI.
-- First integrity PR covers doorway confidentiality, I0, and revoke.
+- First integrity PR covers doorway confidentiality, I0, presentation persistence, revision integrity, and revoke.
+- I-A confidentiality guarantees are not deferred to Slice R.
 - Custom terminals cannot skip closeout.
 - Ready Pickup invoice failure is visible.
 - Oversized refunds are rejected. Lost unpaid invoices are explicit and audited.
+- Rollback cannot silently restore the living-snapshot confidentiality leak.
 
 ### Permissions
 
@@ -63,10 +80,13 @@ For later implementation after owner approval. This packet itself is accepted wh
 
 ### Reports and migration
 
-- Unique-RO and opportunity counts are documented and used consistently.
+- Unique-RO, opportunity, scheduled, and immediately available counts are documented and used consistently.
 - Historical slugs and timestamps preserved.
+- Presentation rows written only from verified presented or previously authorized evidence.
 - Imported Closed and backfill writers are not migration authority.
-- Rollback still serves legacy slugs.
+- Rollback preserves revocation records and presentation rows.
+- Tenant migration treats missing presentation rows as hidden uncertain Recommended scope, not as presented.
+- Hosted customer-surface release waits for I0 on the pin.
 
 ### Accessibility
 

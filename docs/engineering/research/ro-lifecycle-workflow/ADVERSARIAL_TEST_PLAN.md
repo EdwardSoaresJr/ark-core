@@ -19,11 +19,16 @@ For later implementation. Cases below are requirements, not results. This review
 8. Staff estimate preview must not create a customer-usable token. Staff inspection and payment previews must not mint hour-long customer-usable tokens. A leaked preview URL must not authorize or pay.
 9. Expired or revoked token returns 404; hub code revoke likewise.
 10. I0 unresolved sell/fitment/unknown cost blocks present, show, PDF, and authorize on token and hub.
+10a. Existing customer URL is not treated as presentation of newly added or modified unpresented work.
+10b. Change presented quantity or labor hours after presentation; customer sees the last presented revision until re-present; authorize of the stale revision fails.
+10c. Staff records Declined or Deferred on a never-presented recommendation; customer doorways still hide it.
+10d. Short link to an unpresented estimate must not expose Recommended prices or lines.
+10e. Concurrent presentation and concern edit: presentation commits one revision; the other request reloads or fails closed. No mixed presented snapshot.
 
 ## Authorization and finance
 
 11. Estimate → Start Work without authorization of billable repair is rejected unless a documented shop/diagnostic policy applies.
-11a. Customer authorization alone does not Start Work or set Repairing. After-hours portal approval for a future appointment stays Estimates under the default recommendation.
+11a. Customer authorization alone does not Start Work or set Repairing. After-hours portal approval for a future appointment stays out of Ready for Work under the default recommendation.
 11b. Payment and technician clock-in do not move the RO to WIP or Completed.
 12. Install unapproved part; lifecycle Completed rejected.
 13. Paid close with balance due rejected.
@@ -40,6 +45,11 @@ For later implementation. Cases below are requirements, not results. This review
 45. Paid close with I0 posting block leaves a visible unposted state; explicit post after close still works for closeout users.
 46. Queue status chip Ready Pickup uses the same invoice-failure handling as the RO menu.
 47. Lost close with an issued unpaid invoice is explicit, excluded from AR collection and posted sales, and audited.
+47a. Complimentary assessment performed with no repair required is not automatically Lost and does not fabricate Approved repair work or payment.
+47b. Complimentary assessment with declined recommended repairs records the performed no-charge assessment and keeps declined follow-up. It does not post unperformed repair sales.
+47c. Cancel before arrival and decline-all with no services performed do not issue an invoice for unperformed work and do not invent authorization.
+47d. Authorized performed $0 inspection or service can close Paid after a $0 invoice if balance is zero. It is not Lost.
+47e. Warranty or goodwill with no customer balance uses existing warranty, on-account, or collection disposition. It does not invent customer payment.
 
 ## Permissions and HTTP
 
@@ -54,9 +64,11 @@ For later implementation. Cases below are requirements, not results. This review
 ## Concurrency
 
 26. Two advisors present the same revision; second is idempotent.
-27. Customer authorizes while advisor edits lines; one wins; no partial disposition without event.
+27. Customer authorizes while advisor edits lines; one wins; no partial disposition without event. Stale presented revision is rejected.
 28. Technician completes concern while advisor closes; close waits or rejects unfinished authorized work per policy.
 29. Parts receive and status label edit concurrent; derived blocker wins over stale label.
+29a. Staff revokes a token while the customer authorizes; revoked token cannot authorize.
+29b. Staff presents a new revision while the customer holds an older presented page; authorize of the stale revision fails.
 
 ## Board and configuration
 
@@ -66,9 +78,14 @@ For later implementation. Cases below are requirements, not results. This review
 32a. Desktop Kanban stays one horizontal row; columns do not wrap; page does not gain horizontal scroll.
 32b. One WIP RO with additional unpresented recommendations appears in Estimates and on the production board without duplicating sales or vehicle counts.
 32c. Authorization without commencement does not place the car in In Progress.
-32d. Future appointment authorization is not Ready for Work until the vehicle is present.
+32d. Future appointment authorization is not Ready for Work until the availability condition is met.
 32e. Checked-in vehicle with no authorized billable work stays visible without a fifth Kanban column.
 32f. Started work that becomes fully parts-blocked moves to Waiting Parts and keeps the commencement timestamp.
+32g. Awaiting Vehicle / scheduled cars are not depicted or counted as Ready for Work.
+32h. Mobile visit outside its service window is not Ready for Work. Fleet unit not released is not Ready for Work.
+32i. Parts-blocked authorized work before arrival stays scheduled, not Waiting Parts.
+32j. Non-parts pause after commencement stays In Progress.
+32k. Technician dispatch list separates immediately available Ready for Work from scheduled work.
 33. Custom status mapping missing; migration refuses to guess terminal custom slugs.
 
 ## Migration and rollback
@@ -78,19 +95,24 @@ For later implementation. Cases below are requirements, not results. This review
 36. Dual-write mismatch detector: primary and slug projection disagree → fail closed on financial actions.
 36a. Token existence does not present newly added Recommended work.
 36b. In-flight customer reviewing a classified estimate keeps verified presented and previously authorized work after cutover.
-36c. Ambiguous legacy exposure follows the recovery procedure; staff can re-present; newly added work stays hidden.
+36c. Ambiguous legacy exposure hides uncertain Recommended scope. Staff can re-present. Newly added work stays hidden. Do not keep currently visible uncertain scope available.
+36d. Previously authorized contractual documents remain available after classification.
+36e. Revoked token or hub stays revoked after application rollback. Schema rollback must not drop revocation records in the first rollback.
+36f. Rollback onto previous Core that ignores presentation rows does not restore the living leak unless an emergency customer-surface restriction hides uncertain Recommended scope first.
+36g. Tenant without presentation rows hides uncertain Recommended scope. Missing rows are not treated as presented.
+36h. Historical Lost `diagnostic_only` rows are not rewritten into Completed No Charge by I-A.
 
 ## Solo and fleet
 
 37. Solo mechanic can request approval, start, complete, close Paid without assignment.
 38. Fleet on-account close leaves AR collectible.
-39. Zero-dollar no-work Lost close does not appear in sales metrics.
+39. Zero-dollar no-work cancel or decline-all does not appear in sales metrics. Performed complimentary assessment is not automatically a lost-opportunity count.
 
 ## Reporting
 
 40. Ready Pickup RO is not counted as closed in the new metric definition after cutover.
 41. Pre-cutover report flag still uses old `completedStatuses` so historical dashboards do not jump mid-day without notice.
-50. Waiting-parts reports count ROs whose remaining authorized work cannot proceed, not only a leftover `waiting_parts` slug. Dual Estimates appearance does not increment production car count.
+50. Waiting-parts reports count ROs whose remaining authorized work cannot proceed, not only a leftover `waiting_parts` slug. Dual Estimates appearance does not increment production car count. Scheduled cars do not increment Ready for Work counts.
 51. Scoreboard stalled drilldown with a custom status does not TypeError; custom ROs remain in the chosen open definition.
 52. Worksheet and mobile Approved of unresolved I0 work are rejected the same way Record-approval is rejected.
 53. Desktop-created part with unresolved sell/fitment/unknown cost cannot be presented or authorized because readiness columns are null.

@@ -90,7 +90,9 @@ Advisor concern header should show:
 3. Parts blocker if approved parts unresolved.
 4. Release state if the concern is Recommended but not yet presented (new, see authorization doc).
 
-Do not show Draft as a customer decision. Do not force the concern or the RO onto a Waiting Approval production column because one Repair Action is waiting on a later recommendation. That later recommendation belongs in the Estimates workspace. Aggregate remaining authorized work decides Waiting Parts vs Ready for Work vs In Progress.
+Do not show Draft as a customer decision. Do not force the concern or the RO onto a Waiting Approval production column because one Repair Action is waiting on a later recommendation. That later recommendation belongs in the Estimates workspace. Aggregate remaining authorized work, availability, and commencement decide Waiting Parts vs Ready for Work vs In Progress.
+
+Slice B production placement depends on those derived facts. Slice W can derive them from current concern authorization, concern production, procurement, arrival/check-in, and recorded commencement. Slice C later may move production rollup onto Repair Actions. Slice B must not wait for Repair Action status deprecation, and must not ship temporary slug placement that contradicts W.
 
 Mixed concern example: one concern can be Approved for diagnosis while a sibling concern is Recommended for repair. That already works if they are separate concerns. If one concern contains both diagnostic labor and a repair recommendation, authorization is package-level; shops that need independent authorization should split concerns. Document that as current product behavior, not a new engine.
 

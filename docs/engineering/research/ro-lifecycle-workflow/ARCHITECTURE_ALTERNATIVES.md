@@ -53,4 +53,4 @@ A fully free status engine with shop-defined primary states would let a shop ren
 
 ## Recommendation
 
-Adopt C as the review-accepted foundation. Owner product direction now establishes four primary states, a dedicated Estimates workspace, and a four-column production board. Remaining D-rows stay unsigned unless already established. Integrity Slice I in [IMPLEMENTATION_SLICES.md](IMPLEMENTATION_SLICES.md) can land on the current lifecycle before four-state projection. Ledger void, warranty coverage, and full invoicing redesign stay outside this project.
+Adopt C as the review-accepted foundation. Owner product direction now establishes four primary states, a dedicated Estimates workspace, and a four-column production board. Remaining D-rows stay recommended defaults pending owner acceptance unless already established. Independent review is not a signed owner decision register. Integrity Slice I-A in [IMPLEMENTATION_SLICES.md](IMPLEMENTATION_SLICES.md) can land on the current lifecycle before four-state projection and must include minimum durable presentation persistence. Ledger void, warranty coverage, and full invoicing redesign stay outside this project.

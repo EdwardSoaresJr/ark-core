@@ -15,9 +15,15 @@ Legend:
 | --- | --- | --- |
 | Unfinished or preparing estimate | yes | — unless authorized diagnosis is in production |
 | Presented, awaiting first decision | yes | — unless authorized diagnosis is in production |
-| Authorized, vehicle not present | maybe follow-up | not Ready for Work; Awaiting Vehicle visibility |
-| Authorized, vehicle present, work can start, not started | no, unless other sales follow-up | Ready for Work |
-| All remaining authorized work parts-blocked | no, unless other sales follow-up | Waiting Parts |
+| Authorized, vehicle not present / future appointment | maybe follow-up | not Ready for Work; scheduled / Awaiting Vehicle visibility |
+| Authorized, mobile window and vehicle accessible, work can start, not started | no, unless other sales follow-up | Ready for Work |
+| Authorized, fleet unit released, work can start, not started | no, unless other sales follow-up | Ready for Work |
+| Authorized, fleet unit not released | maybe follow-up | scheduled / Awaiting Vehicle visibility |
+| Authorized, physically present, work can start, not started | no, unless other sales follow-up | Ready for Work |
+| All remaining authorized work parts-blocked and available | no, unless other sales follow-up | Waiting Parts |
+| Authorized work awaiting parts before arrival | maybe follow-up | scheduled / Awaiting Vehicle visibility, not Waiting Parts yet |
+| Production commenced, entirely parts-blocked, still available | additional recs stay in Estimates | Waiting Parts; commencement preserved |
+| Production commenced, paused for a non-parts reason | additional recs stay in Estimates | In Progress with On Hold label or filter |
 | Some authorized work can proceed | additional recs stay in Estimates | Ready for Work or In Progress |
 | Production commenced | additional recs stay in Estimates | In Progress |
 | Authorized production complete | remaining recs may stay as follow-up | Completed |
@@ -25,7 +31,7 @@ Legend:
 
 ## 1. Simple oil service, immediate authorization
 
-Primary Estimates through presentation and authorization. If the vehicle is present, production column Ready for Work. Start Work or technician start → In Progress → Completed → Closed Paid. Portal hidden until presentation. Copy cannot bypass presentation. Authorization is not In Progress. Payment is not Start Work.
+Primary Estimates through presentation and authorization. If the availability condition is met, production column Ready for Work. Start Work or technician start → In Progress → Completed → Closed Paid. Portal hidden until presentation. Copy cannot bypass presentation. Authorization is not In Progress. Payment is not Start Work.
 
 ## 2. Diagnostic-only appointment
 
@@ -41,7 +47,7 @@ Estimates workspace. Awaiting Vehicle. Not Ready for Work. Portal hidden until p
 
 ## 5. Partial estimate approval
 
-Authorized portion can enter Ready for Work if the vehicle is present and work can start. Unanswered Recommended stays in Estimates as follow-up. Do not fabricate Declined.
+Authorized portion can enter Ready for Work if the availability condition is met and work can start. Unanswered Recommended stays in Estimates as follow-up. Do not fabricate Declined.
 
 ## 6. Multiple concerns, mixed authorization
 
@@ -95,17 +101,25 @@ Deposit does not start production or Waiting Parts. Primary/board follow authori
 
 Completed → Closed On account. Off the board. AR remains. Closed ≠ paid.
 
-## 19. Customer cancels before work begins
+## 19. Customer cancels before arrival
 
-Estimates workspace. Close Lost / no-sale with reason. Not a production column.
+Estimates workspace. Closed, No Sale with reason. Lost opportunity if a sales opportunity existed. No invoice. No fabricated authorization or performed work. Not a production column.
 
-## 20. Customer declines all work
+## 20. Customer declines all work, no services performed
 
-Stay in Estimates until staff close Lost. Do not auto-close.
+Stay in Estimates until staff close Closed, No Sale / Lost opportunity. Do not auto-close. No invoice for unperformed work.
 
-## 21. No-work-performed closure
+## 21. Complimentary assessment and no-charge outcomes
 
-Lost close. Do not fake production complete. Complimentary assessment does not invent Approved work.
+Complimentary assessment performed with no repair required: Completed, No Charge. $0 invoice only if approved invoiceable performed work exists; otherwise a performed-service close record. Do not invent Approved repair work. Do not classify as Lost.
+
+Complimentary assessment performed, repairs recommended but declined: Completed, No Charge for the performed assessment. Declined recommendations stay follow-up. No sales post for unperformed repairs.
+
+Authorized $0 inspection or service that was performed: Paid after a $0 invoice if balance is zero.
+
+Warranty or goodwill with no customer balance: existing warranty, on-account, or collection disposition. Do not invent customer payment.
+
+See D-10. Historical Lost `diagnostic_only` remains current stored behavior until a later closeout slice.
 
 ## 22. Reopened completed RO
 
@@ -137,11 +151,11 @@ Archived labels remain until replaced. Disabled columns remap by derived product
 
 ## 29. Legacy RO upgraded
 
-`approved` / `ready_for_work` map to Ready for Work only with authorization, vehicle availability, and no commencement evidence. Do not invent In Progress. `waiting_parts` maps to Waiting Parts only if remaining authorized work cannot proceed. Closed stays Closed. Presentation classification does not treat token existence as presentation. See [MIGRATION_STRATEGY.md](MIGRATION_STRATEGY.md).
+`approved` / `ready_for_work` map to Ready for Work only with authorization, availability, and no commencement evidence. Do not invent In Progress. `waiting_parts` maps to Waiting Parts only if the RO is available and remaining authorized work cannot proceed. Parts-blocked future arrivals stay scheduled. Closed stays Closed. Presentation classification does not treat token existence as presentation. Ambiguous Recommended scope stays hidden until staff re-present. See [MIGRATION_STRATEGY.md](MIGRATION_STRATEGY.md).
 
 ## 30. One-person mobile mechanic
 
-Board can be a list. Same-day authorization with the vehicle present may show Ready for Work. Start then In Progress. QC off. Portal approval, payment, and clock-in are not commencement.
+Board can be a list. Same-day authorization may show Ready for Work when the mobile availability condition is met. Start then In Progress. QC off. Portal approval, payment, and clock-in are not commencement. Shop-floor presence is the wrong availability test.
 
 ## 31. Unanswered recommendation at paid close
 
@@ -149,7 +163,7 @@ Paid close succeeds if performed and invoiced work is authorized. Unanswered rec
 
 ## 32. Authorized work starts, then every remaining job is parts-blocked
 
-Keep commencement timestamp. Board moves from In Progress to Waiting Parts. When parts enable work, return to In Progress. Do not rewind to Estimates.
+Keep commencement timestamp. If still available, board moves from In Progress to Waiting Parts. When parts enable work, return to In Progress. Do not rewind to Estimates. If availability is also lost, scheduled visibility plus the preserved commencement fact.
 
 ## 33. Complimentary assessment, vehicle on site, no authorized billable work
 
@@ -182,5 +196,25 @@ RO 1042 is In Progress and has two unpresented additional recommendations.
 5. Token existence is not presentation.
 6. Close is not a fabricated customer decision.
 7. Primary lifecycle is not the Kanban column set.
-8. A future appointment is not Ready for Work.
+8. A future appointment or Awaiting Vehicle car is not Ready for Work.
 9. A checked-in vehicle without authorized billable work is not a fifth Kanban column.
+10. An existing customer URL is not presentation.
+11. Ambiguous historical Recommended scope stays hidden until staff re-present.
+12. Complimentary assessment is not automatically Lost.
+13. Slice B cannot invent temporary placement that Slice W would later contradict.
+
+## 36. Fleet unit released vs not released
+
+Released fleet unit with authorized work that can proceed and no commencement: Ready for Work. Unreleased unit: scheduled visibility. Customer-waiting appointment alone is not release.
+
+## 37. Authorized work awaiting parts before arrival
+
+Scheduled / Awaiting Vehicle visibility. Not Waiting Parts and not Ready for Work until the availability condition is met.
+
+## 38. Work commenced, then paused for a non-parts reason
+
+Stay In Progress. On Hold label or filter. Not Waiting Parts.
+
+## 39. Ambiguous historical customer estimate
+
+Existing URL remains valid. Verified presented and previously authorized work stay visible. Uncertain Recommended scope is hidden until staff re-present. Newly added work stays hidden.

@@ -19,7 +19,7 @@ Staff inspection preview currently mints a one-hour inspection token and renders
 
 Staff portal-session is an intentional assisted view, not a customer-initiated release (`RepairOrderPortalSessionController.php:14-45`, `routes/web.php:1359-1361`). After that login, the same customer-session visibility rules apply. Portal-session is not presentation.
 
-Waiting Approval, EstimateSent, and send history are not show gates on any of these surfaces. A usable token, active hub code, or portal session is enough. Token or hub existence is not proof that all Recommended work was intentionally presented.
+Waiting Approval, EstimateSent, and send history are not show gates on any of these surfaces. A usable token, active hub code, or portal session is enough. Token or hub existence is not proof that all Recommended work was intentionally presented. An existing customer URL is not proof of presentation.
 
 ## What customers can see today
 
@@ -137,7 +137,7 @@ ARK does not have a Publish button for estimates. Closest mechanisms:
 
 None of these is a complete estimate release. Recommended is currently both “advisor decided this is the recommendation” and “customer may see it.” Those must split: Recommended can remain internal until presented. Document and evidence share controls should stay separate from estimate presentation. Staff preview must not mint a customer-usable token. Copy of a customer link must present first or refuse.
 
-Release work must cover every customer doorway listed above, including documents, inspection, short links, hub, and authenticated vehicle pages. Filtering only the estimate token page leaves the other doors open. The first integrity PR is this doorway set plus I0 and revoke. See [FIRST_INTEGRITY_PR.md](FIRST_INTEGRITY_PR.md).
+Release work must cover every customer doorway listed above, including documents, inspection, short links, hub, and authenticated vehicle pages. Filtering only the estimate token page leaves the other doors open. The first integrity PR is this doorway set plus I0, minimum durable presentation persistence, authorization revision integrity, and revoke. See [FIRST_INTEGRITY_PR.md](FIRST_INTEGRITY_PR.md).
 
 ## Portal pricing visibility
 
@@ -147,14 +147,27 @@ Customer presentation policies for labor and parts already exist (`CustomerLabor
 
 A customer with a previously minted token or hub code can open unfinished Recommended work. A logged-in customer can also receive a newly minted Review estimate URL when Recommended work exists, including on an In Progress RO. Draft concern titles can appear on login visit summaries. Inspection results can appear on hub/login/print-QR without the share publication gate. Unpublished in the owner sense is **not** enforced today.
 
-Proposed visibility after presentation:
+## Confidentiality rules after I-A
 
-- Unpresented Recommended: hidden on every doorway.
-- Presented Recommended: visible and authorizable.
-- Previously authorized work: visible as authorized history.
-- Presented Declined/Deferred: visible as decided history (D-20).
-- Unanswered recommendations after close: shop follow-up, not a forced customer decision and not a reason to hide previously presented declined/deferred history.
-- Newly added Recommended work: hidden until its own presentation.
-- Staff preview tokens, if any still exist during cutover, are incidental links, not presentation.
+Every customer doorway uses the same filter. Presentation is Request Approval or an equivalent intentional present action. Copy that returns a customer URL must present first.
 
-In-flight recovery and legacy classification: [MIGRATION_STRATEGY.md](MIGRATION_STRATEGY.md).
+| Scope | Customer visibility and authorization |
+| --- | --- |
+| Draft | Hidden |
+| Verified previously presented Recommended | Visible and authorizable only at the presented revision of concern identity, lines, quantities, labor hours, and prices |
+| Previously authorized | Visible as authorized history at the authorized amounts. Later edits are pending revision. Preserve `ApprovalEvent` history and issued contractual documents |
+| Incidental token, hub, short link, login Review estimate, print QR, or vehicle PDF | URL may still open. Unpresented Recommended stays hidden. Token mint is not presentation |
+| Ambiguous historical presentation | Uncertain Recommended scope is hidden until staff review and intentional re-presentation. Do not keep currently visible uncertain scope available for convenience |
+| Newly added recommendations | Hidden until presented |
+| Existing concern modified after presentation | Customer sees the last presented revision. The new revision is hidden and not authorizable until re-presented |
+| Changed prices, quantities, labor hours, or authorization revision | Same revision rule. Authorize rejects a stale presented revision |
+| Staff-recorded Declined/Deferred that was never presented | Hidden until presentation or a recorded customer decision after presentation (D-20) |
+| Presented Declined/Deferred | Visible as decision history |
+| Unanswered recommendations after close | Shop follow-up. Do not hide previously presented declined/deferred history. Do not fabricate a customer decision |
+| Staff preview tokens, if any still exist during cutover | Incidental links, not presentation |
+
+Do not mass-revoke customer links. Do not fabricate presentation history. Preserve valid historical approvals and contractual documents.
+
+Slice I-A delivers these doorway guarantees, including durable presentation rows and presented-revision checks. Slice R does not first establish the hide rule. Remaining Slice R work is Estimates-workspace presentation UX, follow-up queues, notification after presentation, and presentation reporting. See [FIRST_INTEGRITY_PR.md](FIRST_INTEGRITY_PR.md) and [MIGRATION_STRATEGY.md](MIGRATION_STRATEGY.md).
+
+A rollback must not restore the living snapshot that exposes current Recommended work. Emergency customer-surface restriction keeps uncertain scope hidden. See the rollback section of the migration strategy.

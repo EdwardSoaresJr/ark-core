@@ -16,13 +16,15 @@ RO `assigned_technician_id` is transitional. Repair Action owner is production o
 
 Multiple technicians: different Repair Actions can have different owners. New Repair Actions inherit Primary Technician (`AssignRepairActionOwnerAction.php:118-137`). Today’s RO-level assignee cannot represent that. Flag recognition still credits only the RO assignee. Advisor view should list Repair Action owners and concern production, not only the RO assignee. A technician who owns a Repair Action but is not the RO assignee can appear on the mobile work list and still fail mobile RO view. Shop Board `?tech=` matches only the first owned Repair Action (DEF-62).
 
+Today and dispatch lists must distinguish immediately available Ready for Work from scheduled / Awaiting Vehicle work. A future appointment is not a technician start list item. Mobile dispatch uses the service window and vehicle accessibility, not shop-floor presence. Fleet dispatch uses unit release under fleet policy.
+
 Assignment skip is staff-derived. `SoloShopOperations::isSoloOwnerShop()` is true when no active Advisor exists. Solo Shop / Mobile Mechanic operational profiles do not skip the In Progress assignment gate by themselves. Sole-staff auto-assign runs only when exactly one active staff user exists.
 
 ## What should update production automatically
 
 | Event | Production effect |
 | --- | --- |
-| Technician starts work on a Repair Action / concern | Records production commencement. If authorized, production column In Progress. Does not authorize. Clock and payment do not do this. Ready for Work is authorized and not started. |
+| Technician starts work on a Repair Action / concern | Records production commencement. If authorized, production column In Progress. Does not authorize. Clock and payment do not do this. Ready for Work is authorized, available, and not started. |
 | Clock in | None on the RO. |
 | Clock out | None. Not complete. |
 | Parts unresolved on a production-tracked concern | Waiting Parts via existing sync, but only after a procurement PATCH today. Line create, line edit, and line delete do not sync. |

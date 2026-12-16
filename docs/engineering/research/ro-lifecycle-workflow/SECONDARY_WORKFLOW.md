@@ -12,7 +12,7 @@ Derived blockers are facts. Optional labels are judgments. Production columns ar
 
 | Candidate | Disposition | Reason |
 | --- | --- | --- |
-| Awaiting Vehicle | Derived / appointment | Appointment Arrived or check-in is the event. Future appointments are not immediately dispatchable. |
+| Awaiting Vehicle | Derived / appointment / scheduled visibility | Appointment Arrived, check-in, mobile service window, or fleet release is the availability event. Future appointments are not immediately dispatchable and are not Ready for Work cards. |
 | On site / checked in | Derived check-in visibility | Complimentary assessment or waiting decision. Not a mandatory Kanban column. |
 | Awaiting Inspection | Derived | Inspection incomplete vs required template. |
 | Inspecting | Derived from inspection activity | |
@@ -26,14 +26,14 @@ Derived blockers are facts. Optional labels are judgments. Production columns ar
 
 | Candidate | Disposition | Reason |
 | --- | --- | --- |
-| Ready for Work | Derived + default production column | Authorized, vehicle available, work can begin, not started. |
-| Waiting Parts | Derived blocker + default production column | Only when remaining authorized work cannot proceed. |
+| Ready for Work | Derived + default production column | Authorized, availability condition met, work can begin, not started. Scheduled / Awaiting Vehicle is not this column. |
+| Waiting Parts | Derived blocker + default production column | Only when availability is met and remaining authorized work cannot proceed. Parts-blocked future arrivals stay scheduled. |
 | Awaiting Technician | Derived | No Repair Action owner and no assigned technician. Solo shops suppress. |
 | Awaiting Bay | Optional label | No bay engine in this packet. |
 | Repairing / In Progress | Derived from commencement | Default production column In Progress. |
 | Waiting Sublet | Optional label | No sublet status engine found. |
 | Awaiting Additional Approval | Derived chip + Estimates workspace | RO stays on the production board. |
-| On Hold | Optional label | Human pause. Not Waiting Parts. |
+| On Hold | Optional label | Human pause for a reason other than parts. Production commenced; card stays In Progress. Not Waiting Parts. |
 | Quality Control | Optional / shop-configured | Not mandatory for one-person shops. |
 | Road Testing | Optional label | |
 | Rework Required | Derived from QC fail | |
