@@ -202,9 +202,11 @@ Solo shop: no assignment gate, sole staff auto-assign. Secondary labels off. Boa
 
 ## Contradictions that revised the architecture
 
-1. Whole-RO Waiting Parts cannot represent scenario 8. Derivation must be per authorized remaining work.
-2. Waiting Approval as a primary rewind fails scenario 10. Release is concern-level.
+1. Whole-RO Waiting Parts cannot represent scenario 8. Derivation must be per authorized remaining work. Current concern Waiting Parts also lags line create/edit because sync is procurement-PATCH-only.
+2. Waiting Approval as a primary rewind fails scenario 10. Release is concern-level. Staff Record-approval currently will not promote later Recommended concerns after the first approval.
 3. Closed ≠ paid fails if fleet AR is ignored. On-account stays.
 4. Customer Notified as a status fails send-vs-view.
-5. RA status as authority fails mixed technician work.
+5. RA status as authority fails mixed technician work. Repair Action `complete` is not concern Completed and does not check approved-scope coverage.
 6. Board drop converting commercial state (Shopmonkey) fails financial safety; ARK board stays a projection.
+7. Worksheet Approved currently can authorize unresolved I0 work. Customer Record-approval cannot. Scenario 1 and 27 must use one Approved gate.
+8. Diagnostic Testing Package can be staff-authorized while the concern stays Recommended. Scenario 2 must not treat that `WorkAuthorization` as customer approval.

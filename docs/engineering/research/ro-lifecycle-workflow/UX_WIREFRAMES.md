@@ -6,7 +6,8 @@ Concepts only. Use existing Tabler operations chrome. No new design system. Not 
 
 - Lifecycle dropdown lists many overlapping statuses (`repair-order-lifecycle-select.blade.php`).
 - Draft appears as a real status on intake/create paths.
-- Concern disposition, concern production, and Repair Action status can all be edited as if they were the same workflow.
+- Concern disposition, concern production, and Repair Action status can all be edited as if they were the same workflow. Repair Action `complete` can be saved without completing the concern.
+- Worksheet Approved and Record-approval look like the same customer decision. They are different writers: only Record-approval currently enforces I0.
 - Customer View / portal link can expose work before Waiting Approval.
 - Board cards show status badges from the catalog slug.
 - Hidden Ready for Work and Invoiced still exist in persistence and some boards/reports.

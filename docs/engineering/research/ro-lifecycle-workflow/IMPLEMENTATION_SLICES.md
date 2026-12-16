@@ -4,17 +4,17 @@ Not authorized until owner approval. Order follows the dependency audit: integri
 
 ## Slice 0 — Integrity prerequisites
 
-**Scope:** Retreat through lifecycle authority. Forbid or closeout-gate custom terminals. Hub `/r/{code}` I0 readiness and presentation filter. Login portal Draft-summary filter and Review-estimate presentation gate. Catch I0 failure on home/vehicle so unfinished pricing hides Review estimate instead of 422ing. Inspection customer surfaces use the existing publication gate. Vehicle estimate PDFs follow presentation. Token unshare/revoke staff action for estimate, inspection, and hub. Close PATCH requires closeout capability. Do not start WIP from unauthorized billable work without exception. Surface Ready Pickup invoice failure, including I0 `ValidationException`, and do not leave a pickup write committed if issue is refused unless the owner accepts that split. Make close menus use the selected variant. Align paid-close posting so a blocked post is visible. Keep explicit post after Closed as the recovery path.
+**Scope:** Retreat through lifecycle authority. Forbid or closeout-gate custom terminals. Hub `/r/{code}` I0 readiness and presentation filter. Login portal Draft-summary filter and Review-estimate presentation gate. Catch I0 failure on home/vehicle so unfinished pricing hides Review estimate instead of 422ing. Inspection customer surfaces use the existing publication gate. Vehicle estimate PDFs follow presentation. Token unshare/revoke staff action for estimate, inspection, and hub. Close PATCH requires closeout capability. Do not start WIP from unauthorized billable work without exception. Surface Ready Pickup invoice failure, including I0 `ValidationException`, and do not leave a pickup write committed if issue is refused unless the owner accepts that split. Make close menus use the selected variant. Align paid-close posting so a blocked post is visible. Keep explicit post after Closed as the recovery path. Make worksheet/mobile Approved call the same I0 concern check as Record-approval. Make desktop line create write the same readiness columns as mobile `StoreRepairOrderLine`. Align mobile authorization-exception HTTP with manage; keep the action advisor/admin check.
 
 **Dependencies:** I0 on the target Core revision. Hosted shops need I0 pin before this ships hosted.
 
 **Migration:** none required beyond optional token revoke timestamps already present.
 
-**Tests:** authorization retreat feature tests; custom terminal close rejection; hub unpublished content; permission tests for close and lifecycle; Ready Pickup I0 failure; on-account menu vs PATCH; paid close with posting blocked; chip Ready Pickup.
+**Tests:** authorization retreat feature tests; custom terminal close rejection; hub unpublished content; permission tests for close and lifecycle; Ready Pickup I0 failure; on-account menu vs PATCH; paid close with posting blocked; chip Ready Pickup; worksheet Approved of unresolved I0 work; desktop-created unresolved line still blocked; mobile exception by technician still refused.
 
 **Rollback:** revert application; no destructive schema.
 
-**Acceptance:** defects DEF-01–DEF-06, DEF-08, DEF-10, DEF-11, DEF-21, DEF-23, DEF-31, DEF-32, DEF-34–DEF-38, DEF-40, DEF-42, DEF-48 in [DEFECTS.md](DEFECTS.md) closed or explicitly accepted.
+**Acceptance:** defects DEF-01–DEF-06, DEF-08, DEF-10, DEF-11, DEF-21, DEF-23, DEF-31, DEF-32, DEF-34–DEF-38, DEF-40, DEF-42, DEF-48, DEF-49, DEF-52 in [DEFECTS.md](DEFECTS.md) closed or explicitly accepted.
 
 **Exclusions:** four-state UI, board drag, reporting rewrite.
 
@@ -52,13 +52,13 @@ Not authorized until owner approval. Order follows the dependency audit: integri
 
 ## Slice 3 — Concern / Repair Action reconciliation
 
-**Scope:** RA status becomes projection. Concern header shows disposition + production rollup + parts. Stop requiring advisors to maintain three statuses. Production start from technician action without clocks implying complete.
+**Scope:** RA status becomes projection. Concern header shows disposition + production rollup + parts. Stop requiring advisors to maintain three statuses. Production start from technician action without clocks implying complete. One disposition write path, or dual-write events, I0, production reset, and `ApprovedWorkScope` on every Approved/revoke write. Staff Record-approval of later Recommended work must be explicit, not silently empty. Parts create/update must sync concern Waiting Parts the same way the procurement PATCH does. Repair Action `complete` must not be treated as concern Completed. Flag attribution must document RO assignee versus Repair Action owner. Mobile work list and mobile RO view must use the same assignment unit.
 
 **Dependencies:** Slice 2.
 
 **Migration:** leave stored RA status; stop treating it as authority.
 
-**Tests:** mixed technicians; mixed parts; diagnosis before approval; flag hours still Approved-only.
+**Tests:** mixed technicians; mixed parts; diagnosis before approval; flag hours still Approved-only; portal authorize emits the same disposition event as worksheet; revoke to Deferred resets production; line-edit procurement change updates concern Waiting Parts; RA complete does not satisfy concern completion.
 
 **Rollback:** restore RA dropdown as informational.
 
@@ -86,7 +86,7 @@ Not authorized until owner approval. Order follows the dependency audit: integri
 
 **Migration:** none beyond settings default.
 
-**Tests:** technician cannot close; can complete own authorized work. Mobile exception write requires manage. Desktop technician surfaces either keep documented shop-wide discovery or gain assignment scope as a later security slice; do not silently widen the gap.
+**Tests:** technician cannot close; can complete own authorized work. Mobile exception HTTP requires manage and the action still refuses technicians. Mobile work list and RO view use the same assignment rule. Desktop technician surfaces either keep documented shop-wide discovery or gain assignment scope as a later security slice; do not silently widen the gap.
 
 **Rollback:** previous technician lanes by slug.
 

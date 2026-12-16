@@ -20,7 +20,7 @@ Canonical Core (`4e41b9f8`) stores a catalog-backed slug on `repair_orders.statu
 
 Create paths persist `draft`. The first estimate line auto-moves Draft → Estimate through `RepairOrderLifecycleTransition`. Close requires a variant (`paid`, `on_account`, or `lost`). Paid close posts when the invoice is issued and the balance is zero. On-account close posts the remaining balance to Accounts Receivable. Lost close bypasses standard close rules and requires a lost reason.
 
-Authorization is not an RO status. It is concern disposition (`draft` / `recommended` / `approved` / `deferred` / `declined`) plus `ApprovalEvent` records. Production lives on the concern (`production_status`) and, separately, on Repair Actions (`repair_order_work_groups.status`).
+Authorization is not an RO status. It is concern disposition (`draft` / `recommended` / `approved` / `deferred` / `declined`) plus `ApprovalEvent` records. Production lives on the concern (`production_status`) and, separately, on Repair Actions (`repair_order_work_groups.status`). Those three facts are written by different actions. Worksheet and mobile disposition go through `UpdateConcernDispositionAction`, which records `ConcernDispositionChanged` and skips I0. Portal and staff Record-approval go through `RecordCustomerAuthorizationAction`, which checks I0 before Approved, then writes disposition without that event and without resetting production. Desktop line create omits I0 readiness columns; null bases do not block. Staff Record-approval will not promote later Recommended concerns once any concern is already Approved.
 
 The Shop Board is a projection of the current status’s `advisor_lane_key`. Default lanes are Estimates, Waiting Approval, Waiting Parts, Work in Progress, and Completed. There is no board drag-and-drop writer. Home board cards open the RO. Queue/workboard status chips POST the same lifecycle PATCH and can move a car to Ready Pickup, which stamps `closed_at` and attempts invoice issue. Close from those chips requires RO confirmation.
 
@@ -86,10 +86,19 @@ See [DEFECTS.md](DEFECTS.md). Reviewers should treat these as independent of the
 16. Inspection publication gate is bypassed on hub, login, and staff print QR (high, inspection share).
 17. Vehicle records can serve generated estimate PDFs without send or presentation (medium, portal).
 18. Portal home/vehicle can 422 when login token mint hits unresolved I0 pricing (medium).
-19. Mobile authorization exception is gated by view, not manage (medium-high, privilege).
+19. Mobile authorization-exception HTTP is view-gated; the action still refuses technicians (medium, defense in depth).
 20. Custom statuses cannot close, and custom finished slugs skip the hardcoded finished-status authorization list (medium).
 21. Waiting-parts counts are always zero on Operational Intelligence and Advisor Queue Pressure (medium, reporting).
 22. Custom slugs drop from scoreboard buckets, inventory filters, and technician lanes; stalled scoreboard drilldown can TypeError (medium).
+23. Worksheet and mobile Approved skip I0 concern readiness (high, I0).
+24. Desktop line create omits I0 readiness columns; null bases grandfather as ready (high, I0).
+25. Portal/staff authorization and revoke skip disposition events and production reset (medium-high, authorization audit).
+26. Staff Record-approval will not authorize later Recommended concerns after the first approval (medium; worksheet remains the staff path and skips I0).
+27. Parts production sync runs only on the procurement PATCH, not on line create/update (medium).
+28. Testing Package records staff WorkAuthorization while the concern stays Recommended (medium).
+29. Repair Action `complete` does not check work-completion authorization (medium).
+30. Mobile work list uses Repair Action owner; mobile RO view uses the RO assignee (medium).
+31. Flag recognition attributes the RO assignee, not Repair Action owners (medium).
 
 ## Industry pattern worth keeping
 

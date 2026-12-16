@@ -44,7 +44,7 @@ For later implementation. Cases below are requirements, not results. This review
 23. Advisor without settings.manage cannot change lanes or statuses.
 24. Direct PATCH lifecycle with a finished status and unauthorized installed work returns 422.
 25. Null-actor internal transition cannot be invoked from HTTP. Portal authorize may still use a null actor; staff HTTP must not.
-48. Assigned technician cannot record a mobile authorization exception without manage, once that gate matches desktop.
+48. Assigned technician cannot record a mobile authorization exception. HTTP manage gate and action advisor/admin check both refuse.
 49. Custom status cannot skip finished-status authorization or closeout. Custom → closed either works through closeout authority or is rejected; it must not fail only because `tryFrom` is null.
 
 ## Concurrency
@@ -79,6 +79,14 @@ For later implementation. Cases below are requirements, not results. This review
 41. Pre-cutover report flag still uses old `completedStatuses` so historical dashboards do not jump mid-day without notice.
 50. Waiting-parts reports count ROs whose lane status is Waiting Parts.
 51. Scoreboard stalled drilldown with a custom status does not TypeError; custom ROs remain in the chosen open definition.
+52. Worksheet and mobile Approved of unresolved I0 work are rejected the same way Record-approval is rejected.
+53. Desktop-created part with unresolved sell/fitment/unknown cost cannot be presented or authorized because readiness columns are null.
+54. Portal authorize records `ConcernDispositionChanged` or an equivalent audit event; revoke to Deferred resets production.
+55. Line create/update that leaves parts unresolved sets concern Waiting Parts without a separate procurement PATCH.
+56. Staff Record-approval after the first Approved concern cannot silently skip later Recommended work; either it presents those concerns or the worksheet path is the documented remaining action and still enforces I0.
+57. Repair Action `complete` does not complete the concern or bypass work-completion authorization.
+58. Technician who owns a Repair Action and is not the RO assignee cannot be shown a work-list card that the RO view then refuses, unless the owner accepts two assignment units.
+59. Flag hours for a multi-owner concern follow the documented attribution rule, not an accidental RO assignee.
 
 ## Accessibility / UX abuse
 

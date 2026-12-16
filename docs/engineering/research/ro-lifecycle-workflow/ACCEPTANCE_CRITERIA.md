@@ -37,7 +37,7 @@ For later implementation after owner approval. This packet itself is accepted wh
 
 ### Integrity
 
-- I0 gates remain on every customer presentation and authorization path, including hub.
+- I0 gates remain on every customer presentation and authorization path, including hub, worksheet Approved, and desktop line create.
 - Retreat uses lifecycle authority.
 - Custom terminals cannot skip closeout.
 - Board/status change cannot post, pay, or authorize.
@@ -52,12 +52,14 @@ For later implementation after owner approval. This packet itself is accepted wh
 - Mixed parts/approval conditions do not collapse to one false slug.
 - Technicians can start/complete authorized production without gaining close permission.
 - Clock out does not complete work.
+- Concern Completed, not Repair Action `complete`, is the production-complete authority unless Slice 3 moves production onto Repair Actions.
+- Mobile work list and mobile RO view use one assignment unit.
 
 ### Permissions
 
 - Server rejects under-privileged HTTP calls for present, authorize, complete, close, configure.
 - Close requires closeout capability.
-- Mobile authorization-exception write matches the desktop manage gate, unless the owner explicitly keeps technician exceptions.
+- Mobile authorization-exception HTTP matches the desktop manage gate. The action continues to require advisor/admin. Technicians are not treated as current exception writers.
 - Custom finished statuses cannot skip authorization or closeout.
 
 ### Reports

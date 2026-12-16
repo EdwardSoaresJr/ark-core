@@ -17,8 +17,8 @@ A status rename must not silently change historical financial reporting. Metrics
 | Days in shop / cycle time | opened_at to closed/completed window | Same blur; pickup date can stand in for close date |
 | Sales / ARO / GP | `posted_at` window (`salesPostedBetween`, `:209-221`); query hardcodes `close_variant_key != lost` | Paid close can leave `posted_at` null even when balance is zero. Payment date is not sales date. `RepairOrder::closeCountsInSalesMetrics()` reads catalog `affects_metrics` (`RepairOrder.php:330-338`), but posted-sales queries do not. Renaming Lost’s metrics flag would not change those queries. |
 | AR | issued invoice + remaining balance, not only Closed | Already partly document-based; keep |
-| Technician productivity / efficiency / utilization / ELR | flag recognition on Approved production complete; time sessions | Status rename should not change flag rules |
-| Estimate close / authorization rate | approval events and dispositions, plus waiting_approval duration if status-timed | Prefer presentation and approval timestamps |
+| Technician productivity / efficiency / utilization / ELR | flag recognition on Approved production complete; time sessions | Status rename should not change flag rules. Current recognition credits the RO assignee, not Repair Action owners. Multi-tech ROs can mis-attribute hours without a lifecycle rename. |
+| Estimate close / authorization rate | approval events and dispositions, plus waiting_approval duration if status-timed | Prefer presentation and approval timestamps. Portal/staff Record-approval does not write `ConcernDispositionChanged`; worksheet Approved does. Duration metrics that depend on that event miss portal authorizations. |
 | Declined / deferred work | concern disposition | Stable if dispositions preserved |
 | Waiting-parts duration | currently status `waiting_parts` if timed from status | Should become derived blocker intervals |
 | Customer approval duration | status waiting_approval duration is a proxy | Prefer presented_at → authorized_at |

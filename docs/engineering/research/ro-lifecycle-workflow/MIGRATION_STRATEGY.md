@@ -40,6 +40,10 @@ Unknown slug currently displays/falls back as Draft via `RepairOrderStatus::from
 
 If a concern is already Recommended/Approved/Declined/Deferred and a customer token or hub code exists, treat those concerns as presented. Otherwise customers mid-authorization would lose access. Unpresented Draft stays hidden. Owner may choose a stricter lockout; default is no surprise lockout.
 
+## Concern and Repair Action compatibility
+
+Keep current concern dispositions and production statuses. Do not invent a new authorization enum. Historical `ConcernDispositionChanged` events keep `new_disposition`. Portal/staff Record-approval rows that never wrote that event stay historical; new code must not rewrite them. Repair Action status remains stored and becomes a projection. Flag-recognition rows keep their original technician attribution.
+
 ## Open vs closed ROs
 
 Open: write primary projection fields if added; keep `status` slug during compatibility window.  

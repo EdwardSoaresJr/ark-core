@@ -57,7 +57,9 @@ Deposits can be collected from the portal after authorization. Partial payments 
 
 Invoice refunds require an issued invoice and a positive amount. They are not capped to money collected. Pre-invoice deposit refunds are capped to unapplied deposits (`RecordLedgerEntryAction.php:111-147`). `InvoiceStatus::Voided` is read by balance and report code; no Core writer of that status was found.
 
-On-account close enforces unauthorized-work hard blocks and skips the paid-close unfinished-work acknowledgment (`RepairOrderOperationalOutstandingWork.php:45-47`). Added lines on an Approved concern do not block finish under the current temporary policy (`WorkCompletionAuthorization.php:663-669`). Warranty coverage in financial position is hardcoded to zero (`FinancialPositionCalculator.php:24`).
+On-account close enforces unauthorized-work hard blocks and skips the paid-close unfinished-work acknowledgment (`RepairOrderOperationalOutstandingWork.php:45-47`). Added lines on an Approved concern do not block finish under the current temporary policy (`WorkCompletionAuthorization.php:657-669`). Warranty coverage in financial position is hardcoded to zero (`FinancialPositionCalculator.php:24`).
+
+Worksheet Approved can succeed with unresolved I0 pricing. Portal and staff Record-approval cannot. Desktop-created lines with null readiness columns do not fail `BillableWorkReadiness` until those columns are written. Package, fee, and sublet lines on an Approved concern enter approved invoice dollars without labor/part coverage. Repair Action `complete` does not consult approved-scope coverage.
 
 ## Corrections after close
 

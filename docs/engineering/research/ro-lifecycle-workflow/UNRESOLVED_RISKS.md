@@ -22,6 +22,9 @@
 - Custom status mapping guessed during migration can mis-close or hide work.
 - Report cutover without a flag changes historical dashboard numbers.
 - Rewriting reports onto new primary states without first fixing waiting-parts `===`, custom-slug `enum()`, and disagreeing open counts will mix old defects into the new architecture.
+- Shipping estimate release while worksheet Approved still skips I0 leaves an advisor bypass of the same readiness rule customers already hit.
+- Shipping four-state production while Repair Action `complete`, concern production, and procurement sync disagree keeps advisors maintaining contradictory bay facts.
+- Dual disposition writers that stay dual after implementation can approve work without an audit event or coverage snapshot.
 
 ## Architectural risks
 

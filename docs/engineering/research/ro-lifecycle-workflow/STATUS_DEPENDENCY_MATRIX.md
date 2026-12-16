@@ -54,13 +54,18 @@ Core `4e41b9f8`. Paths are repository-relative. “Write” means the code store
 | --- | --- |
 | Representation | `repair_order_concerns.disposition` default `draft` |
 | Create | `RepairOrderConcernStoreController.php:91-95` |
-| Authoritative update | `UpdateConcernDispositionAction.php:33-79` |
-| Portal authorize | `PortalEstimateAuthorizeController` → `RecordCustomerAuthorizationAction` |
+| Worksheet/mobile update | `UpdateConcernDispositionAction.php:33-82` — I0 skipped; event `new_disposition`; production reset on Deferred/Declined |
+| Portal / staff Record-approval | `RecordCustomerAuthorizationAction.php:108-132` — I0 before Approved; disposition-only write; no disposition event; no production reset |
+| Staff Record-approval map | `RepairOrderAuthorizationStoreController.php:153-173` — later Recommended concerns ignored if any concern is already Approved |
+| Revoke | `RevokeCustomerAuthorizationAction.php:102-104` — disposition only |
+| Other writes | Concern create Draft; Testing Package Recommended (`AuthorizeTestingPackageAction.php:47-54`) |
 | Customer visibility | `visibleToCustomer()` excludes Draft only |
 | Totals | `countsTowardEstimateTotal()` |
 | Production path | `tracksProductionPath()` true for Draft/Recommended/Approved |
-| Flag hours | Approved only |
-| Retreat | After disposition change if no approved invoiceable work |
+| Flag hours | Approved only; attributed to RO `assigned_technician_id` |
+| Retreat | After worksheet disposition change, or Record-approval with no remaining approved work |
+| Coverage fallback | No scope and no disposition event → every labor/part on Approved concern is covered (`WorkCompletionAuthorization.php:706-711`) |
+| Timeline | Worksheet timeline uses `new_disposition`; unified mapper reads `disposition` |
 
 ## Concern `production_status`
 
@@ -68,8 +73,9 @@ Core `4e41b9f8`. Paths are repository-relative. “Write” means the code store
 | --- | --- |
 | Default | `pending` |
 | Manual | `RepairOrderConcernProductionStatusController`, `MobileConcernProductionStatusController` → `UpdateConcernProductionStatusAction` |
-| Derived | `ScopeProductionStatusFromPartsSync` |
-| Completion gate | Completing a concern checks `WorkCompletionAuthorization::completionBlockedReason` (`UpdateConcernProductionStatusAction.php:40+`) |
+| Derived | `ScopeProductionStatusFromPartsSync` from `PartProcurementTransition` only |
+| Completion gate | Completing a concern checks `WorkCompletionAuthorization::completionBlockedReason` (`UpdateConcernProductionStatusAction.php:40-47`) |
+| Flag attribution | `RecognizeConcernFlagProductionAction.php:64-66`, `:112-119` |
 | RO lifecycle | Does not automatically move RO status |
 
 ## Repair Action `status`
@@ -77,9 +83,12 @@ Core `4e41b9f8`. Paths are repository-relative. “Write” means the code store
 | | |
 | --- | --- |
 | Default | `pending` |
-| Writer | `UpdateRepairActionCommunicationAction` |
+| Writer | `UpdateRepairActionCommunicationAction` via manage route |
+| Complete | No `WorkCompletionAuthorization` check |
+| Destroy | Nulls line `repair_order_work_group_id`; lines remain |
 | Duplicates | RO waiting approval, concern production, parts waiting |
 | Board | Not a Shop Board column source. Board uses RO status lane. |
+| Mobile work list | Repair Action `owner_user_id` (`MobileWorkProjection.php:60-66`) |
 
 ## Part procurement state
 
@@ -87,8 +96,9 @@ Core `4e41b9f8`. Paths are repository-relative. “Write” means the code store
 | --- | --- |
 | Representation | Part line procurement fields / `PartProcurementState` |
 | RO Waiting Parts | Not auto-written from procurement |
-| Concern Waiting Parts | Derived by `ScopeProductionStatusFromPartsSync` |
-| Ready for Work | Blocked while approved parts unresolved |
+| Concern Waiting Parts | Derived by `ScopeProductionStatusFromPartsSync` after procurement PATCH only |
+| Line create/update | Can write `procurement_state` without concern sync |
+| Ready for Work | Blocked while Approved parts unresolved |
 | In Progress | Not blocked by unresolved parts |
 
 ## Estimate tokens and portal access
@@ -124,6 +134,7 @@ These statuses are real and operational, but they are not RO lifecycle slugs. Ap
 3. Create controllers — initial Draft, acceptable if later moves go through authority.
 4. Repair Action status dropdown — operational, not RO lifecycle, but advisors can make it contradict production.
 5. Portal authorization advance uses `actor = null` and therefore skips catalog role checks. That is customer-path, not a second staff writer.
+6. Concern disposition has three staff/customer writers: worksheet action, Record-approval action, revoke action. Testing Package and create write disposition without those actions.
 
 ## Catalog configuration writers
 

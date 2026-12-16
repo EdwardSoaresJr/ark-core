@@ -4,7 +4,7 @@
 
 Central authority: `RepairOrderLifecycleTransition`. Events: `RepairOrderLifecycleChanged`, concern disposition/production, estimate sent/viewed, posted, part procurement event names.
 
-No Eloquent observer or queued job was found that rewrites RO status. `OperationalEvent` listeners push/recommend; they do not move status. Parts sync updates concern production, not RO status. Clock does not update production.
+No Eloquent observer or queued job was found that rewrites RO status. `OperationalEvent` listeners push/recommend; they do not move status. Parts sync updates concern production, not RO status, and only after a procurement PATCH. Clock does not update production. Portal/staff Record-approval writes disposition without `ConcernDispositionChanged`. Worksheet disposition records that event.
 
 Automatic RO status today:
 
@@ -12,7 +12,8 @@ Automatic RO status today:
 | --- | --- | --- |
 | First estimate line, note, oil service, work template, deferred add, recommendation, RTE labor, PartsTech import, dealer quote | Draft → Estimate | lifecycle move (`StoreRepairOrderLine.php:128-129` and sibling writers) |
 | SMS/email estimate send from Draft/Estimate | Waiting Approval if allowed | `MarkEstimateAwaitingCustomerApprovalAction` after send |
-| Customer/staff authorization with invoiceable approved work | Approved then Ready for Work if not past approval | `AdvanceRepairOrderAfterCustomerAuthorizationAction` via lifecycle. Portal authorize passes `actor = null`, which skips catalog role checks. |
+| Customer/staff Record-approval with invoiceable approved work | Approved then Ready for Work if not past approval | `RecordCustomerAuthorizationAction` writes disposition without a disposition event, then `AdvanceRepairOrderAfterCustomerAuthorizationAction`. Portal authorize passes `actor = null`, which skips catalog role checks. |
+| Worksheet/mobile concern Approved | Disposition, event, scope; no I0 concern check | `UpdateConcernDispositionAction`. Does not itself advance RO lifecycle except retreat when no approved invoiceable work remains. |
 | Disposition change or authorization with no remaining approved work | Waiting Approval | **direct write** (`UpdateConcernDispositionAction.php:67-71`, `RetreatRepairOrderAfterAuthorizationRevocationAction.php:45`) |
 | Artisan `ark:repair-orders:retreat-without-approved-work` | same retreat | same action (`RetreatRepairOrdersWithoutApprovedWorkCommand.php`) |
 | Ready for pickup | stamp `closed_at`; attempt invoice issue | lifecycle `move` |

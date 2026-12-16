@@ -4,7 +4,11 @@
 
 Concern disposition Recommended is the pending customer decision. Portal `canAuthorize` is true when the RO is not terminal and at least one Recommended concern exists (`PortalEstimateAuthorization.php:33-48`). Waiting Approval is irrelevant. A logged-in vehicle page mints that same authorize-capable token when the customer-facing label is `Awaiting your approval` (`CustomerVehicleDetailProjection.php:136-144`). Authorize POST then covers whatever Recommended concerns are pending now, including work added after the original link.
 
-Staff can record authorization from the shop (worksheet disposition / approval actions). Portal records per-concern approve/decline/defer through `RecordCustomerAuthorizationAction`, which on main checks `assertConcernReadyForAuthorization` before Approved.
+Staff Record-approval (`RepairOrderAuthorizationStoreController`) also calls `RecordCustomerAuthorizationAction`. That path checks `assertConcernReadyForAuthorization` before Approved. Worksheet and mobile disposition use `UpdateConcernDispositionAction` and skip that I0 check (DEF-49). After any concern is already Approved, staff Record-approval does not promote later Recommended concerns (`:153-161`). Additional-work staff authorization is therefore the worksheet disposition path today.
+
+Portal and staff Record-approval write concern disposition without `ConcernDispositionChanged` and without production reset. Coverage fallback can treat an Approved concern with no scope and no disposition event as fully covered (DEF-50).
+
+Testing Package records staff `WorkAuthorization` Authorized while the concern stays Recommended. That permission is diagnosis bay work, not customer Approved.
 
 After authorization, `AdvanceRepairOrderAfterCustomerAuthorizationAction` moves toward Approved / Ready for Work only if the RO is not already past approval. WIP ROs stay in WIP when additional work is later approved. That part already matches owner intent.
 
@@ -84,6 +88,7 @@ Scenario 27: advisor edits while customer authorizes.
 - Authorization must snapshot the presented revision. If the revision changed, reject authorization and reload.
 - Current code authorizes current concern lines, not a frozen presentation revision. That is a defect for living estimates.
 - Estimate version / concurrency already exists on RO mutations (`RepairOrderConcurrency` on lifecycle). Portal authorize does not use that staff concurrency token. Recommend a presented-revision check.
+- Worksheet Approved of unresolved I0 work must fail the same way Record-approval fails. Desktop line create must write readiness columns so null bases cannot grandfather a later Approved write.
 
 ## Previously authorized work
 

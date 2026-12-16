@@ -28,9 +28,10 @@ Additive sync (`AdditiveAuthorizationSynchronizer`) adds missing default grants 
 | Action | Current gate | Notes |
 | --- | --- | --- |
 | View ROs (desktop index/show/PDF) | `repair_orders.view` (`routes/web.php:909-910`, `:1458-1460`) | No technician assignment filter. Show redirects technician-lens users to production landing with no ownership check (`RepairOrderShowController.php:50-52`, `RepairOrderProductionLandingController.php:14-24`). Documented as currently unscoped in `docs/operations/technician-discovery-audit.md:138-144`. |
-| View ROs (mobile / tech app) | `MobileStaffAccess::canViewRepairOrder` | Technician must be `assigned_technician_id` (`MobileStaffAccess.php:88-89`). |
-| Edit estimates | manage / estimates.manage on mutating routes | Desktop disposition/authorization require `repair_orders.manage`. |
-| Record authorization exception | Desktop `repair_orders.manage` (`routes/web.php:1941-1943`). Mobile `canViewRepairOrder` only (`MobileAuthorizationExceptionController.php:25`). | Assigned technician can record an exception on mobile without manage. |
+| View ROs (mobile / tech app) | `MobileStaffAccess::canViewRepairOrder` | Technician must be `assigned_technician_id` (`MobileStaffAccess.php:88-89`). Mobile work list uses Repair Action owner (`MobileWorkProjection.php:60-66`). |
+| Edit estimates | manage / estimates.manage on mutating routes | Desktop and mobile disposition require `repair_orders.manage`. Worksheet Approved skips I0. |
+| Record authorization exception | Desktop `repair_orders.manage` (`routes/web.php:1941-1943`). Mobile HTTP `canViewRepairOrder` only (`MobileAuthorizationExceptionController.php:25`). Action requires admin/advisor (`RecordAuthorizationExceptionAction.php:19-40`). | Assigned technician is refused by the action. HTTP gate should still match desktop. |
+| Complete Repair Action communication | `repair_orders.manage` (`routes/web.php:2000-2002`) | `complete` does not run work-completion authorization. |
 | Copy estimate portal link | `repair_orders.manage` (`routes/web.php:1319-1321`) | Does not release via Waiting Approval |
 | Staff-assisted customer portal | `repair_orders.manage` (`routes/web.php:1359-1361`) | Logs staff in as the customer. Customer-session visibility rules then apply. |
 | Send estimate SMS | `operations.access` on conversation send-estimate | Email additionally requires manage inside controller |
@@ -40,7 +41,7 @@ Additive sync (`AdditiveAuthorizationSynchronizer`) adds missing default grants 
 | Change operational status (desktop) | manage **or** lifecycle | Technicians with lifecycle can PATCH any RO id. Catalog roles still gate the edge. No assignment check on `RepairOrderLifecycleController`. |
 | Change operational status (mobile) | manage | Technicians blocked (`MobileStaffAccess.php:121-129`). |
 | Review request + optional paid close | same as lifecycle (`routes/web.php:1692-1694`) | `close_paid` calls `lifecycle->move(..., closed, paid)` (`SendReviewRequestController.php:71-76`). Default technician catalog does not grant `ready_pickup → closed`. |
-| Complete concern production | Desktop manage **or** `production.access` (`routes/web.php:1937-1938`, `RepairOrderConcernProductionStatusController.php:21-24`) | Desktop does not require assignment. Mobile production update requires view, which for technicians is assigned-only (`MobileStaffAccess.php:100-107`). |
+| Complete concern production | Desktop manage **or** `production.access` (`routes/web.php:1937-1938`, `RepairOrderConcernProductionStatusController.php:21-24`) | Desktop does not require assignment. Mobile production update requires view, which for technicians is RO-assignee-only (`MobileStaffAccess.php:100-107`). |
 | QC / RO Completed | lifecycle transition + catalog roles | |
 | Close RO | lifecycle PATCH; close roles in catalog, plus admin/advisor fallbacks | Controller does not check `repair_orders.closeout`. Queue chips use the same PATCH; close chips confirm on the RO first. |
 | Post RO | `repair_orders.closeout` | Separate from close PATCH. Allowed after Closed. Payment does not post. |
@@ -78,6 +79,8 @@ Additive sync (`AdditiveAuthorizationSynchronizer`) adds missing default grants 
 9. Mobile API routes use Sanctum and active-staff middleware without capability middleware (`routes/api.php:143`). Each controller must authorize itself.
 10. Custom statuses cannot close. `canTransitionSlug` requires `RepairOrderStatus::tryFrom($fromSlug)` when the target is `closed` (`RepairOrderStatusCatalog.php:343-347`). A Settings-added custom → closed edge still fails.
 11. Finished-status unauthorized-work checks use a hardcoded slug list (`WorkCompletionAuthorization.php:30-37`). A custom finished status skips that gate.
+12. Worksheet Approved is manage-gated and still skips I0. Privilege is not the issue; the missing readiness check is.
+13. Mobile work-list assignment and mobile RO-view assignment can disagree for the same technician.
 
 ## Direct HTTP
 

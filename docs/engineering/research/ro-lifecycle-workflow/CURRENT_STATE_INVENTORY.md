@@ -60,7 +60,7 @@ When the catalog is empty, fallback is `RepairOrderStatus::legacyAllowedOperatio
 | `RepairOrderDraftStoreController` | `Draft` on create | create, not a move |
 | `AdvisorIntakeService` | `Draft` on create | create |
 | `MoveRepairOrderConcernToNewRepairOrderAction` | new RO `Draft` | create |
-| `StoreRepairOrderLine` | Draft → Estimate | yes, `lifecycle->move` (`StoreRepairOrderLine.php:128-129`) |
+| `StoreRepairOrderLine` | Draft → Estimate | yes, `lifecycle->move` (`StoreRepairOrderLine.php:128-129`). Desktop `RepairOrderLineStoreController` also moves Draft → Estimate (`:135-137`). |
 | `RepairOrderLifecycleController` | requested slug / close variant | yes |
 | `MobileRepairOrderLifecycleController` | same | yes |
 | `MarkEstimateAwaitingCustomerApprovalAction` | Draft\|Estimate → Waiting Approval | yes, if catalog allows |
@@ -110,9 +110,17 @@ RO status is persisted and mostly manually selected from a catalog-constrained m
 `visibleToCustomer()` equals `showsInScopeHeader()`, which is “not Draft” (`RepairOrderConcernDisposition.php:85-93`). Declined and Deferred remain customer-visible.
 
 **Create:** `RepairOrderConcernStoreController` writes Draft (`:91-95`).  
-**Update authority:** `UpdateConcernDispositionAction` — disposition, production reset only when leaving the production path, events, totals, retreat if no approved invoiceable work remains, invoice refresh.
+**Worksheet/mobile writer:** `UpdateConcernDispositionAction` — disposition, production reset only when leaving the production path, `ConcernDispositionChanged` with `new_disposition`, totals, retreat if no approved invoiceable work remains, invoice refresh, `ApprovedWorkScope`. Desktop and mobile both require manage. This path does **not** call I0 `assertConcernReadyForAuthorization`.
 
-Customer portal authorization is per Recommended concern (`PortalEstimateAuthorization::authorizationMode`).
+**Portal/staff Record-approval writer:** `RecordCustomerAuthorizationAction` — I0 before Approved, disposition-only update, `ApprovalEvent`, `ApprovedWorkScope`, lifecycle advance/retreat. No `ConcernDispositionChanged`. Production status is unchanged.
+
+**Revoke writer:** `RevokeCustomerAuthorizationAction` — revert disposition only; no production reset; no disposition event.
+
+**Other writers:** concern create (Draft), Testing Package (Recommended + staff `WorkAuthorization`).
+
+Staff Record-approval promotes remaining Recommended concerns only when no concern is already Approved (`RepairOrderAuthorizationStoreController.php:153-173`).
+
+Customer portal authorization is per Recommended concern (`PortalEstimateAuthorization::authorizationMode`). Unified timeline mapper headlines read `disposition`; the writer stores `new_disposition` (DEF-56).
 
 ## 3. Concern production status
 
@@ -121,9 +129,9 @@ Customer portal authorization is per Recommended concern (`PortalEstimateAuthori
 
 Writers:
 
-- `UpdateConcernProductionStatusAction` (desktop + mobile controllers)
-- `ScopeProductionStatusFromPartsSync` — may set Waiting Parts or clear Waiting Parts back to Pending; does not invent In Progress (`ScopeProductionStatusFromPartsSync.php`)
-- Disposition change resets to Pending when Deferred/Declined
+- `UpdateConcernProductionStatusAction` (desktop + mobile controllers). Completing a concern checks `WorkCompletionAuthorization`. Flag recognition then attributes the RO assignee.
+- `ScopeProductionStatusFromPartsSync` — may set Waiting Parts or clear Waiting Parts back to Pending; does not invent In Progress. Called only from `PartProcurementTransition`.
+- Worksheet/mobile disposition change resets to Pending when Deferred/Declined. Portal authorize and revoke do not reset production.
 
 Draft and Recommended **do** track production so diagnosis can start before authorization (`RepairOrderConcern.php:230-238`). Flag recognition requires Approved (`earnsFlagRecognition()`).
 
@@ -133,17 +141,17 @@ Draft and Recommended **do** track production so diagnosis can start before auth
 **Status field:** `status`, default `'pending'` (`2026_08_04_010000_add_repair_action_status_and_latest_update.php:12`).  
 **Enum:** `RepairActionStatus` — `pending`, `in_progress`, `waiting_parts`, `waiting_approval`, `complete`.
 
-This enum duplicates RO authorization, concern production, and parts blockers. Writer: `UpdateRepairActionCommunicationAction` sets status and/or Latest Update independently of concern production.
+This enum duplicates RO authorization, concern production, and parts blockers. Writer: `UpdateRepairActionCommunicationAction` sets status and/or Latest Update independently of concern production. Setting `complete` does not run work-completion authorization. Route requires manage.
 
-Ownership: `owner_type` / `owner_user_id`. In Progress gate accepts RO `assigned_technician_id` **or** a Repair Action owner (`RepairOrderLifecycleTransition.php:107-115`).
+Ownership: `owner_type` / `owner_user_id`. In Progress gate accepts RO `assigned_technician_id` **or** a Repair Action owner (`RepairOrderLifecycleTransition.php:107-115`). Mobile work list uses Repair Action owner. Mobile RO view uses RO assignee.
 
-Lines may belong to a work group (`repair_order_lines.repair_order_work_group_id`).
+Lines may belong to a work group (`repair_order_lines.repair_order_work_group_id`). Destroying a Repair Action nulls that foreign key and keeps the lines.
 
 ## 5. Work authorization packages
 
 **Table:** `work_authorizations`.  
 **Enum:** `WorkAuthorizationStatus` — `authorized`, `in_progress`, `completed`, `cancelled`.  
-These are bay/package records, not customer authorization. Customer authorization is `ApprovalEvent` + concern disposition.
+These are bay/package records, not customer authorization. Customer authorization is `ApprovalEvent` + concern disposition. Testing Package create writes `authorized` while the concern remains Recommended. `in_progress` and `escalates_to_authorization_id` have no application writer. Outcome recording writes `completed`.
 
 ## 6. Line / parts / fitment
 
@@ -154,7 +162,7 @@ Unresolved for approved parts: `RepairOrder::hasUnresolvedApprovedParts()` (`Rep
 
 `FitmentStatus::RequiredUnresolved` blocks customer-facing sell (`FitmentStatus.php:16-19`).
 
-I0 on main: `BillableWorkReadiness` gates customer estimate, authorization of a concern, and final invoice/posting.
+I0 on main: `BillableWorkReadiness` gates customer estimate pages, portal/staff Record-approval, and final invoice/posting. Worksheet Approved does not call that concern check. Desktop line create omits readiness columns; null bases do not block. Mobile line create writes readiness through `StoreRepairOrderLine`. Package lines are excluded from customer billable scope.
 
 ## 7. Estimates and invoices
 

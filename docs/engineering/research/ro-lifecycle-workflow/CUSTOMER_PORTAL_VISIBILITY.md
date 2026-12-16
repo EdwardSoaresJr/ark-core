@@ -99,6 +99,8 @@ Not applied:
 - vehicle document PDF serve (stored file)
 - inspection customer surfaces
 - pin `800d0e79` token create (class absent)
+- worksheet/mobile concern Approved (`UpdateConcernDispositionAction`)
+- desktop-created lines whose readiness columns are still null (`RepairOrderLineStoreController`; `BillableWorkReadiness` blocks only present unresolved enums)
 
 ## Notification vs availability vs view
 

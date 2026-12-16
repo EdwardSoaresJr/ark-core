@@ -14,7 +14,9 @@ Repair Order
         └── Lines (labor, parts, fees, sublet)
 ```
 
-Customer authorization today is **concern-level**, not Repair Action-level. Invoice totals follow concern disposition. Repair Actions are production ownership and worksheet grouping.
+Customer authorization today is **concern-level**, not Repair Action-level. Invoice totals follow concern disposition. Repair Actions are production ownership and worksheet grouping. Lines may exist without a Repair Action (`repair_order_work_group_id` nullable; destroy nulls the group id and keeps lines).
+
+Disposition is not written by one action. Worksheet/mobile call `UpdateConcernDispositionAction`. Portal authorize and staff Record-approval call `RecordCustomerAuthorizationAction`. Revoke calls `RevokeCustomerAuthorizationAction`. Testing Package and concern create write disposition directly. See DEF-49 through DEF-59.
 
 ## Current duplication
 
@@ -25,6 +27,8 @@ Customer authorization today is **concern-level**, not Repair Action-level. Invo
 | Parts | PartProcurementState, concern Waiting Parts, RA Waiting Parts, RO waiting_parts | Four representations. |
 | Approval wait | Concern Recommended, RA waiting_approval, RO waiting_approval | Three. |
 | QC | RO quality_check only | No concern/RA verification field. |
+| Staff testing authorization | `WorkAuthorization` Authorized + concern Recommended | Package permission is not customer Approved. |
+| Flag hours | Concern Completed + RO `assigned_technician_id` | Repair Action owners are ignored. |
 
 A concern with mixed outcomes cannot be summarized by one authorization status. Current disposition is already one value per concern, so mixed RA outcomes inside one concern are also forced into one disposition. That is acceptable if the concern is the authorization package. If shops split mixed outcomes, they already create additional concerns (recommendations added as new concerns).
 
@@ -69,7 +73,9 @@ Paused: current enum has no Paused. Optional later. On Hold at RO label is not t
 
 Do not persist a second parts enum on the concern. `ScopeProductionStatusFromPartsSync` already derives Waiting Parts from procurement. Extend that derivation; do not add RA Waiting Parts as authority.
 
-Customer-supplied parts use `PartLineSource::CustomerSupplied` and `awaiting_customer` / received.
+Current sync runs only when a procurement PATCH uses `PartProcurementTransition`. Line create and line edit can change `procurement_state` without updating concern production (DEF-53). Concern Waiting Parts considers every part line on a production-tracked concern. RO Ready-for-Work considers unresolved Approved parts only.
+
+Customer-supplied parts use `PartLineSource::CustomerSupplied` and `awaiting_customer` / received. Customer-supplied create starts `awaiting_customer`, which is unresolved until a procurement move.
 
 ### Verification (optional, shop-configured)
 
@@ -103,3 +109,9 @@ Latest Update remains a communication field. Manual status dropdown can remain d
 ## Authorization records vs disposition
 
 `ApprovalEvent` is the contractual record. Disposition is the current operational projection. Revocation must keep the event and write a revocation, as today. Never rewrite historical approval rows to match a cleaner workflow.
+
+Portal and staff Record-approval currently create the `ApprovalEvent` and `ApprovedWorkScope` without `ConcernDispositionChanged`. Worksheet Approved records the event and scope and skips I0. Staff Record-approval promotes remaining Recommended concerns only when no concern is already Approved. Additional-work authorization during WIP is therefore worksheet disposition or a later explicit present-and-approve path, not the current Record-approval rail.
+
+`WorkAuthorization` Testing Package is staff permission to diagnose. It is not customer authorization. `WorkAuthorizationStatus::InProgress` and `escalates_to_authorization_id` are unused.
+
+Keep one disposition write path. If two writers remain during compatibility, both must enforce I0, emit `ConcernDispositionChanged`, reset production on Deferred/Declined, and snapshot `ApprovedWorkScope`.

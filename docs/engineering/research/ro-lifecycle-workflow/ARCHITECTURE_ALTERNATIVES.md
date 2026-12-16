@@ -49,7 +49,7 @@ Recommended.
 
 ## Why not the most configurable option
 
-A fully free status engine with shop-defined primary states would let a shop rename Closed or skip authorization. That violates system-controlled integrity. Tekmetric’s useful idea is custom **labels**, not custom commercial states. Shopmonkey’s column-convert pattern is configurable and financially dangerous.
+A fully free status engine with shop-defined primary states would let a shop rename Closed or skip authorization. That violates system-controlled integrity. Tekmetric’s useful idea is custom **labels**, not custom commercial states. Shopmonkey’s column-convert pattern is configurable and financially dangerous. Mixed blockers already exist below the RO slug: concern disposition, concern production, Repair Action status, and parts procurement can disagree today. Alternative C still requires those facts to be derived or rolled up; a persisted secondary slug cannot hide that.
 
 ## Recommendation
 

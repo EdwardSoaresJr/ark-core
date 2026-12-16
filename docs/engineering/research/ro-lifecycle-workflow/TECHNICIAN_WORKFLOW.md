@@ -8,13 +8,13 @@
 - Repair Action owner and Latest Update.
 - Shop clock in/out (`TechnicianTimeSession`) — attendance, not job completion.
 - Inspection capture; DVI queue includes estimate and waiting approval slugs (`RepairOrderStatus::techDviQueueValues`).
-- Mobile lifecycle is blocked unless `repair_orders.manage` (`MobileStaffAccess.php:121-127`). Default technicians have `repair_orders.lifecycle` but not manage, so phone status changes are advisor/owner. Desktop lifecycle route allows the lifecycle capability, so a technician with default grants can PATCH desktop lifecycle if the catalog role allows the edge. Desktop show, index, production status, and lifecycle are not assignment-scoped. Mobile view and production are assigned-only. Mobile authorization-exception write currently uses view, not manage.
+- Mobile lifecycle is blocked unless `repair_orders.manage` (`MobileStaffAccess.php:121-127`). Default technicians have `repair_orders.lifecycle` but not manage, so phone status changes are advisor/owner. Desktop lifecycle route allows the lifecycle capability, so a technician with default grants can PATCH desktop lifecycle if the catalog role allows the edge. Desktop show, index, production status, and lifecycle are not assignment-scoped. Mobile view requires RO `assigned_technician_id`. Mobile work list uses Repair Action owner. Mobile authorization-exception HTTP uses view; the action still refuses technicians.
 
 ## Assignment
 
 RO `assigned_technician_id` is transitional. Repair Action owner is production ownership. In Progress requires one of them unless the shop has no advisors (`SoloShopOperations`). Sole staff auto-assign exists.
 
-Multiple technicians: different Repair Actions can have different owners. Today’s RO-level assignee cannot represent that. Advisor view should list Repair Action owners and concern production, not only the RO assignee.
+Multiple technicians: different Repair Actions can have different owners. Today’s RO-level assignee cannot represent that. Flag recognition still credits only the RO assignee. Advisor view should list Repair Action owners and concern production, not only the RO assignee. A technician who owns a Repair Action but is not the RO assignee can appear on the mobile work list and still fail mobile RO view.
 
 ## What should update production automatically
 
@@ -23,16 +23,17 @@ Multiple technicians: different Repair Actions can have different owners. Today�
 | Technician starts work on a Repair Action / concern | May set In Progress. Does not authorize. |
 | Clock in | None on the RO. |
 | Clock out | None. Not complete. |
-| Parts unresolved on approved scope | Waiting Parts via existing sync. |
-| Parts received and production was Waiting Parts | Return to Pending, not In Progress. Current sync already does this. |
-| Concern marked Completed | After work-completion authorization check. Flag recognition if Approved. |
+| Parts unresolved on a production-tracked concern | Waiting Parts via existing sync, but only after a procurement PATCH today. |
+| Parts received and production was Waiting Parts | Return to Pending, not In Progress. Current sync already does this, after procurement PATCH. |
+| Concern marked Completed | After work-completion authorization check. Flag recognition if Approved, attributed to the RO assignee. |
+| Repair Action marked `complete` | Communication/status only. Does not complete the concern and does not run work-completion authorization. |
 | QC fail | Reopen production; do not un-approve. |
 
 ## Mixed RO
 
 One Repair Action waiting for parts, another in progress: RO primary stays WIP. Board should not force the whole car into Waiting Parts if other authorized work is active. Advisor sees both chips.
 
-Diagnosis before authorization: concern production already tracks Draft/Recommended. That is correct for testing packages. Flag pay still requires Approved.
+Diagnosis before authorization: concern production already tracks Draft/Recommended. That is correct for testing packages. Testing Package staff `WorkAuthorization` is not customer Approved. Flag pay still requires Approved.
 
 ## Reassignment
 

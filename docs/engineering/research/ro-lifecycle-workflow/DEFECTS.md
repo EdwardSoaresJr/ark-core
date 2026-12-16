@@ -190,9 +190,9 @@ Non-preview staff invoice PDF open calls `markPresentedToCustomer` (`EstimateDoc
 
 Verified on Core `4e41b9f8`. These do not change Alternative C. Slice 0/4/5 must not assume current reports or custom-status close already work.
 
-### DEF-40 Mobile authorization exception is view-gated
+### DEF-40 Mobile authorization exception HTTP is view-gated; the action still refuses technicians
 
-Desktop exception store requires `repair_orders.manage`. Mobile `MobileAuthorizationExceptionController` requires only `canViewRepairOrder` (`:25`). An assigned technician can record an authorization exception without manage. That exception can cover otherwise unauthorized lines.
+Desktop exception store requires `repair_orders.manage` (`routes/web.php:1941-1943`). Mobile `MobileAuthorizationExceptionController` requires only `canViewRepairOrder` (`:25`). `RecordAuthorizationExceptionAction::actorMayRecord` still requires admin or advisor (`:19-24`, `:37-40`). An assigned technician is refused with `AccessDenied`. The HTTP edge is weaker than desktop and the action; it is not a working technician privilege hole. Align the mobile controller with manage, and keep the action check.
 
 ### DEF-41 Waiting-parts counts are always zero on two reports
 
@@ -225,6 +225,54 @@ Catalog reads `ro_statuses.active`. Settings create statuses as active and never
 ### DEF-48 Finished-status authorization is a hardcoded slug list
 
 `WorkCompletionAuthorization::FINISHED_STATUSES` is quality_check, completed, invoiced, ready_pickup, closed (`:30-37`). A custom finished or terminal slug skips that unauthorized-work lifecycle check. Combined with DEF-05, custom terminals can skip both closeout and finished-status authorization.
+
+## Concern, Repair Action, and authorization-writer defects
+
+Verified on Core `4e41b9f8` after the permission/catalog pass. Alternative C still holds. Slice 0/1/3 must not assume every Approved write already ran I0, recorded a disposition event, or synchronized parts production.
+
+### DEF-49 Worksheet and mobile Approved skip I0 concern readiness
+
+Portal and staff Record-approval call `BillableWorkReadiness::assertConcernReadyForAuthorization` before Approved (`RecordCustomerAuthorizationAction.php:127-129`). Desktop `RepairOrderConcernDispositionController` and mobile `MobileConcernDispositionController` call `UpdateConcernDispositionAction`, which does not. An advisor with manage can mark a concern Approved while sell, fitment, or unknown cost is unresolved. Later customer presentation and invoice generation still re-check I0; the Approved write itself does not.
+
+### DEF-50 Portal/staff authorization and revoke skip disposition events and production reset
+
+Worksheet `UpdateConcernDispositionAction` writes disposition, resets production when the concern leaves the production path, and records `ConcernDispositionChanged` with `new_disposition` (`:41-60`). `RecordCustomerAuthorizationAction::applyConcernDispositions` writes disposition only (`:127-131`). `RevokeCustomerAuthorizationAction` writes the revert disposition only (`:102-104`). Revoke to Deferred leaves production Completed/In Progress. Coverage fallback treats every labor/part on an Approved concern as covered when there is no `ApprovedWorkScope` and no disposition event (`WorkCompletionAuthorization.php:706-711`, `:737-746`). Portal authorize currently records `ApprovedWorkScope`. Legacy Approved concerns that have neither scope nor event are treated as fully covered.
+
+### DEF-51 Staff Record-approval will not authorize later Recommended concerns
+
+`RepairOrderAuthorizationStoreController::presentedRecommendedDispositions` returns an empty map when any concern is already Approved (`:153-161`). After the first approval, additional Recommended work is not promoted by Record-approval. The remaining staff path is worksheet/mobile disposition, which skips I0 (DEF-49) and still records the disposition event and `ApprovedWorkScope`.
+
+### DEF-52 Desktop line create omits I0 readiness columns
+
+Mobile `StoreRepairOrderLine` writes `SyncLinePricingReadiness` attributes (`:78-93`). Desktop `RepairOrderLineStoreController` creates the line without `acquisition_cost_basis`, `selling_price_basis`, or `fitment_status` (`:80-124`). Those columns are nullable with no default (`2026_12_15_000100_add_line_pricing_readiness_to_repair_order_lines.php:20-27`). `BillableWorkReadiness` blocks only when the enum is present and unresolved (`:30-47`). Null bases therefore pass customer estimate, authorization, and invoice readiness until a later update writes the columns. Desktop line update does write readiness (`RepairOrderLineUpdateController.php:63-87`).
+
+### DEF-53 Parts production sync runs only on the procurement PATCH
+
+`ScopeProductionStatusFromPartsSync` is called only from `PartProcurementTransition::move` (`:63-71`). Desktop and mobile line create write `procurement_state` without that sync. `RepairOrderLineUpdateController` can persist a new procurement state from the editor (`:123`) and does not sync concern production. Concern Waiting Parts is derived from every part line on a production-tracked concern (`ScopeProductionStatusFromPartsSync.php:69-76`, `:107-110`). RO Ready-for-Work blocks unresolved Approved parts only (`RepairOrder.php:851-855`). Concern production and RO parts gates can disagree after create/edit.
+
+### DEF-54 Testing Package is staff-authorized while the concern stays Recommended
+
+`AuthorizeTestingPackageAction` creates a Recommended diagnostic concern, a Repair Action, a $0 package line, and `WorkAuthorization` status `authorized` (`:47-54`, `:89-93`). Package lines are excluded from I0 customer billable scope (`BillableWorkReadiness.php:184-187`). Approved invoice totals include non-labor/non-part lines on Approved concerns without labor/part coverage (`EstimateTotalsCalculator.php:195-199`). `WorkAuthorizationStatus::InProgress` and `escalates_to_authorization_id` have no writer.
+
+### DEF-55 Repair Action complete skips work-completion authorization
+
+Concern Completed checks `WorkCompletionAuthorization::completionBlockedReason` (`UpdateConcernProductionStatusAction.php:40-47`). `UpdateRepairActionCommunicationAction` writes `complete` with no coverage check (`:55-59`). Route requires manage (`routes/web.php:2000-2002`). Repair Action `complete` and concern `completed` are different tokens on different fields. Destroying a Repair Action nulls `repair_order_work_group_id` and keeps the lines (`RepairOrderWorkGroupDestroyController.php:27-36`).
+
+### DEF-56 Unified timeline mapper reads the wrong disposition key
+
+`UpdateConcernDispositionAction` records `new_disposition` (`:58-59`). `OperationalTimeline::concernDispositionTitle` uses that key (`:173`). `OperationalEventEntryMapper::dispositionHeadline` reads `payload['disposition']` (`:193-197`). Unified/customer timelines and mobile intelligence therefore headline “Concern disposition changed” even when the event stored Approved/Declined/Deferred.
+
+### DEF-57 Flag recognition attributes the RO assignee, not Repair Action owners
+
+On concern Completed, `RecognizeConcernFlagProductionAction` credits `repair_orders.assigned_technician_id` (`:64-66`, `:112-119`). Missing assignee defers recognition. Multiple Repair Action owners on one concern do not split flag hours.
+
+### DEF-58 Mobile work list and mobile RO view use different assignment units
+
+Technician work list includes ROs that have a Repair Action owned by that user (`MobileWorkProjection.php:60-66`). Mobile RO view requires `assigned_technician_id` (`MobileStaffAccess.php:88-89`). A technician can see a car on the work list and be refused the RO, or open an assigned RO that is absent from the work list.
+
+### DEF-59 Competing disposition writers
+
+There is no single concern-disposition authority. Worksheet/mobile use `UpdateConcernDispositionAction`. Portal authorize and staff Record-approval use `RecordCustomerAuthorizationAction`. Revoke uses `RevokeCustomerAuthorizationAction`. Testing Package and concern create write Recommended/Draft directly. Later lifecycle work must keep one contractual write path, or explicitly dual-write events, production reset, I0, and `ApprovedWorkScope`.
 
 ## Not claimed
 

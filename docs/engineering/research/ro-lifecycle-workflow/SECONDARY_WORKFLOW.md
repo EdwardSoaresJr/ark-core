@@ -26,7 +26,7 @@ Derived blockers are facts. Optional labels are judgments. Do not encode the sam
 | Candidate | Disposition | Reason |
 | --- | --- | --- |
 | Ready for Work | Derived | Authorized, parts ready, not started. Current hidden slug. |
-| Waiting Parts | Derived blocker + default board column | Must be per approved scope, not whole RO unless all remaining authorized work is blocked. Optional manual override label with reason. |
+| Waiting Parts | Derived blocker + default board column | Must be per approved remaining work, not whole RO unless all remaining authorized work is blocked. Optional manual override label with reason. Current concern sync updates only after a procurement PATCH. |
 | Awaiting Technician | Derived | No Repair Action owner and no assigned technician. Solo shops suppress. |
 | Awaiting Bay | Optional label | Bay scheduling is not in current lifecycle authority. Do not invent bay engine here. |
 | Repairing | Derived from production In Progress | Optional label. |
@@ -85,4 +85,4 @@ Do not orphan. Archive means: cannot assign to new ROs; existing ROs keep the sl
 
 ## Manual override of Waiting Parts
 
-Waiting Parts as a **column** may be a projection. Waiting Parts as a **label** may be set when parts are unresolved or when staff record an explicit hold. Clearing the label does not mark parts received. Receiving parts clears the derived blocker even if the label remains until staff clear it — UI should show the derived blocker independently of the label.
+Waiting Parts as a **column** may be a projection. Waiting Parts as a **label** may be set when parts are unresolved or when staff record an explicit hold. Clearing the label does not mark parts received. Receiving parts clears the derived blocker even if the label remains until staff clear it — UI should show the derived blocker independently of the label. Today that derived concern blocker updates only after `PartProcurementTransition`; line create and line edit can leave it stale.
