@@ -1,6 +1,8 @@
 <?php
 
+use App\Ark\Operations\WorkTemplates\CannedJobBulkCategoryController;
 use App\Ark\Operations\WorkTemplates\CannedJobCatalogController;
+use App\Ark\Operations\WorkTemplates\CannedJobCategoryController;
 use App\Ark\Operations\WorkTemplates\WorkTemplateSettingsController;
 use App\Ark\Runtime\Authorization\ArkCapability;
 use App\Ark\Runtime\Authorization\CannedJobCatalogAccess;
@@ -21,6 +23,27 @@ Route::get('/app/canned-jobs/create', [CannedJobCatalogController::class, 'creat
 Route::post('/app/canned-jobs', [WorkTemplateSettingsController::class, 'store'])
     ->middleware($create)
     ->name('operations.canned-jobs.store');
+Route::get('/app/canned-jobs/categories', [CannedJobCategoryController::class, 'index'])
+    ->middleware($manage)
+    ->name('operations.canned-jobs.categories.index');
+Route::post('/app/canned-jobs/categories', [CannedJobCategoryController::class, 'store'])
+    ->middleware($manage)
+    ->name('operations.canned-jobs.categories.store');
+Route::patch('/app/canned-jobs/categories/reorder', [CannedJobCategoryController::class, 'reorder'])
+    ->middleware($manage)
+    ->name('operations.canned-jobs.categories.reorder');
+Route::patch('/app/canned-jobs/categories/{category}', [CannedJobCategoryController::class, 'update'])
+    ->middleware($manage)
+    ->name('operations.canned-jobs.categories.update');
+Route::patch('/app/canned-jobs/categories/{category}/archive', [CannedJobCategoryController::class, 'archive'])
+    ->middleware($manage)
+    ->name('operations.canned-jobs.categories.archive');
+Route::patch('/app/canned-jobs/categories/{category}/restore', [CannedJobCategoryController::class, 'restore'])
+    ->middleware($manage)
+    ->name('operations.canned-jobs.categories.restore');
+Route::post('/app/canned-jobs/bulk-category', CannedJobBulkCategoryController::class)
+    ->middleware($manage)
+    ->name('operations.canned-jobs.bulk-category');
 Route::get('/app/canned-jobs/{workTemplate}', [CannedJobCatalogController::class, 'show'])
     ->middleware($browse)
     ->name('operations.canned-jobs.show');

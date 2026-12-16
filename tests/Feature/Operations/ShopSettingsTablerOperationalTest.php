@@ -55,7 +55,6 @@ test('migrated settings forms keep their routes and field names', function (): v
         route('operations.settings.shop.workflow.update') => ['default_visit_mode', 'default_recommendation_posture', 'default_recommendation_intent', 'default_notes_visible_to_advisor', 'default_notes_visible_to_technician', 'default_notes_visible_to_customer'],
         route('operations.settings.shop.job-board-lanes.update') => ['lanes[estimates][name]', 'lanes[estimates][color]', 'lanes[estimates][sort_order]', 'lanes[estimates][active]', 'create[name]', 'create[color]'],
         route('operations.settings.shop.status-catalog.update') => ['create_transition[from_slug]', 'create_transition[to_slug]', 'create_transition[roles][]', 'create[name]', 'create[slug]', 'create[advisor_lane_key]', 'create[mileage_requirement]', 'statuses[draft][name]', 'statuses[draft][color]', 'statuses[draft][mileage_requirement]'],
-        route('operations.settings.shop.work-templates.store') => ['title', 'description', 'internal_note'],
     ] as $action => $fields) {
         foreach ($fields as $field) {
             expect($xpath->query($workflow.'//form[@action="'.$action.'"]//*[@name="'.$field.'"]')->length)
@@ -67,7 +66,9 @@ test('migrated settings forms keep their routes and field names', function (): v
         expect($xpath->query($printing.'//*[@name="'.$field.'"]')->length)->toBeGreaterThan(0, "{$field} is missing from the printing form");
     }
 
-    expect($xpath->query($workflow.'//*['.shopSettingsHasClass('form-selectgroup').']//input[@id="default-note-audience-technician"]')->length)->toBe(1)
+    expect($xpath->query($workflow.'//a[@href="'.route('operations.canned-jobs.index').'"]')->length)->toBeGreaterThan(0)
+        ->and($xpath->query($workflow.'//form[@action="'.route('operations.settings.shop.work-templates.store').'"]')->length)->toBe(0)
+        ->and($xpath->query($workflow.'//*['.shopSettingsHasClass('form-selectgroup').']//input[@id="default-note-audience-technician"]')->length)->toBe(1)
         ->and($xpath->query($workflow.'//input[@type="hidden"][@name="default_notes_visible_to_advisor"]')->length)->toBe(1);
 });
 

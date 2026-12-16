@@ -20,6 +20,10 @@ final class CannedJobCreateReview
 {
     public const SESSION_KEY = 'canned_jobs.create_review';
 
+    public const DRAFT_KEY = 'canned_jobs.create_draft';
+
+    public const DUPLICATE_DRAFT_KEY = 'canned_jobs.duplicate_draft';
+
     public const TOKEN_FIELD = 'review_token';
 
     public const TTL_SECONDS = 900;
@@ -140,6 +144,7 @@ final class CannedJobCreateReview
             'recommendation_intent' => $this->blankToNull($payload['recommendation_intent'] ?? null),
             'recommendation_priority' => $this->blankToNull($payload['recommendation_priority'] ?? null),
             'information_only' => (bool) ($payload['information_only'] ?? false),
+            'category_id' => $this->fingerprintCategory($payload),
             'lines' => [],
         ];
 
@@ -155,6 +160,79 @@ final class CannedJobCreateReview
         }
 
         return hash('sha256', json_encode($canonical, JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    public function rememberDraft(Request $request, array $payload, string $action, ?WorkTemplate $source = null): void
+    {
+        $request->session()->put(self::DRAFT_KEY, [
+            'action' => $action,
+            'source_id' => $source?->id,
+            'payload' => $payload,
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function draft(Request $request, bool $canPrice): ?array
+    {
+        $draft = $request->session()->get(self::DRAFT_KEY);
+        if (! is_array($draft) || ($draft['action'] ?? null) !== 'create' || ! is_array($draft['payload'] ?? null)) {
+            return null;
+        }
+
+        return $this->authorizedDraft($draft['payload'], $canPrice);
+    }
+
+    public function abandonReview(Request $request): void
+    {
+        $request->session()->forget(self::SESSION_KEY);
+    }
+
+    public function clearDraft(Request $request): void
+    {
+        $request->session()->forget(self::DRAFT_KEY);
+        $request->session()->forget(self::DUPLICATE_DRAFT_KEY);
+        $this->abandonReview($request);
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    private function authorizedDraft(array $payload, bool $canPrice): array
+    {
+        $lines = [];
+        foreach (array_values($payload['lines'] ?? []) as $line) {
+            $row = is_array($line) ? $line : [];
+            if (! $canPrice) {
+                $row['unit_price'] = '';
+                $row['part_cost'] = '';
+            }
+            $lines[] = $row;
+        }
+        $payload['lines'] = $lines;
+
+        return $payload;
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function fingerprintCategory(array $payload): int|string|null
+    {
+        if (! array_key_exists('category_id', $payload) || $payload['category_id'] === null || $payload['category_id'] === '') {
+            return null;
+        }
+
+        if (is_int($payload['category_id']) && $payload['category_id'] > 0) {
+            return $payload['category_id'];
+        }
+
+        return 'invalid:'.json_encode($payload['category_id']);
     }
 
     private function blankToNull(mixed $value): ?string

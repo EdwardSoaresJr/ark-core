@@ -5,7 +5,6 @@ namespace App\Ark\Operations\WorkTemplates;
 use App\Ark\Operations\RepairOrders\RepairOrderLineType;
 use App\Ark\Runtime\Authorization\CannedJobCatalogAccess;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -22,9 +21,10 @@ final class CannedJobCatalogWriter
         $this->assertCreateMoneyAllowed($payload['lines'], $actor);
         CatalogMoney::assertLines($payload['lines']);
 
-        return DB::transaction(function () use ($payload): WorkTemplate {
+        return WorkTemplateCategoryCatalog::assignmentTransaction(function () use ($payload): WorkTemplate {
+            $categoryId = WorkTemplateCategoryCatalog::resolveNewAssignment($payload['category_id'] ?? null);
             $position = ((int) WorkTemplate::query()->max('position')) + 1;
-            $template = WorkTemplate::query()->create([
+            $attributes = [
                 'title' => $payload['title'],
                 'description' => $payload['description'] ?? null,
                 'internal_note' => $payload['internal_note'] ?? null,
@@ -32,7 +32,11 @@ final class CannedJobCatalogWriter
                 'recommendation_priority' => $payload['recommendation_priority'],
                 'information_only' => $payload['information_only'],
                 'position' => max(1, $position),
-            ]);
+            ];
+            if (WorkTemplateCategoryCatalog::schemaReady()) {
+                $attributes['category_id'] = $categoryId;
+            }
+            $template = WorkTemplate::query()->create($attributes);
 
             foreach (array_values($payload['lines']) as $index => $row) {
                 $this->insertLine($template, $row, $index + 1);
@@ -51,11 +55,32 @@ final class CannedJobCatalogWriter
 
         CatalogMoney::assertLines($payload['lines']);
 
-        return DB::transaction(function () use ($workTemplate, $payload, $actor): WorkTemplate {
+        return WorkTemplateCategoryCatalog::assignmentTransaction(function () use ($workTemplate, $payload, $actor): WorkTemplate {
+            $preview = WorkTemplate::query()->whereKey($workTemplate->id)->firstOrFail();
+            $submittedCategory = array_key_exists('category_id', $payload);
+            $submittedCategoryId = $submittedCategory
+                ? WorkTemplateCategoryCatalog::nullableId($payload['category_id'] ?? null)
+                : null;
+            $lockedCategories = WorkTemplateCategoryCatalog::lockCategories([
+                $preview->category_id,
+                $submittedCategoryId,
+            ]);
+
             $template = WorkTemplate::query()->whereKey($workTemplate->id)->lockForUpdate()->firstOrFail();
             $lines = $template->lines()->lockForUpdate()->get()->keyBy('id');
 
+            WorkTemplateCategoryCatalog::assertLockedCategoryIds($lockedCategories, [
+                $template->category_id,
+                $submittedCategoryId,
+            ]);
+
             $this->assertFreshToken($template, $payload['updated_at'] ?? null, $payload['lock_version'] ?? null);
+
+            $categoryId = WorkTemplateCategoryCatalog::resolveExistingAssignment(
+                $template,
+                $payload['category_id'] ?? null,
+                $submittedCategory,
+            );
 
             $submittedIds = [];
             foreach ($payload['lines'] as $row) {
@@ -63,7 +88,11 @@ final class CannedJobCatalogWriter
                     continue;
                 }
 
-                $id = (int) $row['id'];
+                $id = WorkTemplateCategoryCatalog::positiveInt(
+                    $row['id'],
+                    'lines',
+                    'Each canned job line needs a valid identity.',
+                );
                 if (in_array($id, $submittedIds, true)) {
                     throw ValidationException::withMessages([
                         'lines' => 'Each canned job line may appear only once.',
@@ -76,14 +105,18 @@ final class CannedJobCatalogWriter
                 }
             }
 
-            $template->update([
+            $attributes = [
                 'title' => $payload['title'],
                 'description' => $payload['description'] ?? null,
                 'internal_note' => $payload['internal_note'] ?? null,
                 'recommendation_intent' => $payload['recommendation_intent'],
                 'recommendation_priority' => $payload['recommendation_priority'],
                 'information_only' => $payload['information_only'],
-            ]);
+            ];
+            if (WorkTemplateCategoryCatalog::schemaReady()) {
+                $attributes['category_id'] = $categoryId;
+            }
+            $template->update($attributes);
 
             $keep = [];
             foreach (array_values($payload['lines']) as $index => $row) {
@@ -98,7 +131,11 @@ final class CannedJobCatalogWriter
                     continue;
                 }
 
-                $line = $lines->get((int) $row['id']);
+                $line = $lines->get(WorkTemplateCategoryCatalog::positiveInt(
+                    $row['id'],
+                    'lines',
+                    'Each canned job line needs a valid identity.',
+                ));
                 $this->reconcileLine($line, $row, $position, $actor);
                 $keep[] = $line->id;
             }
@@ -116,20 +153,50 @@ final class CannedJobCatalogWriter
         User $actor,
         ?int $expectedLockVersion = null,
         ?string $expectedUpdatedAt = null,
+        mixed $categoryId = null,
+        bool $categorySubmitted = false,
     ): WorkTemplate {
         abort_unless(CannedJobCatalogAccess::canCreate($actor), 403);
         $copyMoney = CannedJobCatalogAccess::canPrice($actor);
 
-        return DB::transaction(function () use ($source, $copyMoney, $expectedLockVersion, $expectedUpdatedAt): WorkTemplate {
+        return WorkTemplateCategoryCatalog::assignmentTransaction(function () use ($source, $copyMoney, $expectedLockVersion, $expectedUpdatedAt, $categoryId, $categorySubmitted): WorkTemplate {
+            $preview = WorkTemplate::query()->whereKey($source->id)->firstOrFail();
+            $sourceCategory = null;
+            if (WorkTemplateCategoryCatalog::schemaReady()) {
+                $preview->loadMissing('category');
+                $sourceCategory = $preview->category;
+            }
+            $intended = $categorySubmitted
+                ? WorkTemplateCategoryCatalog::nullableId($categoryId)
+                : WorkTemplateCategoryCatalog::defaultDuplicateCategory($sourceCategory);
+            $lockedCategories = WorkTemplateCategoryCatalog::lockCategories([
+                WorkTemplateCategoryCatalog::schemaReady() ? $preview->category_id : null,
+                $intended,
+            ]);
+
             $locked = WorkTemplate::query()->whereKey($source->id)->lockForUpdate()->firstOrFail();
             $lines = $locked->lines()->orderBy('position')->lockForUpdate()->get();
+
+            WorkTemplateCategoryCatalog::assertLockedCategoryIds($lockedCategories, [
+                WorkTemplateCategoryCatalog::schemaReady() ? $locked->category_id : null,
+                $intended,
+            ]);
 
             if ($expectedLockVersion !== null) {
                 abort_unless((int) $locked->lock_version === $expectedLockVersion, 403);
                 abort_unless($locked->updated_at?->toJSON() === $expectedUpdatedAt, 403);
             }
 
-            $copy = WorkTemplate::query()->create([
+            $lockedCategory = null;
+            if (WorkTemplateCategoryCatalog::schemaReady()) {
+                $locked->loadMissing('category');
+                $lockedCategory = $locked->category;
+            }
+            $resolvedCategory = $categorySubmitted
+                ? WorkTemplateCategoryCatalog::resolveNewAssignment($categoryId)
+                : WorkTemplateCategoryCatalog::defaultDuplicateCategory($lockedCategory);
+
+            $attributes = [
                 'title' => $locked->title.' (copy)',
                 'description' => $locked->description,
                 'internal_note' => $locked->internal_note,
@@ -137,7 +204,11 @@ final class CannedJobCatalogWriter
                 'recommendation_priority' => $locked->recommendationPriority()?->value,
                 'information_only' => $locked->isInformationOnly(),
                 'position' => ((int) WorkTemplate::query()->max('position')) + 1,
-            ]);
+            ];
+            if (WorkTemplateCategoryCatalog::schemaReady()) {
+                $attributes['category_id'] = $resolvedCategory;
+            }
+            $copy = WorkTemplate::query()->create($attributes);
 
             foreach ($lines as $line) {
                 $copy->lines()->create([
@@ -327,7 +398,10 @@ final class CannedJobCatalogWriter
             abort(409);
         }
 
-        if ((int) $lockVersion !== (int) $template->lock_version) {
+        $parsedVersion = is_int($lockVersion)
+            ? $lockVersion
+            : WorkTemplateCategoryCatalog::lockVersion($lockVersion);
+        if ($parsedVersion !== (int) $template->lock_version) {
             abort(409);
         }
     }

@@ -9,6 +9,7 @@
                 @if ($payload['internal_note'])
                     <p class="text-secondary">Internal note: {{ $payload['internal_note'] }}</p>
                 @endif
+                <p class="mb-2">Category: {{ $categoryLabel ?? 'Uncategorized' }}</p>
                 <p class="small text-secondary mb-2">
                     Work type: {{ $payload['recommendation_intent'] ?: 'maintenance' }}
                     @if (! empty($payload['information_only']))
@@ -21,7 +22,7 @@
                     @foreach ($payload['lines'] as $line)
                         <li>
                             {{ ucfirst($line['type']) }} — {{ $line['description'] }}
-                            @if (! empty($line['quantity']))
+                            @if (array_key_exists('quantity', $line) && $line['quantity'] !== null && $line['quantity'] !== '')
                                 · {{ $line['quantity'] }}
                             @endif
                             @php
@@ -56,6 +57,7 @@
             <input type="hidden" name="internal_note" value="{{ $payload['internal_note'] }}">
             <input type="hidden" name="recommendation_intent" value="{{ $payload['recommendation_intent'] }}">
             <input type="hidden" name="recommendation_posture" value="{{ $payload['recommendation_posture'] ?? ($payload['information_only'] ? 'information_only' : ($payload['recommendation_priority'] ?? '')) }}">
+            <input type="hidden" name="category_id" value="{{ $payload['category_id'] ?? '' }}">
             @foreach ($payload['lines'] as $index => $line)
                 <input type="hidden" name="lines[{{ $index }}][type]" value="{{ $line['type'] }}">
                 <input type="hidden" name="lines[{{ $index }}][description]" value="{{ $line['description'] }}">
@@ -68,7 +70,7 @@
                 @endif
             @endforeach
             <div class="card-footer d-flex justify-content-between">
-                <a href="{{ route('operations.canned-jobs.create') }}" class="btn">Back</a>
+                <a href="{{ $backUrl ?? route('operations.canned-jobs.create', ['resume' => 1]) }}" class="btn">Back</a>
                 <button type="submit" class="btn btn-primary">Save canned job</button>
             </div>
         </form>
