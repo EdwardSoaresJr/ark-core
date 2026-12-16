@@ -44,7 +44,6 @@ final class PortalEstimatePdfController
     private function documentForToken(string $token)
     {
         $accessToken = $this->resolve->execute($token, touchViewed: false);
-
         abort_unless($accessToken !== null, 404);
 
         $repairOrder = $accessToken->repairOrder()->firstOrFail();

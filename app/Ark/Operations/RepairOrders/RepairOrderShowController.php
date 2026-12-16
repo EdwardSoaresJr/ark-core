@@ -146,11 +146,15 @@ class RepairOrderShowController
             ),
             ...InspectionWorkspaceTabBadgeProjection::for($repairOrder, $request->user()),
             'recommendationAwareness' => RecommendationAwarenessProjection::forRepairOrder($repairOrder),
-            'presentationReviewRequired' => $presentation->reviewRequired($repairOrder),
-            'presentationReviewExplanation' => $presentation->reviewExplanation($repairOrder),
-            'presentationRevision' => $presentation->currentRevision($repairOrder),
-            'presentationEligibleConcernIds' => app(\App\Ark\Operations\Presentation\PresentedEstimateSnapshotBuilder::class)
-                ->presentableConcernIds($repairOrder),
+            'presentationRevision' => $presentationRevision = $presentation->currentRevision($repairOrder),
+            'presentationReviewRequired' => $presentationReviewRequired = (bool) $repairOrder->presentation_review_required
+                || ($presentationRevision === null && $repairOrder->concerns->contains(
+                    fn ($concern): bool => $concern->disposition === \App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition::Recommended,
+                )),
+            'presentationReviewExplanation' => $presentationReviewRequired
+                ? $presentation->reviewExplanation($repairOrder)
+                : null,
+            'presentationEligibleConcernIds' => $presentation->presentableConcernIds($repairOrder, $presentationRevision),
         ]);
     }
 }

@@ -95,6 +95,9 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(RepairOrderReadCache::class);
+        $this->app->scoped(\App\Ark\Operations\Documents\EstimateDocumentPdfSnapshot::class);
+        $this->app->scoped(\App\Ark\Operations\Presentation\PresentedEstimateSnapshotBuilder::class);
+        $this->app->scoped(\App\Ark\Operations\Presentation\CustomerEstimatePresentation::class);
         // Unit-of-work memo for Inbox/timeline hot paths; flushed with RepairOrderReadCache.
         $this->app->singleton(CommunicationsRequestMemo::class);
         $this->app->bind(LinkedPartsQuotes::class, UnavailableLinkedPartsQuotes::class);

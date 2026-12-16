@@ -888,9 +888,8 @@ test('token pdf stays unavailable until presentation and then serves the present
     $this->get(route('portal.estimates.pdf.view', ['token' => $plain]))->assertNotFound();
 
     $revision = presentCustomerEstimate($repairOrder);
-
-    $response = $this->get(route('portal.estimates.pdf.view', ['token' => $plain]))
-        ->assertOk();
+    $response = $this->get(route('portal.estimates.pdf.view', ['token' => $plain]));
+    $response->assertOk();
 
     expect($revision->pdf_path)->not->toBeNull()
         ->and($response->getContent())->toStartWith('%PDF');

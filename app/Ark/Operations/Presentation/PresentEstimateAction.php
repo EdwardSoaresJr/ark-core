@@ -6,6 +6,7 @@ use App\Ark\Operations\RepairOrders\BillableWorkReadiness;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 final class PresentEstimateAction
@@ -19,6 +20,15 @@ final class PresentEstimateAction
 
     public function execute(RepairOrder $repairOrder, ?User $actor = null): EstimatePresentationRevision
     {
+        if ($repairOrder->isTerminal()) {
+            $current = $this->presentation->currentRevision($repairOrder);
+            if ($current instanceof EstimatePresentationRevision) {
+                return $current;
+            }
+
+            throw new RuntimeException('Terminal repair orders cannot be changed.');
+        }
+
         $repairOrder->ensureOpenForEditing();
         $repairOrder->loadMissing(['customer', 'concerns.lines', 'lines']);
 
@@ -53,7 +63,11 @@ final class PresentEstimateAction
                 && hash_equals($current->fingerprint, $fingerprint)
                 && $this->presentation->revisionIsEligibleForAuthorization($locked, $current)
             ) {
-                return $current;
+                if (! filled($current->pdf_path) || ! Storage::disk('local')->exists($current->pdf_path)) {
+                    $this->pdfs->generate($current->fresh());
+                }
+
+                return $current->fresh();
             }
 
             $nextNumber = (int) EstimatePresentationRevision::query()
@@ -84,6 +98,7 @@ final class PresentEstimateAction
                 'presentation_review_reason' => null,
             ])->save();
 
+            $this->snapshots->forgetCurrentRevision($locked);
             $this->pdfs->generate($revision->fresh());
 
             return $revision->fresh();

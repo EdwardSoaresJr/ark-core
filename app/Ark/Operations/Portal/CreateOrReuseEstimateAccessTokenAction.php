@@ -35,6 +35,7 @@ final class CreateOrReuseEstimateAccessTokenAction
             return new EstimateAccessTokenResult($previewToken, $plainToken, reused: false);
         }
 
+        $repairOrder->refresh();
         $this->billableWorkReadiness->assertRepairOrderReadyForCustomerEstimate($repairOrder);
 
         if (! $this->presentation->customerMayReviewEstimate($repairOrder)) {

@@ -20,8 +20,6 @@ final class PortalInspectionPdfController
         abort_unless($accessToken !== null, 404);
 
         $repairOrder = $accessToken->repairOrder()->firstOrFail();
-        app(\App\Ark\Operations\Inspections\GuardInspectionCustomerPublication::class)
-            ->abortUnlessReady($repairOrder, 404);
         $mode = $page->normalizeMode($request->query('view'));
         $share = $page->durableShareForPrint($accessToken, $token);
         $html = $page->printHtml($repairOrder, $mode, $share['url'], $share['plain_token']);

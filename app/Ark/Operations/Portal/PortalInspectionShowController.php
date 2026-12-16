@@ -16,10 +16,6 @@ final class PortalInspectionShowController
         $accessToken = $resolve->execute($token, touchViewed: false);
         abort_unless($accessToken !== null, 404);
 
-        $repairOrder = $accessToken->repairOrder()->firstOrFail();
-        app(\App\Ark\Operations\Inspections\GuardInspectionCustomerPublication::class)
-            ->abortUnlessReady($repairOrder, 404);
-
         return $page->renderToken(
             accessToken: $accessToken,
             plainToken: $token,

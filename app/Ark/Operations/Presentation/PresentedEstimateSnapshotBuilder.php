@@ -4,8 +4,9 @@ namespace App\Ark\Operations\Presentation;
 
 use App\Ark\Operations\Documents\CustomerFacingDocumentBoundary;
 use App\Ark\Operations\Documents\DocumentPdfPresenter;
+use App\Ark\Operations\Documents\EstimateDocument;
+use App\Ark\Operations\Documents\EstimateDocumentPdfSnapshot;
 use App\Ark\Operations\Financial\EstimateTotalsCalculator;
-use App\Ark\Operations\Portal\PortalEstimateSnapshot;
 use App\Ark\Operations\RepairOrders\ApprovedWorkScope;
 use App\Ark\Operations\RepairOrders\BillableWorkReadiness;
 use App\Ark\Operations\RepairOrders\EstimateTotals;
@@ -18,7 +19,7 @@ use Illuminate\Validation\ValidationException;
 final class PresentedEstimateSnapshotBuilder
 {
     public function __construct(
-        private readonly PortalEstimateSnapshot $livingSnapshot,
+        private readonly EstimateDocumentPdfSnapshot $pdfSnapshot,
         private readonly EstimateTotalsCalculator $calculator,
         private readonly DocumentPdfPresenter $presenter,
         private readonly CustomerFacingDocumentBoundary $boundary,
@@ -34,8 +35,21 @@ final class PresentedEstimateSnapshotBuilder
     public function livingCustomerSnapshot(RepairOrder $repairOrder): array
     {
         $this->calculator->ensureFinancialTotalsAreCurrent($repairOrder);
+        $repairOrder->loadMissing(['customer', 'vehicle', 'concerns.workGroups.lines', 'concerns.lines', 'lines']);
 
-        return $this->livingSnapshot->forRepairOrder($repairOrder);
+        $document = EstimateDocument::query()
+            ->where('repair_order_id', $repairOrder->id)
+            ->where('document_type', 'estimate')
+            ->first() ?? new EstimateDocument([
+                'repair_order_id' => $repairOrder->id,
+                'document_type' => 'estimate',
+                'snapshot_json' => [],
+            ]);
+        $document->setRelation('repairOrder', $repairOrder);
+
+        return $this->presenter->prepareForCustomer(
+            $this->pdfSnapshot->resolve($document),
+        );
     }
 
     /**
@@ -115,20 +129,35 @@ final class PresentedEstimateSnapshotBuilder
         return $this->boundary->sanitize($this->presenter->prepare($snapshot));
     }
 
+    /** @var array<int, EstimatePresentationRevision|null> */
+    private array $currentRevisionMemo = [];
+
     public function currentRevision(RepairOrder $repairOrder): ?EstimatePresentationRevision
     {
+        $repairOrderId = (int) $repairOrder->id;
+        if (array_key_exists($repairOrderId, $this->currentRevisionMemo)) {
+            return $this->currentRevisionMemo[$repairOrderId];
+        }
+
         if ($repairOrder->current_presentation_revision_id) {
             $revision = EstimatePresentationRevision::query()->find($repairOrder->current_presentation_revision_id);
             if ($revision instanceof EstimatePresentationRevision && $revision->isCurrent()) {
-                return $revision;
+                return $this->currentRevisionMemo[$repairOrderId] = $revision;
             }
+
+            return $this->currentRevisionMemo[$repairOrderId] = EstimatePresentationRevision::query()
+                ->where('repair_order_id', $repairOrder->id)
+                ->whereNull('superseded_at')
+                ->orderByDesc('revision_number')
+                ->first();
         }
 
-        return EstimatePresentationRevision::query()
-            ->where('repair_order_id', $repairOrder->id)
-            ->whereNull('superseded_at')
-            ->orderByDesc('revision_number')
-            ->first();
+        return $this->currentRevisionMemo[$repairOrderId] = null;
+    }
+
+    public function forgetCurrentRevision(RepairOrder $repairOrder): void
+    {
+        unset($this->currentRevisionMemo[(int) $repairOrder->id]);
     }
 
     public function liveFingerprintForPresentedScope(RepairOrder $repairOrder, EstimatePresentationRevision $revision): string
@@ -155,10 +184,10 @@ final class PresentedEstimateSnapshotBuilder
     /**
      * @return list<int>
      */
-    public function presentableConcernIds(RepairOrder $repairOrder): array
+    public function presentableConcernIds(RepairOrder $repairOrder, ?EstimatePresentationRevision $current = null): array
     {
         $repairOrder->loadMissing('concerns');
-        $current = $this->currentRevision($repairOrder);
+        $current ??= $this->currentRevision($repairOrder);
         $previouslyPresented = $current?->concernIds() ?? [];
 
         return $repairOrder->concerns

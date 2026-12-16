@@ -63,7 +63,7 @@ class EstimateDocumentEmailDelivery
     ): array {
         $repairOrder->loadMissing(['customer', 'vehicle']);
 
-        if ($establishPresentation) {
+        if ($establishPresentation && ! $repairOrder->isTerminal()) {
             $this->presentEstimate->execute($repairOrder, $actor);
         }
 
@@ -74,7 +74,13 @@ class EstimateDocumentEmailDelivery
         if ($presentedRevisionId !== null && $revision === null) {
             throw new RuntimeException('Scheduled delivery is missing the presented revision stored at schedule time.');
         }
-        $document = $this->viewablePdf($repairOrder, $actor);
+        $document = filled($revision?->pdf_path)
+            ? ($this->documents->attachablePdfForRepairOrder($repairOrder)
+                ?? EstimateDocument::query()
+                    ->where('repair_order_id', $repairOrder->id)
+                    ->where('document_type', 'estimate')
+                    ->first())
+            : $this->viewablePdf($repairOrder, $actor);
 
         $settings = ShopSettings::current();
         $shopName = $settings->shop_name ?: config('app.name', 'ARK-SMS');
@@ -176,12 +182,15 @@ class EstimateDocumentEmailDelivery
         array $variables,
     ): void {
         $attachments = [];
-        if (! filled($presentedPdfPath)) {
+        if (! filled($presentedPdfPath) && $repairOrder->isTerminal()) {
+            $presentedPdfPath = $document?->pdf_path;
+        }
+        if (! filled($presentedPdfPath) && ! $repairOrder->isTerminal()) {
             throw new RuntimeException('Estimate email must attach the presented revision PDF.');
         }
 
         $pdfPath = $presentedPdfPath;
-        $pdf = $pdfPath === null ? null : Storage::disk('local')->get($pdfPath);
+        $pdf = filled($pdfPath) ? Storage::disk('local')->get($pdfPath) : null;
         if (is_string($pdf) && $pdf !== '') {
             $attachments[] = [
                 'filename' => $pdfFilename,

@@ -269,4 +269,12 @@ final class CustomerEstimatePresentation
     {
         return $this->fingerprint->hash($snapshot);
     }
+
+    /**
+     * @return list<int>
+     */
+    public function presentableConcernIds(RepairOrder $repairOrder, ?EstimatePresentationRevision $current = null): array
+    {
+        return $this->snapshots->presentableConcernIds($repairOrder, $current);
+    }
 }

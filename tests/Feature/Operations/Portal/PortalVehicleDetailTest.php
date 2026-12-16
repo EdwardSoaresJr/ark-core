@@ -32,13 +32,30 @@ test('portal vehicle detail shows active visit and documents', function () {
         'opened_at' => Carbon::parse('2026-03-14 09:00:00'),
     ]);
 
-    RepairOrderConcern::query()->create([
+    $activeConcern = RepairOrderConcern::query()->create([
         'repair_order_id' => $activeRepairOrder->id,
         'summary' => 'Oil Cooler Housing Replacement',
         'disposition' => RepairOrderConcernDisposition::Approved,
         'recommendation_intent' => 'maintenance',
         'position' => 1,
     ]);
+    $activeRepairOrder->lines()->create([
+        'repair_order_concern_id' => $activeConcern->id,
+        'type' => 'labor',
+        'description' => 'Oil cooler housing labor',
+        'quantity' => '1.00',
+        'unit_price_cents' => 18000,
+        'total_cents' => 18000,
+    ]);
+    EstimateDocument::query()->create([
+        'repair_order_id' => $activeRepairOrder->id,
+        'document_type' => FinancialDocumentType::Estimate,
+        'document_number' => 1043,
+        'snapshot_json' => ['totals' => []],
+        'status' => 'generated',
+        'generated_at' => Carbon::parse('2026-03-14 10:00:00'),
+    ]);
+    presentCustomerEstimate($activeRepairOrder);
 
     $closedRepairOrder = RepairOrder::query()->create([
         'customer_id' => $customer->id,
@@ -64,15 +81,6 @@ test('portal vehicle detail shows active visit and documents', function () {
         'snapshot_json' => ['totals' => []],
         'status' => 'issued',
         'generated_at' => Carbon::parse('2026-01-12 17:00:00'),
-    ]);
-
-    EstimateDocument::query()->create([
-        'repair_order_id' => $activeRepairOrder->id,
-        'document_type' => FinancialDocumentType::Estimate,
-        'document_number' => 1043,
-        'snapshot_json' => ['totals' => []],
-        'status' => 'generated',
-        'generated_at' => Carbon::parse('2026-03-14 10:00:00'),
     ]);
 
     $this->post(route('portal.access.challenges.store'), [
@@ -111,14 +119,21 @@ test('portal vehicle detail review estimate links to authorization page', functi
         'opened_at' => Carbon::parse('2026-06-16 09:00:00'),
     ]);
 
-    RepairOrderConcern::query()->create([
+    $activeConcern = RepairOrderConcern::query()->create([
         'repair_order_id' => $activeRepairOrder->id,
         'summary' => 'Overheating',
         'disposition' => RepairOrderConcernDisposition::Recommended,
         'recommendation_intent' => 'maintenance',
         'position' => 0,
     ]);
-
+    $activeRepairOrder->lines()->create([
+        'repair_order_concern_id' => $activeConcern->id,
+        'type' => 'labor',
+        'description' => 'Cooling system diagnosis',
+        'quantity' => '1.00',
+        'unit_price_cents' => 15000,
+        'total_cents' => 15000,
+    ]);
     EstimateDocument::query()->create([
         'repair_order_id' => $activeRepairOrder->id,
         'document_type' => FinancialDocumentType::Estimate,
@@ -127,6 +142,7 @@ test('portal vehicle detail review estimate links to authorization page', functi
         'status' => 'generated',
         'generated_at' => Carbon::parse('2026-06-16 10:00:00'),
     ]);
+    presentCustomerEstimate($activeRepairOrder);
 
     $this->post(route('portal.access.challenges.store'), [
         'contact' => $customer->email,

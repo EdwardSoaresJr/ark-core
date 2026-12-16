@@ -23,6 +23,7 @@ test('customer display is a counter kiosk, not the customer portal estimate', fu
         'unit_price_cents' => 12000,
         'total_cents' => 12000,
     ]);
+    presentCustomerEstimate($repairOrder, $advisor);
 
     $this->actingAs($advisor)
         ->get(route('operations.repair-orders.customer-display', $repairOrder))
