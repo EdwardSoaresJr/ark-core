@@ -202,11 +202,13 @@ test('workspace defaults suggested five hundred while allowing full twenty five 
         ->assertSee('Collect deposit / advance', false)
         ->assertSee('data-payment-workspace-suggested="500.00"', false)
         ->assertSee('data-payment-workspace-max="2500.00"', false)
-        ->assertSee('Suggested deposit: $500.00', false)
-        ->assertSee('Authorized balance remaining: $2500.00', false)
+        ->assertSee('data-payment-workspace-error', false)
+        ->assertDontSee('Suggested deposit: $500.00', false)
+        ->assertDontSee('Authorized balance remaining: $2500.00', false)
+        ->assertDontSee('A deposit is applied toward this repair order.', false)
         ->getContent();
 
-    expect($html)->toContain('You may collect up to the authorized balance.');
+    expect($html)->not->toContain('You may collect up to the authorized balance.');
 
     $entry = app(RecordLedgerEntryAction::class)->recordDeposit(
         $repairOrder,

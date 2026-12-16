@@ -434,6 +434,7 @@ export function arkPaymentCapture(config = {}) {
         card: null,
         cardReady: false,
         cardError: '',
+        hasServerError: Boolean(config.hasServerError),
         busy: false,
         terminalPhase: initialTerminal?.phase ?? '',
         terminalHeadline: initialTerminal?.headline ?? '',
@@ -502,12 +503,74 @@ export function arkPaymentCapture(config = {}) {
 
         init() {
             this.$watch('open', () => this.syncPaymentLayer());
+            this.$watch('cardError', (message) => {
+                if (message) {
+                    this.revealWorkspaceError();
+                }
+            });
+            this.$watch('amount', () => {
+                if (this.amountExceedsMax()) {
+                    this.revealWorkspaceError();
+                }
+            });
             this.syncPaymentLayer();
+
+            this._onPaymentSaveFailed = (event) => {
+                if (! this.open) {
+                    return;
+                }
+
+                const message = String(event?.detail?.message ?? '').trim();
+                if (message) {
+                    this.cardError = message;
+                }
+            };
+            window.addEventListener('ark-workspace-modal-save-failed', this._onPaymentSaveFailed);
 
             this.syncCancelButton();
 
+            if (this.hasServerError) {
+                this.revealWorkspaceError();
+            }
+
             if (this.terminalPhase === 'waiting' || this.terminalPhase === 'processing') {
                 this.queueTerminalPoll();
+            }
+        },
+
+        workspaceErrorVisible() {
+            return Boolean(this.hasServerError || this.cardError || this.amountExceedsMax());
+        },
+
+        revealWorkspaceError() {
+            this.$nextTick(() => {
+                const alert = this.$root?.querySelector?.('[data-payment-workspace-error]');
+                if (alert && this.open && this.workspaceErrorVisible()) {
+                    alert.focus({ preventScroll: false });
+                }
+            });
+        },
+
+        paymentWorkspaceErrorText() {
+            const alert = document.querySelector('[data-payment-workspace-modal] [data-payment-workspace-error]');
+
+            return [...(alert?.querySelectorAll?.('p') ?? [])]
+                .map((node) => node.textContent.trim())
+                .find((text) => text && ! text.startsWith('Amount exceeds')) || '';
+        },
+
+        absorbWorkspaceFailure() {
+            const serverText = this.paymentWorkspaceErrorText();
+
+            if (! this.cardError && serverText) {
+                this.cardError = serverText;
+                this.hasServerError = true;
+            }
+
+            if (this.cardError || this.hasServerError || this.amountExceedsMax()) {
+                this.open = true;
+                this.syncPaymentLayer();
+                this.revealWorkspaceError();
             }
         },
 
@@ -707,6 +770,9 @@ export function arkPaymentCapture(config = {}) {
         destroy() {
             this._terminalDestroyed = true;
             this.clearTerminalTimer();
+            if (this._onPaymentSaveFailed) {
+                window.removeEventListener('ark-workspace-modal-save-failed', this._onPaymentSaveFailed);
+            }
             this.$root?.closest?.('.ops-review-rail')?.classList.remove('ops-review-rail--payment-open');
         },
 
@@ -1104,8 +1170,14 @@ export function arkPaymentCapture(config = {}) {
                     const data = window.Alpine?.$data?.(el);
                     if (data && data !== this && typeof data.submitWorksheetForm === 'function') {
                         const result = await data.submitWorksheetForm(event);
-                        if (result) {
+                        const failure = this.paymentWorkspaceErrorText();
+                        if (failure) {
+                            this.cardError = this.cardError || failure;
+                            this.absorbWorkspaceFailure();
+                        } else if (result) {
                             this.open = false;
+                        } else {
+                            this.absorbWorkspaceFailure();
                         }
 
                         return;
@@ -1244,7 +1316,10 @@ export function arkPaymentCapture(config = {}) {
                 while (el) {
                     const data = alpine?.$data?.(el);
                     if (data && typeof data.submitWorksheetForm === 'function') {
-                        await data.submitWorksheetForm(event);
+                        const result = await data.submitWorksheetForm(event);
+                        if (! result || this.paymentWorkspaceErrorText()) {
+                            this.absorbWorkspaceFailure();
+                        }
                         submitted = true;
                         break;
                     }
