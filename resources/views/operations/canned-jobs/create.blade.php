@@ -12,6 +12,9 @@
             <div class="card-body">
                 @include('operations.canned-jobs.partials.definition-fields', [
                     'canPrice' => $canPrice,
+                    'schemaReady' => $schemaReady,
+                    'showCategory' => true,
+                    'activeCategories' => $activeCategories,
                     'payload' => old() ?: [
                         'title' => '',
                         'description' => '',

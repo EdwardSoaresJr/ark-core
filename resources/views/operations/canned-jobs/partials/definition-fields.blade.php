@@ -24,6 +24,17 @@
             'selectClass' => 'form-select',
         ])
     </div>
+    @if (($schemaReady ?? false) && ($showCategory ?? false))
+        <div class="col-12 col-md-6">
+            @include('operations.canned-jobs.partials.category-select', [
+                'schemaReady' => true,
+                'activeCategories' => $activeCategories ?? [],
+                'selected' => $payload['category_id'] ?? null,
+                'includeArchivedCurrent' => $includeArchivedCurrent ?? false,
+                'currentCategory' => $currentCategory ?? null,
+            ])
+        </div>
+    @endif
     <div class="col-12 col-md-6">
         <label for="canned-job-intent" class="form-label">Work type</label>
         @include('operations.repair-orders.partials.recommendation-intent-select', [

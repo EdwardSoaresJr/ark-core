@@ -13,6 +13,7 @@
 
         <div class="card mb-3">
             <div class="card-body">
+                <p class="mb-2">Category: {{ $template->categoryLabel() }}</p>
                 @if ($template->description)
                     <p>{{ $template->description }}</p>
                 @endif
@@ -34,9 +35,19 @@
             <div class="card-footer d-flex flex-wrap gap-2">
                 <a href="{{ route('operations.canned-jobs.index') }}" class="btn">Back to catalog</a>
                 @if ($canCreate)
-                    <form method="POST" action="{{ route('operations.canned-jobs.duplicate', $template) }}">
+                    <form method="POST" action="{{ route('operations.canned-jobs.duplicate', $template) }}" class="d-flex flex-wrap gap-2 align-items-end">
                         @csrf
-                        <button type="submit" class="btn">Duplicate</button>
+                        @if ($schemaReady)
+                            <div>
+                                @include('operations.canned-jobs.partials.category-select', [
+                                    'schemaReady' => true,
+                                    'activeCategories' => $activeCategories,
+                                    'selected' => $duplicateCategoryId,
+                                    'inputId' => 'canned-job-duplicate-category',
+                                ])
+                            </div>
+                        @endif
+                        <button type="submit" class="btn">{{ $canManage ? 'Duplicate' : 'Review duplicate' }}</button>
                     </form>
                 @endif
                 @if ($canManage && ! $template->isRetired())
@@ -66,8 +77,14 @@
                 <div class="card-body">
                     @include('operations.canned-jobs.partials.definition-fields', [
                         'canPrice' => $canPrice,
+                        'schemaReady' => $schemaReady,
+                        'showCategory' => true,
+                        'activeCategories' => $activeCategories,
+                        'includeArchivedCurrent' => true,
+                        'currentCategory' => $template->category,
                         'payload' => [
                             'title' => $template->title,
+                            'category_id' => $template->category_id,
                             'description' => $template->description,
                             'internal_note' => $template->internal_note,
                             'recommendation_posture' => $template->isInformationOnly() ? 'information_only' : $template->recommendationPriority()?->value,

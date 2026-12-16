@@ -9,6 +9,7 @@
                 @if ($payload['internal_note'])
                     <p class="text-secondary">Internal note: {{ $payload['internal_note'] }}</p>
                 @endif
+                <p class="mb-2">Category: {{ $categoryLabel ?? 'Uncategorized' }}</p>
                 <p class="small text-secondary mb-2">
                     Work type: {{ $payload['recommendation_intent'] ?: 'maintenance' }}
                     @if (! empty($payload['information_only']))
@@ -56,6 +57,7 @@
             <input type="hidden" name="internal_note" value="{{ $payload['internal_note'] }}">
             <input type="hidden" name="recommendation_intent" value="{{ $payload['recommendation_intent'] }}">
             <input type="hidden" name="recommendation_posture" value="{{ $payload['recommendation_posture'] ?? ($payload['information_only'] ? 'information_only' : ($payload['recommendation_priority'] ?? '')) }}">
+            <input type="hidden" name="category_id" value="{{ $payload['category_id'] ?? '' }}">
             @foreach ($payload['lines'] as $index => $line)
                 <input type="hidden" name="lines[{{ $index }}][type]" value="{{ $line['type'] }}">
                 <input type="hidden" name="lines[{{ $index }}][description]" value="{{ $line['description'] }}">

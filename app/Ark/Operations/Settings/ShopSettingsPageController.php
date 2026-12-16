@@ -21,7 +21,6 @@ use App\Ark\Operations\Telephony\TelephonyExtensionDeviceType;
 use App\Ark\Operations\Telephony\TelephonyHealth;
 use App\Ark\Operations\Workboard\JobBoardLaneCatalog;
 use App\Ark\Operations\Workstations\Workstation;
-use App\Ark\Operations\WorkTemplates\WorkTemplate;
 use App\Ark\Platform\Mail\ManagedMailGate;
 use App\Ark\Platform\Payments\ManagedPaymentsGate;
 use App\Ark\Platform\SaasProviderConfigurationGate;
@@ -89,12 +88,6 @@ class ShopSettingsPageController
             'statusCatalogFormData' => app(RepairOrderStatusCatalog::class)->settingsFormData(),
             'jobBoardLanes' => app(JobBoardLaneCatalog::class)->all(),
             'inspectionTemplates' => InspectionTemplateCatalog::settingsFormData(),
-            'workTemplates' => WorkTemplate::query()
-                ->with('lines')
-                ->orderByRaw('retired_at is not null')
-                ->orderBy('position')
-                ->orderBy('title')
-                ->get(),
             'operationalClock' => OperationalClockProjection::resolve(),
             'laborPoliciesMatrix' => ($laborPoliciesMatrix = app(LaborPoliciesMatrixProjection::class)->build()),
             'laborWorkTypeMatrix' => app(LaborWorkTypeMatrixProjection::class)->build(),

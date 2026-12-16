@@ -23,6 +23,7 @@ class WorkTemplate extends Model
         'recommendation_priority',
         'information_only',
         'position',
+        'category_id',
         'retired_at',
         'lock_version',
     ];
@@ -37,6 +38,7 @@ class WorkTemplate extends Model
         return [
             'retired_at' => 'datetime',
             'position' => 'integer',
+            'category_id' => 'integer',
             'lock_version' => 'integer',
             'recommendation_intent' => RecommendationIntentCast::class,
             'recommendation_priority' => RecommendationPriority::class,
@@ -96,6 +98,27 @@ class WorkTemplate extends Model
             ->orderBy('id');
     }
 
+    public function category(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(WorkTemplateCategory::class, 'category_id');
+    }
+
+    public function categoryLabel(): string
+    {
+        if (! WorkTemplateCategoryCatalog::schemaReady() || $this->category_id === null) {
+            return 'Uncategorized';
+        }
+
+        $category = $this->relationLoaded('category') ? $this->category : $this->category()->first();
+        if (! $category instanceof WorkTemplateCategory) {
+            return 'Uncategorized';
+        }
+
+        return $category->isArchived()
+            ? $category->name.' (Archived)'
+            : $category->name;
+    }
+
     public function isRetired(): bool
     {
         return $this->retired_at !== null;
@@ -119,6 +142,26 @@ class WorkTemplate extends Model
         return $query->where(function (Builder $inner) use ($like): void {
             $inner->where('title', 'like', $like)
                 ->orWhere('description', 'like', $like);
+        });
+    }
+
+    public function scopeLibrarySearch(Builder $query, string $term): Builder
+    {
+        $term = trim($term);
+
+        if ($term === '') {
+            return $query;
+        }
+
+        $like = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $term).'%';
+
+        return $query->where(function (Builder $inner) use ($like): void {
+            $inner->whereRaw("title LIKE ? ESCAPE '!'", [$like])
+                ->orWhereRaw("description LIKE ? ESCAPE '!'", [$like])
+                ->orWhereRaw("internal_note LIKE ? ESCAPE '!'", [$like])
+                ->orWhereHas('lines', function (Builder $lines) use ($like): void {
+                    $lines->whereRaw("description LIKE ? ESCAPE '!'", [$like]);
+                });
         });
     }
 

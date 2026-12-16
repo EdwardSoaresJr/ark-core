@@ -140,6 +140,9 @@ final class CannedJobCreateReview
             'recommendation_intent' => $this->blankToNull($payload['recommendation_intent'] ?? null),
             'recommendation_priority' => $this->blankToNull($payload['recommendation_priority'] ?? null),
             'information_only' => (bool) ($payload['information_only'] ?? false),
+            'category_id' => array_key_exists('category_id', $payload) && $payload['category_id'] !== null && $payload['category_id'] !== ''
+                ? (int) $payload['category_id']
+                : null,
             'lines' => [],
         ];
 

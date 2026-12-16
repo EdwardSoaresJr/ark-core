@@ -401,7 +401,7 @@
                                 'defaults' => 'Check In defaults',
                                 'statuses' => 'Shop Board',
                                 'inspections' => 'Inspection checklists',
-                                'saved-work' => 'Common Jobs',
+                                'saved-work' => 'Canned Jobs',
                             ] as $workflowTabKey => $workflowTabLabel)
                                 <li class="nav-item" role="presentation">
                                     <button
@@ -445,9 +445,8 @@
                     </div>
 
                     <div class="card-body" id="workflow-panel-saved-work" role="tabpanel" aria-labelledby="workflow-tab-saved-work" x-show="workflowTab === 'saved-work'" x-cloak>
-                        <h3 class="mb-1">Common Jobs</h3>
-                        <p class="text-secondary small">Repeat jobs that author a Repair Action plus labor, parts, and fees. After Add Work, the template owns nothing - edit the RO normally.</p>
-                        @include('operations.settings.partials.work-template-settings', ['workTemplates' => $workTemplates])
+                        <h3 class="mb-1">Canned Jobs</h3>
+                        @include('operations.settings.partials.work-template-settings')
                     </div>
                 </section>
 

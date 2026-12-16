@@ -33,12 +33,19 @@ final class WorkTemplateSettingsController
             if ($this->review->hasToken($request)) {
                 $this->review->consume($request, $payload, 'create');
             } else {
+                WorkTemplateCategoryCatalog::resolveNewAssignment($payload['category_id'] ?? null);
+
                 return view('operations.canned-jobs.review', [
                     'payload' => $payload,
                     'storeAction' => $this->storeAction($request),
                     'reviewToken' => $this->review->issue($request, $payload, 'create'),
+                    'categoryLabel' => $this->categoryLabel($payload['category_id'] ?? null),
                 ]);
             }
+        }
+
+        if (CannedJobCatalogAccess::requiresCreateReview($request->user())) {
+            WorkTemplateCategoryCatalog::resolveNewAssignment($payload['category_id'] ?? null);
         }
 
         $template = $this->writer->create($payload, $request->user());
@@ -68,8 +75,11 @@ final class WorkTemplateSettingsController
         $expectedLockVersion = null;
         $expectedUpdatedAt = null;
 
+        $categorySubmitted = $request->exists('category_id');
+        $categoryId = $request->input('category_id');
+
         if (CannedJobCatalogAccess::requiresCreateReview($request->user())) {
-            $payload = $this->duplicateReviewPayload($workTemplate, $request->user());
+            $payload = $this->duplicateReviewPayload($workTemplate, $request->user(), $categorySubmitted ? $categoryId : null);
 
             if ($this->review->hasToken($request)) {
                 $confirmed = $this->validated($request);
@@ -77,18 +87,30 @@ final class WorkTemplateSettingsController
                 $state = $this->review->consume($request, $confirmed, 'duplicate', $workTemplate->fresh());
                 $expectedLockVersion = (int) ($state['lock_version'] ?? 0);
                 $expectedUpdatedAt = is_string($state['updated_at'] ?? null) ? $state['updated_at'] : null;
+                $categorySubmitted = true;
+                $categoryId = $confirmed['category_id'] ?? null;
             } else {
+                WorkTemplateCategoryCatalog::resolveNewAssignment($payload['category_id'] ?? null);
+
                 return view('operations.canned-jobs.review', [
                     'payload' => $payload,
                     'storeAction' => $request->routeIs('operations.canned-jobs.*')
                         ? route('operations.canned-jobs.duplicate', $workTemplate)
                         : route('operations.settings.shop.work-templates.duplicate', $workTemplate),
                     'reviewToken' => $this->review->issue($request, $payload, 'duplicate', $workTemplate),
+                    'categoryLabel' => $this->categoryLabel($payload['category_id'] ?? null),
                 ]);
             }
         }
 
-        $copy = $this->writer->duplicate($workTemplate, $request->user(), $expectedLockVersion, $expectedUpdatedAt);
+        $copy = $this->writer->duplicate(
+            $workTemplate,
+            $request->user(),
+            $expectedLockVersion,
+            $expectedUpdatedAt,
+            $categoryId,
+            $categorySubmitted && CannedJobCatalogAccess::requiresCreateReview($request->user()),
+        );
         $status = CannedJobCatalogAccess::canPrice($request->user())
             ? 'Canned job duplicated.'
             : 'This copy keeps the work steps. Catalog prices stay blank until someone with catalog pricing authority sets them.';
@@ -119,7 +141,7 @@ final class WorkTemplateSettingsController
     }
 
     /**
-     * @return array{title: string, description: ?string, internal_note: ?string, recommendation_intent: ?string, recommendation_priority: ?string, information_only: bool, updated_at?: string, lines: list<array<string, mixed>>}
+     * @return array{title: string, description: ?string, internal_note: ?string, recommendation_intent: ?string, recommendation_priority: ?string, information_only: bool, category_id: ?int, updated_at?: string, lines: list<array<string, mixed>>}
      */
     public function validated(Request $request, bool $updating = false): array
     {
@@ -130,6 +152,7 @@ final class WorkTemplateSettingsController
             'recommendation_intent' => ['nullable', 'string', 'max:32'],
             'recommendation_posture' => ['nullable', Rule::in(['must_do', 'should_do', 'could_do', 'information_only'])],
             'review_token' => ['nullable', 'string', 'size:64'],
+            'category_id' => ['nullable'],
             'lines' => ['required', 'array', 'min:1'],
             'lines.*.type' => ['required', Rule::in([
                 RepairOrderLineType::Labor->value,
@@ -186,6 +209,10 @@ final class WorkTemplateSettingsController
             'lines' => $lines,
         ];
 
+        if (! $updating || $request->exists('category_id')) {
+            $payload['category_id'] = WorkTemplateCategoryCatalog::nullableId($request->input('category_id'));
+        }
+
         if ($updating) {
             $payload['updated_at'] = (string) $data['updated_at'];
             $payload['lock_version'] = (int) $data['lock_version'];
@@ -239,15 +266,20 @@ final class WorkTemplateSettingsController
 
     private function afterWrite(Request $request, WorkTemplate $template, string $status): RedirectResponse
     {
-        if ($request->routeIs('operations.canned-jobs.*')) {
-            return redirect()
-                ->route('operations.canned-jobs.show', $template)
-                ->with('status', $status);
+        return redirect()
+            ->route('operations.canned-jobs.show', $template)
+            ->with('status', $status);
+    }
+
+    private function categoryLabel(mixed $categoryId): string
+    {
+        if (! WorkTemplateCategoryCatalog::schemaReady() || $categoryId === null || $categoryId === '') {
+            return 'Uncategorized';
         }
 
-        return redirect()
-            ->route('operations.settings.shop.edit', ['section' => 'workflow', 'workflow-tab' => 'saved-work'])
-            ->with('status', $status);
+        $category = WorkTemplateCategory::query()->find((int) $categoryId);
+
+        return $category instanceof WorkTemplateCategory ? $category->name : 'Uncategorized';
     }
 
     private function storeAction(Request $request): string
@@ -258,12 +290,21 @@ final class WorkTemplateSettingsController
     }
 
     /**
-     * @return array{title: string, description: ?string, internal_note: ?string, recommendation_intent: ?string, recommendation_priority: ?string, recommendation_posture: string, information_only: bool, lines: list<array<string, mixed>>}
+     * @return array{title: string, description: ?string, internal_note: ?string, recommendation_intent: ?string, recommendation_priority: ?string, recommendation_posture: string, information_only: bool, category_id: ?int, lines: list<array<string, mixed>>}
      */
-    private function duplicateReviewPayload(WorkTemplate $workTemplate, mixed $user): array
+    private function duplicateReviewPayload(WorkTemplate $workTemplate, mixed $user, mixed $requestedCategory = null): array
     {
-        $workTemplate->loadMissing('lines');
+        $relations = ['lines'];
+        if (WorkTemplateCategoryCatalog::schemaReady()) {
+            $relations[] = 'category';
+        }
+        $workTemplate->loadMissing($relations);
         $copyMoney = CannedJobCatalogAccess::canPrice($user);
+        $categoryId = $requestedCategory !== null
+            ? WorkTemplateCategoryCatalog::nullableId($requestedCategory)
+            : WorkTemplateCategoryCatalog::defaultDuplicateCategory(
+                WorkTemplateCategoryCatalog::schemaReady() ? $workTemplate->category : null,
+            );
         $informationOnly = $workTemplate->isInformationOnly();
         $priority = $workTemplate->recommendationPriority()?->value;
         $intent = $workTemplate->recommendationIntent()?->value ?? RecommendationIntent::Maintenance->value;
@@ -276,6 +317,7 @@ final class WorkTemplateSettingsController
             'recommendation_priority' => $informationOnly ? null : $priority,
             'recommendation_posture' => $informationOnly ? 'information_only' : (string) ($priority ?? ''),
             'information_only' => $informationOnly,
+            'category_id' => $categoryId,
             'lines' => $workTemplate->lines->map(fn ($line) => [
                 'type' => $line->type->value,
                 'description' => $line->description,
