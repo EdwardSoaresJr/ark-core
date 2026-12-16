@@ -1,175 +1,189 @@
-# Phase 1b architecture proposal
+# Phase 1b architecture — finalized
 
-**Status:** Proposal for independent architecture review and owner approval. Not implemented.  
+**Status:** Approved Phase 1b architecture for implementation.  
 **Preserves:** Phase 1a authorization and financial integrity. Categories are organizational only (D6).  
-**Extends:** `WorkTemplate`. No parallel canned-job model.
+**Extends:** `WorkTemplate`. No parallel canned-job model.  
+**Decisions:** D1b-1 through D1b-12 in [PHASE_1B_DISCOVERY.md](PHASE_1B_DISCOVERY.md).
 
-## Proposed data model
+## Data model
 
 ### `work_template_categories`
 
-One shop-local table. No `shop_id`.
+One shop-local table. No `shop_id`. Tenant isolation is the shop database.
 
 | Column | Rules |
 | --- | --- |
 | `id` | Surrogate primary key. |
-| `key` | Stable identifier. Unique. Immutable after insert. Lowercase snake. Default keys are the twelve accepted keys. Shop-created keys are generated once and never shown as the staff label. |
-| `name` | Display name. Required. Trimmed. Case-insensitive unique across active **and** archived rows. |
-| `position` | Unsigned integer. Shop order. |
-| `archived_at` | Nullable timestamp. Null means the category is available for new assignment. |
-| `is_system` | Boolean. True for the twelve seeded defaults. Staff cannot change `key`. They may rename, reorder, and archive system categories. |
+| `key` | Immutable unique identifier. Lowercase snake. Default keys are the twelve accepted keys. Shop-created keys are generated once and never used as the staff label. |
+| `name` | Display name. Required. Trimmed. |
+| `name_normalized` | Case-insensitive uniqueness key. Stored as the trimmed, whitespace-collapsed, lowercased name. Unique across active and archived rows. Database unique index. |
+| `position` | Unsigned integer. Category library order. |
+| `archived_at` | Nullable timestamp. Null means the category may receive new assignments. |
+| `is_system` | Boolean. True for the twelve seeded defaults. Keys stay immutable. Staff may rename, reorder, and archive system categories, including Other. |
 | `timestamps` | Standard. |
 
-Recommended default keys, in seed order:
+Default keys, in seed order:
 
 `diagnostics`, `maintenance`, `brakes`, `steering_suspension`, `engine_mechanical`, `electrical`, `heating_ac`, `cooling_system`, `transmission_drivetrain`, `tires_wheels`, `exhaust_emissions`, `other`.
 
-Display names remain the accepted list: Diagnostics, Maintenance, Brakes, Steering & Suspension, Engine & Mechanical, Electrical, Heating & A/C, Cooling System, Transmission & Drivetrain, Tires & Wheels, Exhaust & Emissions, Other.
+Display names: Diagnostics, Maintenance, Brakes, Steering & Suspension, Engine & Mechanical, Electrical, Heating & A/C, Cooling System, Transmission & Drivetrain, Tires & Wheels, Exhaust & Emissions, Other.
+
+Reserved filter and routing identifiers: `all`, `uncategorized`. A generated or submitted category key must not equal those values.
+
+Case-insensitive uniqueness uses a stored `name_normalized` column with a unique index. That strategy is consistent on SQLite and MySQL and does not depend on collation. Concurrent creates that collide on the normalized name fail at the database.
 
 ### `work_templates`
 
-Add nullable `category_id` foreign key to `work_template_categories.id`, `ON DELETE RESTRICT`.
+Nullable `category_id` foreign key to `work_template_categories.id`, `ON DELETE RESTRICT`.
 
-Null means **Uncategorized**. Existing rows stay null. Upgrade never infers a category from title, description, recommendation intent, labor type, or demo fixture names.
+Null means Uncategorized. Uncategorized is not a category row. Existing rows stay null. Upgrade never infers a category from title, description, line content, recommendation intent, labor type, or demo fixture names.
 
-The accepted packet illustrated nullable `category_key`. This proposal stores `category_id` and looks up the immutable `key` through the category row. That keeps rename from rewriting thousands of template rows and keeps assignment on a real tenant-local id. Query filters may still accept `category=<key>` in the URL so bookmarks survive display-name changes.
+Filters and bookmarks use the immutable category `key`. Rename does not rewrite template rows.
 
-Index: `(category_id)`, `(retired_at, position)`, and a search-supporting index only if later measurement requires it. Do not add a title unique index; shops may keep similarly named jobs.
+Indexes: `(category_id)`, existing `(retired_at, position)`, and library sort support on `title` plus `id` as the stable secondary key. Do not add a unique title index.
 
-Do **not** add `pricing_policy`, completeness columns, favorite flags, or package fields in 1b.
+Do not add `pricing_policy`, completeness columns, favorite flags, or package fields in 1b.
 
 ### Category invariants
 
-- Rename changes `name` only. Jobs keep the same category.
-- Reorder changes `position` only. Money, rates, tax, and reports are untouched.
-- Archive sets `archived_at`. Jobs keep `category_id`. Active jobs remain usable and visible. The library shows the category name and an Archived marker only when useful for management.
-- Empty categories are allowed. The library filter still lists them so a shop can file jobs into a prepared bucket.
-- Duplicate display names are rejected, including names that collide with an archived category. Restore of an archived category therefore cannot create two “Brakes” rows.
-- A category with assigned jobs cannot be hard-deleted. Archive is the removal path. Hard delete is out of 1b unless a later owner decision adds a move-all-then-delete flow.
-- Uncategorized is a filter state, not a stored category row. Seeding a synthetic Uncategorized category would force a guessed assignment on every legacy job.
-- Categories never write `recommendation_intent`, labor category keys, matrices, tax profiles, or report groupings.
+- Rename changes `name` and `name_normalized` only. Jobs keep the same `category_id`.
+- Reorder changes `position` only.
+- Archive sets `archived_at`. Jobs keep `category_id`. Those jobs stay editable, searchable, and applicable.
+- New assignments may target only an active category, or null.
+- An existing job may keep its current archived assignment. Edit of other fields must not require a category change.
+- Empty categories are allowed.
+- Duplicate display names are rejected, including collisions with archived names.
+- No hard delete. Archive is the only removal path.
+- Categories never write labor categories, rates, matrices, tax, fees, recommendation intent or priority, report groupings, RO snapshots, or workflow state.
 
-### Alternatives considered
+## Routes and controllers
 
-| Alternative | Why it is weaker |
-| --- | --- |
-| JSON list on `ShopSettings` | Weak concurrent edits, no stable row identity, poor archive/job counts, easy to couple with labor categories. |
-| Reuse `labor_categories` | Violates D6. Those keys already drive labor rates and minima. |
-| String `category_key` on templates without a table | Cannot rename, reorder, or archive cleanly. |
-| Many-to-many tags | Overbuilds Phase 1. Shops asked for organizational categories, not a tag cloud. |
-| Auto-file legacy jobs by title keywords | Forbidden. Existing jobs stay Uncategorized until a manage user assigns them. |
+Keep existing 1a routes. Add category and bulk-assignment routes. Keep Settings mutation aliases.
 
-## Proposed route and controller changes
-
-Keep existing 1a routes. Add category routes under the same Records prefix. Keep Settings mutation aliases.
-
-| Method | Route | Gate | Controller intent |
+| Method | Route | Gate | Intent |
 | --- | --- | --- | --- |
 | GET | `/app/canned-jobs` | browse | Paginated library. Query: `q`, `category`, `status`, `sort`, `dir`, `page`. |
-| GET | `/app/canned-jobs/create` | create | Existing create page, plus optional category field when the actor may assign. |
-| POST | `/app/canned-jobs` | create | Existing store/review. Persist category only under the approved assignment rule. |
-| GET | `/app/canned-jobs/{workTemplate}` | browse | Existing show/edit. Category shown; manage may change it. |
-| PUT | `/app/canned-jobs/{workTemplate}` | manage | Existing identity-safe update, including category move. |
-| POST | `.../duplicate` | create | Existing duplicate. Copy `category_id` with structure. Still blank money without pricing. |
+| GET | `/app/canned-jobs/create` | create | Create form, including active-category select. |
+| POST | `/app/canned-jobs` | create | Store and create-only review. Category is part of the reviewed definition. |
+| GET | `/app/canned-jobs/{workTemplate}` | browse | Show. Manage may edit and recategorize. |
+| PUT | `/app/canned-jobs/{workTemplate}` | manage | Identity-safe update, including category move. |
+| POST | `.../duplicate` | create | Duplicate. Create-only users review, including category. |
 | PATCH | `.../retire` / `.../restore` | manage | Unchanged semantics. |
-| GET | `/app/canned-jobs/categories` | manage | Category management. Browse-only users do not receive this page. |
+| POST | `/app/canned-jobs/bulk-category` | manage | Category-only bulk assignment. |
+| GET | `/app/canned-jobs/categories` | manage | Category management. |
 | POST | `/app/canned-jobs/categories` | manage | Create category. |
 | PATCH | `/app/canned-jobs/categories/{category}` | manage | Rename. |
 | PATCH | `/app/canned-jobs/categories/reorder` | manage | Persist position list. |
 | PATCH | `/app/canned-jobs/categories/{category}/archive` | manage | Archive. |
-| PATCH | `/app/canned-jobs/categories/{category}/restore` | manage | Restore archived category. |
+| PATCH | `/app/canned-jobs/categories/{category}/restore` | manage | Restore. |
 
-Optional manage-only move endpoint is unnecessary if the job edit form already assigns category. A library row action may deep-link to the job with the category field focused; a second write path is not required.
+Settings aliases remain POST/PUT/PATCH under `/app/settings/shop/work-templates...` with the same create/manage gates, validation, review, and writer.
 
-Settings aliases remain:
+Successful library and legacy mutations redirect to an accessible Canned Jobs destination. Create-only and catalog-only authors must not be sent to Settings.
 
-- POST/PUT/PATCH `/app/settings/shop/work-templates...` with the same create/manage gates.
-- Successful Settings writes may keep redirecting to Settings Workflow during the compatibility window, or redirect to the library after the owner chooses the Settings disposition.
-
-Do **not** add category query parameters to the RO picker in 1b unless the owner explicitly expands the slice. Picker search stays title/description, active only, limit 25, `repair_orders.manage`.
+RO picker search stays `/app/work-templates/search`, title/description, active only, limit 25, `repair_orders.manage`. No category query parameters in 1b.
 
 Controllers:
 
-- Extend `CannedJobCatalogController::index` for filters, sort, pagination, and category labels. Eager-load category. Do not load every line into the library page.
-- Add `CannedJobCategoryController` for category CRUD. Thin. Authorization on the server.
-- Extend `WorkTemplateSettingsController::validated` and `CannedJobCatalogWriter` to accept `category_id` under the assignment rule. Category changes bump `lock_version` with the rest of the definition write.
-- Duplicate copies `category_id`. If the source category was archived, the copy keeps that assignment; the copy is still a valid definition.
-- Create-only review fingerprint must include category when category is part of the reviewed draft. Confirmation consume remains atomic.
-
-Hosted upgrade window: if `work_template_categories` is absent, the library must still render existing jobs as today, treat all jobs as Uncategorized, and hide category management. Use `SchemaPresence`. Do not 500 the catalog or the picker.
+- `CannedJobCatalogController::index` applies search, filters, allowlisted sort, stable secondary sort, and page size 50. Eager-load category. Do not load every line onto the index. Line-description search uses a bounded `whereHas` or equivalent.
+- `CannedJobCategoryController` owns category CRUD.
+- Bulk assignment uses a dedicated category-only path. It does not resubmit definition payloads.
+- Writer create, update, and duplicate accept category under the assignment rules.
+- Create-only review fingerprint includes the selected category.
+- `SchemaPresence` checks table and `category_id` independently. Negative answers are not cached. Presence keys stay connection- and database-scoped.
 
 ## Permission matrix
 
-Reuse `CannedJobCatalogAccess` and `permission:` middleware. No new capability. No custom roles. Unused controls are omitted; direct HTTP still 403s.
+Reuse `CannedJobCatalogAccess` and `permission:` middleware. No new capability.
 
 | Action | Who | Direct HTTP |
 | --- | --- | --- |
-| See Records → Canned Jobs; browse library; read active definition | RO manage **or** any `canned_jobs.*` | 403 without one of those |
-| See retired definitions; status=retired or status=all | `canned_jobs.manage` | 403 for create-only, pricing-only, RO-only |
+| Records → Canned Jobs; browse library; read active definition | RO manage **or** any `canned_jobs.*` | 403 without one of those |
+| Retired definitions; `status=retired` or `status=all` | `canned_jobs.manage` | 403 for create-only, pricing-only, RO-only |
 | Create / duplicate | `canned_jobs.create` | 403 |
-| Edit structure, retire, restore, move job to a category | `canned_jobs.manage` | 403 |
-| Assign category on the create-only first save | **Owner decision.** Accepted matrix currently puts assignment on manage. | If unapproved, create stores null even if the client posts a category |
-| Category page; create, rename, reorder, archive, restore categories | `canned_jobs.manage` | 403 |
+| Select an existing active category on create or reviewed duplicate | `canned_jobs.create` | 403 without create. Archived destination rejected. |
+| Recategorize an existing definition, including move to Uncategorized | `canned_jobs.manage` | 403 for create-only |
+| Bulk category assignment | `canned_jobs.manage` | 403 otherwise |
+| Category page and category create/rename/reorder/archive/restore | `canned_jobs.manage` | 403 |
+| Edit structure, retire, restore | `canned_jobs.manage` | 403 |
 | Catalog price fields | `canned_jobs.pricing` | Unchanged 1a rules |
 | Apply / picker / recall | `repair_orders.manage` | Unchanged |
-| Settings saved-work GET | `settings.manage` today | Catalog-only authors still cannot open Settings |
+| Settings saved-work GET | `settings.manage` today | Pointer only. No catalog actions the actor cannot use. |
 | Settings template POST aliases | Same canned-job capabilities as the library | Must not become `settings.manage`-only |
-| Labor rates, matrices, tax, reports | Existing Settings / financial capabilities | Category routes must not touch those tables |
+| Labor rates, matrices, tax, fees, reports | Existing Settings / financial capabilities | Category routes must not touch those tables |
 
-`settings.manage` alone is not category-management authority after 1a. A Settings user who lost canned-job manage cannot archive categories.
+Create-only category selection is definition authoring. It is not category-management authority.
 
-Master admin and owner workspace flags do not bypass these checks.
+`settings.manage` alone is not category-management authority. Master admin and owner workspace flags do not bypass these checks.
 
-## Migration strategy
+## Review and duplicate
 
-Forward-only additive migration on each shop database.
+The existing server-issued review token remains: session and actor binding, 900s expiry, payload fingerprint, atomic unused-row consume.
 
-1. Create `work_template_categories` if missing.
-2. Add nullable `work_templates.category_id` if missing. No backfill of assignments.
-3. Insert the twelve default categories where `key` is absent. Idempotent. Do not update name, position, or `archived_at` on existing keys.
-4. Leave every existing `work_templates.category_id` null.
-5. Do not touch RO lines, labor categories, tax, authorization backfill markers, or review tokens.
+Fingerprint includes `category_id` (null for Uncategorized). A category change after review invalidates confirmation.
 
-### Fresh Core installations
+If the selected category is archived between review and confirmation, reject the assignment and do not create the definition. The user must review a valid selection.
 
-Installer migrate creates the table, column, and twelve categories. The library opens empty of jobs and populated with categories. Demo seeders, if an operator later runs them, still leave jobs Uncategorized unless a later explicit fixture assigns categories.
+Duplication:
 
-### Existing Core installations
+- Active source category may be preselected.
+- Archived source category defaults to Uncategorized. The actor may choose an active category. The copy must not receive a new archived assignment.
+- Without `canned_jobs.pricing`, duplicated money stays null.
+- Source identity, lock version, and `updated_at` remain required. Duplicate still locks source and lines inside the write transaction.
 
-Migrate seeds missing default keys only. Existing canned jobs remain queryable by id, title, and the current picker. Library, Settings aliases, retire/restore, duplicate, apply, and search keep working before any shop assigns a category.
+## Assignment, archive, and locking
 
-### Hosted SaaS tenant upgrades
+Lock order for every category-sensitive write:
 
-Same Core migration via `tenants:migrate` after an authorized pin. Each opened tenant database seeds its own twelve categories. Unopened tenants are skipped by existing deploy behavior. This discovery does not authorize a pin or `tenants:migrate` on a live shop.
+1. Destination or target category row, when a category id is involved, `FOR UPDATE`.
+2. Affected `work_templates` rows by ascending id, `FOR UPDATE`.
+3. Their lines, when the write also mutates lines.
 
-If new code lands before a tenant migrate, library and picker fall back as described above. After migrate, Uncategorized jobs appear under All and Uncategorized without a second data rewrite.
+Archive locks the category first. Assignment then waits, re-reads `archived_at`, and rejects a new archived assignment.
 
-### Settings routes and RO picker
+Bulk assignment validates manage authority, every selected id, versions, and destination. Unknown, forged, duplicate, or invalid ids fail the whole operation. Stale `lock_version` fails the whole operation. Success increments each definition `lock_version` and does not change lines, money, notes, or recommendation metadata.
 
-Settings saved-work routes keep resolving the same template ids. Category absence does not change store/update/duplicate/retire/restore. Picker search does not require the category table.
+Dedicated bulk path submits selected ids, expected versions, and destination only.
 
-### Rollback implications
+## Migration and rolling upgrade
 
-Application rollback to Phase 1a code with 1b schema left in place is safe: extra table and nullable column are unused. Schema down() may drop `category_id` and the category table only if no later slice depends on them. Down must not delete `work_templates` or rewrite line money. Prefer leaving additive schema in place on rollback of a hosted pin. Do not run `migrate:fresh`.
+Additive tenant-local migration:
 
-Category seed is idempotent. Re-running migrate or a seed command inserts only missing default keys. It does not un-archive, un-rename, or re-order shop-edited categories.
+1. Create `work_template_categories` if missing, including unique `key` and unique `name_normalized`.
+2. Add nullable `work_templates.category_id` if missing. No assignment backfill.
+3. Insert the twelve defaults where `key` is absent. Do not update existing name, position, or `archived_at`.
+4. Leave existing jobs Uncategorized.
 
-### Default seeding
+Partial completion is supported. Check table and column separately.
 
-Seed inside the migration, not only in `DatabaseSeeder`, so every upgrade path that runs migrations receives the twelve categories. A dedicated seeder may call the same insert-if-missing helper for tests.
+When either is absent:
 
-System categories may be renamed. Their keys stay the accepted keys so documentation, tests, and future filters remain stable.
+- Existing catalog records remain accessible.
+- Picker and apply continue.
+- Jobs display as Uncategorized.
+- Category-management controls are unavailable.
+- Category mutations fail safely.
+- Ordinary create and edit remain compatible.
+- A reviewed submission that includes a category must not silently drop that assignment.
 
-## Financial isolation test obligation
+`SchemaPresence` caches only positives, and only for the current connection and database name. After a later migrate, the next request rechecks. Tenant switches cannot reuse another shop’s positives.
 
-A category create, rename, reorder, archive, or job move must leave unchanged:
+Fresh Core, existing Core, and hosted `tenants:migrate` all run the same migration. This packet does not authorize a live pin or migrate.
+
+Application rollback may leave additive schema in place. Down must not delete templates or rewrite money. Do not run `migrate:fresh` on a shop to recover.
+
+Re-running seed inserts only missing keys. Shop renames, reorders, and archives survive.
+
+## Financial isolation
+
+Category create, rename, reorder, archive, restore, single assignment, and bulk assignment must leave unchanged:
 
 - `ShopSettings` labor categories and rates
 - parts matrices
-- tax profiles
+- tax profiles and shop fees
 - report queries
 - template recommendation intent and priority
-- line `unit_price_cents` / `part_cost_cents`
+- line identities, quantities, prices, and costs
 - RO snapshots
 
-P15 remains a required regression.
+P15 remains required.

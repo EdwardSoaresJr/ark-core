@@ -3,12 +3,12 @@
 **I0 Financial Integrity:** CLOSED on main — merge `9001a417` (PR [#381](https://github.com/EdwardSoaresJr/ark-core/pull/381)).  
 **Phase 1 architecture:** CLOSED on main — merge `4ee1390f` (PR [#383](https://github.com/EdwardSoaresJr/ark-core/pull/383)), accepted SHA `362e02a4`.  
 **Phase 1a implementation:** CLOSED on main — merge `4e41b9f8` (PR [#384](https://github.com/EdwardSoaresJr/ark-core/pull/384)), accepted SHA `8cd026c7`. See [PHASE_1A_CLOSURE.md](PHASE_1A_CLOSURE.md).  
-**Phase 1b:** Discovery only. Implementation unauthorized until independent architecture review and owner approval.  
+**Phase 1b architecture:** Finalized on PR [#385](https://github.com/EdwardSoaresJr/ark-core/pull/385). Decisions D1b-1 through D1b-12 are approved. Implementation is a separate PR and is not a release.  
 **Discovery hub:** [#378](https://github.com/EdwardSoaresJr/ark-core/pull/378).
 
 Historical packet headers that still say “implementation unauthorized” describe the pre-merge review state.
 
-## Start here (Phase 1b discovery)
+## Start here (Phase 1b architecture)
 
 1. [PHASE_1A_CLOSURE.md](PHASE_1A_CLOSURE.md)  
 2. [PHASE_1B_DISCOVERY.md](PHASE_1B_DISCOVERY.md)  
@@ -44,4 +44,4 @@ Historical packet headers that still say “implementation unauthorized” descr
 | [NEXT_PHASE_PROPOSAL.md](NEXT_PHASE_PROPOSAL.md) | Phase 1 pointer |
 | [draft-adrs/](draft-adrs/) | CJ-001–008 |
 
-**Status: Phase 1a closed on main. Phase 1b discovery awaiting independent architecture review and owner approval.**
+**Status: Phase 1a closed on main. Phase 1b architecture decisions are approved. Implementation awaits independent implementation review.**

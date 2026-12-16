@@ -56,6 +56,8 @@ Keys: `diagnostics`, `maintenance`, `brakes`, `steering_suspension`, `engine_mec
 
 `canned_jobs.manage` may create, rename, reorder, archive. Keys stay stable. Uncategorized templates remain. Categories never set rates, matrices, tax, or reports.
 
+Phase 1b D1b-3: create-only users may select an existing active category during initial creation and reviewed duplication. Later reassignment requires `canned_jobs.manage`. See [PHASE_1B_ARCHITECTURE.md](PHASE_1B_ARCHITECTURE.md).
+
 ## Create-only review
 
 Create-only users fill the draft, then review the complete definition before Save. After save they see: “Canned job saved. Editing it requires Manage canned jobs.” No Edit button. Opening the saved job is read-only.
@@ -82,7 +84,8 @@ Rename Common Job to Add Canned Job. Quick apply only when readiness is complete
 | --- | --- |
 | Catalog library | RO manage or any canned-job capability |
 | New / Duplicate / Save as | `canned_jobs.create` |
-| Edit / retire / restore / categories | `canned_jobs.manage` |
+| Edit / retire / restore / recategorize existing jobs / categories / bulk assign | `canned_jobs.manage` |
+| Select active category on create or reviewed duplicate | `canned_jobs.create` |
 | Catalog price inputs | `canned_jobs.pricing` |
 | Add Canned Job | `repair_orders.manage` |
 | Additional Permissions | Staff managers editing another employee |

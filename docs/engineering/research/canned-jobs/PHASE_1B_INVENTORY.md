@@ -1,5 +1,7 @@
 # Phase 1b current-state implementation inventory
 
+**Note:** This inventory describes the post-1a code before Phase 1b implementation. Final architecture is [PHASE_1B_ARCHITECTURE.md](PHASE_1B_ARCHITECTURE.md). Approved decisions supersede earlier discovery recommendations.
+
 **Inspected at:** canonical main `4e41b9f8556b8cb542117fe6db16113bbc85d9c0` after Phase 1a merge.  
 **Method:** source inspection of models, routes, controllers, views, navigation, permissions, Settings, picker search, Tabler collection components, seeders, and tenant migration paths.  
 **Pre-1a audits** [CURRENT_STATE.md](CURRENT_STATE.md), [EXISTING_UI_REVIEW.md](EXISTING_UI_REVIEW.md), and [SOURCE_MAP.md](SOURCE_MAP.md) remain discovery history. This inventory is the post-1a current state.

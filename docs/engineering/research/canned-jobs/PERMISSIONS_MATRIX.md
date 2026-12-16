@@ -168,3 +168,15 @@ Review-before-apply is a UX gate on incomplete readiness. It does not add a capa
 ## CJ-007 and tax fallback
 
 ADR CJ-007 stamped labor minima and the nullable tax fallback stay outside Phase 1a. Neither authorizes a pricing-engine rewrite. Preview and apply continue to call current `LaborAuthority` until CJ-007 is independently accepted.
+
+## Phase 1b category assignment addendum
+
+Approved D1b-3 refines category assignment without adding a capability:
+
+| Action | Capability | Direct HTTP |
+| --- | --- | --- |
+| Select an existing active category while creating or reviewing a duplicate | `canned_jobs.create` | 403 without create. Archived destination rejected. |
+| Recategorize an existing definition, including bulk assignment and move to Uncategorized | `canned_jobs.manage` | 403 |
+| Create, rename, reorder, archive, restore categories | `canned_jobs.manage` | 403 |
+
+Create-only category selection is part of authoring the new definition. It does not grant later recategorize, category CRUD, or catalog money authority. Detail: [PHASE_1B_ARCHITECTURE.md](PHASE_1B_ARCHITECTURE.md).
