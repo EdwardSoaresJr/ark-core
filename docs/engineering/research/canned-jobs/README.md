@@ -1,11 +1,23 @@
 # Canned Jobs — research & design hub
 
 **I0 Financial Integrity:** CLOSED on main — merge `9001a417` (PR [#381](https://github.com/EdwardSoaresJr/ark-core/pull/381)).  
-**Phase 1:** Capability mapping approved. Independent review CONDITIONAL PASS. Guardrail revision pending re-review. Application implementation unauthorized.  
-**Review packet:** PR [#383](https://github.com/EdwardSoaresJr/ark-core/pull/383)  
-**Discovery PR:** [#378](https://github.com/EdwardSoaresJr/ark-core/pull/378) — research preserved; Phase 1 architecture lives on #383.
+**Phase 1 architecture:** CLOSED on main — merge `4ee1390f` (PR [#383](https://github.com/EdwardSoaresJr/ark-core/pull/383)), accepted SHA `362e02a4`.  
+**Phase 1a implementation:** CLOSED on main — merge `4e41b9f8` (PR [#384](https://github.com/EdwardSoaresJr/ark-core/pull/384)), accepted SHA `8cd026c7`. See [PHASE_1A_CLOSURE.md](PHASE_1A_CLOSURE.md).  
+**Phase 1b:** Discovery only. Implementation unauthorized until independent architecture review and owner approval.  
+**Discovery hub:** [#378](https://github.com/EdwardSoaresJr/ark-core/pull/378).
 
-## Start here (Phase 1 review)
+Historical packet headers that still say “implementation unauthorized” describe the pre-merge review state.
+
+## Start here (Phase 1b discovery)
+
+1. [PHASE_1A_CLOSURE.md](PHASE_1A_CLOSURE.md)  
+2. [PHASE_1B_DISCOVERY.md](PHASE_1B_DISCOVERY.md)  
+3. [PHASE_1B_INVENTORY.md](PHASE_1B_INVENTORY.md)  
+4. [PHASE_1B_ARCHITECTURE.md](PHASE_1B_ARCHITECTURE.md)  
+5. [PHASE_1B_LIBRARY.md](PHASE_1B_LIBRARY.md)  
+6. [PHASE_1B_ACCEPTANCE.md](PHASE_1B_ACCEPTANCE.md)
+
+## Accepted Phase 1 packet
 
 1. [OWNER_ACCEPTED_DECISIONS.md](OWNER_ACCEPTED_DECISIONS.md)  
 2. [PHASE_1_REPOSITORY_AUDIT.md](PHASE_1_REPOSITORY_AUDIT.md)  
@@ -32,4 +44,4 @@
 | [NEXT_PHASE_PROPOSAL.md](NEXT_PHASE_PROPOSAL.md) | Phase 1 pointer |
 | [draft-adrs/](draft-adrs/) | CJ-001–008 |
 
-**Status: Guardrail revision after CONDITIONAL PASS. Implementation unauthorized.**
+**Status: Phase 1a closed on main. Phase 1b discovery awaiting independent architecture review and owner approval.**
