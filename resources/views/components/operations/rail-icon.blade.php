@@ -48,6 +48,12 @@
             <path d="M7.5 8.5h5M7.5 11h3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
         </svg>
         @break
+    @case('canned-jobs')
+        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+            <path d="M6 3.5h8v13H6v-13z" stroke="currentColor" stroke-width="1.4" />
+            <path d="M8 7.5h4M8 10.5h4M8 13.5h2.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+        </svg>
+        @break
     @case('repair-orders')
         <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
             <path d="M5 2.5h7l3 3V17a.5.5 0 01-.5.5h-9A.5.5 0 015 17V2.5z" stroke="currentColor" stroke-width="1.4" />

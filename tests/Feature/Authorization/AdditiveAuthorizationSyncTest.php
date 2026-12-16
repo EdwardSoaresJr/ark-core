@@ -36,6 +36,10 @@ test('additive sync creates missing capabilities and default grants on a fresh t
     $summary = app(AdditiveAuthorizationSynchronizer::class)->sync();
 
     expect($summary['permissions_created'])->toContain(ArkCapability::CommunicationsSoftDelete->value)
+        ->and($summary['permissions_created'])->toContain(ArkCapability::CannedJobsCreate->value)
+        ->and($summary['grants_added'])->toContain(ArkRole::Admin->value.':'.ArkCapability::CannedJobsCreate->value)
+        ->and($summary['grants_added'])->toContain(ArkRole::Admin->value.':'.ArkCapability::CannedJobsManage->value)
+        ->and($summary['grants_added'])->toContain(ArkRole::Admin->value.':'.ArkCapability::CannedJobsPricing->value)
         ->and($summary['grants_added'])->toContain(ArkRole::Admin->value.':'.ArkCapability::CommunicationsSoftDelete->value)
         ->and($summary['grants_added'])->toContain(ArkRole::Technician->value.':'.ArkCapability::CommunicationsInternalView->value)
         ->and($summary['grants_added'])->toContain(ArkRole::Technician->value.':'.ArkCapability::CommunicationsCollaborate->value);

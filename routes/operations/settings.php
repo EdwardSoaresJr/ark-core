@@ -21,7 +21,6 @@ use App\Ark\Operations\Staff\StaffMemberController;
 use App\Ark\Operations\Vendors\Http\VendorSettingsController;
 use App\Ark\Operations\Telephony\SimulateIncomingCallController;
 use App\Ark\Operations\Workboard\JobBoardLaneSettingsController;
-use App\Ark\Operations\WorkTemplates\WorkTemplateSettingsController;
 use App\Ark\Platform\Http\PlatformConnectController;
 use App\Ark\Runtime\Authorization\ArkCapability;
 use Illuminate\Support\Facades\Route;
@@ -35,15 +34,19 @@ Route::middleware('permission:'.ArkCapability::SettingsManage->value)->group(fun
             ->name('operations.settings.staff.store');
 
         Route::patch('/app/settings/staff/{user}', [StaffMemberController::class, 'update'])
+            ->whereNumber('user')
             ->name('operations.settings.staff.update');
 
         Route::patch('/app/settings/staff/{user}/deactivate', [StaffMemberController::class, 'deactivate'])
+            ->whereNumber('user')
             ->name('operations.settings.staff.deactivate');
 
         Route::patch('/app/settings/staff/{user}/activate', [StaffMemberController::class, 'activate'])
+            ->whereNumber('user')
             ->name('operations.settings.staff.activate');
 
         Route::post('/app/settings/staff/{user}/resend-invitation', [StaffMemberController::class, 'resendInvitation'])
+            ->whereNumber('user')
             ->name('operations.settings.staff.resend-invitation');
     });
 
@@ -272,17 +275,6 @@ Route::middleware('permission:'.ArkCapability::SettingsManage->value)->group(fun
 
     Route::patch('/app/settings/shop/inspection-templates', InspectionTemplateSettingsController::class)
         ->name('operations.settings.shop.inspection-templates.update');
-
-    Route::post('/app/settings/shop/work-templates', [WorkTemplateSettingsController::class, 'store'])
-        ->name('operations.settings.shop.work-templates.store');
-    Route::put('/app/settings/shop/work-templates/{workTemplate}', [WorkTemplateSettingsController::class, 'update'])
-        ->name('operations.settings.shop.work-templates.update');
-    Route::post('/app/settings/shop/work-templates/{workTemplate}/duplicate', [WorkTemplateSettingsController::class, 'duplicate'])
-        ->name('operations.settings.shop.work-templates.duplicate');
-    Route::patch('/app/settings/shop/work-templates/{workTemplate}/retire', [WorkTemplateSettingsController::class, 'retire'])
-        ->name('operations.settings.shop.work-templates.retire');
-    Route::patch('/app/settings/shop/work-templates/{workTemplate}/restore', [WorkTemplateSettingsController::class, 'restore'])
-        ->name('operations.settings.shop.work-templates.restore');
 
     Route::patch('/app/settings/shop/excellence', [ShopOperationsSettingsController::class, 'updateExcellence'])
         ->name('operations.settings.shop.excellence.update');

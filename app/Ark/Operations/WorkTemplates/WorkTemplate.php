@@ -24,6 +24,7 @@ class WorkTemplate extends Model
         'information_only',
         'position',
         'retired_at',
+        'lock_version',
     ];
 
     protected $attributes = [
@@ -36,6 +37,7 @@ class WorkTemplate extends Model
         return [
             'retired_at' => 'datetime',
             'position' => 'integer',
+            'lock_version' => 'integer',
             'recommendation_intent' => RecommendationIntentCast::class,
             'recommendation_priority' => RecommendationPriority::class,
             'information_only' => 'boolean',

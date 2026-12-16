@@ -6,11 +6,13 @@ use App\Ark\Operations\Labor\RecordTechnicianCompensationAgreementAction;
 use App\Ark\Operations\Labor\TechnicianFloorWageSuggestion;
 use App\Ark\Operations\Labor\TechnicianLaborPayBasis;
 use App\Ark\Runtime\Authorization\ArkRole;
+use App\Ark\Runtime\Authorization\StaffCapabilityDelegation;
 use App\Ark\Runtime\Preferences\DisplayTheme;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -21,6 +23,7 @@ class StaffMemberController
     public function __construct(
         private readonly StaffInvitationIssuer $invitations,
         private readonly RecordTechnicianCompensationAgreementAction $compensationAgreements,
+        private readonly StaffCapabilityDelegation $delegation,
     ) {}
 
     public function store(Request $request): RedirectResponse
@@ -39,6 +42,7 @@ class StaffMemberController
         ]);
 
         $roles = $this->normalizeRoles($data['roles']);
+        $this->guardAdminRoleAssignment($roles, null, $request->user());
         $payBasis = $this->laborPayBasisFromInput($data, $roles);
 
         $user = User::query()->forceCreate([
@@ -97,10 +101,15 @@ class StaffMemberController
             'floor_rate' => ['nullable', 'numeric', 'min:0', 'max:9999'],
             'workday_hours' => ['nullable', 'numeric', 'min:1', 'max:24'],
             'operator_pin' => ['nullable', 'string', 'size:4', 'regex:/^\d{4}$/'],
+            'extra_permissions' => ['sometimes', 'array'],
+            'extra_permissions.*' => ['string'],
+            'extra_permissions_submitted' => ['sometimes', 'boolean'],
         ]);
 
         $roles = $this->normalizeRoles($data['roles']);
+        $this->guardAdminRoleAssignment($roles, $user, $request->user());
         $this->guardRoleChange($user, $roles, $request->user());
+
         $payBasis = $this->laborPayBasisFromInput($data, $roles, $user);
 
         $user->forceFill([
@@ -125,10 +134,16 @@ class StaffMemberController
             $user->setOperatorPin((string) $data['operator_pin']);
         }
 
-        $user->save();
-        $user->syncRoles($roles);
+        DB::transaction(function () use ($request, $user, $roles, $data): void {
+            $user->save();
+            $user->syncRoles($roles);
 
-        $this->syncCompensationAgreementHistory($user, $roles, $request->user());
+            if ($request->boolean('extra_permissions_submitted') || $request->exists('extra_permissions')) {
+                $this->delegation->apply($request->user(), $user, array_values($data['extra_permissions'] ?? []));
+            }
+
+            $this->syncCompensationAgreementHistory($user, $roles, $request->user());
+        });
 
         return $this->redirectToStaffSettings($user->name.' updated.');
     }
@@ -208,6 +223,24 @@ class StaffMemberController
             $user->roles->pluck('name')->intersect($this->staffRoleValues())->isNotEmpty(),
             404,
         );
+    }
+
+    /**
+     * @param  list<string>  $newRoles
+     */
+    private function guardAdminRoleAssignment(array $newRoles, ?User $target, User $actor): void
+    {
+        $wantsAdmin = in_array(ArkRole::Admin->value, $newRoles, true);
+        $hadAdmin = $target?->hasRole(ArkRole::Admin->value) ?? false;
+        $actorIsAdmin = $actor->hasRole(ArkRole::Admin->value);
+
+        if (($wantsAdmin !== $hadAdmin) && ! $actorIsAdmin) {
+            abort(403);
+        }
+
+        if ($target !== null && $target->is($actor) && $wantsAdmin && ! $hadAdmin) {
+            abort(403);
+        }
     }
 
     private function guardRoleChange(User $user, array $newRoles, User $actor): void

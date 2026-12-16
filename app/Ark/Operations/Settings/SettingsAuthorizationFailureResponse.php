@@ -16,6 +16,23 @@ final class SettingsAuthorizationFailureResponse
             return null;
         }
 
+        // Catalog aliases and Staff extras stay HTTP 403. Shop-settings HTML still redirects.
+        if ($request->routeIs('operations.settings.shop.work-templates.*')) {
+            return null;
+        }
+
+        if ($request->routeIs('operations.settings.staff.update')) {
+            return null;
+        }
+
+        if ($request->routeIs('operations.settings.staff.store')) {
+            $roles = array_map('strval', (array) $request->input('roles', []));
+
+            if (in_array('admin', $roles, true)) {
+                return null;
+            }
+        }
+
         if (DevRolePretend::isActive()) {
             $message = 'Choose "Return to admin access" in the account menu before using shop settings.';
 

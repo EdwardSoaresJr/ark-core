@@ -1,7 +1,10 @@
 <?php
 
+use App\Ark\Operations\Learn\ArkademyUrls;
 use App\Ark\Operations\Settings\ShopSettings;
+use App\Ark\Operations\Staff\NullStaffNavigationAugmentor;
 use App\Ark\Operations\Staff\StaffNavigation;
+use App\Ark\Operations\Staff\StaffNavigationAugmentor;
 use App\Ark\Operations\Workstations\WorkstationPresence;
 use App\Ark\Runtime\Authorization\ArkRole;
 use App\Models\User;
@@ -95,7 +98,7 @@ test('each role sees its destinations in order', function (callable $makeUser, a
     'admin' => [fn () => User::factory()->create()->assignRole(ArkRole::Admin->value), [
         '' => ['dashboard', 'time-clock'],
         'Operations' => ['job-board', 'work-queues', 'schedule', 'communications'],
-        'Records' => ['repair-orders', 'vehicles', 'customers', 'contacts'],
+        'Records' => ['repair-orders', 'canned-jobs', 'vehicles', 'customers', 'contacts'],
         'Financials' => ['accounts-receivable'],
         'Business' => ['cockpit', 'reports', 'day-review', 'tech-production'],
         'System' => ['stations', 'settings'],
@@ -103,7 +106,7 @@ test('each role sees its destinations in order', function (callable $makeUser, a
     'advisor' => [fn () => User::factory()->create()->assignRole(ArkRole::Advisor->value), [
         '' => ['dashboard', 'time-clock'],
         'Operations' => ['job-board', 'work-queues', 'schedule', 'communications'],
-        'Records' => ['repair-orders', 'vehicles', 'customers', 'contacts'],
+        'Records' => ['repair-orders', 'canned-jobs', 'vehicles', 'customers', 'contacts'],
         'Financials' => ['accounts-receivable'],
         'Business' => ['cockpit', 'reports'],
     ]],
@@ -229,7 +232,7 @@ test('each shell marks the current destination', function (): void {
         ->followingRedirects()
         ->get(route('operations.learn.index'))
         ->assertOk()
-        ->assertSee('href="'.\App\Ark\Operations\Learn\ArkademyUrls::staffNavUrl().'" class="ops-rail-link ops-rail-link--active"', false);
+        ->assertSee('href="'.ArkademyUrls::staffNavUrl().'" class="ops-rail-link ops-rail-link--active"', false);
 
     $this->actingAs($admin)
         ->get(route('operations.customers.search'))
@@ -244,7 +247,7 @@ test('every destination has a legacy rail icon', function (): void {
         ->flatMap(fn (ArkRole $role): array => array_merge(...array_values(navigationKeys(User::factory()->create()->assignRole($role->value)))))
         ->unique();
 
-    expect($keys)->toHaveCount(19);
+    expect($keys)->toHaveCount(20);
 
     foreach ($keys as $key) {
         expect(Blade::render('<x-operations.rail-icon :name="$name" />', ['name' => $key]))->toContain('<svg');
@@ -277,8 +280,8 @@ test('both account menus render the shared entries', function (): void {
 });
 
 test('standalone Core uses the null navigation augmentor by default', function (): void {
-    expect(app(\App\Ark\Operations\Staff\StaffNavigationAugmentor::class))
-        ->toBeInstanceOf(\App\Ark\Operations\Staff\NullStaffNavigationAugmentor::class);
+    expect(app(StaffNavigationAugmentor::class))
+        ->toBeInstanceOf(NullStaffNavigationAugmentor::class);
 
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
 
@@ -287,8 +290,8 @@ test('standalone Core uses the null navigation augmentor by default', function (
 
 test('a request-scoped augmentor can insert destinations without Core learning their meaning', function (): void {
     $this->app->scoped(
-        \App\Ark\Operations\Staff\StaffNavigationAugmentor::class,
-        fn (): \App\Ark\Operations\Staff\StaffNavigationAugmentor => new class implements \App\Ark\Operations\Staff\StaffNavigationAugmentor
+        StaffNavigationAugmentor::class,
+        fn (): StaffNavigationAugmentor => new class implements StaffNavigationAugmentor
         {
             public function augment(array $sections, ?User $user, Request $request): array
             {

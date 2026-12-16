@@ -10,8 +10,10 @@ use App\Ark\Operations\Settings\ShopSettings;
 use App\Ark\Operations\Work\WorkQueue;
 use App\Ark\Operations\Workstations\WorkstationPresence;
 use App\Ark\Runtime\Authorization\ArkCapability;
+use App\Ark\Runtime\Authorization\CannedJobCatalogAccess;
 use App\Ark\Runtime\Authorization\DevRolePretend;
 use App\Ark\Runtime\DemoInstall;
+use App\Ark\Runtime\HostedRuntime;
 use App\Models\User;
 use App\Support\Branding\Branding;
 use Illuminate\Http\Request;
@@ -38,6 +40,7 @@ final class StaffNavigation
         $managesCustomers = $can(ArkCapability::CustomersManage);
         $managesDirectory = $can(ArkCapability::DirectoryManage);
         $viewsRepairOrders = $can(ArkCapability::RepairOrdersView);
+        $browsesCannedJobs = CannedJobCatalogAccess::canBrowse($user);
         $usesBusinessWorkspace = BusinessWorkspaceAccess::allows($user);
         $usesOwnerWorkspace = $user?->canAccessOwnerWorkspace() ?? false;
         $showsArkademy = ($produces || $operates) && ! DemoInstall::isDemo() && config('ark.arkademy_in_navigation');
@@ -67,6 +70,7 @@ final class StaffNavigation
                 'visible' => true,
                 'items' => [
                     self::item('repair-orders', 'Repair Orders', 'file-text', route('operations.repair-orders.index'), ['operations.repair-orders.*'], $viewsRepairOrders),
+                    self::item('canned-jobs', 'Canned Jobs', 'list-check', route('operations.canned-jobs.index'), ['operations.canned-jobs.*'], $browsesCannedJobs),
                     self::item('vehicles', 'Vehicles', 'car', route('operations.vehicles.search'), ['operations.vehicles.*'], $managesCustomers),
                     self::item('customers', 'Customers', 'users', route('operations.customers.search'), ['operations.customers.*'], $managesCustomers),
                     self::item('contacts', 'Contacts', 'address-book', route('operations.directory.index'), ['operations.directory.*'], $managesDirectory),
@@ -100,7 +104,7 @@ final class StaffNavigation
                         'device-desktop',
                         route('operations.shop.communications'),
                         ['operations.shop.*'],
-                        $managesSettings && ! \App\Ark\Runtime\HostedRuntime::isHostedProduct(),
+                        $managesSettings && ! HostedRuntime::isHostedProduct(),
                     ),
                     self::item('settings', 'Settings', 'settings', route('operations.settings.shop.edit'), ['operations.settings.*'], $managesSettings),
                 ],
