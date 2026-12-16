@@ -26,7 +26,7 @@ Derived blockers are facts. Optional labels are judgments. Do not encode the sam
 | Candidate | Disposition | Reason |
 | --- | --- | --- |
 | Ready for Work | Derived | Authorized, parts ready, not started. Current hidden slug. |
-| Waiting Parts | Derived blocker + default board column | Must be per approved remaining work, not whole RO unless all remaining authorized work is blocked. Optional manual override label with reason. Current concern sync updates only after a procurement PATCH. |
+| Waiting Parts | Derived blocker + default board column | Must be per approved remaining work, not whole RO unless all remaining authorized work is blocked. Optional manual override label with reason. Current advisor column follows stored `waiting_parts`. Concern sync updates only after a procurement PATCH. Parts pressure chips can appear without moving the card. |
 | Awaiting Technician | Derived | No Repair Action owner and no assigned technician. Solo shops suppress. |
 | Awaiting Bay | Optional label | Bay scheduling is not in current lifecycle authority. Do not invent bay engine here. |
 | Repairing | Derived from production In Progress | Optional label. |

@@ -53,7 +53,9 @@ For later implementation after owner approval. This packet itself is accepted wh
 - Technicians can start/complete authorized production without gaining close permission.
 - Clock out does not complete work.
 - Concern Completed, not Repair Action `complete`, is the production-complete authority unless Slice 3 moves production onto Repair Actions.
-- Mobile work list and mobile RO view use one assignment unit.
+- Mobile work list, mobile RO view, technician My Bay, and Today Assigned work use one assignment unit.
+- Shop Board technician filter matches every Repair Action owner on the RO.
+- Catalog sync does not re-enable a shop-deactivated system lane.
 
 ### Permissions
 

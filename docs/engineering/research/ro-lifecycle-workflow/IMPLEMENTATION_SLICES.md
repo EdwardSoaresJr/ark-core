@@ -66,13 +66,13 @@ Not authorized until owner approval. Order follows the dependency audit: integri
 
 ## Slice 4 — Shop Board projection
 
-**Scope:** Columns from primary + derived blockers. Keep five defaults. Rename/color/order already exist. No drag. WIP cars with parts/approval chips.
+**Scope:** Columns from primary + derived blockers. Keep five defaults. Rename/color/order already exist. No drag. WIP cars with parts/approval chips. Technician filter matches every Repair Action owner. Catalog sync must preserve shop lane active/name/sort. Waiting Parts column follows derived approved-parts blockers, not a leftover `waiting_parts` slug alone.
 
 **Dependencies:** Slices 2–3.
 
-**Migration:** lane mapping from old slugs.
+**Migration:** lane mapping from old slugs. Do not let later status-catalog sync restore a deactivated system lane.
 
-**Tests:** scenario 8, 10, 16; archived label fallback; closed off board.
+**Tests:** scenario 8, 10, 16; archived label fallback; closed off board; `?tech=` matches the second Repair Action owner; deactivated system lane stays inactive after catalog sync.
 
 **Rollback:** previous lane-by-status mapping.
 
@@ -86,7 +86,7 @@ Not authorized until owner approval. Order follows the dependency audit: integri
 
 **Migration:** none beyond settings default.
 
-**Tests:** technician cannot close; can complete own authorized work. Mobile exception HTTP requires manage and the action still refuses technicians. Mobile work list and RO view use the same assignment rule. Desktop technician surfaces either keep documented shop-wide discovery or gain assignment scope as a later security slice; do not silently widen the gap.
+**Tests:** technician cannot close; can complete own authorized work. Mobile exception HTTP requires manage and the action still refuses technicians. Mobile work list, mobile RO view, technician My Bay, and Today Assigned work use the same assignment rule. An In Progress RO assigned only through Primary Technician remains visible to that technician. Desktop technician surfaces either keep documented shop-wide discovery or gain assignment scope as a later security slice; do not silently widen the gap. Rename or retitle Today “Parts received” so it is not a receipt claim.
 
 **Rollback:** previous technician lanes by slug.
 

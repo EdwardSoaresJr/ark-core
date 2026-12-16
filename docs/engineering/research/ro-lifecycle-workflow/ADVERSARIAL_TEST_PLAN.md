@@ -87,6 +87,13 @@ For later implementation. Cases below are requirements, not results. This review
 57. Repair Action `complete` does not complete the concern or bypass work-completion authorization.
 58. Technician who owns a Repair Action and is not the RO assignee cannot be shown a work-list card that the RO view then refuses, unless the owner accepts two assignment units.
 59. Flag hours for a multi-owner concern follow the documented attribution rule, not an accidental RO assignee.
+60. In Progress RO with Primary Technician and no Repair Action owner is visible on that technician’s My Bay and Today Assigned work, unless the owner accepts RA-owner-only membership.
+61. Repair Action owner who is not Primary Technician remains on Today Assigned work after My Bay membership.
+62. Shop Board `?tech=` returns a split job for the second Repair Action owner.
+63. Customer-supplied line edit cannot jump procurement outside the transition graph, and the concern Waiting Parts blocker updates after that edit.
+64. Line delete of the last unresolved approved part clears concern Waiting Parts without a procurement PATCH.
+65. Deactivated, renamed, or reordered system Shop Board lane survives `repair-orders:sync-status-catalog`.
+66. Today technician section labeled as parts receipt lists receipt events, or the label matches Ready to start.
 
 ## Accessibility / UX abuse
 

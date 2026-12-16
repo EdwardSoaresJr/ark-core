@@ -248,7 +248,7 @@ Mobile `StoreRepairOrderLine` writes `SyncLinePricingReadiness` attributes (`:78
 
 ### DEF-53 Parts production sync runs only on the procurement PATCH
 
-`ScopeProductionStatusFromPartsSync` is called only from `PartProcurementTransition::move` (`:63-71`). Desktop and mobile line create write `procurement_state` without that sync. `RepairOrderLineUpdateController` can persist a new procurement state from the editor (`:123`) and does not sync concern production. Concern Waiting Parts is derived from every part line on a production-tracked concern (`ScopeProductionStatusFromPartsSync.php:69-76`, `:107-110`). RO Ready-for-Work blocks unresolved Approved parts only (`RepairOrder.php:851-855`). Concern production and RO parts gates can disagree after create/edit.
+`ScopeProductionStatusFromPartsSync` is called only from `PartProcurementTransition::move` (`:63-71`). Desktop and mobile line create write `procurement_state` without that sync. `RepairOrderLineUpdateController` can persist a new procurement state from the editor (`:123`) and does not sync concern production. `DestroyRepairOrderLine` deletes the line without that sync (`:43-46`). Concern Waiting Parts is derived from every part line on a production-tracked concern (`ScopeProductionStatusFromPartsSync.php:69-76`, `:107-110`). RO Ready-for-Work blocks unresolved Approved parts only (`RepairOrder.php:851-855`). Concern production and RO parts gates can disagree after create/edit/delete.
 
 ### DEF-54 Testing Package is staff-authorized while the concern stays Recommended
 
@@ -273,6 +273,38 @@ Technician work list includes ROs that have a Repair Action owned by that user (
 ### DEF-59 Competing disposition writers
 
 There is no single concern-disposition authority. Worksheet/mobile use `UpdateConcernDispositionAction`. Portal authorize and staff Record-approval use `RecordCustomerAuthorizationAction`. Revoke uses `RevokeCustomerAuthorizationAction`. Testing Package and concern create write Recommended/Draft directly. Later lifecycle work must keep one contractual write path, or explicitly dual-write events, production reset, I0, and `ApprovedWorkScope`.
+
+## Shop Board, technician membership, and parts-writer defects
+
+Verified on Core `4e41b9f8` after the concern/Repair Action pass. Alternative C still holds. Home Shop Board remains a status projection with no drag writer. These findings change Slice 4/5 membership and parts-sync work.
+
+### DEF-60 Technician In Progress board membership ignores Primary Technician
+
+`WorkboardLens::filterRepairOrders` keeps an In Progress RO only when the technician owns a Repair Action (`:150`, `:160-167`). Lifecycle In Progress still accepts `assigned_technician_id` or a Repair Action owner (`RepairOrderLifecycleTransition.php:107-116`). An In Progress RO with only Primary Technician and no Repair Action owner is therefore startable and absent from technician My Bay. Today technician sections start from that same lens (`TodayOperationalComposer.php:61-66`). Waiting Parts and Quality Check use `default => true`, so every technician sees those cars.
+
+### DEF-61 Today Assigned work drops Repair Action owners who are not Primary Technician
+
+After the RA-owner lens, `TodayOperationalComposer::technicianActions` skips an In Progress RO when `assigned_technician_id` is set and is not the current user (`:359-362`). A technician who owns a Repair Action on another person’s Primary Technician RO can be on My Bay and still missing from Today Assigned work.
+
+### DEF-62 Shop Board technician filter matches only the first owned Repair Action
+
+`JobBoardListPageBuilder::matchesTech` takes the first owned work group, then falls back to `assigned_technician_id` (`:329-339`). A second Repair Action owner on a split job does not match `?tech=` unless that user is also the first owner or the RO assignee. Scenario 7’s current board filter is not “either owner.”
+
+### DEF-63 Customer-supplied line edit bypasses the procurement graph
+
+Procurement PATCH is graph-gated (`PartProcurementTransition.php:27-30`) and then syncs concern production. Line update can write `Received` or `AwaitingCustomer` from customer posture (`RepairOrderLinePartMetadata.php:85-87`, `RepairOrderLineUpdateController.php:50,123`) without that graph and without `ScopeProductionStatusFromPartsSync`.
+
+### DEF-64 Status-catalog sync rewrites system Shop Board lanes
+
+`JobBoardLaneCatalogDefaults::sync` fills existing system lanes from defaults, including `active => true`, `name`, and `sort_order`, and preserves only color (`:120-134`). Sync runs from `RepairOrderStatusCatalogDefaults::sync` (`:379-380`) and from `repair-orders:sync-status-catalog`. A shop that deactivated, renamed, or reordered a system lane can have that lane restored by catalog sync.
+
+### DEF-65 Today “Parts received” is Ready to start, not parts receipt
+
+Technician Today section `parts_received` is titled “Parts received” and lists Approved / Ready for Work with copy “Ready to start” (`TodayOperationalComposer.php:108-123`). The section is a dispatch queue, not a receipt event.
+
+### DEF-66 Default technicians cannot change part procurement or Repair Action communication
+
+Web procurement PATCH and Repair Action communication require `repair_orders.manage` (`routes/web.php:2084-2086`, `:2000-2002`). Default technicians have view, production, and lifecycle, not manage (`config/ark-permissions.php:82-88`). They can change concern production. Parts receipt and Repair Action Latest Update/status remain advisor/manage work unless a shop adds manage.
 
 ## Not claimed
 

@@ -82,7 +82,7 @@ Same as 5, plus Deferred sibling. Deferred remains visible, out of total, follow
 | Board | WIP; tech filter shows either assignee/owner |
 | Advisor | sees both RA owners; RO assignee may be one person |
 
-Current RO assignee cannot represent both. RA owners can.
+Current RO assignee cannot represent both. RA owners can. Shop Board `?tech=` matches only the first owned Repair Action, then the RO assignee. Technician My Bay In Progress requires Repair Action ownership. Today Assigned work can still drop an RA owner who is not Primary Technician.
 
 ## 8. One Repair Action waiting for parts
 
@@ -93,7 +93,7 @@ Current RO assignee cannot represent both. RA owners can.
 | Board | WIP + parts chip (recommended). Not whole-car Waiting Parts if other authorized work proceeds |
 | Secondary | Waiting Parts only if shop wants the label |
 
-Current: RO `waiting_parts` is a whole-RO slug. Parts do not auto-set it. Ready for Work is the only RO transition blocked by unresolved approved parts.
+Current: RO `waiting_parts` is a whole-RO slug. Parts do not auto-set it. Parts pressure chips can appear on an In Progress card that remains in Work in Progress. Concern Waiting Parts updates only after a procurement PATCH. Ready for Work is the only RO transition blocked by unresolved approved parts.
 
 ## 9. Partial parts receipt
 
@@ -198,7 +198,7 @@ Open `waiting_parts` → primary WIP, derived parts blocker, optional Waiting Pa
 
 ## 30. One-person mobile mechanic
 
-Solo shop: no assignment gate, sole staff auto-assign. Secondary labels off. Board can be a list. Actions: Request approval, Start work, Complete, Close. QC off. I0 and authorization still on.
+Solo shop: assignment gate is skipped only when no active Advisor exists. Sole staff auto-assign requires exactly one active staff user. Operational profile Solo Shop / Mobile Mechanic does not skip assignment by itself. Secondary labels off. Board can be a list. Actions: Request approval, Start work, Complete, Close. QC off. I0 and authorization still on.
 
 ## Contradictions that revised the architecture
 

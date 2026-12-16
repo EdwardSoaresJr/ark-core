@@ -156,9 +156,11 @@ These are bay/package records, not customer authorization. Customer authorizatio
 ## 6. Line / parts / fitment
 
 Part lines carry `PartProcurementState`: `none`, `sourcing`, `ordered`, `partial`, `received`, `backordered`, `installed`, `canceled`, `awaiting_customer`.  
-`PartLineSource`: `shop_supplied` / `customer_supplied`. Customer-supplied labels differ (`PartProcurementState.php:17-43`).
+`PartLineSource`: `shop_supplied` / `customer_supplied`. Customer-supplied labels differ (`PartProcurementState.php:17-43`). Resolved states are Received, Installed, Canceled (`PartProcurementState.php:104-117`). `partial` is a whole-line state, not a received-quantity field.
 
-Unresolved for approved parts: `RepairOrder::hasUnresolvedApprovedParts()` (`RepairOrder.php:851-855`). This blocks Ready for Work only, not In Progress (`RepairOrderLifecycleTransition.php:123-135`).
+Procurement PATCH is graph-gated (`PartProcurementTransitions`) and is the only `ScopeProductionStatusFromPartsSync` caller. Line update can rewrite customer-supplied procurement from posture without that graph. Line delete does not resync concern production. Default technicians lack manage, so they cannot PATCH procurement.
+
+Unresolved for approved parts: `RepairOrder::hasUnresolvedApprovedParts()` (`RepairOrder.php:851-855`). This blocks Ready for Work only, not In Progress (`RepairOrderLifecycleTransition.php:123-135`). `partsPressure()` is derived from approved part lines and does not write RO status. Waiting Parts is therefore both a manual RO slug and a derived pressure/concern-production fact. Execution posture can say “Blocked by parts” unless the RO is already In Progress (`RepairOrder.php:527-530`).
 
 `FitmentStatus::RequiredUnresolved` blocks customer-facing sell (`FitmentStatus.php:16-19`).
 
@@ -180,7 +182,7 @@ Posting (`RepairOrderPosting`) requires issued invoice, zero balance, not Lost, 
 
 ## 9. Appointments
 
-`AppointmentStatus`: scheduled, confirmed, arrived (label “Checked in”), no_show, completed, canceled. Appointment status is independent of RO status. Check-in / intake creates an RO in Draft; it does not complete the appointment automatically in the lifecycle transition class.
+`AppointmentStatus`: scheduled, confirmed, arrived (label “Checked in”), no_show, completed, canceled. `ApplyAppointmentStatus` never mutates RO workflow. Intake that links an appointment writes `repair_order_id` only (`AdvisorIntakeService.php:151-153`). Arrival without an RO still needs Check In (`VisitCheckInAction.php:86-93`). Check-in / intake creates an RO in Draft; it does not complete the appointment automatically in the lifecycle transition class. Creating an appointment may attach an existing RO; it does not create one.
 
 ## 10. Inspections
 
@@ -192,7 +194,7 @@ Checklist item status is observational (`good` / `monitor` / `needs_attention` /
 
 ## 12. Shop Board configuration
 
-`job_board_lanes`: key, name, color, sort_order, active, is_system. Defaults in `JobBoardLaneCatalogDefaults`. Settings route `PATCH /app/settings/shop/job-board-lanes` behind `settings.manage`. Custom statuses may create an own lane (`RepairOrderStatusCatalogUpdater::ensureOwnLane`). Closed / inactive / `show_on_advisor_board = false` statuses return no column.
+`job_board_lanes`: key, name, color, sort_order, active, is_system. Defaults in `JobBoardLaneCatalogDefaults`. Home columns are active lanes sorted by `sort_order` (`JobBoardLaneCatalog.php:45-58`). Settings route `PATCH /app/settings/shop/job-board-lanes` behind `settings.manage`. Custom statuses may create an own lane (`RepairOrderStatusCatalogUpdater::ensureOwnLane`). Closed / inactive / `show_on_advisor_board = false` statuses return no column. `JobBoardLaneCatalogDefaults::sync` rewrites system lane name, sort, and active on catalog sync. Technician board is `/app/workboard`. Advisor `/app/workboard` redirects to Shop Board. There is no lane-move route.
 
 Status catalog settings can rename, recolor, relane, toggle board flags, create custom statuses including terminal, and edit transitions/roles. Custom statuses cannot close: `canTransitionSlug` requires a built-in from-enum for `closed`. Settings never archives a status; `active` is written on create and not updated later.
 

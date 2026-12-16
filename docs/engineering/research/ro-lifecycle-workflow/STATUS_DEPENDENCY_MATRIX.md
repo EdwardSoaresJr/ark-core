@@ -97,9 +97,12 @@ Core `4e41b9f8`. Paths are repository-relative. “Write” means the code store
 | Representation | Part line procurement fields / `PartProcurementState` |
 | RO Waiting Parts | Not auto-written from procurement |
 | Concern Waiting Parts | Derived by `ScopeProductionStatusFromPartsSync` after procurement PATCH only |
-| Line create/update | Can write `procurement_state` without concern sync |
+| Line create/update | Can write `procurement_state` without concern sync. Customer-supplied posture can jump to Received / AwaitingCustomer without the procurement graph |
+| Line delete | `DestroyRepairOrderLine` does not resync concern production |
+| Parts pressure | `RepairOrder::partsPressure()` derived; does not write RO status or board column |
 | Ready for Work | Blocked while Approved parts unresolved |
 | In Progress | Not blocked by unresolved parts |
+| Who may PATCH | `repair_orders.manage` (`routes/web.php:2084-2086`); default technicians cannot |
 
 ## Estimate tokens and portal access
 
@@ -123,9 +126,20 @@ Core `4e41b9f8`. Paths are repository-relative. “Write” means the code store
 | Ledger / balance | Payment, deposit, refund actions. No invoice-void writer found. | Closeout, posting, payment status projection. Voided status is read if present. |
 | `closed_at` | `RepairOrderOperationalDates::applyClose` on Ready Pickup or any terminal slug | `closedBetween` via `closedAtSql` |
 
+## Shop Board columns
+
+| | |
+| --- | --- |
+| Columns | Active `job_board_lanes` (`JobBoardLaneCatalog.php:45-58`) |
+| Card placement | Status `advisor_lane_key`; hide terminal/inactive/hidden-from-board |
+| Writers | None on the home board. Queue chips PATCH lifecycle |
+| Tech filter | First owned Repair Action, then RO assignee (`JobBoardListPageBuilder.php:329-339`) |
+| Technician My Bay | Repair Action owner for In Progress (`WorkboardLens.php:150`) |
+| Catalog sync | `JobBoardLaneCatalogDefaults::sync` rewrites system lane active/name/sort |
+
 ## Appointment / inspection / clock
 
-These statuses are real and operational, but they are not RO lifecycle slugs. Appointment Arrived does not persist RO In Progress. Inspection ratings do not persist RO Completed. Clock Open does not persist concern In Progress.
+These statuses are real and operational, but they are not RO lifecycle slugs. Appointment Arrived does not persist RO In Progress. Intake linking sets `repair_order_id` only. Inspection ratings do not persist RO Completed. Clock Open does not persist concern In Progress.
 
 ## Competing writers
 
@@ -138,7 +152,7 @@ These statuses are real and operational, but they are not RO lifecycle slugs. Ap
 
 ## Catalog configuration writers
 
-`RepairOrderStatusCatalogSettingsController` → `RepairOrderStatusCatalogUpdater` (`settings.manage`). Can rename statuses, toggle board flags, add custom statuses (including terminal), add transitions, change transition roles. Does not archive statuses (`active` is create-only). Custom from-status cannot close (`RepairOrderStatusCatalog.php:343-347`). `JobBoardLaneSettingsController` → lane name/color/order/active.
+`RepairOrderStatusCatalogSettingsController` → `RepairOrderStatusCatalogUpdater` (`settings.manage`). Can rename statuses, toggle board flags, add custom statuses (including terminal), add transitions, change transition roles. Does not archive statuses (`active` is create-only). Custom from-status cannot close (`RepairOrderStatusCatalog.php:343-347`). `JobBoardLaneSettingsController` → lane name/color/order/active. `repair-orders:sync-status-catalog` rewrites system lane name, sort, and active through `JobBoardLaneCatalogDefaults::sync`.
 
 ## SaaS overlay
 

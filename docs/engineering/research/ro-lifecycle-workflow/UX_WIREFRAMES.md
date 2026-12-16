@@ -51,7 +51,7 @@ WIP · parts
 Jordan
 ```
 
-Click opens RO. No drag in first slices. Filters: tech, unassigned, approval, parts.
+Click opens RO. No drag in first slices. Filters: tech, unassigned, approval, parts. Current `?tech=` can miss a second Repair Action owner. Mobile board uses a column select, not drag.
 
 ## Contextual actions
 
@@ -76,7 +76,7 @@ Civic · brakes
 Latest update: …
 ```
 
-Technician does not see Close or Request approval unless granted manage. Production actions stay on the concern/RA. Do not add a second status dropdown.
+Technician does not see Close or Request approval unless granted manage. Production actions stay on the concern/RA. Do not add a second status dropdown. Current My Bay In Progress cards require Repair Action ownership, so a Primary Technician with no Repair Action owner can miss the car.
 
 ## Mobile (advisor)
 

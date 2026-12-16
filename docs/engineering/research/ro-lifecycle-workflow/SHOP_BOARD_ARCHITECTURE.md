@@ -10,11 +10,13 @@ Default lanes (`JobBoardLaneCatalogDefaults.php:23-66`):
 4. Work in Progress
 5. Completed
 
-Placement: `JobBoardLaneCatalog::columnKeyForRepairOrder` reads the status definition’s `advisor_lane_key`, skips terminal/inactive/`show_on_advisor_board=false`, and falls back to lane mapping. Draft and Estimate map to Estimates. Closed maps to no column. Unrecognized custom lane keys fall to the first configured lane (`JobBoardListPageBuilder.php:132-134`).
+Placement: `JobBoardLaneCatalog::columnKeyForRepairOrder` reads the status definition’s `advisor_lane_key`, skips terminal/inactive/`show_on_advisor_board=false`, and falls back to lane mapping. Draft and Estimate map to Estimates. Quality Check maps to Work in Progress. Closed maps to no column. Unrecognized custom lane keys fall to the first configured lane (`JobBoardListPageBuilder.php:132-134`). Waiting Parts column membership is the stored `waiting_parts` slug. `partsPressure()` is a separate approved-parts chip (`RepairOrder.php:935-958`) and does not move the card. An Approved RO with unresolved parts stays on Work in Progress. Waiting Approval stays on its lane even with unresolved approved parts.
 
-Filters: search, technician, sort, list vs cards (`JobBoardListPageBuilder`). Technician options come from advisor home projections.
+Filters: search, technician, sort, list vs cards (`JobBoardListPageBuilder`). Technician match uses the first owned Repair Action, then `assigned_technician_id` (`:329-339`). A later Repair Action owner is missed (DEF-62).
 
-No Shop Board drag-and-drop writer was found. Home kanban cards are a read projection: the status badge links to the RO (`home-board-kanban.blade.php`, `home-board-card.blade.php:85-88`).
+No Shop Board drag-and-drop writer was found. `ark-job-board-layout.js` switches List/Cards only. Home kanban cards are a read projection: the status badge links to the RO (`home-board-kanban.blade.php`, `home-board-card.blade.php`). Mobile Kanban uses a column select (`home-board-kanban.blade.php:16-22`). Kanban columns cap visible cards at 40; counts stay exact (`JobBoardListPage.php:22`). Cards ignore List lane tabs; search and technician filters still apply.
+
+Technician `/app/workboard` uses four pressure bands, not the advisor five lanes. In Progress membership requires Repair Action ownership (DEF-60). Waiting Parts and Quality Check are visible to every technician. Custom technician-board slugs are queried, then dropped from lanes (DEF-45).
 
 Queue and technician workboard cards, intake qualification cards, and conversation context menus render `lifecycle-status-menu`. That menu POSTs `operations.repair-orders.lifecycle.update` for ordinary moves (`lifecycle-status-menu.blade.php:62-69`). Close choices send the user to the RO for confirmation (`RepairOrderLifecycleSelectProjection::boardMoves`, `:222-241`). A chip can therefore move an RO to Ready Pickup, stamp `closed_at`, and attempt invoice issue without opening the builder. Close still cannot silently post from the chip.
 
@@ -22,7 +24,7 @@ Technician board uses different lane groups (`RepairOrderStatusCatalogDefaults::
 
 Close options on those menus inherit the select-cache close check, which ignores the close variant (DEF-21). Server PATCH remains the authority.
 
-Settings: lane name, color, sort, active; at least one active lane. Custom statuses can create their own lane.
+Settings: lane name, color, sort, active; at least one active lane. Custom statuses can create their own lane. Status-catalog sync rewrites system lane `active`, name, and sort order, preserving only color (DEF-64).
 
 ## Recommendation
 
@@ -58,7 +60,7 @@ Completed remains on the board until Closed or until the shop’s pickup overflo
 
 ## Technician and advisor filters
 
-Keep tech filter. Add unassigned filter. Advisor filter only if assignment of advisor exists as a stored field; this review did not treat advisor assignment as a lifecycle status.
+Keep tech filter. Match every Repair Action owner, not only the first owner. Add unassigned filter. Advisor filter only if assignment of advisor exists as a stored field; this review did not treat advisor assignment as a lifecycle status. Technician My Bay must use the same assignment unit as the technician’s RO view and production writes.
 
 ## Contradiction to avoid
 

@@ -25,6 +25,8 @@
 - Shipping estimate release while worksheet Approved still skips I0 leaves an advisor bypass of the same readiness rule customers already hit.
 - Shipping four-state production while Repair Action `complete`, concern production, and procurement sync disagree keeps advisors maintaining contradictory bay facts.
 - Dual disposition writers that stay dual after implementation can approve work without an audit event or coverage snapshot.
+- Shipping a four-state board while technician My Bay, Today Assigned work, Shop Board `?tech=`, and Primary Technician disagree hides in-progress work from the people doing it.
+- Running status-catalog sync after a shop deactivates a system lane can restore that lane.
 
 ## Architectural risks
 

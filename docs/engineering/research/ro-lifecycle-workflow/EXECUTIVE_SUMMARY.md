@@ -22,7 +22,7 @@ Create paths persist `draft`. The first estimate line auto-moves Draft → Estim
 
 Authorization is not an RO status. It is concern disposition (`draft` / `recommended` / `approved` / `deferred` / `declined`) plus `ApprovalEvent` records. Production lives on the concern (`production_status`) and, separately, on Repair Actions (`repair_order_work_groups.status`). Those three facts are written by different actions. Worksheet and mobile disposition go through `UpdateConcernDispositionAction`, which records `ConcernDispositionChanged` and skips I0. Portal and staff Record-approval go through `RecordCustomerAuthorizationAction`, which checks I0 before Approved, then writes disposition without that event and without resetting production. Desktop line create omits I0 readiness columns; null bases do not block. Staff Record-approval will not promote later Recommended concerns once any concern is already Approved.
 
-The Shop Board is a projection of the current status’s `advisor_lane_key`. Default lanes are Estimates, Waiting Approval, Waiting Parts, Work in Progress, and Completed. There is no board drag-and-drop writer. Home board cards open the RO. Queue/workboard status chips POST the same lifecycle PATCH and can move a car to Ready Pickup, which stamps `closed_at` and attempts invoice issue. Close from those chips requires RO confirmation.
+The Shop Board is a projection of the current status’s `advisor_lane_key`. Default lanes are Estimates, Waiting Approval, Waiting Parts, Work in Progress, and Completed. There is no board drag-and-drop writer. Home board cards open the RO. Mobile Kanban uses a column select. Kanban columns cap visible cards at 40. Queue/workboard status chips POST the same lifecycle PATCH and can move a car to Ready Pickup, which stamps `closed_at` and attempts invoice issue. Close from those chips requires RO confirmation. Technician My Bay In Progress membership requires Repair Action ownership. An In Progress RO with only `assigned_technician_id` does not appear there. Waiting Parts on the advisor board follows the stored `waiting_parts` slug; parts pressure chips are a separate derived fact. Catalog sync rewrites system lane `active`, name, and sort order.
 
 Customer estimate pages resolve a **living** snapshot. Waiting Approval is not the portal gate. Any usable estimate token or `/r/{code}` repair-hub access can show Recommended work. Copying a portal link mints a token without moving status. SMS/email send attempts Draft|Estimate → Waiting Approval **after** the token exists. I0 readiness on Core main blocks unresolved pricing on live estimate pages and authorize posts. The repair hub `/r/{code}` does **not** re-check that readiness and does not gate authorization. Hosted pin `800d0e79` lacks I0 entirely.
 
@@ -99,6 +99,11 @@ See [DEFECTS.md](DEFECTS.md). Reviewers should treat these as independent of the
 29. Repair Action `complete` does not check work-completion authorization (medium).
 30. Mobile work list uses Repair Action owner; mobile RO view uses the RO assignee (medium).
 31. Flag recognition attributes the RO assignee, not Repair Action owners (medium).
+32. Technician In Progress board/Today membership requires Repair Action ownership and ignores Primary Technician (medium-high, technician discovery).
+33. Today Assigned work then drops Repair Action owners who are not the Primary Technician (medium).
+34. Shop Board `?tech=` matches only the first owned Repair Action, then the RO assignee (medium).
+35. Customer-supplied line edit can rewrite procurement without the transition graph; line delete does not resync concern Waiting Parts (medium).
+36. Status-catalog sync re-enables and renames system Shop Board lanes (medium, configuration).
 
 ## Industry pattern worth keeping
 

@@ -38,6 +38,8 @@ Additive sync (`AdditiveAuthorizationSynchronizer`) adds missing default grants 
 | Record customer authorization (shop) | concern disposition routes | Must remain server-side |
 | Portal authorize | valid token + Recommended concerns + I0 on main | No staff capability |
 | Assign technicians | manage paths | |
+| Change part procurement | `repair_orders.manage` (`routes/web.php:2084-2086`) | Default technicians cannot receive/order parts on web. |
+| Repair Action communication / complete | `repair_orders.manage` (`routes/web.php:2000-2002`) | Default technicians can change concern production, not Repair Action status. |
 | Change operational status (desktop) | manage **or** lifecycle | Technicians with lifecycle can PATCH any RO id. Catalog roles still gate the edge. No assignment check on `RepairOrderLifecycleController`. |
 | Change operational status (mobile) | manage | Technicians blocked (`MobileStaffAccess.php:121-129`). |
 | Review request + optional paid close | same as lifecycle (`routes/web.php:1692-1694`) | `close_paid` calls `lifecycle->move(..., closed, paid)` (`SendReviewRequestController.php:71-76`). Default technician catalog does not grant `ready_pickup → closed`. |
@@ -81,6 +83,8 @@ Additive sync (`AdditiveAuthorizationSynchronizer`) adds missing default grants 
 11. Finished-status unauthorized-work checks use a hardcoded slug list (`WorkCompletionAuthorization.php:30-37`). A custom finished status skips that gate.
 12. Worksheet Approved is manage-gated and still skips I0. Privilege is not the issue; the missing readiness check is.
 13. Mobile work-list assignment and mobile RO-view assignment can disagree for the same technician.
+14. Technician My Bay In Progress membership uses Repair Action ownership. Lifecycle start still accepts Primary Technician. Assignment and board membership can disagree.
+15. Status-catalog sync can undo shop lane deactivation without a settings.manage action on that request.
 
 ## Direct HTTP
 

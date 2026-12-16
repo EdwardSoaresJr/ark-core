@@ -2,8 +2,8 @@
 
 ## Surfaces
 
-- Technician board lanes: Ready to Start, Waiting Parts, My Bay, Quality Check (`RepairOrderStatusCatalogDefaults.php:96-126`).
-- Today technician lens: assigned, blocked, ready, QC (`TodayOperationalComposer.php`).
+- Technician board lanes: Ready to Start, Waiting Parts, My Bay, Quality Check (`RepairOrderStatusCatalogDefaults.php:96-126`). In Progress My Bay requires Repair Action ownership (`WorkboardLens.php:150`). Waiting Parts and Quality Check are shop-wide for technicians (`:154`). Custom technician-board slugs drop from lanes (DEF-45).
+- Today technician lens: assigned, blocked, ready, QC (`TodayOperationalComposer.php`). Assigned work starts from the same In Progress lens, then also drops Repair Action owners who are not Primary Technician (`:359-362`). The “Parts received” section is Approved / Ready for Work, copy “Ready to start” (`:108-123`).
 - Concern production controls on desktop and mobile.
 - Repair Action owner and Latest Update.
 - Shop clock in/out (`TechnicianTimeSession`) — attendance, not job completion.
@@ -14,7 +14,9 @@
 
 RO `assigned_technician_id` is transitional. Repair Action owner is production ownership. In Progress requires one of them unless the shop has no advisors (`SoloShopOperations`). Sole staff auto-assign exists.
 
-Multiple technicians: different Repair Actions can have different owners. Today’s RO-level assignee cannot represent that. Flag recognition still credits only the RO assignee. Advisor view should list Repair Action owners and concern production, not only the RO assignee. A technician who owns a Repair Action but is not the RO assignee can appear on the mobile work list and still fail mobile RO view.
+Multiple technicians: different Repair Actions can have different owners. New Repair Actions inherit Primary Technician (`AssignRepairActionOwnerAction.php:118-137`). Today’s RO-level assignee cannot represent that. Flag recognition still credits only the RO assignee. Advisor view should list Repair Action owners and concern production, not only the RO assignee. A technician who owns a Repair Action but is not the RO assignee can appear on the mobile work list and still fail mobile RO view. Shop Board `?tech=` matches only the first owned Repair Action (DEF-62).
+
+Assignment skip is staff-derived. `SoloShopOperations::isSoloOwnerShop()` is true when no active Advisor exists. Solo Shop / Mobile Mechanic operational profiles do not skip the In Progress assignment gate by themselves. Sole-staff auto-assign runs only when exactly one active staff user exists.
 
 ## What should update production automatically
 
@@ -23,8 +25,8 @@ Multiple technicians: different Repair Actions can have different owners. Today�
 | Technician starts work on a Repair Action / concern | May set In Progress. Does not authorize. |
 | Clock in | None on the RO. |
 | Clock out | None. Not complete. |
-| Parts unresolved on a production-tracked concern | Waiting Parts via existing sync, but only after a procurement PATCH today. |
-| Parts received and production was Waiting Parts | Return to Pending, not In Progress. Current sync already does this, after procurement PATCH. |
+| Parts unresolved on a production-tracked concern | Waiting Parts via existing sync, but only after a procurement PATCH today. Line create, line edit, and line delete do not sync. |
+| Parts received and production was Waiting Parts | Return to Pending, not In Progress. Current sync already does this, after procurement PATCH. Default technicians cannot PATCH procurement. |
 | Concern marked Completed | After work-completion authorization check. Flag recognition if Approved, attributed to the RO assignee. |
 | Repair Action marked `complete` | Communication/status only. Does not complete the concern and does not run work-completion authorization. |
 | QC fail | Reopen production; do not un-approve. |
@@ -45,7 +47,7 @@ Concern/RA complete is local. RO Completed requires shop completion policy: all 
 
 ## QC and rework
 
-Quality Check is currently an RO status and a finished-status authorization gate. Recommended: QC is optional shop policy. Fail returns production to In Progress / Rework label. Primary state stays WIP until QC policy is satisfied or waived with permission.
+Quality Check is currently an RO status and a finished-status authorization gate. Completing all concerns does not auto-move the RO to Quality Check. QC does not require unfinished-work acknowledgment (`RepairOrderOperationalOutstandingWork.php:24-32`). Rework is Quality Check → In Progress. Recommended: QC is optional shop policy. Fail returns production to In Progress / Rework label. Primary state stays WIP until QC policy is satisfied or waived with permission.
 
 ## Advisor visibility without redundant statuses
 

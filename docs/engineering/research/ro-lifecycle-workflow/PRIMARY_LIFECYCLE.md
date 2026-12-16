@@ -103,4 +103,4 @@ Reopen: no current reopen path (`ensureOpenForEditing` aborts terminal). Correct
 
 ## Solo / mobile mechanic
 
-Solo shop already skips technician-assignment gate (`SoloShopOperations::requiresTechnicianAssignment`). Primary states still apply. Secondary labels default off. One person uses contextual actions: Start estimate, Request approval, Start work, Complete, Close.
+Solo shop already skips technician-assignment gate (`SoloShopOperations::requiresTechnicianAssignment`) when no active Advisor exists. Solo Shop / Mobile Mechanic profiles do not skip that gate by themselves. Primary states still apply. Secondary labels default off. One person uses contextual actions: Start estimate, Request approval, Start work, Complete, Close.
