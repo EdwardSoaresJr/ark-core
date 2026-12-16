@@ -3,20 +3,21 @@
 **I0 Financial Integrity:** CLOSED on main — merge `9001a417` (PR [#381](https://github.com/EdwardSoaresJr/ark-core/pull/381)).  
 **Phase 1 architecture:** CLOSED on main — merge `4ee1390f` (PR [#383](https://github.com/EdwardSoaresJr/ark-core/pull/383)), accepted SHA `362e02a4`.  
 **Phase 1a implementation:** CLOSED on main — merge `4e41b9f8` (PR [#384](https://github.com/EdwardSoaresJr/ark-core/pull/384)), accepted SHA `8cd026c7`. See [PHASE_1A_CLOSURE.md](PHASE_1A_CLOSURE.md).  
-**Phase 1b architecture:** Finalized on PR [#385](https://github.com/EdwardSoaresJr/ark-core/pull/385). Decisions D1b-1 through D1b-12 are approved. Implementation is a separate PR and is not a release.  
+**Phase 1b implementation:** CLOSED on main — merge `635e4d4f` (PR [#387](https://github.com/EdwardSoaresJr/ark-core/pull/387)), accepted SHA `1bd04d2c`. Architecture merge `818b4601` (PR [#385](https://github.com/EdwardSoaresJr/ark-core/pull/385)), accepted SHA `a7c488c5`. See [PHASE_1B_CLOSURE.md](PHASE_1B_CLOSURE.md).  
 **Discovery hub:** [#378](https://github.com/EdwardSoaresJr/ark-core/pull/378).
 
-Historical packet headers that still say “implementation unauthorized” describe the pre-merge review state.
+Canonical Core completion is not hosted availability. Historical packet headers that still say “implementation unauthorized” describe the pre-merge review state.
 
-## Start here (Phase 1b architecture)
+## Start here (Phase 1b closure)
 
-1. [PHASE_1A_CLOSURE.md](PHASE_1A_CLOSURE.md)  
-2. [PHASE_1B_DISCOVERY.md](PHASE_1B_DISCOVERY.md)  
-3. [PHASE_1B_INVENTORY.md](PHASE_1B_INVENTORY.md)  
-4. [PHASE_1B_ARCHITECTURE.md](PHASE_1B_ARCHITECTURE.md)  
-5. [PHASE_1B_LIBRARY.md](PHASE_1B_LIBRARY.md)  
-6. [PHASE_1B_ACCEPTANCE.md](PHASE_1B_ACCEPTANCE.md)  
-7. [PHASE_1B_RECOVERY.md](PHASE_1B_RECOVERY.md)
+1. [PHASE_1B_CLOSURE.md](PHASE_1B_CLOSURE.md)  
+2. [PHASE_1A_CLOSURE.md](PHASE_1A_CLOSURE.md)  
+3. [PHASE_1B_DISCOVERY.md](PHASE_1B_DISCOVERY.md)  
+4. [PHASE_1B_INVENTORY.md](PHASE_1B_INVENTORY.md)  
+5. [PHASE_1B_ARCHITECTURE.md](PHASE_1B_ARCHITECTURE.md)  
+6. [PHASE_1B_LIBRARY.md](PHASE_1B_LIBRARY.md)  
+7. [PHASE_1B_ACCEPTANCE.md](PHASE_1B_ACCEPTANCE.md)  
+8. [PHASE_1B_RECOVERY.md](PHASE_1B_RECOVERY.md)
 
 ## Accepted Phase 1 packet
 
@@ -45,4 +46,4 @@ Historical packet headers that still say “implementation unauthorized” descr
 | [NEXT_PHASE_PROPOSAL.md](NEXT_PHASE_PROPOSAL.md) | Phase 1 pointer |
 | [draft-adrs/](draft-adrs/) | CJ-001–008 |
 
-**Status: Phase 1a closed on main. Phase 1b architecture decisions are approved. Implementation awaits independent implementation review.**
+**Status: Phase 1a and Phase 1b are closed on canonical main. Hosted shops are not running that source until a later authorized deploy and pin. Phase 1c application implementation has not started.**

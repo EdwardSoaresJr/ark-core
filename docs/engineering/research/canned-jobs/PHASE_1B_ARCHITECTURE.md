@@ -1,6 +1,6 @@
 # Phase 1b architecture — finalized
 
-**Status:** Approved Phase 1b architecture for implementation.  
+**Status:** Approved Phase 1b architecture. Implementation is merged on canonical main. See [PHASE_1B_CLOSURE.md](PHASE_1B_CLOSURE.md).  
 **Preserves:** Phase 1a authorization and financial integrity. Categories are organizational only (D6).  
 **Extends:** `WorkTemplate`. No parallel canned-job model.  
 **Decisions:** D1b-1 through D1b-12 in [PHASE_1B_DISCOVERY.md](PHASE_1B_DISCOVERY.md).

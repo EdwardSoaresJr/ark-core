@@ -1,6 +1,6 @@
 # Phase 1 implementation slices
 
-**Status:** Guardrail revision after CONDITIONAL PASS. Implementation unauthorized.  
+**Status:** Historical Phase 1 slice plan. Phase 1a and Phase 1b are merged. Current closure records are [PHASE_1A_CLOSURE.md](PHASE_1A_CLOSURE.md) and [PHASE_1B_CLOSURE.md](PHASE_1B_CLOSURE.md). Phase 1c application implementation is not authorized by this file.  
 **Depends on:** I0 on main (`9001a417`). Packet on PR #383.
 
 Each slice: Implement and PR when authorized. No deploy, no SaaS pin.

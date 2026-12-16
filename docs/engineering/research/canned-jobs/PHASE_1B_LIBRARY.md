@@ -1,6 +1,6 @@
 # Phase 1b library, search, bulk assignment, and category management
 
-**Status:** Approved UX for Phase 1b implementation.  
+**Status:** Approved Phase 1b library UX. The library is merged on canonical main. See [PHASE_1B_CLOSURE.md](PHASE_1B_CLOSURE.md).  
 **Copy:** Staff UI uses **Canned Jobs**. Accessibility target WCAG 2.2 AA. Do not claim conformance without evidence.  
 **Chrome:** Existing Tabler Records language. No new visual system.
 

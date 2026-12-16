@@ -1,6 +1,6 @@
 # Phase 1b architecture — Canned Jobs library and categories
 
-**Status:** Finalized Phase 1b architecture. Owner decisions D1b-1 through D1b-12 are approved. Implementation proceeds on a separate branch after this packet is the dependency.  
+**Status:** Historical Phase 1b architecture packet. Current post-merge truth is [PHASE_1B_CLOSURE.md](PHASE_1B_CLOSURE.md). Owner decisions D1b-1 through D1b-12 remain approved.  
 **Canonical main:** `4e41b9f8556b8cb542117fe6db16113bbc85d9c0`  
 **Discovery PR:** [#385](https://github.com/EdwardSoaresJr/ark-core/pull/385)  
 **Depends on:** Phase 1a on main ([PHASE_1A_CLOSURE.md](PHASE_1A_CLOSURE.md)), I0, D1–D7, D19–D21.  

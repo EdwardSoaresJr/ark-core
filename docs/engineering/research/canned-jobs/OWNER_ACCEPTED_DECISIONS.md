@@ -1,7 +1,7 @@
 # Owner-accepted architectural decisions
 
 **I0 implementation:** merged PR [#381](https://github.com/EdwardSoaresJr/ark-core/pull/381) at `9001a41711faacf01245cc8a540c5bf667ece4ef`.  
-**Phase 1 direction:** owner approved 2026-12-15. Capability mapping approved. Independent review of `1803acba` was CONDITIONAL PASS. Guardrail docs are the next review target. Implementation not started.
+**Phase 1 direction:** owner approved 2026-12-15. Capability mapping approved. Independent review of `1803acba` was CONDITIONAL PASS. Phase 1a and Phase 1b are merged on canonical main. See [PHASE_1A_CLOSURE.md](PHASE_1A_CLOSURE.md) and [PHASE_1B_CLOSURE.md](PHASE_1B_CLOSURE.md). Phase 1c application implementation has not started.
 
 These decisions close the corresponding rows in [OPEN_DECISIONS.md](OPEN_DECISIONS.md). Fixed package allocation and fee inclusion remain Phase 2.
 

@@ -1,6 +1,6 @@
 # Phase 1b acceptance, tests, performance, and sequence
 
-**Status:** Approved Phase 1b acceptance. Implementation still requires independent implementation review before release.  
+**Status:** Approved Phase 1b acceptance. Independent acceptance passed and the implementation is merged. Hosted release is a later authorized step. See [PHASE_1B_CLOSURE.md](PHASE_1B_CLOSURE.md).  
 **Preserved 1a rows:** P7–P11, P17–P23, P25–P30 remain mandatory.  
 **Decisions:** D1b-1 through D1b-12 are approved and are not open.
 

@@ -1,6 +1,6 @@
 # Phase 1 product workflows and layouts
 
-**Status:** Proposed UX for independent review. Not implemented.  
+**Status:** Historical Phase 1 UX proposal. Phase 1a and Phase 1b library source are merged. The RO picker described for later phases is not redesigned by Phase 1b. Current closure: [PHASE_1B_CLOSURE.md](PHASE_1B_CLOSURE.md).  
 **Copy:** Staff UI uses **Canned Jobs**. WCAG 2.2 AA is the target. Do not claim conformance without evidence.  
 **Permissions:** [PERMISSIONS_MATRIX.md](PERMISSIONS_MATRIX.md)
 

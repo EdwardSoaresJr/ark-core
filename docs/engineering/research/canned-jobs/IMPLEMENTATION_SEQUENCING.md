@@ -1,6 +1,6 @@
 # Implementation sequencing (revised)
 
-**I0 merged** on `main` at `9001a417` (PR [#381](https://github.com/EdwardSoaresJr/ark-core/pull/381)). Library UX is Phase 1 product. Slice plan: [PHASE_1_IMPLEMENTATION_SLICES.md](PHASE_1_IMPLEMENTATION_SLICES.md). Implementation not started.
+**I0 merged** on `main` at `9001a417` (PR [#381](https://github.com/EdwardSoaresJr/ark-core/pull/381)). Phase 1a is closed at `4e41b9f8`. Phase 1b is closed at `635e4d4f`. See [PHASE_1B_CLOSURE.md](PHASE_1B_CLOSURE.md). Phase 1c is the next architecture packet. Application implementation has not started.
 
 ## Integrity-first question
 
@@ -48,7 +48,7 @@ Phase 3+ Applicability, inventory, reporting (still deferred)
 
 ### Phase 1 product
 
-Split for review: **1a** capabilities · **1b** library/categories · **1c** preview/apply · **1d** save-as. See [PHASE_1_IMPLEMENTATION_SLICES.md](PHASE_1_IMPLEMENTATION_SLICES.md) and [PHASE_1A_ACCEPTANCE.md](PHASE_1A_ACCEPTANCE.md). 1a includes individual extras, Admin-assignment hardening, identity-safe line updates, and catalog-only visibility. Role-default editing stays deferred. Implementation remains unauthorized pending independent re-review of the guardrail packet.
+Split for review: **1a** capabilities · **1b** library/categories · **1c** preview/apply · **1d** save-as. Phase 1a and Phase 1b are merged. Phase 1c application implementation remains unauthorized until its architecture is independently reviewed and the owner authorizes implementation. Role-default editing stays deferred.
 
 - UI **Canned Jobs**; first-class library; categories; search  
 - Delegated create/manage/pricing capabilities (D3/D4/D21)  
