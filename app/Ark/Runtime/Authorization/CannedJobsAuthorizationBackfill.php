@@ -13,7 +13,7 @@ use Spatie\Permission\PermissionRegistrar;
  */
 final class CannedJobsAuthorizationBackfill
 {
-    public const KEY = 'canned_jobs.v1';
+    public const MARKER = 'canned_jobs.v1';
 
     /**
      * @return array{ran: bool, users_granted: int, already_complete: bool}
@@ -53,7 +53,7 @@ final class CannedJobsAuthorizationBackfill
         });
 
         DB::table('ark_authorization_backfills')->insert([
-            'key' => self::KEY,
+            'key' => self::MARKER,
             'completed_at' => now(),
             'created_at' => now(),
             'updated_at' => now(),
@@ -70,7 +70,7 @@ final class CannedJobsAuthorizationBackfill
             return false;
         }
 
-        return DB::table('ark_authorization_backfills')->where('key', self::KEY)->exists();
+        return DB::table('ark_authorization_backfills')->where('key', self::MARKER)->exists();
     }
 
     /**

@@ -225,7 +225,7 @@ test('additive sync honors an existing canned job deny row', function (): void {
 });
 
 test('shop isolation: backfill markers stay on the current shop database', function (): void {
-    expect(DB::table('ark_authorization_backfills')->where('key', CannedJobsAuthorizationBackfill::KEY)->exists())->toBeTrue();
+    expect(DB::table('ark_authorization_backfills')->where('key', CannedJobsAuthorizationBackfill::MARKER)->exists())->toBeTrue();
 
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
     $advisor->givePermissionTo(ArkCapability::CannedJobsCreate->value);
@@ -242,7 +242,7 @@ test('shop isolation: backfill markers stay on the current shop database', funct
 
     $this->artisan('migrate', ['--database' => 'tenant_b', '--force' => true]);
 
-    expect(DB::connection('tenant_b')->table('ark_authorization_backfills')->where('key', CannedJobsAuthorizationBackfill::KEY)->exists())->toBeTrue()
+    expect(DB::connection('tenant_b')->table('ark_authorization_backfills')->where('key', CannedJobsAuthorizationBackfill::MARKER)->exists())->toBeTrue()
         ->and(DB::connection($original)->table('ark_authorization_backfills')->count())->toBe(1)
         ->and($advisor->fresh()->hasDirectPermission(ArkCapability::CannedJobsCreate->value))->toBeTrue();
 });
