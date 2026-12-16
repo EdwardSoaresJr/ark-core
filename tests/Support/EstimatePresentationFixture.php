@@ -18,6 +18,7 @@ function presentCustomerEstimate(RepairOrder $repairOrder, ?User $actor = null):
 function portalPresentationFields(?RepairOrder $repairOrder = null): array
 {
     $repairOrder ??= RepairOrder::query()->orderByDesc('id')->first();
+    $repairOrder?->refresh();
     $revision = $repairOrder === null
         ? null
         : app(\App\Ark\Operations\Presentation\CustomerEstimatePresentation::class)->currentRevision($repairOrder);

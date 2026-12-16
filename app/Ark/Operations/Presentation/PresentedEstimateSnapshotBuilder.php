@@ -152,7 +152,12 @@ final class PresentedEstimateSnapshotBuilder
                 ->first();
         }
 
-        return $this->currentRevisionMemo[$repairOrderId] = null;
+        // A route-bound repair order can still carry a null pointer after presentation in the same request.
+        return $this->currentRevisionMemo[$repairOrderId] = EstimatePresentationRevision::query()
+            ->where('repair_order_id', $repairOrder->id)
+            ->whereNull('superseded_at')
+            ->orderByDesc('revision_number')
+            ->first();
     }
 
     public function forgetCurrentRevision(RepairOrder $repairOrder): void
