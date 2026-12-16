@@ -204,7 +204,7 @@ test('follow ups and tasks are visible shop wide with assigned advisor label', f
         ->get(route('operations.work.queue', 'follow-ups'))
         ->assertOk()
         ->assertSee('Call Maricruz Friday')
-        ->assertSee('Assigned to '.$ben->name, false);
+        ->assertSee('Assigned to '.e($ben->name), false);
 });
 
 test('work lists sort current advisor items before teammates in each bucket', function () {
