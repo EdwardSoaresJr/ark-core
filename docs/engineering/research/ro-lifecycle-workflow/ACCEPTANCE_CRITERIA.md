@@ -35,7 +35,8 @@ For later implementation after owner approval. This packet itself is accepted wh
 - Payment and clock-in do not start production.
 - Completed and Closed are allowed with unanswered recommendations.
 - Unauthorized performed or invoiced work still blocks finish and close.
-- Complimentary assessment is not automatically Lost. D-10 classifications do not add primary states or Kanban columns.
+- Complimentary assessment is not automatically Lost. Owner-accepted D-10 classifications do not add primary states or Kanban columns.
+- Slice I-B implementation acceptance is the matrix in [docs/operations/slice-i-b-test-and-dependency-matrix.md](../../../operations/slice-i-b-test-and-dependency-matrix.md).
 
 ### Estimates workspace and board
 

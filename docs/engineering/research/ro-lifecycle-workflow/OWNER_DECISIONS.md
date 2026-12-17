@@ -1,6 +1,12 @@
 # Owner decisions
 
-This register is the architecture register for PR #386. Independent review recommendations below are **recommended defaults pending explicit owner acceptance**. This review is not a signed owner decision register. Do not mark every decision approved.
+This register is the architecture register for the RO lifecycle packet merged in PR #386. Slice I-A is merged through #386 and #390.
+
+On 17 December 2026 the owner accepted the Slice I-B product decisions. Those I-B decisions are binding future implementation requirements. They are not implemented. They are recorded here and in [docs/operations/slice-i-b-owner-decisions.md](../../../operations/slice-i-b-owner-decisions.md).
+
+I-B overlapping lifecycle and financial writer implementation remains HOLD until the accepted payment collection-reservation authority is integrated into canonical Core main. An open PR, staging branch, or local test result is insufficient. The integration must preserve canonical I0 invoice readiness and I-A presentation authority.
+
+Decisions outside I-B remain as previously classified. This register is still not a signature for D-14 reopen, D-15/D-17 QC and completion, D-16 availability wording, D-18 drag, D-20 declined/deferred wording, D-21 hosted pin timing, or automation mode defaults.
 
 Classifications:
 
@@ -41,7 +47,7 @@ Classifications:
 | R-05 | Integrity defects can be fixed on the current lifecycle. | Previously accepted in discussion. |
 | R-06 | Lifecycle permission must not imply closeout, posting, or presentation. Staff HTTP must not use a null actor. | Previously accepted in discussion. |
 | R-07 | Ambiguous historical presentation requires staff review and intentional re-presentation before uncertain scope is exposed or authorized. | Review constraint. Not an owner signature. |
-| R-08 | Complimentary assessment is not automatically Lost. | Review constraint. D-10 naming remains a recommended default. |
+| R-08 | Complimentary assessment is not automatically Lost. | Established by the owner in Slice I-B acceptance, 17 December 2026. |
 
 ## Reconciled D-01 through D-22
 
@@ -89,28 +95,27 @@ Classifications:
 ### D-08 / D-09 Unanswered recommendations
 
 - **Recommended final choice:** Completed and Closed may proceed with unanswered recommendations. Persist follow-up. Unauthorized performed work remains a hard block.
-- **Classification:** Previously accepted in discussion.
+- **Classification:** Previously accepted in discussion. Slice I-B later owner acceptance on 17 December 2026 confirms additional Recommended work must not block previously authorized completion and must remain Recommended until a real customer decision. See IB-10.
+- The earlier discussion classification is preserved. It was not a signed owner register at the time of the architecture packet.
 
 ### D-10 Zero-dollar and no-sale outcomes
 
-- **Recommended final choice:** Do not automatically classify every complimentary assessment as Lost. Use closeout/reporting classifications, not new primary states or Kanban columns:
-  - **Completed, No Charge:** legitimate service or assessment performed without a customer charge. Durable record: authorized performed work plus a $0 invoice when existing invoice authority can issue $0 for approved invoiceable work. Do not fabricate payment.
-  - **Closed, No Sale:** no sale occurred, with a reason. No performed billable service. No invoice for unperformed work.
-  - **Lost opportunity:** an actual sales opportunity was not converted. Reporting classification. Current `lost` variant and `RepairOrderLostReason` remain the stored close family until a later closeout slice names the outcome explicitly.
-- Scenario recommendations:
-  - Complimentary assessment, no repair required: Completed No Charge. $0 invoice if performed authorized $0 work exists; otherwise a performed-service close record without inventing Approved repair work.
-  - Complimentary assessment, repairs recommended but declined: Completed No Charge for the performed assessment. Declined recommendations stay declined follow-up. No sales post.
-  - Cancel before arrival: Closed No Sale. Lost opportunity if a sales opportunity existed. No invoice.
-  - Decline all, no services performed: Closed No Sale / lost opportunity. No invoice.
-  - Authorized $0 inspection or service: Paid after a $0 invoice if authorized work was performed and balance is zero. Not Lost.
-  - Warranty or goodwill with no customer balance: existing warranty/on-account or collection disposition `courtesy` / `goodwill`. Do not invent customer payment. Courtesy/goodwill currently remain in posted invoice sales and are excluded separately; do not silently relabel that as Lost.
-- **Classification:** Recommended default pending owner acceptance. Current Core uses Lost `diagnostic_only` for some no-sale diagnostic visits.
-- **Blocks integrity remediation?** No. I-A does not change closeout.
+- **Accepted final choice:** Completed No Charge, Closed No Sale, and independent Lost opportunities are closeout and reporting classifications, not additional primary states.
+  - Complimentary assessment may close without an invoice when no approved invoiceable work exists. Require durable performed-service evidence. Do not invent Approved repair work.
+  - Authorized invoiceable work performed at zero customer charge issues a $0 invoice through the existing invoice authority. Financially the invoice is settled. Operationally the visit is Completed No Charge. Do not fabricate payment, cash, capture, deposit, or a receipt implying money changed hands.
+  - Cancel before service is Closed No Sale.
+  - Warranty or comeback no-charge work is Completed No Charge with existing billing posture retained.
+  - Paid diagnostics keep declined or deferred repair opportunities independent of the paid visit.
+  - Unanswered recommendations stay Recommended.
+- **Classification:** Established by the owner, 17 December 2026. See IB-01 through IB-03.
+- **Blocks integrity remediation?** I-B will implement this on the current lifecycle after the payment dependency is satisfied. It is not implemented. I-A does not change closeout. The earlier recommended D-10 default is superseded by this accepted choice.
+- Historical Lost `diagnostic_only` rows stay stored until a separately authorized recovery.
 
 ### D-11 Invoice issue timing
 
-- **Recommended final choice:** Explicit invoice issuance at the appropriate completion or pickup action. Failures visible and actionable. Financial integrity holds regardless of the eventual configurable default.
-- **Classification:** Recommended default pending owner acceptance. Current Ready Pickup failure is still an I-B defect.
+- **Accepted final choice:** Support automatic Ready Pickup issuance and manual advisor issuance. Default for existing shops and new shops is automatic issuance (`invoice_issue_mode = ready_pickup`). Manual mode does not auto-issue on Ready Pickup. Both modes use `GenerateInvoiceSnapshotAction`, I0 readiness, authorization, reservation, and financial controls. Automatic issuance and Ready Pickup succeed atomically. Failures are visible and actionable.
+- **Classification:** Established by the owner, 17 December 2026. See IB-04 and IB-05.
+- Current Ready Pickup partial-write and swallowed-failure behavior remains an I-B defect until implementation. The earlier recommended D-11 default of always-explicit issuance is superseded by this accepted configurable default.
 
 ### D-12 Waiting Approval vs delivery success
 
@@ -154,8 +159,9 @@ Classifications:
 
 ### D-19 Custom terminal statuses
 
-- **Recommended final choice:** Closed remains the sole authoritative terminal primary state. Custom operational labels must not bypass closeout or financial safeguards.
-- **Classification:** Recommended default pending owner acceptance. Current custom-terminal bypass is still an I-B defect.
+- **Accepted final choice:** Closed remains terminal. Custom terminal labels must not bypass closeout, financial authority, closeout permission, or collection reservation checks. Compatibility fallbacks must not restore a removed close transition. Reopen stays in the later slice.
+- **Classification:** Established by the owner, 17 December 2026. See IB-11.
+- Current custom-terminal bypass remains an I-B defect until implementation.
 
 ### D-20 Declined and deferred visibility
 
@@ -178,20 +184,34 @@ Classifications:
 - **Recommended final choice:** Ready for Work and Waiting Parts are deterministic board projections of authorization, availability, and parts readiness. They are not automatic lifecycle transitions. Actual production commencement must be recorded. Consequential transitions use conservative Automatic / Ask advisor / Notify only defaults. Mandatory authorization, permission, completion, and financial safeguards remain non-configurable.
 - **Classification:** Recommended default pending owner acceptance.
 
-## Remaining genuine owner decisions
+## Slice I-B accepted decisions
 
-Recommended defaults above are recorded. The owner still needs to accept or change them. Genuine remaining choices:
+The owner accepted these I-B requirements on 17 December 2026. Canonical baseline: `3359a555f096b1a683963e5a82d5a77a8e08f7df`. Full binding text is in [docs/operations/slice-i-b-owner-decisions.md](../../../operations/slice-i-b-owner-decisions.md).
 
-1. D-10 naming of Completed No Charge / Closed No Sale / Lost opportunity, including whether a $0 invoice is required for every performed no-charge assessment.
-2. D-11 whether invoice issue is always explicit or later configurable.
-3. D-14 reopen, later slice.
-4. D-15 / D-17 QC default and completion suggestion, including multi-tech shops.
-5. D-16 exact availability rule for mobile and fleet, if the owner rejects the shop-presence analogue above.
-6. D-19 catalog policy after I-B closes the current bypass.
-7. D-20 final declined/deferred portal wording.
-8. D-21 hosted pin timing.
-9. Automation mode defaults for Start Work, parts-enabled return to In Progress, and Complete Work.
-10. D-18 drag, later.
-11. Operational cutover acceptance by Edward and Molly before hosted I-A release, including the read-only impact inventory of affected open repair orders.
+1. Visit and opportunity classifications
+2. Complimentary assessments
+3. Authorized zero-dollar repairs
+4. Invoice issuance configuration
+5. Ready Pickup integrity
+6. On-account sales recognition
+7. Paid closeout
+8. Lost and unpaid invoices
+9. Unfinished authorized work acknowledgment for Paid and On Account
+10. Additional Recommended work
+11. Terminal permissions and custom statuses
 
-Do not ask the owner to reconsider E-01 through E-16, D-03, D-06, or D-13. Isolated Core I-A development may be authorized separately from hosted cutover acceptance.
+I-B overlapping lifecycle and financial writer implementation remains HOLD until the accepted payment collection-reservation authority is integrated into canonical Core main. An open PR, staging branch, or local test result is insufficient. Payment remediation #395 remains an independent dependency. Last reviewed HEAD: `6975306ee58d72f59e160341da16f0402c63df74`. I-B is not implemented.
+
+## Remaining genuine owner decisions outside I-B
+
+1. D-14 reopen, later slice.
+2. D-15 / D-17 QC default and completion suggestion, including multi-tech shops.
+3. D-16 exact availability rule for mobile and fleet, if the owner rejects the shop-presence analogue above.
+4. D-20 final declined/deferred portal wording.
+5. D-21 hosted pin timing.
+6. Automation mode defaults for Start Work, parts-enabled return to In Progress, and Complete Work.
+7. D-18 drag, later.
+8. Operational cutover acceptance by Edward and Molly before hosted I-A release, including the read-only impact inventory of affected open repair orders.
+9. Historical I-B recovery after the read-only impact inventory. Separate authorization required.
+
+Do not ask the owner to reconsider E-01 through E-16, D-03, D-06, D-10, D-11, D-13, D-19, or the accepted I-B decisions. Isolated Core I-A is merged. Hosted I-A release remains a separate decision.

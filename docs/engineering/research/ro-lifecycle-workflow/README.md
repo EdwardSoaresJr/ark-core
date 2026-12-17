@@ -1,7 +1,8 @@
 # RO lifecycle, Estimates workspace, Shop Board, and customer portal architecture
 
-**Status:** Final architecture packet for PR #386 after independent-audit I-A contract corrections. Independent audit of `92b123cb` returned CONDITIONAL PASS. Implementation is not authorized. Keep PR #386 open until owner acceptance of remaining defaults and operational cutover.
-**Canonical Core reviewed:** `4e41b9f8556b8cb542117fe6db16113bbc85d9c0`.
+**Status:** Architecture packet merged in PR #386. Slice I-A is merged through #386 and #390. Slice I-B owner decisions were accepted on 17 December 2026. I-B overlapping lifecycle and financial writer implementation remains HOLD until the accepted payment collection-reservation authority is integrated into canonical Core main. An open PR, staging branch, or local test result is insufficient. I-B is not implemented.
+**Canonical Core at I-B acceptance:** `3359a555f096b1a683963e5a82d5a77a8e08f7df`.
+**Original architecture inventory SHA:** `4e41b9f8556b8cb542117fe6db16113bbc85d9c0`.
 **Architecture branch HEAD at the start of this revision:** `92b123cb067ed648a10c2a3472adff47d2aabcc1`.
 **Worktree:** `/Users/edwardsoares/Herd/ark-core-ro-architecture` on `docs/ro-lifecycle-workflow-architecture`.
 **Out of scope:** Canned Jobs Phase 1b (PRs #385 and #387), SaaS onboarding, VizyPay, hosted Core pin, Issue #388 implementation, Slice I-A application code.
@@ -51,7 +52,10 @@ Verified defect inventory DEF-01 through DEF-71 and source provenance are preser
 | [REPORTING_IMPACT.md](REPORTING_IMPACT.md) | Count and metric cutover |
 | [UX_WIREFRAMES.md](UX_WIREFRAMES.md) | Desktop and mobile concepts |
 | [ARCHITECTURE_ALTERNATIVES.md](ARCHITECTURE_ALTERNATIVES.md) | A/B/C comparison |
-| [OWNER_DECISIONS.md](OWNER_DECISIONS.md) | Reconciled register |
+| [OWNER_DECISIONS.md](OWNER_DECISIONS.md) | Reconciled register, including accepted I-B decisions |
+| [docs/operations/slice-i-b-owner-decisions.md](../../../operations/slice-i-b-owner-decisions.md) | Binding I-B owner decision record |
+| [docs/operations/slice-i-b-implementation-contract.md](../../../operations/slice-i-b-implementation-contract.md) | Binding I-B implementation contract |
+| [docs/operations/slice-i-b-test-and-dependency-matrix.md](../../../operations/slice-i-b-test-and-dependency-matrix.md) | I-B test and payment-dependency matrix |
 | [IMPLEMENTATION_SLICES.md](IMPLEMENTATION_SLICES.md) | Dependency graph |
 | [FIRST_INTEGRITY_PR.md](FIRST_INTEGRITY_PR.md) | First bounded integrity PR plan |
 | [ISSUE_388_COORDINATION.md](ISSUE_388_COORDINATION.md) | Later attention and header work |
@@ -68,8 +72,8 @@ Adopt Alternative C. Staff see Estimates, Work in Progress, Completed, and Close
 
 Owner-established: four primary states; Draft not user-facing; unfinished estimates private; additional recommendations do not rewind WIP; no Publish; dedicated Estimates workspace; four production columns; dual projections; authorization is not production start; desktop board is one horizontal row; #388 follows later.
 
-Recommended defaults pending owner acceptance, remaining genuine questions, and the unsigned register are in [OWNER_DECISIONS.md](OWNER_DECISIONS.md). Independent review is not a signed owner decision register.
+I-B accepted decisions are recorded in [OWNER_DECISIONS.md](OWNER_DECISIONS.md) and [docs/operations/slice-i-b-owner-decisions.md](../../../operations/slice-i-b-owner-decisions.md). Remaining non-I-B questions stay in the owner register.
 
 ## Authorization of this packet
 
-No production implementation, merge, deployment, live migration, customer-record modification, SaaS Core pin advancement, Canned Jobs Phase 1b change, Slice I-A application work, or Issue #388 implementation is part of this work. The next authorized engineering task is a separate, bounded Slice I-A implementation PR after owner acceptance and independent review.
+Slice I-A application work is merged on canonical main and is not hosted by that merge. Slice I-B documentation and preparation may proceed. I-B overlapping lifecycle and financial writer implementation remains HOLD until the accepted payment collection-reservation authority is integrated into canonical Core main. An open PR, staging branch, or local test result is insufficient. No deployment, live migration, customer-record modification, SaaS Core pin advancement, I-C, four-state redesign, Shop Board redesign, or Issue #388 implementation is authorized by I-B acceptance.

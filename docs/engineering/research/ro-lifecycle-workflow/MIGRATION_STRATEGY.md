@@ -112,7 +112,7 @@ Open: classify presentation; keep `status` slug during compatibility.
 Closed: do not rewrite status. Unanswered recommendations remain follow-up. Stored estimate PDFs still require a presented revision or previously authorized contractual history.
 Invoices/payments: untouched.
 Imported Closed: historical, not verified closeout.
-Historical Lost `diagnostic_only`: leave stored. Do not rewrite those rows into Completed No Charge during I-A.
+Historical Lost `diagnostic_only`: leave stored. Do not rewrite those rows into Completed No Charge during I-A or I-B. I-B historical recovery requires separate owner authorization after the read-only inventory. I-B migration may add `invoice_issue_mode` with default `ready_pickup`. It must not backdate `posted_at` or bulk-post historical on-account repair orders.
 
 ## Compatibility window
 

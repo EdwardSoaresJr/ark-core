@@ -36,7 +36,7 @@ See inventory. Mapping proposal for **new operational projection**, not a data w
 | `ready_pickup` | Completed | Completed with pickup chip |
 | `closed` | Closed | off the board |
 
-Closed variants stay: Paid, On account, Lost. Recommended reporting later distinguishes Completed No Charge, Closed No Sale, and Lost opportunity without adding primary states.
+Closed variants stay: Paid, On account, Lost. Owner-accepted reporting distinguishes Completed No Charge, Closed No Sale, and independent Lost opportunity without adding primary states.
 
 ## Internal Draft
 
@@ -57,7 +57,7 @@ Entry: RO created. Intake, inspection, diagnostics before repair authorization, 
 
 Authorized diagnostic or inspection work may enter the production projection while repair recommendations stay in the Estimates workspace. Complimentary assessments and checked-in vehicles with no authorized billable work stay in Estimates / on-site visibility. Do not fabricate authorization.
 
-All recommendations declined: stay in Estimates until staff close. Do not auto-close. Do not automatically classify every complimentary assessment as Lost. Recommended closeout split is Completed No Charge when a legitimate assessment or service was performed without a customer charge, Closed No Sale when no sale occurred, and Lost opportunity when an actual sales opportunity was not converted. Those are closeout or reporting classifications, not extra primary states. See D-10.
+All recommendations declined: stay in Estimates until staff close. Do not auto-close. Do not automatically classify every complimentary assessment as Lost. Owner-accepted closeout split is Completed No Charge when a legitimate assessment or service was performed without a customer charge, Closed No Sale when no sale occurred, and Lost opportunity when an actual sales opportunity was not converted. Those are closeout or reporting classifications, not extra primary states. See D-10. The earlier recommended wording is superseded. This split is not implemented yet.
 
 ## Work in Progress
 

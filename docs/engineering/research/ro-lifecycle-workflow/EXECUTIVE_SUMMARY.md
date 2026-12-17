@@ -14,7 +14,7 @@ Advisors work a dedicated full-width Estimates workspace. Production staff work 
 
 Recommended architecture remains **Alternative C**: primary lifecycle, optional secondary labels, independently derived blockers, and customer release at presented concern scope. Owner-established product direction includes the Estimates workspace and the four-column production board. The former five-column Shop Board proposal is superseded.
 
-D-01 through D-22 are reconciled in [OWNER_DECISIONS.md](OWNER_DECISIONS.md). Recommended defaults are pending explicit owner acceptance. This review is not a signed owner decision register.
+D-01 through D-22 are reconciled in [OWNER_DECISIONS.md](OWNER_DECISIONS.md). The original architecture packet recorded recommended defaults as pending explicit owner acceptance and was not a signed owner decision register. On 17 December 2026 the owner accepted Slice I-B product decisions, including D-10, D-11, and D-19. Those later acceptances do not rewrite the original packet classification of the remaining non-I-B defaults.
 
 ## What the code actually does today
 
