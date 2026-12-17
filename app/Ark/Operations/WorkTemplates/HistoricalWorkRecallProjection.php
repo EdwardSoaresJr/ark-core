@@ -104,7 +104,7 @@ final class HistoricalWorkRecallProjection
             HistoricalMatchTier::Exact => 'Based on your shop history',
             HistoricalMatchTier::Likely => 'Suggested from shop history - review before adding',
             HistoricalMatchTier::Possible => 'Historical reference only - labor not automatically applied',
-            HistoricalMatchTier::None => 'Saved Work default',
+            HistoricalMatchTier::None => 'Canned job default',
         };
     }
 }

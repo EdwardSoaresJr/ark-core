@@ -66,6 +66,8 @@ use App\Ark\Operations\Communications\VoiceCapabilityHealthController;
 use App\Ark\Operations\Contribution\ContributeInspectionPhotoController;
 use App\Ark\Operations\Conversations\CallerLookupController;
 use App\Ark\Operations\Conversations\ConversationAttachmentShowController;
+use App\Ark\Operations\Conversations\ConversationMessageDeletionController;
+use App\Ark\Operations\Conversations\ConversationMessagePurgeController;
 use App\Ark\Operations\Conversations\LinkMessengerConversationController;
 use App\Ark\Operations\Conversations\MarkConversationReadController;
 use App\Ark\Operations\Conversations\ResolveConversationController;
@@ -74,28 +76,19 @@ use App\Ark\Operations\Customers\CustomerSearchController;
 use App\Ark\Operations\Customers\CustomerShowController;
 use App\Ark\Operations\Customers\CustomerStoreController;
 use App\Ark\Operations\Customers\CustomerUpdateController;
-use App\Ark\Operations\Directory\Http\DirectoryContactLinkController;
 use App\Ark\Operations\Directory\Http\CustomerContactAssignmentController;
+use App\Ark\Operations\Directory\Http\DirectoryContactLinkController;
 use App\Ark\Operations\Directory\Http\DirectoryIndexController;
-use App\Ark\Operations\Directory\Http\DirectoryLogActivityController;
-use App\Ark\Operations\Directory\Http\DirectoryOrganizationCorrespondenceController;
-use App\Ark\Operations\Directory\Http\DirectoryPersonCorrespondenceController;
 use App\Ark\Operations\Directory\Http\DirectoryInlineCreateController;
+use App\Ark\Operations\Directory\Http\DirectoryLogActivityController;
 use App\Ark\Operations\Directory\Http\DirectoryMembershipController;
 use App\Ark\Operations\Directory\Http\DirectoryMergeController;
 use App\Ark\Operations\Directory\Http\DirectoryOrganizationController;
+use App\Ark\Operations\Directory\Http\DirectoryOrganizationCorrespondenceController;
 use App\Ark\Operations\Directory\Http\DirectoryPersonController;
+use App\Ark\Operations\Directory\Http\DirectoryPersonCorrespondenceController;
 use App\Ark\Operations\Directory\Http\DirectorySearchController;
-use App\Ark\Operations\Vendors\Http\VendorPickerController;
-use App\Ark\Operations\RepairOrders\Workspace\RepairOrderHistoryNoteController;
-use App\Ark\Operations\RepairOrders\Workspace\RepairOrderHistoryOverlayController;
-use App\Ark\Operations\RepairOrders\Workspace\RepairOrderContactOverrideController;
-use App\Ark\Operations\RepairOrders\Workspace\RepairOrderContactsModalController;
-use App\Ark\Operations\RepairOrders\Workspace\RepairOrderParticipantController;
-use App\Ark\Operations\RepairOrders\Workspace\RepairOrderWarrantyController;
 use App\Ark\Operations\Display\OperationsShopDisplayController;
-use App\Ark\Operations\ScopedNotes\Http\RepairOrderScopedNoteController;
-use App\Ark\Operations\ScopedNotes\Http\ScopedNoteController;
 use App\Ark\Operations\Documents\DocumentAttachController;
 use App\Ark\Operations\Documents\DocumentDownloadController;
 use App\Ark\Operations\Documents\DocumentEmailController;
@@ -228,16 +221,18 @@ use App\Ark\Operations\Recommendations\PresentRecommendationController;
 use App\Ark\Operations\Recommendations\RecordRecommendationDecisionController;
 use App\Ark\Operations\Recommendations\ResolveRecommendationController;
 use App\Ark\Operations\Recommendations\SetRecommendationFollowUpController;
+use App\Ark\Operations\RepairOrders\AcknowledgeUnknownPartCostController;
 use App\Ark\Operations\RepairOrders\AddDeferredConcernToEstimateController;
 use App\Ark\Operations\RepairOrders\EstimateToolbarDefaultController;
 use App\Ark\Operations\RepairOrders\RepairOrderAuthorizationExceptionController;
 use App\Ark\Operations\RepairOrders\RepairOrderAuthorizationRevokeController;
 use App\Ark\Operations\RepairOrders\RepairOrderAuthorizationStoreController;
 use App\Ark\Operations\RepairOrders\RepairOrderBillingPostureController;
+use App\Ark\Operations\RepairOrders\RepairOrderCaptureRefundController;
 use App\Ark\Operations\RepairOrders\RepairOrderConcernBillingPostureController;
-use App\Ark\Operations\RepairOrders\RepairOrderConcernFinancialTreatmentController;
 use App\Ark\Operations\RepairOrders\RepairOrderConcernDestroyController;
 use App\Ark\Operations\RepairOrders\RepairOrderConcernDispositionController;
+use App\Ark\Operations\RepairOrders\RepairOrderConcernFinancialTreatmentController;
 use App\Ark\Operations\RepairOrders\RepairOrderConcernMemorySuggestController;
 use App\Ark\Operations\RepairOrders\RepairOrderConcernMoveController;
 use App\Ark\Operations\RepairOrders\RepairOrderConcernMoveToNewRepairOrderController;
@@ -253,7 +248,6 @@ use App\Ark\Operations\RepairOrders\RepairOrderDepositController;
 use App\Ark\Operations\RepairOrders\RepairOrderDraftStoreController;
 use App\Ark\Operations\RepairOrders\RepairOrderIndexController;
 use App\Ark\Operations\RepairOrders\RepairOrderLaborMemorySuggestController;
-use App\Ark\Operations\RepairOrders\RepairOrderCaptureRefundController;
 use App\Ark\Operations\RepairOrders\RepairOrderLedgerRefundController;
 use App\Ark\Operations\RepairOrders\RepairOrderLedgerVoidController;
 use App\Ark\Operations\RepairOrders\RepairOrderLedgerWriteOffController;
@@ -264,8 +258,8 @@ use App\Ark\Operations\RepairOrders\RepairOrderLineFinancialPreviewController;
 use App\Ark\Operations\RepairOrders\RepairOrderLinePricingPreviewController;
 use App\Ark\Operations\RepairOrders\RepairOrderLineProcurementController;
 use App\Ark\Operations\RepairOrders\RepairOrderLineStoreController;
-use App\Ark\Operations\RepairOrders\AcknowledgeUnknownPartCostController;
 use App\Ark\Operations\RepairOrders\RepairOrderLineUpdateController;
+use App\Ark\Operations\RepairOrders\RepairOrderMentionableStaffController;
 use App\Ark\Operations\RepairOrders\RepairOrderMileageUpdateController;
 use App\Ark\Operations\RepairOrders\RepairOrderOperationalSheetController;
 use App\Ark\Operations\RepairOrders\RepairOrderPaymentController;
@@ -285,9 +279,18 @@ use App\Ark\Operations\RepairOrders\RepairOrderWorkGroupStoreController;
 use App\Ark\Operations\RepairOrders\RepairOrderWorksheetSessionController;
 use App\Ark\Operations\RepairOrders\RepairOrderWorkspaceTabController;
 use App\Ark\Operations\RepairOrders\RepairOrderWorkspaceTabPresenter;
+use App\Ark\Operations\RepairOrders\StoreRepairOrderInternalNoteController;
+use App\Ark\Operations\RepairOrders\Workspace\RepairOrderContactOverrideController;
+use App\Ark\Operations\RepairOrders\Workspace\RepairOrderContactsModalController;
+use App\Ark\Operations\RepairOrders\Workspace\RepairOrderHistoryNoteController;
+use App\Ark\Operations\RepairOrders\Workspace\RepairOrderHistoryOverlayController;
+use App\Ark\Operations\RepairOrders\Workspace\RepairOrderParticipantController;
+use App\Ark\Operations\RepairOrders\Workspace\RepairOrderWarrantyController;
 use App\Ark\Operations\Reports\OperationalReportController;
 use App\Ark\Operations\Reports\ReportsEndOfDayController;
 use App\Ark\Operations\Reports\ReportsIndexController;
+use App\Ark\Operations\ScopedNotes\Http\RepairOrderScopedNoteController;
+use App\Ark\Operations\ScopedNotes\Http\ScopedNoteController;
 use App\Ark\Operations\Scoreboard\ShopOperatingScoreboardAccess;
 use App\Ark\Operations\Scoreboard\ShopOperatingScoreboardController;
 use App\Ark\Operations\Search\OperationsGlobalSearchController;
@@ -318,6 +321,7 @@ use App\Ark\Operations\Vehicles\VehicleShowController;
 use App\Ark\Operations\Vehicles\VehicleStoreController;
 use App\Ark\Operations\Vehicles\VehicleUpdateController;
 use App\Ark\Operations\Vehicles\VehicleVinDecodeController;
+use App\Ark\Operations\Vendors\Http\VendorPickerController;
 use App\Ark\Operations\Work\AdvisorFollowUpCompleteController;
 use App\Ark\Operations\Work\AdvisorFollowUpStoreController;
 use App\Ark\Operations\Work\AdvisorTaskCompleteController;
@@ -337,6 +341,7 @@ use App\Ark\Operations\Workstations\UpdateWorkstationController;
 use App\Ark\Operations\Workstations\WorkstationOperatorController;
 use App\Ark\Operations\WorkTemplates\ApplyWorkTemplateController;
 use App\Ark\Operations\WorkTemplates\HistoricalWorkRecallController;
+use App\Ark\Operations\WorkTemplates\WorkTemplatePreviewController;
 use App\Ark\Operations\WorkTemplates\WorkTemplateSearchController;
 use App\Ark\Platform\ClusterIndexController;
 use App\Ark\Runtime\Authorization\ArkCapability;
@@ -1223,31 +1228,31 @@ SurfaceRouting::appRoutes(function (): void {
             ->middleware('permission:'.ArkCapability::OperationsAccess->value)
             ->name('operations.conversations.messages.store');
 
-        Route::post('/app/conversations/{conversation}/messages/{message}/delete', [\App\Ark\Operations\Conversations\ConversationMessageDeletionController::class, 'destroy'])
+        Route::post('/app/conversations/{conversation}/messages/{message}/delete', [ConversationMessageDeletionController::class, 'destroy'])
             ->middleware('permission:'.ArkCapability::CommunicationsSoftDelete->value)
             ->name('operations.conversations.messages.delete');
 
-        Route::post('/app/conversations/{conversation}/messages/{message}/restore', [\App\Ark\Operations\Conversations\ConversationMessageDeletionController::class, 'restore'])
+        Route::post('/app/conversations/{conversation}/messages/{message}/restore', [ConversationMessageDeletionController::class, 'restore'])
             ->middleware('permission:'.ArkCapability::CommunicationsRestoreDeleted->value)
             ->name('operations.conversations.messages.restore');
 
-        Route::post('/app/conversations/{conversation}/messages/{message}/purge-request', [\App\Ark\Operations\Conversations\ConversationMessagePurgeController::class, 'request'])
+        Route::post('/app/conversations/{conversation}/messages/{message}/purge-request', [ConversationMessagePurgeController::class, 'request'])
             ->middleware('permission:'.ArkCapability::CommunicationsRequestPurge->value)
             ->name('operations.conversations.messages.purge-request');
 
-        Route::get('/app/communications/purge-requests', [\App\Ark\Operations\Conversations\ConversationMessagePurgeController::class, 'index'])
+        Route::get('/app/communications/purge-requests', [ConversationMessagePurgeController::class, 'index'])
             ->middleware('permission:'.ArkCapability::CommunicationsReviewPurge->value)
             ->name('operations.communications.purge-requests.index');
 
-        Route::post('/app/communications/purge-requests/{purgeRequest}/approve', [\App\Ark\Operations\Conversations\ConversationMessagePurgeController::class, 'approve'])
+        Route::post('/app/communications/purge-requests/{purgeRequest}/approve', [ConversationMessagePurgeController::class, 'approve'])
             ->middleware('permission:'.ArkCapability::CommunicationsReviewPurge->value)
             ->name('operations.communications.purge-requests.approve');
 
-        Route::post('/app/communications/purge-requests/{purgeRequest}/reject', [\App\Ark\Operations\Conversations\ConversationMessagePurgeController::class, 'reject'])
+        Route::post('/app/communications/purge-requests/{purgeRequest}/reject', [ConversationMessagePurgeController::class, 'reject'])
             ->middleware('permission:'.ArkCapability::CommunicationsReviewPurge->value)
             ->name('operations.communications.purge-requests.reject');
 
-        Route::post('/app/communications/purge-requests/{purgeRequest}/execute', [\App\Ark\Operations\Conversations\ConversationMessagePurgeController::class, 'execute'])
+        Route::post('/app/communications/purge-requests/{purgeRequest}/execute', [ConversationMessagePurgeController::class, 'execute'])
             ->middleware('permission:'.ArkCapability::CommunicationsExecutePurge->value)
             ->name('operations.communications.purge-requests.execute');
 
@@ -1300,11 +1305,11 @@ SurfaceRouting::appRoutes(function (): void {
             ->middleware('permission:'.ArkCapability::OperationsAccess->value)
             ->name('operations.customers.hub-comms.updates');
 
-        Route::get('/app/repair-orders/{repairOrder}/communications/mentionable-staff', \App\Ark\Operations\RepairOrders\RepairOrderMentionableStaffController::class)
+        Route::get('/app/repair-orders/{repairOrder}/communications/mentionable-staff', RepairOrderMentionableStaffController::class)
             ->middleware('permission:'.ArkCapability::CommunicationsCollaborate->value.'|'.ArkCapability::OperationsAccess->value)
             ->name('operations.repair-orders.communications.mentionable-staff');
 
-        Route::post('/app/repair-orders/{repairOrder}/communications/internal-note', \App\Ark\Operations\RepairOrders\StoreRepairOrderInternalNoteController::class)
+        Route::post('/app/repair-orders/{repairOrder}/communications/internal-note', StoreRepairOrderInternalNoteController::class)
             ->middleware('permission:'.ArkCapability::CommunicationsCollaborate->value.'|'.ArkCapability::OperationsAccess->value)
             ->name('operations.repair-orders.communications.internal-note');
 
@@ -1573,6 +1578,10 @@ SurfaceRouting::appRoutes(function (): void {
         Route::get('/app/repair-orders/{repairOrder}/work-templates/{workTemplate}/historical-recall', HistoricalWorkRecallController::class)
             ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)
             ->name('operations.repair-orders.work-templates.historical-recall');
+
+        Route::get('/app/repair-orders/{repairOrder}/work-templates/{workTemplate}/preview', WorkTemplatePreviewController::class)
+            ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)
+            ->name('operations.repair-orders.work-templates.preview');
 
         Route::post('/app/repair-orders/{repairOrder}/work-templates/apply', ApplyWorkTemplateController::class)
             ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)
@@ -1959,7 +1968,7 @@ SurfaceRouting::appRoutes(function (): void {
             ->name('operations.repair-orders.concerns.authorization-exceptions.store');
 
         Route::patch('/app/repair-orders/{repairOrder}/concerns/{concern}/financial-treatment', RepairOrderConcernFinancialTreatmentController::class)
-            ->middleware('can:'.\App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersManage->value)
+            ->middleware('can:'.ArkCapability::RepairOrdersManage->value)
             ->name('operations.repair-orders.concerns.financial-treatment');
         Route::patch('/app/repair-orders/{repairOrder}/concerns/{concern}/billing-posture', RepairOrderConcernBillingPostureController::class)
             ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)

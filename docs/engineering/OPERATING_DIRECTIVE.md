@@ -18,6 +18,13 @@ This directive does not replace [PRODUCT_BOUNDARY.md](../PRODUCT_BOUNDARY.md), [
 8. Preserve production functionality and tenant isolation.
 9. Finish what you start: implementation, tests, PR, CI. Delivery stops at the authorized boundary.
 10. Stop when the acceptance criteria are met.
+11. Use one primary implementation agent by default. Start a parallel agent only for genuinely independent work.
+12. Keep changes small and reviewable.
+13. Integrate completed work promptly. Do not open new feature expansion while completed work is accumulating unreleased.
+14. After preservation verification, delete merged branches and remove inactive clean worktrees. Do not discard dirty worktrees, untracked files, stashes, or unique local commits.
+15. Track merged but undeployed functionality explicitly. Merged is not deployed, and deployed is not owner-verified.
+16. Scale testing and review to the actual change risk.
+17. Resolve a defect in the same workstream. Do not replace that workstream with a new branch for the same defect.
 
 ## Default workflow for an approved task
 
@@ -48,6 +55,20 @@ Do not ask again for ordinary, reversible development actions the approved task 
 2. Finish work already started, and release approved improvements without enlarging them.
 3. Shop workflow improvements and small fixes; tenant onboarding and account management; Landlord cockpit usability; ARK-managed communications and usage metering; subscription billing and payments.
 4. Bounded infrastructure workstreams, such as the Landlord MySQL migration, proceed by their approved milestones. Only real dependencies, security issues, or data-integrity risks interrupt product work.
+
+## Delivery status
+
+Record one delivery status for each work item. These statuses are separate from the release-protocol footer in [RELEASE_PROTOCOL.md](RELEASE_PROTOCOL.md). The footer still answers whether LugsNPlugs is running the change.
+
+| Status | Meaning |
+| --- | --- |
+| IMPLEMENTED | The change exists and is not on canonical `main`. |
+| MERGED | The change is on canonical `main` and is not serving the named production target. |
+| DEPLOYED | The named production target is serving that change. |
+| OWNER VERIFIED | The owner has confirmed the deployed behavior. |
+| BLOCKED | A safety, compatibility, check, or authorization condition prevents the next status. |
+
+Do not describe work as released when it has only been merged.
 
 ## Definition of done
 

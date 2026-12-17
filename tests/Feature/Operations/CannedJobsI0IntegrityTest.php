@@ -4,29 +4,30 @@ use App\Ark\Operations\Approvals\ApprovalSource;
 use App\Ark\Operations\Approvals\ApprovalType;
 use App\Ark\Operations\Approvals\RecordCustomerAuthorizationAction;
 use App\Ark\Operations\Customers\Customer;
-use App\Ark\Operations\RepairOrders\AcquisitionCostBasis;
+use App\Ark\Operations\Financial\EstimateTotalsCalculator;
+use App\Ark\Operations\Financial\RepairOrderFinancialPresenter;
+use App\Ark\Operations\Financial\RepairOrderLedgerEntry;
 use App\Ark\Operations\Portal\CreateOrReuseEstimateAccessTokenAction;
 use App\Ark\Operations\Portal\EstimateAccessToken;
 use App\Ark\Operations\Portal\PortalEstimatePage;
+use App\Ark\Operations\RepairOrders\AcquisitionCostBasis;
 use App\Ark\Operations\RepairOrders\BillableWorkReadiness;
 use App\Ark\Operations\RepairOrders\EstimateTotals;
 use App\Ark\Operations\RepairOrders\FitmentStatus;
+use App\Ark\Operations\RepairOrders\PartLineSource;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Operations\RepairOrders\RepairOrderConcern;
 use App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition;
 use App\Ark\Operations\RepairOrders\RepairOrderEstimateInstrumentProjection;
 use App\Ark\Operations\RepairOrders\RepairOrderLine;
-use App\Ark\Operations\RepairOrders\PartLineSource;
 use App\Ark\Operations\RepairOrders\RepairOrderLineType;
 use App\Ark\Operations\RepairOrders\RepairOrderPosting;
 use App\Ark\Operations\RepairOrders\RepairOrderStatus;
 use App\Ark\Operations\RepairOrders\SellingPriceBasis;
-use App\Ark\Operations\Financial\RepairOrderFinancialPresenter;
-use App\Ark\Operations\Financial\RepairOrderLedgerEntry;
+use App\Ark\Operations\RepairOrders\SyncLinePricingReadiness;
 use App\Ark\Operations\Settings\ShopSettings;
 use App\Ark\Operations\Vehicles\Vehicle;
 use App\Ark\Operations\WorkTemplates\ApplyWorkTemplateAction;
-use App\Ark\Operations\WorkTemplates\ApplyWorkTemplateController;
 use App\Ark\Operations\WorkTemplates\ResolveHistoricalWorkRecall;
 use App\Ark\Operations\WorkTemplates\WorkTemplate;
 use App\Ark\Runtime\Authorization\ArkRole;
@@ -332,6 +333,7 @@ test('tampered client historical hours are rejected by apply endpoint', function
             'historical_match_tier' => 'exact',
             'historical_labor_confirmed' => '1',
             'apply_historical_labor' => '1',
+            ...cannedJobApplyFields($actor, $ro, $template),
         ])
         ->assertSessionHasErrors('historical_labor_hours');
 });
@@ -911,7 +913,7 @@ test('explicit zero technician labor cost establishes zero direct labor cost', f
 });
 
 test('new part explicit zero sell without intentional flag stays unresolved', function () {
-    $sync = app(\App\Ark\Operations\RepairOrders\SyncLinePricingReadiness::class);
+    $sync = app(SyncLinePricingReadiness::class);
 
     $unresolved = $sync->attributesForNewPart(null, 0, intentionalZeroSell: false);
     $intentional = $sync->attributesForNewPart(null, 0, intentionalZeroSell: true);
@@ -965,7 +967,7 @@ test('posting is blocked by I0 readiness with invoice paid and unresolved approv
         'fitment_status' => FitmentStatus::Confirmed->value,
     ]);
 
-    app(\App\Ark\Operations\Financial\EstimateTotalsCalculator::class)->recalculateRepairOrder($ro->fresh());
+    app(EstimateTotalsCalculator::class)->recalculateRepairOrder($ro->fresh());
     issueFinalInvoiceFor($ro->fresh());
     payRepairOrderInFull($ro->fresh());
 
@@ -988,7 +990,7 @@ test('posting is blocked by I0 readiness with invoice paid and unresolved approv
 
     $blocked = $ro->fresh(['lines.concern', 'concerns']);
     $reason = $posting->blockingReason($blocked);
-    $totals = app(\App\Ark\Operations\Financial\EstimateTotalsCalculator::class)->totalsFor($blocked);
+    $totals = app(EstimateTotalsCalculator::class)->totalsFor($blocked);
     $presenter = app(RepairOrderFinancialPresenter::class)->for($blocked, $totals);
 
     expect($reason)->toContain('Selling price is unresolved')
