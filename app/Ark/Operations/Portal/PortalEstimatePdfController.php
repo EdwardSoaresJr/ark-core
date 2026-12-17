@@ -4,6 +4,7 @@ namespace App\Ark\Operations\Portal;
 
 use App\Ark\Operations\Documents\DocumentPdfHttpResponse;
 use App\Ark\Operations\Documents\EstimateDocumentService;
+use App\Ark\Operations\Presentation\CustomerEstimatePresentation;
 use App\Ark\Operations\RepairOrders\BillableWorkReadiness;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use Illuminate\Http\Response;
@@ -17,6 +18,7 @@ final class PortalEstimatePdfController
         private readonly ResolveEstimateAccessTokenAction $resolve,
         private readonly EstimateDocumentService $documents,
         private readonly BillableWorkReadiness $billableWorkReadiness,
+        private readonly CustomerEstimatePresentation $presentation,
     ) {}
 
     public function view(string $token): Response
@@ -42,10 +44,13 @@ final class PortalEstimatePdfController
     private function documentForToken(string $token)
     {
         $accessToken = $this->resolve->execute($token, touchViewed: false);
-
         abort_unless($accessToken !== null, 404);
 
         $repairOrder = $accessToken->repairOrder()->firstOrFail();
+
+        if (! $this->presentation->customerMayReceiveEstimatePdf($repairOrder)) {
+            throw new NotFoundHttpException('Estimate PDF is not available yet.');
+        }
 
         // Do not regenerate or serve a live estimate PDF while billable work is incomplete.
         try {
@@ -54,13 +59,15 @@ final class PortalEstimatePdfController
             throw new NotFoundHttpException('This estimate is being updated by the shop. Please contact the shop if you need help.');
         }
 
-        $document = $this->documents->resolveForRepairOrder($repairOrder);
-
-        if (! $this->documents->hasViewablePdf($document)) {
-            throw new NotFoundHttpException('Estimate PDF is not available yet.');
+        $revision = $this->presentation->currentRevision($repairOrder);
+        if ($revision !== null && filled($revision->pdf_path) && Storage::disk('local')->exists($revision->pdf_path)) {
+            return (object) [
+                'pdf_path' => $revision->pdf_path,
+                'repairOrder' => $repairOrder,
+            ];
         }
 
-        return $document;
+        throw new NotFoundHttpException('Estimate PDF is not available yet.');
     }
 
     private function filename(RepairOrder $repairOrder): string

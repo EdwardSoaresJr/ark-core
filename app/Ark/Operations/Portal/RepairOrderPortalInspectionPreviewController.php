@@ -10,7 +10,6 @@ class RepairOrderPortalInspectionPreviewController
 {
     public function __invoke(
         RepairOrder $repairOrder,
-        CreateOrReuseInspectionAccessTokenAction $tokens,
         PortalInspectionPage $page,
     ): View {
         abort_unless(
@@ -18,13 +17,9 @@ class RepairOrderPortalInspectionPreviewController
             404,
         );
 
-        $accessToken = $tokens->execute($repairOrder, request()->user(), forStaffPreview: true);
-
-        return $page->render(
-            accessToken: $accessToken->token,
-            plainToken: $accessToken->plainToken,
-            recordCustomerView: false,
-            staffPreview: true,
+        return $page->renderStaffPreview(
+            $repairOrder,
+            $page->normalizeMode(request()->query('view')),
         );
     }
 }

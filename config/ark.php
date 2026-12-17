@@ -7,4 +7,7 @@ return [
 
     // ARKademy stays reachable by URL and from in-page guide links; this only lists it in staff navigation.
     'arkademy_in_navigation' => (bool) env('ARK_ARKADEMY_IN_NAVIGATION', false),
+
+    // Rollback control. When true, customer estimate doorways hide uncertain Recommended scope.
+    'customer_estimate_emergency_restriction' => (bool) env('ARK_CUSTOMER_ESTIMATE_EMERGENCY_RESTRICTION', false),
 ];

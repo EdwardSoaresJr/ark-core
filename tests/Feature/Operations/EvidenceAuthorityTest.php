@@ -82,7 +82,20 @@ test('shared media stream authorizes without recording customer viewed', functio
     $repairOrder = repairOrderForEstimateWorkspace();
     $evidence = attachConcernEvidence($repairOrder, $admin);
     app(ChangeEvidenceVisibilityAction::class)->handle($evidence, EvidenceVisibility::Shared, $admin);
+    $concern = $repairOrder->concerns()->firstOrFail();
+    $concern->update(['disposition' => \App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition::Recommended]);
+    \App\Ark\Operations\RepairOrders\RepairOrderLine::query()->create([
+        'repair_order_id' => $repairOrder->id,
+        'repair_order_concern_id' => $concern->id,
+        'type' => \App\Ark\Operations\RepairOrders\RepairOrderLineType::Labor,
+        'description' => 'Inspect brakes',
+        'quantity' => '1.00',
+        'unit_price_cents' => 10000,
+        'subtotal_cents' => 10000,
+        'total_cents' => 10000,
+    ]);
 
+    presentCustomerEstimate($repairOrder);
     $access = app(CreateOrReuseEstimateAccessTokenAction::class)->execute($repairOrder);
 
     $this->get(route('portal.estimates.evidence.show', [
@@ -97,6 +110,19 @@ test('portal media stream 404s for internal evidence', function () {
     $admin = actingAsLearnCurrentStaff(ArkRole::Admin);
     $repairOrder = repairOrderForEstimateWorkspace();
     $evidence = attachConcernEvidence($repairOrder, $admin);
+    $concern = $repairOrder->concerns()->firstOrFail();
+    $concern->update(['disposition' => \App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition::Recommended]);
+    \App\Ark\Operations\RepairOrders\RepairOrderLine::query()->create([
+        'repair_order_id' => $repairOrder->id,
+        'repair_order_concern_id' => $concern->id,
+        'type' => \App\Ark\Operations\RepairOrders\RepairOrderLineType::Labor,
+        'description' => 'Inspect brakes',
+        'quantity' => '1.00',
+        'unit_price_cents' => 10000,
+        'subtotal_cents' => 10000,
+        'total_cents' => 10000,
+    ]);
+    presentCustomerEstimate($repairOrder);
     $access = app(CreateOrReuseEstimateAccessTokenAction::class)->execute($repairOrder);
 
     $this->get(route('portal.estimates.evidence.show', [

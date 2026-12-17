@@ -12,6 +12,8 @@ use Illuminate\Support\Collection;
 
 final class EstimateDocumentPdfSnapshot
 {
+    private ?int $presentedDocumentId = null;
+
     public function __construct(
         private readonly EstimateSnapshotBuilder $snapshotBuilder,
         private readonly InvoicePdfFinancialSnapshot $invoiceFinancialSnapshot,
@@ -19,11 +21,37 @@ final class EstimateDocumentPdfSnapshot
     ) {}
 
     /**
+     * @template TReturn
+     *
+     * @param  callable(): TReturn  $callback
+     * @return TReturn
+     */
+    public function renderPresentedSnapshot(EstimateDocument $document, callable $callback): mixed
+    {
+        $previous = $this->presentedDocumentId;
+        $this->presentedDocumentId = $document->id;
+
+        try {
+            return $callback();
+        } finally {
+            $this->presentedDocumentId = $previous;
+        }
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function resolve(EstimateDocument $document, ?User $user = null): array
     {
         $document->loadMissing('repairOrder');
+
+        if ($this->presentedDocumentId !== null
+            && $this->presentedDocumentId === $document->id
+            && is_array($document->snapshot_json)
+            && data_get($document->snapshot_json, 'repair_order') !== null
+        ) {
+            return $document->snapshot_json;
+        }
 
         if ($this->usesStoredSnapshot($document)) {
             return $this->resolveStoredSnapshot($document, $user);

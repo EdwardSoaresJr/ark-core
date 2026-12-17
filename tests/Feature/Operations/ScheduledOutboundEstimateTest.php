@@ -9,6 +9,8 @@ use App\Ark\Operations\Communications\ScheduledOutboundMessageStatus;
 use App\Ark\Operations\Communications\ScheduledOutboundMessageType;
 use App\Ark\Operations\Conversations\ConversationMessage;
 use App\Ark\Operations\Customers\Customer;
+use App\Ark\Operations\Presentation\CustomerEstimatePresentation;
+use App\Ark\Operations\Presentation\EstimatePresentationRevision;
 use App\Ark\Operations\PhoneNumber;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Operations\RepairOrders\RepairOrderConcern;
@@ -132,6 +134,7 @@ test('scheduled job sends through delivery action and snapshots recipient phone'
 
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
     $repairOrder = scheduledOutboundEstimateRepairOrder();
+    $revision = presentCustomerEstimate($repairOrder, $advisor);
 
     $row = ScheduledOutboundMessage::query()->create([
         'type' => ScheduledOutboundMessageType::EstimateSend,
@@ -142,7 +145,11 @@ test('scheduled job sends through delivery action and snapshots recipient phone'
         'delivery_mode' => 'sms',
         'recipient_phone' => PhoneNumber::normalize('7195558080'),
         'recipient_email' => null,
-        'payload_json' => null,
+        'payload_json' => [
+            'presentation_revision_id' => $revision->id,
+            'presentation_fingerprint' => $revision->fingerprint,
+            'presented_pdf_path' => $revision->pdf_path,
+        ],
         'requested_at' => now('UTC')->subHour(),
     ]);
 
@@ -192,6 +199,63 @@ test('scheduled job supersedes when estimate was sent after requested_at', funct
 
     expect($row->fresh()->status)->toBe(ScheduledOutboundMessageStatus::Cancelled)
         ->and(ConversationMessage::query()->count())->toBe(0);
+});
+
+test('scheduled delivery stores the presented revision and later living work is not re-presented', function () {
+    bindFakeOutboundSms();
+    seedMobileSmsCapability('7195558080');
+    Carbon::setTestNow(Carbon::parse('2026-07-22 04:30:00', 'UTC'));
+
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $repairOrder = scheduledOutboundEstimateRepairOrder();
+    $line = $repairOrder->lines()->firstOrFail();
+
+    Queue::fake();
+    $this->actingAs($advisor)
+        ->postJson(route('operations.repair-orders.conversation-actions.send-estimate', $repairOrder), [
+            'delivery' => 'sms',
+            'timing' => 'tomorrow_morning',
+        ])
+        ->assertOk()
+        ->assertJsonPath('scheduled', true);
+
+    $row = ScheduledOutboundMessage::query()->sole();
+    $revisionId = (int) ($row->payload_json['presentation_revision_id'] ?? 0);
+    $pdfPath = $row->payload_json['presented_pdf_path'] ?? null;
+    expect($revisionId)->toBeGreaterThan(0)
+        ->and($pdfPath)->not->toBeNull();
+
+    $line->forceFill([
+        'unit_price_cents' => 31000,
+        'subtotal_cents' => 31000,
+        'total_cents' => 31000,
+    ])->save();
+
+    $later = RepairOrderConcern::query()->create([
+        'repair_order_id' => $repairOrder->id,
+        'summary' => 'Queued later work',
+        'disposition' => RepairOrderConcernDisposition::Recommended,
+        'position' => 2,
+    ]);
+    $repairOrder->lines()->create([
+        'repair_order_concern_id' => $later->id,
+        'type' => RepairOrderLineType::Labor,
+        'description' => 'Queued later labor',
+        'quantity' => '1.00',
+        'unit_price_cents' => 7000,
+        'subtotal_cents' => 7000,
+        'total_cents' => 7000,
+    ]);
+
+    (new DispatchScheduledOutboundEstimateJob($row->id))->handle(
+        app(\App\Ark\Operations\Messaging\SendEstimateDeliveryAction::class),
+        app(\App\Ark\Operations\Communications\CancelScheduledOutboundMessagesAction::class),
+    );
+
+    $current = app(CustomerEstimatePresentation::class)->currentRevision($repairOrder->fresh());
+    expect($current?->id)->toBe($revisionId)
+        ->and(EstimatePresentationRevision::query()->count())->toBe(1)
+        ->and($row->fresh()->payload_json['presented_pdf_path'] ?? null)->toBe($pdfPath);
 });
 
 test('cancel scheduled estimate endpoint clears pending intent', function () {

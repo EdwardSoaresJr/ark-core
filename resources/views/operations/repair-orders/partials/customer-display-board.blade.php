@@ -4,7 +4,7 @@
     $totals = $display['totals'] ?? [];
 @endphp
 
-<div class="grid min-h-0 flex-1 grid-cols-1 gap-8 overflow-hidden lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_26rem]">
+<div class="grid min-h-0 flex-1 grid-cols-1 gap-6 overflow-visible lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-8 lg:overflow-hidden xl:grid-cols-[minmax(0,1fr)_26rem]">
     <div class="min-h-0 overflow-y-auto pr-1">
         @if (($display['general_photos'] ?? []) !== [])
             <div class="mb-6 flex gap-3 overflow-x-auto">
@@ -55,7 +55,7 @@
         @endforelse
     </div>
 
-    <aside class="flex min-h-0 flex-col justify-end rounded-xl border border-slate-200 bg-white p-6 shadow-sm lg:sticky lg:top-0">
+    <aside class="flex min-h-0 flex-col rounded-xl border border-slate-200 bg-white p-6 shadow-sm lg:sticky lg:top-0 lg:justify-end">
         <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">{{ $display['total_label'] ?? 'Total' }}</p>
         <p class="mt-2 text-5xl font-black tabular-nums tracking-tight text-slate-950">{{ $totals['total'] ?? '' }}</p>
 

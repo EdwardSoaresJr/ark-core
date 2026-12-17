@@ -3,6 +3,8 @@
 namespace App\Ark\Operations\Messaging;
 
 use App\Ark\Operations\Conversations\Conversation;
+use App\Ark\Operations\Presentation\CustomerEstimatePresentation;
+use App\Ark\Operations\Presentation\PresentEstimateAction;
 use App\Ark\Operations\Conversations\ConversationMessage;
 use App\Ark\Operations\Documents\EstimateDocumentEmailDelivery;
 use App\Ark\Operations\Documents\EstimatePdfUnavailableException;
@@ -18,6 +20,8 @@ final class SendEstimateDeliveryAction
         private readonly SendEstimateLinkAction $sms,
         private readonly EstimateDocumentEmailDelivery $email,
         private readonly RecordEstimateSentWithMissingVinAction $recordMissingVinOverride,
+        private readonly PresentEstimateAction $presentEstimate,
+        private readonly CustomerEstimatePresentation $presentation,
     ) {}
 
     /**
@@ -44,8 +48,21 @@ final class SendEstimateDeliveryAction
         bool $acknowledgeMissingVin = false,
         ?string $recipientPhone = null,
         ?Conversation $conversation = null,
+        bool $establishPresentation = true,
+        ?int $requiredPresentationRevisionId = null,
     ): array {
         $repairOrder->ensureEstimateSendAllowed($acknowledgeMissingVin);
+
+        if ($establishPresentation) {
+            $this->presentEstimate->execute($repairOrder, $actor);
+        }
+
+        if ($requiredPresentationRevisionId !== null) {
+            $stored = \App\Ark\Operations\Presentation\EstimatePresentationRevision::query()->find($requiredPresentationRevisionId);
+            if ($stored === null || (int) $stored->repair_order_id !== (int) $repairOrder->id) {
+                throw new RuntimeException('Scheduled delivery must use the presented revision stored at schedule time.');
+            }
+        }
 
         $messages = [];
         $estimateUrl = null;
@@ -58,6 +75,7 @@ final class SendEstimateDeliveryAction
                 $actor,
                 $conversation,
                 recipientPhone: $recipientPhone,
+                establishPresentation: $establishPresentation,
             );
             $messages[] = $smsResult['message'];
             $estimateUrl = $smsResult['url'];
@@ -80,7 +98,14 @@ final class SendEstimateDeliveryAction
             }
 
             try {
-                $emailResult = $this->email->send($repairOrder, $actor, $email, $staffNote);
+                $emailResult = $this->email->send(
+                    $repairOrder,
+                    $actor,
+                    $email,
+                    $staffNote,
+                    $establishPresentation,
+                    $requiredPresentationRevisionId,
+                );
             } catch (EstimatePdfUnavailableException) {
                 throw new RuntimeException('Estimate email failed. The PDF could not be generated - check Chromium runtime support.');
             }

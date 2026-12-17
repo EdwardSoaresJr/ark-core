@@ -4,6 +4,7 @@ namespace App\Ark\Operations\Communications;
 
 use App\Ark\Operations\Conversations\Conversation;
 use App\Ark\Operations\Messaging\OutboundDeliveryMode;
+use App\Ark\Operations\Presentation\PresentEstimateAction;
 use App\Ark\Operations\PhoneNumber;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Models\User;
@@ -17,6 +18,7 @@ final class ScheduleOutboundEstimateAction
 {
     public function __construct(
         private readonly CancelScheduledOutboundMessagesAction $cancelPending,
+        private readonly PresentEstimateAction $presentEstimate,
     ) {}
 
     public function execute(
@@ -59,6 +61,8 @@ final class ScheduleOutboundEstimateAction
             }
         }
 
+        $revision = $this->presentEstimate->execute($repairOrder, $actor);
+
         $this->cancelPending->forRepairOrderEstimate(
             $repairOrder,
             $actor,
@@ -85,6 +89,9 @@ final class ScheduleOutboundEstimateAction
             'payload_json' => array_filter([
                 'staff_note' => filled($staffNote) ? trim($staffNote) : null,
                 'acknowledge_missing_vin' => $acknowledgeMissingVin ?: null,
+                'presentation_revision_id' => $revision->id,
+                'presentation_fingerprint' => $revision->fingerprint,
+                'presented_pdf_path' => $revision->pdf_path,
             ], fn (mixed $value): bool => $value !== null),
             'requested_at' => $requestedAt,
         ]);

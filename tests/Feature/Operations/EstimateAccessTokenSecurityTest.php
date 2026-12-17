@@ -25,6 +25,7 @@ beforeEach(function () {
 
 test('generated estimate token is stored as a hash only', function () {
     $repairOrder = estimateTokenSecurityRepairOrder();
+    presentCustomerEstimate($repairOrder);
 
     $result = app(CreateOrReuseEstimateAccessTokenAction::class)->execute($repairOrder);
 
@@ -37,6 +38,7 @@ test('generated estimate token is stored as a hash only', function () {
 
 test('public estimate access works with the raw token', function () {
     $repairOrder = estimateTokenSecurityRepairOrder();
+    presentCustomerEstimate($repairOrder);
     $plainToken = str_repeat('a', 64);
 
     EstimateAccessToken::createForPlainToken($repairOrder, $plainToken);

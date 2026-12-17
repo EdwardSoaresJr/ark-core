@@ -364,7 +364,7 @@ test('staff payment preview token does not invalidate existing customer pay link
         ->assertOk()
         ->assertSee('Staff preview');
 
-    expect(CustomerDocumentAccessToken::query()->count())->toBe(2);
+    expect(CustomerDocumentAccessToken::query()->count())->toBe(1);
 
     $this->get(route('portal.invoice-pay.show', ['token' => $customerPlainToken]))
         ->assertOk()

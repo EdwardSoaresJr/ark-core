@@ -19,6 +19,9 @@ use LogicException;
     'approved_at',
     'notes',
     'signature_path',
+    'presentation_revision_id',
+    'presentation_fingerprint',
+    'authorized_snapshot_json',
 ])]
 class ApprovalEvent extends Model
 {
@@ -31,6 +34,8 @@ class ApprovalEvent extends Model
             'approved_amount_cents' => 'integer',
             'source' => ApprovalSource::class,
             'approved_at' => 'datetime',
+            'authorized_snapshot_json' => 'array',
+            'presentation_revision_id' => 'integer',
         ];
     }
 

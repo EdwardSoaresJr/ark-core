@@ -24,6 +24,8 @@ final class PortalVehicleInspectionController
     public function show(Request $request, Vehicle $vehicle, RepairOrder $repairOrder): View
     {
         $this->assertAccess($request, $vehicle, $repairOrder);
+        app(\App\Ark\Operations\Inspections\GuardInspectionCustomerPublication::class)
+            ->abortUnlessReady($repairOrder, 404);
 
         return $this->page->renderAuth(
             $repairOrder,
@@ -34,6 +36,8 @@ final class PortalVehicleInspectionController
     public function print(Request $request, Vehicle $vehicle, RepairOrder $repairOrder): Response
     {
         $this->assertAccess($request, $vehicle, $repairOrder);
+        app(\App\Ark\Operations\Inspections\GuardInspectionCustomerPublication::class)
+            ->abortUnlessReady($repairOrder, 404);
         $mode = $this->page->normalizeMode($request->query('view'));
         $share = $this->page->safeShare($repairOrder);
         $html = $this->page->printHtml($repairOrder, $mode, $share['url'], $share['plain_token']);
@@ -44,6 +48,8 @@ final class PortalVehicleInspectionController
     public function pdf(Request $request, Vehicle $vehicle, RepairOrder $repairOrder): Response
     {
         $this->assertAccess($request, $vehicle, $repairOrder);
+        app(\App\Ark\Operations\Inspections\GuardInspectionCustomerPublication::class)
+            ->abortUnlessReady($repairOrder, 404);
         $mode = $this->page->normalizeMode($request->query('view'));
         $share = $this->page->safeShare($repairOrder);
         $html = $this->page->printHtml($repairOrder, $mode, $share['url'], $share['plain_token']);

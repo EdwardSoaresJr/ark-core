@@ -45,8 +45,8 @@ class SendEstimateLinkController
         $timing = (string) ($data['timing'] ?? 'now');
         $wantsSchedule = $timing === 'tomorrow_morning' || filled($data['scheduled_for'] ?? null);
 
-        if ($mode->includesEmail() && ! $request->user()?->can(ArkCapability::RepairOrdersManage->value)) {
-            return response()->json(['message' => 'You do not have permission to email estimates.'], 403);
+        if (! $request->user()?->can(ArkCapability::RepairOrdersManage->value)) {
+            return response()->json(['message' => 'You do not have permission to present or send estimates.'], 403);
         }
 
         try {

@@ -111,7 +111,7 @@
         <tbody>
             @forelse ($concerns as $concern)
                 <tr>
-                    <td colspan="4"><strong>{{ data_get($concern, 'title', data_get($concern, 'name', 'Concern')) }}</strong></td>
+                    <td colspan="4"><strong>{{ data_get($concern, 'customer_title', data_get($concern, 'summary', data_get($concern, 'title', data_get($concern, 'name', 'Concern')))) }}</strong></td>
                 </tr>
                 @php
                     $lines = data_get($concern, 'charge_lines');

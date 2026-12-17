@@ -169,6 +169,10 @@
                         @endif
                     </div>
                 @endif
+                <form method="post" action="{{ route('operations.repair-orders.estimate-presentation.store', $repairOrder) }}" class="d-inline">
+                    @csrf
+                    <button type="submit" class="btn btn-sm btn-primary">Request Approval</button>
+                </form>
                 <button
                     type="button"
                     class="btn btn-sm"

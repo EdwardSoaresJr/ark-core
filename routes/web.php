@@ -1252,7 +1252,7 @@ SurfaceRouting::appRoutes(function (): void {
             ->name('operations.communications.purge-requests.execute');
 
         Route::post('/app/api/conversations/{conversation}/send-estimate', SendConversationEstimateLinkController::class)
-            ->middleware('permission:'.ArkCapability::OperationsAccess->value)
+            ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)
             ->name('operations.communications.conversations.send-estimate');
 
         Route::post('/app/api/conversations/{conversation}/send-payment', SendConversationPaymentLinkController::class)
@@ -1309,8 +1309,16 @@ SurfaceRouting::appRoutes(function (): void {
             ->name('operations.repair-orders.communications.internal-note');
 
         Route::post('/app/api/repair-orders/{repairOrder}/conversation-actions/send-estimate', SendEstimateLinkController::class)
-            ->middleware('permission:'.ArkCapability::OperationsAccess->value)
+            ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)
             ->name('operations.repair-orders.conversation-actions.send-estimate');
+
+        Route::post('/app/api/repair-orders/{repairOrder}/estimate-presentation', \App\Ark\Operations\Presentation\PresentRepairOrderEstimateController::class)
+            ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)
+            ->name('operations.repair-orders.estimate-presentation.store');
+
+        Route::post('/app/api/repair-orders/{repairOrder}/customer-access/revoke', \App\Ark\Operations\Presentation\RevokeRepairOrderCustomerAccessController::class)
+            ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)
+            ->name('operations.repair-orders.customer-access.revoke');
 
         Route::post('/app/api/repair-orders/{repairOrder}/conversation-actions/cancel-scheduled-estimate', CancelScheduledOutboundEstimateController::class)
             ->middleware('permission:'.ArkCapability::OperationsAccess->value)

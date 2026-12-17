@@ -425,8 +425,13 @@ test('emailing a living estimate still attaches its existing pdf without regener
         'email' => 'customer@example.test',
     ])->assertRedirect()->assertSessionHasNoErrors();
 
-    expect(CountingCloseoutPdfRenderer::$renders)->toBe($rendersBefore)
-        ->and(sentEstimateEmailAttachments())->toBe([$existingPdf]);
+    $revision = app(\App\Ark\Operations\Presentation\CustomerEstimatePresentation::class)
+        ->currentRevision($repairOrder->fresh());
+
+    expect($revision?->pdf_path)->not->toBeNull()
+        ->and(closeoutEstimateDocument($repairOrder)?->pdf_path)->toBe($document->pdf_path)
+        ->and(Storage::disk('local')->get($document->pdf_path))->toBe($existingPdf)
+        ->and(sentEstimateEmailAttachments())->toBe([Storage::disk('local')->get($revision->pdf_path)]);
 });
 
 class ProcessFailingCloseoutPdfRenderer implements PdfRenderer

@@ -5,7 +5,6 @@ namespace App\Ark\Operations\Portal;
 use App\Ark\Operations\Financial\BalanceDueCalculator;
 use App\Ark\Operations\Financial\FinancialPositionProjection;
 use App\Ark\Operations\Payments\CardPresentCaptureProjection;
-use App\Ark\Operations\Payments\CreateCustomerPayTokenAction;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use Illuminate\Contracts\View\View;
 
@@ -15,7 +14,6 @@ class RepairOrderPortalPaymentPreviewController
         RepairOrder $repairOrder,
         BalanceDueCalculator $balanceDue,
         CardPresentCaptureProjection $capture,
-        CreateCustomerPayTokenAction $payTokens,
         PortalVehicleRecordsLink $vehicleRecordsLink,
     ): View {
         abort_unless($capture->portalPayEnabled(), 503);
@@ -28,8 +26,6 @@ class RepairOrderPortalPaymentPreviewController
         abort_unless($position->hasIssuedFinalInvoice() && $invoice !== null, 404);
         abort_unless($position->customerOwesTodayCents > 0, 404);
 
-        $token = $payTokens->execute($repairOrder, $invoice, forStaffPreview: true);
-
         return view('portal.invoice-pay', [
             'payMode' => 'invoice',
             'repairOrder' => $repairOrder,
@@ -40,7 +36,7 @@ class RepairOrderPortalPaymentPreviewController
             'pageTitle' => 'Pay your invoice',
             'amountLabel' => 'Balance due',
             'payButtonLabel' => 'Pay '.$position->projectedBalanceLabel(),
-            'token' => $token->plainToken,
+            'token' => '',
             'square' => $capture->publicConfig(),
             'vehicleRecordsLink' => $vehicleRecordsLink->forVehicle(null, $repairOrder->vehicle),
             'staffPreview' => true,

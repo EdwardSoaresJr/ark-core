@@ -12,7 +12,7 @@
         $approvalForecast = is_array($snapshot['approval_forecast'] ?? null)
             ? $snapshot['approval_forecast']
             : null;
-        if (($approvalForecast['visible'] ?? false) === true) {
+        if (($approvalForecast['visible'] ?? false) === true && (int) ($approvalForecast['approved_cents'] ?? 0) > 0) {
             $totalsBreakdown['total_label'] = $approvalForecast['breakdown_label'] ?? 'Approved';
             $totalsBreakdown['final_emphasis'] = false;
         }
@@ -34,6 +34,7 @@
             $canAuthorize => 'authorize',
             default => 'review',
         };
+        $presentedVehicleName = (string) (data_get($snapshot, 'vehicle.display_name') ?: ($repairOrder->vehicle?->display_name ?? 'Vehicle'));
     @endphp
 
     <section @class([
@@ -45,13 +46,16 @@
                 <div class="portal-estimate-staff-banner mb-5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
                     <p class="font-semibold">Staff preview</p>
                     <p class="mt-1 text-amber-900/90">This view is not logged as a customer opening the estimate.</p>
+                    @if (! ($canAuthorize ?? false))
+                        <p class="mt-1 text-amber-900/90">The customer cannot approve this preview. Present the current commercial revision before the customer can authorize.</p>
+                    @endif
                 </div>
             @endif
 
             <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
                 <div class="min-w-0">
                     <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-[color:var(--public-link)]">Repair estimate</p>
-                    <h1 class="mt-1.5 text-2xl font-bold tracking-tight text-slate-950 sm:text-[1.75rem] lg:text-[2rem]">{{ $repairOrder->vehicle->display_name }}</h1>
+                    <h1 class="mt-1.5 text-2xl font-bold tracking-tight text-slate-950 sm:text-[1.75rem] lg:text-[2rem]">{{ $presentedVehicleName }}</h1>
                 </div>
 
                 @if ($estimatePdfAvailable ?? false)
@@ -93,6 +97,13 @@
                 ])
             </div>
 
+            @if (! empty($presentationAwaitsShopUpdate ?? false))
+                <div class="mt-5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950" role="status">
+                    <p class="font-semibold">The shop updated this estimate</p>
+                    <p class="mt-1">You can review the last presented revision. Approval is available after the shop confirms the current commercial revision.</p>
+                </div>
+            @endif
+
             @if (! empty($customerFacingBlocked ?? false))
                 <div class="mt-5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950" role="alert">
                     <p class="font-semibold">This estimate is being updated by the shop</p>
@@ -109,7 +120,7 @@
             @if (is_array($portalAuthorization))
                 @php
                     $approvedAmountLabel = $portalAuthorization['approved_amount'] ?? null;
-                    $vehicleLabel = $repairOrder->vehicle->display_name;
+                    $vehicleLabel = $presentedVehicleName;
                     $thankYouLead = filled($customerFirstName ?? null)
                         ? 'Thank you, '.$customerFirstName.' -'
                         : 'Thank you -';
@@ -286,7 +297,7 @@
                 ])
 
                 <p class="text-sm text-slate-600">
-                    {{ $snapshot['intake']['concern_summary'] ?? 'Estimate details are being prepared.' }}
+                    {{ filled($snapshot['intake']['concern_summary'] ?? null) ? $snapshot['intake']['concern_summary'] : 'Estimate details are being prepared.' }}
                 </p>
             </div>
 
@@ -311,6 +322,8 @@
                             'authorizationLanguage' => $authorizationLanguage,
                             'discountNote' => $totalsBreakdown['discount_note'] ?? null,
                             'depositEnabled' => $depositEnabled,
+                            'presentationRevisionId' => $presentationRevisionId ?? null,
+                            'presentationFingerprint' => $presentationFingerprint ?? null,
                         ])
                     @endif
 
@@ -410,6 +423,8 @@
                                 'discountNote' => $totalsBreakdown['discount_note'] ?? null,
                                 'alpineScope' => 'root',
                                 'depositEnabled' => $depositEnabled,
+                                'presentationRevisionId' => $presentationRevisionId ?? null,
+                                'presentationFingerprint' => $presentationFingerprint ?? null,
                             ])
                         </div>
                     @endif
@@ -474,7 +489,7 @@
 
             @include('portal.partials.vehicle-records-link', [
                 'vehicleRecordsLink' => $vehicleRecordsLink ?? null,
-                'vehicleName' => $repairOrder->vehicle->display_name,
+                'vehicleName' => $presentedVehicleName,
             ])
 
             @include('portal.partials._shop-contact-card', [

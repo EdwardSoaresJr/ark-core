@@ -38,6 +38,7 @@ beforeEach(function () {
 
 test('internal scoped notes never appear on the customer portal estimate', function () {
     $plainToken = str_repeat('e', 64);
+    presentCustomerEstimate($this->ro);
     EstimateAccessToken::createForPlainToken($this->ro, $plainToken);
 
     $response = $this->get(route('portal.estimates.show', ['token' => $plainToken]));

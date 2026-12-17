@@ -27,6 +27,10 @@
     @submit="validateBeforeSubmit($event)"
 >
     @csrf
+    @if (! $previewOnly)
+        <input type="hidden" name="presentation_revision_id" value="{{ $presentationRevisionId }}">
+        <input type="hidden" name="presentation_fingerprint" value="{{ $presentationFingerprint }}">
+    @endif
 
     <div class="border-b border-slate-100 bg-gradient-to-r from-[rgb(var(--public-link-rgb)_/_0.08)] to-white px-4 py-4 sm:px-5">
         <h2 class="text-base font-semibold text-slate-950">Choose what to approve</h2>

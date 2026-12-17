@@ -100,6 +100,9 @@ final class RepairPortalInspectionController
             404,
         );
 
+        app(\App\Ark\Operations\Inspections\GuardInspectionCustomerPublication::class)
+            ->abortUnlessReady($repairOrder, 404);
+
         return $repairOrder;
     }
 }

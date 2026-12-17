@@ -42,6 +42,7 @@ use App\Ark\Operations\RepairOrders\Status\RepairOrderStatusCatalog;
 use App\Ark\Operations\Settings\ShopDisplayTimezone;
 use App\Ark\Operations\Settings\ShopIntegrationCredentials;
 use App\Ark\Operations\Settings\ShopIntegrationRuntimeConfig;
+use App\Ark\Operations\Settings\ShopSettings;
 use App\Ark\Operations\Settings\ShopSettingsSchema;
 use App\Ark\Operations\Staff\NullStaffNavigationAugmentor;
 use App\Ark\Operations\Staff\StaffNavigationAugmentor;
@@ -95,6 +96,9 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(RepairOrderReadCache::class);
+        $this->app->scoped(\App\Ark\Operations\Documents\EstimateDocumentPdfSnapshot::class);
+        $this->app->scoped(\App\Ark\Operations\Presentation\PresentedEstimateSnapshotBuilder::class);
+        $this->app->scoped(\App\Ark\Operations\Presentation\CustomerEstimatePresentation::class);
         // Unit-of-work memo for Inbox/timeline hot paths; flushed with RepairOrderReadCache.
         $this->app->singleton(CommunicationsRequestMemo::class);
         $this->app->bind(LinkedPartsQuotes::class, UnavailableLinkedPartsQuotes::class);
@@ -206,14 +210,17 @@ class AppServiceProvider extends ServiceProvider
         $this->app['events']->listen(JobProcessing::class, static function (): void {
             RepairOrderReadCache::beginUnitOfWork();
             CommunicationsRequestMemo::beginUnitOfWork();
+            ShopSettings::forgetCurrent();
         });
         $this->app['events']->listen(JobProcessed::class, static function (): void {
             RepairOrderReadCache::beginUnitOfWork();
             CommunicationsRequestMemo::beginUnitOfWork();
+            ShopSettings::forgetCurrent();
         });
         $this->app['events']->listen(JobExceptionOccurred::class, static function (): void {
             RepairOrderReadCache::beginUnitOfWork();
             CommunicationsRequestMemo::beginUnitOfWork();
+            ShopSettings::forgetCurrent();
         });
         $this->app['events']->listen(MigrationsEnded::class, static function (): void {
             ShopSettingsSchema::flush();

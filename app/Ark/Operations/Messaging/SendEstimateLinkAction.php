@@ -8,6 +8,7 @@ use App\Ark\Operations\Communications\OperationalCommunicationDirection;
 use App\Ark\Operations\Communications\OperationalCommunicationType;
 use App\Ark\Operations\Conversations\Conversation;
 use App\Ark\Operations\Conversations\ConversationMessage;
+use App\Ark\Operations\Presentation\PresentEstimateAction;
 use App\Ark\Operations\Portal\CreateOrReuseEstimateAccessTokenAction;
 use App\Ark\Operations\Portal\CreatePortalShortLinkAction;
 use App\Ark\Operations\Portal\PortalShortLinkPurpose;
@@ -27,6 +28,7 @@ class SendEstimateLinkAction
         private readonly CommunicationEventRecorder $communicationEvents,
         private readonly MarkEstimateAwaitingCustomerApprovalAction $markAwaitingApproval,
         private readonly BillableWorkReadiness $billableWorkReadiness,
+        private readonly PresentEstimateAction $presentEstimate,
     ) {}
 
     /**
@@ -49,6 +51,7 @@ class SendEstimateLinkAction
         User $actor,
         ?Conversation $conversation = null,
         ?string $recipientPhone = null,
+        bool $establishPresentation = true,
     ): array {
         $repairOrder->loadMissing('customer');
 
@@ -57,6 +60,9 @@ class SendEstimateLinkAction
         }
 
         $this->billableWorkReadiness->assertRepairOrderReadyForCustomerEstimate($repairOrder);
+        if ($establishPresentation) {
+            $this->presentEstimate->execute($repairOrder, $actor);
+        }
 
         if ($repairOrder->customer === null) {
             throw new RuntimeException('Repair order does not have a customer.');

@@ -85,6 +85,7 @@ test('portal customer can approve recommended concerns', function () {
 
     $this->post(route('portal.estimates.authorize', ['token' => portalAuthorizationPlainToken()]), [
         'confirmed_name' => 'Morgan Brown',
+        ...portalPresentationFields(),
         'concern_dispositions' => [
             $recommendedConcern->id => RepairOrderConcernDisposition::Approved->value,
         ],
@@ -127,6 +128,7 @@ test('portal shows read-only approval notice when presented work is already appr
 
     $this->post(route('portal.estimates.authorize', ['token' => portalAuthorizationPlainToken()]), [
         'confirmed_name' => 'Morgan Brown',
+        ...portalPresentationFields(),
     ])->assertRedirect()
         ->assertSessionHasErrors('authorization');
 
@@ -163,6 +165,7 @@ test('portal customer can defer recommended concerns', function () {
 
     $this->post(route('portal.estimates.authorize', ['token' => portalAuthorizationPlainToken()]), [
         'confirmed_name' => 'Morgan Brown',
+        ...portalPresentationFields(),
         'concern_dispositions' => [
             $recommendedConcern->id => RepairOrderConcernDisposition::Deferred->value,
         ],
@@ -194,6 +197,7 @@ test('portal customer can decline recommended concerns', function () {
 
     $this->post(route('portal.estimates.authorize', ['token' => portalAuthorizationPlainToken()]), [
         'confirmed_name' => 'Morgan Brown',
+        ...portalPresentationFields(),
         'concern_dispositions' => [
             $recommendedConcern->id => RepairOrderConcernDisposition::Declined->value,
         ],
@@ -225,6 +229,7 @@ test('portal decline all does not show approved status on estimate document foot
 
     $this->post(route('portal.estimates.authorize', ['token' => portalAuthorizationPlainToken()]), [
         'confirmed_name' => 'Morgan Brown',
+        ...portalPresentationFields(),
         'concern_dispositions' => [
             $recommendedConcern->id => RepairOrderConcernDisposition::Declined->value,
         ],
@@ -244,6 +249,7 @@ test('portal decline all keeps review posture on declined work not approved', fu
 
     $this->post(route('portal.estimates.authorize', ['token' => portalAuthorizationPlainToken()]), [
         'confirmed_name' => 'Morgan Brown',
+        ...portalPresentationFields(),
         'concern_dispositions' => [
             $recommendedConcern->id => RepairOrderConcernDisposition::Declined->value,
         ],
@@ -274,6 +280,7 @@ test('portal defer all does not show approved status on estimate document footer
 
     $this->post(route('portal.estimates.authorize', ['token' => portalAuthorizationPlainToken()]), [
         'confirmed_name' => 'Morgan Brown',
+        ...portalPresentationFields(),
         'concern_dispositions' => [
             $recommendedConcern->id => RepairOrderConcernDisposition::Deferred->value,
         ],
@@ -293,6 +300,7 @@ test('portal defer all keeps review posture on deferred work not approved', func
 
     $this->post(route('portal.estimates.authorize', ['token' => portalAuthorizationPlainToken()]), [
         'confirmed_name' => 'Morgan Brown',
+        ...portalPresentationFields(),
         'concern_dispositions' => [
             $recommendedConcern->id => RepairOrderConcernDisposition::Deferred->value,
         ],
@@ -432,6 +440,7 @@ test('portal estimate deposit completes after authorization', function () {
 
     $this->post(route('portal.estimates.authorize', ['token' => portalAuthorizationPlainToken()]), [
         'confirmed_name' => 'Morgan Brown',
+        ...portalPresentationFields(),
         'concern_dispositions' => [
             $recommendedConcern->id => RepairOrderConcernDisposition::Approved->value,
         ],
@@ -484,9 +493,11 @@ test('portal estimate still collects remaining balance after a deposit is on fil
     ]);
 
     app(\App\Ark\Operations\Financial\EstimateTotalsCalculator::class)->recalculateRepairOrder($repairOrder->fresh());
+    presentCustomerEstimate($repairOrder->fresh());
 
     $this->post(route('portal.estimates.authorize', ['token' => portalAuthorizationPlainToken()]), [
         'confirmed_name' => 'Morgan Brown',
+        ...portalPresentationFields(),
         'concern_dispositions' => [
             $recommendedConcern->id => RepairOrderConcernDisposition::Approved->value,
         ],
@@ -549,6 +560,7 @@ test('portal estimate does not claim payment received when an invoice is issued 
 
     $this->post(route('portal.estimates.authorize', ['token' => portalAuthorizationPlainToken()]), [
         'confirmed_name' => 'Morgan Brown',
+        ...portalPresentationFields(),
         'concern_dispositions' => [
             $recommendedConcern->id => RepairOrderConcernDisposition::Approved->value,
         ],
@@ -570,6 +582,7 @@ test('portal estimate reflects a partial invoice payment then paid in full', fun
 
     $this->post(route('portal.estimates.authorize', ['token' => portalAuthorizationPlainToken()]), [
         'confirmed_name' => 'Morgan Brown',
+        ...portalPresentationFields(),
         'concern_dispositions' => [
             $recommendedConcern->id => RepairOrderConcernDisposition::Approved->value,
         ],
@@ -617,6 +630,7 @@ test('portal estimate deposit initiate returns json when portal pay is disabled'
 
     $this->post(route('portal.estimates.authorize', ['token' => portalAuthorizationPlainToken()]), [
         'confirmed_name' => 'Morgan Brown',
+        ...portalPresentationFields(),
         'concern_dispositions' => [
             $recommendedConcern->id => RepairOrderConcernDisposition::Approved->value,
         ],
@@ -651,6 +665,7 @@ test('staff portal preview disables live card deposit', function () {
 
     $this->post(route('portal.estimates.authorize', ['token' => portalAuthorizationPlainToken()]), [
         'confirmed_name' => 'Morgan Brown',
+        ...portalPresentationFields(),
         'concern_dispositions' => [
             $recommendedConcern->id => RepairOrderConcernDisposition::Approved->value,
         ],
@@ -677,6 +692,7 @@ test('portal estimate deposit complete url keeps zeros inside the access token',
 
     $this->post(route('portal.estimates.authorize', ['token' => $plainToken]), [
         'confirmed_name' => 'Morgan Brown',
+        ...portalPresentationFields(),
         'concern_dispositions' => [
             $recommendedConcern->id => RepairOrderConcernDisposition::Approved->value,
         ],
@@ -700,6 +716,7 @@ test('portal estimate deposit panel persists after session flash expires', funct
 
     $this->post(route('portal.estimates.authorize', ['token' => portalAuthorizationPlainToken()]), [
         'confirmed_name' => 'Morgan Brown',
+        ...portalPresentationFields(),
         'concern_dispositions' => [
             $recommendedConcern->id => RepairOrderConcernDisposition::Approved->value,
         ],
@@ -815,6 +832,8 @@ function portalAuthorizationRepairOrder(): array
         'quantity' => '1.00',
         'unit_price_cents' => 15593,
     ]);
+
+    presentCustomerEstimate($repairOrder);
 
     $token = EstimateAccessToken::createForPlainToken($repairOrder, portalAuthorizationPlainToken());
 

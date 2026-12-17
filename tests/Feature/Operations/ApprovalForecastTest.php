@@ -211,6 +211,7 @@ test('portal estimate and pdf snapshot surface approval forecast for customers',
         ->not->toContain('Conversation prep - not invoice authority');
 
     $plainToken = str_repeat('f', 64);
+    presentCustomerEstimate($repairOrder);
     EstimateAccessToken::createForPlainToken($repairOrder, $plainToken, [
         'created_by_user_id' => null,
     ]);

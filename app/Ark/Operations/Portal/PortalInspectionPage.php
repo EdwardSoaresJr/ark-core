@@ -86,6 +86,51 @@ final class PortalInspectionPage
         ]);
     }
 
+    public function renderStaffPreview(RepairOrder $repairOrder, string $mode = InspectionReportProjection::MODE_SIMPLE): View
+    {
+        $repairOrder->loadMissing(['customer', 'vehicle']);
+
+        $report = $this->report->for(
+            repairOrder: $repairOrder,
+            mode: $mode,
+            photoUrlResolver: function (InspectionItemPhoto $photo) use ($repairOrder): string {
+                return route('operations.repair-orders.inspection.photos.show', [
+                    'repairOrder' => $repairOrder,
+                    'photo' => $photo,
+                ]);
+            },
+            liveReportUrl: null,
+        );
+
+        return view('portal.inspection-report', [
+            'repairOrder' => $repairOrder,
+            'report' => $report,
+            'mode' => $report['mode'],
+            'access' => [
+                'type' => 'staff_preview',
+                'token' => null,
+                'show_url' => route('operations.repair-orders.inspection-portal-preview', $repairOrder),
+                'print_url' => route('operations.repair-orders.inspection.print', [
+                    'repairOrder' => $repairOrder,
+                    'view' => $report['mode'],
+                ]),
+                'pdf_url' => route('operations.repair-orders.inspection.pdf', [
+                    'repairOrder' => $repairOrder,
+                    'view' => $report['mode'],
+                ]),
+                'simple_url' => route('operations.repair-orders.inspection-portal-preview', [
+                    'repairOrder' => $repairOrder,
+                    'view' => 'simple',
+                ]),
+                'detailed_url' => route('operations.repair-orders.inspection-portal-preview', [
+                    'repairOrder' => $repairOrder,
+                    'view' => 'detailed',
+                ]),
+            ],
+            'staffPreview' => true,
+        ]);
+    }
+
     /** @deprecated Use renderToken */
     public function render(
         InspectionAccessToken $accessToken,
@@ -158,6 +203,9 @@ final class PortalInspectionPage
      */
     public function safeShare(RepairOrder $repairOrder): array
     {
+        app(\App\Ark\Operations\Inspections\GuardInspectionCustomerPublication::class)
+            ->abortUnlessReady($repairOrder, 404);
+
         $share = $this->tokens->execute($repairOrder);
 
         return [

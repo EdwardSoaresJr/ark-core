@@ -90,15 +90,20 @@ final class RepairOrderDepositRecordingGuard
 
     public function portalChargeCents(RepairOrder $repairOrder, int $approvedAmountCents): int
     {
-        $allowed = $this->remainingAllowedDepositCents($repairOrder);
-
-        if ($allowed <= 0 || $approvedAmountCents <= 0) {
+        if ($approvedAmountCents <= 0 || $repairOrder->isTerminal()) {
             return 0;
         }
 
-        // Portal may collect any amount up to the same hard cap staff use
-        // (authorized owe-today, or suggested advance when nothing is authorized).
-        return min($allowed, $approvedAmountCents);
+        $balance = $this->balanceDue->forRepairOrder($repairOrder);
+        if ($balance->hasIssuedInvoice) {
+            return 0;
+        }
+
+        $collected = $balance->unappliedDepositsCents
+            + $balance->paymentsAppliedCents
+            - $balance->refundsAppliedCents;
+
+        return max(0, $approvedAmountCents - max(0, $collected));
     }
 
     public function validateAmount(RepairOrder $repairOrder, int $amountCents): void

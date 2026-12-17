@@ -165,7 +165,17 @@ Route::prefix('mobile')->name('api.mobile.')->group(function (): void {
             ->name('telephony.people');
         Route::get('/repair-orders/{repairOrder}', MobileRepairOrderShowController::class)->name('repair-orders.show');
         Route::post('/repair-orders/{repairOrder}/send-estimate', SendEstimateLinkController::class)
+            ->middleware('permission:'.\App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersManage->value)
             ->name('repair-orders.send-estimate');
+        Route::post('/repair-orders/{repairOrder}/estimate-presentation', \App\Ark\Operations\Presentation\PresentRepairOrderEstimateController::class)
+            ->middleware('permission:'.\App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersManage->value)
+            ->name('repair-orders.estimate-presentation.store');
+        Route::get('/repair-orders/{repairOrder}/estimate-portal-link', \App\Ark\Operations\Portal\RepairOrderEstimatePortalLinkController::class)
+            ->middleware('permission:'.\App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersManage->value)
+            ->name('repair-orders.estimate-portal-link');
+        Route::post('/repair-orders/{repairOrder}/customer-access/revoke', \App\Ark\Operations\Presentation\RevokeRepairOrderCustomerAccessController::class)
+            ->middleware('permission:'.\App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersManage->value)
+            ->name('repair-orders.customer-access.revoke');
         Route::post('/repair-orders/{repairOrder}/send-payment', SendPaymentLinkController::class)
             ->name('repair-orders.send-payment');
         Route::post('/repair-orders/{repairOrder}/send-inspection', SendInspectionLinkController::class)

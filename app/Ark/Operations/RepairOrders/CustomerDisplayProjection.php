@@ -2,11 +2,10 @@
 
 namespace App\Ark\Operations\RepairOrders;
 
-use App\Ark\Operations\Documents\CustomerFacingEstimateStatus;
 use App\Ark\Operations\Evidence\EvidenceAttachable;
 use App\Ark\Operations\Evidence\EvidenceProjection;
 use App\Ark\Operations\Financial\CustomerEstimateTotalsPresentation;
-use App\Ark\Operations\Portal\PortalEstimateSnapshot;
+use App\Ark\Operations\Presentation\CustomerEstimatePresentation;
 use App\Ark\Operations\Settings\ShopSettings;
 use Illuminate\Support\Collection;
 
@@ -19,9 +18,8 @@ use Illuminate\Support\Collection;
 final class CustomerDisplayProjection
 {
     public function __construct(
-        private readonly PortalEstimateSnapshot $snapshot,
+        private readonly CustomerEstimatePresentation $presentation,
         private readonly EvidenceProjection $evidence,
-        private readonly CustomerFacingEstimateStatus $estimateStatus,
     ) {}
 
     /**
@@ -31,7 +29,7 @@ final class CustomerDisplayProjection
     {
         $repairOrder->loadMissing(['customer', 'vehicle']);
 
-        $snapshot = $this->snapshot->forRepairOrder($repairOrder);
+        $snapshot = $this->presentation->customerSnapshot($repairOrder);
         $photos = $this->evidence->forRepairOrder($repairOrder, customerFacing: true);
         $photosByConcern = $photos
             ->filter(fn (array $row): bool => ($row['attachable_kind'] ?? null) === EvidenceAttachable::KIND_CONCERN && ($row['is_image'] ?? false))
@@ -62,9 +60,9 @@ final class CustomerDisplayProjection
         return [
             'shop_name' => ShopSettings::current()->displayName(),
             'vehicle_name' => (string) ($snapshot['vehicle']['display_name'] ?? $repairOrder->vehicle?->display_name ?? 'Vehicle'),
-            'customer_first_name' => trim((string) ($repairOrder->customer?->first_name ?? '')),
+            'customer_first_name' => trim((string) (data_get($snapshot, 'customer.first_name') ?: ($repairOrder->customer?->first_name ?? ''))),
             'repair_order_number' => $repairOrder->repairOrderId(),
-            'status_label' => $this->estimateStatus->labelForSnapshot($snapshot),
+            'status_label' => $this->presentation->customerStatusLabel($repairOrder),
             'concerns' => $concerns,
             'general_photos' => $this->photoRows(
                 $photos->filter(fn (array $row): bool => ($row['attachable_kind'] ?? null) !== EvidenceAttachable::KIND_CONCERN && ($row['is_image'] ?? false)),

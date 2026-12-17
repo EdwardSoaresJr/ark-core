@@ -7,7 +7,9 @@ use App\Ark\Operations\Documents\EstimateDocument;
 use App\Ark\Operations\Evidence\Evidence;
 use App\Ark\Operations\Evidence\EvidenceProjection;
 use App\Ark\Operations\Evidence\RecordEvidenceCustomerPresentedAction;
+use App\Ark\Operations\Inspections\GuardInspectionCustomerPublication;
 use App\Ark\Operations\Inspections\InspectionFindingCardProjection;
+use App\Ark\Operations\Presentation\CustomerEstimatePresentation;
 use App\Ark\Operations\RepairOrders\RecommendationPresentation;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use Illuminate\Support\Carbon;
@@ -18,7 +20,7 @@ use Illuminate\Support\Carbon;
 final class RepairPortalHubProjection
 {
     public function __construct(
-        private readonly PortalEstimateSnapshot $estimateSnapshot,
+        private readonly CustomerEstimatePresentation $presentation,
         private readonly EvidenceProjection $evidence,
         private readonly CustomerFacingEstimateStatus $estimateStatus,
         private readonly RecordEvidenceCustomerPresentedAction $recordEvidencePresented,
@@ -33,7 +35,8 @@ final class RepairPortalHubProjection
             ->with(['customer', 'vehicle', 'concerns'])
             ->firstOrFail();
 
-        $snapshot = $this->estimateSnapshot->forRepairOrder($repairOrder);
+        $snapshot = $this->presentation->customerSnapshot($repairOrder);
+        $customerFacingBlocked = ! $this->presentation->customerEstimateIsReady($repairOrder);
 
         $sharedEvidence = $this->evidence
             ->forRepairOrder($repairOrder, customerFacing: true)
@@ -59,33 +62,38 @@ final class RepairPortalHubProjection
 
         $estimateUpdatedAt = $this->estimateUpdatedAt($repairOrder);
         $vehicle = $repairOrder->vehicle;
+        $snapshotVehicle = is_array($snapshot['vehicle'] ?? null) ? $snapshot['vehicle'] : [];
         $vehicleLine = trim(implode(' ', array_filter([
-            $vehicle?->year,
-            $vehicle?->make,
-            $vehicle?->model,
+            $snapshotVehicle['year'] ?? $vehicle?->year,
+            $snapshotVehicle['make'] ?? $vehicle?->make,
+            $snapshotVehicle['model'] ?? $vehicle?->model,
         ])));
 
         $inspectionFindingCount = InspectionFindingCardProjection::recordedCountForRepairOrder($repairOrder);
-        $inspectionReady = $inspectionFindingCount > 0;
+        $inspectionReady = $inspectionFindingCount > 0
+            && app(GuardInspectionCustomerPublication::class)->blockReason($repairOrder) === null;
 
         return [
             'access' => $access,
             'repair_order' => $repairOrder,
             'public_code' => $publicCode,
             'vehicle_line' => $vehicleLine !== '' ? $vehicleLine : 'Your vehicle',
-            'plate' => $vehicle?->plate,
-            'status_label' => $this->estimateStatus->labelForRepairOrder($repairOrder),
+            'plate' => array_key_exists('plate', $snapshotVehicle) ? $snapshotVehicle['plate'] : $vehicle?->plate,
+            'status_label' => $this->presentation->customerStatusLabel($repairOrder),
             'status_detail' => $repairOrder->statusDisplayLabel(),
             'estimate_updated_label' => $estimateUpdatedAt !== null
                 ? 'Updated '.$estimateUpdatedAt->diffForHumans()
                 : null,
-            'estimate_total' => data_get($snapshot, 'totals.total'),
+            'estimate_total' => $customerFacingBlocked ? null : data_get($snapshot, 'totals.total'),
             'snapshot' => $snapshot,
+            'customer_facing_blocked' => $customerFacingBlocked,
             'shared_evidence' => $sharedEvidence,
             'photo_count' => $sharedEvidence->where('is_image', true)->count(),
             'video_count' => $sharedEvidence->where('is_video', true)->count(),
             'shop' => $snapshot['shop'] ?? [],
-            'concerns' => RecommendationPresentation::sortedSnapshotConcerns($snapshot['concerns'] ?? []),
+            'concerns' => $customerFacingBlocked
+                ? collect()
+                : RecommendationPresentation::sortedSnapshotConcerns($snapshot['concerns'] ?? []),
             'inspection' => [
                 'ready' => $inspectionReady,
                 'finding_count' => $inspectionFindingCount,

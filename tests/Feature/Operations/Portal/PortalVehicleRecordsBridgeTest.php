@@ -109,6 +109,24 @@ function portalVehicleRecordsEstimate(): array
         'concern_summary' => 'Brake service',
     ]);
 
+    $concern = \App\Ark\Operations\RepairOrders\RepairOrderConcern::query()->create([
+        'repair_order_id' => $repairOrder->id,
+        'summary' => 'Brake service',
+        'disposition' => \App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition::Recommended,
+        'position' => 1,
+    ]);
+    \App\Ark\Operations\RepairOrders\RepairOrderLine::query()->create([
+        'repair_order_id' => $repairOrder->id,
+        'repair_order_concern_id' => $concern->id,
+        'type' => \App\Ark\Operations\RepairOrders\RepairOrderLineType::Labor,
+        'description' => 'Brake inspection',
+        'quantity' => '1.00',
+        'unit_price_cents' => 10000,
+        'subtotal_cents' => 10000,
+        'total_cents' => 10000,
+    ]);
+
+    presentCustomerEstimate($repairOrder);
     $result = app(CreateOrReuseEstimateAccessTokenAction::class)->execute($repairOrder);
 
     return [$repairOrder, $result->plainToken];

@@ -169,6 +169,7 @@ test('known sell with unknown cost requires acknowledgment before customer estim
         ->post(route('operations.repair-orders.lines.acknowledge-unknown-cost', [$ro, $part]))
         ->assertRedirect();
 
+    presentCustomerEstimate($ro->fresh(), $actor);
     $token = app(CreateOrReuseEstimateAccessTokenAction::class)->execute($ro->fresh(), $actor);
     expect($token->plainToken)->not->toBeEmpty();
 });
@@ -507,6 +508,7 @@ test('existing customer estimate token cannot authorize after work becomes unres
     $ro = i0OpenRepairOrder();
     app(ApplyWorkTemplateAction::class)->handle($ro, $template->fresh('lines'), $actor);
 
+    presentCustomerEstimate($ro->fresh(), $actor);
     $token = app(CreateOrReuseEstimateAccessTokenAction::class)->execute($ro->fresh(), $actor);
     expect($token->plainToken)->not->toBeEmpty();
 
@@ -1035,6 +1037,7 @@ test('portal blocked view suppresses live quote totals and pdf availability', fu
     $ro = i0OpenRepairOrder();
     app(ApplyWorkTemplateAction::class)->handle($ro, $template->fresh('lines'), $actor);
 
+    presentCustomerEstimate($ro->fresh(), $actor);
     $token = app(CreateOrReuseEstimateAccessTokenAction::class)->execute($ro->fresh(), $actor);
     $part = $ro->lines()->where('type', RepairOrderLineType::Part->value)->first();
     $part->forceFill([

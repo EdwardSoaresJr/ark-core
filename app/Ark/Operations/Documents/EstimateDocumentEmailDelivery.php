@@ -11,6 +11,8 @@ use App\Ark\Operations\Conversations\ConversationRecorder;
 use App\Ark\Operations\Events\OperationalEventName;
 use App\Ark\Operations\Events\OperationalEventRecorder;
 use App\Ark\Operations\Financial\EstimateTotalsCalculator;
+use App\Ark\Operations\Presentation\CustomerEstimatePresentation;
+use App\Ark\Operations\Presentation\PresentEstimateAction;
 use App\Ark\Operations\Portal\CreateOrReuseEstimateAccessTokenAction;
 use App\Ark\Operations\RepairOrders\MarkEstimateAwaitingCustomerApprovalAction;
 use App\Ark\Operations\RepairOrders\RepairOrder;
@@ -34,6 +36,8 @@ class EstimateDocumentEmailDelivery
         private readonly CreateOrReuseEstimateAccessTokenAction $estimateTokens,
         private readonly MarkEstimateAwaitingCustomerApprovalAction $markAwaitingApproval,
         private readonly CustomerOutboundMail $mail,
+        private readonly PresentEstimateAction $presentEstimate,
+        private readonly CustomerEstimatePresentation $presentation,
     ) {}
 
     /**
@@ -49,21 +53,38 @@ class EstimateDocumentEmailDelivery
      *     },
      * }
      */
-    public function send(RepairOrder $repairOrder, User $actor, string $recipientEmail, ?string $staffNote = null): array
-    {
+    public function send(
+        RepairOrder $repairOrder,
+        User $actor,
+        string $recipientEmail,
+        ?string $staffNote = null,
+        bool $establishPresentation = true,
+        ?int $presentedRevisionId = null,
+    ): array {
         $repairOrder->loadMissing(['customer', 'vehicle']);
 
-        $document = $this->viewablePdf($repairOrder, $actor);
+        if ($establishPresentation && ! $repairOrder->isTerminal()) {
+            $this->presentEstimate->execute($repairOrder, $actor);
+        }
+
+        $revision = $presentedRevisionId !== null
+            ? \App\Ark\Operations\Presentation\EstimatePresentationRevision::query()->find($presentedRevisionId)
+            : $this->presentation->currentRevision($repairOrder->fresh());
+
+        if ($presentedRevisionId !== null && $revision === null) {
+            throw new RuntimeException('Scheduled delivery is missing the presented revision stored at schedule time.');
+        }
+        $document = filled($revision?->pdf_path)
+            ? ($this->documents->attachablePdfForRepairOrder($repairOrder)
+                ?? EstimateDocument::query()
+                    ->where('repair_order_id', $repairOrder->id)
+                    ->where('document_type', 'estimate')
+                    ->first())
+            : $this->viewablePdf($repairOrder, $actor);
 
         $settings = ShopSettings::current();
         $shopName = $settings->shop_name ?: config('app.name', 'ARK-SMS');
-        // Prefer the attachable document snapshot so email body cents match the PDF.
-        $snapshotTotalCents = $document !== null
-            ? (int) data_get($document->snapshot_json, 'totals.total_cents')
-            : 0;
-        $estimateTotalCents = $snapshotTotalCents > 0
-            ? $snapshotTotalCents
-            : $this->calculator->totalsFor($repairOrder)->totalCents();
+        $estimateTotalCents = (int) data_get($revision?->snapshot_json, 'totals.total_cents', 0);
         $pdfFilename = sprintf('estimate-ro-%d.pdf', $repairOrder->repair_order_id);
         $accessToken = $this->estimateTokens->execute($repairOrder, $actor);
         $portalUrl = route('portal.estimates.show', ['token' => $accessToken->plainToken]);
@@ -72,7 +93,7 @@ class EstimateDocumentEmailDelivery
             throw new RuntimeException("Email isn't configured yet.");
         }
 
-        $this->sendCustomerEmail($repairOrder, $document, $recipientEmail, $pdfFilename, [
+        $this->sendCustomerEmail($repairOrder, $document, $recipientEmail, $pdfFilename, $revision?->pdf_path, [
             'shop_name' => $shopName,
             'vehicle' => (string) ($repairOrder->vehicle?->display_name ?? 'vehicle'),
             'repair_order_number' => (string) $repairOrder->repair_order_id,
@@ -157,10 +178,19 @@ class EstimateDocumentEmailDelivery
         ?EstimateDocument $document,
         string $recipientEmail,
         string $pdfFilename,
+        ?string $presentedPdfPath,
         array $variables,
     ): void {
         $attachments = [];
-        $pdf = $document === null ? null : Storage::disk('local')->get($document->pdf_path);
+        if (! filled($presentedPdfPath) && $repairOrder->isTerminal()) {
+            $presentedPdfPath = $document?->pdf_path;
+        }
+        if (! filled($presentedPdfPath) && ! $repairOrder->isTerminal()) {
+            throw new RuntimeException('Estimate email must attach the presented revision PDF.');
+        }
+
+        $pdfPath = $presentedPdfPath;
+        $pdf = filled($pdfPath) ? Storage::disk('local')->get($pdfPath) : null;
         if (is_string($pdf) && $pdf !== '') {
             $attachments[] = [
                 'filename' => $pdfFilename,
