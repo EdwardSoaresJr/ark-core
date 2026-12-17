@@ -5,6 +5,7 @@ namespace App\Ark\Operations\Financial;
 use App\Ark\Operations\Customers\Customer;
 use App\Ark\Operations\Documents\EstimateDocument;
 use App\Ark\Operations\Documents\InvoicePdfRefresh;
+use App\Ark\Operations\Payments\RepairOrderCollectionReservation;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Models\User;
 use Illuminate\Support\Carbon;
@@ -18,6 +19,7 @@ final class RecordLedgerEntryAction
         private readonly RepairOrderPaymentPostureSync $paymentPostureSync,
         private readonly InvoicePdfRefresh $invoicePdfRefresh,
         private readonly EmitPaymentReceivedEvent $emitPaymentReceived,
+        private readonly RepairOrderCollectionReservation $reservation,
     ) {}
 
     public function recordDeposit(
@@ -62,50 +64,75 @@ final class RecordLedgerEntryAction
             throw new RuntimeException('Payment amount must be greater than zero.');
         }
 
-        $balance = $this->balanceDue->forRepairOrder($repairOrder);
-
-        if ($amountCents > $balance->balanceDueCents) {
-            return $this->recordOverpayment(
-                $repairOrder,
-                $amountCents,
-                $method,
-                $balance->balanceDueCents,
-                $invoice->id,
-                $actor,
-                $reference,
-                $recordedAt,
-                $contractPayload,
-                $paymentReceiptId,
-            );
-        }
-
-        $entries = [
-            $this->persistEntry(
-                $repairOrder,
-                $invoice->id,
-                LedgerEntryType::Payment,
-                $amountCents,
-                $method,
-                $actor,
-                $reference,
-                recordedAt: $recordedAt,
-                paymentReceiptId: $paymentReceiptId,
-            ),
-        ];
-
-        $this->paymentPostureSync->sync($repairOrder->fresh());
-
-        $this->emitPaymentReceived->emit(
-            $repairOrder->fresh(),
+        return $this->reservation->transaction(function () use (
+            $repairOrder,
             $amountCents,
             $method,
             $actor,
             $reference,
-            $entries[0]->id,
+            $recordedAt,
             $contractPayload,
-        );
+            $paymentReceiptId,
+            $invoice,
+        ): array {
+            $this->reservation->lock($repairOrder);
+            $repairOrder = $repairOrder->fresh() ?? $repairOrder;
+            $exclusions = $this->reservation->exclusionsForSettlement($reference, $paymentReceiptId);
+            $reserved = $this->reservation->reservedCents(
+                $repairOrder,
+                $exclusions['capture_ids'],
+                $exclusions['gateway_ids'],
+            );
+            $balance = $this->balanceDue->forRepairOrder($repairOrder);
+            $available = max(0, $balance->balanceDueCents - $reserved);
 
-        return $entries;
+            if ($amountCents > $available) {
+                if ($available < 1 || $reserved > 0) {
+                    throw new RuntimeException('Nothing left to collect. Another payment is already recorded or still in progress.');
+                }
+
+                return $this->recordOverpayment(
+                    $repairOrder,
+                    $amountCents,
+                    $method,
+                    $available,
+                    $invoice->id,
+                    $actor,
+                    $reference,
+                    $recordedAt,
+                    $contractPayload,
+                    $paymentReceiptId,
+                );
+            }
+
+            $entries = [
+                $this->persistEntry(
+                    $repairOrder,
+                    $invoice->id,
+                    LedgerEntryType::Payment,
+                    $amountCents,
+                    $method,
+                    $actor,
+                    $reference,
+                    recordedAt: $recordedAt,
+                    paymentReceiptId: $paymentReceiptId,
+                ),
+            ];
+
+            $this->paymentPostureSync->sync($repairOrder->fresh());
+
+            $this->emitPaymentReceived->emit(
+                $repairOrder->fresh(),
+                $amountCents,
+                $method,
+                $actor,
+                $reference,
+                $entries[0]->id,
+                $contractPayload,
+            );
+
+            return $entries;
+        });
     }
 
     public function recordRefund(
@@ -520,7 +547,34 @@ final class RecordLedgerEntryAction
     ): RepairOrderLedgerEntry {
         $repairOrder->loadMissing('customer');
 
-        return DB::transaction(function () use ($repairOrder, $invoiceId, $type, $amountCents, $method, $actor, $reference, $notes, $recordedAt, $paymentReceiptId): RepairOrderLedgerEntry {
+        return $this->reservation->transaction(function () use ($repairOrder, $invoiceId, $type, $amountCents, $method, $actor, $reference, $notes, $recordedAt, $paymentReceiptId): RepairOrderLedgerEntry {
+            if (in_array($type, [LedgerEntryType::Deposit, LedgerEntryType::Payment], true)) {
+                $this->reservation->lock($repairOrder);
+                $repairOrder = $repairOrder->fresh() ?? $repairOrder;
+                $exclusions = $this->reservation->exclusionsForSettlement(is_string($reference) ? $reference : null, $paymentReceiptId);
+                $settlingHeldAttempt = $this->reservation->settlementStillHoldsCapacity(
+                    $exclusions['capture_ids'],
+                    $exclusions['gateway_ids'],
+                );
+                $kind = $type === LedgerEntryType::Deposit ? 'deposit' : 'payment';
+                if ($settlingHeldAttempt) {
+                    $this->reservation->assertSettlementFits(
+                        $repairOrder,
+                        $amountCents,
+                        $exclusions['capture_ids'],
+                        $exclusions['gateway_ids'],
+                    );
+                } else {
+                    $this->reservation->assertAvailable(
+                        $repairOrder,
+                        $amountCents,
+                        $kind,
+                        $exclusions['capture_ids'],
+                        $exclusions['gateway_ids'],
+                    );
+                }
+            }
+
             $entry = RepairOrderLedgerEntry::query()->create([
                 'repair_order_id' => $repairOrder->id,
                 'customer_id' => $repairOrder->customer_id,

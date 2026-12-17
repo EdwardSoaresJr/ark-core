@@ -16,6 +16,7 @@ final class InitiatePortalEstimateDepositAction
     public function __construct(
         private readonly CardPresentCaptureProjection $capture,
         private readonly RepairOrderDepositRecordingGuard $depositGuard,
+        private readonly RepairOrderCollectionReservation $reservation,
     ) {}
 
     public function execute(
@@ -43,21 +44,36 @@ final class InitiatePortalEstimateDepositAction
         $managed = ManagedPaymentsGate::platformCapture();
         $idempotencyKey = (string) Str::uuid();
 
-        return PaymentGatewayAttempt::query()->create([
-            'repair_order_id' => $repairOrder->id,
-            'customer_id' => $repairOrder->customer_id,
-            'financial_document_id' => null,
-            'gateway' => $managed ? PaymentGateway::Managed : PaymentGateway::Square,
-            'capture_surface' => PaymentCaptureSurface::PortalEstimateDeposit,
-            'amount_cents' => $depositAmountCents,
-            'currency' => 'USD',
-            'public_id' => $idempotencyKey,
-            'idempotency_key' => $idempotencyKey,
-            'status' => PaymentGatewayAttemptStatus::Pending,
-            'initiated_by' => null,
-            'estimate_access_token_id' => $accessToken->id,
-            'initiated_at' => now(),
-        ]);
+        return $this->reservation->transaction(function () use ($repairOrder, $accessToken, $managed, $idempotencyKey, $depositAmountCents): PaymentGatewayAttempt {
+            $this->reservation->lock($repairOrder);
+            $repairOrder = $repairOrder->fresh() ?? $repairOrder;
+            $depositAmountCents = $this->depositGuard->portalChargeCents(
+                $repairOrder,
+                $depositAmountCents,
+            );
+            abort_if($depositAmountCents <= 0, 422, 'Nothing left to collect on this estimate.');
+            try {
+                $this->reservation->assertAvailable($repairOrder, $depositAmountCents, 'deposit');
+            } catch (\RuntimeException $exception) {
+                abort(422, $exception->getMessage());
+            }
+
+            return PaymentGatewayAttempt::query()->create([
+                'repair_order_id' => $repairOrder->id,
+                'customer_id' => $repairOrder->customer_id,
+                'financial_document_id' => null,
+                'gateway' => $managed ? PaymentGateway::Managed : PaymentGateway::Square,
+                'capture_surface' => PaymentCaptureSurface::PortalEstimateDeposit,
+                'amount_cents' => $depositAmountCents,
+                'currency' => 'USD',
+                'public_id' => $idempotencyKey,
+                'idempotency_key' => $idempotencyKey,
+                'status' => PaymentGatewayAttemptStatus::Pending,
+                'initiated_by' => null,
+                'estimate_access_token_id' => $accessToken->id,
+                'initiated_at' => now(),
+            ]);
+        });
     }
 
     public function resolveApproval(RepairOrder $repairOrder, int $approvalId): ApprovalEvent

@@ -34,6 +34,9 @@ final class VoidLedgerEntryAction
         $this->assertNotProcessorSettledCapture($entry);
 
         return DB::transaction(function () use ($entry, $actor): RepairOrderLedgerEntry {
+            $repairOrder = $entry->repairOrder()->firstOrFail();
+            app(\App\Ark\Operations\Payments\RepairOrderCollectionReservation::class)->lock($repairOrder);
+
             /** @var RepairOrderLedgerEntry $locked */
             $locked = RepairOrderLedgerEntry::query()->whereKey($entry->id)->lockForUpdate()->firstOrFail();
 

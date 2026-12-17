@@ -328,8 +328,19 @@ test('cloud unavailable leaves record payment path intact and writes no ledger f
         'source_token' => 'tok_test',
     ]))->toThrow(ValidationException::class);
 
+    $attempt = \App\Ark\Operations\Payments\Capture\PaymentCaptureAttempt::query()->where('repair_order_id', $repairOrder->id)->sole();
+
     expect(app(BalanceDueCalculator::class)->forRepairOrder($repairOrder->fresh())->balanceDueCents)->toBe($amount)
-        ->and($repairOrder->fresh()->ledgerEntries()->count())->toBe(0);
+        ->and($repairOrder->fresh()->ledgerEntries()->count())->toBe(0)
+        ->and($attempt->status)->toBe(\App\Ark\Operations\Payments\Capture\PaymentCaptureAttemptStatus::ReconciliationRequired)
+        ->and($attempt->completed_at)->toBeNull();
+
+    expect(fn () => app(\App\Ark\Operations\Financial\RecordLedgerEntryAction::class)->recordPayment(
+        $repairOrder->fresh(),
+        $amount,
+        \App\Ark\Operations\Financial\PaymentMethod::Cash,
+        reference: 'cash-during-uncertain-capture',
+    ))->toThrow(RuntimeException::class);
 });
 
 test('deposit context records deposit ledger entry once', function () {

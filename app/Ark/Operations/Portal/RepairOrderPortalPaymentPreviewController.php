@@ -16,15 +16,34 @@ class RepairOrderPortalPaymentPreviewController
         CardPresentCaptureProjection $capture,
         PortalVehicleRecordsLink $vehicleRecordsLink,
     ): View {
-        abort_unless($capture->portalPayEnabled(), 503);
-
         $repairOrder->loadMissing(['customer', 'vehicle']);
 
         $position = FinancialPositionProjection::for($repairOrder);
         $invoice = $balanceDue->issuedInvoice($repairOrder);
 
         abort_unless($position->hasIssuedFinalInvoice() && $invoice !== null, 404);
-        abort_unless($position->customerOwesTodayCents > 0, 404);
+        if ($position->customerOwesTodayCents > 0) {
+            abort_unless($capture->portalPayEnabled(), 503);
+        }
+
+        if ($position->customerOwesTodayCents < 1) {
+            return view('portal.invoice-pay', [
+                'payMode' => 'paid',
+                'repairOrder' => $repairOrder,
+                'invoice' => $invoice,
+                'balanceDue' => '$0.00',
+                'balanceDueCents' => 0,
+                'balanceDueDecimal' => '0.00',
+                'pageTitle' => 'Invoice paid',
+                'amountLabel' => 'Remaining balance',
+                'payButtonLabel' => 'Paid',
+                'token' => '',
+                'square' => $capture->publicConfig(),
+                'vehicleRecordsLink' => $vehicleRecordsLink->forVehicle(null, $repairOrder->vehicle),
+                'staffPreview' => true,
+                'paidConfirmation' => true,
+            ]);
+        }
 
         return view('portal.invoice-pay', [
             'payMode' => 'invoice',

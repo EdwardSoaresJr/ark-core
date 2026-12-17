@@ -68,7 +68,11 @@ final class RefreshCustomerInvoiceAction
             throw new RuntimeException(self::SETTLED_EXPLANATION);
         }
 
-        $newSnapshot = $this->snapshotBuilder->build($repairOrder->fresh(), $actor);
+        $reservation = app(\App\Ark\Operations\Payments\RepairOrderCollectionReservation::class);
+
+        return $reservation->transaction(function () use ($repairOrder, $actor, $invoice, $balance, $reservation, $trigger): EstimateDocument {
+            $reservation->lock($repairOrder);
+            $newSnapshot = $this->snapshotBuilder->build($repairOrder->fresh(), $actor);
         $approvedTotalCents = $this->totalsCalculator->approvedTotalsForRead($repairOrder)->totalCents();
         $totalsMatch = $approvedTotalCents === $balance->invoiceTotalCents;
         $contentMatches = ! InvoiceSnapshotBuilder::contentDiffers(
@@ -115,7 +119,10 @@ final class RefreshCustomerInvoiceAction
             ],
         );
 
-        return $invoice;
+            $reservation->assertReservedCapacityStillCollectible($repairOrder->fresh());
+
+            return $invoice;
+        });
     }
 
     /**

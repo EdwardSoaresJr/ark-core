@@ -51,6 +51,9 @@ final class ApplyCustomerBillingClassChangeAction
             ->where('status', '!=', RepairOrderStatus::Closed->value)
             ->with(['lines.concern', 'customer', 'concerns'])
             ->each(function (RepairOrder $repairOrder) use ($customer, $priorBillingClass, $priorLaborColumn, $actor, $settings): void {
+                $reservation = app(\App\Ark\Operations\Payments\RepairOrderCollectionReservation::class);
+                $reservation->transaction(function () use ($repairOrder, $customer, $priorBillingClass, $priorLaborColumn, $actor, $settings, $reservation): void {
+                $reservation->lock($repairOrder);
                 $priorTotalCents = $this->calculator->totalsFor($repairOrder)->totalCents();
                 $hadApprovedWork = $repairOrder->concerns->contains(
                     fn ($concern): bool => $concern->disposition === RepairOrderConcernDisposition::Approved,
@@ -105,6 +108,8 @@ final class ApplyCustomerBillingClassChangeAction
                     $actor,
                     'customer_billing_class_changed',
                 );
+                $reservation->assertReservedCapacityStillCollectible($repairOrder->fresh());
+                });
             });
     }
 }

@@ -11,10 +11,10 @@ use App\Ark\Operations\Payments\Capture\PaymentCaptureAttemptStatus;
 use App\Ark\Operations\Payments\Capture\PaymentCaptureContextKind;
 use App\Ark\Operations\Payments\Capture\PaymentCaptureMethod;
 use App\Ark\Operations\Payments\Capture\PaymentCaptureReadinessProjection;
+use App\Ark\Operations\Payments\RepairOrderCollectionReservation;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Platform\PlatformConnection;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -29,6 +29,7 @@ final class InitiateAccountsReceivableCaptureAction
         private readonly ApplyPaymentCaptureResultAction $applyResult,
         private readonly BalanceDueCalculator $balanceDue,
         private readonly EstimateTotalsCalculator $totals,
+        private readonly RepairOrderCollectionReservation $reservation,
     ) {}
 
     /**
@@ -135,7 +136,27 @@ final class InitiateAccountsReceivableCaptureAction
             ]);
         }
 
-        $attempt = DB::transaction(function () use ($customer, $anchorRo, $actor, $amountCents, $method, $input, $normalized, $intentKey, $disposition, $reference, $requestFingerprint) {
+        $attempt = $this->reservation->transaction(function () use ($customer, $anchorRo, $actor, $amountCents, $method, $input, $normalized, $intentKey, $disposition, $reference, $requestFingerprint) {
+            $repairOrderIds = [];
+            foreach ($normalized as $allocation) {
+                $invoice = EstimateDocument::query()->findOrFail($allocation['invoice_id']);
+                $repairOrderIds[] = (int) $invoice->repair_order_id;
+            }
+            $repairOrderIds = array_values(array_unique($repairOrderIds));
+            sort($repairOrderIds);
+            foreach ($repairOrderIds as $repairOrderId) {
+                $this->reservation->lock(RepairOrder::query()->findOrFail($repairOrderId));
+            }
+            foreach ($normalized as $allocation) {
+                $invoice = EstimateDocument::query()->findOrFail($allocation['invoice_id']);
+                $repairOrder = RepairOrder::query()->findOrFail($invoice->repair_order_id);
+                try {
+                    $this->reservation->assertAvailable($repairOrder, $allocation['amount_cents'], 'payment');
+                } catch (\RuntimeException $exception) {
+                    throw ValidationException::withMessages(['allocations' => $exception->getMessage()]);
+                }
+            }
+
             $publicId = (string) Str::uuid();
 
             return PaymentCaptureAttempt::query()->create([
@@ -195,14 +216,14 @@ final class InitiateAccountsReceivableCaptureAction
 
         $response = $this->client->createCapture($body);
 
-        if (($response['unavailable'] ?? false) === true) {
-            $attempt->status = PaymentCaptureAttemptStatus::Failed;
-            $attempt->failure_reason = 'cloud_unavailable';
-            $attempt->completed_at = now();
+        if (\App\Ark\Operations\Payments\Capture\CaptureOutcome::isUncertain($response)) {
+            $attempt->status = PaymentCaptureAttemptStatus::ReconciliationRequired;
+            $attempt->failure_reason = (string) ($response['reason_code'] ?? 'cloud_unavailable');
+            $attempt->completed_at = null;
             $attempt->save();
 
             throw ValidationException::withMessages([
-                'capture' => 'Card processing is unavailable. Record an external card payment instead.',
+                'capture' => 'Card processing did not return a confirmed result. Do not charge this amount again until the payment is reconciled.',
             ]);
         }
 
@@ -217,15 +238,20 @@ final class InitiateAccountsReceivableCaptureAction
             ]);
         }
 
-        $payload = $response['body'] ?? [];
+        $payload = is_array($response['body'] ?? null) ? $response['body'] : [];
         if (($response['ok'] ?? false) !== true && ! isset($payload['status'])) {
-            $attempt->status = PaymentCaptureAttemptStatus::Failed;
-            $attempt->failure_reason = (string) ($payload['reason_code'] ?? 'capture_rejected');
-            $attempt->completed_at = now();
+            $definitive = \App\Ark\Operations\Payments\Capture\CaptureOutcome::isDefinitiveFailure($response);
+            $attempt->status = $definitive
+                ? PaymentCaptureAttemptStatus::Failed
+                : PaymentCaptureAttemptStatus::ReconciliationRequired;
+            $attempt->failure_reason = (string) ($payload['reason_code'] ?? $response['reason_code'] ?? 'capture_rejected');
+            $attempt->completed_at = $definitive ? now() : null;
             $attempt->save();
 
             throw ValidationException::withMessages([
-                'capture' => (string) ($payload['message'] ?? 'Payment capture was rejected.'),
+                'capture' => $definitive
+                    ? (string) ($payload['message'] ?? 'Payment capture was rejected.')
+                    : 'Card processing did not return a confirmed result. Do not charge this amount again until the payment is reconciled.',
             ]);
         }
 

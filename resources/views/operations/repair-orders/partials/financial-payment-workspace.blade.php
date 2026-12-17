@@ -9,7 +9,7 @@
     // Suggested/shop policy is the default keypad amount. Hard ceiling remains remaining authorized
     // (or suggested advance when nothing is authorized).
     $suggestedAmount = $ledgerKind === 'payment'
-        ? (string) ($financial['settlementBalanceDueDecimal'] ?? $financial['balanceDueDecimal'] ?? '')
+        ? (string) ($financial['collectibleAvailableDecimal'] ?? $financial['settlementBalanceDueDecimal'] ?? $financial['balanceDueDecimal'] ?? '')
         : (string) ($financial['remainingSuggestedDepositDecimal']
             ?? $financial['remainingCollectableDepositDecimal']
             ?? '');
@@ -17,10 +17,34 @@
         ? (string) ($financial['remainingCollectableDepositDecimal']
             ?? $financial['remainingSuggestedDepositDecimal']
             ?? '')
-        : '';
+        : (string) ($financial['collectibleAvailableDecimal'] ?? $financial['settlementBalanceDueDecimal'] ?? $financial['balanceDueDecimal'] ?? '');
     $devices = $readiness['devices'] ?? [];
     $publicConfig = $readiness['public_config'] ?? null;
     $captureReady = (bool) ($readiness['ready'] ?? false);
+    $processorChoices = array_values(array_filter(
+        $readiness['processor_choices'] ?? [],
+        fn ($choice) => is_array($choice) && ($choice['available'] ?? false),
+    ));
+    $preferredProcessor = $readiness['preferred_processor'] ?? null;
+    $preferredProcessorAvailable = collect($processorChoices)->contains(
+        fn ($choice) => ($choice['id'] ?? null) === $preferredProcessor,
+    );
+    $recoveryProcessor = (! $preferredProcessorAvailable && count($processorChoices) === 1)
+        ? $processorChoices[0]
+        : null;
+    if (! $captureReady && is_array($recoveryProcessor) && is_array($recoveryProcessor['public_config'] ?? null)) {
+        $publicConfig = $recoveryProcessor['public_config'];
+    }
+    $collectibleDecimal = $maxDepositAmount !== '' ? $maxDepositAmount : $suggestedAmount;
+    $collectibleCents = (int) round(((float) $collectibleDecimal) * 100);
+    $cardCollectionReady = ($captureReady || $recoveryProcessor !== null) && $collectibleCents > 0;
+    $canManageProcessorPreference = (bool) Auth::user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::SettingsManage->value);
+    $processorPublicConfigs = [];
+    foreach ($processorChoices as $choice) {
+        if (is_array($choice['public_config'] ?? null)) {
+            $processorPublicConfigs[(string) $choice['id']] = $choice['public_config'];
+        }
+    }
     $methodAvailability = \App\Ark\Operations\Payments\Capture\PaymentMethodAvailability::fromReadiness($readiness);
     $supportsTerminal = (bool) ($methodAvailability['terminal']['available'] ?? false);
     $supportsKeyed = (bool) ($methodAvailability['keyed']['available'] ?? false);
@@ -52,6 +76,11 @@
     $paidDateToday = now()->timezone(config('app.display_timezone'))->toDateString();
     $paidDateTodayLabel = now()->timezone(config('app.display_timezone'))->format('M j, Y');
     $paidOn = old('paid_at');
+    $workspaceErrors = collect(['capture', 'amount', 'deposit_confirmed', 'payment_method'])
+        ->flatMap(fn (string $key) => $errors->get($key))
+        ->filter(fn ($message) => filled($message))
+        ->unique()
+        ->values();
 @endphp
 
 <div
@@ -66,6 +95,10 @@
         suggestedAmount: @js($suggestedAmount),
         maxAmount: @js($maxDepositAmount !== '' ? $maxDepositAmount : null),
         publicConfig: @js($publicConfig),
+        processorPublicConfigs: @js($processorPublicConfigs),
+        collectibleCents: @js($collectibleCents),
+        balanceUrl: @js(route('operations.repair-orders.payment-balance.show', $repairOrder)),
+        estimateVersion: @js((int) $estimateVersion),
         defaultMethod: @js($defaultMethod),
         readers: @js($readers),
         readerStorageKey: @js($readerStorageKey),
@@ -77,6 +110,7 @@
         terminal: @js($terminal),
         methodAvailability: @js($methodAvailability),
         billingCountry: @js($readiness['billing_country'] ?? 'US'),
+        hasServerError: @js($workspaceErrors->isNotEmpty()),
     })"
 >
     <button
@@ -114,7 +148,27 @@
             </div>
 
             {{-- Bootstrap display utilities are !important and would defeat x-show, so shown/hidden blocks wrap their flex layout. --}}
-            <div class="card-body d-flex flex-column gap-3 overflow-auto" style="min-height: 0">
+            <div class="card-body d-flex flex-column gap-2 overflow-auto" style="min-height: 0">
+                <div
+                    class="alert alert-danger mb-0"
+                    role="alert"
+                    tabindex="-1"
+                    data-payment-workspace-error
+                    x-show="workspaceErrorVisible()"
+                    @if ($workspaceErrors->isEmpty()) x-cloak @endif
+                >
+                    @foreach ($workspaceErrors as $message)
+                        <p class="mb-0 fw-semibold">{{ $message }}</p>
+                    @endforeach
+                    <p class="mb-0 fw-semibold" x-show="amountExceedsMax()" x-cloak data-payment-workspace-max-error>
+                        @if ($ledgerKind === 'payment')
+                            Amount exceeds the settlement balance{{ $maxDepositAmount !== '' ? ' ($'.$maxDepositAmount.')' : '' }}.
+                        @else
+                            Amount exceeds the remaining authorized maximum{{ $maxDepositAmount !== '' ? ' ($'.$maxDepositAmount.')' : '' }}.
+                        @endif
+                    </p>
+                    <p class="mb-0 fw-semibold" x-show="cardError" x-cloak x-text="cardError"></p>
+                </div>
                 <div
                     data-terminal-payment
                     data-terminal-payment-phase="{{ $terminal['phase'] ?? '' }}"
@@ -145,10 +199,23 @@
                 </div>
 
                 <div x-show="!terminalPhase" @if ($terminal) x-cloak @endif>
-                <div class="d-flex flex-column gap-3">
-                    <p class="small fw-medium text-danger mb-0" x-show="cardError" x-cloak x-text="cardError"></p>
+                <div class="d-flex flex-column gap-2">
                 @unless ($terminal)
-                    @if (! $captureReady && ($financial['canTakePaymentCapture'] ?? false) && filled($readiness['message'] ?? null))
+                    @if ($collectibleCents < 1)
+                        <p class="small text-secondary mb-0" data-payment-zero-balance>
+                            Nothing is due. Card entry stays closed until a collectible balance returns.
+                        </p>
+                    @elseif ($recoveryProcessor !== null)
+                        <p class="small text-secondary mb-0" data-processor-recovery>{{ $preferredProcessor === 'ark_pay' ? 'ARK Pay' : ($preferredProcessor === 'square' ? 'Square' : 'The preferred card processor') }} is unavailable. {{ $recoveryProcessor['label'] }} is still available for this payment. The shop preference is unchanged until staff save a replacement.</p>
+                        @if ($canManageProcessorPreference)
+                            <form method="POST" action="{{ route('operations.settings.shop.card-processor.update') }}" data-processor-preference-recovery>
+                                @csrf
+                                @method('PATCH')
+                                <input type="hidden" name="processor" value="{{ $recoveryProcessor['id'] }}">
+                                <button type="submit" class="btn btn-outline-primary btn-sm">Use {{ $recoveryProcessor['label'] }} for future payments</button>
+                            </form>
+                        @endif
+                    @elseif (! $captureReady && ($financial['canTakePaymentCapture'] ?? false) && filled($readiness['message'] ?? null))
                         <p class="small text-secondary mb-0" data-card-processing-notice>
                             {{ $readiness['message'] }}
                             @if ($canLedger)
@@ -156,33 +223,30 @@
                             @endif
                         </p>
                     @endif
-
-                    @if ($ledgerKind === 'deposit')
-                        <p class="small text-secondary mb-0" data-deposit-copy>
-                            A deposit is applied toward this repair order. It does not authorize additional work or constitute a final invoice payment.
-                        </p>
-                        @if (filled($financial['remainingCollectableDeposit'] ?? null))
-                            <p class="small text-secondary mb-0">Authorized balance remaining: {{ $financial['remainingCollectableDeposit'] }}</p>
-                            @if (filled($financial['remainingSuggestedDeposit'] ?? null))
-                                <p class="small text-secondary mb-0">Suggested deposit: {{ $financial['remainingSuggestedDeposit'] }}</p>
-                            @endif
-                            <p class="small text-secondary mb-0">You may collect up to the authorized balance.</p>
-                        @elseif (filled($financial['remainingSuggestedDeposit'] ?? null))
-                            <p class="small text-secondary mb-0">Suggested deposit: {{ $financial['remainingSuggestedDeposit'] }}</p>
+                    @foreach ($captureAttempts as $attempt)
+                        @if (($attempt['needsReconciliation'] ?? false) && filled($attempt['reconcileUrl'] ?? null))
+                            <form method="POST" action="{{ $attempt['reconcileUrl'] }}" class="border rounded p-2" data-payment-reconcile>
+                                @csrf
+                                <p class="small mb-2">Card capture {{ $attempt['publicId'] }} needs reconciliation. Do not collect this amount again until the processor outcome is confirmed.</p>
+                                <button type="submit" class="btn btn-outline-secondary btn-sm">Check processor outcome</button>
+                                @can(\App\Ark\Runtime\Authorization\ArkCapability::FinancialManage->value)
+                                    <label class="form-label small mt-2">If the processor collected more than is due</label>
+                                    <select name="disposition" class="form-select form-select-sm">
+                                        <option value="keep_credit">Keep excess as account credit</option>
+                                        <option value="refund">Hold excess for refund review</option>
+                                    </select>
+                                @endcan
+                            </form>
                         @endif
-                    @else
-                        <p class="small text-secondary mb-0">
-                            Pay the issued invoice balance. This does not mark repairs complete.
-                        </p>
-                    @endif
+                    @endforeach
 
                     <div>
                         <label class="subheader d-block text-center" for="payment-workspace-amount-{{ $repairOrder->getKey() }}">Amount</label>
                         <div class="d-flex align-items-baseline justify-content-center gap-1">
-                            <span class="fs-1 fw-bold">$</span>
+                            <span class="fs-2 fw-bold">$</span>
                             <input
                                 id="payment-workspace-amount-{{ $repairOrder->getKey() }}"
-                                class="form-control-plaintext display-5 fw-bold ark-money text-center p-0"
+                                class="form-control-plaintext display-6 fw-bold ark-money text-center p-0"
                                 data-payment-workspace-amount
                                 inputmode="decimal"
                                 autocomplete="off"
@@ -190,14 +254,11 @@
                                 @input="onAmountTyped($event)"
                             >
                         </div>
-                        <p class="small text-danger text-center mb-0" x-show="amountExceedsMax()" x-cloak data-payment-workspace-max-error>
-                            Amount exceeds the remaining authorized maximum{{ $maxDepositAmount !== '' ? ' ('.$maxDepositAmount.')' : '' }}.
-                        </p>
                     </div>
 
-                    <div class="d-grid gap-2" style="grid-template-columns: repeat(3, minmax(0, 1fr))" data-payment-workspace-keypad>
+                    <div class="d-grid gap-1" style="grid-template-columns: repeat(3, minmax(0, 1fr))" data-payment-workspace-keypad>
                         @foreach (['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'backspace'] as $key)
-                            <button type="button" class="btn btn-outline-secondary btn-lg fs-3 fw-bold ark-money" @click="pressAmount(@js($key))">
+                            <button type="button" class="btn btn-outline-secondary py-2 fs-4 fw-bold ark-money" @click="pressAmount(@js($key))">
                                 {{ $key === 'backspace' ? 'Delete' : $key }}
                             </button>
                         @endforeach
@@ -280,7 +341,7 @@
                         </div>
                     </div>
 
-                    @if ($captureReady)
+                    @if ($cardCollectionReady)
                         <form
                             method="POST"
                             action="{{ route('operations.repair-orders.payment-capture.store', $repairOrder) }}"
@@ -296,6 +357,26 @@
                             <input type="hidden" name="capture_method" x-bind:value="method === 'keyed' ? 'keyed' : 'terminal'">
                             <input type="hidden" name="device_ref" x-bind:value="method === 'terminal' ? deviceRef : ''">
                             <input type="hidden" name="source_token" x-bind:value="sourceToken">
+                            @php
+                                $showProcessorChoice = count($processorChoices) > 1
+                                    || (! $preferredProcessorAvailable && count($processorChoices) === 1);
+                                $selectedProcessor = $preferredProcessorAvailable
+                                    ? $preferredProcessor
+                                    : ($processorChoices[0]['id'] ?? null);
+                            @endphp
+                            @if ($showProcessorChoice)
+                                <label class="d-block mb-2">
+                                    <span class="form-label">Card processor for this payment</span>
+                                    <select name="processor" class="form-select" data-payment-processor-choice @change="selectProcessor($event.target.value)">
+                                        @foreach ($processorChoices as $choice)
+                                            <option value="{{ $choice['id'] }}" @selected($selectedProcessor === $choice['id'])>
+                                                {{ $choice['label'] }}{{ ! empty($choice['recommended']) ? ' (recommended)' : '' }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    <span class="form-hint">This choice applies only to this payment. It does not change the shop preference.</span>
+                                </label>
+                            @endif
                             @if (app()->environment('local', 'testing') && ($readiness['provider'] ?? null) !== 'square')
                                 <input type="hidden" name="stub_scenario" value="{{ request('stub_scenario', 'immediate_success') }}">
                             @endif
@@ -325,10 +406,7 @@
                             </template>
 
                             <template x-if="method === 'keyed' && publicConfig">
-                                <div>
-                                    <div :id="cardContainerId" class="form-control" style="min-height: 48px"></div>
-                                    <p class="small text-secondary mt-1 mb-0" x-show="cardError" x-text="cardError"></p>
-                                </div>
+                                <div :id="cardContainerId" class="form-control" style="min-height: 48px"></div>
                             </template>
 
                             <button
@@ -377,16 +455,6 @@
                 @endunless
                 </div>
                 </div>
-
-                @error('capture')
-                    <p class="small fw-medium text-danger mb-0">{{ $message }}</p>
-                @enderror
-                @error('amount')
-                    <p class="small fw-medium text-danger mb-0">{{ $message }}</p>
-                @enderror
-                @error('deposit_confirmed')
-                    <p class="small fw-medium text-danger mb-0">{{ $message }}</p>
-                @enderror
             </div>
         </div>
 

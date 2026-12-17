@@ -12,6 +12,7 @@ use App\Ark\Operations\Financial\EstimateTotalsCalculator;
 use App\Ark\Operations\Financial\RefreshCustomerInvoiceAction;
 use App\Ark\Operations\LaborGuides\Rte\RteLaborObservationRecorder;
 use App\Ark\Runtime\Authorization\PricingAuthority;
+use RuntimeException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -86,7 +87,11 @@ class RepairOrderLineUpdateController
                 'unknown_cost_acknowledged_by_user_id' => null,
             ];
 
-        $line->update([
+        $reservation = app(\App\Ark\Operations\Payments\RepairOrderCollectionReservation::class);
+        try {
+            $reservation->transaction(function () use ($reservation, $repairOrder, $line, $data, $quantity, $pricingAttributes, $lineType, $procurementState, $customerDescription, $request, $calculator, $billingMinimums, $readiness): void {
+                $reservation->lock($repairOrder);
+                $line->update([
             'repair_order_concern_id' => $data['repair_order_concern_id'],
             'repair_order_work_group_id' => $data['repair_order_work_group_id'] ?? null,
             'type' => $data['type'],
@@ -142,10 +147,18 @@ class RepairOrderLineUpdateController
             })(),
         ]);
 
-        $calculator->recalculateRepairOrder($repairOrder);
+                $calculator->recalculateRepairOrder($repairOrder);
 
-        if ($lineType === RepairOrderLineType::Labor) {
-            $billingMinimums->execute($repairOrder);
+                if ($lineType === RepairOrderLineType::Labor) {
+                    $billingMinimums->execute($repairOrder);
+                }
+
+                $reservation->assertReservedCapacityStillCollectible($repairOrder->fresh());
+            });
+        } catch (\RuntimeException $exception) {
+            return redirect()
+                ->back()
+                ->withErrors(['line' => $exception->getMessage()]);
         }
 
         $documents->markDirtyForRepairOrder($repairOrder);

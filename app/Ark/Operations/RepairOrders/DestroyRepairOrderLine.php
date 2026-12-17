@@ -40,12 +40,14 @@ final class DestroyRepairOrderLine
             'total_cents' => $line->total_cents,
         ];
 
-        DB::transaction(function () use ($line): void {
+        $reservation = app(\App\Ark\Operations\Payments\RepairOrderCollectionReservation::class);
+        $reservation->transaction(function () use ($repairOrder, $line, $reservation): void {
+            $reservation->lock($repairOrder);
             $this->detachFlagRecognitionForLine($line);
             $line->delete();
+            $this->calculator->recalculateRepairOrder($repairOrder);
+            $reservation->assertReservedCapacityStillCollectible($repairOrder->fresh());
         });
-
-        $this->calculator->recalculateRepairOrder($repairOrder);
 
         if ($wasLabor) {
             $this->billingMinimums->execute($repairOrder);

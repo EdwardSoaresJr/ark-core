@@ -74,7 +74,13 @@ final class ApplyPaymentGatewayCaptureResultAction
             ? $this->completeDeposit
             : $this->completePayment;
 
-        return $completer->execute($attempt, $providerPaymentId, $amountCents, recordedAt: $recordedAt);
+        return $completer->execute(
+            $attempt,
+            $providerPaymentId,
+            $amountCents,
+            recordedAt: $recordedAt,
+            provider: is_string($payload['provider'] ?? null) ? (string) $payload['provider'] : null,
+        );
     }
 
     private function fail(PaymentGatewayAttempt $attempt, string $reason): PaymentGatewayAttempt

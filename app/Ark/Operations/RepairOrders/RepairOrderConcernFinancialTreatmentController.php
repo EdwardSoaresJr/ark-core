@@ -8,6 +8,7 @@ use App\Ark\Operations\Financial\EstimateTotalsCalculator;
 use App\Ark\Runtime\Authorization\PricingAuthority;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use RuntimeException;
 
 class RepairOrderConcernFinancialTreatmentController
 {
@@ -33,11 +34,22 @@ class RepairOrderConcernFinancialTreatmentController
         $treatment->assertAuthorizedCustom($mayCustom);
         $treatment->assertValidForPersist($settings);
 
-        $concern->update([
-            'financial_treatment' => $treatment->toStoredOverrides(),
-        ]);
+        $reservation = app(\App\Ark\Operations\Payments\RepairOrderCollectionReservation::class);
+        try {
+            $reservation->transaction(function () use ($reservation, $repairOrder, $concern, $treatment, $calculator): void {
+                $reservation->lock($repairOrder);
+                $concern->update([
+                    'financial_treatment' => $treatment->toStoredOverrides(),
+                ]);
+                $calculator->recalculateRepairOrder($repairOrder->fresh(['lines', 'concerns', 'customer']));
+                $reservation->assertReservedCapacityStillCollectible($repairOrder->fresh());
+            });
+        } catch (RuntimeException $exception) {
+            return redirect()
+                ->back()
+                ->withErrors(['financial_treatment' => $exception->getMessage()]);
+        }
 
-        $calculator->recalculateRepairOrder($repairOrder->fresh(['lines', 'concerns', 'customer']));
         $documents->markDirtyForRepairOrder($repairOrder);
         $this->recordRepairOrderEstimateMutation($repairOrder, $request->user());
 

@@ -90,6 +90,10 @@ final class ApplyPaymentCaptureResultAction
                 return $this->completeRepairOrderCapture($locked, $result);
             }
 
+            $reason = strtolower((string) ($result['reason_code'] ?? $locked->failure_reason ?? ''));
+            if ($status === PaymentCaptureAttemptStatus::Failed && CaptureOutcome::isUncertain($result + ['reason_code' => $reason])) {
+                $status = PaymentCaptureAttemptStatus::ReconciliationRequired;
+            }
             $locked->status = $status;
             if (in_array($status, [
                 PaymentCaptureAttemptStatus::Failed,
@@ -193,16 +197,28 @@ final class ApplyPaymentCaptureResultAction
         $confirmedAt = IntegratedPaymentConfirmedAt::fromVerifiedResult($result, $confirmationReceivedAt);
         $mode = $locked->context_kind === PaymentCaptureContextKind::Deposit ? 'deposit' : 'payment';
 
-        $settled = $this->repairOrderReceipts->execute(
-            $repairOrder,
-            $locked->amount_cents,
-            PaymentMethod::Card,
-            (string) $locked->public_id,
-            $mode,
-            $actor,
-            $reference,
-            $confirmedAt,
-        );
+        try {
+            $settled = $this->repairOrderReceipts->execute(
+                $repairOrder,
+                $locked->amount_cents,
+                PaymentMethod::Card,
+                (string) $locked->public_id,
+                $mode,
+                $actor,
+                $reference,
+                $confirmedAt,
+            );
+        } catch (Throwable) {
+            // A released decline can still be followed by a late processor success.
+            // Keep the processor identity and do not post a second collection.
+            $locked->status = PaymentCaptureAttemptStatus::ReconciliationRequired;
+            $locked->failure_reason = 'ledger_settlement_failed';
+            $locked->completed_at = null;
+            $locked->paid_on = IntegratedPaymentConfirmedAt::paidOnDate($confirmedAt);
+            $locked->save();
+
+            return $locked->fresh();
+        }
 
         $locked->customer_payment_receipt_id = $settled['receipt']->id;
         $locked->ledger_entry_id = $settled['ledger_entry_id'];
