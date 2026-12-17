@@ -217,23 +217,13 @@ final class CustomerEstimatePresentation
         }
     }
 
+    /**
+     * Internal inventory/migration signal only. Normal RO Builder no longer surfaces a
+     * persistent review banner; Request Approval and staff Approved drive visibility.
+     */
     public function reviewRequired(RepairOrder $repairOrder): bool
     {
-        if ((bool) $repairOrder->presentation_review_required) {
-            return true;
-        }
-
-        $revision = $this->currentRevision($repairOrder);
-        if ($revision instanceof EstimatePresentationRevision && ! $this->revisionIsEligibleForAuthorization($repairOrder, $revision)) {
-            return true;
-        }
-
-        $repairOrder->loadMissing('concerns');
-        $hasRecommended = $repairOrder->concerns->contains(
-            fn (RepairOrderConcern $concern): bool => $concern->disposition === RepairOrderConcernDisposition::Recommended,
-        );
-
-        return $hasRecommended && $revision === null;
+        return (bool) $repairOrder->presentation_review_required;
     }
 
     public function reviewExplanation(RepairOrder $repairOrder): ?string
@@ -243,15 +233,10 @@ final class CustomerEstimatePresentation
         }
 
         if ($repairOrder->presentation_review_reason === 'ambiguous_historical_recommended') {
-            return 'Customer visibility needs review. Existing send, view, token, or hub records cannot prove the commercial revision previously shown. Recommended work stays hidden until you present the selected scope.';
+            return 'Existing send, view, token, or hub records cannot prove the commercial revision previously shown. Recommended work stays hidden until Request Approval or staff records approval.';
         }
 
-        $revision = $this->currentRevision($repairOrder);
-        if ($revision instanceof EstimatePresentationRevision && ! $this->revisionIsEligibleForAuthorization($repairOrder, $revision)) {
-            return 'The customer still sees the last presented revision. Re-present the current eligible scope before the customer can authorize this estimate. Re-presentation does not send a text or email.';
-        }
-
-        return 'Recommended work is not yet presented to the customer. Review the eligible scope and present it before sharing a customer link.';
+        return null;
     }
 
     /**

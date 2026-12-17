@@ -619,8 +619,10 @@ test('a commercial change keeps the last presented revision visible and refuses 
     $this->actingAs($advisor)
         ->get(route('operations.repair-orders.show', $repairOrder))
         ->assertOk()
-        ->assertSee('The customer still sees the last presented revision', false)
-        ->assertSee('Re-present estimate', false);
+        ->assertDontSee('Customer visibility needs review', false)
+        ->assertDontSee('The customer still sees the last presented revision', false)
+        ->assertDontSee('Re-present estimate', false)
+        ->assertSee('Request Approval', false);
 
     $this->get(route('portal.estimates.show', ['token' => $plain]))
         ->assertOk()
@@ -631,7 +633,8 @@ test('a commercial change keeps the last presented revision visible and refuses 
         ->get(route('operations.repair-orders.customer-display', $repairOrder))
         ->assertOk()
         ->assertSee('Estimate updated', false)
-        ->assertSee('Re-present estimate', false)
+        ->assertDontSee('Re-present estimate', false)
+        ->assertDontSee('Customer visibility needs review', false)
         ->assertDontSee('Awaiting your approval', false)
         ->assertDontSee('$250.00', false);
 

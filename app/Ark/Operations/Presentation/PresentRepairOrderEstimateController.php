@@ -43,6 +43,6 @@ class PresentRepairOrderEstimateController
             ]);
         }
 
-        return back()->with('status', 'Estimate presented. No message was sent.');
+        return back()->with('status', 'Customer approval scope is ready. No message was sent.');
     }
 }

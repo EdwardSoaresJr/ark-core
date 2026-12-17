@@ -199,6 +199,25 @@
                 >
                     View vehicle history
                 </a>
+                @unless ($isTerminal ?? false)
+                    <div class="dropdown d-inline">
+                        <button
+                            type="button"
+                            class="btn btn-sm dropdown-toggle"
+                            data-bs-toggle="dropdown"
+                            aria-expanded="false"
+                            aria-label="More estimate sharing actions"
+                        >
+                            More
+                        </button>
+                        <div class="dropdown-menu">
+                            <form method="post" action="{{ route('operations.repair-orders.customer-access.revoke', $repairOrder) }}">
+                                @csrf
+                                <button type="submit" class="dropdown-item">Revoke customer access</button>
+                            </form>
+                        </div>
+                    </div>
+                @endunless
             </div>
             <div x-show="error" x-cloak class="alert alert-danger mt-2 mb-0" role="alert">
                 <div class="fw-bold">Portal link action failed</div>

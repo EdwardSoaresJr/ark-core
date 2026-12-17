@@ -1763,8 +1763,6 @@
             </div>
         </div>
 
-        @include('operations.repair-orders.partials.estimate-presentation-recovery')
-
         @include('operations.repair-orders.partials.repair-order-worksheet-collaboration-banners')
 
 

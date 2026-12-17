@@ -354,7 +354,7 @@ test('customer display does not publish unpresented recommended work', function 
         ->assertOk()
         ->assertDontSee('Front brake pads', false)
         ->assertDontSee('Awaiting your approval', false)
-        ->assertSee('Request Approval', false);
+        ->assertDontSee('Customer visibility needs review', false);
 
     presentCustomerEstimate($repairOrder, $advisor);
 
@@ -364,7 +364,7 @@ test('customer display does not publish unpresented recommended work', function 
         ->assertSee('Front brake pads', false);
 });
 
-test('legacy ambiguous recommended work stays hidden and recovery can re-present without sending', function () {
+test('legacy ambiguous recommended work stays hidden until Request Approval without a review banner', function () {
     [$repairOrder] = sliceIaRepairOrder();
     $repairOrder->forceFill([
         'presentation_review_required' => true,
@@ -381,7 +381,7 @@ test('legacy ambiguous recommended work stays hidden and recovery can re-present
     $this->actingAs($advisor)
         ->get(route('operations.repair-orders.show', $repairOrder))
         ->assertOk()
-        ->assertSee('Customer visibility needs review', false)
+        ->assertDontSee('Customer visibility needs review', false)
         ->assertSee('Request Approval', false);
 
     $this->actingAs($advisor)
@@ -393,7 +393,47 @@ test('legacy ambiguous recommended work stays hidden and recovery can re-present
         ->assertSee('Front brake pads', false);
 
     expect(DB::table('communication_events')->where('event_type', 'estimate_sent')->exists())->toBeFalse()
-        ->and(EstimateAccessToken::query()->where('repair_order_id', $repairOrder->id)->whereNull('revoked_at')->exists())->toBeTrue();
+        ->and(EstimateAccessToken::query()->where('repair_order_id', $repairOrder->id)->whereNull('revoked_at')->exists())->toBeTrue()
+        ->and($repairOrder->fresh()->presentation_review_required)->toBeFalse();
+});
+
+test('staff approved work is customer-visible without presenting unfinished recommendations', function () {
+    [$repairOrder, $concern] = sliceIaRepairOrder();
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $later = RepairOrderConcern::query()->create([
+        'repair_order_id' => $repairOrder->id,
+        'summary' => 'Unfinished cabin filter',
+        'disposition' => RepairOrderConcernDisposition::Recommended,
+        'position' => 2,
+    ]);
+    RepairOrderLine::query()->create([
+        'repair_order_id' => $repairOrder->id,
+        'repair_order_concern_id' => $later->id,
+        'type' => RepairOrderLineType::Labor,
+        'description' => 'Replace cabin filter',
+        'quantity' => '1.00',
+        'unit_price_cents' => 4500,
+        'subtotal_cents' => 4500,
+        'total_cents' => 4500,
+    ]);
+    $plain = str_repeat('a', 64);
+    EstimateAccessToken::createForPlainToken($repairOrder, $plain);
+
+    $this->actingAs($advisor)
+        ->patch(route('operations.repair-orders.concerns.disposition', [$repairOrder, $concern]), [
+            'disposition' => RepairOrderConcernDisposition::Approved->value,
+        ])
+        ->assertRedirect();
+
+    expect($concern->fresh()->disposition)->toBe(RepairOrderConcernDisposition::Approved)
+        ->and(EstimatePresentationRevision::query()->count())->toBe(0)
+        ->and(DB::table('communication_events')->where('event_type', 'estimate_sent')->exists())->toBeFalse();
+
+    $this->get(route('portal.estimates.show', ['token' => $plain]))
+        ->assertOk()
+        ->assertSee('Front brake pads', false)
+        ->assertDontSee('Unfinished cabin filter', false)
+        ->assertDontSee('Replace cabin filter', false);
 });
 
 test('previously authorized contractual history remains after later unpresented work', function () {
