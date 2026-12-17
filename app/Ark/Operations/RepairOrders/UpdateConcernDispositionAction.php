@@ -38,6 +38,9 @@ final class UpdateConcernDispositionAction
     ): void {
         $priorDisposition = $concern->disposition->value;
 
+        app(\App\Ark\Operations\Payments\RepairOrderCollectionReservation::class)->transaction(function () use ($repairOrder, $concern, $newDisposition, $actor, $priorDisposition): void {
+        app(\App\Ark\Operations\Payments\RepairOrderCollectionReservation::class)->lock($repairOrder);
+
         $concern->update([
             'disposition' => $newDisposition,
             // Keep bay progress across Draft/Recommended/Approved. Reset only when
@@ -78,6 +81,10 @@ final class UpdateConcernDispositionAction
             'disposition_changed',
         );
 
+        app(\App\Ark\Operations\Payments\RepairOrderCollectionReservation::class)
+            ->assertReservedCapacityStillCollectible($repairOrder->fresh());
+
         $repairOrder->refresh();
+        });
     }
 }

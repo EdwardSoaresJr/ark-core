@@ -117,18 +117,14 @@ final class InitiatePaymentCaptureAction
 
         $response = $this->client->createCapture($body);
 
-        if (($response['unavailable'] ?? false) === true) {
-            $attempt->status = PaymentCaptureAttemptStatus::Failed;
-            $attempt->failure_reason = 'cloud_unavailable';
-            $attempt->completed_at = now();
+        if (CaptureOutcome::isUncertain($response)) {
+            $attempt->status = PaymentCaptureAttemptStatus::ReconciliationRequired;
+            $attempt->failure_reason = (string) ($response['reason_code'] ?? 'cloud_unavailable');
+            $attempt->completed_at = null;
             $attempt->save();
 
-            $detail = ($response['reason_code'] ?? null) === 'cloud_unavailable'
-                ? 'Card processing is unavailable. If the card was taken on another terminal, record the payment instead.'
-                : 'Card processing did not respond. If the card was taken on another terminal, record the payment instead.';
-
             throw ValidationException::withMessages([
-                'capture' => $detail,
+                'capture' => 'Card processing did not return a confirmed result. Do not charge this amount again until the payment is reconciled.',
             ]);
         }
 
@@ -143,15 +139,24 @@ final class InitiatePaymentCaptureAction
             ]);
         }
 
-        $payload = $response['body'];
+        $payload = is_array($response['body'] ?? null) ? $response['body'] : [];
         if (($response['ok'] ?? false) !== true && ! isset($payload['status'])) {
-            $attempt->status = PaymentCaptureAttemptStatus::Failed;
-            $attempt->failure_reason = (string) ($payload['reason_code'] ?? 'capture_rejected');
-            $attempt->completed_at = now();
-            $attempt->save();
+            if (CaptureOutcome::isDefinitiveFailure($response)) {
+                $attempt->status = PaymentCaptureAttemptStatus::Failed;
+                $attempt->failure_reason = (string) ($payload['reason_code'] ?? 'capture_rejected');
+                $attempt->completed_at = now();
+                $attempt->save();
+            } else {
+                $attempt->status = PaymentCaptureAttemptStatus::ReconciliationRequired;
+                $attempt->failure_reason = (string) ($payload['reason_code'] ?? $response['reason_code'] ?? 'ambiguous_capture_response');
+                $attempt->completed_at = null;
+                $attempt->save();
+            }
 
             throw ValidationException::withMessages([
-                'capture' => (string) ($payload['message'] ?? 'Payment capture was rejected.'),
+                'capture' => CaptureOutcome::isDefinitiveFailure($response)
+                    ? (string) ($payload['message'] ?? 'Payment capture was rejected.')
+                    : 'Card processing did not return a confirmed result. Do not charge this amount again until the payment is reconciled.',
             ]);
         }
 

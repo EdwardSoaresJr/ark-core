@@ -505,43 +505,31 @@ test('portal estimate still collects remaining balance after a deposit is on fil
         'source_id' => 'cnon:portal-deposit',
     ])->assertOk();
 
-    $this->get(route('portal.estimates.show', ['token' => portalAuthorizationPlainToken()]))
-        ->assertOk()
-        ->assertSee('Pay remaining balance')
-        ->assertSee('Pay remaining')
-        ->assertSee('Partial payment received')
-        ->assertSee('remaining')
-        ->assertDontSee('has your approval and payment')
-        ->assertDontSee('The shop has been notified')
-        ->assertDontSee('A deposit has already been collected');
-
-    $second = $this->postJson(route('portal.estimates.deposits.store', ['token' => portalAuthorizationPlainToken()]), [
-        'approval_id' => $approval->id,
-    ])->assertOk();
-
-    expect((int) $second->json('attempt.amount_cents'))->toBeGreaterThan(0)
-        ->and((int) $second->json('attempt.amount_cents'))->not->toBe((int) $first->json('attempt.amount_cents'));
-
-    $this->postJson(route('portal.estimates.deposits.complete', [
-        'token' => portalAuthorizationPlainToken(),
-        'attempt' => $second->json('attempt.id'),
-    ]), [
-        'source_id' => 'cnon:portal-remaining',
-    ])->assertOk()
-        ->assertJsonPath('attempt.status', PaymentGatewayAttemptStatus::Completed->value);
-
-    expect(RepairOrderLedgerEntry::query()
-        ->where('repair_order_id', $repairOrder->id)
-        ->where('entry_type', LedgerEntryType::Deposit)
-        ->count())->toBe(2);
+    $approvedCents = (int) $approval->fresh()->approved_amount_cents;
+    expect((int) $first->json('attempt.amount_cents'))->toBe($approvedCents);
 
     $this->get(route('portal.estimates.show', ['token' => portalAuthorizationPlainToken()]))
         ->assertOk()
         ->assertSee('Payment received')
-        ->assertSee('we received your')
         ->assertSee('has your approval and payment')
-        ->assertDontSee('The shop has been notified')
-        ->assertDontSee('Partial payment received');
+        ->assertDontSee('Pay remaining balance')
+        ->assertDontSee('Partial payment received')
+        ->assertDontSee('The shop has been notified');
+
+    $this->postJson(route('portal.estimates.deposits.store', ['token' => portalAuthorizationPlainToken()]), [
+        'approval_id' => $approval->id,
+    ])->assertStatus(422);
+
+    expect(RepairOrderLedgerEntry::query()
+        ->where('repair_order_id', $repairOrder->id)
+        ->where('entry_type', LedgerEntryType::Deposit)
+        ->count())->toBe(1)
+        ->and((int) RepairOrderLedgerEntry::query()
+            ->where('repair_order_id', $repairOrder->id)
+            ->where('entry_type', LedgerEntryType::Deposit)
+            ->sum('amount_cents'))->toBe($approvedCents)
+        ->and(app(\App\Ark\Operations\Financial\BalanceDueCalculator::class)
+            ->forRepairOrder($repairOrder->fresh())->balanceDueCents)->toBe(0);
 });
 
 test('portal estimate does not claim payment received when an invoice is issued without ledger money', function () {

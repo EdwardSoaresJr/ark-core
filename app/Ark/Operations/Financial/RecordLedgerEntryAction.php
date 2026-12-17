@@ -556,8 +556,15 @@ final class RecordLedgerEntryAction
                     $exclusions['capture_ids'],
                     $exclusions['gateway_ids'],
                 );
-                if (! $settlingHeldAttempt) {
-                    $kind = $type === LedgerEntryType::Deposit ? 'deposit' : 'payment';
+                $kind = $type === LedgerEntryType::Deposit ? 'deposit' : 'payment';
+                if ($settlingHeldAttempt) {
+                    $this->reservation->assertSettlementFits(
+                        $repairOrder,
+                        $amountCents,
+                        $exclusions['capture_ids'],
+                        $exclusions['gateway_ids'],
+                    );
+                } else {
                     $this->reservation->assertAvailable(
                         $repairOrder,
                         $amountCents,
@@ -565,8 +572,6 @@ final class RecordLedgerEntryAction
                         $exclusions['capture_ids'],
                         $exclusions['gateway_ids'],
                     );
-                } elseif ($this->reservation->reservedCents($repairOrder, $exclusions['capture_ids'], $exclusions['gateway_ids']) > 0) {
-                    throw new RuntimeException('Nothing left to collect. Another payment is already recorded or still in progress.');
                 }
             }
 

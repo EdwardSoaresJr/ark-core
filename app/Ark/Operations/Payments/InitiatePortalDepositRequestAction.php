@@ -35,12 +35,10 @@ final class InitiatePortalDepositRequestAction
         return $this->reservation->transaction(function () use ($repairOrder, $accessToken, $managed, $idempotencyKey, $amountCents): PaymentGatewayAttempt {
             $this->reservation->lock($repairOrder);
             $repairOrder = $repairOrder->fresh() ?? $repairOrder;
-            if ($this->reservation->reservedCents($repairOrder) > 0) {
-                try {
-                    $this->reservation->assertAvailable($repairOrder, $amountCents, 'deposit');
-                } catch (\RuntimeException $exception) {
-                    abort(422, $exception->getMessage());
-                }
+            try {
+                $this->reservation->assertAvailable($repairOrder, $amountCents, 'deposit');
+            } catch (\RuntimeException $exception) {
+                abort(422, $exception->getMessage());
             }
 
             return PaymentGatewayAttempt::query()->create([

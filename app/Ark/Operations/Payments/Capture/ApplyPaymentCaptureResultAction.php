@@ -90,6 +90,10 @@ final class ApplyPaymentCaptureResultAction
                 return $this->completeRepairOrderCapture($locked, $result);
             }
 
+            $reason = strtolower((string) ($result['reason_code'] ?? $locked->failure_reason ?? ''));
+            if ($status === PaymentCaptureAttemptStatus::Failed && CaptureOutcome::isUncertain($result + ['reason_code' => $reason])) {
+                $status = PaymentCaptureAttemptStatus::ReconciliationRequired;
+            }
             $locked->status = $status;
             if (in_array($status, [
                 PaymentCaptureAttemptStatus::Failed,

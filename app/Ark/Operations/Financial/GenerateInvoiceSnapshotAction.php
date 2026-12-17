@@ -41,7 +41,10 @@ final class GenerateInvoiceSnapshotAction
             throw new RuntimeException('Approved work is required before generating a final invoice.');
         }
 
-        return DB::transaction(function () use ($repairOrder, $actor): EstimateDocument {
+        $reservation = app(\App\Ark\Operations\Payments\RepairOrderCollectionReservation::class);
+
+        return $reservation->transaction(function () use ($repairOrder, $actor, $reservation): EstimateDocument {
+            $reservation->lock($repairOrder);
             $issuedAt = now();
 
             $invoice = EstimateDocument::query()->create([
@@ -68,6 +71,7 @@ final class GenerateInvoiceSnapshotAction
             }
 
             $this->paymentPostureSync->sync($repairOrder->fresh());
+            $reservation->assertReservedCapacityStillCollectible($repairOrder->fresh());
 
             return $invoice->refresh();
         });

@@ -406,8 +406,11 @@ test('hosted deposit request charges through Platform keyed capture and posts de
     fakeHostedGoPayPlatform();
 
     $repairOrder = financialCloseoutRepairOrder();
+    $allowed = app(\App\Ark\Operations\Financial\RepairOrderDepositRecordingGuard::class)
+        ->remainingAllowedDepositCents($repairOrder);
+    expect($allowed)->toBeGreaterThan(0);
     $token = app(CreateCustomerDepositPayTokenAction::class)
-        ->execute($repairOrder, 25000);
+        ->execute($repairOrder, $allowed);
 
     $this->get(route('portal.invoice-pay.show', ['token' => $token->plainToken]))
         ->assertOk()
@@ -417,7 +420,7 @@ test('hosted deposit request charges through Platform keyed capture and posts de
     $initiate = $this->postJson(route('portal.invoice-pay.attempts.store', ['token' => $token->plainToken]))
         ->assertOk()
         ->assertJsonPath('attempt.capture_surface', PaymentCaptureSurface::PortalDepositRequest->value)
-        ->assertJsonPath('attempt.amount_cents', 25000);
+        ->assertJsonPath('attempt.amount_cents', $allowed);
 
     $attempt = PaymentGatewayAttempt::query()->find($initiate->json('attempt.id'));
     expect($attempt?->gateway)->toBe(PaymentGateway::Managed);

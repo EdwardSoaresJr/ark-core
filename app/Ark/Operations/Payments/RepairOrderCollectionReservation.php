@@ -298,4 +298,50 @@ final class RepairOrderCollectionReservation
 
         throw new RuntimeException($message);
     }
+
+    public function assertSettlementFits(
+        RepairOrder $repairOrder,
+        int $amountCents,
+        array $exceptCaptureIds = [],
+        array $exceptGatewayIds = [],
+    ): void {
+        $repairOrder = $repairOrder->fresh() ?? $repairOrder;
+        $balance = $this->balanceDue->forRepairOrder($repairOrder);
+        $collectible = $balance->hasIssuedInvoice
+            ? max(0, $balance->balanceDueCents)
+            : max(0, $this->depositGuard->remainingAllowedDepositCents($repairOrder));
+        $available = max(0, $collectible - $this->reservedCents($repairOrder, $exceptCaptureIds, $exceptGatewayIds));
+        if ($amountCents <= $available) {
+            return;
+        }
+
+        throw new RuntimeException($available < 1
+            ? 'Nothing left to collect. Another payment is already recorded or still in progress.'
+            : 'Amount exceeds the remaining collectible balance after payments already in progress.');
+    }
+
+    public function assertReservedCapacityStillCollectible(RepairOrder $repairOrder): void
+    {
+        $repairOrder = $repairOrder->fresh() ?? $repairOrder;
+        $reserved = $this->reservedCents($repairOrder);
+        if ($reserved < 1) {
+            return;
+        }
+
+        $balance = $this->balanceDue->forRepairOrder($repairOrder);
+        $collectible = $balance->hasIssuedInvoice
+            ? max(0, $balance->balanceDueCents)
+            : max(0, $this->depositGuard->remainingAllowedDepositCents($repairOrder));
+
+        if ($reserved > $collectible) {
+            throw new RuntimeException('A payment is still in progress. Resolve or cancel that payment before reducing the amount due.');
+        }
+    }
+
+    public function assertNoOpenCollection(RepairOrder $repairOrder): void
+    {
+        if ($this->reservedCents($repairOrder) > 0) {
+            throw new RuntimeException('A payment is still in progress. Resolve or cancel that payment before closing this repair order.');
+        }
+    }
 }
