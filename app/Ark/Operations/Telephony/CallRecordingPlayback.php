@@ -134,6 +134,14 @@ final class CallRecordingPlayback
             return 'playable';
         }
 
+        if ($capture === CallSessionMediaCaptureStatus::Pending) {
+            return 'pending';
+        }
+
+        if ($capture === CallSessionMediaCaptureStatus::Missing) {
+            return 'missing';
+        }
+
         if ($capture === CallSessionMediaCaptureStatus::Failed || $stored) {
             return 'unavailable';
         }

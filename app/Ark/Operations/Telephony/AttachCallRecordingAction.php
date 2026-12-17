@@ -80,6 +80,33 @@ class AttachCallRecordingAction
         return $session->fresh();
     }
 
+    public function markPending(CallSession $session, bool $voicemail = false): CallSession
+    {
+        if ($voicemail) {
+            if ($session->voicemail_capture_status === CallSessionMediaCaptureStatus::Available) {
+                return $session;
+            }
+
+            $session->forceFill([
+                'voicemail_capture_status' => CallSessionMediaCaptureStatus::Pending,
+                'voicemail_capture_error' => null,
+            ])->saveQuietly();
+
+            return $session->fresh();
+        }
+
+        if ($session->recording_capture_status === CallSessionMediaCaptureStatus::Available) {
+            return $session;
+        }
+
+        $session->forceFill([
+            'recording_capture_status' => CallSessionMediaCaptureStatus::Pending,
+            'recording_capture_error' => null,
+        ])->saveQuietly();
+
+        return $session->fresh();
+    }
+
     public function markFailed(CallSession $session, string $error, bool $voicemail = false): CallSession
     {
         if ($voicemail) {
@@ -94,6 +121,33 @@ class AttachCallRecordingAction
         $session->forceFill([
             'recording_capture_status' => CallSessionMediaCaptureStatus::Failed,
             'recording_capture_error' => $error,
+        ])->saveQuietly();
+
+        return $session->fresh();
+    }
+
+    public function markMissing(CallSession $session, string $reason, bool $voicemail = false): CallSession
+    {
+        if ($voicemail) {
+            if ($session->voicemail_capture_status === CallSessionMediaCaptureStatus::Available) {
+                return $session;
+            }
+
+            $session->forceFill([
+                'voicemail_capture_status' => CallSessionMediaCaptureStatus::Missing,
+                'voicemail_capture_error' => $reason,
+            ])->saveQuietly();
+
+            return $session->fresh();
+        }
+
+        if ($session->recording_capture_status === CallSessionMediaCaptureStatus::Available) {
+            return $session;
+        }
+
+        $session->forceFill([
+            'recording_capture_status' => CallSessionMediaCaptureStatus::Missing,
+            'recording_capture_error' => $reason,
         ])->saveQuietly();
 
         return $session->fresh();
