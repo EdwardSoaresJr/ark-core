@@ -143,6 +143,9 @@ Route::middleware('permission:'.ArkCapability::SettingsManage->value)->group(fun
     Route::patch('/app/settings/shop/payments', [ShopIntegrationSettingsController::class, 'updatePayments'])
         ->name('operations.settings.shop.payments.update');
 
+    Route::patch('/app/settings/shop/card-processor', \App\Ark\Operations\Settings\ShopCardProcessorPreferenceController::class)
+        ->name('operations.settings.shop.card-processor.update');
+
     Route::patch('/app/settings/shop/manual-payment-methods', [ShopFinancialSettingsController::class, 'updateManualPaymentMethods'])
         ->name('operations.settings.shop.manual-payment-methods.update');
 

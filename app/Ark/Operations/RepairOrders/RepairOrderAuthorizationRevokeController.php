@@ -9,6 +9,7 @@ use App\Ark\Operations\Financial\EstimateTotalsCalculator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use RuntimeException;
 
 class RepairOrderAuthorizationRevokeController
 {
@@ -46,16 +47,26 @@ class RepairOrderAuthorizationRevokeController
                 ->withInput();
         }
 
-        $revokeAuthorization->execute(
-            repairOrder: $repairOrder,
-            approvalEvent: $approvalEvent,
-            source: ApprovalSource::from($data['source']),
-            revokedBy: $data['revoked_by'],
-            notes: $data['notes'] ?? null,
-            concernIds: array_map('intval', $data['concern_ids']),
-            revertDisposition: $revertDisposition,
-            actor: $request->user(),
-        );
+        try {
+            $revokeAuthorization->execute(
+                repairOrder: $repairOrder,
+                approvalEvent: $approvalEvent,
+                source: ApprovalSource::from($data['source']),
+                revokedBy: $data['revoked_by'],
+                notes: $data['notes'] ?? null,
+                concernIds: array_map('intval', $data['concern_ids']),
+                revertDisposition: $revertDisposition,
+                actor: $request->user(),
+            );
+        } catch (RuntimeException $exception) {
+            if (! str_starts_with($exception->getMessage(), 'A card payment is still in progress.')) {
+                throw $exception;
+            }
+
+            return back()
+                ->withErrors(['authorization' => $exception->getMessage()])
+                ->withInput();
+        }
 
         $totalsCalculator->recalculateRepairOrder($repairOrder->fresh());
         $this->recordRepairOrderEstimateMutation($repairOrder, $request->user());

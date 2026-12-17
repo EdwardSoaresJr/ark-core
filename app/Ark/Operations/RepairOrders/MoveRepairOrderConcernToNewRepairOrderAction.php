@@ -7,8 +7,8 @@ use App\Ark\Operations\Events\OperationalEventName;
 use App\Ark\Operations\Events\OperationalEventRecorder;
 use App\Ark\Operations\Financial\BalanceDueCalculator;
 use App\Ark\Operations\Financial\EstimateTotalsCalculator;
+use App\Ark\Operations\Payments\RepairOrderCollectionReservation;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -40,7 +40,10 @@ final class MoveRepairOrderConcernToNewRepairOrderAction
             ]);
         }
 
-        return DB::transaction(function () use ($source, $concern, $actor): RepairOrder {
+        $reservation = app(RepairOrderCollectionReservation::class);
+
+        return $reservation->transaction(function () use ($reservation, $source, $concern, $actor): RepairOrder {
+            $reservation->lock($source);
             $newRepairOrder = RepairOrder::query()->create([
                 'customer_id' => $source->customer_id,
                 'vehicle_id' => $source->vehicle_id,
@@ -123,6 +126,7 @@ final class MoveRepairOrderConcernToNewRepairOrderAction
 
             $this->totalsCalculator->recalculateRepairOrder($source->fresh());
             $this->totalsCalculator->recalculateRepairOrder($newRepairOrder->fresh());
+            $reservation->assertReservedCapacityStillCollectible($source->fresh());
 
             $this->documents->markDirtyForRepairOrder($source);
             $this->documents->markDirtyForRepairOrder($newRepairOrder);

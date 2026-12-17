@@ -7,6 +7,7 @@ use App\Ark\Runtime\Authorization\ArkCapability;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use RuntimeException;
 
 final class RepairOrderTaxProfileStoreController
 {
@@ -44,14 +45,20 @@ final class RepairOrderTaxProfileStoreController
         ];
 
         // `accepted` already rejected a missing/false confirmation — never default true.
-        $action->execute(
-            $repairOrder,
-            (string) $data['tax_profile_key'],
-            $kind,
-            $request->user(),
-            $serviceAddress,
-            confirmed: true,
-        );
+        try {
+            $action->execute(
+                $repairOrder,
+                (string) $data['tax_profile_key'],
+                $kind,
+                $request->user(),
+                $serviceAddress,
+                confirmed: true,
+            );
+        } catch (RuntimeException $exception) {
+            return redirect()
+                ->back()
+                ->withErrors(['tax_profile_key' => $exception->getMessage()]);
+        }
 
         return redirect()
             ->route('operations.repair-orders.show', $repairOrder)

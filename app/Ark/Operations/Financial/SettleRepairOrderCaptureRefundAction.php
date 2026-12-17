@@ -142,6 +142,8 @@ final class SettleRepairOrderCaptureRefundAction
         $settled = DB::transaction(function () use ($entry, $attempt, $amountCents, $actor, $ledgerReference, $ledgerNotes, $idempotencyKey): array {
             // Serialize ledger settlement per capture so concurrent equal-amount
             // refunds cannot double-write the same operation or over-refund locally.
+            $repairOrder = $entry->repairOrder()->firstOrFail();
+            app(\App\Ark\Operations\Payments\RepairOrderCollectionReservation::class)->lock($repairOrder);
             PaymentCaptureAttempt::query()
                 ->whereKey($attempt->id)
                 ->lockForUpdate()

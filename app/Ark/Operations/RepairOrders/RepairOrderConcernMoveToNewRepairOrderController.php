@@ -4,6 +4,7 @@ namespace App\Ark\Operations\RepairOrders;
 
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use RuntimeException;
 
 class RepairOrderConcernMoveToNewRepairOrderController
 {
@@ -18,7 +19,17 @@ class RepairOrderConcernMoveToNewRepairOrderController
 
         $concurrency->guard($request, $repairOrder);
 
-        $newRepairOrder = $action->execute($repairOrder, $concern, $request->user());
+        try {
+            $newRepairOrder = $action->execute($repairOrder, $concern, $request->user());
+        } catch (RuntimeException $exception) {
+            if (! str_starts_with($exception->getMessage(), 'A card payment is still in progress.')) {
+                throw $exception;
+            }
+
+            return back()
+                ->withErrors(['concern' => $exception->getMessage()])
+                ->withInput();
+        }
 
         return redirect()
             ->route('operations.repair-orders.show', $newRepairOrder)

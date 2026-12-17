@@ -30,8 +30,6 @@ class PortalInvoicePayShowController
             ->with(['customer', 'vehicle'])
             ->firstOrFail();
 
-        abort_unless($capture->portalPayEnabled(), 503);
-
         /** @var Customer|null $portalCustomer */
         $portalCustomer = Auth::guard('portal')->user();
 
@@ -43,6 +41,7 @@ class PortalInvoicePayShowController
         $payConfig = $this->portalPayPublicConfig($capture->publicConfig(), $token);
 
         if ($accessToken->isDepositRequest()) {
+            abort_unless($capture->portalPayEnabled(), 503);
             $amountCents = (int) $accessToken->amount_cents;
 
             abort_unless($amountCents > 0, 410);
@@ -73,7 +72,29 @@ class PortalInvoicePayShowController
         $invoice = $accessToken->financialDocument;
 
         abort_unless($balance->hasIssuedInvoice && $invoice !== null, 404);
-        abort_unless($balance->balanceDueCents > 0, 410);
+        if ($balance->balanceDueCents < 1) {
+            // A settled pay link is a receipt confirmation. It does not need a live processor.
+            return view('portal.invoice-pay', [
+                'payMode' => 'paid',
+                'repairOrder' => $repairOrder,
+                'invoice' => $invoice,
+                'balanceDue' => Money::ofMinor(0, 'USD')->formatTo('en_US'),
+                'balanceDueCents' => 0,
+                'balanceDueDecimal' => '0.00',
+                'pageTitle' => 'Invoice paid',
+                'amountLabel' => 'Remaining balance',
+                'payButtonLabel' => 'Paid',
+                'token' => $token,
+                'square' => $payConfig,
+                'vehicleRecordsLink' => $vehicleRecords,
+                'shopPhone' => $shopPhone,
+                'shopPhoneTel' => $shopPhoneTel,
+                'paidConfirmation' => true,
+                'receiptUrl' => route('portal.invoice-pay.receipt', ['token' => $token]),
+            ]);
+        }
+
+        abort_unless($capture->portalPayEnabled(), 503);
 
         $balanceDisplay = Money::ofMinor($balance->balanceDueCents, 'USD')->formatTo('en_US');
 

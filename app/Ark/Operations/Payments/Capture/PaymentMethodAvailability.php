@@ -60,6 +60,14 @@ final class PaymentMethodAvailability
             $provider,
             $message,
         );
+        if (! $keyed['available'] && self::hasReadyProcessorChoice($readiness)) {
+            $keyed = [
+                'available' => true,
+                'reason' => 'recovery_processor',
+                'message' => 'The preferred card processor is unavailable. Choose the remaining ready processor for this payment.',
+                'action' => 'recover',
+            ];
+        }
 
         $applicationStatuses = [
             'verification_required',
@@ -252,5 +260,19 @@ final class PaymentMethodAvailability
                 'action' => 'explain',
             ],
         };
+    }
+
+    /**
+     * @param  array<string, mixed>  $readiness
+     */
+    private static function hasReadyProcessorChoice(array $readiness): bool
+    {
+        foreach ($readiness['processor_choices'] ?? [] as $choice) {
+            if (is_array($choice) && ($choice['available'] ?? false) === true) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

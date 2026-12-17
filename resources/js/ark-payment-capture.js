@@ -425,6 +425,12 @@ export function arkPaymentCapture(config = {}) {
 
     return {
         publicConfig: config.publicConfig ?? null,
+        processorPublicConfigs: config.processorPublicConfigs && typeof config.processorPublicConfigs === 'object'
+            ? config.processorPublicConfigs
+            : {},
+        collectibleCents: Number.isFinite(Number(config.collectibleCents)) ? Number(config.collectibleCents) : null,
+        balanceUrl: String(config.balanceUrl || ''),
+        estimateVersion: Number(config.estimateVersion || 0),
         method: config.defaultMethod ?? 'keyed',
         readers,
         readerStorageKey,
@@ -434,6 +440,7 @@ export function arkPaymentCapture(config = {}) {
         card: null,
         cardReady: false,
         cardError: '',
+        hasServerError: Boolean(config.hasServerError),
         busy: false,
         terminalPhase: initialTerminal?.phase ?? '',
         terminalHeadline: initialTerminal?.headline ?? '',
@@ -502,12 +509,74 @@ export function arkPaymentCapture(config = {}) {
 
         init() {
             this.$watch('open', () => this.syncPaymentLayer());
+            this.$watch('cardError', (message) => {
+                if (message) {
+                    this.revealWorkspaceError();
+                }
+            });
+            this.$watch('amount', () => {
+                if (this.amountExceedsMax()) {
+                    this.revealWorkspaceError();
+                }
+            });
             this.syncPaymentLayer();
+
+            this._onPaymentSaveFailed = (event) => {
+                if (! this.open) {
+                    return;
+                }
+
+                const message = String(event?.detail?.message ?? '').trim();
+                if (message) {
+                    this.cardError = message;
+                }
+            };
+            window.addEventListener('ark-workspace-modal-save-failed', this._onPaymentSaveFailed);
 
             this.syncCancelButton();
 
+            if (this.hasServerError) {
+                this.revealWorkspaceError();
+            }
+
             if (this.terminalPhase === 'waiting' || this.terminalPhase === 'processing') {
                 this.queueTerminalPoll();
+            }
+        },
+
+        workspaceErrorVisible() {
+            return Boolean(this.hasServerError || this.cardError || this.amountExceedsMax());
+        },
+
+        revealWorkspaceError() {
+            this.$nextTick(() => {
+                const alert = this.$root?.querySelector?.('[data-payment-workspace-error]');
+                if (alert && this.open && this.workspaceErrorVisible()) {
+                    alert.focus({ preventScroll: false });
+                }
+            });
+        },
+
+        paymentWorkspaceErrorText() {
+            const alert = document.querySelector('[data-payment-workspace-modal] [data-payment-workspace-error]');
+
+            return [...(alert?.querySelectorAll?.('p') ?? [])]
+                .map((node) => node.textContent.trim())
+                .find((text) => text && ! text.startsWith('Amount exceeds')) || '';
+        },
+
+        absorbWorkspaceFailure() {
+            const serverText = this.paymentWorkspaceErrorText();
+
+            if (! this.cardError && serverText) {
+                this.cardError = serverText;
+                this.hasServerError = true;
+            }
+
+            if (this.cardError || this.hasServerError || this.amountExceedsMax()) {
+                this.open = true;
+                this.syncPaymentLayer();
+                this.revealWorkspaceError();
             }
         },
 
@@ -676,6 +745,9 @@ export function arkPaymentCapture(config = {}) {
 
         amountCanSubmit() {
             const amount = Number.parseFloat(this.amount);
+            if (this.collectibleCents !== null && this.collectibleCents < 1) {
+                return false;
+            }
 
             return Number.isFinite(amount) && amount > 0 && ! this.amountExceedsMax();
         },
@@ -707,6 +779,9 @@ export function arkPaymentCapture(config = {}) {
         destroy() {
             this._terminalDestroyed = true;
             this.clearTerminalTimer();
+            if (this._onPaymentSaveFailed) {
+                window.removeEventListener('ark-workspace-modal-save-failed', this._onPaymentSaveFailed);
+            }
             this.$root?.closest?.('.ops-review-rail')?.classList.remove('ops-review-rail--payment-open');
         },
 
@@ -1017,6 +1092,9 @@ export function arkPaymentCapture(config = {}) {
             this.method = 'keyed';
             this.cardError = '';
             this.cardReady = false;
+            if (! await this.confirmCollectibleBalance()) {
+                return;
+            }
             if (this.publicConfig) {
                 const generation = ++this._keyedMountGeneration;
                 await this.$nextTick();
@@ -1027,7 +1105,58 @@ export function arkPaymentCapture(config = {}) {
             }
         },
 
+        selectProcessor(processor) {
+            const next = this.processorPublicConfigs?.[processor] ?? null;
+            this.publicConfig = next;
+            this.cardReady = false;
+            this.card = null;
+            if (this.open && this.method === 'keyed' && this.publicConfig) {
+                void this.initializeCard();
+            }
+        },
+
+        async confirmCollectibleBalance() {
+            const typedCents = Math.round(Number(this.amount || 0) * 100);
+            if ((this.collectibleCents !== null && this.collectibleCents < 1) || typedCents < 1) {
+                this.cardError = 'Nothing is due. Card entry stays closed.';
+                this.cardReady = false;
+                return false;
+            }
+            if (! this.balanceUrl) {
+                return true;
+            }
+            try {
+                const response = await fetch(this.balanceUrl, {
+                    headers: { Accept: 'application/json' },
+                    credentials: 'same-origin',
+                });
+                if (! response.ok) {
+                    this.cardError = 'The current balance could not be confirmed. Refresh before collecting payment.';
+                    return false;
+                }
+                const body = await response.json();
+                const current = Number(body.collectible_cents ?? 0);
+                this.collectibleCents = current;
+                if (current < 1 || typedCents > current || Number(body.estimate_version || 0) !== this.estimateVersion) {
+                    this.cardError = current < 1
+                        ? 'Nothing is due. Refresh to see the current balance.'
+                        : 'The collectible balance changed. Refresh to use the current amount of $' + (current / 100).toFixed(2) + '.';
+                    this.cardReady = false;
+                    window.location.reload();
+                    return false;
+                }
+            } catch {
+                this.cardError = 'The current balance could not be confirmed. Refresh before collecting payment.';
+                return false;
+            }
+
+            return true;
+        },
+
         async initializeCard(generation = null) {
+            if (! await this.confirmCollectibleBalance()) {
+                return;
+            }
             if (! usesSquareWebPaymentsConfig(this.publicConfig) && ! usesHostedElementsConfig(this.publicConfig)) {
                 this.cardError = 'Card entry is not configured.';
                 return;
@@ -1104,8 +1233,14 @@ export function arkPaymentCapture(config = {}) {
                     const data = window.Alpine?.$data?.(el);
                     if (data && data !== this && typeof data.submitWorksheetForm === 'function') {
                         const result = await data.submitWorksheetForm(event);
-                        if (result) {
+                        const failure = this.paymentWorkspaceErrorText();
+                        if (failure) {
+                            this.cardError = this.cardError || failure;
+                            this.absorbWorkspaceFailure();
+                        } else if (result) {
                             this.open = false;
+                        } else {
+                            this.absorbWorkspaceFailure();
                         }
 
                         return;
@@ -1184,6 +1319,10 @@ export function arkPaymentCapture(config = {}) {
 
             try {
                 if (this.method === 'keyed' && this.publicConfig) {
+                    if (! await this.confirmCollectibleBalance()) {
+                        this.busy = false;
+                        return;
+                    }
                     if (this._keyedMountInFlight) {
                         await this._keyedMountInFlight;
                     }
@@ -1244,7 +1383,10 @@ export function arkPaymentCapture(config = {}) {
                 while (el) {
                     const data = alpine?.$data?.(el);
                     if (data && typeof data.submitWorksheetForm === 'function') {
-                        await data.submitWorksheetForm(event);
+                        const result = await data.submitWorksheetForm(event);
+                        if (! result || this.paymentWorkspaceErrorText()) {
+                            this.absorbWorkspaceFailure();
+                        }
                         submitted = true;
                         break;
                     }

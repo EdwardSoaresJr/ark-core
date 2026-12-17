@@ -56,11 +56,21 @@ final class RequestPlatformPaymentCaptureAction
 
         if (($result['ok'] ?? false) !== true) {
             $reason = (string) ($result['message'] ?? $result['reason_code'] ?? 'Card capture was rejected.');
-            $attempt->forceFill([
-                'status' => PaymentGatewayAttemptStatus::Failed,
-                'failure_reason' => $reason,
-                'completed_at' => now(),
-            ])->save();
+            $definitive = \App\Ark\Operations\Payments\Capture\CaptureOutcome::isDefinitiveFailure($result);
+            if ($definitive) {
+                $attempt->forceFill([
+                    'status' => PaymentGatewayAttemptStatus::Failed,
+                    'failure_reason' => $reason,
+                    'completed_at' => now(),
+                ])->save();
+            } else {
+                $attempt->forceFill([
+                    'status' => PaymentGatewayAttemptStatus::Pending,
+                    'failure_reason' => $reason,
+                    'completed_at' => null,
+                ])->save();
+                throw new RuntimeException('Card processing did not return a confirmed result. Do not charge this amount again until the payment is reconciled.');
+            }
 
             throw new RuntimeException($reason);
         }

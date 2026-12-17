@@ -4,10 +4,10 @@ namespace App\Ark\Operations\Payments\Capture;
 
 use App\Ark\Operations\Financial\BalanceDueCalculator;
 use App\Ark\Operations\Financial\RepairOrderDepositRecordingGuard;
+use App\Ark\Operations\Payments\RepairOrderCollectionReservation;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Platform\PlatformConnection;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -18,6 +18,7 @@ final class InitiatePaymentCaptureAction
         private readonly ApplyPaymentCaptureResultAction $applyResult,
         private readonly BalanceDueCalculator $balanceDue,
         private readonly RepairOrderDepositRecordingGuard $depositGuard,
+        private readonly RepairOrderCollectionReservation $reservation,
     ) {}
 
     /**
@@ -50,7 +51,23 @@ final class InitiatePaymentCaptureAction
             ]);
         }
 
-        $attempt = DB::transaction(function () use ($repairOrder, $actor, $amountCents, $contextKind, $method, $input) {
+        $attempt = $this->reservation->transaction(function () use ($repairOrder, $actor, $amountCents, $contextKind, $method, $input) {
+            $this->reservation->lock($repairOrder);
+            $repairOrder = $repairOrder->fresh() ?? $repairOrder;
+            $this->assertMayCapture($repairOrder, $amountCents, $contextKind);
+            try {
+                $this->reservation->assertAvailable($repairOrder, $amountCents, $contextKind);
+            } catch (\RuntimeException $exception) {
+                throw ValidationException::withMessages(['amount' => $exception->getMessage()]);
+            }
+
+            $blocking = $this->blockingAmbiguousAttempt($repairOrder, $amountCents);
+            if ($blocking !== null) {
+                throw ValidationException::withMessages([
+                    'capture' => 'A payment capture for this amount needs reconciliation before another card charge for the same amount. '.$blocking->public_id,
+                ]);
+            }
+
             $publicId = (string) Str::uuid();
 
             return PaymentCaptureAttempt::query()->create([
@@ -97,21 +114,20 @@ final class InitiatePaymentCaptureAction
         if (! empty($input['stub_scenario'])) {
             $body['stub_scenario'] = (string) $input['stub_scenario'];
         }
+        if (in_array($input['processor'] ?? null, ['ark_pay', 'square'], true)) {
+            $body['processor'] = (string) $input['processor'];
+        }
 
         $response = $this->client->createCapture($body);
 
-        if (($response['unavailable'] ?? false) === true) {
-            $attempt->status = PaymentCaptureAttemptStatus::Failed;
-            $attempt->failure_reason = 'cloud_unavailable';
-            $attempt->completed_at = now();
+        if (CaptureOutcome::isUncertain($response)) {
+            $attempt->status = PaymentCaptureAttemptStatus::ReconciliationRequired;
+            $attempt->failure_reason = (string) ($response['reason_code'] ?? 'cloud_unavailable');
+            $attempt->completed_at = null;
             $attempt->save();
 
-            $detail = ($response['reason_code'] ?? null) === 'cloud_unavailable'
-                ? 'Card processing is unavailable. If the card was taken on another terminal, record the payment instead.'
-                : 'Card processing did not respond. If the card was taken on another terminal, record the payment instead.';
-
             throw ValidationException::withMessages([
-                'capture' => $detail,
+                'capture' => 'Card processing did not return a confirmed result. Do not charge this amount again until the payment is reconciled.',
             ]);
         }
 
@@ -126,15 +142,24 @@ final class InitiatePaymentCaptureAction
             ]);
         }
 
-        $payload = $response['body'];
+        $payload = is_array($response['body'] ?? null) ? $response['body'] : [];
         if (($response['ok'] ?? false) !== true && ! isset($payload['status'])) {
-            $attempt->status = PaymentCaptureAttemptStatus::Failed;
-            $attempt->failure_reason = (string) ($payload['reason_code'] ?? 'capture_rejected');
-            $attempt->completed_at = now();
-            $attempt->save();
+            if (CaptureOutcome::isDefinitiveFailure($response)) {
+                $attempt->status = PaymentCaptureAttemptStatus::Failed;
+                $attempt->failure_reason = (string) ($payload['reason_code'] ?? 'capture_rejected');
+                $attempt->completed_at = now();
+                $attempt->save();
+            } else {
+                $attempt->status = PaymentCaptureAttemptStatus::ReconciliationRequired;
+                $attempt->failure_reason = (string) ($payload['reason_code'] ?? $response['reason_code'] ?? 'ambiguous_capture_response');
+                $attempt->completed_at = null;
+                $attempt->save();
+            }
 
             throw ValidationException::withMessages([
-                'capture' => (string) ($payload['message'] ?? 'Payment capture was rejected.'),
+                'capture' => CaptureOutcome::isDefinitiveFailure($response)
+                    ? (string) ($payload['message'] ?? 'Payment capture was rejected.')
+                    : 'Card processing did not return a confirmed result. Do not charge this amount again until the payment is reconciled.',
             ]);
         }
 

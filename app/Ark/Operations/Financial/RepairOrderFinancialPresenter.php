@@ -7,6 +7,7 @@ use App\Ark\Operations\Payments\Capture\PaymentCaptureAttempt;
 use App\Ark\Operations\Payments\Capture\PaymentCaptureAttemptStatus;
 use App\Ark\Operations\Payments\Capture\TerminalPaymentProgress;
 use App\Ark\Operations\Payments\CardPresentCaptureProjection;
+use App\Ark\Operations\Payments\RepairOrderCollectionReservation;
 use App\Ark\Operations\RepairOrders\EstimateTotals;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Operations\RepairOrders\RepairOrderPosting;
@@ -26,6 +27,7 @@ final class RepairOrderFinancialPresenter
         private readonly RepairOrderDefaultDepositCalculator $defaultDepositCalculator,
         private readonly RepairOrderDepositRecordingGuard $depositGuard,
         private readonly CardPresentCaptureProjection $cardCapture,
+        private readonly RepairOrderCollectionReservation $reservation,
     ) {}
 
     /**
@@ -66,11 +68,22 @@ final class RepairOrderFinancialPresenter
             $balance,
         );
         $canRecordDeposit = $this->canRecordDeposit($repairOrder, $balance);
+        $reservedCents = $this->reservation->reservedCents($repairOrder);
+        $depositAvailableCents = $canRecordDeposit
+            ? max(0, $this->depositGuard->remainingAllowedDepositCents($repairOrder, $balance, $position = FinancialPositionProjection::for($repairOrder)) - $reservedCents)
+            : 0;
+        $paymentAvailableCents = $this->canRecordPayment($repairOrder, $balance)
+            ? max(0, $balance->balanceDueCents - $reservedCents)
+            : 0;
         // Satisfied is strictly "remaining computed and is zero" - reuse remaining; do not re-enter the guard.
         $suggestedDepositSatisfied = $remainingSuggestedDepositCents !== null
             && $remainingSuggestedDepositCents === 0;
 
         $approvedWorkTotalCents = $this->totalsCalculator->approvedTotalsForRead($repairOrder)->totalCents();
+        $captureAttempts = $this->paymentCaptureAttempts($repairOrder);
+        $terminalWorkspaceHold = collect($captureAttempts)->contains(
+            fn (array $attempt): bool => ($attempt['terminal']['blocks_form'] ?? false) === true,
+        );
         $position = FinancialPositionProjection::for($repairOrder);
         $oweTodayCents = $position->customerOwesTodayCents;
         $settlementBalanceDueCents = $balance->balanceDueCents;
@@ -133,6 +146,8 @@ final class RepairOrderFinancialPresenter
             'oweTodayDiffersFromSettlement' => $oweTodayDiffersFromSettlement,
             // Settlement - BalanceDueResult (issued invoice contract)
             'settlementBalanceDueCents' => $settlementBalanceDueCents,
+            'creditDueCents' => max(0, -$settlementBalanceDueCents) + max(0, (int) $balance->creditDueToStoreCreditCents),
+            'creditDue' => $this->formatCents(max(0, -$settlementBalanceDueCents) + max(0, (int) $balance->creditDueToStoreCreditCents)),
             'settlementBalanceDue' => $balance->hasIssuedInvoice
                 ? $this->formatCents($settlementBalanceDueCents)
                 : null,
@@ -167,15 +182,16 @@ final class RepairOrderFinancialPresenter
             'canGenerateInvoice' => $this->canGenerateInvoice($repairOrder, $balance, $hasApprovedInvoiceableWork),
             'invoiceBlockingReason' => $this->invoiceBlockingReason($repairOrder, $balance, $hasApprovedInvoiceableWork, $statusAllowsFinalInvoice),
             'canRecordDeposit' => $canRecordDeposit,
-            'canRecordManualDeposit' => $canRecordDeposit
-                && $this->depositGuard->remainingAllowedDepositCents($repairOrder, $balance, $position) > 0,
-            'canRecordPayment' => $this->canRecordPayment($repairOrder, $balance),
-            'depositBlockingReason' => $this->depositBlockingReason($repairOrder, $balance, $canRecordDeposit, $position),
-            'paymentBlockingReason' => $this->paymentBlockingReason($repairOrder, $balance),
-            'paymentWorkspaceMode' => $this->canRecordPayment($repairOrder, $balance) ? 'invoice' : 'deposit',
-            'paymentWorkspaceLabel' => $this->canRecordPayment($repairOrder, $balance)
+            'canRecordManualDeposit' => $depositAvailableCents > 0,
+            'canRecordPayment' => $paymentAvailableCents > 0,
+            'depositBlockingReason' => $this->depositBlockingReason($repairOrder, $balance, $canRecordDeposit, $position, $reservedCents, $depositAvailableCents),
+            'paymentBlockingReason' => $this->paymentBlockingReason($repairOrder, $balance, $reservedCents, $paymentAvailableCents),
+            'paymentWorkspaceMode' => $paymentAvailableCents > 0 ? 'invoice' : 'deposit',
+            'paymentWorkspaceLabel' => $paymentAvailableCents > 0
                 ? 'Pay invoice'
-                : 'Collect deposit / advance',
+                : ($depositAvailableCents > 0
+                    ? 'Collect deposit / advance'
+                    : ($terminalWorkspaceHold ? 'Payment in progress' : '')),
             'canClose' => $closeoutBlockingReason === null,
             'closeoutBlockingReason' => $closeoutBlockingReason,
             'canPost' => $canPost,
@@ -194,11 +210,10 @@ final class RepairOrderFinancialPresenter
                 PaymentMethod::Check,
             ],
             'square' => $this->cardCapture->publicConfig(),
-            'canChargeWithSquare' => $this->canRecordPayment($repairOrder, $balance) && (
+            'canChargeWithSquare' => $paymentAvailableCents > 0 && (
                 $this->cardCapture->terminalEnabled() || $this->cardCapture->keyedEnabled()
             ),
-            'canChargeDepositWithSquare' => $canRecordDeposit
-                && $this->depositGuard->remainingAllowedDepositCents($repairOrder, $balance, $position) > 0
+            'canChargeDepositWithSquare' => $depositAvailableCents > 0
                 && (
                     $this->cardCapture->terminalEnabled() || $this->cardCapture->keyedEnabled()
                 ),
@@ -252,18 +267,22 @@ final class RepairOrderFinancialPresenter
             'remainingSuggestedDepositDecimal' => $remainingSuggestedDepositCents !== null && $remainingSuggestedDepositCents > 0
                 ? $this->decimalCents($remainingSuggestedDepositCents)
                 : null,
-            'remainingCollectableDepositCents' => $canRecordDeposit ? $oweTodayCents : 0,
-            'remainingCollectableDeposit' => $canRecordDeposit && $oweTodayCents > 0
-                ? $this->formatCents($oweTodayCents)
+            'remainingCollectableDepositCents' => $depositAvailableCents,
+            'remainingCollectableDeposit' => $depositAvailableCents > 0
+                ? $this->formatCents($depositAvailableCents)
                 : null,
-            'remainingCollectableDepositDecimal' => $canRecordDeposit && $oweTodayCents > 0
-                ? $this->decimalCents($oweTodayCents)
+            'remainingCollectableDepositDecimal' => $depositAvailableCents > 0
+                ? $this->decimalCents($depositAvailableCents)
+                : null,
+            'collectibleAvailableCents' => $paymentAvailableCents > 0 ? $paymentAvailableCents : $depositAvailableCents,
+            'collectibleAvailableDecimal' => ($paymentAvailableCents > 0 ? $paymentAvailableCents : $depositAvailableCents) > 0
+                ? $this->decimalCents($paymentAvailableCents > 0 ? $paymentAvailableCents : $depositAvailableCents)
                 : null,
             'suggestedDepositSatisfied' => $suggestedDepositSatisfied,
             'suggestedDepositHint' => $this->suggestedDepositHint($defaultDeposit),
             'suggestedDepositBreakdown' => $this->depositWorkspaceBreakdown($depositWorkspaceLines),
-            'canTakePaymentCapture' => $this->canRecordPayment($repairOrder, $balance) || $canRecordDeposit,
-            'paymentCaptureAttempts' => $this->paymentCaptureAttempts($repairOrder),
+            'canTakePaymentCapture' => $paymentAvailableCents > 0 || $depositAvailableCents > 0 || $terminalWorkspaceHold,
+            'paymentCaptureAttempts' => $captureAttempts,
         ];
     }
 
@@ -415,9 +434,15 @@ final class RepairOrderFinancialPresenter
         BalanceDueResult $balance,
         bool $canRecordDeposit,
         FinancialPositionProjection $position,
+        int $reservedCents = 0,
+        int $depositAvailableCents = 0,
     ): ?string {
-        if ($canRecordDeposit && $this->depositGuard->remainingAllowedDepositCents($repairOrder, $balance, $position) > 0) {
+        if ($depositAvailableCents > 0) {
             return null;
+        }
+
+        if ($canRecordDeposit && $reservedCents > 0 && $this->depositGuard->remainingAllowedDepositCents($repairOrder, $balance, $position) > 0) {
+            return 'A payment is already in progress.';
         }
 
         if ($repairOrder->isTerminal()) {
@@ -425,6 +450,14 @@ final class RepairOrderFinancialPresenter
         }
 
         if ($balance->hasIssuedInvoice) {
+            if ($balance->balanceDueCents <= 0) {
+                return null;
+            }
+
+            if (! $repairOrder->allowsAccountsReceivableCollection()) {
+                return 'This repair order does not allow further collection on the invoice.';
+            }
+
             return 'Final invoice is issued. Use Pay invoice for settlement, not deposits.';
         }
 
@@ -440,9 +473,13 @@ final class RepairOrderFinancialPresenter
         return 'Nothing left to collect as a deposit on this repair order.';
     }
 
-    private function paymentBlockingReason(RepairOrder $repairOrder, BalanceDueResult $balance): ?string
-    {
-        if ($this->canRecordPayment($repairOrder, $balance)) {
+    private function paymentBlockingReason(
+        RepairOrder $repairOrder,
+        BalanceDueResult $balance,
+        int $reservedCents = 0,
+        int $paymentAvailableCents = 0,
+    ): ?string {
+        if ($paymentAvailableCents > 0) {
             return null;
         }
 
@@ -456,6 +493,10 @@ final class RepairOrderFinancialPresenter
 
         if (! $repairOrder->allowsAccountsReceivableCollection()) {
             return 'This repair order does not allow further collection on the invoice.';
+        }
+
+        if ($reservedCents > 0) {
+            return 'A payment is already in progress.';
         }
 
         return null;
@@ -584,7 +625,7 @@ final class RepairOrderFinancialPresenter
                     'id' => $entry->id,
                     'type' => $entry->entry_type->value,
                     'typeLabel' => $this->ledgerTypeLabel($entry->entry_type),
-                    'method' => ManualPaymentMethods::label($entry->payment_method),
+                    'method' => $this->ledgerMethodLabel($entry, $capture),
                     'amount' => $this->formatCents($entry->amount_cents),
                     'amountCents' => $entry->amount_cents,
                     'reference' => $entry->reference,
@@ -597,6 +638,30 @@ final class RepairOrderFinancialPresenter
                     'refundableDecimal' => number_format($refundableCents / 100, 2, '.', ''),
                 ];
             });
+    }
+
+    private function ledgerMethodLabel(RepairOrderLedgerEntry $entry, ?PaymentCaptureAttempt $capture): ?string
+    {
+        if ($capture !== null) {
+            $provider = strtolower((string) $capture->provider);
+            if (in_array($provider, ['forward', 'vizipay'], true)) {
+                return 'ARK Pay · Card';
+            }
+            if ($provider === 'square') {
+                return 'Square · Card';
+            }
+        }
+
+        $gateway = \App\Ark\Operations\Payments\PaymentGatewayAttempt::query()
+            ->where('ledger_entry_id', $entry->id)
+            ->where('status', \App\Ark\Operations\Payments\PaymentGatewayAttemptStatus::Completed->value)
+            ->orderByDesc('id')
+            ->first();
+        if ($gateway?->gateway === \App\Ark\Operations\Payments\PaymentGateway::Square) {
+            return 'Square · Card';
+        }
+
+        return ManualPaymentMethods::label($entry->payment_method);
     }
 
     private function ledgerTypeLabel(LedgerEntryType $type): string
@@ -633,6 +698,10 @@ final class RepairOrderFinancialPresenter
                     'method' => $attempt->capture_method->value,
                     'needsReconciliation' => $attempt->status->isAmbiguous(),
                     'isOpen' => $attempt->status->isOpen(),
+                    'publicId' => $attempt->public_id,
+                    'reconcileUrl' => $attempt->status->isAmbiguous()
+                        ? route('operations.repair-orders.payment-capture.reconcile', [$repairOrder, $attempt])
+                        : null,
                     'terminal' => $terminal,
                 ];
             })

@@ -120,6 +120,10 @@ final class UpdateRepairOrderLine
                 'unknown_cost_acknowledged_by_user_id' => null,
             ];
 
+        $reservation = app(\App\Ark\Operations\Payments\RepairOrderCollectionReservation::class);
+        $reservation->transaction(function () use ($repairOrder, $line, $validated, $quantity, $pricingAttributes, $lineType, $procurementState, $actor, $reservation, $prior, $readiness): void {
+        $reservation->lock($repairOrder);
+
         $line->update([
             'repair_order_concern_id' => $validated['repair_order_concern_id'],
             'description' => $validated['description'],
@@ -151,6 +155,7 @@ final class UpdateRepairOrderLine
 
         $this->calculator->recalculateRepairOrder($repairOrder);
         $this->documents->markDirtyForRepairOrder($repairOrder);
+        $reservation->assertReservedCapacityStillCollectible($repairOrder->fresh());
 
         $line->refresh();
 
@@ -187,8 +192,9 @@ final class UpdateRepairOrderLine
         }
 
         $this->recordRepairOrderEstimateMutation($repairOrder, $actor);
+        });
 
-        return $line;
+        return $line->refresh();
     }
 
     /**

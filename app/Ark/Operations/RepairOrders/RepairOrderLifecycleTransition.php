@@ -60,6 +60,14 @@ class RepairOrderLifecycleTransition
             return 'Add estimate lines before moving this repair order forward.';
         }
 
+        if ($this->statusCatalog->isTerminalSlug($toStatusSlug)) {
+            try {
+                app(\App\Ark\Operations\Payments\RepairOrderCollectionReservation::class)->assertNoOpenCollection($repairOrder);
+            } catch (\RuntimeException $exception) {
+                return $exception->getMessage();
+            }
+        }
+
         if ($toStatusSlug === RepairOrderStatus::Closed->value) {
             if ($closeVariantKey === null && $this->statusCatalog->requiresCloseVariant($toStatusSlug)) {
                 return 'Choose how this repair order closed - Paid or Lost - before continuing.';
