@@ -62,10 +62,11 @@ final class RepairPortalHubProjection
 
         $estimateUpdatedAt = $this->estimateUpdatedAt($repairOrder);
         $vehicle = $repairOrder->vehicle;
+        $snapshotVehicle = is_array($snapshot['vehicle'] ?? null) ? $snapshot['vehicle'] : [];
         $vehicleLine = trim(implode(' ', array_filter([
-            $vehicle?->year,
-            $vehicle?->make,
-            $vehicle?->model,
+            $snapshotVehicle['year'] ?? $vehicle?->year,
+            $snapshotVehicle['make'] ?? $vehicle?->make,
+            $snapshotVehicle['model'] ?? $vehicle?->model,
         ])));
 
         $inspectionFindingCount = InspectionFindingCardProjection::recordedCountForRepairOrder($repairOrder);
@@ -77,7 +78,7 @@ final class RepairPortalHubProjection
             'repair_order' => $repairOrder,
             'public_code' => $publicCode,
             'vehicle_line' => $vehicleLine !== '' ? $vehicleLine : 'Your vehicle',
-            'plate' => $vehicle?->plate,
+            'plate' => array_key_exists('plate', $snapshotVehicle) ? $snapshotVehicle['plate'] : $vehicle?->plate,
             'status_label' => $this->presentation->customerStatusLabel($repairOrder),
             'status_detail' => $repairOrder->statusDisplayLabel(),
             'estimate_updated_label' => $estimateUpdatedAt !== null

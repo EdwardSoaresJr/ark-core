@@ -60,7 +60,7 @@ final class CustomerDisplayProjection
         return [
             'shop_name' => ShopSettings::current()->displayName(),
             'vehicle_name' => (string) ($snapshot['vehicle']['display_name'] ?? $repairOrder->vehicle?->display_name ?? 'Vehicle'),
-            'customer_first_name' => trim((string) ($repairOrder->customer?->first_name ?? '')),
+            'customer_first_name' => trim((string) (data_get($snapshot, 'customer.first_name') ?: ($repairOrder->customer?->first_name ?? ''))),
             'repair_order_number' => $repairOrder->repairOrderId(),
             'status_label' => $this->presentation->customerStatusLabel($repairOrder),
             'concerns' => $concerns,

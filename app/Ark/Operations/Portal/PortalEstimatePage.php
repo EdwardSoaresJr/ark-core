@@ -148,9 +148,10 @@ final class PortalEstimatePage
         }
 
         $customer = $repairOrder->customer;
+        $snapshotCustomer = is_array($snapshot['customer'] ?? null) ? $snapshot['customer'] : [];
         $customerFirstName = $customer?->isBusiness()
-            ? trim((string) ($customer->business_name ?? ''))
-            : trim((string) ($customer->first_name ?? ''));
+            ? trim((string) ($snapshotCustomer['business_name'] ?? $snapshotCustomer['name'] ?? $customer->business_name ?? ''))
+            : trim((string) ($snapshotCustomer['first_name'] ?? $customer?->first_name ?? ''));
 
         return view('portal.estimate', [
             'repairOrder' => $repairOrder,

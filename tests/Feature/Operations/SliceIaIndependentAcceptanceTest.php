@@ -690,6 +690,58 @@ test('authorization replay after revocation does not reopen the revoked credenti
     expect(ApprovalEvent::query()->where('visit_id', $repairOrder->id)->count())->toBe(1);
 });
 
+test('a later vehicle or customer identity change keeps the presented estimate identity and refuses authorization', function () {
+    [$repairOrder, $concern, , $customer] = independentIaRepairOrder();
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $revision = presentCustomerEstimate($repairOrder, $advisor);
+    $plain = str_repeat('n', 64);
+    EstimateAccessToken::createForPlainToken($repairOrder, $plain);
+    $access = app(\App\Ark\Operations\Portal\CreateOrReuseRepairOrderPortalAccessAction::class)
+        ->execute($repairOrder->fresh(), $advisor);
+
+    $customer->forceFill(['first_name' => 'Morgan', 'last_name' => 'Hale'])->save();
+    $repairOrder->vehicle->forceFill(['model' => 'Forester', 'vin' => '4S4BSANC6G3999999'])->save();
+
+    $snapshot = app(CustomerEstimatePresentation::class)->customerSnapshot($repairOrder->fresh());
+    expect((string) data_get($snapshot, 'vehicle.display_name'))->toContain('Outback')
+        ->and((string) data_get($snapshot, 'vehicle.model'))->toBe('Outback')
+        ->and((string) data_get($snapshot, 'customer.first_name'))->toBe('Riley')
+        ->and(app(CustomerEstimatePresentation::class)->revisionIsEligibleForAuthorization($repairOrder->fresh()))->toBeFalse();
+
+    $this->get(route('portal.estimates.show', ['token' => $plain]))
+        ->assertOk()
+        ->assertSee('Outback', false)
+        ->assertDontSee('Forester', false)
+        ->assertSee('Estimate updated', false)
+        ->assertDontSee('Awaiting your approval', false);
+
+    $this->get(route('portal.repair.show', ['code' => $access->public_code]))
+        ->assertOk()
+        ->assertSee('Outback', false)
+        ->assertDontSee('Forester', false);
+
+    $this->actingAs($advisor)
+        ->get(route('operations.repair-orders.customer-display', $repairOrder))
+        ->assertOk()
+        ->assertSee('Outback', false)
+        ->assertDontSee('Forester', false)
+        ->assertSee('Riley', false)
+        ->assertDontSee('Morgan', false);
+
+    $this->post(route('portal.estimates.authorize', ['token' => $plain]), [
+        'confirmed_name' => 'Riley Nguyen',
+        'presentation_revision_id' => $revision->id,
+        'presentation_fingerprint' => $revision->fingerprint,
+        'concern_dispositions' => [
+            $concern->id => RepairOrderConcernDisposition::Approved->value,
+        ],
+    ])->assertRedirect()->assertSessionHasErrors('authorization');
+
+    expect(ApprovalEvent::query()->where('visit_id', $repairOrder->id)->count())->toBe(0)
+        ->and((int) data_get($revision->fresh()->snapshot_json, 'totals.total_cents'))
+        ->toBe((int) data_get($revision->snapshot_json, 'totals.total_cents'));
+});
+
 test('token mint after presentation still refuses incidental review when every credential is revoked', function () {
     [$repairOrder] = independentIaRepairOrder();
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
