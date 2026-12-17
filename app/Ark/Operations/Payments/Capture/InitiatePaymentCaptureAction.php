@@ -51,6 +51,17 @@ final class InitiatePaymentCaptureAction
         }
 
         $attempt = DB::transaction(function () use ($repairOrder, $actor, $amountCents, $contextKind, $method, $input) {
+            RepairOrder::query()->whereKey($repairOrder->id)->lockForUpdate()->firstOrFail();
+            $repairOrder = $repairOrder->fresh() ?? $repairOrder;
+            $this->assertMayCapture($repairOrder, $amountCents, $contextKind);
+
+            $blocking = $this->blockingAmbiguousAttempt($repairOrder, $amountCents);
+            if ($blocking !== null) {
+                throw ValidationException::withMessages([
+                    'capture' => 'A payment capture for this amount needs reconciliation before another card charge for the same amount. '.$blocking->public_id,
+                ]);
+            }
+
             $publicId = (string) Str::uuid();
 
             return PaymentCaptureAttempt::query()->create([

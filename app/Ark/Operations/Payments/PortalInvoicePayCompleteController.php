@@ -2,6 +2,8 @@
 
 namespace App\Ark\Operations\Payments;
 
+use App\Ark\Operations\Financial\BalanceDueCalculator;
+use Brick\Money\Money;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -15,6 +17,7 @@ class PortalInvoicePayCompleteController
         CompletePortalKeyedPaymentAction $complete,
         PaymentGatewayAttemptPresenter $presenter,
         CardPresentCaptureProjection $capture,
+        BalanceDueCalculator $balanceDue,
     ): JsonResponse {
         abort_unless($capture->portalPayEnabled(), 503);
 
@@ -37,6 +40,7 @@ class PortalInvoicePayCompleteController
         }
 
         $presented = $presenter->forAttempt($attempt);
+        $balance = $balanceDue->forRepairOrder($attempt->repairOrder()->firstOrFail());
 
         return response()->json([
             'attempt' => $presented,
@@ -44,6 +48,8 @@ class PortalInvoicePayCompleteController
                 'Thank you - we received your %s payment.',
                 $presented['amount'],
             ),
+            'balance_due_display' => Money::ofMinor(max(0, $balance->balanceDueCents), 'USD')->formatTo('en_US'),
+            'paid' => $balance->balanceDueCents <= 0,
         ]);
     }
 }

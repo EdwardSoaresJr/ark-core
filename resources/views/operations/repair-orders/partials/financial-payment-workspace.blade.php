@@ -17,7 +17,7 @@
         ? (string) ($financial['remainingCollectableDepositDecimal']
             ?? $financial['remainingSuggestedDepositDecimal']
             ?? '')
-        : '';
+        : (string) ($financial['settlementBalanceDueDecimal'] ?? $financial['balanceDueDecimal'] ?? '');
     $devices = $readiness['devices'] ?? [];
     $publicConfig = $readiness['public_config'] ?? null;
     $captureReady = (bool) ($readiness['ready'] ?? false);
@@ -133,7 +133,11 @@
                         <p class="mb-0 fw-semibold">{{ $message }}</p>
                     @endforeach
                     <p class="mb-0 fw-semibold" x-show="amountExceedsMax()" x-cloak data-payment-workspace-max-error>
-                        Amount exceeds the remaining authorized maximum{{ $maxDepositAmount !== '' ? ' ('.$maxDepositAmount.')' : '' }}.
+                        @if ($ledgerKind === 'payment')
+                            Amount exceeds the settlement balance{{ $maxDepositAmount !== '' ? ' ($'.$maxDepositAmount.')' : '' }}.
+                        @else
+                            Amount exceeds the remaining authorized maximum{{ $maxDepositAmount !== '' ? ' ($'.$maxDepositAmount.')' : '' }}.
+                        @endif
                     </p>
                     <p class="mb-0 fw-semibold" x-show="cardError" x-cloak x-text="cardError"></p>
                 </div>

@@ -180,7 +180,9 @@ final class RepairOrderFinancialPresenter
             'paymentWorkspaceMode' => $this->canRecordPayment($repairOrder, $balance) ? 'invoice' : 'deposit',
             'paymentWorkspaceLabel' => $this->canRecordPayment($repairOrder, $balance)
                 ? 'Pay invoice'
-                : 'Collect deposit / advance',
+                : ($canRecordDeposit && $this->depositGuard->remainingAllowedDepositCents($repairOrder, $balance, $position) > 0
+                    ? 'Collect deposit / advance'
+                    : ''),
             'canClose' => $closeoutBlockingReason === null,
             'closeoutBlockingReason' => $closeoutBlockingReason,
             'canPost' => $canPost,
@@ -267,7 +269,8 @@ final class RepairOrderFinancialPresenter
             'suggestedDepositSatisfied' => $suggestedDepositSatisfied,
             'suggestedDepositHint' => $this->suggestedDepositHint($defaultDeposit),
             'suggestedDepositBreakdown' => $this->depositWorkspaceBreakdown($depositWorkspaceLines),
-            'canTakePaymentCapture' => $this->canRecordPayment($repairOrder, $balance) || $canRecordDeposit,
+            'canTakePaymentCapture' => $this->canRecordPayment($repairOrder, $balance)
+                || ($canRecordDeposit && $this->depositGuard->remainingAllowedDepositCents($repairOrder, $balance, $position) > 0),
             'paymentCaptureAttempts' => $this->paymentCaptureAttempts($repairOrder),
         ];
     }
@@ -430,6 +433,14 @@ final class RepairOrderFinancialPresenter
         }
 
         if ($balance->hasIssuedInvoice) {
+            if ($balance->balanceDueCents <= 0) {
+                return null;
+            }
+
+            if (! $repairOrder->allowsAccountsReceivableCollection()) {
+                return 'This repair order does not allow further collection on the invoice.';
+            }
+
             return 'Final invoice is issued. Use Pay invoice for settlement, not deposits.';
         }
 
