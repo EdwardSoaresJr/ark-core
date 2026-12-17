@@ -134,6 +134,12 @@
                                                 'seconds' => $row['voicemail_duration'] ?? 0,
                                                 'kind' => 'Voicemail',
                                             ])
+                                        @elseif ($voicemailState === 'pending')
+                                            <span class="small text-secondary fst-italic">Voicemail · processing</span>
+                                        @elseif ($voicemailState === 'failed')
+                                            <span class="small text-secondary fst-italic">Voicemail · failed</span>
+                                        @elseif ($voicemailState === 'missing')
+                                            <span class="small text-secondary fst-italic">Voicemail · missing</span>
                                         @elseif ($voicemailState === 'unavailable')
                                             <span class="small text-secondary fst-italic">Voicemail unavailable</span>
                                         @endif
@@ -143,6 +149,12 @@
                                                 'seconds' => $row['recording_duration'] ?? 0,
                                                 'kind' => 'Recording',
                                             ])
+                                        @elseif ($recordingState === 'pending')
+                                            <span class="small text-secondary fst-italic">Recording · processing</span>
+                                        @elseif ($recordingState === 'failed')
+                                            <span class="small text-secondary fst-italic">Recording · failed</span>
+                                        @elseif ($recordingState === 'missing')
+                                            <span class="small text-secondary fst-italic">Recording · missing</span>
                                         @elseif ($recordingState === 'unavailable')
                                             <span class="small text-secondary fst-italic">Recording unavailable</span>
                                         @endif

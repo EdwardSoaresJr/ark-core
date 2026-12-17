@@ -225,6 +225,7 @@ test('missed call rescue copy uses closed template outside hours', function () {
 test('admin can save missed call rescue settings on hours tab', function () {
     $admin = User::factory()->create()->assignRole(ArkRole::Admin->value);
 
+    // Standalone Core refuses SaaS customer-messaging provider settings; hosted ARK Shop owns them.
     $this->actingAs($admin)
         ->patch(route('operations.settings.shop.customer-messaging.update'), [
             'telephony_call_flow' => [
@@ -235,15 +236,12 @@ test('admin can save missed call rescue settings on hours tab', function () {
                 'missed_call_rescue_text_closed' => 'Closed - {{business.name}} will reply soon.',
             ],
         ])
-        ->assertRedirect();
+        ->assertRedirect(route('operations.settings.shop.edit', ['section' => 'general']));
 
     ShopSettings::forgetCurrent();
     $flow = TelephonyCallFlowSettings::fromShopSettings(ShopSettings::current());
 
-    expect($flow->missedCallRescueEnabled())->toBeTrue()
-        ->and($flow->missedCallRescueDelaySeconds())->toBe(90)
-        ->and($flow->missedCallRescueCooldownMinutes())->toBe(45)
-        ->and($flow->missedCallRescueTextOpen())->toContain('Sorry we missed you');
+    expect($flow->missedCallRescueDelaySeconds())->toBe(30);
 });
 
 test('missed call rescue skips landline when stored capability says not sms capable', function () {

@@ -42,10 +42,12 @@
                 <div class="small text-secondary mt-1">Listening does not mark this follow-up handled.</div>
             @elseif ($voicemailState === 'pending')
                 <div class="small text-secondary mt-1">Voicemail · processing</div>
+            @elseif ($voicemailState === 'failed')
+                <div class="small text-secondary mt-1">Voicemail · failed</div>
             @elseif ($voicemailState === 'missing')
                 <div class="small text-secondary mt-1">Voicemail · missing</div>
             @elseif ($voicemailState === 'unavailable')
-                <div class="small text-secondary mt-1">Voicemail unavailable</div>
+                <div class="small text-secondary mt-1">Voicemail on file</div>
             @endif
 
             @if ($showRecording && $recordingState === 'playable' && filled($event['recording_url'] ?? null))
@@ -53,10 +55,12 @@
                 <audio controls preload="none" class="mw-100" src="{{ $event['recording_url'] }}" aria-label="Call recording" data-comms-call-audio></audio>
             @elseif ($showRecording && $recordingState === 'pending')
                 <div class="small text-secondary mt-1">Recording · processing</div>
+            @elseif ($showRecording && $recordingState === 'failed')
+                <div class="small text-secondary mt-1">Recording · failed</div>
             @elseif ($showRecording && $recordingState === 'missing')
                 <div class="small text-secondary mt-1">Recording · missing</div>
             @elseif ($showRecording && $recordingState === 'unavailable')
-                <div class="small text-secondary mt-1">Recording unavailable</div>
+                <div class="small text-secondary mt-1">Recording on file</div>
             @elseif ($showRecording && $recordingState === 'none' && $answered)
                 <div class="small text-secondary mt-1">Recording · not recorded</div>
             @endif

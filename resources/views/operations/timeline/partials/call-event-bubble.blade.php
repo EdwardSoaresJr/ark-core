@@ -60,10 +60,12 @@
                 </audio>
             @elseif ($recordingState === 'pending')
                 <div class="small text-secondary mt-1" data-comms-call-media-note>Recording · processing</div>
+            @elseif ($recordingState === 'failed')
+                <div class="small text-secondary mt-1" data-comms-call-media-note>Recording · failed</div>
             @elseif ($recordingState === 'missing')
                 <div class="small text-secondary mt-1" data-comms-call-media-note>Recording · missing</div>
             @elseif ($recordingState === 'unavailable' || $callSession->hasRecording())
-                <div class="small text-secondary mt-1" data-comms-call-media-note>Recording unavailable</div>
+                <div class="small text-secondary mt-1" data-comms-call-media-note>Recording on file</div>
             @elseif ($callSession->answered_at !== null && $recordingState === 'none' && ! $callSession->hasVoicemail())
                 <div class="small text-secondary mt-1" data-comms-call-media-note>Recording · not recorded</div>
             @endif
@@ -75,10 +77,12 @@
                 <div class="small text-secondary mt-1">Listening does not mark this follow-up handled.</div>
             @elseif ($voicemailState === 'pending')
                 <div class="small text-secondary mt-1" data-comms-call-media-note>Voicemail · processing</div>
+            @elseif ($voicemailState === 'failed')
+                <div class="small text-secondary mt-1" data-comms-call-media-note>Voicemail · failed</div>
             @elseif ($voicemailState === 'missing')
                 <div class="small text-secondary mt-1" data-comms-call-media-note>Voicemail · missing</div>
             @elseif ($voicemailState === 'unavailable' || $callSession->hasVoicemail())
-                <div class="small text-secondary mt-1" data-comms-call-media-note>Voicemail unavailable</div>
+                <div class="small text-secondary mt-1" data-comms-call-media-note>Voicemail on file</div>
             @endif
             @if (filled($callSession->transcript))
                 <details class="mt-1 small" data-comms-call-transcript @if ($callSession->hasVoicemail()) open @endif>
