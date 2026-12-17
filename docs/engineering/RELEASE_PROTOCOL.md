@@ -2,7 +2,9 @@
 
 Cursor and Junie follow this file when the user says one of the three commands below. Do not invent a fourth path. Do not copy the product boundary into this file. The boundary stays [docs/PRODUCT_BOUNDARY.md](../PRODUCT_BOUNDARY.md).
 
-Passing checks do not mean a pull request is merged. A merged pull request does not mean a release is deployed.
+Passing checks do not mean a pull request is merged. A merged pull request does not mean a release is deployed. Do not describe work as released when it has only been merged.
+
+Delivery status for a work item is IMPLEMENTED, MERGED, DEPLOYED, OWNER VERIFIED, or BLOCKED, as defined in [OPERATING_DIRECTIVE.md](OPERATING_DIRECTIVE.md). The release-state footer below remains the answer to whether LugsNPlugs is running the change.
 
 ## Release state
 
