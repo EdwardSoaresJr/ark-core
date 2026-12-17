@@ -418,4 +418,201 @@ echo json_encode([
 ], JSON_THROW_ON_ERROR).PHP_EOL;
 $ok = $ok && $other->repair_order_id === $secondShop->id;
 
+$timeoutOrder = repairOrderWithSuggestedPartDeposit();
+$timeoutAllowed = app(\App\Ark\Operations\Financial\RepairOrderDepositRecordingGuard::class)
+    ->remainingAllowedDepositCents($timeoutOrder);
+$timeoutPublicId = (string) str()->uuid();
+$timeoutAttempt = PaymentCaptureAttempt::query()->create([
+    'public_id' => $timeoutPublicId,
+    'repair_order_id' => $timeoutOrder->id,
+    'customer_id' => $timeoutOrder->customer_id,
+    'amount_cents' => $timeoutAllowed,
+    'currency' => 'USD',
+    'context_kind' => PaymentCaptureContextKind::Deposit,
+    'capture_method' => PaymentCaptureMethod::Keyed,
+    'status' => PaymentCaptureAttemptStatus::Pending,
+    'idempotency_key' => 'core-'.$timeoutPublicId,
+    'provider' => 'forward',
+    'initiated_at' => now(),
+]);
+$timeoutBlocked = false;
+try {
+    app(RecordLedgerEntryAction::class)->recordDeposit($timeoutOrder->fresh(), $timeoutAllowed, PaymentMethod::Cash);
+} catch (Throwable) {
+    $timeoutBlocked = true;
+}
+$timeoutAttempt->forceFill([
+    'status' => PaymentCaptureAttemptStatus::ReconciliationRequired,
+    'failure_reason' => 'processor_timeout',
+])->save();
+$timeoutStillBlocked = false;
+try {
+    app(RecordLedgerEntryAction::class)->recordDeposit($timeoutOrder->fresh(), $timeoutAllowed, PaymentMethod::Cash);
+} catch (Throwable) {
+    $timeoutStillBlocked = true;
+}
+$timeoutSettled = app(\App\Ark\Operations\Payments\Capture\ApplyPaymentCaptureResultAction::class)->apply($timeoutAttempt->fresh(), [
+    'status' => 'succeeded',
+    'capture_id' => (string) str()->uuid(),
+    'provider' => 'forward',
+    'provider_payment_id' => 'fwd_timeout_later_'.$timeoutPublicId,
+    'amount_cents' => $timeoutAllowed,
+]);
+app(\App\Ark\Operations\Payments\Capture\ApplyPaymentCaptureResultAction::class)->apply($timeoutSettled->fresh(), [
+    'status' => 'succeeded',
+    'capture_id' => $timeoutSettled->cloud_capture_id,
+    'provider' => 'forward',
+    'provider_payment_id' => 'fwd_timeout_later_'.$timeoutPublicId,
+    'amount_cents' => $timeoutAllowed,
+]);
+$timeoutLedger = (int) $timeoutOrder->fresh()->ledgerEntries()->where('entry_type', 'deposit')->count();
+$timeoutRecorded = (int) $timeoutOrder->fresh()->ledgerEntries()->where('entry_type', 'deposit')->sum('amount_cents');
+echo json_encode([
+    'case' => 'processor_timeout_then_eventual_success',
+    'blocked_while_pending' => $timeoutBlocked,
+    'blocked_while_uncertain' => $timeoutStillBlocked,
+    'status' => $timeoutSettled->fresh()->status->value,
+    'ledger_rows' => $timeoutLedger,
+    'recorded_cents' => $timeoutRecorded,
+], JSON_THROW_ON_ERROR).PHP_EOL;
+$ok = $ok && $timeoutBlocked && $timeoutStillBlocked && $timeoutLedger === 1 && $timeoutRecorded === $timeoutAllowed;
+
+$persistOrder = repairOrderWithSuggestedPartDeposit();
+$persistAllowed = app(\App\Ark\Operations\Financial\RepairOrderDepositRecordingGuard::class)
+    ->remainingAllowedDepositCents($persistOrder);
+PaymentCaptureAttempt::query()->create([
+    'public_id' => (string) str()->uuid(),
+    'repair_order_id' => $persistOrder->id,
+    'customer_id' => $persistOrder->customer_id,
+    'amount_cents' => $persistAllowed,
+    'currency' => 'USD',
+    'context_kind' => PaymentCaptureContextKind::Deposit,
+    'capture_method' => PaymentCaptureMethod::Keyed,
+    'status' => PaymentCaptureAttemptStatus::Succeeded,
+    'idempotency_key' => 'core-'.str()->uuid(),
+    'provider' => 'square',
+    'provider_payment_id' => 'sq_unposted_'.bin2hex(random_bytes(3)),
+    'initiated_at' => now(),
+]);
+$persistBlocked = false;
+try {
+    app(RecordLedgerEntryAction::class)->recordDeposit($persistOrder->fresh(), $persistAllowed, PaymentMethod::Cash);
+} catch (Throwable) {
+    $persistBlocked = true;
+}
+echo json_encode([
+    'case' => 'processor_success_before_local_persistence',
+    'cash_rejected' => $persistBlocked,
+    'recorded_cents' => (int) $persistOrder->fresh()->ledgerEntries()->sum('amount_cents'),
+], JSON_THROW_ON_ERROR).PHP_EOL;
+$ok = $ok && $persistBlocked && (int) $persistOrder->fresh()->ledgerEntries()->sum('amount_cents') === 0;
+
+$orderMismatch = repairOrderWithSuggestedPartDeposit();
+$orderAllowed = app(\App\Ark\Operations\Financial\RepairOrderDepositRecordingGuard::class)
+    ->remainingAllowedDepositCents($orderMismatch);
+$orderPublicId = (string) str()->uuid();
+$orderAttempt = PaymentCaptureAttempt::query()->create([
+    'public_id' => $orderPublicId,
+    'repair_order_id' => $orderMismatch->id,
+    'customer_id' => $orderMismatch->customer_id,
+    'amount_cents' => $orderAllowed,
+    'currency' => 'USD',
+    'context_kind' => PaymentCaptureContextKind::Deposit,
+    'capture_method' => PaymentCaptureMethod::Keyed,
+    'status' => PaymentCaptureAttemptStatus::Pending,
+    'idempotency_key' => 'core-'.$orderPublicId,
+    'provider' => 'square',
+    'initiated_at' => now(),
+]);
+$lateFailure = app(\App\Ark\Operations\Payments\Capture\ApplyPaymentCaptureResultAction::class)->apply($orderAttempt->fresh(), [
+    'status' => 'failed',
+    'provider' => 'square',
+    'reason_code' => 'declined',
+]);
+$afterFailure = app(RecordLedgerEntryAction::class)->recordDeposit($orderMismatch->fresh(), $orderAllowed, PaymentMethod::Cash);
+$lateSuccess = app(\App\Ark\Operations\Payments\Capture\ApplyPaymentCaptureResultAction::class)->apply($lateFailure->fresh(), [
+    'status' => 'succeeded',
+    'capture_id' => (string) str()->uuid(),
+    'provider' => 'square',
+    'provider_payment_id' => 'sq_late_'.$orderPublicId,
+    'amount_cents' => $orderAllowed,
+]);
+$lateLedger = (int) $orderMismatch->fresh()->ledgerEntries()->where('entry_type', 'deposit')->sum('amount_cents');
+echo json_encode([
+    'case' => 'out_of_order_failure_then_late_success',
+    'status_after_failure' => $lateFailure->status->value,
+    'cash_after_failure_cents' => $afterFailure->amount_cents,
+    'status_after_late_success' => $lateSuccess->status->value,
+    'recorded_cents' => $lateLedger,
+], JSON_THROW_ON_ERROR).PHP_EOL;
+$ok = $ok
+    && $lateFailure->status === PaymentCaptureAttemptStatus::Failed
+    && $lateSuccess->status === PaymentCaptureAttemptStatus::ReconciliationRequired
+    && $lateSuccess->ledger_entry_id === null
+    && $lateLedger === $orderAllowed;
+
+$differentKeys = repairOrderWithSuggestedPartDeposit();
+$differentAllowed = app(\App\Ark\Operations\Financial\RepairOrderDepositRecordingGuard::class)
+    ->remainingAllowedDepositCents($differentKeys);
+$differentBarrier = $barrier.'-keys';
+DB::disconnect();
+$differentWorkers = [];
+for ($i = 0; $i < 2; $i++) {
+    $pid = pcntl_fork();
+    if ($pid === 0) {
+        DB::purge();
+        DB::reconnect();
+        while (! is_file($differentBarrier)) {
+            usleep(1000);
+        }
+        try {
+            app(\App\Ark\Operations\Payments\RepairOrderCollectionReservation::class)->transaction(function () use ($differentKeys, $differentAllowed, $i): void {
+                app(\App\Ark\Operations\Payments\RepairOrderCollectionReservation::class)->lock(
+                    RepairOrder::query()->findOrFail($differentKeys->id),
+                );
+                app(\App\Ark\Operations\Payments\RepairOrderCollectionReservation::class)->assertAvailable(
+                    RepairOrder::query()->findOrFail($differentKeys->id),
+                    $differentAllowed,
+                    'deposit',
+                );
+                PaymentCaptureAttempt::query()->create([
+                    'public_id' => (string) str()->uuid(),
+                    'repair_order_id' => $differentKeys->id,
+                    'customer_id' => $differentKeys->customer_id,
+                    'amount_cents' => $differentAllowed,
+                    'currency' => 'USD',
+                    'context_kind' => PaymentCaptureContextKind::Deposit,
+                    'capture_method' => PaymentCaptureMethod::Keyed,
+                    'status' => PaymentCaptureAttemptStatus::Pending,
+                    'idempotency_key' => 'core-distinct-'.$i.'-'.bin2hex(random_bytes(4)),
+                    'provider' => 'square',
+                    'initiated_at' => now(),
+                ]);
+            });
+            file_put_contents($differentBarrier.'.'.$i, 'ok');
+        } catch (Throwable $exception) {
+            file_put_contents($differentBarrier.'.'.$i, 'rejected '.$exception->getMessage());
+        }
+        exit(0);
+    }
+    $differentWorkers[] = $pid;
+}
+file_put_contents($differentBarrier, 'go');
+foreach ($differentWorkers as $pid) {
+    pcntl_waitpid($pid, $status);
+}
+$differentResults = [
+    trim((string) @file_get_contents($differentBarrier.'.0')),
+    trim((string) @file_get_contents($differentBarrier.'.1')),
+];
+$differentSuccesses = count(array_filter($differentResults, fn (string $result): bool => $result === 'ok'));
+$differentAttempts = PaymentCaptureAttempt::query()->where('repair_order_id', $differentKeys->id)->count();
+echo json_encode([
+    'case' => 'different_idempotency_keys_same_provider',
+    'results' => $differentResults,
+    'successes' => $differentSuccesses,
+    'attempts' => $differentAttempts,
+], JSON_THROW_ON_ERROR).PHP_EOL;
+$ok = $ok && $differentSuccesses === 1 && $differentAttempts === 1;
+
 exit($ok ? 0 : 1);

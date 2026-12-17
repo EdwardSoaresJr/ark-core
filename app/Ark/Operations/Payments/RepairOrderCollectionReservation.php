@@ -67,7 +67,13 @@ final class RepairOrderCollectionReservation
             ->lockForUpdate()
             ->get(['id']);
         PaymentCaptureAttempt::query()
-            ->where('repair_order_id', $repairOrder->id)
+            ->where(function ($query) use ($repairOrder): void {
+                $query->where('repair_order_id', $repairOrder->id)
+                    ->orWhere(function ($accountsReceivable) use ($repairOrder): void {
+                        $accountsReceivable->where('customer_id', $repairOrder->customer_id)
+                            ->where('context_kind', PaymentCaptureContextKind::AccountsReceivable->value);
+                    });
+            })
             ->orderBy('id')
             ->lockForUpdate()
             ->get(['id']);
@@ -103,7 +109,9 @@ final class RepairOrderCollectionReservation
         return [
             'capture_ids' => PaymentCaptureAttempt::query()
                 ->where(function ($query) use ($keys): void {
-                    $query->whereIn('public_id', $keys)->orWhereIn('idempotency_key', $keys);
+                    $query->whereIn('public_id', $keys)
+                        ->orWhereIn('idempotency_key', $keys)
+                        ->orWhereIn('submission_intent_key', $keys);
                 })
                 ->pluck('id')
                 ->map(fn ($id): int => (int) $id)
@@ -116,6 +124,46 @@ final class RepairOrderCollectionReservation
                 ->map(fn ($id): int => (int) $id)
                 ->all(),
         ];
+    }
+
+    /**
+     * @param  list<int>  $captureIds
+     * @param  list<int>  $gatewayIds
+     */
+    public function settlementStillHoldsCapacity(array $captureIds, array $gatewayIds): bool
+    {
+        if ($captureIds !== []) {
+            $holdingCapture = PaymentCaptureAttempt::query()
+                ->whereIn('id', $captureIds)
+                ->where(function ($query): void {
+                    $query->whereIn('status', [
+                        PaymentCaptureAttemptStatus::Pending->value,
+                        PaymentCaptureAttemptStatus::Accepted->value,
+                        PaymentCaptureAttemptStatus::ReconciliationRequired->value,
+                    ])->orWhere(function ($unposted): void {
+                        $unposted->where('status', PaymentCaptureAttemptStatus::Succeeded->value)
+                            ->whereNull('ledger_entry_id')
+                            ->whereNull('customer_payment_receipt_id');
+                    });
+                })
+                ->exists();
+            if ($holdingCapture) {
+                return true;
+            }
+        }
+
+        if ($gatewayIds === []) {
+            return false;
+        }
+
+        return PaymentGatewayAttempt::query()
+            ->whereIn('id', $gatewayIds)
+            ->whereNull('ledger_entry_id')
+            ->whereIn('status', [
+                PaymentGatewayAttemptStatus::Pending->value,
+                PaymentGatewayAttemptStatus::Completed->value,
+            ])
+            ->exists();
     }
 
     public function reservedCents(
@@ -216,6 +264,29 @@ final class RepairOrderCollectionReservation
         array $exceptCaptureIds = [],
         array $exceptGatewayIds = [],
     ): void {
+        $kindValue = $kind instanceof PaymentCaptureContextKind ? $kind->value : $kind;
+        if ($kindValue === PaymentCaptureContextKind::Deposit->value || $kindValue === 'deposit') {
+            $repairOrder = $repairOrder->fresh() ?? $repairOrder;
+            $allowed = $this->depositGuard->remainingAllowedDepositCents($repairOrder);
+            $reserved = $this->reservedCents($repairOrder, $exceptCaptureIds, $exceptGatewayIds);
+            // Issued invoices zero the pre-invoice deposit ceiling. The existing
+            // deposit recorder still accepts a deposit against remaining invoice
+            // balance, so concurrent writes stay capped by that balance.
+            if ($allowed <= 0) {
+                $balance = $this->balanceDue->forRepairOrder($repairOrder);
+                $available = $balance->hasIssuedInvoice
+                    ? max(0, $balance->balanceDueCents - $reserved)
+                    : 0;
+                if ($amountCents <= $available) {
+                    return;
+                }
+
+                throw new RuntimeException($available < 1
+                    ? 'Nothing left to collect. Another payment is already recorded or still in progress.'
+                    : 'Amount exceeds the remaining collectible balance after payments already in progress.');
+            }
+        }
+
         $available = $this->availableCents($repairOrder, $kind, $exceptCaptureIds, $exceptGatewayIds);
         if ($amountCents <= $available) {
             return;

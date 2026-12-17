@@ -552,8 +552,11 @@ final class RecordLedgerEntryAction
                 $this->reservation->lock($repairOrder);
                 $repairOrder = $repairOrder->fresh() ?? $repairOrder;
                 $exclusions = $this->reservation->exclusionsForSettlement(is_string($reference) ? $reference : null, $paymentReceiptId);
-                $settlingReservedAttempt = $exclusions['capture_ids'] !== [] || $exclusions['gateway_ids'] !== [];
-                if (! $settlingReservedAttempt) {
+                $settlingHeldAttempt = $this->reservation->settlementStillHoldsCapacity(
+                    $exclusions['capture_ids'],
+                    $exclusions['gateway_ids'],
+                );
+                if (! $settlingHeldAttempt) {
                     $kind = $type === LedgerEntryType::Deposit ? 'deposit' : 'payment';
                     $this->reservation->assertAvailable(
                         $repairOrder,
