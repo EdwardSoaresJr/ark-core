@@ -792,6 +792,65 @@ test('authorizing later presented recommendations preserves previously authorize
         ->and($approval?->presentation_revision_id)->toBe($revision->id);
 });
 
+test('a long-lived settings cache cannot keep a legacy fee change eligible for authorization', function () {
+    [$repairOrder] = independentIaRepairOrder();
+    $repairOrder->forceFill([
+        'shop_fee_profile' => null,
+        'tax_profile' => null,
+        'commercial_pricing_profile' => null,
+    ])->saveQuietly();
+    ShopSettings::current()->update([
+        'shop_fee_enabled' => false,
+        'shop_fee_mode' => 'percent',
+        'shop_fee_rate' => 0,
+    ]);
+    ShopSettings::reloadCurrent();
+
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $revision = presentCustomerEstimate($repairOrder->fresh(), $advisor);
+    $plain = str_repeat('c', 64);
+    EstimateAccessToken::createForPlainToken($repairOrder, $plain);
+
+    ShopSettings::current();
+    \Illuminate\Support\Facades\DB::table('shop_settings')->update([
+        'shop_fee_enabled' => 1,
+        'shop_fee_mode' => 'percent',
+        'shop_fee_rate' => 10,
+    ]);
+
+    expect(ShopSettings::current()->shop_fee_enabled)->toBeFalse()
+        ->and(app(CustomerEstimatePresentation::class)->revisionIsEligibleForAuthorization($repairOrder->fresh()))->toBeFalse();
+
+    $this->post(route('portal.estimates.authorize', ['token' => $plain]), [
+        'confirmed_name' => 'Riley Nguyen',
+        'presentation_revision_id' => $revision->id,
+        'presentation_fingerprint' => $revision->fingerprint,
+        'concern_dispositions' => [
+            $repairOrder->concerns()->first()->id => RepairOrderConcernDisposition::Approved->value,
+        ],
+    ])->assertRedirect();
+
+    expect(ApprovalEvent::query()->where('visit_id', $repairOrder->id)->count())->toBe(0)
+        ->and($repairOrder->fresh()->concerns()->first()->disposition)->toBe(RepairOrderConcernDisposition::Recommended);
+
+    ShopSettings::current()->update([
+        'shop_fee_enabled' => false,
+        'shop_fee_rate' => 0,
+    ]);
+    ShopSettings::current();
+    \Illuminate\Support\Facades\DB::table('shop_settings')->update([
+        'shop_fee_enabled' => 1,
+        'shop_fee_rate' => 10,
+    ]);
+    (new \App\Http\Middleware\ApplyShopRuntimeConfig)->handle(
+        \Illuminate\Http\Request::create('/'),
+        fn () => response('ok'),
+    );
+    [$created] = independentIaRepairOrder();
+
+    expect($created->shop_fee_profile['enabled'] ?? null)->toBeTrue();
+});
+
 test('token mint after presentation still refuses incidental review when every credential is revoked', function () {
     [$repairOrder] = independentIaRepairOrder();
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);

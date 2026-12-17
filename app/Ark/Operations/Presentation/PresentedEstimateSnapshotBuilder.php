@@ -13,6 +13,7 @@ use App\Ark\Operations\RepairOrders\EstimateTotals;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Operations\RepairOrders\RepairOrderConcern;
 use App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition;
+use App\Ark\Operations\Settings\ShopSettings;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
@@ -34,6 +35,8 @@ final class PresentedEstimateSnapshotBuilder
      */
     public function livingCustomerSnapshot(RepairOrder $repairOrder): array
     {
+        // Authorization and presentation must price from current shop settings, not a worker-cached model.
+        ShopSettings::reloadCurrent();
         $this->calculator->ensureFinancialTotalsAreCurrent($repairOrder);
         $repairOrder->loadMissing(['customer', 'vehicle', 'concerns.workGroups.lines', 'concerns.lines', 'lines']);
 

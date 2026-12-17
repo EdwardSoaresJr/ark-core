@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Ark\Operations\Settings\ShopDisplayTimezone;
 use App\Ark\Operations\Settings\ShopIntegrationRuntimeConfig;
+use App\Ark\Operations\Settings\ShopSettings;
 use App\Ark\Runtime\HostedRuntime;
 use Closure;
 use Illuminate\Http\Request;
@@ -20,6 +21,9 @@ final class ApplyShopRuntimeConfig
      */
     public function handle(Request $request, Closure $next): Response
     {
+        // PHP-FPM workers survive across requests. Drop the process cache before this request reads shop commercial settings.
+        ShopSettings::forgetCurrent();
+
         if (HostedRuntime::tenantDatabaseSelected()) {
             ShopIntegrationRuntimeConfig::apply();
             ShopDisplayTimezone::apply();

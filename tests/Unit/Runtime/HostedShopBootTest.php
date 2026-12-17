@@ -110,6 +110,24 @@ it('reads shop settings once the hosted tenant connection is selected', function
     expect($queries)->toBeGreaterThan(0);
 });
 
+it('forgets the process shop settings cache at the start of each request', function () {
+    ShopSettings::current()->update([
+        'shop_fee_enabled' => false,
+        'shop_fee_rate' => 0,
+    ]);
+    ShopSettings::current();
+    DB::table('shop_settings')->update([
+        'shop_fee_enabled' => 1,
+        'shop_fee_rate' => 10,
+    ]);
+
+    expect(ShopSettings::current()->shop_fee_enabled)->toBeFalse();
+
+    (new ApplyShopRuntimeConfig)->handle(Request::create('/'), fn () => response('ok'));
+
+    expect(ShopSettings::current()->shop_fee_enabled)->toBeTrue();
+});
+
 it('applies shop runtime config from the middleware only after the tenant database is selected', function () {
     putenv('ARK_HOSTED_TENANTS='.$this->catalog);
     config([
