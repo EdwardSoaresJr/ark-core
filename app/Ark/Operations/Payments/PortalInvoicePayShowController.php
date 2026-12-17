@@ -30,8 +30,6 @@ class PortalInvoicePayShowController
             ->with(['customer', 'vehicle'])
             ->firstOrFail();
 
-        abort_unless($capture->portalPayEnabled(), 503);
-
         /** @var Customer|null $portalCustomer */
         $portalCustomer = Auth::guard('portal')->user();
 
@@ -51,7 +49,7 @@ class PortalInvoicePayShowController
             $amountDisplay = Money::ofMinor($amountCents, 'USD')->formatTo('en_US');
             $remaining = $repairOrder->balanceDue()->unappliedDepositsCents > 0;
 
-            return view('portal.invoice-pay', [
+            $payload = [
                 'payMode' => $remaining ? 'remaining_deposit' : 'deposit',
                 'repairOrder' => $repairOrder,
                 'invoice' => null,
@@ -66,7 +64,13 @@ class PortalInvoicePayShowController
                 'vehicleRecordsLink' => $vehicleRecords,
                 'shopPhone' => $shopPhone,
                 'shopPhoneTel' => $shopPhoneTel,
-            ]);
+            ];
+
+            if (! $capture->portalPayEnabled()) {
+                return view('portal.invoice-pay-unavailable', $payload);
+            }
+
+            return view('portal.invoice-pay', $payload);
         }
 
         $balance = $balanceDue->forRepairOrder($repairOrder);
@@ -77,7 +81,7 @@ class PortalInvoicePayShowController
 
         $balanceDisplay = Money::ofMinor($balance->balanceDueCents, 'USD')->formatTo('en_US');
 
-        return view('portal.invoice-pay', [
+        $payload = [
             'payMode' => 'invoice',
             'repairOrder' => $repairOrder,
             'invoice' => $invoice,
@@ -92,7 +96,13 @@ class PortalInvoicePayShowController
             'vehicleRecordsLink' => $vehicleRecords,
             'shopPhone' => $shopPhone,
             'shopPhoneTel' => $shopPhoneTel,
-        ]);
+        ];
+
+        if (! $capture->portalPayEnabled()) {
+            return view('portal.invoice-pay-unavailable', $payload);
+        }
+
+        return view('portal.invoice-pay', $payload);
     }
 
     /**

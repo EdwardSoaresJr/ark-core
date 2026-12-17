@@ -133,7 +133,10 @@ test('hosted go pay is unavailable when Platform payments are not ready', functi
     $token = hostedGoPayToken($repairOrder);
 
     $this->get(route('portal.invoice-pay.show', ['token' => $token->plainToken]))
-        ->assertStatus(503);
+        ->assertOk()
+        ->assertSee('Online payment is not available')
+        ->assertSee('No charge was attempted')
+        ->assertDontSee('sandbox-sq0idb-public');
 });
 
 test('hosted go pay rejects unknown tokens and foreign attempts', function () {
