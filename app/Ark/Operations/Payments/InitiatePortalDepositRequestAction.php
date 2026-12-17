@@ -36,6 +36,15 @@ final class InitiatePortalDepositRequestAction
             $this->reservation->lock($repairOrder);
             $repairOrder = $repairOrder->fresh() ?? $repairOrder;
             try {
+                $resumed = $this->reservation->resumePendingPortalAttempt(
+                    $repairOrder,
+                    $accessToken,
+                    $amountCents,
+                    PaymentCaptureSurface::PortalDepositRequest,
+                );
+                if ($resumed !== null) {
+                    return $resumed;
+                }
                 $this->reservation->assertAvailable($repairOrder, $amountCents, 'deposit');
             } catch (\RuntimeException $exception) {
                 abort(422, $exception->getMessage());

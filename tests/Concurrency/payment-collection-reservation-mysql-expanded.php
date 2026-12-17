@@ -521,13 +521,20 @@ $ok = $ok
 
 $socket = (string) config('database.connections.mysql.unix_socket');
 $database = (string) config('database.connections.mysql.database');
-$tenantPrep = static function (string $name) use ($socket, $database): void {
-    $mysql = 'mysql --socket='.escapeshellarg($socket).' -uroot';
+$host = (string) config('database.connections.mysql.host', '127.0.0.1');
+$port = (string) config('database.connections.mysql.port', '3306');
+$tenantPrep = static function (string $name) use ($socket, $database, $host, $port): void {
+    $mysql = $socket !== ''
+        ? 'mysql --socket='.escapeshellarg($socket).' -uroot'
+        : 'mysql -h'.escapeshellarg($host).' -P'.escapeshellarg($port).' -uroot';
+    $dump = $socket !== ''
+        ? 'mysqldump --socket='.escapeshellarg($socket).' -uroot --no-data '
+        : 'mysqldump -h'.escapeshellarg($host).' -P'.escapeshellarg($port).' -uroot --no-data ';
     exec($mysql.' -e '.escapeshellarg('DROP DATABASE IF EXISTS `'.$name.'`; CREATE DATABASE `'.$name.'` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;'), $out, $code);
     if ($code !== 0) {
         throw new RuntimeException('Unable to create tenant database '.$name);
     }
-    exec('mysqldump --socket='.escapeshellarg($socket).' -uroot --no-data '.escapeshellarg($database).' | '.$mysql.' '.escapeshellarg($name), $dumpOut, $dumpCode);
+    exec($dump.escapeshellarg($database).' | '.$mysql.' '.escapeshellarg($name), $dumpOut, $dumpCode);
     if ($dumpCode !== 0) {
         throw new RuntimeException('Unable to copy schema into '.$name);
     }

@@ -13,6 +13,8 @@ regexes = [
   '''example-token-value-not-real''',
   # Historical docs false positive: "scheduling/appointment" matched generic-api-key.
   '''scheduling/appointment''',
+  # Phase 1a backfill marker is a shop-database key, not a credential.
+  '''canned_jobs\.v1''',
 ]
 paths = [
   '''docs/releases/traditional-hosting-runtime-profiles\.md''',

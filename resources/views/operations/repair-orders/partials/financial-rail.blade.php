@@ -179,6 +179,12 @@
                         <dt class="fw-bold">Settlement balance</dt>
                         <dd class="mb-0 fw-bold ark-money">{{ $financial['settlementBalanceDue'] ?? $financial['balanceDue'] }}</dd>
                     </div>
+                    @if (($financial['creditDueCents'] ?? 0) > 0)
+                        <div class="d-flex justify-content-between gap-3 px-3 py-2 border-top">
+                            <dt class="fw-normal text-secondary">Credit due</dt>
+                            <dd class="mb-0 ark-money">{{ $financial['creditDue'] }}</dd>
+                        </div>
+                    @endif
                     </div>
                     @if ($financial['oweTodayDiffersFromSettlement'] ?? false)
                         <div id="financial-position-closeout" data-continuity-region="financial-position" class="d-flex justify-content-between gap-3 px-3 py-2 border-top">

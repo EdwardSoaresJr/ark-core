@@ -37,12 +37,38 @@ final class PortalInvoicePayReceiptController
             ? (int) $accessToken->amount_cents > 0 && ! $repairOrder->isTerminal()
             : $invoiceBalance > 0;
 
+        $capture = \App\Ark\Operations\Payments\Capture\PaymentCaptureAttempt::query()
+            ->where('customer_payment_receipt_id', $receipt->id)
+            ->orderByDesc('id')
+            ->first();
+        $processorLabel = null;
+        $provider = strtolower((string) ($capture?->provider ?? ''));
+        if (in_array($provider, ['forward', 'vizipay'], true)) {
+            $processorLabel = 'ARK Pay · Card';
+        } elseif ($provider === 'square') {
+            $processorLabel = 'Square · Card';
+        } else {
+            $gateway = \App\Ark\Operations\Payments\PaymentGatewayAttempt::query()
+                ->where('ledger_entry_id', $receipt->ledgerEntries()->orderBy('id')->value('id'))
+                ->where('status', \App\Ark\Operations\Payments\PaymentGatewayAttemptStatus::Completed->value)
+                ->orderByDesc('id')
+                ->first();
+            $processorLabel = $gateway?->gateway === \App\Ark\Operations\Payments\PaymentGateway::Square
+                ? 'Square · Card'
+                : \App\Ark\Operations\Financial\ManualPaymentMethods::label($receipt->payment_method);
+        }
+
         return view('portal.payment-receipt', [
             'repairOrder' => $repairOrder,
             'receipt' => $receipt,
             'amount' => Money::ofMinor((int) $receipt->amount_cents, 'USD')->formatTo('en_US'),
             'token' => $token,
             'returnToPayment' => $returnToPayment,
+            'processorLabel' => $processorLabel,
+            'remainingBalance' => Money::ofMinor(max(0, $invoiceBalance), 'USD')->formatTo('en_US'),
+            'creditDue' => $invoiceBalance < 0
+                ? Money::ofMinor(abs($invoiceBalance), 'USD')->formatTo('en_US')
+                : null,
         ]);
     }
 }

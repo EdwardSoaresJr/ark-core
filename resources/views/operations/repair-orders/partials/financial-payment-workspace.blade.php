@@ -21,6 +21,30 @@
     $devices = $readiness['devices'] ?? [];
     $publicConfig = $readiness['public_config'] ?? null;
     $captureReady = (bool) ($readiness['ready'] ?? false);
+    $processorChoices = array_values(array_filter(
+        $readiness['processor_choices'] ?? [],
+        fn ($choice) => is_array($choice) && ($choice['available'] ?? false),
+    ));
+    $preferredProcessor = $readiness['preferred_processor'] ?? null;
+    $preferredProcessorAvailable = collect($processorChoices)->contains(
+        fn ($choice) => ($choice['id'] ?? null) === $preferredProcessor,
+    );
+    $recoveryProcessor = (! $preferredProcessorAvailable && count($processorChoices) === 1)
+        ? $processorChoices[0]
+        : null;
+    if (! $captureReady && is_array($recoveryProcessor) && is_array($recoveryProcessor['public_config'] ?? null)) {
+        $publicConfig = $recoveryProcessor['public_config'];
+    }
+    $collectibleDecimal = $maxDepositAmount !== '' ? $maxDepositAmount : $suggestedAmount;
+    $collectibleCents = (int) round(((float) $collectibleDecimal) * 100);
+    $cardCollectionReady = ($captureReady || $recoveryProcessor !== null) && $collectibleCents > 0;
+    $canManageProcessorPreference = (bool) Auth::user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::SettingsManage->value);
+    $processorPublicConfigs = [];
+    foreach ($processorChoices as $choice) {
+        if (is_array($choice['public_config'] ?? null)) {
+            $processorPublicConfigs[(string) $choice['id']] = $choice['public_config'];
+        }
+    }
     $methodAvailability = \App\Ark\Operations\Payments\Capture\PaymentMethodAvailability::fromReadiness($readiness);
     $supportsTerminal = (bool) ($methodAvailability['terminal']['available'] ?? false);
     $supportsKeyed = (bool) ($methodAvailability['keyed']['available'] ?? false);
@@ -71,6 +95,10 @@
         suggestedAmount: @js($suggestedAmount),
         maxAmount: @js($maxDepositAmount !== '' ? $maxDepositAmount : null),
         publicConfig: @js($publicConfig),
+        processorPublicConfigs: @js($processorPublicConfigs),
+        collectibleCents: @js($collectibleCents),
+        balanceUrl: @js(route('operations.repair-orders.payment-balance.show', $repairOrder)),
+        estimateVersion: @js((int) $estimateVersion),
         defaultMethod: @js($defaultMethod),
         readers: @js($readers),
         readerStorageKey: @js($readerStorageKey),
@@ -173,7 +201,21 @@
                 <div x-show="!terminalPhase" @if ($terminal) x-cloak @endif>
                 <div class="d-flex flex-column gap-2">
                 @unless ($terminal)
-                    @if (! $captureReady && ($financial['canTakePaymentCapture'] ?? false) && filled($readiness['message'] ?? null))
+                    @if ($collectibleCents < 1)
+                        <p class="small text-secondary mb-0" data-payment-zero-balance>
+                            Nothing is due. Card entry stays closed until a collectible balance returns.
+                        </p>
+                    @elseif ($recoveryProcessor !== null)
+                        <p class="small text-secondary mb-0" data-processor-recovery>{{ $preferredProcessor === 'ark_pay' ? 'ARK Pay' : ($preferredProcessor === 'square' ? 'Square' : 'The preferred card processor') }} is unavailable. {{ $recoveryProcessor['label'] }} is still available for this payment. The shop preference is unchanged until staff save a replacement.</p>
+                        @if ($canManageProcessorPreference)
+                            <form method="POST" action="{{ route('operations.settings.shop.card-processor.update') }}" data-processor-preference-recovery>
+                                @csrf
+                                @method('PATCH')
+                                <input type="hidden" name="processor" value="{{ $recoveryProcessor['id'] }}">
+                                <button type="submit" class="btn btn-outline-primary btn-sm">Use {{ $recoveryProcessor['label'] }} for future payments</button>
+                            </form>
+                        @endif
+                    @elseif (! $captureReady && ($financial['canTakePaymentCapture'] ?? false) && filled($readiness['message'] ?? null))
                         <p class="small text-secondary mb-0" data-card-processing-notice>
                             {{ $readiness['message'] }}
                             @if ($canLedger)
@@ -181,6 +223,22 @@
                             @endif
                         </p>
                     @endif
+                    @foreach ($captureAttempts as $attempt)
+                        @if (($attempt['needsReconciliation'] ?? false) && filled($attempt['reconcileUrl'] ?? null))
+                            <form method="POST" action="{{ $attempt['reconcileUrl'] }}" class="border rounded p-2" data-payment-reconcile>
+                                @csrf
+                                <p class="small mb-2">Card capture {{ $attempt['publicId'] }} needs reconciliation. Do not collect this amount again until the processor outcome is confirmed.</p>
+                                <button type="submit" class="btn btn-outline-secondary btn-sm">Check processor outcome</button>
+                                @can(\App\Ark\Runtime\Authorization\ArkCapability::FinancialManage->value)
+                                    <label class="form-label small mt-2">If the processor collected more than is due</label>
+                                    <select name="disposition" class="form-select form-select-sm">
+                                        <option value="keep_credit">Keep excess as account credit</option>
+                                        <option value="refund">Hold excess for refund review</option>
+                                    </select>
+                                @endcan
+                            </form>
+                        @endif
+                    @endforeach
 
                     <div>
                         <label class="subheader d-block text-center" for="payment-workspace-amount-{{ $repairOrder->getKey() }}">Amount</label>
@@ -283,7 +341,7 @@
                         </div>
                     </div>
 
-                    @if ($captureReady)
+                    @if ($cardCollectionReady)
                         <form
                             method="POST"
                             action="{{ route('operations.repair-orders.payment-capture.store', $repairOrder) }}"
@@ -300,14 +358,6 @@
                             <input type="hidden" name="device_ref" x-bind:value="method === 'terminal' ? deviceRef : ''">
                             <input type="hidden" name="source_token" x-bind:value="sourceToken">
                             @php
-                                $processorChoices = array_values(array_filter(
-                                    $readiness['processor_choices'] ?? [],
-                                    fn ($choice) => is_array($choice) && ($choice['available'] ?? false),
-                                ));
-                                $preferredProcessor = $readiness['preferred_processor'] ?? null;
-                                $preferredProcessorAvailable = collect($processorChoices)->contains(
-                                    fn ($choice) => ($choice['id'] ?? null) === $preferredProcessor,
-                                );
                                 $showProcessorChoice = count($processorChoices) > 1
                                     || (! $preferredProcessorAvailable && count($processorChoices) === 1);
                                 $selectedProcessor = $preferredProcessorAvailable
@@ -317,7 +367,7 @@
                             @if ($showProcessorChoice)
                                 <label class="d-block mb-2">
                                     <span class="form-label">Card processor for this payment</span>
-                                    <select name="processor" class="form-select" data-payment-processor-choice>
+                                    <select name="processor" class="form-select" data-payment-processor-choice @change="selectProcessor($event.target.value)">
                                         @foreach ($processorChoices as $choice)
                                             <option value="{{ $choice['id'] }}" @selected($selectedProcessor === $choice['id'])>
                                                 {{ $choice['label'] }}{{ ! empty($choice['recommended']) ? ' (recommended)' : '' }}

@@ -16,7 +16,15 @@ use App\Ark\Operations\Payments\PaymentGateway;
 use App\Ark\Operations\Payments\PaymentGatewayAttempt;
 use App\Ark\Operations\Payments\PaymentGatewayAttemptStatus;
 use App\Ark\Operations\Payments\RepairOrderCollectionReservation;
+use App\Ark\Operations\RepairOrders\RepairOrder;
+use App\Ark\Operations\RepairOrders\RepairOrderConcern;
 use App\Ark\Operations\RepairOrders\RepairOrderLedgerDepositRecorder;
+use App\Ark\Operations\RepairOrders\RepairOrderLine;
+use App\Ark\Operations\RepairOrders\RepairOrderLineType;
+use App\Ark\Operations\RepairOrders\RepairOrderStatus;
+use App\Ark\Operations\RepairOrders\RepairOrderWorkGroup;
+use App\Ark\Operations\Customers\Customer;
+use App\Ark\Operations\Vehicles\Vehicle;
 use App\Ark\Runtime\Authorization\ArkRole;
 use App\Models\User;
 use Database\Seeders\ArkAuthorizationSeeder;
@@ -25,6 +33,148 @@ beforeEach(function () {
     $this->seed(ArkAuthorizationSeeder::class);
     $this->actingAs(User::factory()->create()->assignRole(ArkRole::Advisor->value));
 });
+
+if (! function_exists('repairOrderForCustomerAuthorization')) {
+    /**
+     * @return array{0: RepairOrder, 1: RepairOrderConcern, 2: RepairOrderConcern}
+     */
+    function repairOrderForCustomerAuthorization(): array
+    {
+        $customer = Customer::query()->create([
+            'first_name' => 'Morgan',
+            'last_name' => 'Brown',
+            'phone' => '555-0144',
+            'customer_type' => 'Retail',
+        ]);
+
+        $vehicle = Vehicle::query()->create([
+            'customer_id' => $customer->id,
+            'year' => 2013,
+            'make' => 'Chevrolet',
+            'model' => 'Tahoe',
+        ]);
+
+        $repairOrder = RepairOrder::query()->create([
+            'customer_id' => $customer->id,
+            'vehicle_id' => $vehicle->id,
+            'status' => RepairOrderStatus::WaitingApproval,
+            'concern_summary' => 'A/C not cold',
+        ]);
+
+        $recommendedConcern = RepairOrderConcern::query()->create([
+            'repair_order_id' => $repairOrder->id,
+            'summary' => 'A/C not cold',
+            'disposition' => RepairOrderConcernDisposition::Recommended,
+            'position' => 1,
+        ]);
+
+        $approvedConcern = RepairOrderConcern::query()->create([
+            'repair_order_id' => $repairOrder->id,
+            'summary' => 'Prior approved brake work',
+            'disposition' => RepairOrderConcernDisposition::Approved,
+            'position' => 2,
+        ]);
+
+        RepairOrderLine::query()->create([
+            'repair_order_id' => $repairOrder->id,
+            'repair_order_concern_id' => $recommendedConcern->id,
+            'type' => RepairOrderLineType::Labor,
+            'description' => 'A/C performance diagnostic',
+            'quantity' => '1.00',
+            'unit_price_cents' => 15593,
+        ]);
+
+        RepairOrderLine::query()->create([
+            'repair_order_id' => $repairOrder->id,
+            'repair_order_concern_id' => $approvedConcern->id,
+            'type' => RepairOrderLineType::Labor,
+            'description' => 'Brake inspection',
+            'quantity' => '1.00',
+            'unit_price_cents' => 9900,
+        ]);
+
+        return [$repairOrder->fresh(['customer', 'concerns.lines']), $recommendedConcern, $approvedConcern];
+    }
+}
+
+if (! function_exists('moveScopeSourceRepairOrder')) {
+    /**
+     * @return array{0: RepairOrder, 1: RepairOrderConcern, 2: RepairOrderConcern, 3: RepairOrderLine}
+     */
+    function moveScopeSourceRepairOrder(
+        RepairOrderStatus $status = RepairOrderStatus::WaitingApproval,
+        RepairOrderConcernDisposition $movedDisposition = RepairOrderConcernDisposition::Recommended,
+    ): array {
+        $customer = Customer::query()->create([
+            'first_name' => 'Scope',
+            'last_name' => 'Move',
+            'phone' => '555-0144',
+        ]);
+
+        $vehicle = Vehicle::query()->create([
+            'customer_id' => $customer->id,
+            'year' => 2020,
+            'make' => 'Toyota',
+            'model' => 'Camry',
+        ]);
+
+        $repairOrder = RepairOrder::query()->create([
+            'customer_id' => $customer->id,
+            'vehicle_id' => $vehicle->id,
+            'status' => $status,
+            'concern_summary' => 'Brakes and oil',
+            'opened_at' => now(),
+            'estimate_version' => 1,
+        ]);
+
+        $keep = RepairOrderConcern::query()->create([
+            'repair_order_id' => $repairOrder->id,
+            'summary' => 'Oil change',
+            'disposition' => RepairOrderConcernDisposition::Recommended,
+            'position' => 1,
+        ]);
+
+        RepairOrderLine::query()->create([
+            'repair_order_id' => $repairOrder->id,
+            'repair_order_concern_id' => $keep->id,
+            'type' => RepairOrderLineType::Labor,
+            'description' => 'Oil service',
+            'quantity' => '1.00',
+            'unit_price_cents' => 7900,
+            'subtotal_cents' => 7900,
+            'total_cents' => 7900,
+        ]);
+
+        $move = RepairOrderConcern::query()->create([
+            'repair_order_id' => $repairOrder->id,
+            'summary' => 'Brake noise',
+            'disposition' => $movedDisposition,
+            'position' => 2,
+        ]);
+
+        $workGroup = RepairOrderWorkGroup::query()->create([
+            'repair_order_concern_id' => $move->id,
+            'title' => 'Replace pads',
+            'position' => 1,
+        ]);
+
+        $movedLine = RepairOrderLine::query()->create([
+            'repair_order_id' => $repairOrder->id,
+            'repair_order_concern_id' => $move->id,
+            'repair_order_work_group_id' => $workGroup->id,
+            'type' => RepairOrderLineType::Labor,
+            'description' => 'Brake pads',
+            'quantity' => '1.00',
+            'unit_price_cents' => 25000,
+            'subtotal_cents' => 25000,
+            'total_cents' => 25000,
+        ]);
+
+        app(EstimateTotalsCalculator::class)->recalculateRepairOrder($repairOrder->fresh());
+
+        return [$repairOrder->fresh(), $keep->fresh(), $move->fresh(), $movedLine->fresh()];
+    }
+}
 
 function reservationDepositAttempt($repairOrder, int $amountCents, PaymentCaptureAttemptStatus $status = PaymentCaptureAttemptStatus::Pending): PaymentCaptureAttempt
 {

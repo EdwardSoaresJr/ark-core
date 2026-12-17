@@ -100,7 +100,6 @@ tests/Feature/Operations/OutboundSmsVisibilityTest.php::outbound sms appears on 
 tests/Feature/Operations/OwnerCallIntelligenceTest.php::core settings no longer expose call intelligence provider configuration
 tests/Feature/Operations/PartsMatrixTuneTest.php::parts matrix tune assistant simulates markup changes on closed sample
 tests/Feature/Operations/PortalCustomerActivityInterruptTest.php::record portal estimate view action broadcasts interrupt once
-tests/Feature/Operations/PortalEstimateAuthorizationTest.php::portal estimate still collects remaining balance after a deposit is on file
 tests/Feature/Operations/PortalSearchIndexingTest.php::robots.txt disallows portal crawling
 tests/Feature/Operations/RepairLinkShopSettingsTest.php::disabled or invalid repairlink configuration cannot open the catalog
 tests/Feature/Operations/RepairOrderAppointmentSchedulingTest.php::dragon can read appointments and cannot write through the tool

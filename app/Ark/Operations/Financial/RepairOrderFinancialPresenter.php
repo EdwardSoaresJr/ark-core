@@ -151,6 +151,8 @@ final class RepairOrderFinancialPresenter
             'oweTodayDiffersFromSettlement' => $oweTodayDiffersFromSettlement,
             // Settlement - BalanceDueResult (issued invoice contract)
             'settlementBalanceDueCents' => $settlementBalanceDueCents,
+            'creditDueCents' => max(0, -$settlementBalanceDueCents) + max(0, (int) $balance->creditDueToStoreCreditCents),
+            'creditDue' => $this->formatCents(max(0, -$settlementBalanceDueCents) + max(0, (int) $balance->creditDueToStoreCreditCents)),
             'settlementBalanceDue' => $balance->hasIssuedInvoice
                 ? $this->formatCents($settlementBalanceDueCents)
                 : null,
@@ -628,7 +630,7 @@ final class RepairOrderFinancialPresenter
                     'id' => $entry->id,
                     'type' => $entry->entry_type->value,
                     'typeLabel' => $this->ledgerTypeLabel($entry->entry_type),
-                    'method' => ManualPaymentMethods::label($entry->payment_method),
+                    'method' => $this->ledgerMethodLabel($entry, $capture),
                     'amount' => $this->formatCents($entry->amount_cents),
                     'amountCents' => $entry->amount_cents,
                     'reference' => $entry->reference,
@@ -641,6 +643,30 @@ final class RepairOrderFinancialPresenter
                     'refundableDecimal' => number_format($refundableCents / 100, 2, '.', ''),
                 ];
             });
+    }
+
+    private function ledgerMethodLabel(RepairOrderLedgerEntry $entry, ?PaymentCaptureAttempt $capture): ?string
+    {
+        if ($capture !== null) {
+            $provider = strtolower((string) $capture->provider);
+            if (in_array($provider, ['forward', 'vizipay'], true)) {
+                return 'ARK Pay · Card';
+            }
+            if ($provider === 'square') {
+                return 'Square · Card';
+            }
+        }
+
+        $gateway = \App\Ark\Operations\Payments\PaymentGatewayAttempt::query()
+            ->where('ledger_entry_id', $entry->id)
+            ->where('status', \App\Ark\Operations\Payments\PaymentGatewayAttemptStatus::Completed->value)
+            ->orderByDesc('id')
+            ->first();
+        if ($gateway?->gateway === \App\Ark\Operations\Payments\PaymentGateway::Square) {
+            return 'Square · Card';
+        }
+
+        return ManualPaymentMethods::label($entry->payment_method);
     }
 
     private function ledgerTypeLabel(LedgerEntryType $type): string
@@ -677,6 +703,10 @@ final class RepairOrderFinancialPresenter
                     'method' => $attempt->capture_method->value,
                     'needsReconciliation' => $attempt->status->isAmbiguous(),
                     'isOpen' => $attempt->status->isOpen(),
+                    'publicId' => $attempt->public_id,
+                    'reconcileUrl' => $attempt->status->isAmbiguous()
+                        ? route('operations.repair-orders.payment-capture.reconcile', [$repairOrder, $attempt])
+                        : null,
                     'terminal' => $terminal,
                 ];
             })

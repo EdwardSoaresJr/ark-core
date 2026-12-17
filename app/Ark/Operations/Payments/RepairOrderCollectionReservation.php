@@ -257,6 +257,31 @@ final class RepairOrderCollectionReservation
         return max(0, $collectible - $this->reservedCents($repairOrder, $exceptCaptureIds, $exceptGatewayIds));
     }
 
+    public function resumePendingPortalAttempt(
+        RepairOrder $repairOrder,
+        CustomerDocumentAccessToken $accessToken,
+        int $amountCents,
+        PaymentCaptureSurface $surface,
+    ): ?PaymentGatewayAttempt {
+        $pending = PaymentGatewayAttempt::query()
+            ->where('repair_order_id', $repairOrder->id)
+            ->where('customer_access_token_id', $accessToken->id)
+            ->where('capture_surface', $surface)
+            ->where('status', PaymentGatewayAttemptStatus::Pending)
+            ->orderByDesc('id')
+            ->first();
+
+        if ($pending === null) {
+            return null;
+        }
+
+        if ((int) $pending->amount_cents !== $amountCents) {
+            throw new RuntimeException('A payment is already in progress for this link. Finish or wait for that payment before collecting a different amount.');
+        }
+
+        return $pending;
+    }
+
     public function assertAvailable(
         RepairOrder $repairOrder,
         int $amountCents,

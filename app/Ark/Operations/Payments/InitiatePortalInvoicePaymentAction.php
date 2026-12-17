@@ -43,6 +43,15 @@ final class InitiatePortalInvoicePaymentAction
             $balance = $this->balanceDue->forRepairOrder($repairOrder);
             abort_unless($balance->balanceDueCents > 0, 422, 'This repair order has no balance due.');
             try {
+                $resumed = $this->reservation->resumePendingPortalAttempt(
+                    $repairOrder,
+                    $accessToken,
+                    $balance->balanceDueCents,
+                    PaymentCaptureSurface::Portal,
+                );
+                if ($resumed !== null) {
+                    return $resumed;
+                }
                 $this->reservation->assertAvailable($repairOrder, $balance->balanceDueCents, 'payment');
             } catch (\RuntimeException $exception) {
                 abort(422, $exception->getMessage());

@@ -85,6 +85,8 @@ final class PaymentCaptureReadinessProjection
                 'learn_more_url' => filled($body['learn_more_url'] ?? null) ? (string) $body['learn_more_url'] : null,
                 'boarding_authorized' => $boardingAuthorized,
                 'billing_country' => $billingCountry,
+                'processor_choices' => is_array($body['processor_choices'] ?? null) ? $body['processor_choices'] : [],
+                'preferred_processor' => isset($body['preferred_processor']) ? (string) $body['preferred_processor'] : null,
             ], $billingCountry, $boardingAuthorized);
         }
 

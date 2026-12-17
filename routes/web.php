@@ -1703,9 +1703,17 @@ SurfaceRouting::appRoutes(function (): void {
             ->middleware('permission:'.ArkCapability::RepairOrdersCloseout->value)
             ->name('operations.repair-orders.payment.update');
 
+        Route::get('/app/repair-orders/{repairOrder}/payment-balance', \App\Ark\Operations\Payments\Capture\RepairOrderPaymentBalanceController::class)
+            ->middleware('permission:'.ArkCapability::RepairOrdersCloseout->value)
+            ->name('operations.repair-orders.payment-balance.show');
+
         Route::post('/app/repair-orders/{repairOrder}/payment-capture', RepairOrderPaymentCaptureController::class)
             ->middleware('permission:'.ArkCapability::RepairOrdersCloseout->value)
             ->name('operations.repair-orders.payment-capture.store');
+
+        Route::post('/app/repair-orders/{repairOrder}/payment-capture/{attempt}/reconcile', \App\Ark\Operations\Payments\Capture\RepairOrderPaymentCaptureReconcileController::class)
+            ->middleware('permission:'.ArkCapability::RepairOrdersCloseout->value.'|'.ArkCapability::FinancialManage->value)
+            ->name('operations.repair-orders.payment-capture.reconcile');
 
         Route::post('/app/repair-orders/{repairOrder}/payment-capture/{attempt}/refresh', RepairOrderPaymentCaptureStatusController::class)
             ->middleware('permission:'.ArkCapability::RepairOrdersCloseout->value)
