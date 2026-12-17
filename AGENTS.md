@@ -21,3 +21,5 @@ Say one of these. The procedure is [docs/engineering/RELEASE_PROTOCOL.md](docs/e
 The first never deploys. The second stops at READY FOR DEPLOYMENT. The third needs the artifact and the production target in that same message.
 
 End every feature response with its release state: `Release: IMPLEMENTED`, `PR OPEN`, `READY FOR RELEASE`, `READY FOR DEPLOYMENT`, `DEPLOYED AND HEALTHY`, `ROLLED BACK`, or `BLOCKED BEFORE CUTOVER`. Only `DEPLOYED AND HEALTHY` means `lugsnplugs.arksms.com` is running it. `lnp.arksms.com` is an older deployment.
+
+Work-item delivery status is separate: `IMPLEMENTED`, `MERGED`, `DEPLOYED`, `OWNER VERIFIED`, or `BLOCKED`. Do not describe work as released when it has only been merged. The operating rules are in the directive above.
