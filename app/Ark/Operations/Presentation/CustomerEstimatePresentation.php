@@ -271,22 +271,65 @@ final class CustomerEstimatePresentation
     {
         $snapshot = is_array($revision->snapshot_json) ? $revision->snapshot_json : [];
         $presentedIds = $revision->concernIds();
-        $allPresentedApproved = $approvedConcernIds !== []
-            && count(array_diff($presentedIds, $approvedConcernIds)) === 0
-            && count(array_diff($approvedConcernIds, $presentedIds)) === 0;
+        $contractualIds = $this->contractualPresentedConcernIds($snapshot, $approvedConcernIds);
+        $lineTotal = $this->presentedLineAmountCents($snapshot, $contractualIds);
+        $allPresentedApproved = $contractualIds !== []
+            && count(array_diff($presentedIds, $contractualIds)) === 0
+            && count(array_diff($contractualIds, $presentedIds)) === 0;
 
-        if ($allPresentedApproved && is_array($snapshot['totals'] ?? null) && array_key_exists('total_cents', $snapshot['totals'])) {
+        if ($allPresentedApproved
+            && is_array($snapshot['totals'] ?? null)
+            && array_key_exists('total_cents', $snapshot['totals'])
+            && (int) $snapshot['totals']['total_cents'] === $lineTotal
+        ) {
             return (int) $snapshot['totals']['total_cents'];
         }
 
-        if ($approvedConcernIds === []) {
+        return $lineTotal;
+    }
+
+    /**
+     * @param  array<string, mixed>  $snapshot
+     * @param  list<int>  $approvedConcernIds
+     * @return list<int>
+     */
+    private function contractualPresentedConcernIds(array $snapshot, array $approvedConcernIds): array
+    {
+        $ids = [];
+        foreach ($approvedConcernIds as $concernId) {
+            $ids[(int) $concernId] = (int) $concernId;
+        }
+
+        foreach ($snapshot['concerns'] ?? [] as $concern) {
+            if (! is_array($concern)) {
+                continue;
+            }
+
+            $disposition = (string) ($concern['disposition'] ?? $concern['disposition_value'] ?? '');
+            if ($disposition === RepairOrderConcernDisposition::Approved->value) {
+                $ids[(int) ($concern['id'] ?? 0)] = (int) ($concern['id'] ?? 0);
+            }
+        }
+
+        unset($ids[0]);
+
+        return array_values($ids);
+    }
+
+    /**
+     * @param  array<string, mixed>  $snapshot
+     * @param  list<int>  $concernIds
+     */
+    private function presentedLineAmountCents(array $snapshot, array $concernIds): int
+    {
+        if ($concernIds === []) {
             return 0;
         }
 
         $seen = [];
         $total = 0;
         foreach ($snapshot['concerns'] ?? [] as $concern) {
-            if (! is_array($concern) || ! in_array((int) ($concern['id'] ?? 0), $approvedConcernIds, true)) {
+            if (! is_array($concern) || ! in_array((int) ($concern['id'] ?? 0), $concernIds, true)) {
                 continue;
             }
 

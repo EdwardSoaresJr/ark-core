@@ -742,6 +742,56 @@ test('a later vehicle or customer identity change keeps the presented estimate i
         ->toBe((int) data_get($revision->snapshot_json, 'totals.total_cents'));
 });
 
+test('authorizing later presented recommendations preserves previously authorized presented amounts', function () {
+    [$repairOrder, $approved] = independentIaRepairOrder();
+    $approved->update(['disposition' => RepairOrderConcernDisposition::Approved]);
+    $recommended = RepairOrderConcern::query()->create([
+        'repair_order_id' => $repairOrder->id,
+        'summary' => 'Recommended rotors',
+        'disposition' => RepairOrderConcernDisposition::Recommended,
+        'position' => 2,
+    ]);
+    RepairOrderLine::query()->create([
+        'repair_order_id' => $repairOrder->id,
+        'repair_order_concern_id' => $recommended->id,
+        'type' => RepairOrderLineType::Labor,
+        'description' => 'Rotor labor',
+        'quantity' => '1.00',
+        'unit_price_cents' => 12000,
+        'subtotal_cents' => 12000,
+        'total_cents' => 12000,
+    ]);
+    app(\App\Ark\Operations\Financial\EstimateTotalsCalculator::class)->recalculateRepairOrder($repairOrder->fresh());
+
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $revision = presentCustomerEstimate($repairOrder->fresh(), $advisor);
+    $plain = str_repeat('q', 64);
+    EstimateAccessToken::createForPlainToken($repairOrder, $plain);
+    $presentation = app(CustomerEstimatePresentation::class);
+    $priorAmount = (int) data_get($revision->snapshot_json, 'totals.total_cents');
+    $addedAmount = $presentation->presentedAuthorizedAmountCents($revision, [(int) $recommended->id]);
+
+    $this->post(route('portal.estimates.authorize', ['token' => $plain]), [
+        'confirmed_name' => 'Riley Nguyen',
+        'presentation_revision_id' => $revision->id,
+        'presentation_fingerprint' => $revision->fingerprint,
+        'concern_dispositions' => [
+            $recommended->id => RepairOrderConcernDisposition::Approved->value,
+        ],
+    ])->assertRedirect()->assertSessionHas('portal_authorization');
+
+    $approval = ApprovalEvent::query()->where('visit_id', $repairOrder->id)->latest('id')->first();
+    $approvedAfter = app(\App\Ark\Operations\Financial\EstimateTotalsCalculator::class)
+        ->totalsForApprovedWork($repairOrder->fresh())
+        ->totalCents();
+
+    expect($priorAmount)->toBeGreaterThan(0)
+        ->and($addedAmount)->toBeGreaterThan($priorAmount)
+        ->and($approval?->approved_amount_cents)->toBe($addedAmount)
+        ->and($approval?->approved_amount_cents)->toBe($approvedAfter)
+        ->and($approval?->presentation_revision_id)->toBe($revision->id);
+});
+
 test('token mint after presentation still refuses incidental review when every credential is revoked', function () {
     [$repairOrder] = independentIaRepairOrder();
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
