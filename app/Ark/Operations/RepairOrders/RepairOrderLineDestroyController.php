@@ -6,6 +6,7 @@ use App\Ark\Operations\Maintenance\CancelEngineOilServiceAction;
 use App\Ark\Operations\Maintenance\MaintenanceService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use RuntimeException;
 
 class RepairOrderLineDestroyController
 {
@@ -35,7 +36,13 @@ class RepairOrderLineDestroyController
                 ->with(WorksheetContinuity::SESSION_SCOPE, WorksheetContinuity::LINES);
         }
 
-        $destroyLine->destroy($repairOrder, $line, $request->user());
+        try {
+            $destroyLine->destroy($repairOrder, $line, $request->user());
+        } catch (RuntimeException $exception) {
+            return redirect()
+                ->back()
+                ->withErrors(['line' => $exception->getMessage()]);
+        }
 
         return redirect()
             ->route('operations.repair-orders.show', $repairOrder)

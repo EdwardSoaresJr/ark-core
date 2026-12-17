@@ -299,6 +299,25 @@
                             <input type="hidden" name="capture_method" x-bind:value="method === 'keyed' ? 'keyed' : 'terminal'">
                             <input type="hidden" name="device_ref" x-bind:value="method === 'terminal' ? deviceRef : ''">
                             <input type="hidden" name="source_token" x-bind:value="sourceToken">
+                            @php
+                                $processorChoices = array_values(array_filter(
+                                    $readiness['processor_choices'] ?? [],
+                                    fn ($choice) => is_array($choice) && ($choice['available'] ?? false),
+                                ));
+                            @endphp
+                            @if (count($processorChoices) > 1)
+                                <label class="d-block mb-2">
+                                    <span class="form-label">Card processor for this payment</span>
+                                    <select name="processor" class="form-select" data-payment-processor-choice>
+                                        @foreach ($processorChoices as $choice)
+                                            <option value="{{ $choice['id'] }}" @selected(($readiness['preferred_processor'] ?? null) === $choice['id'])>
+                                                {{ $choice['label'] }}{{ ! empty($choice['recommended']) ? ' (recommended)' : '' }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    <span class="form-hint">This choice applies only to this payment. It does not change the shop preference.</span>
+                                </label>
+                            @endif
                             @if (app()->environment('local', 'testing') && ($readiness['provider'] ?? null) !== 'square')
                                 <input type="hidden" name="stub_scenario" value="{{ request('stub_scenario', 'immediate_success') }}">
                             @endif

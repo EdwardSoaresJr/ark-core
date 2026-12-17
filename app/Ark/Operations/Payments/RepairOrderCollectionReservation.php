@@ -334,14 +334,19 @@ final class RepairOrderCollectionReservation
             : max(0, $this->depositGuard->remainingAllowedDepositCents($repairOrder));
 
         if ($reserved > $collectible) {
-            throw new RuntimeException('A payment is still in progress. Resolve or cancel that payment before reducing the amount due.');
+            throw new RuntimeException(self::unresolvedPaymentMessage('reducing the amount due'));
         }
     }
 
     public function assertNoOpenCollection(RepairOrder $repairOrder): void
     {
         if ($this->reservedCents($repairOrder) > 0) {
-            throw new RuntimeException('A payment is still in progress. Resolve or cancel that payment before closing this repair order.');
+            throw new RuntimeException(self::unresolvedPaymentMessage('closing this repair order'));
         }
+    }
+
+    public static function unresolvedPaymentMessage(string $blockedAction): string
+    {
+        return 'A card payment is still in progress. Open the payment panel on this repair order to review that payment, then finish or cancel it before '.$blockedAction.'.';
     }
 }

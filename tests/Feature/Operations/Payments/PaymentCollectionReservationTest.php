@@ -142,6 +142,50 @@ test('an in-flight reservation hides collection and caps the displayed limit', f
         ->and($presenter['depositBlockingReason'])->toBe('A payment is already in progress.');
 });
 
+test('reducing a line while a card payment is unresolved is refused with review guidance', function () {
+    $repairOrder = repairOrderWithSuggestedPartDeposit();
+    $line = $repairOrder->lines()->where('type', 'part')->firstOrFail();
+    $allowed = app(\App\Ark\Operations\Financial\RepairOrderDepositRecordingGuard::class)
+        ->remainingAllowedDepositCents($repairOrder);
+    reservationDepositAttempt($repairOrder, $allowed);
+    $manager = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+
+    $this->actingAs($manager)
+        ->from(route('operations.repair-orders.show', $repairOrder))
+        ->patch(route('operations.repair-orders.lines.update', [$repairOrder, $line]), [
+            'repair_order_concern_id' => $line->repair_order_concern_id,
+            'type' => $line->type->value,
+            'description' => $line->description,
+            'quantity' => '1.00',
+            'unit_price' => '1.00',
+        ])
+        ->assertRedirect()
+        ->assertSessionHasErrors('line');
+
+    expect((int) $line->fresh()->unit_price_cents)->toBe(10000)
+        ->and(session('errors')->first('line'))->toContain('Open the payment panel');
+});
+
+test('a line description can change while a card payment is unresolved', function () {
+    $repairOrder = repairOrderWithSuggestedPartDeposit();
+    $line = $repairOrder->lines()->where('type', 'part')->firstOrFail();
+    $allowed = app(\App\Ark\Operations\Financial\RepairOrderDepositRecordingGuard::class)
+        ->remainingAllowedDepositCents($repairOrder);
+    reservationDepositAttempt($repairOrder, $allowed);
+
+    $this->actingAs(User::factory()->create()->assignRole(ArkRole::Advisor->value))
+        ->patch(route('operations.repair-orders.lines.update', [$repairOrder, $line]), [
+            'repair_order_concern_id' => $line->repair_order_concern_id,
+            'type' => $line->type->value,
+            'description' => 'Brake pads, noted',
+            'quantity' => '1.00',
+            'unit_price' => '100.00',
+        ])
+        ->assertRedirect();
+
+    expect($line->fresh()->description)->toBe('Brake pads, noted');
+});
+
 test('a customer receipt is available only after the payment is persisted', function () {
     $repairOrder = financialCloseoutRepairOrder();
     issueFinalInvoiceFor($repairOrder);

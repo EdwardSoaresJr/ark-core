@@ -41,7 +41,10 @@ final class SelectTaxProfileOnRepairOrderAction
             throw new RuntimeException('Terminal repair orders cannot change tax jurisdiction.');
         }
 
-        return DB::transaction(function () use ($repairOrder, $profileKey, $locationKind, $serviceAddress, $confirmed): RepairOrder {
+        $reservation = app(\App\Ark\Operations\Payments\RepairOrderCollectionReservation::class);
+
+        return $reservation->transaction(function () use ($repairOrder, $profileKey, $locationKind, $serviceAddress, $confirmed, $reservation): RepairOrder {
+            $reservation->lock($repairOrder);
             /** @var RepairOrder $locked */
             $locked = RepairOrder::query()->whereKey($repairOrder->id)->lockForUpdate()->firstOrFail();
             $locked->ensureOpenForEditing();
@@ -87,6 +90,7 @@ final class SelectTaxProfileOnRepairOrderAction
             $this->calculator->ensureFinancialTotalsAreCurrent(
                 $locked->fresh(['lines', 'concerns', 'customer']),
             );
+            $reservation->assertReservedCapacityStillCollectible($locked->fresh());
 
             return $locked->fresh(['lines', 'concerns', 'customer', 'vehicle']);
         });

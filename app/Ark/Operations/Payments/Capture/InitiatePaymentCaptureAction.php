@@ -114,6 +114,9 @@ final class InitiatePaymentCaptureAction
         if (! empty($input['stub_scenario'])) {
             $body['stub_scenario'] = (string) $input['stub_scenario'];
         }
+        if (in_array($input['processor'] ?? null, ['ark_pay', 'square'], true)) {
+            $body['processor'] = (string) $input['processor'];
+        }
 
         $response = $this->client->createCapture($body);
 

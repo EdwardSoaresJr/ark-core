@@ -27,6 +27,7 @@ final class CaptureOutcome
             'timeout',
             'transport_error',
             'ambiguous',
+            'processor_unavailable',
         ], true)) {
             return true;
         }

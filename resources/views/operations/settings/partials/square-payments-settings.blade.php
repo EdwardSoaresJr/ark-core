@@ -30,15 +30,62 @@
 </div>
 
 <div class="card-body">
+    @php
+        $cardProcessorPreference = app(\App\Ark\Operations\Payments\CardProcessorPreference::class)->current();
+    @endphp
+
     @if ($platformPaymentsCapture)
         <div class="alert alert-success" role="status" data-card-capture-status="connected">
             Card capture is connected for this shop.
         </div>
-    @else
+    @endif
+
+    @if ($platformPaymentsCapture && ($cardProcessorPreference['available'] ?? false))
+        <form method="POST" action="{{ route('operations.settings.shop.card-processor.update') }}" class="mb-4" style="max-width: 48rem" data-settings-card-processor>
+            @csrf
+            @method('PATCH')
+            <h3 class="mb-1">Card processor for new payments</h3>
+            <p class="text-secondary small">
+                ARK Pay is the recommended card processor. Square stays available when it is connected.
+                Connecting or disconnecting a processor does not change this choice.
+                A payment already started stays with the processor that started it.
+            </p>
+            <fieldset>
+                <legend class="form-label">Use for new card payments</legend>
+                @foreach ($cardProcessorPreference['choices'] as $choice)
+                    <label class="form-check">
+                        <input
+                            class="form-check-input"
+                            type="radio"
+                            name="processor"
+                            value="{{ $choice['id'] }}"
+                            @checked(old('processor', $cardProcessorPreference['preferred']) === $choice['id'])
+                            @disabled(! $choice['available'])
+                        >
+                        <span class="form-check-label">
+                            {{ $choice['label'] }}
+                            @if ($choice['recommended'])
+                                <span class="text-secondary">Recommended</span>
+                            @endif
+                            @unless ($choice['available'])
+                                <span class="text-secondary">Not connected</span>
+                            @endunless
+                        </span>
+                    </label>
+                @endforeach
+            </fieldset>
+            @error('processor')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+            <div class="d-flex justify-content-end border-top pt-3 mt-3">
+                <button type="submit" class="btn btn-primary">Save card processor</button>
+            </div>
+        </form>
+    @endif
+
+    @unless ($platformPaymentsCapture)
         <div class="alert alert-secondary" role="status" data-card-capture-status="not-connected">
             Integrated card capture is not available on standalone Core. Record Payment still works on the repair order.
         </div>
-    @endif
+    @endunless
 
     @if ($platformPaymentsCapture)
     <form method="POST" action="{{ route('operations.settings.shop.payments.update') }}" style="max-width: 48rem" data-settings-card-payments>
