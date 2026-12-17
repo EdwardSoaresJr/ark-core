@@ -1,6 +1,6 @@
 # Implementation slices
 
-Not authorized until owner approval and independent review. Integrity remediation can ship on the current lifecycle. Estimates workspace, four-state projection, and four-column Shop Board wait until those integrity defects are closed or explicitly accepted. Canned Jobs Phase 1b, PRs #385 and #387, SaaS onboarding, VizyPay, Business Planner, and the hosted pin are excluded. Issue #388 is later.
+Slice I-A is merged. Slice I-B architecture is owner-accepted and not implemented. I-B overlapping lifecycle and financial writer implementation is conditionally authorized and remains HOLD until the accepted payment collection-reservation authority is integrated into canonical Core main. An open PR, staging branch, or local test result is insufficient. Integrity remediation can ship on the current lifecycle. Estimates workspace, four-state projection, and four-column Shop Board wait until those integrity defects are closed or explicitly accepted. Canned Jobs Phase 1c, SaaS onboarding, VizyPay, Business Planner, and the hosted pin are excluded. Issue #388 is later.
 
 ## Dependency graph
 
@@ -45,7 +45,7 @@ Ledger void, warranty coverage, and full invoicing redesign stay off this graph.
 | Slice | May proceed independently? | Shared authority required first |
 | --- | --- | --- |
 | I-A | Yes, on current lifecycle | I0 on the Core revision being changed. Hosted release waits for I0 pin. |
-| I-B | Yes, after or beside I-A | Current closeout/invoice authorities. Not presentation. |
+| I-B | After I-A, and only after the accepted payment collection-reservation authority is integrated into canonical Core main. An open PR, staging branch, or local test result is insufficient. | Current closeout/invoice authorities plus accepted collection reservation, financial lock, and I0 invoice readiness. Preserve I-A presentation authority. |
 | I-C | Yes, after or beside I-A | Current permission and I0 writers. |
 | R | No | I-A presentation persistence and doorway filter. |
 | L | No | R, or at least I-A if L is limited to staff primary-state mapping with no customer-surface change. Recommended: after R. |
@@ -68,7 +68,7 @@ See [FIRST_INTEGRITY_PR.md](FIRST_INTEGRITY_PR.md). Confidentiality, complete co
 
 ## Slice I-B / I-C
 
-Unchanged later integrity PRs. Historical import Closed mapping (DEF-68) and catalog backfill (DEF-70) stay documented hazards, not writers.
+I-B binding contract: [docs/operations/slice-i-b-implementation-contract.md](../../../operations/slice-i-b-implementation-contract.md). Implementation sequence is in that contract. I-C remains a separate later integrity PR. Historical import Closed mapping (DEF-68) and catalog backfill (DEF-70) stay documented hazards, not writers. I-B does not rewrite historical Lost `diagnostic_only` rows.
 
 ## Slice R
 

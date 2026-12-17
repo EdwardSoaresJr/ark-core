@@ -60,7 +60,8 @@ During dual-write, reports that must not move keep reading legacy slugs until a 
 - Measure approval duration from presentation.
 - Measure waiting parts from remaining authorized work, after fixing the `===` mismatch.
 - Keep Lost out of sales.
-- Distinguish Completed No Charge, Closed No Sale, and Lost opportunity so complimentary assessments do not inflate lost-opportunity counts and unperformed no-sale visits do not inflate production or conversion metrics (D-10).
+- Distinguish Completed No Charge, Closed No Sale, and Lost opportunity so complimentary assessments do not inflate lost-opportunity counts and unperformed no-sale visits do not inflate production or conversion metrics (D-10, owner-accepted).
+- Recognize on-account sales at `posted_at` in the same close transaction that establishes `posted_to_receivables_at`. Later collection must not recognize the same revenue twice.
 - Current courtesy/goodwill posted-sales treatment stays until a later reporting slice changes it.
 - Count custom slugs by catalog mapping, not `enum()`.
 - Unify open-RO counts.

@@ -47,16 +47,16 @@ Paid close posts if invoice issued, balance zero, not lost, I0 finalization read
 
 Zero-dollar / no-work today: Lost reasons include `diagnostic_only`, `duplicate_cleanup`, and `no_response` (`RepairOrderLostReason`). A $0 approved visit can close Paid if a final invoice exists and balance is zero. Final invoice generation currently requires Completed, Invoiced, or Ready Pickup **and** approved invoiceable work (`RepairOrderFinalInvoiceEligibility`, `GenerateInvoiceSnapshotAction::hasApprovedInvoiceableWork`). Lost bypasses those closeout invoice rules. Courtesy, trade, and goodwill currently remain in posted invoice sales; the waiver is excluded separately (`RepairOrderCollectionDisposition::excludesFromPostedSales`, `OperationalReportTotals`).
 
-Recommended D-10 split, pending owner acceptance. Do not automatically classify every complimentary assessment as Lost. Do not add primary states or Kanban columns. Do not fabricate authorization, revenue, payment, invoice activity, or performed work.
+Owner-accepted D-10 split, 17 December 2026. Do not automatically classify every complimentary assessment as Lost. Do not add primary states or Kanban columns. Do not fabricate authorization, revenue, payment, invoice activity, or performed work. Binding I-B contract: [docs/operations/slice-i-b-implementation-contract.md](../../../operations/slice-i-b-implementation-contract.md).
 
-| Scenario | Recommended outcome | Durable financial record |
+| Scenario | Accepted outcome | Durable financial record |
 | --- | --- | --- |
 | Complimentary assessment performed, no repair required | Completed, No Charge | $0 invoice if approved invoiceable performed work exists; otherwise a performed-service close record. Not Lost. No invented Approved repair. |
 | Complimentary assessment performed, repairs recommended but declined | Completed, No Charge for the performed assessment | Same $0 / performed-service rule. Declined recommendations stay follow-up. No sales post for unperformed repairs. |
 | Customer cancels before arrival | Closed, No Sale, with reason | No invoice. Lost opportunity if a sales opportunity existed. |
 | Customer declines all work, no services performed | Closed, No Sale / Lost opportunity | No invoice for unperformed work. Staff close. Do not auto-close. |
-| Authorized $0 inspection or service, performed | Paid after $0 invoice if balance is zero | Existing $0 Paid path. Not Lost. |
-| Warranty or goodwill, no customer balance | Existing warranty / on-account or collection disposition `courtesy` / `goodwill` | Do not invent customer payment. Current posted-sales treatment of courtesy/goodwill stays until a later reporting slice changes it. |
+| Authorized $0 inspection or service, performed | Completed No Charge after a $0 invoice | Financially settled because no balance is owed. Not cash paid. Not Lost. |
+| Warranty or comeback, no customer charge | Completed No Charge. Existing billing posture retained | Do not invent customer payment. Courtesy/goodwill waiver remains a separate collection disposition. Current posted-sales treatment of courtesy/goodwill stays until a later reporting slice changes it. |
 
 I-A does not change closeout. Historical Lost `diagnostic_only` rows stay stored.
 
@@ -92,7 +92,7 @@ New RO linked to prior vehicle/customer. Do not reopen the closed financial docu
 
 ## Lost close from Waiting Approval
 
-Default graph allows waiting_approval → closed for admin/advisor. Current Core uses Lost from Estimates to close some no-work / declined-all visits without fabricating invoice payment. Keep an explicit close reason. Do not auto-close on decline-all without staff confirmation. Recommended D-10 later distinguishes Closed No Sale from Lost opportunity. A performed complimentary assessment is not that Lost path.
+Default graph allows waiting_approval → closed for admin/advisor. Current Core uses Lost from Estimates to close some no-work / declined-all visits without fabricating invoice payment. Keep an explicit close reason. Do not auto-close on decline-all without staff confirmation. Owner-accepted D-10 distinguishes Closed No Sale from Lost opportunity. The earlier recommended wording is superseded. A performed complimentary assessment is not that Lost path.
 
 ## Integrity remediation before four-state migration
 
