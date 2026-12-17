@@ -72,6 +72,10 @@ class PortalEstimateAuthorizeController
             ->mapWithKeys(fn (string $disposition, string|int $concernId): array => [(int) $concernId => $disposition])
             ->all();
 
+        if (! $accessToken->fresh()?->isUsable()) {
+            abort(404);
+        }
+
         if ($presentation->isIdempotentAuthorizationReplay(
             $repairOrder,
             $identity['presentation_revision_id'],
@@ -198,13 +202,30 @@ class PortalEstimateAuthorizeController
             $concernDispositions,
             $revision,
             $accessTokenId,
+            $billableWorkReadiness,
         ) {
+            $locked = RepairOrder::query()->whereKey($repairOrder->id)->lockForUpdate()->firstOrFail();
             $lockedToken = EstimateAccessToken::query()->whereKey($accessTokenId)->lockForUpdate()->first();
             if ($lockedToken === null || ! $lockedToken->isUsable()) {
                 return 'revoked';
             }
 
-            $locked = RepairOrder::query()->whereKey($repairOrder->id)->lockForUpdate()->firstOrFail();
+            $locked->load([
+                'concerns' => fn ($query) => $query->lockForUpdate(),
+                'concerns.lines' => fn ($query) => $query->lockForUpdate(),
+                'lines' => fn ($query) => $query->lockForUpdate(),
+            ]);
+            $presentation->forgetCurrentRevision($locked);
+
+            if ($locked->isTerminal()) {
+                return null;
+            }
+
+            try {
+                $billableWorkReadiness->assertRepairOrderReadyForCustomerEstimate($locked);
+            } catch (\Illuminate\Validation\ValidationException) {
+                return null;
+            }
 
             if (! $presentation->submittedRevisionMatches(
                 $locked,
@@ -213,6 +234,54 @@ class PortalEstimateAuthorizeController
             )) {
                 return null;
             }
+
+            if ($presentation->isIdempotentAuthorizationReplay(
+                $locked,
+                $data['presentation_revision_id'],
+                $data['presentation_fingerprint'],
+                $concernDispositions,
+            )) {
+                return $locked->approvalEvents()->latest('id')->first();
+            }
+
+            $current = $presentation->currentRevision($locked);
+            if ($current === null) {
+                return null;
+            }
+
+            $pendingIds = $presentation->pendingPresentedConcerns($locked)
+                ->pluck('id')
+                ->map(fn (mixed $id): int => (int) $id)
+                ->sort()
+                ->values()
+                ->all();
+            $submittedIds = collect($concernDispositions)
+                ->keys()
+                ->map(fn (int|string $id): int => (int) $id)
+                ->sort()
+                ->values()
+                ->all();
+
+            if ($pendingIds === [] || $submittedIds !== $pendingIds) {
+                return null;
+            }
+
+            $approvedConcernIds = collect($concernDispositions)
+                ->filter(fn (string $disposition): bool => $disposition === RepairOrderConcernDisposition::Approved->value)
+                ->keys()
+                ->map(fn (int|string $id): int => (int) $id)
+                ->values()
+                ->all();
+            $presentedAmountCents = $presentation->presentedAuthorizedAmountCents($current, $approvedConcernIds);
+            $approvedCount = count($approvedConcernIds);
+            $approvalType = $approvedCount === count($pendingIds) && $approvedCount > 0
+                ? ApprovalType::Repair
+                : ApprovalType::Partial;
+
+            $authorizedSnapshot = is_array($current->snapshot_json) ? $current->snapshot_json : [];
+            $authorizedSnapshot['authorization_request'] = [
+                'concern_dispositions' => $concernDispositions,
+            ];
 
             return $recordAuthorization->execute(
                 repairOrder: $locked,
@@ -223,9 +292,9 @@ class PortalEstimateAuthorizeController
                 notes: filled($data['notes'] ?? null) ? trim($data['notes']) : null,
                 concernDispositions: $concernDispositions,
                 signatureDataUrl: filled($data['signature_data'] ?? null) ? trim($data['signature_data']) : null,
-                presentationRevisionId: $revision->id,
-                presentationFingerprint: $revision->fingerprint,
-                authorizedSnapshot: $revision->snapshot_json,
+                presentationRevisionId: $current->id,
+                presentationFingerprint: $current->fingerprint,
+                authorizedSnapshot: $authorizedSnapshot,
             );
         });
 

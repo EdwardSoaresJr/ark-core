@@ -147,10 +147,7 @@ class RepairOrderShowController
             ...InspectionWorkspaceTabBadgeProjection::for($repairOrder, $request->user()),
             'recommendationAwareness' => RecommendationAwarenessProjection::forRepairOrder($repairOrder),
             'presentationRevision' => $presentationRevision = $presentation->currentRevision($repairOrder),
-            'presentationReviewRequired' => $presentationReviewRequired = (bool) $repairOrder->presentation_review_required
-                || ($presentationRevision === null && $repairOrder->concerns->contains(
-                    fn ($concern): bool => $concern->disposition === \App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition::Recommended,
-                )),
+            'presentationReviewRequired' => $presentationReviewRequired = $presentation->reviewRequired($repairOrder),
             'presentationReviewExplanation' => $presentationReviewRequired
                 ? $presentation->reviewExplanation($repairOrder)
                 : null,

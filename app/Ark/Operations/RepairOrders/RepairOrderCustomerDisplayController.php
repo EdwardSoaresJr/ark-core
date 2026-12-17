@@ -20,6 +20,7 @@ final class RepairOrderCustomerDisplayController
             'refreshSeconds' => 8,
             'presentationReviewRequired' => $presentation->reviewRequired($repairOrder),
             'presentationReviewExplanation' => $presentation->reviewExplanation($repairOrder),
+            'presentationRevision' => $presentation->currentRevision($repairOrder),
         ]);
     }
 

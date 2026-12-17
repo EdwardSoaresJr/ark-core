@@ -3,7 +3,6 @@
 namespace App\Ark\Operations\Portal;
 
 use App\Ark\Operations\Customers\Customer;
-use App\Ark\Operations\Documents\CustomerFacingEstimateStatus;
 use App\Ark\Operations\Documents\EstimateDocument;
 use App\Ark\Operations\Documents\EstimateDocumentService;
 use App\Ark\Operations\Evidence\EvidenceProjection;
@@ -27,7 +26,6 @@ final class PortalEstimatePage
         private readonly PortalEstimateAuthorization $authorization,
         private readonly EstimateDocumentService $documents,
         private readonly CardPresentCaptureProjection $capture,
-        private readonly CustomerFacingEstimateStatus $estimateStatus,
         private readonly PortalVehicleRecordsLink $vehicleRecordsLink,
         private readonly PortalEstimatePreparedOn $preparedOn,
         private readonly PortalEstimateDepositProjection $depositProjection,
@@ -102,12 +100,11 @@ final class PortalEstimatePage
             ->where('document_type', 'estimate')
             ->first();
 
+        $customerCanAuthorize = $this->presentation->canCustomerAuthorize($repairOrder);
         $pendingConcerns = $staffPreview
-            ? $this->authorization->pendingRecommendedConcerns($repairOrder)
+            ? ($customerCanAuthorize ? $this->authorization->pendingRecommendedConcerns($repairOrder) : collect())
             : $this->presentation->pendingPresentedConcerns($repairOrder);
-        $canAuthorize = $staffPreview
-            ? $this->authorization->canAuthorize($repairOrder)
-            : $this->presentation->canCustomerAuthorize($repairOrder);
+        $canAuthorize = $customerCanAuthorize && (! $staffPreview || $this->authorization->canAuthorize($repairOrder));
         $revision = $this->presentation->currentRevision($repairOrder);
 
         // Existing tokens must not expose newly unresolved billable work as a legitimate quote.
@@ -197,7 +194,8 @@ final class PortalEstimatePage
             'customerFirstName' => $customerFirstName !== '' ? $customerFirstName : null,
             'shopDisplayName' => ShopSettings::current()->displayName(),
             'shopHeadline' => null,
-            'customerStatusLabel' => $this->estimateStatus->labelForRepairOrder($repairOrder),
+            'customerStatusLabel' => $this->presentation->customerStatusLabel($repairOrder),
+            'presentationAwaitsShopUpdate' => ! $staffPreview && $this->presentation->presentedScopeAwaitsShopUpdate($repairOrder),
             'signatureRequired' => ShopSettings::current()->portalSignatureRequired(),
             'authorizationLanguage' => ShopSettings::current()->authorizationLanguage(),
             'staffPreview' => $staffPreview,

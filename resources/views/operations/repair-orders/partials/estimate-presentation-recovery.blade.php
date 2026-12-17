@@ -22,13 +22,13 @@
         @endif
         <form method="post" action="{{ route('operations.repair-orders.estimate-presentation.store', $repairOrder) }}" class="d-inline">
             @csrf
-            <button type="submit" class="btn btn-sm btn-primary">Request Approval</button>
+            <button type="submit" class="btn btn-sm btn-primary">{{ $revision === null ? 'Request Approval' : 'Re-present estimate' }}</button>
         </form>
         <form method="post" action="{{ route('operations.repair-orders.customer-access.revoke', $repairOrder) }}" class="d-inline ms-2">
             @csrf
             <button type="submit" class="btn btn-sm">Revoke customer access</button>
         </form>
-        <p class="small text-secondary mt-2 mb-0">Request Approval presents the eligible scope. It does not send a text or email.</p>
+        <p class="small text-secondary mt-2 mb-0">{{ $revision === null ? 'Request Approval presents the eligible scope.' : 'Re-presenting confirms the current eligible scope.' }} It does not send a text or email.</p>
     </div>
 @elseif ($canPresent && $revision !== null && ! ($isTerminal ?? false))
     <div class="alert alert-light border" role="status" data-estimate-presentation-current>

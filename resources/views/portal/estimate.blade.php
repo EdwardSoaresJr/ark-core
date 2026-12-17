@@ -12,7 +12,7 @@
         $approvalForecast = is_array($snapshot['approval_forecast'] ?? null)
             ? $snapshot['approval_forecast']
             : null;
-        if (($approvalForecast['visible'] ?? false) === true) {
+        if (($approvalForecast['visible'] ?? false) === true && (int) ($approvalForecast['approved_cents'] ?? 0) > 0) {
             $totalsBreakdown['total_label'] = $approvalForecast['breakdown_label'] ?? 'Approved';
             $totalsBreakdown['final_emphasis'] = false;
         }
@@ -45,6 +45,9 @@
                 <div class="portal-estimate-staff-banner mb-5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
                     <p class="font-semibold">Staff preview</p>
                     <p class="mt-1 text-amber-900/90">This view is not logged as a customer opening the estimate.</p>
+                    @if (! ($canAuthorize ?? false))
+                        <p class="mt-1 text-amber-900/90">The customer cannot approve this preview. Present the current commercial revision before the customer can authorize.</p>
+                    @endif
                 </div>
             @endif
 
@@ -92,6 +95,13 @@
                     'payingRemaining' => $payingRemaining,
                 ])
             </div>
+
+            @if (! empty($presentationAwaitsShopUpdate ?? false))
+                <div class="mt-5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950" role="status">
+                    <p class="font-semibold">The shop updated this estimate</p>
+                    <p class="mt-1">You can review the last presented revision. Approval is available after the shop confirms the current commercial revision.</p>
+                </div>
+            @endif
 
             @if (! empty($customerFacingBlocked ?? false))
                 <div class="mt-5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950" role="alert">
@@ -286,7 +296,7 @@
                 ])
 
                 <p class="text-sm text-slate-600">
-                    {{ $snapshot['intake']['concern_summary'] ?? 'Estimate details are being prepared.' }}
+                    {{ filled($snapshot['intake']['concern_summary'] ?? null) ? $snapshot['intake']['concern_summary'] : 'Estimate details are being prepared.' }}
                 </p>
             </div>
 

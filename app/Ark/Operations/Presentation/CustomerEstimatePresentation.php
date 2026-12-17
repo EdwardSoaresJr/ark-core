@@ -42,6 +42,10 @@ final class CustomerEstimatePresentation
             return false;
         }
 
+        if (! hash_equals($revision->fingerprint, $this->fingerprint($revision->snapshot_json))) {
+            return false;
+        }
+
         return hash_equals(
             $revision->fingerprint,
             $this->snapshots->liveFingerprintForPresentedScope($repairOrder, $revision),
@@ -138,6 +142,22 @@ final class CustomerEstimatePresentation
             return false;
         }
 
+        $recorded = data_get($latest->authorized_snapshot_json, 'authorization_request.concern_dispositions');
+        if (is_array($recorded) && $recorded !== []) {
+            $normalizedRecorded = [];
+            foreach ($recorded as $concernId => $disposition) {
+                $normalizedRecorded[(int) $concernId] = (string) $disposition;
+            }
+            ksort($normalizedRecorded);
+            $normalizedSubmitted = [];
+            foreach ($concernDispositions as $concernId => $disposition) {
+                $normalizedSubmitted[(int) $concernId] = (string) $disposition;
+            }
+            ksort($normalizedSubmitted);
+
+            return $normalizedSubmitted === $normalizedRecorded;
+        }
+
         $repairOrder->loadMissing('concerns');
         foreach ($concernDispositions as $concernId => $disposition) {
             $concern = $repairOrder->concerns->firstWhere('id', (int) $concernId);
@@ -147,6 +167,25 @@ final class CustomerEstimatePresentation
         }
 
         return $concernDispositions !== [];
+    }
+
+    public function customerStatusLabel(RepairOrder $repairOrder): string
+    {
+        if ($this->presentedScopeAwaitsShopUpdate($repairOrder)) {
+            return 'Estimate updated';
+        }
+
+        return app(\App\Ark\Operations\Documents\CustomerFacingEstimateStatus::class)
+            ->labelForSnapshot($this->customerSnapshot($repairOrder));
+    }
+
+    public function presentedScopeAwaitsShopUpdate(RepairOrder $repairOrder): bool
+    {
+        $revision = $this->currentRevision($repairOrder);
+
+        return $revision instanceof EstimatePresentationRevision
+            && $this->pendingPresentedConcerns($repairOrder)->isNotEmpty()
+            && ! $this->revisionIsEligibleForAuthorization($repairOrder, $revision);
     }
 
     public function customerMayReviewEstimate(RepairOrder $repairOrder): bool
@@ -184,12 +223,17 @@ final class CustomerEstimatePresentation
             return true;
         }
 
+        $revision = $this->currentRevision($repairOrder);
+        if ($revision instanceof EstimatePresentationRevision && ! $this->revisionIsEligibleForAuthorization($repairOrder, $revision)) {
+            return true;
+        }
+
         $repairOrder->loadMissing('concerns');
         $hasRecommended = $repairOrder->concerns->contains(
             fn (RepairOrderConcern $concern): bool => $concern->disposition === RepairOrderConcernDisposition::Recommended,
         );
 
-        return $hasRecommended && $this->currentRevision($repairOrder) === null;
+        return $hasRecommended && $revision === null;
     }
 
     public function reviewExplanation(RepairOrder $repairOrder): ?string
@@ -200,6 +244,11 @@ final class CustomerEstimatePresentation
 
         if ($repairOrder->presentation_review_reason === 'ambiguous_historical_recommended') {
             return 'Customer visibility needs review. Existing send, view, token, or hub records cannot prove the commercial revision previously shown. Recommended work stays hidden until you present the selected scope.';
+        }
+
+        $revision = $this->currentRevision($repairOrder);
+        if ($revision instanceof EstimatePresentationRevision && ! $this->revisionIsEligibleForAuthorization($repairOrder, $revision)) {
+            return 'The customer still sees the last presented revision. Re-present the current eligible scope before the customer can authorize this estimate. Re-presentation does not send a text or email.';
         }
 
         return 'Recommended work is not yet presented to the customer. Review the eligible scope and present it before sharing a customer link.';
@@ -213,53 +262,81 @@ final class CustomerEstimatePresentation
         return $this->currentRevision($repairOrder)?->lineIds() ?? [];
     }
 
+    public function forgetCurrentRevision(RepairOrder $repairOrder): void
+    {
+        $this->snapshots->forgetCurrentRevision($repairOrder);
+    }
+
     public function presentedAuthorizedAmountCents(EstimatePresentationRevision $revision, array $approvedConcernIds): int
     {
         $snapshot = is_array($revision->snapshot_json) ? $revision->snapshot_json : [];
-        $total = 0;
-
-        foreach ($snapshot['concerns'] ?? [] as $concern) {
-            if (! is_array($concern)) {
-                continue;
-            }
-            if (! in_array((int) ($concern['id'] ?? 0), $approvedConcernIds, true)) {
-                continue;
-            }
-            $concernTotal = (int) ($concern['total_cents'] ?? $concern['subtotal_cents'] ?? 0);
-            if ($concernTotal === 0) {
-                $lines = is_array($concern['lines'] ?? null) ? $concern['lines'] : [];
-                foreach ($concern['work_groups'] ?? [] as $group) {
-                    if (is_array($group) && is_array($group['lines'] ?? null)) {
-                        $lines = [...$lines, ...$group['lines']];
-                    }
-                }
-                foreach ($lines as $line) {
-                    if (! is_array($line) || ($line['type'] ?? '') === 'note') {
-                        continue;
-                    }
-                    $concernTotal += (int) ($line['total_cents'] ?? $line['subtotal_cents'] ?? 0);
-                }
-            }
-            $total += $concernTotal;
-        }
-
         $presentedIds = $revision->concernIds();
         $allPresentedApproved = $approvedConcernIds !== []
             && count(array_diff($presentedIds, $approvedConcernIds)) === 0
             && count(array_diff($approvedConcernIds, $presentedIds)) === 0;
 
-        if ($allPresentedApproved) {
-            $documentTotal = (int) data_get($snapshot, 'totals.total_cents', 0);
-            if ($documentTotal > 0) {
-                return $documentTotal;
-            }
+        if ($allPresentedApproved && is_array($snapshot['totals'] ?? null) && array_key_exists('total_cents', $snapshot['totals'])) {
+            return (int) $snapshot['totals']['total_cents'];
         }
 
         if ($approvedConcernIds === []) {
             return 0;
         }
 
+        $seen = [];
+        $total = 0;
+        foreach ($snapshot['concerns'] ?? [] as $concern) {
+            if (! is_array($concern) || ! in_array((int) ($concern['id'] ?? 0), $approvedConcernIds, true)) {
+                continue;
+            }
+
+            if (array_key_exists('total_cents', $concern)) {
+                $total += (int) $concern['total_cents'];
+                continue;
+            }
+
+            foreach ($this->uniquePresentedLines($concern) as $line) {
+                $lineId = (int) ($line['id'] ?? 0);
+                if ($lineId !== 0 && isset($seen[$lineId])) {
+                    continue;
+                }
+                if ($lineId !== 0) {
+                    $seen[$lineId] = true;
+                }
+                if (($line['type'] ?? '') === 'note') {
+                    continue;
+                }
+                $total += (int) ($line['total_cents'] ?? $line['subtotal_cents'] ?? 0);
+            }
+        }
+
         return $total;
+    }
+
+    /**
+     * @param  array<string, mixed>  $concern
+     * @return list<array<string, mixed>>
+     */
+    private function uniquePresentedLines(array $concern): array
+    {
+        $lines = [];
+        foreach ($concern['lines'] ?? [] as $line) {
+            if (is_array($line)) {
+                $lines[] = $line;
+            }
+        }
+        foreach ($concern['work_groups'] ?? [] as $group) {
+            if (! is_array($group)) {
+                continue;
+            }
+            foreach ($group['lines'] ?? [] as $line) {
+                if (is_array($line)) {
+                    $lines[] = $line;
+                }
+            }
+        }
+
+        return $lines;
     }
 
     /**

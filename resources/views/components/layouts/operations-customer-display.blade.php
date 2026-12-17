@@ -10,7 +10,7 @@
     @include('partials.branding._favicons')
     @vite(['resources/css/app.css'])
 </head>
-<body class="h-full overflow-hidden bg-slate-100 text-slate-950 antialiased">
+<body class="min-h-full overflow-y-auto bg-slate-100 text-slate-950 antialiased lg:h-full lg:overflow-hidden">
     {{ $slot }}
 
     @if ($refreshSeconds && $fragmentUrl)

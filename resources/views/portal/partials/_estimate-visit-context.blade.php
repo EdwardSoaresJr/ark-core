@@ -3,7 +3,6 @@
     $visitReason = trim((string) (
         (is_array($visit) ? ($visit['concern'] ?? null) : null)
             ?? $snapshot['intake']['visit_reason']
-            ?? $repairOrder->visit_reason
             ?? ''
     ));
     $preferredVisit = trim((string) (is_array($visit) ? ($visit['preferred_visit'] ?? '') : ''));

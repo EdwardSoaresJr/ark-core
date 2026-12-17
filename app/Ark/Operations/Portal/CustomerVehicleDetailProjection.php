@@ -131,7 +131,7 @@ final class CustomerVehicleDetailProjection
      */
     private function activeVisitRow(RepairOrder $repairOrder, Vehicle $vehicle): array
     {
-        $statusLabel = $this->estimateStatus->labelForRepairOrder($repairOrder);
+        $statusLabel = $this->presentation->customerStatusLabel($repairOrder);
         $primaryDocument = $repairOrder->estimateDocuments
             ->filter(fn (EstimateDocument $document): bool => $document->generated_at !== null)
             ->sortByDesc(fn (EstimateDocument $document): int => $document->generated_at?->timestamp ?? 0)

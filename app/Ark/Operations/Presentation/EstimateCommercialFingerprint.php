@@ -259,9 +259,9 @@ final class EstimateCommercialFingerprint
         }
 
         return [
-            'subtotal_cents' => (int) ($totals['subtotal_cents'] ?? 0),
+            'subtotal_cents' => (int) ($totals['subtotal_cents'] ?? $totals['subtotal_before_tax_cents'] ?? 0),
             'discount_cents' => (int) ($totals['discount_cents'] ?? $totals['standing_discount_cents'] ?? 0),
-            'shop_fee_cents' => (int) ($totals['shop_fee_cents'] ?? $totals['fees_cents'] ?? 0),
+            'shop_fee_cents' => (int) ($totals['shop_fee_cents'] ?? $totals['fees_cents'] ?? $totals['allocated_shop_fees_cents'] ?? 0),
             'tax_cents' => (int) ($totals['tax_cents'] ?? 0),
             'total_cents' => (int) ($totals['total_cents'] ?? 0),
         ];

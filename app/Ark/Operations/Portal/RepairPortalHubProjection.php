@@ -78,7 +78,7 @@ final class RepairPortalHubProjection
             'public_code' => $publicCode,
             'vehicle_line' => $vehicleLine !== '' ? $vehicleLine : 'Your vehicle',
             'plate' => $vehicle?->plate,
-            'status_label' => $this->estimateStatus->labelForRepairOrder($repairOrder),
+            'status_label' => $this->presentation->customerStatusLabel($repairOrder),
             'status_detail' => $repairOrder->statusDisplayLabel(),
             'estimate_updated_label' => $estimateUpdatedAt !== null
                 ? 'Updated '.$estimateUpdatedAt->diffForHumans()

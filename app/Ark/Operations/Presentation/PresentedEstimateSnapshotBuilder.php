@@ -125,6 +125,7 @@ final class PresentedEstimateSnapshotBuilder
         $snapshot['presentation_revision_id'] = $revision->id;
         $snapshot['presentation_fingerprint'] = $revision->fingerprint;
         $snapshot['presentation_presented_at'] = $revision->presented_at?->toIso8601String();
+        $snapshot = $this->hideUnpresentedIntake($repairOrder, $snapshot);
 
         return $this->boundary->sanitize($this->presenter->prepare($snapshot));
     }
@@ -281,8 +282,48 @@ final class PresentedEstimateSnapshotBuilder
         $snapshot = $this->overlayAuthorizedHistory($repairOrder, $snapshot);
         $snapshot = $this->rebuildPresentedTotals($snapshot);
         $snapshot = $this->rebuildApprovalForecast($snapshot);
+        $snapshot = $this->hideUnpresentedIntake($repairOrder, $snapshot);
 
         return $this->boundary->sanitize($this->presenter->prepare($snapshot));
+    }
+
+    /**
+     * Intake text must not repeat a concern title the customer is not allowed to see.
+     *
+     * @param  array<string, mixed>  $snapshot
+     * @return array<string, mixed>
+     */
+    private function hideUnpresentedIntake(RepairOrder $repairOrder, array $snapshot): array
+    {
+        $visible = array_flip($this->snapshotConcernIds($snapshot));
+        $repairOrder->loadMissing('concerns');
+        $hiddenTitles = $repairOrder->concerns
+            ->filter(fn (RepairOrderConcern $concern): bool => ! isset($visible[(int) $concern->id]))
+            ->map(fn (RepairOrderConcern $concern): string => trim((string) $concern->summary))
+            ->filter()
+            ->all();
+
+        if ($hiddenTitles === []) {
+            return $snapshot;
+        }
+
+        $intake = is_array($snapshot['intake'] ?? null) ? $snapshot['intake'] : [];
+        foreach (['concern_summary', 'visit_reason'] as $key) {
+            $value = trim((string) ($intake[$key] ?? ''));
+            if ($value !== '' && in_array($value, $hiddenTitles, true)) {
+                $intake[$key] = null;
+            }
+        }
+        $snapshot['intake'] = $intake;
+
+        if (is_array($snapshot['customer_visit'] ?? null)) {
+            $visitConcern = trim((string) ($snapshot['customer_visit']['concern'] ?? ''));
+            if ($visitConcern !== '' && in_array($visitConcern, $hiddenTitles, true)) {
+                $snapshot['customer_visit']['concern'] = null;
+            }
+        }
+
+        return $snapshot;
     }
 
     /**

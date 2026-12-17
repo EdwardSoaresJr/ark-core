@@ -48,7 +48,34 @@ final class PresentEstimateAction
 
         return DB::transaction(function () use ($repairOrder, $actor): EstimatePresentationRevision {
             $locked = RepairOrder::query()->whereKey($repairOrder->id)->lockForUpdate()->firstOrFail();
-            $locked->loadMissing(['concerns.lines', 'lines', 'customer', 'vehicle']);
+
+            if ($locked->isTerminal()) {
+                $current = $this->presentation->currentRevision($locked);
+                if ($current instanceof EstimatePresentationRevision) {
+                    return $current;
+                }
+
+                throw new RuntimeException('Terminal repair orders cannot be changed.');
+            }
+
+            $locked->ensureOpenForEditing();
+            $locked->load([
+                'customer',
+                'vehicle',
+                'concerns' => fn ($query) => $query->lockForUpdate(),
+                'concerns.lines' => fn ($query) => $query->lockForUpdate(),
+                'lines' => fn ($query) => $query->lockForUpdate(),
+            ]);
+
+            if ($locked->customer === null) {
+                throw new RuntimeException('Repair order does not have a customer.');
+            }
+
+            if ($locked->outgoingEstimateIsDraftOnly()) {
+                throw new RuntimeException(RepairOrder::ESTIMATE_SEND_DRAFT_ONLY_MESSAGE);
+            }
+
+            $this->billableWorkReadiness->assertRepairOrderReadyForCustomerEstimate($locked);
 
             $concernIds = $this->snapshots->presentableConcernIds($locked);
             if ($concernIds === []) {
@@ -67,7 +94,10 @@ final class PresentEstimateAction
                     $this->pdfs->generate($current->fresh());
                 }
 
-                return $current->fresh();
+                $current = $current->fresh();
+                $this->assertPresentedPdfReady($current);
+
+                return $current;
             }
 
             $nextNumber = (int) EstimatePresentationRevision::query()
@@ -101,7 +131,20 @@ final class PresentEstimateAction
             $this->snapshots->forgetCurrentRevision($locked);
             $this->pdfs->generate($revision->fresh());
 
-            return $revision->fresh();
+            $revision = $revision->fresh();
+            $this->assertPresentedPdfReady($revision);
+
+            return $revision;
         });
+    }
+
+    private function assertPresentedPdfReady(?EstimatePresentationRevision $revision): void
+    {
+        if (! $revision instanceof EstimatePresentationRevision
+            || ! filled($revision->pdf_path)
+            || ! Storage::disk('local')->exists($revision->pdf_path)
+        ) {
+            throw new RuntimeException('Presented estimate PDF could not be generated.');
+        }
     }
 }

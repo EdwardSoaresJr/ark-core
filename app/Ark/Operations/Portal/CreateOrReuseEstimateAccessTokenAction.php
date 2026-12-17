@@ -42,6 +42,10 @@ final class CreateOrReuseEstimateAccessTokenAction
             throw new RuntimeException('Present the estimate before creating a customer link.');
         }
 
+        if ($actor === null && $this->customerAccessWasRevokedWithoutReplacement($repairOrder)) {
+            throw new RuntimeException('Customer access was revoked. A staff member must share a replacement link.');
+        }
+
         $hadActiveCustomerTokens = $this->hasActiveCustomerTokens($repairOrder);
 
         $plainToken = Str::random(64);
@@ -54,6 +58,16 @@ final class CreateOrReuseEstimateAccessTokenAction
         ]);
 
         return new EstimateAccessTokenResult($token, $plainToken, reused: $hadActiveCustomerTokens);
+    }
+
+    private function customerAccessWasRevokedWithoutReplacement(RepairOrder $repairOrder): bool
+    {
+        $hasRevoked = EstimateAccessToken::query()
+            ->where('repair_order_id', $repairOrder->id)
+            ->whereNotNull('revoked_at')
+            ->exists();
+
+        return $hasRevoked && ! $this->hasActiveCustomerTokens($repairOrder);
     }
 
     private function hasActiveCustomerTokens(RepairOrder $repairOrder): bool

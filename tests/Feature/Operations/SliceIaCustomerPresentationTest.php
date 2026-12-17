@@ -353,6 +353,7 @@ test('customer display does not publish unpresented recommended work', function 
         ->get(route('operations.repair-orders.customer-display', $repairOrder))
         ->assertOk()
         ->assertDontSee('Front brake pads', false)
+        ->assertDontSee('Awaiting your approval', false)
         ->assertSee('Request Approval', false);
 
     presentCustomerEstimate($repairOrder, $advisor);
@@ -579,7 +580,9 @@ test('staff estimate preview mints no customer token and may show unfinished wor
     $this->actingAs($advisor)
         ->get(route('operations.repair-orders.portal-preview', $repairOrder))
         ->assertOk()
-        ->assertSee('Front brake pads', false);
+        ->assertSee('Front brake pads', false)
+        ->assertDontSee('Awaiting your approval', false)
+        ->assertSee('The customer cannot approve this preview', false);
 
     expect(EstimateAccessToken::query()->count())->toBe($before);
 });
