@@ -298,6 +298,9 @@ final class OnlineBooking
             'metadata' => PublicAppointmentRequest::metadataWithAvailability(array_filter([
                 'public_page' => 'book',
                 'public_host' => $input->context['host'] ?? null,
+                'source_page' => filled($input->context['page'] ?? null)
+                    ? mb_substr((string) $input->context['page'], 0, 60)
+                    : null,
                 'booking_mode' => $mode->value,
                 'location' => $input->booking->location->value,
                 'identity' => $input->proof !== null ? 'verified' : 'unverified',

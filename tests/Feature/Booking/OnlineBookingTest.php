@@ -159,6 +159,33 @@ test('a request waits for the shop, reserves nothing, and keeps what the booking
     Event::assertDispatched(AppointmentRequestReceived::class);
 });
 
+test('a request copies the referring cms path onto the lead metadata', function (): void {
+    Event::fake([AppointmentRequestReceived::class]);
+
+    $request = submitOnline([
+        'context' => ['page' => '/brakes', 'host' => 'shop.example.test'],
+    ]);
+
+    expect($request->context['page'])->toBe('/brakes')
+        ->and($request->lead->metadata)->toBeArray()
+        ->and($request->lead->metadata['source_page'] ?? null)->toBe('/brakes')
+        ->and($request->lead->metadata['public_page'] ?? null)->toBe('book')
+        ->and($request->lead->metadata['public_host'] ?? null)->toBe('shop.example.test');
+});
+
+test('a direct book visit does not fabricate source_page on the lead', function (): void {
+    Event::fake([AppointmentRequestReceived::class]);
+
+    $request = submitOnline([
+        'context' => ['host' => 'shop.example.test'],
+    ]);
+
+    expect($request->context)->not->toHaveKey('page')
+        ->and($request->lead->metadata)->toBeArray()
+        ->and($request->lead->metadata)->not->toHaveKey('source_page')
+        ->and($request->lead->metadata['public_page'] ?? null)->toBe('book');
+});
+
 test('staff see the request on the schedule, schedule it, and the request is answered', function (): void {
     Event::fake([AppointmentRequestDecided::class]);
     $request = submitOnline();

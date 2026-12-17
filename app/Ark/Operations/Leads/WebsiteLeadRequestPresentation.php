@@ -89,7 +89,11 @@ final class WebsiteLeadRequestPresentation
         $appointment = $preferredVisit !== null || PublicAppointmentRequest::isBookSurfaceFromLead($lead);
         $when = $this->submittedAtLabel($lead->created_at);
         $host = $this->submissionHost($lead);
+        $sourcePage = $this->submissionSourcePage($lead);
         $submitted = $host !== null ? 'Submitted from '.$host : 'Submitted';
+        if ($sourcePage !== null) {
+            $submitted .= ' · '.$sourcePage;
+        }
 
         $fields = [];
         if ($preferredVisit !== null) {
@@ -156,6 +160,20 @@ final class WebsiteLeadRequestPresentation
         }
 
         return [$preferred, $concern];
+    }
+
+    private function submissionSourcePage(Lead $lead): ?string
+    {
+        $metadata = is_array($lead->metadata) ? $lead->metadata : [];
+        $path = $metadata['source_page'] ?? null;
+
+        if (! is_string($path)) {
+            return null;
+        }
+
+        $path = trim($path);
+
+        return $path !== '' ? $path : null;
     }
 
     private function submissionHost(Lead $lead): ?string
