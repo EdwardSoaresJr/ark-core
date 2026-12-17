@@ -26,6 +26,7 @@ use Tests\Support\FakeStanclTenancy;
 use Tests\TestCase;
 
 require_once __DIR__.'/Support/CannedJobApplyFixture.php';
+require_once __DIR__.'/Support/RepairOrderConcurrencyFixture.php';
 require_once __DIR__.'/Support/FinancialAuthorityFixture.php';
 require_once __DIR__.'/Support/FinancialCloseout.php';
 require_once __DIR__.'/Support/PostedInvoiceSnapshot.php';

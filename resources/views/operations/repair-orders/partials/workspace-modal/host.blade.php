@@ -464,7 +464,7 @@
                     @input.debounce.200ms="search()"
                     @keydown="onSearchKey($event)"
                     class="form-control"
-                    placeholder="front brake"
+                    placeholder="Job title, part, or note"
                     autocomplete="off"
                 >
 
@@ -477,6 +477,13 @@
                 >
                     <option value="all">All</option>
                     <option value="uncategorized">Uncategorized</option>
+                    <option
+                        x-show="filterState !== 'ok' && category !== 'all' && category !== 'uncategorized'"
+                        :value="filterState !== 'ok' ? category : ''"
+                        :hidden="filterState === 'ok' || category === 'all' || category === 'uncategorized'"
+                        :disabled="filterState === 'ok'"
+                        x-text="filterState !== 'ok' ? category : ''"
+                    ></option>
                     <template x-for="option in categories" :key="option.key">
                         <option :value="option.key" x-text="option.label"></option>
                     </template>
@@ -507,13 +514,13 @@
                             <span class="small text-secondary" x-text="item.category_label"></span>
                         </button>
                     </template>
-                    <div x-show="! loading && filterState === 'ok' && results.length === 0" class="list-group-item small text-secondary">No matching canned jobs.</div>
+                    <div x-show="! loading && ! errorMessage && filterState === 'ok' && results.length === 0" class="list-group-item small text-secondary">No matching canned jobs.</div>
                 </div>
 
                 <button
                     type="button"
                     class="btn btn-sm mt-2"
-                    x-show="hasMore"
+                    x-show="hasMore && ! loading"
                     x-cloak
                     @click="loadMore()"
                 >More canned jobs</button>

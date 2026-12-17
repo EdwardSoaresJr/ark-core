@@ -7,10 +7,16 @@ use App\Ark\Operations\RepairOrders\RepairOrderStatus;
 use App\Ark\Operations\RepairOrders\WorksheetMutationIdempotency;
 use App\Ark\Operations\Settings\ShopSettings;
 use App\Ark\Operations\Vehicles\Vehicle;
+use App\Ark\Operations\WorkTemplates\AppliedCannedJobDuplicates;
+use App\Ark\Operations\WorkTemplates\ResolveHistoricalWorkRecall;
 use App\Ark\Operations\WorkTemplates\WorkTemplate;
+use App\Ark\Operations\WorkTemplates\HistoricalWorkRecallController;
 use App\Ark\Operations\WorkTemplates\WorkTemplateApplyFingerprint;
 use App\Ark\Operations\WorkTemplates\WorkTemplateCategory;
 use App\Ark\Operations\WorkTemplates\WorkTemplateCategoryCatalog;
+use App\Ark\Operations\WorkTemplates\WorkTemplatePreviewController;
+use App\Ark\Operations\WorkTemplates\WorkTemplateSearchController;
+use Illuminate\Http\Request;
 use App\Ark\Runtime\Authorization\ArkCapability;
 use App\Ark\Runtime\Authorization\ArkRole;
 use App\Models\User;
@@ -413,14 +419,66 @@ try {
         $pdo->exec('CREATE TABLE `'.$second.'`.`'.$table.'` LIKE `'.$mysql['database'].'`.`'.$table.'`');
     }
     $pdo->exec('INSERT INTO `'.$second.'`.`work_templates` (id, title, description, position, lock_version, recommendation_intent, information_only, created_at, updated_at) VALUES (1, \'Other shop job\', \'Hidden\', 1, 1, \'maintenance\', 0, NOW(), NOW())');
+    $pdo->exec('INSERT INTO `'.$second.'`.`work_template_lines` (id, work_template_id, type, description, quantity, position, created_at, updated_at) VALUES (1, 1, \'labor\', \'Other shop labor\', 9.25, 1, NOW(), NOW())');
+    $categoryTable = $pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = ".$pdo->quote($second)." AND table_name = 'work_template_categories'")->fetchColumn();
+    if ((int) $categoryTable === 1) {
+        $pdo->exec('INSERT INTO `'.$second.'`.`work_template_categories` (id, `key`, name, name_normalized, position, created_at, updated_at) VALUES (1, \'other-shop\', \'Other shop category\', \'other shop category\', 1, NOW(), NOW())');
+    }
+    $pdo->exec('INSERT INTO `'.$second.'`.`customers` (id, first_name, last_name, phone, created_at, updated_at) VALUES (1, \'OtherShopRecall\', \'Hidden\', \'555-0101\', NOW(), NOW())');
+    $pdo->exec('INSERT INTO `'.$second.'`.`vehicles` (id, customer_id, year, make, model, created_at, updated_at) VALUES (1, 1, 2018, \'Honda\', \'Civic\', NOW(), NOW())');
+    $pdo->exec('INSERT INTO `'.$second.'`.`repair_orders` (id, customer_id, vehicle_id, status, concern_summary, estimate_version, created_at, updated_at) VALUES (1, 1, 1, \'closed\', \'Other shop concern\', 1, NOW(), NOW())');
+    $pdo->exec('INSERT INTO `'.$second.'`.`repair_order_concerns` (id, repair_order_id, summary, disposition, position, created_at, updated_at) VALUES (1, 1, \'Other shop concern\', \'approved\', 1, NOW(), NOW())');
+    $pdo->exec('INSERT INTO `'.$second.'`.`repair_order_work_groups` (id, repair_order_concern_id, title, position, created_from_template_id, created_at, updated_at) VALUES (1, 1, \'Other shop action\', 1, 1, NOW(), NOW())');
+    $pdo->exec('INSERT INTO `'.$second.'`.`repair_order_lines` (id, repair_order_id, repair_order_concern_id, repair_order_work_group_id, type, description, quantity, unit_price_cents, labor_entered_hours, labor_billed_hours, subtotal_cents, total_cents, created_at, updated_at) VALUES (1, 1, 1, 1, \'labor\', \'Other shop labor\', 9.25, 10000, 9.25, 9.25, 92500, 92500, NOW(), NOW())');
+
+    $localOrder = $freshOrder->fresh();
+    $localTemplate = WorkTemplate::query()->whereKey(1)->firstOrFail();
+    $searchRequest = Request::create('/app/work-templates/search', 'GET', ['q' => 'Other shop job']);
+    $searchPayload = app(WorkTemplateSearchController::class)($searchRequest)->getData(true);
+    $previewRequest = Request::create('/preview', 'GET');
+    $previewPayload = app(WorkTemplatePreviewController::class)(
+        $previewRequest,
+        $localOrder,
+        $localTemplate,
+        app(AppliedCannedJobDuplicates::class),
+    )->getData(true);
+    $recallRequest = Request::create('/recall', 'GET');
+    $recallPayload = app(HistoricalWorkRecallController::class)(
+        $recallRequest,
+        $localOrder,
+        $localTemplate,
+        app(ResolveHistoricalWorkRecall::class),
+    )->getData(true);
+    $foreignApply = $start('apply', $advisor->id, '', [
+        'repair_order_id' => $localOrder->id,
+        'fields' => [
+            'work_template_id' => 1,
+            'lock_version' => 1,
+            'preview_fingerprint' => str_repeat('a', 64),
+            RepairOrderConcurrency::FIELD => (int) $localOrder->estimate_version,
+        ],
+        'cache_path' => $cachePath,
+    ]);
+    $foreignApplyResult = $decode($foreignApply);
+    $encoded = json_encode([$searchPayload, $previewPayload, $recallPayload], JSON_THROW_ON_ERROR);
+
     $visible = WorkTemplate::query()->whereKey(1)->value('title');
     $searchHit = WorkTemplate::query()->where('title', 'Other shop job')->exists();
     $evidence['tenant'] = [
         'other_database' => $second,
         'other_title' => $pdo->query('SELECT title FROM `'.$second.'`.`work_templates` WHERE id = 1')->fetchColumn(),
+        'other_category' => $pdo->query('SELECT name FROM `'.$second.'`.`work_template_categories` WHERE id = 1')->fetchColumn(),
+        'other_concern' => $pdo->query('SELECT summary FROM `'.$second.'`.`repair_order_concerns` WHERE id = 1')->fetchColumn(),
         'local_title_for_id_1' => $visible,
-        'local_search_saw_other_shop' => $searchHit,
+        'local_search_saw_other_shop' => $searchHit || collect($searchPayload['templates'] ?? [])->contains(fn ($row) => ($row['title'] ?? '') === 'Other shop job'),
+        'preview_title' => $previewPayload['preview']['title'] ?? null,
+        'preview_saw_other_shop' => str_contains(json_encode($previewPayload), 'Other shop'),
+        'recall_saw_other_shop' => str_contains(json_encode($recallPayload), 'OtherShopRecall') || str_contains(json_encode($recallPayload), '9.25'),
+        'duplicate_saw_other_shop' => str_contains(json_encode($previewPayload['duplicates'] ?? []), 'Other shop'),
+        'foreign_fingerprint_status' => $foreignApplyResult['status'] ?? null,
+        'local_groups_after_foreign_fingerprint' => (int) $groupsFor($localOrder),
         'other_work_groups' => (int) $pdo->query('SELECT COUNT(*) FROM `'.$second.'`.`repair_order_work_groups`')->fetchColumn(),
+        'payload_mentions_other_shop' => str_contains($encoded, 'Other shop') || str_contains($encoded, 'OtherShopRecall'),
     ];
 } finally {
     $pdo->exec('DROP DATABASE `'.$second.'`');

@@ -35,23 +35,55 @@ export function arkSavedWorkPicker(config = {}) {
         searchSeq: 0,
         previewSeq: 0,
         recallSeq: 0,
+        confirmationsWatched: false,
 
         async boot() {
             await this.resetForOpen();
+        },
+
+        clearHostValidation() {
+            const modal = this.$el?.closest?.('#workspace-modal-host');
+            const data = modal ? window.Alpine?.$data?.(modal) : null;
+            if (data) {
+                data.validationMessage = '';
+            }
         },
 
         async resetForOpen() {
             this.query = '';
             this.category = 'all';
             this.clearSelection();
+            this.clearHostValidation();
             this.errorMessage = '';
             this.filterState = 'ok';
             this.filterMessage = '';
             this.syncFromModal();
+            this.watchConfirmations();
             await this.search();
             this.$nextTick?.(() => {
                 this.$el?.querySelector?.('#workspace-saved-work-search')?.focus();
             });
+        },
+
+        syncCategorySelect() {
+            this.$nextTick?.(() => {
+                const root = this.$root instanceof HTMLElement ? this.$root : this.$el;
+                const select = root?.querySelector?.('#workspace-saved-work-category');
+
+                if (select && select.value !== this.category) {
+                    select.value = this.category;
+                }
+            });
+        },
+
+        watchConfirmations() {
+            if (this.confirmationsWatched || typeof this.$watch !== 'function') {
+                return;
+            }
+
+            this.confirmationsWatched = true;
+            this.$watch('duplicateConfirmed', () => this.clearHostValidation());
+            this.$watch('laborConfirmed', () => this.clearHostValidation());
         },
 
         syncFromModal() {
@@ -83,6 +115,7 @@ export function arkSavedWorkPicker(config = {}) {
             if (reset) {
                 this.page = 1;
                 this.results = [];
+                this.hasMore = false;
                 this.activeIndex = -1;
                 this.clearSelection();
             }
@@ -127,6 +160,7 @@ export function arkSavedWorkPicker(config = {}) {
                 this.categories = Array.isArray(payload.categories) ? payload.categories : [];
                 this.filterState = payload.filter?.state || 'ok';
                 this.filterMessage = payload.filter?.message || '';
+                this.syncCategorySelect();
             } catch {
                 if (seq !== this.searchSeq) {
                     return;
@@ -152,10 +186,12 @@ export function arkSavedWorkPicker(config = {}) {
 
         async changeCategory() {
             this.clearSelection();
+            this.clearHostValidation();
             await this.search();
         },
 
         clearSelection() {
+            this.clearHostValidation();
             this.selected = null;
             this.selectedId = null;
             this.preview = null;
@@ -173,6 +209,7 @@ export function arkSavedWorkPicker(config = {}) {
         },
 
         async select(item, index = -1) {
+            this.clearHostValidation();
             this.selected = item;
             this.selectedId = item?.id ?? null;
             this.activeIndex = index;
@@ -325,7 +362,9 @@ export function arkSavedWorkPicker(config = {}) {
 
             const next = Math.min(this.results.length - 1, Math.max(0, this.activeIndex + delta));
             this.activeIndex = next;
-            const button = this.$el?.querySelector?.(`[data-canned-job-index="${next}"]`);
+            // Search and option key handlers run with Alpine $el set to that control.
+            const root = this.$root instanceof HTMLElement ? this.$root : this.$el;
+            const button = root?.querySelector?.(`[data-canned-job-index="${next}"]`);
             button?.focus();
         },
 

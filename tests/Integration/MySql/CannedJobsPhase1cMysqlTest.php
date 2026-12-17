@@ -36,8 +36,16 @@ test('phase 1c apply stays consistent under disposable mysql competing transacti
         ->and($result['forced_failure']['retry']['status'])->toBe(302)
         ->and($result['forced_failure']['work_groups_after_retry'])->toBe(1)
         ->and($result['tenant']['other_title'])->toBe('Other shop job')
+        ->and($result['tenant']['other_category'])->toBe('Other shop category')
+        ->and($result['tenant']['other_concern'])->toBe('Other shop concern')
+        ->and($result['tenant']['local_title_for_id_1'])->not->toBe('Other shop job')
         ->and($result['tenant']['local_search_saw_other_shop'])->toBeFalse()
-        ->and($result['tenant']['other_work_groups'])->toBe(0);
+        ->and($result['tenant']['preview_saw_other_shop'])->toBeFalse()
+        ->and($result['tenant']['recall_saw_other_shop'])->toBeFalse()
+        ->and($result['tenant']['duplicate_saw_other_shop'])->toBeFalse()
+        ->and($result['tenant']['payload_mentions_other_shop'])->toBeFalse()
+        ->and($result['tenant']['foreign_fingerprint_status'])->toBe(422)
+        ->and($result['tenant']['other_work_groups'])->toBe(1);
 
     foreach ($result['unordered_catalog_vs_apply'] as $race) {
         $deadlock = ($race['holder']['sqlstate'] ?? null) === '40001' || ($race['apply']['sqlstate'] ?? null) === '40001';

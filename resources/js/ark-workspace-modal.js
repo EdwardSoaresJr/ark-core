@@ -493,8 +493,18 @@ export function arkWorkspaceModal(config = {}) {
 
             this.$nextTick(() => {
                 if (this.task === 'saved-work') {
-                    const panel = this.$el?.querySelector?.('[x-show="task === \'saved-work\'"]');
-                    window.Alpine?.$data?.(panel)?.resetForOpen?.();
+                    // Continue is a button click. Alpine $el is that button while the
+                    // click is still the current directive, so the picker must be
+                    // found from the modal root.
+                    const root = this.$root instanceof HTMLElement
+                        ? this.$root
+                        : document.getElementById('workspace-modal-host');
+                    const panel = root?.querySelector?.('[data-workspace-modal-form="saved-work"]')
+                        ?.closest?.('[x-data]');
+
+                    if (panel) {
+                        window.Alpine?.$data?.(panel)?.resetForOpen?.();
+                    }
                 }
 
                 this.syncLineCreateForm();
