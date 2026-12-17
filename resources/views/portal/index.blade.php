@@ -1,4 +1,4 @@
-<x-portal.app>
+<x-portal.app a11y-screen="portal-index">
     <x-customer.split-page variant="public">
         <x-slot:primary>
             <h1 class="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">Your vehicles and visits</h1>

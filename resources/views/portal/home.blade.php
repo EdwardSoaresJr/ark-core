@@ -2,7 +2,7 @@
     /** @var array<string, mixed> $home */
 @endphp
 
-<x-portal.app>
+<x-portal.app a11y-screen="portal-home">
     <x-customer.split-page variant="public">
         <x-slot:primary>
             <div class="space-y-6">

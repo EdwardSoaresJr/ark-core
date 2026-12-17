@@ -91,6 +91,7 @@
         data-customer-header="{{ $theme->header() }}"
         @if (filled($publicSurfacePage)) data-public-surface-page="{{ $publicSurfacePage }}" @endif
     >
+        <a class="customer-skip-link" href="#customer-main">Skip to main content</a>
         @include('partials.public-notice')
         <div class="customer-shell flex flex-1 flex-col">
             @if ($designedHeader)
@@ -103,7 +104,10 @@
                 @include('partials.customer.breadcrumb-subheader')
             @endif
 
-            <main @class([
+            <main
+                id="customer-main"
+                tabindex="-1"
+                @class([
                 $mainClass,
                 'flex-1',
                 'customer-shell__main--editorial' => $editorialSections,

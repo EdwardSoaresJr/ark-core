@@ -1,4 +1,4 @@
-<x-portal.app>
+<x-portal.app a11y-screen="portal-estimate">
     @php
         $shopPhone = $snapshot['shop']['phone_display'] ?? $snapshot['shop']['phone'] ?? null;
         $shopPhoneTel = preg_replace('/\D+/', '', (string) ($snapshot['shop']['phone'] ?? $shopPhone ?? ''));

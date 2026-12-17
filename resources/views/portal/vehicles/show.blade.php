@@ -7,7 +7,7 @@
     $shop = $detail['shop'] ?? [];
 @endphp
 
-<x-portal.app>
+<x-portal.app a11y-screen="portal-vehicle">
     <x-customer.split-page variant="public">
         <x-slot:primary>
             <div class="space-y-6">
