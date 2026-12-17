@@ -81,6 +81,34 @@ test('recording webhook returns 404 when the call session is unknown so Twilio r
     ])->assertNotFound();
 });
 
+test('recording webhook persists pending capture status while the recording is in progress', function () {
+    $session = CallSession::query()->create([
+        'provider' => TelephonyProviderType::Twilio,
+        'provider_call_sid' => 'CApendingrec01',
+        'direction' => CallSessionDirection::Inbound,
+        'from_number' => '+17195551234',
+        'to_number' => '+17195559999',
+        'normalized_from' => '7195551234',
+        'status' => CallSessionStatus::Answered,
+        'answered_at' => now()->subMinute(),
+        'started_at' => now()->subMinutes(2),
+    ]);
+
+    signedTwilioPost(route('webhooks.communications.twilio.voice.recording'), [
+        'CallSid' => 'CApendingrec01',
+        'RecordingSid' => 'REeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee',
+        'RecordingUrl' => '',
+        'RecordingDuration' => '0',
+        'RecordingStatus' => 'in-progress',
+    ])->assertNoContent();
+
+    $session->refresh();
+
+    expect($session->recording_url)->toBeNull()
+        ->and($session->recording_capture_status)->toBe(CallSessionMediaCaptureStatus::Pending)
+        ->and($session->recording_capture_error)->toBeNull();
+});
+
 test('recording webhook records failure instead of silent success when completed without a url', function () {
     $session = CallSession::query()->create([
         'provider' => TelephonyProviderType::Twilio,

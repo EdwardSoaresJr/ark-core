@@ -5,6 +5,13 @@ use Tests\Support\FakeOutboundSmsTransport;
 
 function bindFakeOutboundSms(string $messageId = 'SMfake0001', string $status = 'queued'): FakeOutboundSmsTransport
 {
+    // Core outbound fakes still pass ShopIntegrationCredentials::twilioConfigured().
+    config([
+        'services.twilio.account_sid' => config('services.twilio.account_sid') ?: 'ACfakeoutboundsmssuite',
+        'services.twilio.auth_token' => config('services.twilio.auth_token') ?: 'fake-outbound-sms-test-token',
+        'services.twilio.from' => config('services.twilio.from') ?: '+17195559999',
+    ]);
+
     $transport = new FakeOutboundSmsTransport($messageId, $status);
     app()->instance(OutboundSmsTransport::class, $transport);
 

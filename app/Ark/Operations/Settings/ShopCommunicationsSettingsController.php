@@ -12,6 +12,7 @@ use App\Ark\Operations\Messaging\MessageActionKey;
 use App\Ark\Operations\Messaging\Messenger\MetaMessengerMessageTag;
 use App\Ark\Operations\PhoneNumber;
 use App\Ark\Operations\Settings\Concerns\InteractsWithShopSettingsPersistence;
+use App\Ark\Operations\Settings\RecordingDisableGuard;
 use App\Ark\Operations\Telephony\TelephonyCallerRingtone;
 use App\Ark\Operations\Telephony\TelephonyCallFlowSettings;
 use App\Ark\Operations\Telephony\TelephonyEndpointSync;
@@ -207,6 +208,7 @@ class ShopCommunicationsSettingsController
             ],
             'telephony_call_flow.record_inbound_calls' => ['nullable', 'boolean'],
             'telephony_call_flow.record_outbound_calls' => ['nullable', 'boolean'],
+            'recording_disable_reason' => ['nullable', 'string', 'min:8', 'max:500'],
             'telephony_call_flow.dial_timeout_seconds' => ['nullable', 'integer', 'min:10', 'max:60'],
             'telephony_call_flow.owned_popup_timeout_seconds' => ['nullable', 'integer', 'min:3', 'max:60'],
             'telephony_call_flow.presence_timeout_minutes' => ['nullable', 'integer', 'min:5', 'max:240'],
@@ -305,14 +307,6 @@ class ShopCommunicationsSettingsController
                     $existingFlow['caller_ring_tone'] ?? null,
                 )
                 : ($existingFlow['caller_ring_tone'] ?? 'us'),
-            'record_inbound_calls' => $request->boolean(
-                'telephony_call_flow.record_inbound_calls',
-                (bool) ($existingFlow['record_inbound_calls'] ?? false),
-            ),
-            'record_outbound_calls' => $request->boolean(
-                'telephony_call_flow.record_outbound_calls',
-                (bool) ($existingFlow['record_outbound_calls'] ?? false),
-            ),
             'dial_timeout_seconds' => (int) ($callFlowInput['dial_timeout_seconds'] ?? $existingFlow['dial_timeout_seconds'] ?? 25),
             'owned_popup_timeout_seconds' => (int) ($callFlowInput['owned_popup_timeout_seconds'] ?? $existingFlow['owned_popup_timeout_seconds'] ?? 8),
             'presence_timeout_minutes' => (int) ($callFlowInput['presence_timeout_minutes'] ?? $existingFlow['presence_timeout_minutes'] ?? 30),
@@ -343,6 +337,35 @@ class ShopCommunicationsSettingsController
                 ? trim((string) ($callFlowInput['missed_call_rescue_text_closed'] ?? ''))
                 : (string) ($existingFlow['missed_call_rescue_text_closed'] ?? ''),
         ];
+
+        try {
+            $recordingFlags = RecordingDisableGuard::apply(
+                [
+                    'record_inbound_calls' => $request->boolean(
+                        'telephony_call_flow.record_inbound_calls',
+                        (bool) ($existingFlow['record_inbound_calls'] ?? false),
+                    ),
+                    'record_outbound_calls' => $request->boolean(
+                        'telephony_call_flow.record_outbound_calls',
+                        (bool) ($existingFlow['record_outbound_calls'] ?? false),
+                    ),
+                ],
+                [
+                    'record_inbound_calls' => (bool) ($existingFlow['record_inbound_calls'] ?? false),
+                    'record_outbound_calls' => (bool) ($existingFlow['record_outbound_calls'] ?? false),
+                ],
+                $request->user(),
+                isset($data['recording_disable_reason']) ? (string) $data['recording_disable_reason'] : null,
+            );
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $mapped = [];
+            foreach ($e->errors() as $key => $messages) {
+                $mapped[str_starts_with($key, 'record_') ? 'telephony_call_flow.'.$key : $key] = $messages;
+            }
+            throw \Illuminate\Validation\ValidationException::withMessages($mapped);
+        }
+        $callFlow['record_inbound_calls'] = $recordingFlags['record_inbound_calls'];
+        $callFlow['record_outbound_calls'] = $recordingFlags['record_outbound_calls'];
 
         if ($platformVoiceManaged) {
             // Preserve last Core copy of managed Voice keys; Platform is authoring authority.

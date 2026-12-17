@@ -28,6 +28,10 @@ class ProcessCallRecordingAction
 
         if ($recordingUrl === '') {
             if (in_array($recordingStatus, ['in-progress', ''], true)) {
+                if ($session !== null) {
+                    $this->attach->markPending($session, $voicemail);
+                }
+
                 return ProcessCallRecordingOutcome::Pending;
             }
 

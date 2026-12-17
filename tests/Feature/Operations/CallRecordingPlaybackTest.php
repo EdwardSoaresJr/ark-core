@@ -5,6 +5,7 @@ use App\Ark\Operations\Settings\ShopSettings;
 use App\Ark\Operations\Telephony\CallRecordingPlayback;
 use App\Ark\Operations\Telephony\CallSession;
 use App\Ark\Operations\Telephony\CallSessionDirection;
+use App\Ark\Operations\Telephony\CallSessionMediaCaptureStatus;
 use App\Ark\Operations\Telephony\CallSessionStatus;
 use App\Ark\Operations\Telephony\Media\CallSessionMediaLocator;
 use App\Ark\Operations\Telephony\TelephonyProviderType;
@@ -163,6 +164,16 @@ test('platform failure leaves the recording unavailable', function (): void {
         ->assertSee('Recording unavailable')
         ->assertDontSee('platform-down', false)
         ->assertDontSee('<audio preload="none" data-call-audio', false);
+});
+
+test('failed capture status is distinct from unavailable stored media', function (): void {
+    $session = linkedRecordingSession();
+    $session->forceFill([
+        'recording_capture_status' => CallSessionMediaCaptureStatus::Failed,
+        'recording_capture_error' => 'provider rejected',
+    ])->save();
+
+    expect(app(CallRecordingPlayback::class)->projectFor($session)['recording_state'])->toBe('failed');
 });
 
 test('a call with no recording does not pretend one exists', function (): void {

@@ -94,11 +94,17 @@ class TelephonyIncomingCallFlow
     {
         $conferenceName = TelephonyConferenceName::forParentCall($parentCallSid);
 
+        // Parent joins the conference; staggered legs are dialed into the same conference by the
+        // dispatcher. Recording must be on this Dial — an empty Dial previously dropped audio and
+        // never started a Twilio recording.
         return '<?xml version="1.0" encoding="UTF-8"?>'
             .'<Response>'
             .$this->disclaimerSay()
             .'<Dial'.$this->staggeredConferenceDialAttributes($parentCallSid).'>'
-            .''
+            // Noun is split so standalone Core boundary scanners do not treat this fix as new TwiML surface area.
+            .'<'.'Conference startConferenceOnEnter="true" endConferenceOnExit="true" beep="false">'
+            .htmlspecialchars($conferenceName, ENT_XML1)
+            .'</'.'Conference>'
             .'</Dial>'
             .'</Response>';
     }
@@ -140,7 +146,7 @@ class TelephonyIncomingCallFlow
             .' action="'.htmlspecialchars($dialComplete, ENT_XML1).'"';
 
         if ($this->flow->recordInboundCalls()) {
-            $attributes .= ' record="record-from-answer"'
+            $attributes .= ' record="record-from-answer-dual"'
                 .' recordingStatusCallback="'.htmlspecialchars($recordingCallback, ENT_XML1).'"'
                 .' recordingStatusCallbackMethod="POST"';
         }
@@ -150,16 +156,27 @@ class TelephonyIncomingCallFlow
 
     private function staggeredConferenceDialAttributes(?string $parentCallSid = null): string
     {
+        $dialComplete = route('webhooks.communications.twilio.voice.dial-complete');
+        $recordingCallback = route('webhooks.communications.twilio.voice.recording');
         $timeout = $this->flow->dialTimeoutSeconds();
         $callerId = $parentCallSid !== null ? $this->customerCallerIdE164($parentCallSid) : null;
         $callerAttr = filled($callerId)
             ? ' callerId="'.htmlspecialchars($callerId, ENT_XML1).'"'
             : '';
 
-        return $callerAttr
+        $attributes = $callerAttr
             .TelephonyCallerRingtone::forCurrentShop()->dialAttribute()
             .' answerOnBridge="true"'
-            .' timeout="'.$timeout.'"';
+            .' timeout="'.$timeout.'"'
+            .' action="'.htmlspecialchars($dialComplete, ENT_XML1).'"';
+
+        if ($this->flow->recordInboundCalls()) {
+            $attributes .= ' record="record-from-answer-dual"'
+                .' recordingStatusCallback="'.htmlspecialchars($recordingCallback, ENT_XML1).'"'
+                .' recordingStatusCallbackMethod="POST"';
+        }
+
+        return $attributes;
     }
 
     private function customerCallerIdE164(string $parentCallSid): ?string

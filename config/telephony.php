@@ -17,9 +17,10 @@ return [
         // Empty by default: Caribbean, Atlantic and Pacific NANP destinations stay blocked.
         'allowed_area_codes' => array_values(array_filter(array_map('trim', explode(',', (string) env('TELEPHONY_SIP_OUTBOUND_ALLOWED_AREA_CODES', ''))))),
 
-        // Twilio starts a <Dial> recording when the called party answers, while the notice is still playing.
-        // Keep this off until a live call shows nothing is recorded before the person called hears the notice.
-        'recording' => (bool) env('TELEPHONY_SIP_OUTBOUND_RECORDING', false),
+        // Desk SIP outbound recording. Defaults ON so eligible connected calls are recorded when the
+        // shop's record_outbound_calls setting (and disclosure) allow it. Set TELEPHONY_SIP_OUTBOUND_RECORDING=false
+        // only as an explicit ops kill switch — not as the normal posture.
+        'recording' => filter_var(env('TELEPHONY_SIP_OUTBOUND_RECORDING', true), FILTER_VALIDATE_BOOL),
     ],
 
 ];

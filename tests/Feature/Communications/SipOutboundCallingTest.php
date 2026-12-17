@@ -105,7 +105,8 @@ test('emergency calls always go through and are never recorded', function (): vo
         ->and($xml)->not->toContain('record=');
 });
 
-test('desk-phone calls are not recorded until outbound recording is enabled for the install', function (): void {
+test('desk-phone calls are not recorded when the sip outbound recording kill switch is off', function (): void {
+    config()->set('telephony.sip_outbound.recording', false);
     recordOutbound(true);
 
     $xml = deskDial('7195551234', 'CAdesknorec01');
@@ -113,6 +114,16 @@ test('desk-phone calls are not recorded until outbound recording is enabled for 
     expect($xml)->toContain('>+17195551234</Number>')
         ->and($xml)->not->toContain('record=')
         ->and($xml)->not->toContain('sip-outbound/notice');
+});
+
+test('desk-phone calls are recorded by default when shop outbound recording is on', function (): void {
+    recordOutbound(true);
+
+    $xml = deskDial('7195551234', 'CAdeskdefrec1');
+
+    expect($xml)->toContain('record="record-from-answer-dual"')
+        ->and($xml)->toContain('voice/recording')
+        ->and($xml)->toContain('sip-outbound/notice');
 });
 
 test('recorded outbound calls play the notice to the person called and report the recording', function (): void {

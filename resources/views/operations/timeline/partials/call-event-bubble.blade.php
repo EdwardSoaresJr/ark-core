@@ -49,20 +49,39 @@
             @if (! empty($event->metadata['demo_simulated']))
                 <span class="badge bg-azure-lt text-azure mt-1" data-comms-demo-simulated="1">Simulated</span>
             @endif
-            @if (($playback['show_play_recording_action'] ?? false) && filled($playback['recording_url'] ?? null) && (int) ($callSession->recording_duration_seconds ?? 0) > 0)
+            @php
+                $recordingState = (string) ($playback['recording_state'] ?? 'none');
+                $voicemailState = (string) ($playback['voicemail_state'] ?? 'none');
+            @endphp
+            @if (($playback['show_play_recording_action'] ?? false) && filled($playback['recording_url'] ?? null))
                 <div class="small fw-medium mt-1">Recording</div>
                 <audio controls preload="none" class="mw-100" aria-label="Call recording" data-comms-call-audio>
                     <source src="{{ $playback['recording_url'] }}" type="audio/mpeg">
                 </audio>
-            @elseif ($callSession->hasRecording())
+            @elseif ($recordingState === 'pending')
+                <div class="small text-secondary mt-1" data-comms-call-media-note>Recording · processing</div>
+            @elseif ($recordingState === 'failed')
+                <div class="small text-secondary mt-1" data-comms-call-media-note>Recording · failed</div>
+            @elseif ($recordingState === 'missing')
+                <div class="small text-secondary mt-1" data-comms-call-media-note>Recording · missing</div>
+            @elseif ($recordingState === 'unavailable' || $callSession->hasRecording())
                 <div class="small text-secondary mt-1" data-comms-call-media-note>Recording on file</div>
+            @elseif ($callSession->answered_at !== null && $recordingState === 'none' && ! $callSession->hasVoicemail())
+                <div class="small text-secondary mt-1" data-comms-call-media-note>Recording · not recorded</div>
             @endif
-            @if (($playback['show_play_voicemail_action'] ?? false) && filled($playback['voicemail_url'] ?? null) && (int) ($callSession->voicemail_duration_seconds ?? 0) > 0)
-                <div class="small fw-medium mt-1">Voicemail</div>
-                <audio controls preload="none" class="mw-100" aria-label="Voicemail" data-comms-call-audio>
+            @if (($playback['show_play_voicemail_action'] ?? false) && filled($playback['voicemail_url'] ?? null))
+                <div class="small fw-medium mt-1">Voicemail <span class="badge bg-orange-lt text-orange">Voicemail</span></div>
+                <audio controls preload="none" class="mw-100" aria-label="Voicemail" data-comms-call-audio data-comms-voicemail-audio>
                     <source src="{{ $playback['voicemail_url'] }}" type="audio/mpeg">
                 </audio>
-            @elseif ($callSession->hasVoicemail())
+                <div class="small text-secondary mt-1">Listening does not mark this follow-up handled.</div>
+            @elseif ($voicemailState === 'pending')
+                <div class="small text-secondary mt-1" data-comms-call-media-note>Voicemail · processing</div>
+            @elseif ($voicemailState === 'failed')
+                <div class="small text-secondary mt-1" data-comms-call-media-note>Voicemail · failed</div>
+            @elseif ($voicemailState === 'missing')
+                <div class="small text-secondary mt-1" data-comms-call-media-note>Voicemail · missing</div>
+            @elseif ($voicemailState === 'unavailable' || $callSession->hasVoicemail())
                 <div class="small text-secondary mt-1" data-comms-call-media-note>Voicemail on file</div>
             @endif
             @if (filled($callSession->transcript))

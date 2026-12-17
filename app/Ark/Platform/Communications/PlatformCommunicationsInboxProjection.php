@@ -1219,7 +1219,14 @@ final class PlatformCommunicationsInboxProjection
                 continue;
             }
 
-            $parts[] = ((string) $event['call_session_id']).':'.((int) ($event['handled'] ?? false));
+            $parts[] = implode(':', [
+                (string) $event['call_session_id'],
+                (string) ((int) ($event['handled'] ?? false)),
+                (string) ($event['recording_state'] ?? ''),
+                (string) ($event['voicemail_state'] ?? ''),
+                (string) ($event['recording_url'] ?? ''),
+                (string) ($event['voicemail_url'] ?? ''),
+            ]);
         }
         $lastEvent = is_array($thread['events'] ?? null) ? (end($thread['events']) ?: []) : [];
         $parts[] = (string) ($lastEvent['platform_message_public_id'] ?? '');
@@ -1393,6 +1400,8 @@ final class PlatformCommunicationsInboxProjection
             'title' => $label,
             'direction' => $direction,
             'direction_label' => $direction === 'outbound' ? 'Outbound' : 'Inbound',
+            'status' => $session->status->value,
+            'answered_at' => $session->answered_at?->toIso8601String(),
             'body' => $label,
             'occurred_at' => $occurred?->toIso8601String(),
             'occurred_at_label' => $startedLabel,
