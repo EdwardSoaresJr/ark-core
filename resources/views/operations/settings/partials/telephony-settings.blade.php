@@ -551,39 +551,67 @@
         @endif
 
         @if ($communicationsTab === 'recording')
+        @php
+            $canDisableRecording = \App\Ark\Operations\ShopExcellence\OwnerWorkspaceAccess::allows(auth()->user());
+        @endphp
         <div class="border rounded p-3 d-flex flex-column gap-3">
             <div class="border-bottom pb-2">
                 <div class="subheader">Recording and greetings</div>
-                <p class="text-secondary small mb-0 mt-1">Call recording disclaimers and voicemail greetings for open and closed hours.</p>
+                <p class="text-secondary small mb-0 mt-1">Call recording disclaimers and voicemail greetings for open and closed hours. Ordinary staff cannot turn recording off globally.</p>
             </div>
             <div class="row g-2">
                 <div class="col-12 col-sm-6">
                     <label class="form-check mb-0">
-                        <input type="hidden" name="telephony_call_flow[record_inbound_calls]" value="0">
-                        <input
-                            type="checkbox"
-                            name="telephony_call_flow[record_inbound_calls]"
-                            value="1"
-                            @checked(old('telephony_call_flow.record_inbound_calls', $callFlowConfig['record_inbound_calls'] ?? false))
-                            class="form-check-input"
-                        >
+                        @if (! $canDisableRecording && ($callFlowConfig['record_inbound_calls'] ?? false))
+                            <input type="hidden" name="telephony_call_flow[record_inbound_calls]" value="1">
+                            <input type="checkbox" class="form-check-input" checked disabled>
+                        @else
+                            <input type="hidden" name="telephony_call_flow[record_inbound_calls]" value="0">
+                            <input
+                                type="checkbox"
+                                name="telephony_call_flow[record_inbound_calls]"
+                                value="1"
+                                @checked(old('telephony_call_flow.record_inbound_calls', $callFlowConfig['record_inbound_calls'] ?? false))
+                                class="form-check-input"
+                            >
+                        @endif
                         <span class="form-check-label">Record inbound shop calls</span>
                     </label>
                 </div>
                 <div class="col-12 col-sm-6">
                     <label class="form-check mb-0">
-                        <input type="hidden" name="telephony_call_flow[record_outbound_calls]" value="0">
-                        <input
-                            type="checkbox"
-                            name="telephony_call_flow[record_outbound_calls]"
-                            value="1"
-                            @checked(old('telephony_call_flow.record_outbound_calls', $callFlowConfig['record_outbound_calls'] ?? false))
-                            class="form-check-input"
-                        >
+                        @if (! $canDisableRecording && ($callFlowConfig['record_outbound_calls'] ?? false))
+                            <input type="hidden" name="telephony_call_flow[record_outbound_calls]" value="1">
+                            <input type="checkbox" class="form-check-input" checked disabled>
+                        @else
+                            <input type="hidden" name="telephony_call_flow[record_outbound_calls]" value="0">
+                            <input
+                                type="checkbox"
+                                name="telephony_call_flow[record_outbound_calls]"
+                                value="1"
+                                @checked(old('telephony_call_flow.record_outbound_calls', $callFlowConfig['record_outbound_calls'] ?? false))
+                                class="form-check-input"
+                            >
+                        @endif
                         <span class="form-check-label">Record outbound desk phone calls</span>
                     </label>
                 </div>
             </div>
+
+            @if ($canDisableRecording)
+            <div>
+                <label for="settings-recording-disable-reason" class="form-label">Reason when disabling recording</label>
+                <input
+                    id="settings-recording-disable-reason"
+                    type="text"
+                    name="recording_disable_reason"
+                    value="{{ old('recording_disable_reason') }}"
+                    class="form-control"
+                    maxlength="500"
+                    placeholder="Required only when turning recording off"
+                >
+            </div>
+            @endif
 
             <div>
                 <label for="settings-recording-disclaimer" class="form-label">Recording disclaimer</label>
