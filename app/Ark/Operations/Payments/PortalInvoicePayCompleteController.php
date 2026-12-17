@@ -41,6 +41,8 @@ class PortalInvoicePayCompleteController
 
         $presented = $presenter->forAttempt($attempt);
         $balance = $balanceDue->forRepairOrder($attempt->repairOrder()->firstOrFail());
+        $receiptReady = $attempt->ledger_entry_id !== null
+            && $attempt->status === PaymentGatewayAttemptStatus::Completed;
 
         return response()->json([
             'attempt' => $presented,
@@ -50,6 +52,9 @@ class PortalInvoicePayCompleteController
             ),
             'balance_due_display' => Money::ofMinor(max(0, $balance->balanceDueCents), 'USD')->formatTo('en_US'),
             'paid' => $balance->balanceDueCents <= 0,
+            'receipt_url' => $receiptReady
+                ? route('portal.invoice-pay.receipt', ['token' => $token])
+                : null,
         ]);
     }
 }

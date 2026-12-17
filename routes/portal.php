@@ -4,6 +4,7 @@ use App\Ark\Operations\Payments\PortalEstimateDepositCompleteController;
 use App\Ark\Operations\Payments\PortalEstimateDepositInitiateController;
 use App\Ark\Operations\Payments\PortalInvoicePayCompleteController;
 use App\Ark\Operations\Payments\PortalInvoicePayInitiateController;
+use App\Ark\Operations\Payments\PortalInvoicePayReceiptController;
 use App\Ark\Operations\Payments\PortalInvoicePayShowController;
 use App\Ark\Operations\Portal\PortalAccessChallengeStoreController;
 use App\Ark\Operations\Portal\PortalAccessShowController;
@@ -134,6 +135,9 @@ SurfaceRouting::coreOperationalRoutes(function (): void {
             Route::get('/r/{code}/inspection/photos/{photo}', [RepairPortalInspectionController::class, 'photo'])
                 ->name('portal.repair.inspection.photos.show');
             Route::get('/portal/r/{code}/inspection/photos/{photo}', [RepairPortalInspectionController::class, 'photo']);
+            Route::get('/portal/pay/{token}/receipt', PortalInvoicePayReceiptController::class)
+                ->name('portal.invoice-pay.receipt');
+            Route::get('/pay/{token}/receipt', PortalInvoicePayReceiptController::class);
             Route::get('/portal/pay/{token}', PortalInvoicePayShowController::class)
                 ->name('portal.invoice-pay.show');
             Route::get('/pay/{token}', PortalInvoicePayShowController::class);

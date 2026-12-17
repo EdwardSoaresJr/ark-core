@@ -9,7 +9,7 @@
     // Suggested/shop policy is the default keypad amount. Hard ceiling remains remaining authorized
     // (or suggested advance when nothing is authorized).
     $suggestedAmount = $ledgerKind === 'payment'
-        ? (string) ($financial['settlementBalanceDueDecimal'] ?? $financial['balanceDueDecimal'] ?? '')
+        ? (string) ($financial['collectibleAvailableDecimal'] ?? $financial['settlementBalanceDueDecimal'] ?? $financial['balanceDueDecimal'] ?? '')
         : (string) ($financial['remainingSuggestedDepositDecimal']
             ?? $financial['remainingCollectableDepositDecimal']
             ?? '');
@@ -17,7 +17,7 @@
         ? (string) ($financial['remainingCollectableDepositDecimal']
             ?? $financial['remainingSuggestedDepositDecimal']
             ?? '')
-        : (string) ($financial['settlementBalanceDueDecimal'] ?? $financial['balanceDueDecimal'] ?? '');
+        : (string) ($financial['collectibleAvailableDecimal'] ?? $financial['settlementBalanceDueDecimal'] ?? $financial['balanceDueDecimal'] ?? '');
     $devices = $readiness['devices'] ?? [];
     $publicConfig = $readiness['public_config'] ?? null;
     $captureReady = (bool) ($readiness['ready'] ?? false);

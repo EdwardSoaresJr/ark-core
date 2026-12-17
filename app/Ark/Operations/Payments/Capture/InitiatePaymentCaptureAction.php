@@ -4,10 +4,10 @@ namespace App\Ark\Operations\Payments\Capture;
 
 use App\Ark\Operations\Financial\BalanceDueCalculator;
 use App\Ark\Operations\Financial\RepairOrderDepositRecordingGuard;
+use App\Ark\Operations\Payments\RepairOrderCollectionReservation;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Platform\PlatformConnection;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -18,6 +18,7 @@ final class InitiatePaymentCaptureAction
         private readonly ApplyPaymentCaptureResultAction $applyResult,
         private readonly BalanceDueCalculator $balanceDue,
         private readonly RepairOrderDepositRecordingGuard $depositGuard,
+        private readonly RepairOrderCollectionReservation $reservation,
     ) {}
 
     /**
@@ -50,10 +51,15 @@ final class InitiatePaymentCaptureAction
             ]);
         }
 
-        $attempt = DB::transaction(function () use ($repairOrder, $actor, $amountCents, $contextKind, $method, $input) {
-            RepairOrder::query()->whereKey($repairOrder->id)->lockForUpdate()->firstOrFail();
+        $attempt = $this->reservation->transaction(function () use ($repairOrder, $actor, $amountCents, $contextKind, $method, $input) {
+            $this->reservation->lock($repairOrder);
             $repairOrder = $repairOrder->fresh() ?? $repairOrder;
             $this->assertMayCapture($repairOrder, $amountCents, $contextKind);
+            try {
+                $this->reservation->assertAvailable($repairOrder, $amountCents, $contextKind);
+            } catch (\RuntimeException $exception) {
+                throw ValidationException::withMessages(['amount' => $exception->getMessage()]);
+            }
 
             $blocking = $this->blockingAmbiguousAttempt($repairOrder, $amountCents);
             if ($blocking !== null) {

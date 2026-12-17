@@ -10,6 +10,7 @@ final class InitiatePortalDepositRequestAction
 {
     public function __construct(
         private readonly CardPresentCaptureProjection $capture,
+        private readonly RepairOrderCollectionReservation $reservation,
     ) {}
 
     public function execute(
@@ -29,21 +30,34 @@ final class InitiatePortalDepositRequestAction
 
         $managed = ManagedPaymentsGate::platformCapture();
         $idempotencyKey = (string) Str::uuid();
+        $amountCents = (int) $accessToken->amount_cents;
 
-        return PaymentGatewayAttempt::query()->create([
-            'repair_order_id' => $repairOrder->id,
-            'customer_id' => $repairOrder->customer_id,
-            'financial_document_id' => null,
-            'gateway' => $managed ? PaymentGateway::Managed : PaymentGateway::Square,
-            'capture_surface' => PaymentCaptureSurface::PortalDepositRequest,
-            'amount_cents' => (int) $accessToken->amount_cents,
-            'currency' => 'USD',
-            'public_id' => $idempotencyKey,
-            'idempotency_key' => $idempotencyKey,
-            'status' => PaymentGatewayAttemptStatus::Pending,
-            'initiated_by' => null,
-            'customer_access_token_id' => $accessToken->id,
-            'initiated_at' => now(),
-        ]);
+        return $this->reservation->transaction(function () use ($repairOrder, $accessToken, $managed, $idempotencyKey, $amountCents): PaymentGatewayAttempt {
+            $this->reservation->lock($repairOrder);
+            $repairOrder = $repairOrder->fresh() ?? $repairOrder;
+            if ($this->reservation->reservedCents($repairOrder) > 0) {
+                try {
+                    $this->reservation->assertAvailable($repairOrder, $amountCents, 'deposit');
+                } catch (\RuntimeException $exception) {
+                    abort(422, $exception->getMessage());
+                }
+            }
+
+            return PaymentGatewayAttempt::query()->create([
+                'repair_order_id' => $repairOrder->id,
+                'customer_id' => $repairOrder->customer_id,
+                'financial_document_id' => null,
+                'gateway' => $managed ? PaymentGateway::Managed : PaymentGateway::Square,
+                'capture_surface' => PaymentCaptureSurface::PortalDepositRequest,
+                'amount_cents' => $amountCents,
+                'currency' => 'USD',
+                'public_id' => $idempotencyKey,
+                'idempotency_key' => $idempotencyKey,
+                'status' => PaymentGatewayAttemptStatus::Pending,
+                'initiated_by' => null,
+                'customer_access_token_id' => $accessToken->id,
+                'initiated_at' => now(),
+            ]);
+        });
     }
 }

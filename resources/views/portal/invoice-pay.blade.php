@@ -62,12 +62,15 @@
                     :disabled="busy || ! attempt"
                     @click="submitPayment()"
                 >
-                    <span x-show="! busy">{{ $payButtonLabel ?? 'Pay '.$balanceDue }}</span>
+                    <span x-show="! busy" x-text="'Pay ' + balanceDue">{{ $payButtonLabel ?? 'Pay '.$balanceDue }}</span>
                     <span x-show="busy" x-cloak>Processing…</span>
                 </button>
             </div>
 
             <p x-show="message" x-text="message" x-cloak class="mt-4 text-sm font-semibold text-emerald-800" aria-live="polite"></p>
+            <p x-show="receiptUrl" x-cloak class="mt-2 text-sm">
+                <a :href="receiptUrl" class="font-semibold text-slate-900 underline">View receipt</a>
+            </p>
             <p x-show="error" x-text="error" x-cloak class="mt-4 text-sm font-semibold text-red-700" aria-live="polite"></p>
         @endunless
 
