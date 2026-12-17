@@ -5,7 +5,6 @@ namespace App\Ark\Operations\Portal;
 use App\Ark\Operations\Financial\BalanceDueCalculator;
 use App\Ark\Operations\Financial\FinancialPositionProjection;
 use App\Ark\Operations\Payments\CardPresentCaptureProjection;
-use App\Ark\Operations\Payments\CreateCustomerPayTokenAction;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use Illuminate\Contracts\View\View;
 
@@ -15,7 +14,6 @@ class RepairOrderPortalPaymentPreviewController
         RepairOrder $repairOrder,
         BalanceDueCalculator $balanceDue,
         CardPresentCaptureProjection $capture,
-        CreateCustomerPayTokenAction $payTokens,
         PortalVehicleRecordsLink $vehicleRecordsLink,
     ): View {
         $repairOrder->loadMissing(['customer', 'vehicle']);
@@ -28,7 +26,6 @@ class RepairOrderPortalPaymentPreviewController
             abort_unless($capture->portalPayEnabled(), 503);
         }
 
-        $token = $payTokens->execute($repairOrder, $invoice, forStaffPreview: true);
         if ($position->customerOwesTodayCents < 1) {
             return view('portal.invoice-pay', [
                 'payMode' => 'paid',
@@ -40,12 +37,11 @@ class RepairOrderPortalPaymentPreviewController
                 'pageTitle' => 'Invoice paid',
                 'amountLabel' => 'Remaining balance',
                 'payButtonLabel' => 'Paid',
-                'token' => $token->plainToken,
+                'token' => '',
                 'square' => $capture->publicConfig(),
                 'vehicleRecordsLink' => $vehicleRecordsLink->forVehicle(null, $repairOrder->vehicle),
                 'staffPreview' => true,
                 'paidConfirmation' => true,
-                'receiptUrl' => route('portal.invoice-pay.receipt', ['token' => $token->plainToken]),
             ]);
         }
 
@@ -59,7 +55,7 @@ class RepairOrderPortalPaymentPreviewController
             'pageTitle' => 'Pay your invoice',
             'amountLabel' => 'Balance due',
             'payButtonLabel' => 'Pay '.$position->projectedBalanceLabel(),
-            'token' => $token->plainToken,
+            'token' => '',
             'square' => $capture->publicConfig(),
             'vehicleRecordsLink' => $vehicleRecordsLink->forVehicle(null, $repairOrder->vehicle),
             'staffPreview' => true,
