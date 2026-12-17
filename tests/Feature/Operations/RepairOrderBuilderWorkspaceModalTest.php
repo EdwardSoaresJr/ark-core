@@ -102,7 +102,7 @@ test('repair action compose opens line types through authoring entry points', fu
         ->assertSee('Add Photo', false)
         ->assertSee('data-compose-label', false)
         ->assertSee("workGroupId: {$workGroup->id}", false)
-        ->assertSee('+ Common Job', false)
+        ->assertSee('+ Canned Job', false)
         ->assertSee("task: 'saved-work'", false)
         ->assertSee("concernId: {$concern->id}", false)
         ->assertDontSee('+ Scope note', false)
@@ -154,7 +154,7 @@ test('diagnostic concern without repair action still exposes note compose on the
 
     $scopeCompose = substr($html, strpos($html, 'data-scope-compose="'.$concern->id.'"'), 6000);
     $laborPosition = strpos($scopeCompose, 'aria-label="Add Labor"');
-    $commonJobPosition = strpos($scopeCompose, 'aria-label="Add Common Job"');
+    $commonJobPosition = strpos($scopeCompose, 'aria-label="Add Canned Job"');
     $partPosition = strpos($scopeCompose, 'aria-label="Add Part"');
 
     expect($commonJobPosition)->not->toBeFalse()
@@ -396,4 +396,3 @@ test('storing a line returns Saved flash and the created line id on the workshee
 
     expect($html)->toContain('data-ark-line-id="'.$line->id.'"');
 });
-

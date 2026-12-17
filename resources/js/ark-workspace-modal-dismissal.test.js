@@ -100,3 +100,24 @@ test('open modal host is detected and blocks continuity remount', () => {
     assert.match(continuitySource, /isWorkspaceModalOpen\(\)/);
     assert.match(continuitySource, /blocked\.add\('workspace-modal-host'\)/);
 });
+
+test('canned job reopen resets the picker from the modal root', () => {
+    const openStart = modalSource.indexOf('openTask(task, context = {}, invokeEl = null)');
+    const openEnd = modalSource.indexOf('syncLineCreateForm()', openStart);
+    const openTask = modalSource.slice(openStart, openEnd);
+
+    assert.match(openTask, /this\.\$root instanceof HTMLElement/);
+    assert.match(openTask, /data-workspace-modal-form="saved-work"/);
+    assert.match(openTask, /resetForOpen/);
+    assert.doesNotMatch(openTask, /this\.\$el\?\.querySelector/);
+});
+
+test('canned job arrow keys focus the option from the picker root', () => {
+    const pickerSource = readFileSync(new URL('./ark-saved-work-picker.js', import.meta.url), 'utf8');
+    const moveStart = pickerSource.indexOf('moveSelection(delta)');
+    const move = pickerSource.slice(moveStart, pickerSource.indexOf('linesOf(type)', moveStart));
+
+    assert.match(move, /this\.\$root instanceof HTMLElement/);
+    assert.match(move, /data-canned-job-index/);
+    assert.doesNotMatch(move, /this\.\$el\?\.querySelector/);
+});

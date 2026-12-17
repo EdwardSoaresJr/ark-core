@@ -285,12 +285,15 @@ test('a template price on RepairPal work is kept and flagged against the RepairP
     $this->post(route('operations.repair-orders.work-templates.apply', $repairOrder), [
         'work_template_id' => $template->id,
         'repair_order_concern_id' => $repairPal->id,
-    ])->assertSessionHas('status', 'Saved work added. Its labor price of $199.00/hr differs from the RepairPal labor rate of $150.00/hr; confirm which rate to bill.');
+        ...cannedJobApplyFields($this->advisor, $repairOrder, $template),
+    ])->assertSessionHas('status', 'Canned job added. Its labor price of $199.00/hr differs from the RepairPal labor rate of $150.00/hr; confirm which rate to bill.');
 
     $this->post(route('operations.repair-orders.work-templates.apply', $repairOrder), [
         'work_template_id' => $template->id,
         'repair_order_concern_id' => $customerPay->id,
-    ])->assertSessionHas('status', 'Saved work added.');
+        ...cannedJobApplyFields($this->advisor, $repairOrder, $template),
+        'confirm_duplicate' => '1',
+    ])->assertSessionHas('status', 'Canned job added.');
 
     $repairPalLine = RepairOrderLine::query()->where('repair_order_concern_id', $repairPal->id)->where('type', 'labor')->sole();
     $customerPayLine = RepairOrderLine::query()->where('repair_order_concern_id', $customerPay->id)->where('type', 'labor')->sole();

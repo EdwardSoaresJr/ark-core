@@ -2,14 +2,16 @@
 
 namespace App\Ark\Operations\WorkTemplates;
 
-use App\Ark\Operations\Parts\CustomerPartDescriptionAttributes;
-use App\Ark\Operations\EstimatePricing\LaborRateOverrideReason;
 use App\Ark\Operations\Documents\EstimateDocumentService;
+use App\Ark\Operations\EstimatePricing\LaborRateOverrideReason;
 use App\Ark\Operations\Events\OperationalEventName;
 use App\Ark\Operations\Events\OperationalEventRecorder;
 use App\Ark\Operations\Financial\EstimateTotalsCalculator;
 use App\Ark\Operations\Financial\RefreshCustomerInvoiceAction;
+use App\Ark\Operations\Parts\CustomerPartDescriptionAttributes;
+use App\Ark\Operations\RepairOrders\AcquisitionCostBasis;
 use App\Ark\Operations\RepairOrders\AssignRepairActionOwnerAction;
+use App\Ark\Operations\RepairOrders\FitmentStatus;
 use App\Ark\Operations\RepairOrders\NoteAudience;
 use App\Ark\Operations\RepairOrders\RecommendationIntent;
 use App\Ark\Operations\RepairOrders\RecommendationPriority;
@@ -18,16 +20,14 @@ use App\Ark\Operations\RepairOrders\RepairActionOwnerType;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Operations\RepairOrders\RepairOrderConcern;
 use App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition;
-use App\Ark\Operations\RepairOrders\AcquisitionCostBasis;
-use App\Ark\Operations\RepairOrders\FitmentStatus;
+use App\Ark\Operations\RepairOrders\RepairOrderLifecycleTransition;
 use App\Ark\Operations\RepairOrders\RepairOrderLine;
 use App\Ark\Operations\RepairOrders\RepairOrderLineLaborInput;
 use App\Ark\Operations\RepairOrders\RepairOrderLinePricing;
 use App\Ark\Operations\RepairOrders\RepairOrderLineType;
-use App\Ark\Operations\RepairOrders\RepairOrderLifecycleTransition;
 use App\Ark\Operations\RepairOrders\RepairOrderStatus;
-use App\Ark\Operations\RepairOrders\RepairOrderWorkGroup;
 use App\Ark\Operations\RepairOrders\RepairOrderWorkflowStatus;
+use App\Ark\Operations\RepairOrders\RepairOrderWorkGroup;
 use App\Ark\Operations\RepairOrders\SellingPriceBasis;
 use App\Ark\Operations\Settings\ShopSettings;
 use App\Models\User;
@@ -72,7 +72,7 @@ final class ApplyWorkTemplateAction
 
         if ($template->isRetired()) {
             throw ValidationException::withMessages([
-                'work_template_id' => 'That saved work has been retired.',
+                'work_template_id' => 'That canned job has been retired.',
             ]);
         }
 
@@ -80,7 +80,7 @@ final class ApplyWorkTemplateAction
 
         if ($template->lines->isEmpty()) {
             throw ValidationException::withMessages([
-                'work_template_id' => 'That saved work has no labor, parts, or fees to add.',
+                'work_template_id' => 'That canned job has no labor, parts, or fees to add.',
             ]);
         }
 
@@ -119,7 +119,7 @@ final class ApplyWorkTemplateAction
                     'repair_order_id' => $repairOrder->id,
                     'summary' => $template->title,
                     'disposition' => RepairOrderConcernDisposition::Recommended,
-                    ...\App\Ark\Operations\RepairOrders\RepairOrderConcern::inheritedBillingAttributes(),
+                    ...RepairOrderConcern::inheritedBillingAttributes(),
                     'recommendation_intent' => $semantic?->value,
                     'recommendation_priority' => $priority?->value,
                     'information_only' => $informationOnly,

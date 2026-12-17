@@ -90,7 +90,7 @@
                     'concern' => ['Customer Concern', 'The problem or request the customer brought in.'],
                     'oil' => ['Engine Oil Service', 'Authorize a maintenance oil package for this vehicle.'],
                     'testing' => ['Testing Package', 'Authorize diagnostic or inspection testing.'],
-                    'saved-work' => ['Common Job', 'Add a common job from a shop template - labor, parts, and fees in one step.'],
+                    'saved-work' => ['Canned Job', 'Add a canned job with its labor, parts, and fees.'],
                 ] as $choiceValue => [$choiceTitle, $choiceHint])
                     <label class="form-selectgroup-item flex-fill">
                         <input
@@ -421,16 +421,15 @@
             </form>
         </div>
 
-        {{-- Saved Work (Rapid Work Templates + Historical Work Recall) --}}
+        {{-- Canned Job picker. Selection previews. Apply is a separate action. --}}
         <div
             data-workspace-modal-panel
             x-show="task === 'saved-work'"
             x-cloak
             x-data="arkSavedWorkPicker({
                 searchUrl: @js(route('operations.work-templates.search')),
+                previewUrlTemplate: @js('/app/repair-orders/'.$repairOrder->id.'/work-templates/__TEMPLATE__/preview'),
                 recallUrlTemplate: @js('/app/repair-orders/'.$repairOrder->id.'/work-templates/__TEMPLATE__/historical-recall'),
-                assistUrlTemplate: @js('/app/repair-orders/'.$repairOrder->id.'/work-templates/__TEMPLATE__/historical-recall/assist'),
-                assistStatusUrlTemplate: @js('/app/repair-orders/'.$repairOrder->getRouteKey().'/dragon-assist/__ASSIST__'),
                 concernId: context.concernId || null,
                 priorities: @js(collect(\App\Ark\Operations\RepairOrders\RecommendationPriority::cases())->map(fn ($priority) => ['value' => $priority->value, 'label' => $priority->staffLabel()])->push(['value' => 'information_only', 'label' => 'Information Only'])->values()->all()),
                 defaultPosture: @js(''),
@@ -448,47 +447,100 @@
                 @csrf
                 <input type="hidden" name="{{ App\Ark\Operations\RepairOrders\RepairOrderConcurrency::FIELD }}" value="{{ $estimateVersion }}">
                 <input type="hidden" name="work_template_id" :value="selectedId || ''">
+                <input type="hidden" name="lock_version" :value="lockVersion || ''">
+                <input type="hidden" name="preview_fingerprint" :value="previewFingerprint || ''">
+                <input type="hidden" name="confirm_duplicate" :value="duplicateConfirmed ? '1' : '0'">
                 <input type="hidden" name="repair_order_concern_id" :value="concernId || ''">
                 <input type="hidden" name="recommendation_posture" :value="concernId ? '' : recommendationPosture">
                 <input type="hidden" name="historical_labor_hours" :value="applyHoursValue()">
                 <input type="hidden" name="historical_match_tier" :value="recall?.tier || ''">
                 <input type="hidden" name="historical_labor_confirmed" :value="laborConfirmed ? '1' : '0'">
 
-                <label class="form-label" for="workspace-saved-work-search">Search common jobs</label>
+                <label class="form-label" for="workspace-saved-work-search">Search canned jobs</label>
                 <input
                     id="workspace-saved-work-search"
                     type="search"
                     x-model="query"
                     @input.debounce.200ms="search()"
+                    @keydown="onSearchKey($event)"
                     class="form-control"
-                    placeholder="front bra…"
+                    placeholder="Job title, part, or note"
                     autocomplete="off"
                 >
 
-                <div class="list-group mt-3 overflow-auto" style="max-height: 10rem" role="listbox" aria-label="Common jobs">
-                    <template x-for="item in results" :key="item.id">
+                <label class="form-label mt-3" for="workspace-saved-work-category">Category</label>
+                <select
+                    id="workspace-saved-work-category"
+                    class="form-select"
+                    x-model="category"
+                    @change="changeCategory()"
+                >
+                    <option value="all">All</option>
+                    <option value="uncategorized">Uncategorized</option>
+                    <option
+                        x-show="filterState !== 'ok' && category !== 'all' && category !== 'uncategorized'"
+                        :value="filterState !== 'ok' ? category : ''"
+                        :hidden="filterState === 'ok' || category === 'all' || category === 'uncategorized'"
+                        :disabled="filterState === 'ok'"
+                        x-text="filterState !== 'ok' ? category : ''"
+                    ></option>
+                    <template x-for="option in categories" :key="option.key">
+                        <option :value="option.key" x-text="option.label"></option>
+                    </template>
+                </select>
+
+                <div x-show="loading" class="small text-secondary mt-2">Loading canned jobs…</div>
+                <div x-show="errorMessage" class="small mt-2 text-danger" x-text="errorMessage" role="alert"></div>
+                <div x-show="filterState !== 'ok'" class="small mt-2 text-danger" x-text="filterMessage" role="alert"></div>
+
+                <div
+                    class="list-group mt-3 overflow-auto"
+                    style="max-height: 18rem"
+                    role="listbox"
+                    aria-label="Canned jobs"
+                    @keydown="onSearchKey($event)"
+                >
+                    <template x-for="(item, index) in results" :key="item.id">
                         <button
                             type="button"
-                            class="list-group-item list-group-item-action fw-bold"
+                            class="list-group-item list-group-item-action"
                             role="option"
+                            :data-canned-job-index="index"
                             :class="selectedId === item.id ? 'active' : ''"
                             :aria-selected="selectedId === item.id"
-                            @click="select(item)"
-                            x-text="item.title"
-                        ></button>
+                            @click="select(item, index)"
+                        >
+                            <span class="fw-bold d-block" x-text="item.title"></span>
+                            <span class="small text-secondary" x-text="item.category_label"></span>
+                        </button>
                     </template>
-                    <div x-show="! loading && results.length === 0" class="list-group-item small text-secondary">No matching Common Jobs.</div>
+                    <div x-show="! loading && ! errorMessage && filterState === 'ok' && results.length === 0" class="list-group-item small text-secondary">No matching canned jobs.</div>
                 </div>
 
-                <div x-show="selected" x-cloak class="card card-sm mt-3" data-saved-work-selected>
+                <button
+                    type="button"
+                    class="btn btn-sm mt-2"
+                    x-show="hasMore && ! loading"
+                    x-cloak
+                    @click="loadMore()"
+                >More canned jobs</button>
+
+                <div x-show="previewLoading" class="small text-secondary mt-3">Loading preview…</div>
+
+                <div x-show="preview" x-cloak class="card card-sm mt-3" data-saved-work-selected>
                     <div class="card-body small">
-                        <div class="fw-bold mb-1" x-text="selected?.title"></div>
-                        <p class="text-secondary mb-3" x-show="concernId">Adds a Repair Action under this concern.</p>
+                        <div class="fw-bold mb-1" x-text="preview?.title"></div>
+                        <div class="text-secondary mb-2" x-text="preview?.category_label"></div>
+                        <p class="mb-2" x-show="preview?.description" x-text="preview?.description"></p>
+                        <p class="text-secondary mb-3">
+                            Adds a Repair Action.
+                            <span x-text="preview?.destination?.kind === 'existing_concern' ? ('Concern: ' + preview.destination.label) : 'New concern.'"></span>
+                        </p>
 
                         <div x-show="! concernId" x-cloak class="mb-3">
                             <label class="form-label" for="workspace-saved-work-priority">Priority</label>
                             <select id="workspace-saved-work-priority" x-model="recommendationPosture" class="form-select">
-                                <option value="">Use saved work priority</option>
+                                <option value="">Use canned job priority</option>
                                 <template x-for="opt in priorities" :key="opt.value">
                                     <option :value="opt.value" x-text="opt.label"></option>
                                 </template>
@@ -509,25 +561,13 @@
                             </template>
                         </div>
 
-                        <div x-show="assistStatus === 'reviewing'" class="text-secondary mb-3">Dragon reviewing…</div>
-
-                        <div x-show="assist?.available" x-cloak class="border rounded p-2 mb-3">
-                            <div class="subheader mb-1">Dragon Assist</div>
-                            <div x-text="assist?.summary"></div>
-                            <div x-show="assist?.confidence_comment" class="text-secondary mt-1" x-text="assist?.confidence_comment"></div>
-                            <template x-for="caution in (assist?.cautions || [])" :key="caution">
-                                <div class="text-orange mt-1">Caution: <span x-text="caution"></span></div>
-                            </template>
-                            <div x-show="assist?.recommendation" class="text-secondary mt-1" x-text="assist?.recommendation"></div>
-                        </div>
-
                         <div x-show="! recallLoading && recall && recall.tier === 'none'" class="text-secondary mb-3">
                             No comparable shop history found.
                         </div>
 
                         <div class="mb-3">
                             <div class="subheader mb-1">Labor</div>
-                            <span x-show="recall?.prepares_labor">
+                            <div x-show="recall?.prepares_labor">
                                 <label class="visually-hidden" for="workspace-saved-work-hours">Labor hours</label>
                                 <input
                                     id="workspace-saved-work-hours"
@@ -539,15 +579,17 @@
                                     style="width: 5rem"
                                 >
                                 <span>hr</span>
-                            </span>
-                            <span x-show="! recall?.prepares_labor">
-                                <template x-for="line in (selected?.lines || []).filter(l => l.type === 'labor')" :key="'labor-'+line.description">
-                                    <span>
-                                        <span x-text="line.description"></span>
-                                        <span x-show="line.hours" x-text="' - ' + line.hours + ' hr'"></span>
-                                    </span>
-                                </template>
-                            </span>
+                            </div>
+                            <template x-if="! recall?.prepares_labor">
+                                <div>
+                                    <template x-for="line in linesOf('labor')" :key="'labor-'+line.id">
+                                        <div>
+                                            <span x-text="line.description"></span>
+                                            <span x-show="line.hours" x-text="' · ' + line.hours + ' hr'"></span>
+                                        </div>
+                                    </template>
+                                </div>
+                            </template>
                             <div class="text-secondary mt-1" x-text="recall?.source_label"></div>
                             <div
                                 x-show="recall?.prepares_labor && recall?.min_hours != null"
@@ -565,14 +607,52 @@
                             </label>
                         </div>
 
-                        <div>
+                        <div class="mb-3">
                             <div class="subheader mb-1">Parts</div>
-                            <template x-for="line in (selected?.lines || []).filter(l => l.type === 'part')" :key="'part-'+line.description">
+                            <template x-for="line in linesOf('part')" :key="'part-'+line.id">
                                 <div>
                                     <span x-text="line.description"></span>
-                                    <span x-show="Number(line.quantity) > 1" x-text="' ×' + line.quantity"></span>
+                                    <span x-text="' × ' + line.quantity"></span>
+                                    <span class="text-secondary" x-show="line.unknown_cost"> · Cost unknown</span>
+                                    <span class="text-secondary" x-show="line.unresolved_sell"> · Sell price unresolved</span>
                                 </div>
                             </template>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="subheader mb-1">Fees</div>
+                            <template x-for="line in linesOf('fee')" :key="'fee-'+line.id">
+                                <div>
+                                    <span x-text="line.description"></span>
+                                    <span x-text="' × ' + line.quantity"></span>
+                                </div>
+                            </template>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="subheader mb-1">Notes</div>
+                            <template x-for="line in linesOf('note')" :key="'note-'+line.id">
+                                <div x-text="line.description"></div>
+                            </template>
+                            <div x-show="preview?.internal_note" class="text-secondary" x-text="preview?.internal_note"></div>
+                        </div>
+
+                        <div x-show="incompletePricing().length > 0" class="mb-3" role="status">
+                            <div class="subheader mb-1">Incomplete pricing</div>
+                            <template x-for="line in incompletePricing()" :key="'incomplete-'+line.id">
+                                <div x-text="line.description"></div>
+                            </template>
+                        </div>
+
+                        <div x-show="duplicates.length > 0" class="border rounded p-2" role="status">
+                            <div class="fw-medium mb-1">This canned job is already on this repair order.</div>
+                            <template x-for="duplicate in duplicates" :key="duplicate.work_group_id">
+                                <div class="text-secondary" x-text="duplicate.concern + ' · ' + duplicate.repair_action"></div>
+                            </template>
+                            <label class="form-check mt-2 mb-0">
+                                <input type="checkbox" class="form-check-input" x-model="duplicateConfirmed">
+                                <span class="form-check-label">Apply it again</span>
+                            </label>
                         </div>
                     </div>
                 </div>
