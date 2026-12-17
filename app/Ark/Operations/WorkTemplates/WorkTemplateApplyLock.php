@@ -2,11 +2,17 @@
 
 namespace App\Ark\Operations\WorkTemplates;
 
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
  * Lock order matches Phase 1b assignment: category, then template, then lines.
  * Category lifecycle operations lock categories and do not lock templates.
+ *
+ * Locking reads return the current committed rows. Under MySQL REPEATABLE READ,
+ * a later ordinary relationship load can still return the transaction snapshot
+ * established before those locks. Fingerprint and apply therefore use the
+ * locked collections directly.
  */
 final class WorkTemplateApplyLock
 {
@@ -16,8 +22,9 @@ final class WorkTemplateApplyLock
             ? (int) $template->category_id
             : null;
 
+        $lockedCategory = null;
         if ($observedCategoryId !== null) {
-            WorkTemplateCategoryCatalog::lockCategory($observedCategoryId);
+            $lockedCategory = WorkTemplateCategoryCatalog::lockCategory($observedCategoryId);
         }
 
         $locked = WorkTemplate::query()->whereKey($template->id)->lockForUpdate()->first();
@@ -27,9 +34,17 @@ final class WorkTemplateApplyLock
             ]);
         }
 
-        $locked->lines()->orderBy('id')->lockForUpdate()->get();
-        $locked->unsetRelation('lines');
-        $locked->load(['lines', 'category']);
+        $lines = $locked->lines()
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get()
+            ->sortBy([
+                ['position', 'asc'],
+                ['id', 'asc'],
+            ])
+            ->values();
+
+        $locked->setRelation('lines', $lines);
 
         $lockedCategoryId = WorkTemplateCategoryCatalog::schemaReady() && $locked->category_id !== null
             ? (int) $locked->category_id
@@ -41,12 +56,36 @@ final class WorkTemplateApplyLock
             ]);
         }
 
-        if ($lockedCategoryId !== null && ! $locked->category instanceof WorkTemplateCategory) {
+        if ($lockedCategoryId === null) {
+            $locked->setRelation('category', null);
+        } elseif ($lockedCategory instanceof WorkTemplateCategory && (int) $lockedCategory->id === $lockedCategoryId) {
+            $locked->setRelation('category', $lockedCategory);
+        } else {
             throw ValidationException::withMessages([
                 'work_template_id' => 'That canned job category is not available.',
             ]);
         }
 
         return $locked;
+    }
+
+    public function useCurrentReads(): bool
+    {
+        if (DB::connection()->getDriverName() !== 'mysql' || DB::transactionLevel() > 0) {
+            return false;
+        }
+
+        DB::statement('SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED');
+
+        return true;
+    }
+
+    public function restoreDefaultReads(): void
+    {
+        if (DB::connection()->getDriverName() !== 'mysql' || DB::transactionLevel() > 0) {
+            return;
+        }
+
+        DB::statement('SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ');
     }
 }

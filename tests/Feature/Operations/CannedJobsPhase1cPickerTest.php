@@ -533,3 +533,194 @@ test('repair order picker markup supports canned job keyboard and stacked mobile
         ->and($html)->toContain('Engine Oil Service')
         ->and($html)->toContain('Testing Package');
 });
+
+test('missing and malformed apply fields are rejected before any write', function (): void {
+    $advisor = phase1cAdvisor();
+    $repairOrder = phase1cRepairOrder();
+    $template = phase1cJob('Front Brake Service');
+    $fields = cannedJobApplyFields($advisor, $repairOrder, $template);
+
+    $this->actingAs($advisor)
+        ->from(route('operations.repair-orders.show', $repairOrder))
+        ->post(route('operations.repair-orders.work-templates.apply', $repairOrder), [
+            'work_template_id' => $template->id,
+            'lock_version' => $fields['lock_version'],
+        ])
+        ->assertSessionHasErrors('preview_fingerprint');
+
+    $this->actingAs($advisor)
+        ->from(route('operations.repair-orders.show', $repairOrder))
+        ->post(route('operations.repair-orders.work-templates.apply', $repairOrder), [
+            'work_template_id' => $template->id,
+            'lock_version' => $fields['lock_version'],
+            'preview_fingerprint' => 'not-a-fingerprint',
+        ])
+        ->assertSessionHasErrors('preview_fingerprint');
+
+    $this->actingAs($advisor)
+        ->from(route('operations.repair-orders.show', $repairOrder))
+        ->post(route('operations.repair-orders.work-templates.apply', $repairOrder), [
+            'work_template_id' => $template->id,
+            'preview_fingerprint' => $fields['preview_fingerprint'],
+        ])
+        ->assertSessionHasErrors('lock_version');
+
+    $this->actingAs($advisor)
+        ->from(route('operations.repair-orders.show', $repairOrder))
+        ->post(route('operations.repair-orders.work-templates.apply', $repairOrder), [
+            'lock_version' => $fields['lock_version'],
+            'preview_fingerprint' => $fields['preview_fingerprint'],
+        ])
+        ->assertSessionHasErrors('work_template_id');
+
+    expect($repairOrder->fresh()->concerns)->toHaveCount(0)
+        ->and($repairOrder->fresh()->lines)->toHaveCount(0);
+});
+
+test('fingerprint keeps writer-distinct quantities, nulls, zeros, notes, and category state', function (): void {
+    $template = phase1cJob('Front Brake Service', [
+        'internal_note' => 'Staff note',
+        'unit_price_cents' => null,
+        'part_cost_cents' => null,
+    ]);
+    $baseline = WorkTemplateApplyFingerprint::for($template);
+
+    $part = $template->lines->firstWhere('type', RepairOrderLineType::Part);
+    $part->forceFill(['part_cost_cents' => 0])->save();
+    $zeroCost = WorkTemplateApplyFingerprint::for($template->fresh(['lines', 'category']));
+    $part->forceFill(['part_cost_cents' => null, 'unit_price_cents' => 0])->save();
+    $zeroSell = WorkTemplateApplyFingerprint::for($template->fresh(['lines', 'category']));
+    $part->forceFill(['unit_price_cents' => null, 'quantity' => '1.10'])->save();
+    $quantity = WorkTemplateApplyFingerprint::for($template->fresh(['lines', 'category']));
+    $template->forceFill(['internal_note' => 'Changed note'])->save();
+    $note = WorkTemplateApplyFingerprint::for($template->fresh(['lines', 'category']));
+    $template->forceFill(['information_only' => true, 'recommendation_priority' => null])->save();
+    $posture = WorkTemplateApplyFingerprint::for($template->fresh(['lines', 'category']));
+
+    $brakes = WorkTemplateCategory::query()->where('key', 'brakes')->firstOrFail();
+    $template->forceFill(['category_id' => $brakes->id, 'information_only' => false])->save();
+    $assigned = WorkTemplateApplyFingerprint::for($template->fresh(['lines', 'category']));
+    $brakes->forceFill(['name' => 'Brake service'])->save();
+    $renamed = WorkTemplateApplyFingerprint::for($template->fresh(['lines', 'category']));
+    $brakes->forceFill(['archived_at' => now()])->save();
+    $archived = WorkTemplateApplyFingerprint::for($template->fresh(['lines', 'category']));
+    $template->retire();
+    $retired = WorkTemplateApplyFingerprint::for($template->fresh(['lines', 'category']));
+
+    expect($zeroCost)->not->toBe($baseline)
+        ->and($zeroSell)->not->toBe($zeroCost)
+        ->and($quantity)->not->toBe($zeroSell)
+        ->and($note)->not->toBe($quantity)
+        ->and($posture)->not->toBe($note)
+        ->and($assigned)->not->toBe($posture)
+        ->and($renamed)->not->toBe($assigned)
+        ->and($archived)->not->toBe($renamed)
+        ->and($retired)->not->toBe($archived)
+        ->and(WorkTemplateApplyFingerprint::canonical($template->fresh(['lines', 'category'])))
+        ->toContain('"part_cost_cents":null')
+        ->toContain('"quantity":"1.10"');
+});
+
+test('a cached apply replay does not survive a missing work group', function (): void {
+    $advisor = phase1cAdvisor();
+    $repairOrder = phase1cRepairOrder();
+    $template = phase1cJob('Front Brake Service');
+    $payload = [
+        'work_template_id' => $template->id,
+        WorksheetMutationIdempotency::FIELD => 'phase-1c-rolled-back',
+        ...cannedJobApplyFields($advisor, $repairOrder, $template),
+    ];
+
+    $this->actingAs($advisor)
+        ->post(route('operations.repair-orders.work-templates.apply', $repairOrder), $payload)
+        ->assertRedirect();
+
+    $group = $repairOrder->fresh()->concerns->first()->workGroups->first();
+    $group->lines()->update(['repair_order_work_group_id' => null]);
+    $group->delete();
+
+    $this->actingAs($advisor)
+        ->post(route('operations.repair-orders.work-templates.apply', $repairOrder), $payload)
+        ->assertRedirect();
+
+    expect($repairOrder->fresh()->concerns()->whereHas('workGroups')->count())->toBe(1);
+});
+
+test('duplicate provenance ignores a concern moved to another repair order', function (): void {
+    $advisor = phase1cAdvisor();
+    $repairOrder = phase1cRepairOrder();
+    $other = phase1cRepairOrder();
+    $template = phase1cJob('Front Brake Service');
+
+    $this->actingAs($advisor)
+        ->post(route('operations.repair-orders.work-templates.apply', $repairOrder), [
+            'work_template_id' => $template->id,
+            ...cannedJobApplyFields($advisor, $repairOrder, $template),
+        ])
+        ->assertRedirect();
+
+    $concern = $repairOrder->fresh()->concerns->first();
+    $concern->forceFill(['repair_order_id' => $other->id])->save();
+
+    $this->actingAs($advisor)
+        ->getJson(route('operations.repair-orders.work-templates.preview', [$repairOrder, $template]))
+        ->assertOk()
+        ->assertJsonCount(0, 'duplicates');
+
+    $this->actingAs($advisor)
+        ->post(route('operations.repair-orders.work-templates.apply', $repairOrder), [
+            'work_template_id' => $template->id,
+            'confirm_duplicate' => '1',
+            ...cannedJobApplyFields($advisor, $repairOrder, $template),
+        ])
+        ->assertRedirect();
+
+    expect($repairOrder->fresh()->concerns)->toHaveCount(1)
+        ->and($other->fresh()->concerns)->toHaveCount(1);
+});
+
+test('repair order actors can apply without library management and preview omits private money', function (): void {
+    $advisor = phase1cAdvisor();
+    $repairOrder = phase1cRepairOrder();
+    $template = phase1cJob('Front Brake Service', [
+        'unit_price_cents' => 18900,
+        'part_cost_cents' => 4200,
+    ]);
+
+    expect($advisor->can(ArkCapability::RepairOrdersManage->value))->toBeTrue()
+        ->and($advisor->can(ArkCapability::CannedJobsManage->value))->toBeFalse();
+
+    $preview = $this->actingAs($advisor)
+        ->getJson(route('operations.repair-orders.work-templates.preview', [$repairOrder, $template]))
+        ->assertOk()
+        ->json();
+
+    $encoded = json_encode($preview);
+    expect($encoded)->not->toContain('part_cost')
+        ->and($encoded)->not->toContain('unit_price')
+        ->and($encoded)->not->toContain('margin')
+        ->and($encoded)->not->toContain('4200')
+        ->and($encoded)->not->toContain('18900');
+
+    $this->actingAs($advisor)
+        ->post(route('operations.repair-orders.work-templates.apply', $repairOrder), [
+            'work_template_id' => $template->id,
+            'lock_version' => $preview['lock_version'],
+            'preview_fingerprint' => $preview['preview_fingerprint'],
+        ])
+        ->assertRedirect();
+
+    $catalog = User::factory()->create();
+    $catalog->givePermissionTo([
+        ArkCapability::OperationsAccess->value,
+        ArkCapability::CannedJobsManage->value,
+    ]);
+
+    $this->actingAs($catalog)
+        ->post(route('operations.repair-orders.work-templates.apply', $repairOrder), [
+            'work_template_id' => $template->id,
+            'lock_version' => $preview['lock_version'],
+            'preview_fingerprint' => $preview['preview_fingerprint'],
+        ])
+        ->assertForbidden();
+});

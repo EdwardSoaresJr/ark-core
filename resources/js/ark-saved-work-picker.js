@@ -32,6 +32,9 @@ export function arkSavedWorkPicker(config = {}) {
         recallLoading: false,
         errorMessage: '',
         activeIndex: -1,
+        searchSeq: 0,
+        previewSeq: 0,
+        recallSeq: 0,
 
         async boot() {
             await this.resetForOpen();
@@ -84,6 +87,7 @@ export function arkSavedWorkPicker(config = {}) {
                 this.clearSelection();
             }
 
+            const seq = ++this.searchSeq;
             this.loading = true;
             this.errorMessage = '';
 
@@ -104,6 +108,9 @@ export function arkSavedWorkPicker(config = {}) {
                 });
 
                 if (! response.ok) {
+                    if (seq !== this.searchSeq) {
+                        return;
+                    }
                     this.results = [];
                     this.hasMore = false;
                     this.errorMessage = 'Canned jobs could not be loaded.';
@@ -111,6 +118,9 @@ export function arkSavedWorkPicker(config = {}) {
                 }
 
                 const payload = await response.json();
+                if (seq !== this.searchSeq) {
+                    return;
+                }
                 const rows = Array.isArray(payload.templates) ? payload.templates : [];
                 this.results = reset ? rows : this.results.concat(rows);
                 this.hasMore = Boolean(payload.has_more);
@@ -118,11 +128,16 @@ export function arkSavedWorkPicker(config = {}) {
                 this.filterState = payload.filter?.state || 'ok';
                 this.filterMessage = payload.filter?.message || '';
             } catch {
+                if (seq !== this.searchSeq) {
+                    return;
+                }
                 this.results = [];
                 this.hasMore = false;
                 this.errorMessage = 'Canned jobs could not be loaded.';
             } finally {
-                this.loading = false;
+                if (seq === this.searchSeq) {
+                    this.loading = false;
+                }
             }
         },
 
@@ -151,6 +166,10 @@ export function arkSavedWorkPicker(config = {}) {
             this.recall = null;
             this.laborConfirmed = false;
             this.laborHours = '';
+            this.previewSeq += 1;
+            this.recallSeq += 1;
+            this.previewLoading = false;
+            this.recallLoading = false;
         },
 
         async select(item, index = -1) {
@@ -179,6 +198,8 @@ export function arkSavedWorkPicker(config = {}) {
                 return;
             }
 
+            const seq = ++this.previewSeq;
+            const selectedId = this.selectedId;
             this.previewLoading = true;
 
             try {
@@ -199,12 +220,21 @@ export function arkSavedWorkPicker(config = {}) {
                 });
 
                 if (! response.ok) {
+                    if (seq !== this.previewSeq || this.selectedId !== selectedId) {
+                        return;
+                    }
                     this.errorMessage = 'This canned job preview is no longer available.';
                     this.clearSelection();
                     return;
                 }
 
                 const payload = await response.json();
+                if (seq !== this.previewSeq || this.selectedId !== selectedId) {
+                    return;
+                }
+                if (Number(payload.template_id) !== Number(selectedId)) {
+                    return;
+                }
                 this.preview = payload.preview || null;
                 this.duplicates = Array.isArray(payload.duplicates) ? payload.duplicates : [];
                 this.lockVersion = payload.lock_version ?? null;
@@ -214,10 +244,15 @@ export function arkSavedWorkPicker(config = {}) {
                     : (this.preview?.recommendation_priority || this.preview?.recommendation_posture || '');
                 this.laborHours = this.templateLaborHours(this.preview) ?? '';
             } catch {
+                if (seq !== this.previewSeq || this.selectedId !== selectedId) {
+                    return;
+                }
                 this.errorMessage = 'This canned job preview could not be loaded.';
                 this.preview = null;
             } finally {
-                this.previewLoading = false;
+                if (seq === this.previewSeq) {
+                    this.previewLoading = false;
+                }
             }
         },
 
@@ -226,6 +261,8 @@ export function arkSavedWorkPicker(config = {}) {
                 return;
             }
 
+            const seq = ++this.recallSeq;
+            const selectedId = this.selectedId;
             this.recallLoading = true;
 
             try {
@@ -243,6 +280,12 @@ export function arkSavedWorkPicker(config = {}) {
                 }
 
                 const payload = await response.json();
+                if (seq !== this.recallSeq || this.selectedId !== selectedId) {
+                    return;
+                }
+                if (Number(payload.template_id) !== Number(selectedId)) {
+                    return;
+                }
                 this.recall = payload.recall || null;
 
                 if (this.recall?.prepares_labor && this.recall.preview_labor_hours != null) {
@@ -251,9 +294,14 @@ export function arkSavedWorkPicker(config = {}) {
                     this.laborHours = String(this.recall.template_default_hours);
                 }
             } catch {
+                if (seq !== this.recallSeq || this.selectedId !== selectedId) {
+                    return;
+                }
                 this.recall = null;
             } finally {
-                this.recallLoading = false;
+                if (seq === this.recallSeq) {
+                    this.recallLoading = false;
+                }
             }
         },
 
@@ -296,7 +344,7 @@ export function arkSavedWorkPicker(config = {}) {
         },
 
         canSubmit() {
-            if (! this.selectedId || ! this.previewFingerprint || this.previewLoading) {
+            if (! this.selectedId || ! this.preview || ! this.previewFingerprint || this.previewLoading) {
                 return false;
             }
 

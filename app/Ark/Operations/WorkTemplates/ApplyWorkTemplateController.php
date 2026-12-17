@@ -7,11 +7,15 @@ use App\Ark\Operations\RepairOrders\RecommendationPriority;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Operations\RepairOrders\RepairOrderConcern;
 use App\Ark\Operations\RepairOrders\RepairOrderConcurrency;
+use App\Ark\Operations\RepairOrders\RepairOrderEstimateConflictException;
 use App\Ark\Operations\RepairOrders\RepairOrderLine;
+use App\Ark\Operations\RepairOrders\RepairOrderWorkGroup;
 use App\Ark\Operations\RepairOrders\WorksheetMutationIdempotency;
 use App\Ark\Runtime\Authorization\ArkCapability;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -34,11 +38,23 @@ final class ApplyWorkTemplateController
             return $replay;
         }
 
+        $applyLock->useCurrentReads();
+        $openedVersion = $request->input(RepairOrderConcurrency::FIELD);
+        $request->request->remove(RepairOrderConcurrency::FIELD);
         $concurrency->guard($request, $repairOrder);
 
         $replay = $this->replay($repairOrder, $idempotencyKey);
         if ($replay instanceof RedirectResponse) {
             return $replay;
+        }
+
+        if ($openedVersion !== null && $openedVersion !== '' && (int) $openedVersion !== (int) $repairOrder->estimate_version) {
+            $concurrency->finish(false);
+            $applyLock->restoreDefaultReads();
+
+            throw new HttpResponseException(
+                (new RepairOrderEstimateConflictException($repairOrder))->render($request),
+            );
         }
 
         abort_unless($request->user()?->can(ArkCapability::RepairOrdersManage->value) === true, 403);
@@ -81,7 +97,10 @@ final class ApplyWorkTemplateController
 
         $concern = null;
         if (filled($data['repair_order_concern_id'] ?? null)) {
-            $concern = RepairOrderConcern::query()->findOrFail($data['repair_order_concern_id']);
+            $concern = RepairOrderConcern::query()
+                ->whereKey($data['repair_order_concern_id'])
+                ->lockForUpdate()
+                ->firstOrFail();
             abort_unless((int) $concern->repair_order_id === (int) $repairOrder->id, 404);
         }
 
@@ -92,7 +111,7 @@ final class ApplyWorkTemplateController
             $historicalRecall,
         );
 
-        if ($duplicates->for($repairOrder, $template)->isNotEmpty() && ! (bool) ($data['confirm_duplicate'] ?? false)) {
+        if ($duplicates->current($repairOrder, $template)->isNotEmpty() && ! (bool) ($data['confirm_duplicate'] ?? false)) {
             throw ValidationException::withMessages([
                 'confirm_duplicate' => 'This canned job is already on this repair order. Confirm to apply it again.',
             ]);
@@ -140,6 +159,24 @@ final class ApplyWorkTemplateController
             return null;
         }
 
+        $groupQuery = RepairOrderWorkGroup::query()->whereKey($cached['work_group_id']);
+        if (DB::transactionLevel() > 0) {
+            $groupQuery->lockForUpdate();
+        }
+        $group = $groupQuery->first();
+        if (! $group instanceof RepairOrderWorkGroup) {
+            return null;
+        }
+
+        $concernQuery = RepairOrderConcern::query()->whereKey($group->repair_order_concern_id);
+        if (DB::transactionLevel() > 0) {
+            $concernQuery->lockForUpdate();
+        }
+        $concern = $concernQuery->first();
+        if (! $concern instanceof RepairOrderConcern || (int) $concern->repair_order_id !== (int) $repairOrder->id) {
+            return null;
+        }
+
         return redirect()
             ->route('operations.repair-orders.show', $repairOrder)
             ->withFragment('repair-action-'.$cached['work_group_id'])
@@ -165,6 +202,8 @@ final class ApplyWorkTemplateController
             return null;
         }
 
+        $repairOrder->unsetRelation('vehicle');
+        $repairOrder->load('vehicle');
         $projection = $historicalRecall->for($repairOrder, $template);
 
         if (! $projection->preparesLabor || $projection->hoursByTemplateLineId === null) {

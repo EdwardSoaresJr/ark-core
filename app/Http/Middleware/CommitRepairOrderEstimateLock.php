@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Ark\Operations\RepairOrders\RepairOrderConcurrency;
+use App\Ark\Operations\WorkTemplates\WorkTemplateApplyLock;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -18,11 +19,13 @@ class CommitRepairOrderEstimateLock
             $response = $next($request);
         } catch (Throwable $exception) {
             $this->concurrency->finish(false);
+            app(WorkTemplateApplyLock::class)->restoreDefaultReads();
 
             throw $exception;
         }
 
         $this->concurrency->finish($response->isSuccessful() || $response->isRedirection());
+        app(WorkTemplateApplyLock::class)->restoreDefaultReads();
 
         return $response;
     }
