@@ -107,4 +107,4 @@ Each slice: Implement and PR when authorized. No deploy/pin.
 
 Review the capability mapping and slice plan. Keep Phase 2 package/vendor/sublet work closed. Do not deploy I0 or Phase 1 to production or advance SaaS Core pins in this proposal.
 
-**Release: PR OPEN (docs).** Implementation not started.
+**Historical release note:** this proposal predates Phase 1a and Phase 1b merges. Current closure is [PHASE_1B_CLOSURE.md](PHASE_1B_CLOSURE.md).
