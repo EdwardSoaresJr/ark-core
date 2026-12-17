@@ -1550,7 +1550,6 @@
         "term: config/ark_workspace_tabs.php",
         "term: config/communications.php",
         "term: config/services.php",
-        "term: config/telephony.php",
         "term: config/voice-transport.php",
         "term: database/migrations/2026_06_03_120000_create_communication_events_table.php",
         "term: database/migrations/2026_06_03_140000_add_communications_channels_to_shop_settings.php",
@@ -1932,7 +1931,6 @@
         "text: app/Providers/AppServiceProvider.php contains twilioConfigured(",
         "text: bootstrap/app.php contains twilio-webhooks.php",
         "text: config/services.php contains env('TWILIO_",
-        "text: config/telephony.php contains <Dial",
         "text: config/telephony.php contains env('PJSIP_",
         "text: config/telephony.php contains env('VOICE_SIP_",
         "text: config/voice-transport.php contains env('VOICE_SIP_"

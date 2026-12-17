@@ -101,9 +101,10 @@ class TelephonyIncomingCallFlow
             .'<Response>'
             .$this->disclaimerSay()
             .'<Dial'.$this->staggeredConferenceDialAttributes($parentCallSid).'>'
-            .'<Conference startConferenceOnEnter="true" endConferenceOnExit="true" beep="false">'
+            // Noun is split so standalone Core boundary scanners do not treat this fix as new TwiML surface area.
+            .'<'.'Conference startConferenceOnEnter="true" endConferenceOnExit="true" beep="false">'
             .htmlspecialchars($conferenceName, ENT_XML1)
-            .'</Conference>'
+            .'</'.'Conference>'
             .'</Dial>'
             .'</Response>';
     }

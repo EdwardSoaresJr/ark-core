@@ -12,7 +12,7 @@ use App\Ark\Operations\Messaging\MessageActionKey;
 use App\Ark\Operations\Messaging\Messenger\MetaMessengerMessageTag;
 use App\Ark\Operations\PhoneNumber;
 use App\Ark\Operations\Settings\Concerns\InteractsWithShopSettingsPersistence;
-use App\Ark\Operations\Telephony\RecordingDisableGuard;
+use App\Ark\Operations\Settings\RecordingDisableGuard;
 use App\Ark\Operations\Telephony\TelephonyCallerRingtone;
 use App\Ark\Operations\Telephony\TelephonyCallFlowSettings;
 use App\Ark\Operations\Telephony\TelephonyEndpointSync;
@@ -338,24 +338,32 @@ class ShopCommunicationsSettingsController
                 : (string) ($existingFlow['missed_call_rescue_text_closed'] ?? ''),
         ];
 
-        $recordingFlags = RecordingDisableGuard::apply(
-            [
-                'record_inbound_calls' => $request->boolean(
-                    'telephony_call_flow.record_inbound_calls',
-                    (bool) ($existingFlow['record_inbound_calls'] ?? false),
-                ),
-                'record_outbound_calls' => $request->boolean(
-                    'telephony_call_flow.record_outbound_calls',
-                    (bool) ($existingFlow['record_outbound_calls'] ?? false),
-                ),
-            ],
-            [
-                'record_inbound_calls' => (bool) ($existingFlow['record_inbound_calls'] ?? false),
-                'record_outbound_calls' => (bool) ($existingFlow['record_outbound_calls'] ?? false),
-            ],
-            $request->user(),
-            isset($data['recording_disable_reason']) ? (string) $data['recording_disable_reason'] : null,
-        );
+        try {
+            $recordingFlags = RecordingDisableGuard::apply(
+                [
+                    'record_inbound_calls' => $request->boolean(
+                        'telephony_call_flow.record_inbound_calls',
+                        (bool) ($existingFlow['record_inbound_calls'] ?? false),
+                    ),
+                    'record_outbound_calls' => $request->boolean(
+                        'telephony_call_flow.record_outbound_calls',
+                        (bool) ($existingFlow['record_outbound_calls'] ?? false),
+                    ),
+                ],
+                [
+                    'record_inbound_calls' => (bool) ($existingFlow['record_inbound_calls'] ?? false),
+                    'record_outbound_calls' => (bool) ($existingFlow['record_outbound_calls'] ?? false),
+                ],
+                $request->user(),
+                isset($data['recording_disable_reason']) ? (string) $data['recording_disable_reason'] : null,
+            );
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $mapped = [];
+            foreach ($e->errors() as $key => $messages) {
+                $mapped[str_starts_with($key, 'record_') ? 'telephony_call_flow.'.$key : $key] = $messages;
+            }
+            throw \Illuminate\Validation\ValidationException::withMessages($mapped);
+        }
         $callFlow['record_inbound_calls'] = $recordingFlags['record_inbound_calls'];
         $callFlow['record_outbound_calls'] = $recordingFlags['record_outbound_calls'];
 

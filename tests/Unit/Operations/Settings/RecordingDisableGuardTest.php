@@ -1,7 +1,7 @@
 <?php
 
 use App\Ark\Operations\ShopExcellence\OwnerWorkspaceAccess;
-use App\Ark\Operations\Telephony\RecordingDisableGuard;
+use App\Ark\Operations\Settings\RecordingDisableGuard;
 use App\Ark\Runtime\Authorization\ArkRole;
 use App\Models\User;
 use Database\Seeders\ArkAuthorizationSeeder;

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Ark\Operations\Telephony;
+namespace App\Ark\Operations\Settings;
 
 use App\Ark\Operations\ShopExcellence\OwnerWorkspaceAccess;
 use App\Models\User;
@@ -32,7 +32,7 @@ final class RecordingDisableGuard
             if ($prev && ! $next) {
                 if (! OwnerWorkspaceAccess::allows($actor)) {
                     throw ValidationException::withMessages([
-                        'telephony_call_flow.'.$flag => 'Only a shop admin can disable call recording. Recording stays on for compliance.',
+                        $flag => 'Only a shop admin can disable call recording. Recording stays on for compliance.',
                     ]);
                 }
 
@@ -43,7 +43,7 @@ final class RecordingDisableGuard
                     ]);
                 }
 
-                Log::info('telephony.recording_disabled', [
+                Log::info('call_recording.disabled', [
                     'flag' => $flag,
                     'reason' => $trimmed,
                     'staff_user_id' => $actor?->getAuthIdentifier(),

@@ -55,11 +55,12 @@ class AttachCallRecordingAction
                 'voicemail_media_metadata' => $metadata,
             ])->saveQuietly();
 
-            $this->analyzer->queueIfEligible($session->fresh());
+            $fresh = $session->fresh();
+            $this->analyzer->queueIfEligible($fresh);
+            app(NotifyMobileLifecyclePushAction::class)->forVoicemail($fresh);
+            $this->notifyInbox($fresh);
 
-            app(NotifyMobileLifecyclePushAction::class)->forVoicemail($session->fresh());
-
-            return $session->fresh();
+            return $fresh;
         }
 
         $session->forceFill([
@@ -75,9 +76,11 @@ class AttachCallRecordingAction
 
         $session->saveQuietly();
 
-        $this->analyzer->queueIfEligible($session->fresh());
+        $fresh = $session->fresh();
+        $this->analyzer->queueIfEligible($fresh);
+        $this->notifyInbox($fresh);
 
-        return $session->fresh();
+        return $fresh;
     }
 
     public function markPending(CallSession $session, bool $voicemail = false): CallSession
@@ -92,7 +95,7 @@ class AttachCallRecordingAction
                 'voicemail_capture_error' => null,
             ])->saveQuietly();
 
-            return $session->fresh();
+            return $this->notifyInbox($session->fresh());
         }
 
         if ($session->recording_capture_status === CallSessionMediaCaptureStatus::Available) {
@@ -104,7 +107,7 @@ class AttachCallRecordingAction
             'recording_capture_error' => null,
         ])->saveQuietly();
 
-        return $session->fresh();
+        return $this->notifyInbox($session->fresh());
     }
 
     public function markFailed(CallSession $session, string $error, bool $voicemail = false): CallSession
@@ -115,7 +118,7 @@ class AttachCallRecordingAction
                 'voicemail_capture_error' => $error,
             ])->saveQuietly();
 
-            return $session->fresh();
+            return $this->notifyInbox($session->fresh());
         }
 
         $session->forceFill([
@@ -123,7 +126,7 @@ class AttachCallRecordingAction
             'recording_capture_error' => $error,
         ])->saveQuietly();
 
-        return $session->fresh();
+        return $this->notifyInbox($session->fresh());
     }
 
     public function markMissing(CallSession $session, string $reason, bool $voicemail = false): CallSession
@@ -138,7 +141,7 @@ class AttachCallRecordingAction
                 'voicemail_capture_error' => $reason,
             ])->saveQuietly();
 
-            return $session->fresh();
+            return $this->notifyInbox($session->fresh());
         }
 
         if ($session->recording_capture_status === CallSessionMediaCaptureStatus::Available) {
@@ -150,7 +153,14 @@ class AttachCallRecordingAction
             'recording_capture_error' => $reason,
         ])->saveQuietly();
 
-        return $session->fresh();
+        return $this->notifyInbox($session->fresh());
+    }
+
+    private function notifyInbox(CallSession $session): CallSession
+    {
+        app(IncomingCallContextBroadcaster::class)->broadcastUpdate($session, null);
+
+        return $session;
     }
 
     public function promoteFromNormalCallRecording(CallSession $session, int $duration): void
