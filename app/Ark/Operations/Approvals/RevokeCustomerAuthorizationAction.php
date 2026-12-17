@@ -8,9 +8,9 @@ use App\Ark\Operations\Financial\EstimateTotalsCalculator;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Operations\RepairOrders\RepairOrderConcern;
 use App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition;
+use App\Ark\Operations\Payments\RepairOrderCollectionReservation;
 use App\Ark\Operations\RepairOrders\RetreatRepairOrderAfterAuthorizationRevocationAction;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 final class RevokeCustomerAuthorizationAction
@@ -88,7 +88,10 @@ final class RevokeCustomerAuthorizationAction
             ]);
         }
 
-        return DB::transaction(function () use (
+        $reservation = app(RepairOrderCollectionReservation::class);
+
+        return $reservation->transaction(function () use (
+            $reservation,
             $repairOrder,
             $approvalEvent,
             $source,
@@ -99,6 +102,8 @@ final class RevokeCustomerAuthorizationAction
             $actor,
             $concerns,
         ): ApprovalRevocationEvent {
+            $reservation->lock($repairOrder);
+
             foreach ($concerns as $concern) {
                 $concern->update(['disposition' => $revertDisposition]);
             }
@@ -117,6 +122,7 @@ final class RevokeCustomerAuthorizationAction
             $this->totalsCalculator->recalculateRepairOrder($repairOrder->fresh());
             $this->documents->markDirtyForRepairOrder($repairOrder);
             $this->retreatLifecycle->execute($repairOrder->fresh(), $actor);
+            $reservation->assertReservedCapacityStillCollectible($repairOrder->fresh());
 
             return $revocation;
         });

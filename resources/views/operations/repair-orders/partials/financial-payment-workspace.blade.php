@@ -304,13 +304,22 @@
                                     $readiness['processor_choices'] ?? [],
                                     fn ($choice) => is_array($choice) && ($choice['available'] ?? false),
                                 ));
+                                $preferredProcessor = $readiness['preferred_processor'] ?? null;
+                                $preferredProcessorAvailable = collect($processorChoices)->contains(
+                                    fn ($choice) => ($choice['id'] ?? null) === $preferredProcessor,
+                                );
+                                $showProcessorChoice = count($processorChoices) > 1
+                                    || (! $preferredProcessorAvailable && count($processorChoices) === 1);
+                                $selectedProcessor = $preferredProcessorAvailable
+                                    ? $preferredProcessor
+                                    : ($processorChoices[0]['id'] ?? null);
                             @endphp
-                            @if (count($processorChoices) > 1)
+                            @if ($showProcessorChoice)
                                 <label class="d-block mb-2">
                                     <span class="form-label">Card processor for this payment</span>
                                     <select name="processor" class="form-select" data-payment-processor-choice>
                                         @foreach ($processorChoices as $choice)
-                                            <option value="{{ $choice['id'] }}" @selected(($readiness['preferred_processor'] ?? null) === $choice['id'])>
+                                            <option value="{{ $choice['id'] }}" @selected($selectedProcessor === $choice['id'])>
                                                 {{ $choice['label'] }}{{ ! empty($choice['recommended']) ? ' (recommended)' : '' }}
                                             </option>
                                         @endforeach

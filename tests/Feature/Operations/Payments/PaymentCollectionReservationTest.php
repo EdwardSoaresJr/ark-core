@@ -1,6 +1,9 @@
 <?php
 
+use App\Ark\Operations\Approvals\ApprovalEvent;
+use App\Ark\Operations\Approvals\ApprovalSource;
 use App\Ark\Operations\Financial\EstimateTotalsCalculator;
+use App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition;
 use App\Ark\Operations\Financial\PaymentMethod;
 use App\Ark\Operations\Financial\RecordLedgerEntryAction;
 use App\Ark\Operations\Payments\Capture\PaymentCaptureAttempt;
@@ -207,4 +210,66 @@ test('a customer receipt is available only after the payment is persisted', func
         ->assertOk()
         ->assertSee('Payment receipt')
         ->assertSee('Repair order #'.$repairOrder->repair_order_id);
+});
+
+test('revoking approved work is refused while a card payment is unresolved', function () {
+    [$repairOrder, $recommendedConcern, $approvedConcern] = repairOrderForCustomerAuthorization();
+    $recommendedConcern->update(['disposition' => RepairOrderConcernDisposition::Approved]);
+    $repairOrder->update(['status' => \App\Ark\Operations\RepairOrders\RepairOrderStatus::Approved]);
+    app(EstimateTotalsCalculator::class)->recalculateRepairOrder($repairOrder->fresh());
+
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $this->actingAs($advisor)
+        ->post(route('operations.repair-orders.authorization.store', $repairOrder), [
+            'source' => ApprovalSource::Phone->value,
+            'approved_by' => 'Jean-Luc Martin',
+            'approved_amount' => '3784.80',
+        ])
+        ->assertRedirect();
+
+    $approval = ApprovalEvent::query()->where('visit_id', $repairOrder->id)->sole();
+    $allowed = app(\App\Ark\Operations\Financial\RepairOrderDepositRecordingGuard::class)
+        ->remainingAllowedDepositCents($repairOrder->fresh());
+    expect($allowed)->toBeGreaterThan(0);
+    reservationDepositAttempt($repairOrder, $allowed);
+
+    $this->actingAs($advisor)
+        ->from(route('operations.repair-orders.show', $repairOrder))
+        ->post(route('operations.repair-orders.authorization.revoke', [$repairOrder, $approval]), [
+            'source' => ApprovalSource::Phone->value,
+            'revoked_by' => 'Jean-Luc Martin',
+            'concern_ids' => [$recommendedConcern->id, $approvedConcern->id],
+            'revert_disposition' => RepairOrderConcernDisposition::Recommended->value,
+        ])
+        ->assertRedirect()
+        ->assertSessionHasErrors('authorization');
+
+    expect($approval->fresh()->isRevoked())->toBeFalse()
+        ->and($approvedConcern->fresh()->disposition)->toBe(RepairOrderConcernDisposition::Approved)
+        ->and(session('errors')->first('authorization'))->toContain('Open the payment panel');
+});
+
+test('moving an approved scope is refused while a card payment is unresolved', function () {
+    [$source, $keep, $move] = moveScopeSourceRepairOrder(
+        \App\Ark\Operations\RepairOrders\RepairOrderStatus::Approved,
+        RepairOrderConcernDisposition::Approved,
+    );
+    $keep->update(['disposition' => RepairOrderConcernDisposition::Approved]);
+    app(EstimateTotalsCalculator::class)->recalculateRepairOrder($source->fresh());
+
+    $allowed = app(\App\Ark\Operations\Financial\RepairOrderDepositRecordingGuard::class)
+        ->remainingAllowedDepositCents($source->fresh());
+    expect($allowed)->toBeGreaterThan(0);
+    reservationDepositAttempt($source, $allowed);
+
+    $this->actingAs(User::factory()->create()->assignRole(ArkRole::Advisor->value))
+        ->from(route('operations.repair-orders.show', $source))
+        ->post(route('operations.repair-orders.concerns.move-to-new-ro', [$source, $move]), [
+            'opened_estimate_version' => $source->estimate_version,
+        ])
+        ->assertRedirect()
+        ->assertSessionHasErrors('concern');
+
+    expect($move->fresh()->repair_order_id)->toBe($source->id)
+        ->and(session('errors')->first('concern'))->toContain('Open the payment panel');
 });
