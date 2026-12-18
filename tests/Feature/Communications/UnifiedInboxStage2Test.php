@@ -10,6 +10,7 @@ use App\Ark\Operations\Conversations\ConversationContactSurface;
 use App\Ark\Operations\Conversations\ConversationParticipantResolver;
 use App\Ark\Operations\Conversations\ConversationRecorder;
 use App\Ark\Operations\Conversations\ConversationResolver;
+use App\Ark\Operations\Conversations\ConversationWaitingOn;
 use App\Ark\Operations\Customers\Customer;
 use App\Ark\Operations\PhoneNumber;
 use App\Ark\Operations\Telephony\CallSession;
@@ -365,8 +366,8 @@ it('projects new outbound and answered inbound non-customer calls into the inbox
 
     expect($inboundConv->customer_id)->toBeNull();
     expect($inbound->fresh()->conversation_id)->toBe($inboundConv->id);
-    expect($warrantyConvs->first()->fresh()->waiting_on)->toBe(\App\Ark\Operations\Conversations\ConversationWaitingOn::Customer);
-    expect($inboundConv->fresh()->waiting_on)->toBe(\App\Ark\Operations\Conversations\ConversationWaitingOn::Customer);
+    expect($warrantyConvs->first()->fresh()->waiting_on)->toBe(ConversationWaitingOn::Customer);
+    expect($inboundConv->fresh()->waiting_on)->toBe(ConversationWaitingOn::Customer);
 
     $projection = app(PlatformCommunicationsInboxProjection::class)->inbox($user, null, 'all');
     $phones = collect($projection['list_items'] ?? [])->pluck('normalized_phone')->all();
@@ -403,4 +404,55 @@ it('projects historical orphan non-customer calls with null conversation_id into
     expect($phones)->toContain('3037998613');
     expect(Conversation::query()->where('contact_address', '3037998613')->count())->toBe(1);
     expect($historical->fresh()->conversation_id)->not->toBeNull();
+});
+
+it('links orphan calls older than the Inbox window without flooding Needs', function () {
+    $user = User::factory()->create();
+
+    $call = fn (string $sid, CallSessionDirection $direction, string $from, string $to, CallSessionStatus $status, int $daysAgo) => CallSession::withoutEvents(fn () => CallSession::query()->create([
+        'provider' => 'twilio',
+        'provider_call_sid' => $sid,
+        'direction' => $direction,
+        'from_number' => '+1'.$from,
+        'to_number' => '+1'.$to,
+        'normalized_from' => $from,
+        'normalized_to' => $to,
+        'status' => $status,
+        'customer_id' => null,
+        'conversation_id' => null,
+        'started_at' => now()->subDays($daysAgo),
+        'ended_at' => now()->subDays($daysAgo)->addMinutes(4),
+    ]));
+
+    $warrantyOld = $call('CAoldwarr1', CallSessionDirection::Outbound, '7194136227', '3037998613', CallSessionStatus::Completed, 40);
+    $warrantyOlder = $call('CAoldwarr2', CallSessionDirection::Outbound, '7194136227', '3037998613', CallSessionStatus::Completed, 55);
+    $missed = $call('CAoldmiss1', CallSessionDirection::Inbound, '8633036333', '7194136227', CallSessionStatus::Missed, 30);
+
+    $this->artisan('communications:backfill-activity-clocks', ['--link-orphan-calls' => true])->assertSuccessful();
+
+    expect(Conversation::query()->count())->toBe(0);
+    expect($warrantyOld->fresh()->conversation_id)->toBeNull();
+
+    $this->artisan('communications:backfill-activity-clocks', ['--link-orphan-calls' => true, '--apply' => true])->assertSuccessful();
+
+    $warranty = Conversation::query()->where('contact_address', '3037998613')->sole();
+    $caller = Conversation::query()->where('contact_address', '8633036333')->sole();
+
+    expect($warrantyOld->fresh()->conversation_id)->toBe($warranty->id);
+    expect($warrantyOlder->fresh()->conversation_id)->toBe($warranty->id);
+    expect($missed->fresh()->conversation_id)->toBe($caller->id);
+    expect($warranty->customer_id)->toBeNull();
+    expect($caller->customer_id)->toBeNull();
+    expect($warranty->waiting_on)->toBe(ConversationWaitingOn::Customer);
+    expect($caller->waiting_on)->toBe(ConversationWaitingOn::Customer);
+
+    $phones = collect(app(PlatformCommunicationsInboxProjection::class)->inbox($user, null, 'all')['list_items'] ?? [])
+        ->pluck('normalized_phone')
+        ->all();
+
+    expect($phones)->toContain('3037998613');
+    expect($phones)->toContain('8633036333');
+
+    $this->artisan('communications:backfill-activity-clocks', ['--link-orphan-calls' => true, '--apply' => true])->assertSuccessful();
+    expect(Conversation::query()->count())->toBe(2);
 });

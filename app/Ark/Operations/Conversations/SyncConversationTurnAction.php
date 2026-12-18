@@ -76,6 +76,30 @@ final class SyncConversationTurnAction
 
     public function forCallSession(CallSession $session): ?Conversation
     {
+        $conversation = $this->linkCallSession($session, $session->opensShopWork());
+
+        if ($conversation === null) {
+            return null;
+        }
+
+        if ($session->opensShopWork()) {
+            $this->posture->recordInbound($conversation);
+        }
+
+        return $this->execute($conversation->refresh());
+    }
+
+    /**
+     * Link an old call to its Thread without reopening posture: months-old missed
+     * calls must not flood Needs.
+     */
+    public function linkHistoricalCallSession(CallSession $session): ?Conversation
+    {
+        return $this->linkCallSession($session, opensShopWork: false);
+    }
+
+    private function linkCallSession(CallSession $session, bool $opensShopWork): ?Conversation
+    {
         $phone = $this->phoneForSession($session);
 
         if ($phone === null || $phone === '') {
@@ -101,7 +125,7 @@ final class SyncConversationTurnAction
                 $conversation = $this->resolver->forPhone($phone);
 
                 // The column defaults to shop; a call that opens no work must not land in Needs.
-                if (! $session->opensShopWork()) {
+                if (! $opensShopWork) {
                     $conversation->forceFill([
                         'waiting_on' => ConversationWaitingOn::Customer,
                         'posture_changed_at' => now(),
@@ -122,11 +146,7 @@ final class SyncConversationTurnAction
             $session->started_at ?? $session->answered_at ?? $session->ended_at ?? now(),
         );
 
-        if ($session->opensShopWork()) {
-            $this->posture->recordInbound($conversation);
-        }
-
-        return $this->execute($conversation->refresh());
+        return $conversation;
     }
 
     private function phoneForSession(CallSession $session): ?string
