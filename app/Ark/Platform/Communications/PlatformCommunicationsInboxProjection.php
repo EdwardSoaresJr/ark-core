@@ -1057,9 +1057,15 @@ final class PlatformCommunicationsInboxProjection
         $customers = $this->customers->mapByNormalizedPhone($missing);
 
         foreach ($missing as $phone) {
+            $phone = (string) $phone;
             $call = $latest[$phone] ?? null;
-            $core = $cores->get($phone);
-            if (! $call instanceof CallSession || ! $core instanceof Conversation) {
+            if (! $call instanceof CallSession) {
+                continue;
+            }
+
+            $core = $cores->get($phone)
+                ?? app(\App\Ark\Operations\Conversations\SyncConversationTurnAction::class)->forCallSession($call);
+            if (! $core instanceof Conversation) {
                 continue;
             }
 

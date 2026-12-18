@@ -95,12 +95,8 @@ final class SyncConversationTurnAction
             $conversation = $this->resolver->forCustomer($customer);
             $this->linker->link($conversation, $customer);
         } else {
-            $conversation = $this->resolver->findForPhone($phone);
-            if ($conversation === null && ! $session->opensShopWork()) {
-                return null;
-            }
-
-            $conversation ??= $this->resolver->forPhone($phone);
+            $conversation = $this->resolver->findForPhone($phone)
+                ?? $this->resolver->forPhone($phone);
         }
 
         $conversation = $this->canonical->resolve($conversation);
