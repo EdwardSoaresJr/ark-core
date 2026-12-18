@@ -365,6 +365,8 @@ it('projects new outbound and answered inbound non-customer calls into the inbox
 
     expect($inboundConv->customer_id)->toBeNull();
     expect($inbound->fresh()->conversation_id)->toBe($inboundConv->id);
+    expect($warrantyConvs->first()->fresh()->waiting_on)->toBe(\App\Ark\Operations\Conversations\ConversationWaitingOn::Customer);
+    expect($inboundConv->fresh()->waiting_on)->toBe(\App\Ark\Operations\Conversations\ConversationWaitingOn::Customer);
 
     $projection = app(PlatformCommunicationsInboxProjection::class)->inbox($user, null, 'all');
     $phones = collect($projection['list_items'] ?? [])->pluck('normalized_phone')->all();

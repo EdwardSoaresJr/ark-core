@@ -95,8 +95,19 @@ final class SyncConversationTurnAction
             $conversation = $this->resolver->forCustomer($customer);
             $this->linker->link($conversation, $customer);
         } else {
-            $conversation = $this->resolver->findForPhone($phone)
-                ?? $this->resolver->forPhone($phone);
+            $conversation = $this->resolver->findForPhone($phone);
+
+            if ($conversation === null) {
+                $conversation = $this->resolver->forPhone($phone);
+
+                // The column defaults to shop; a call that opens no work must not land in Needs.
+                if (! $session->opensShopWork()) {
+                    $conversation->forceFill([
+                        'waiting_on' => ConversationWaitingOn::Customer,
+                        'posture_changed_at' => now(),
+                    ])->save();
+                }
+            }
         }
 
         $conversation = $this->canonical->resolve($conversation);
