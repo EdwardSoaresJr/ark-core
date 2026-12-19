@@ -2,6 +2,7 @@
 
 namespace App\Ark\Console;
 
+use App\Ark\Installation\Mail\InstallationImapConfiguration;
 use App\Ark\Operations\OperationsFeatures;
 use App\Ark\Operations\Settings\ShopDisplayTimezone;
 use App\Ark\Operations\ShopExcellence\ShopExcellenceTargets;
@@ -54,6 +55,11 @@ final class ShopSchedule
         self::command($schedule, 'comms:reconcile-stale-call-sessions')
             ->everyMinute()
             ->withoutOverlapping();
+
+        self::command($schedule, 'mail:fetch-inbox')
+            ->everyMinute()
+            ->withoutOverlapping()
+            ->when(fn (): bool => app(InstallationImapConfiguration::class)->configured());
 
         self::command($schedule, 'appointments:send-reminders')
             ->everyFiveMinutes()

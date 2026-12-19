@@ -104,6 +104,10 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(LinkedPartsQuotes::class, UnavailableLinkedPartsQuotes::class);
         $this->app->bind(CommunicationsWorkspaceSignals::class, CoreCommunicationsWorkspaceSignals::class);
         $this->app->singleton(\App\Ark\Operations\Communications\CommunicationChannelRegistry::class);
+        $this->app->bind(
+            \App\Ark\Installation\Mail\InboundMailboxReader::class,
+            \App\Ark\Installation\Mail\ImapInboundMailboxReader::class,
+        );
         $this->app->bind(\App\Ark\Operations\Payments\CardProcessorPreference::class, \App\Ark\Operations\Payments\StandaloneCardProcessorPreference::class);
         // Request-scoped so a host binding cannot leak across HTTP requests or tenants.
         $this->app->scoped(StaffNavigationAugmentor::class, NullStaffNavigationAugmentor::class);
