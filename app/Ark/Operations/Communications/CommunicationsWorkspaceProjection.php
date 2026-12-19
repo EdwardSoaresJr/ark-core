@@ -176,7 +176,7 @@ final class CommunicationsWorkspaceProjection
             'needs' => $this->needsAttentionListItems($viewer, $previousLastSeenAt, $ownerFilter, $limit),
             'archived' => $this->inboxConversationItems('archived', $viewer, $ownerFilter, $limit),
             'spam' => $this->inboxConversationItems('spam', $viewer, $ownerFilter, $limit),
-            // Default All Inbox: open + resolved + live call interrupts, newest activity first.
+            // All Inbox: open, resolved, and archived identities, newest activity first.
             default => $this->allDiscoverableListItems($viewer, $previousLastSeenAt, $ownerFilter, $limit),
         };
 
@@ -310,7 +310,7 @@ final class CommunicationsWorkspaceProjection
                 'noun' => $option === CommunicationsSurfaceChannel::All ? null : $option->label(),
                 'icon' => $option->icon(),
                 'active' => $option === $channelFilter,
-            ], CommunicationsSurfaceChannel::filterTabs()),
+            ], app(CommunicationChannelRegistry::class)->inboxFilterTabs()),
             // Compatibility aliases for older nav / deep links.
             'turn_filter' => match ($filter) {
                 'waiting' => 'customer',
@@ -811,15 +811,14 @@ final class CommunicationsWorkspaceProjection
     ): array {
         $filters = $this->historyQuery->filters($request);
         $paginator = $this->historyQuery->paginateCalls($request);
+        $conversationMatches = ($filters['media'] ?? '') === 'recorded'
+            ? []
+            : $this->historyQuery->conversationMatches($request, 40);
 
-        $listItems = $this->historyQuery->presentCallListItems($paginator->items());
-
-        if ($filters['q'] !== '') {
-            $listItems = array_merge(
-                $this->historyQuery->conversationMatches($request),
-                $listItems,
-            );
-        }
+        $listItems = array_merge(
+            $conversationMatches,
+            $this->historyQuery->presentCallListItems($paginator->items()),
+        );
 
         $listItems = $this->withListPreviews($listItems);
 
@@ -836,7 +835,7 @@ final class CommunicationsWorkspaceProjection
         return [
             'section' => 'history',
             'list_items' => $listItems,
-            'list_count' => $paginator->total(),
+            'list_count' => $paginator->total() + count($conversationMatches),
             'selected' => $selected,
             'thread' => $thread,
             'context' => $context,
@@ -982,7 +981,7 @@ final class CommunicationsWorkspaceProjection
 
         return $query
             ->get()
-            ->reject(fn (Conversation $conversation): bool => $this->confirmationAudit->suppressFromShopTurn($conversation))
+            ->reject(fn (Conversation $conversation): bool => $this->hidesAutomatedConfirmation($lane, $conversation))
             ->pipe(function ($conversations) use ($lane) {
                 $leadsByConversationId = $this->conversationLeadResolver->mapForConversations($conversations);
 
@@ -2614,7 +2613,7 @@ final class CommunicationsWorkspaceProjection
 
         return $query
             ->get()
-            ->reject(fn (Conversation $conversation): bool => $this->confirmationAudit->suppressFromShopTurn($conversation))
+            ->reject(fn (Conversation $conversation): bool => $this->hidesAutomatedConfirmation($lane, $conversation))
             ->pipe(function ($conversations) use ($lane) {
                 $leadsByConversationId = $this->conversationLeadResolver->mapForConversations($conversations);
 
@@ -2823,12 +2822,36 @@ final class CommunicationsWorkspaceProjection
             return;
         }
 
-        $pinnedIds = app(ConversationPinning::class)->effectivePinnedConversationIds($viewer);
+        $pinnedIds = $this->activePinnedConversationIds($viewer);
         if ($pinnedIds === []) {
             return;
         }
 
         $query->whereNotIn('id', $pinnedIds);
+    }
+
+    /**
+     * Pins only reorder open and resolved conversations. Archived history stays
+     * in All as an ordinary row.
+     *
+     * @return list<int>
+     */
+    private function activePinnedConversationIds(User $viewer): array
+    {
+        $ids = app(ConversationPinning::class)->effectivePinnedConversationIds($viewer);
+        if ($ids === []) {
+            return [];
+        }
+
+        return Conversation::query()
+            ->whereIn('id', $ids)
+            ->whereIn('status', [
+                ConversationStatus::Open->value,
+                ConversationStatus::Resolved->value,
+            ])
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->all();
     }
 
     /**
@@ -2855,7 +2878,7 @@ final class CommunicationsWorkspaceProjection
         }
 
         $pinning = app(ConversationPinning::class);
-        $pinnedIds = $pinning->effectivePinnedConversationIds($viewer);
+        $pinnedIds = $this->activePinnedConversationIds($viewer);
         if ($pinnedIds === []) {
             return array_map(static function (array $item): array {
                 $item['pinned'] = false;
@@ -2922,7 +2945,7 @@ final class CommunicationsWorkspaceProjection
 
         return $query
             ->get()
-            ->reject(fn (Conversation $conversation): bool => $this->confirmationAudit->suppressFromShopTurn($conversation))
+            ->reject(fn (Conversation $conversation): bool => $this->hidesAutomatedConfirmation($lane, $conversation))
             ->pipe(function ($conversations) use ($lane) {
                 $leadsByConversationId = $this->conversationLeadResolver->mapForConversations($conversations);
 
@@ -3661,6 +3684,15 @@ final class CommunicationsWorkspaceProjection
      *     turn_counts: array{shop: int, customer: int, all: int},
      * }
      */
+    private function hidesAutomatedConfirmation(string $lane, Conversation $conversation): bool
+    {
+        if (! in_array($lane, ['needs', 'waiting'], true)) {
+            return false;
+        }
+
+        return $this->confirmationAudit->suppressFromShopTurn($conversation);
+    }
+
     private function emptySection(string $section): array
     {
         return [

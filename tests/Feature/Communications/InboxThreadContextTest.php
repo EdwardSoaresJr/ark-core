@@ -84,7 +84,10 @@ test('the inbox row shows the platform unread flag without changing the lane', f
 test('a missed call appears once in the thread ahead of a later text', function () {
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
     // Keep call timestamps inside the platform thread's 14-day call window.
-    $call = inboxCall('7195550510', 'CA-context-missed', HostedCallOutcome::Missed, CallSessionStatus::Missed, Carbon::parse('2026-12-05 15:05:00', 'UTC'));
+    $before = now()->subDays(2)->utc()->setTime(15, 0);
+    $callAt = $before->copy()->addMinutes(5);
+    $after = $before->copy()->addMinutes(10);
+    $call = inboxCall('7195550510', 'CA-context-missed', HostedCallOutcome::Missed, CallSessionStatus::Missed, $callAt);
 
     fakeInboxThreads([
         inboxThread('pc_chrono', '+17195550510', [
@@ -92,15 +95,15 @@ test('a missed call appears once in the thread ahead of a later text', function 
                 'public_id' => 'pm_after',
                 'direction' => 'inbound',
                 'body' => 'After the call',
-                'occurred_at' => '2026-12-05T15:10:00Z',
+                'occurred_at' => $after->toIso8601ZuluString(),
             ],
             [
                 'public_id' => 'pm_before',
                 'direction' => 'inbound',
                 'body' => 'Before the call',
-                'occurred_at' => '2026-12-05T15:00:00Z',
+                'occurred_at' => $before->toIso8601ZuluString(),
             ],
-        ], preview: 'Lane preview', lastMessageAt: '2026-12-05T15:10:00Z'),
+        ], preview: 'Lane preview', lastMessageAt: $after->toIso8601ZuluString()),
     ]);
 
     $response = $this->actingAs($advisor)
@@ -126,7 +129,8 @@ test('a missed call appears once in the thread ahead of a later text', function 
 
 test('the latest missed call is explained in the thread it labels', function () {
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
-    $call = inboxCall('7195550511', 'CA-context-latest', HostedCallOutcome::Missed, CallSessionStatus::Missed, Carbon::parse('2026-12-05 15:10:00', 'UTC'));
+    $earlier = now()->subDays(2)->utc()->setTime(15, 0);
+    $call = inboxCall('7195550511', 'CA-context-latest', HostedCallOutcome::Missed, CallSessionStatus::Missed, $earlier->copy()->addMinutes(10));
 
     fakeInboxThreads([
         inboxThread('pc_latest', '+17195550511', [
@@ -134,9 +138,9 @@ test('the latest missed call is explained in the thread it labels', function () 
                 'public_id' => 'pm_earlier',
                 'direction' => 'inbound',
                 'body' => 'Earlier text',
-                'occurred_at' => '2026-12-05T15:00:00Z',
+                'occurred_at' => $earlier->toIso8601ZuluString(),
             ],
-        ], preview: 'Lane preview', lastMessageAt: '2026-12-05T15:00:00Z'),
+        ], preview: 'Lane preview', lastMessageAt: $earlier->toIso8601ZuluString()),
     ]);
 
     $response = $this->actingAs($advisor)
@@ -187,7 +191,7 @@ test('voicemail in the thread uses the existing playback route', function () {
 test('an answered call shows authoritative talk time and its recording is not voicemail', function () {
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
     $sid = 'RE00000000000000000000000000000013';
-    $started = Carbon::parse('2026-12-05 16:00:00', 'UTC');
+    $started = now()->subDays(2)->utc()->setTime(16, 0);
     $call = inboxCall('7195550513', 'CA-context-answered', HostedCallOutcome::Completed, CallSessionStatus::Completed, $started, [
         'answered_at' => $started->copy()->addSeconds(5),
         'ended_at' => $started->copy()->addSeconds(35),
@@ -198,7 +202,7 @@ test('an answered call shows authoritative talk time and its recording is not vo
     ]);
 
     fakeInboxThreads([
-        inboxThread('pc_answered', '+17195550513', [], preview: 'Answered call', lastMessageAt: '2026-12-05T15:00:00Z'),
+        inboxThread('pc_answered', '+17195550513', [], preview: 'Answered call', lastMessageAt: $started->copy()->subHour()->toIso8601ZuluString()),
     ]);
 
     $playback = route('operations.telephony.call-sessions.recording', [
@@ -243,9 +247,10 @@ test('an unknown call stays unknown in the thread', function () {
 
 test('mark handled changes only that call', function () {
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
-    $ended = Carbon::parse('2026-12-05 17:04:00', 'UTC');
-    $other = inboxCall('7195550515', 'CA-context-other', HostedCallOutcome::Missed, CallSessionStatus::Missed, Carbon::parse('2026-12-05 16:40:00', 'UTC'));
-    $call = inboxCall('7195550515', 'CA-context-handled', HostedCallOutcome::Missed, CallSessionStatus::Missed, Carbon::parse('2026-12-05 17:00:00', 'UTC'), [
+    $handledAt = now()->subDays(2)->utc()->setTime(17, 0);
+    $ended = $handledAt->copy()->addMinutes(4);
+    $other = inboxCall('7195550515', 'CA-context-other', HostedCallOutcome::Missed, CallSessionStatus::Missed, $handledAt->copy()->subMinutes(20));
+    $call = inboxCall('7195550515', 'CA-context-handled', HostedCallOutcome::Missed, CallSessionStatus::Missed, $handledAt, [
         'ended_at' => $ended,
     ]);
     $conversation = Conversation::query()->where('contact_address', '7195550515')->firstOrFail();
@@ -261,9 +266,9 @@ test('mark handled changes only that call', function () {
                 'public_id' => 'pm_handled',
                 'direction' => 'inbound',
                 'body' => 'Please call me back',
-                'occurred_at' => '2026-12-05T16:00:00Z',
+                'occurred_at' => $handledAt->copy()->subHour()->toIso8601ZuluString(),
             ],
-        ], preview: 'Please call me back', lastMessageAt: '2026-12-05T16:00:00Z'),
+        ], preview: 'Please call me back', lastMessageAt: $handledAt->copy()->subHour()->toIso8601ZuluString()),
     ]);
 
     $this->actingAs($advisor)

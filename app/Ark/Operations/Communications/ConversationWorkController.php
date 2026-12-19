@@ -139,7 +139,7 @@ final class ConversationWorkController
             $inList = match ($listFilter) {
                 'archived' => $lane === 'archived',
                 'spam' => $lane === 'spam',
-                'all' => in_array($lane, $activeLanes, true),
+                'all' => in_array($lane, [...$activeLanes, 'archived'], true),
                 default => $lane === $listFilter,
             } && match ($data['owner'] ?? 'everyone') {
                 'mine' => (int) $conversation->owned_by_user_id === (int) $actor->id,

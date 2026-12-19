@@ -86,7 +86,7 @@ test('advisor can archive and restore a conversation', function (): void {
         ])
         ->assertOk()
         ->assertJsonPath('lane', 'archived')
-        ->assertJsonPath('in_list', false);
+        ->assertJsonPath('in_list', true);
 
     $conversation->refresh();
     expect($conversation->status)->toBe(ConversationStatus::Archived)
@@ -149,7 +149,7 @@ test('outbound and resolve do not leave spam or archive incorrectly', function (
         ->and($conversation->fresh()->spam_at)->toBeNull();
 });
 
-test('archive and spam counts are separate from active inbox', function (): void {
+test('archive stays discoverable in All and spam stays in its own folder', function (): void {
     $advisor = orgAdvisor();
     $active = orgConversation('7195550401', $advisor);
     $archived = orgConversation('7195550402', $advisor);
@@ -175,7 +175,7 @@ test('archive and spam counts are separate from active inbox', function (): void
     );
 
     expect($keys($activeList))->toContain('conversation:'.$active->id)
-        ->and($keys($activeList))->not->toContain('conversation:'.$archived->id)
+        ->and($keys($activeList))->toContain('conversation:'.$archived->id)
         ->and($keys($activeList))->not->toContain('conversation:'.$spam->id)
         ->and($keys($archiveList))->toContain('conversation:'.$archived->id)
         ->and($keys($spamList))->toContain('conversation:'.$spam->id);
@@ -263,8 +263,10 @@ test('archived pinned conversations stay out of the active pinned section', func
         $advisor, null, null, null, null, null, 'all', 'everyone',
     );
     $keys = array_map(fn (array $item): string => (string) ($item['key'] ?? ''), $workspace['list_items']);
+    $archivedRow = collect($workspace['list_items'])->firstWhere('key', 'conversation:'.$conversation->id);
 
-    expect($keys)->not->toContain('conversation:'.$conversation->id);
+    expect($keys)->toContain('conversation:'.$conversation->id)
+        ->and($archivedRow['pinned'] ?? false)->toBeFalse();
 
     $archive = app(CommunicationsWorkspaceProjection::class)->inbox(
         $advisor, null, null, null, null, null, 'archived', 'everyone',

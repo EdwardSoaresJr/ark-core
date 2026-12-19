@@ -218,7 +218,12 @@ test('an answered hosted call does not create Needs', function () {
         'ended_at' => '2026-09-28T15:20:15+00:00',
     ]))->assertOk();
 
-    expect(Conversation::query()->where('contact_address', '7195550299')->exists())->toBeFalse();
+    $unknown = Conversation::query()->where('contact_address', '7195550299')->first();
+
+    expect($unknown)->not->toBeNull()
+        ->and($unknown->customer_id)->toBeNull()
+        ->and($unknown->waiting_on)->toBe(ConversationWaitingOn::Customer)
+        ->and($work->lane($unknown))->not->toBe('needs');
 });
 
 test('a website request reopens a resolved thread into Needs', function () {

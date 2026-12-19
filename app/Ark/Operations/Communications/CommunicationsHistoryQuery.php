@@ -5,6 +5,7 @@ namespace App\Ark\Operations\Communications;
 use App\Ark\Operations\Conversations\Conversation;
 use App\Ark\Operations\Conversations\ConversationCollaborationAccess;
 use App\Ark\Operations\Conversations\ConversationContactSurface;
+use App\Ark\Operations\Conversations\ConversationStatus;
 use App\Ark\Operations\Conversations\ConversationLink;
 use App\Ark\Operations\Conversations\ConversationMessage;
 use App\Ark\Operations\Directory\DirectoryEndpoint;
@@ -23,7 +24,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
- * Advisor-facing communications archive - all calls/conversations, any age when searched.
+ * Advisor-facing communications archive - calls and conversation identities, any age.
  */
 final class CommunicationsHistoryQuery
 {
@@ -44,9 +45,9 @@ final class CommunicationsHistoryQuery
     {
         return [
             'q' => trim((string) $request->query('q', '')),
-            // Default window stays tight - search (q) reaches all time.
-            'from' => (string) $request->query('from', now()->subDays(30)->toDateString()),
-            'to' => (string) $request->query('to', now()->toDateString()),
+            // Empty dates mean all history. Optional from/to still narrow the call page.
+            'from' => trim((string) $request->query('from', '')),
+            'to' => trim((string) $request->query('to', '')),
             'media' => (string) $request->query('media', ''),
         ];
     }
@@ -70,10 +71,14 @@ final class CommunicationsHistoryQuery
 
         if ($filters['q'] !== '') {
             $this->applySearch($query, $filters['q']);
-        } else {
-            $from = Carbon::parse($filters['from'])->startOfDay();
-            $to = Carbon::parse($filters['to'])->endOfDay();
-            $query->whereBetween('started_at', [$from, $to]);
+        }
+
+        if ($filters['from'] !== '') {
+            $query->where('started_at', '>=', Carbon::parse($filters['from'])->startOfDay());
+        }
+
+        if ($filters['to'] !== '') {
+            $query->where('started_at', '<=', Carbon::parse($filters['to'])->endOfDay());
         }
 
         if ($filters['media'] === 'recorded') {
@@ -98,13 +103,15 @@ final class CommunicationsHistoryQuery
         $q = trim((string) $request->query('q', ''));
 
         if ($q === '') {
-            return [];
+            return $this->recentHistoryConversations($request, $limit);
         }
 
         $digits = PhoneNumber::normalize($q) ?? preg_replace('/\D+/', '', $q);
 
         $byPhone = $digits !== null && $digits !== ''
             ? Conversation::query()
+                ->authorities()
+                ->where('status', '!=', ConversationStatus::Spam)
                 ->where('contact_surface', ConversationContactSurface::Phone)
                 ->where('contact_address', 'like', '%'.$digits.'%')
                 ->with(['owner:id,name'])
@@ -115,6 +122,8 @@ final class CommunicationsHistoryQuery
 
         $byEmail = mb_strlen($q) >= 3
             ? Conversation::query()
+                ->authorities()
+                ->where('status', '!=', ConversationStatus::Spam)
                 ->where('contact_surface', ConversationContactSurface::Email)
                 ->where('contact_address', 'like', '%'.addcslashes(mb_strtolower($q), '%_').'%')
                 ->with(['owner:id,name'])
@@ -161,6 +170,75 @@ final class CommunicationsHistoryQuery
                 ];
             })
             ->all();
+    }
+
+    /**
+     * Conversation identities for History when staff are not searching.
+     * Pagination stays bounded; older threads remain reachable by page or search.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function recentHistoryConversations(Request $request, int $limit): array
+    {
+        $user = $request->user();
+        if ($user === null) {
+            return [];
+        }
+
+        $query = Conversation::query()
+            ->authorities()
+            ->whereIn('status', [
+                ConversationStatus::Open,
+                ConversationStatus::Resolved,
+                ConversationStatus::Archived,
+            ])
+            ->with(['owner:id,name', 'customer'])
+            ->orderByDesc('last_communication_at')
+            ->orderByDesc('id');
+
+        app(\App\Ark\Operations\Conversations\ConversationWork::class)->applyLane($query, 'all');
+
+        $access = app(ConversationCollaborationAccess::class);
+        $matches = $query
+            ->limit($limit * 2)
+            ->get()
+            ->filter(fn (Conversation $conversation): bool => $access->canViewConversation($user, $conversation))
+            ->take($limit)
+            ->values();
+
+        $directoryNames = $this->directoryNames->forConversations($matches->pluck('id'));
+
+        return $matches
+            ->map(fn (Conversation $conversation): array => $this->presentHistoryConversation($conversation, $directoryNames[$conversation->id] ?? null))
+            ->all();
+    }
+
+    /**
+     * @param  array<int, string>  $directoryNames
+     * @return array<string, mixed>
+     */
+    private function presentHistoryConversation(Conversation $conversation, ?string $directoryName): array
+    {
+        $key = 'conversation:'.$conversation->id;
+        $endpoint = $conversation->contact_surface === ConversationContactSurface::Phone
+            ? (PhoneNumber::display((string) $conversation->contact_address) ?? (string) $conversation->contact_address)
+            : (string) $conversation->contact_address;
+        $headline = $directoryName ?? (filled($conversation->customer?->name) ? (string) $conversation->customer->name : $endpoint);
+
+        return [
+            'key' => $key,
+            'kind' => 'conversation',
+            'headline' => $headline,
+            'directory_name' => $directoryName,
+            'subtitle' => $headline !== $endpoint && $endpoint !== '' ? $endpoint : ($conversation->owner?->name ?? 'Conversation'),
+            'channel_label' => $conversation->contact_surface === ConversationContactSurface::Email ? 'Email' : 'Message',
+            'reason' => $conversation->status->label(),
+            'age_label' => ($conversation->last_communication_at ?? $conversation->updated_at)?->diffForHumans(short: true) ?? '',
+            'pressure_score' => null,
+            'assigned_label' => filled($conversation->owner?->name) ? (string) $conversation->owner->name : null,
+            'select_url' => route('operations.communications.history', $this->selectionQuery($key) + request()->only(['q', 'from', 'to', 'media'])),
+            'sort_at' => ($conversation->last_communication_at ?? $conversation->updated_at)?->toIso8601String() ?? '',
+        ];
     }
 
     /**
@@ -235,6 +313,8 @@ final class CommunicationsHistoryQuery
         $access = app(ConversationCollaborationAccess::class);
 
         return Conversation::query()
+            ->authorities()
+            ->where('status', '!=', ConversationStatus::Spam)
             ->whereIn('id', $conversationIds->unique()->all())
             ->with(['owner:id,name'])
             ->orderByDesc('updated_at')
