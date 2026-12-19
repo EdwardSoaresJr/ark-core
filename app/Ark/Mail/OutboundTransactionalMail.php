@@ -68,6 +68,7 @@ class OutboundTransactionalMail
         ?string $domainObjectType = null,
         ?string $domainObjectId = null,
         array $attachments = [],
+        array $metadata = [],
     ): TransactionalMailResult {
         if ($this->arkMail->isConfigured()) {
             return $this->arkMail->send(TransactionalMailEnvelope::intent(
@@ -87,6 +88,7 @@ class OutboundTransactionalMail
                 $recipientEmail,
                 $variables,
                 $attachments,
+                metadata: $metadata,
             );
         }
 

@@ -15,6 +15,7 @@ enum TransactionalMailOperation: string
     case DepositRequestSend = 'deposit_request.send';
     case ReviewRequestSend = 'review_request.send';
     case CustomerTransactionalMessage = 'customer.transactional_message';
+    case ConversationReply = 'conversation.reply';
     case AccountSystemMessage = 'account.system_message';
     case PortalSignIn = 'portal.sign_in';
     case EmployeeInvitation = 'employee.invitation';

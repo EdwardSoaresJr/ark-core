@@ -114,7 +114,18 @@ final class CoreCommunicationsWorkspaceSignals implements CommunicationsWorkspac
 
     public function emailReplyUrl(Conversation $conversation): ?string
     {
-        return null;
+        if (! in_array($conversation->contact_surface, [
+            ConversationContactSurface::Email,
+            ConversationContactSurface::Customer,
+        ], true)) {
+            return null;
+        }
+
+        if (! app(SendNativeConversationEmailReply::class)->available()) {
+            return null;
+        }
+
+        return route('operations.communications.conversations.email', $conversation);
     }
 
     public function signature(?int $conversationId): string

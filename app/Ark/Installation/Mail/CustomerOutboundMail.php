@@ -70,6 +70,7 @@ final class CustomerOutboundMail
                 $domainObjectType,
                 $domainObjectId,
                 $normalized,
+                $metadata,
             );
         }
 
@@ -82,6 +83,7 @@ final class CustomerOutboundMail
                 $domainObjectType,
                 $domainObjectId,
                 $attachments,
+                $metadata,
             );
         }
 
@@ -129,6 +131,7 @@ final class CustomerOutboundMail
             $variables,
             $attachments,
             $correlationId,
+            metadata: $metadata,
         );
     }
 

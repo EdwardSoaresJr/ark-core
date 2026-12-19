@@ -77,6 +77,10 @@ final class InstallationMailMessageRenderer
                     filled($variables['phone_display'] ?? null) ? 'Phone: '.$variables['phone_display'] : null,
                 ])),
             ),
+            'conversation.reply' => $this->staffReply(
+                subject: (string) ($variables['subject'] ?? "Message from {$shop}"),
+                body: (string) ($variables['body'] ?? ''),
+            ),
             'booking.identity_code' => $this->compose(
                 subject: "Your verification code from {$shop}",
                 intro: "{$shop} sent a verification code.",
@@ -139,6 +143,23 @@ final class InstallationMailMessageRenderer
             'Repair order: '.($variables['repair_order_number'] ?? '—'),
             'Balance due: '.($variables['balance_due'] ?? '—'),
             filled($variables['staff_note'] ?? null) ? 'Note: '.$variables['staff_note'] : null,
+        ];
+    }
+
+    /**
+     * @return array{subject: string, html: string, text: string}
+     */
+    private function staffReply(string $subject, string $body): array
+    {
+        $text = trim($body);
+        $html = '<div style="font-family:system-ui,sans-serif;font-size:15px;line-height:1.5;color:#1e293b;">'
+            .'<p style="margin:0;white-space:pre-wrap;">'.e($text).'</p>'
+            .'</div>';
+
+        return [
+            'subject' => $subject !== '' ? $subject : 'Message',
+            'html' => $html,
+            'text' => $text,
         ];
     }
 

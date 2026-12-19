@@ -364,14 +364,28 @@
                             </div>
                         </div>
                     @else
-                        <form method="POST" action="{{ $emailUrl }}">
+                        <form method="POST" action="{{ $emailUrl }}" enctype="multipart/form-data">
                             @csrf
                             <input type="hidden" name="idempotency_key" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
                             <input type="hidden" name="return_to" value="{{ request()->fullUrl() }}">
                             <div class="px-3 py-2">
                                 <div class="small text-secondary mb-1" data-comms-compose-destination="email">{{ $emailDestinationLabel ?: ('To '.$emailAddress) }}</div>
+                                <label class="visually-hidden" for="comms-email-subject">Subject</label>
+                                <input id="comms-email-subject" type="text" name="subject" maxlength="255" class="form-control mb-2" value="{{ old('subject', $composer['email_subject'] ?? '') }}" placeholder="Subject">
+                                <div class="row g-2 mb-2">
+                                    <div class="col-md-6">
+                                        <label class="visually-hidden" for="comms-email-cc">Cc</label>
+                                        <input id="comms-email-cc" type="text" name="cc" maxlength="1000" class="form-control" value="{{ old('cc') }}" placeholder="Cc">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="visually-hidden" for="comms-email-bcc">Bcc</label>
+                                        <input id="comms-email-bcc" type="text" name="bcc" maxlength="1000" class="form-control" value="{{ old('bcc') }}" placeholder="Bcc">
+                                    </div>
+                                </div>
                                 <label class="visually-hidden" for="comms-email-body">Email</label>
-                                <textarea id="comms-email-body" name="body" rows="4" required maxlength="20000" class="form-control" placeholder="Write an email reply"></textarea>
+                                <textarea id="comms-email-body" name="body" rows="4" required maxlength="20000" class="form-control" placeholder="Write an email reply">{{ old('body') }}</textarea>
+                                <label class="form-label small text-secondary mt-2 mb-1" for="comms-email-attachments">Attachments</label>
+                                <input id="comms-email-attachments" type="file" name="attachments[]" class="form-control" multiple>
                             </div>
                             <div class="d-flex justify-content-end px-3 py-2 border-top">
                                 <button type="submit" class="btn btn-primary">
