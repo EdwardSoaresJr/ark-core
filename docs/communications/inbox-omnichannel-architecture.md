@@ -122,6 +122,7 @@ Hosted baseline to protect: All-list p50 about 453 ms; thread-selection p50 abou
 
 ## Remaining limitations
 
+- The hosted platform thread still loads calls from the last 14 days. Canonical conversation threads use the existing call timeline. Removing that platform window is a later completeness pass with its own performance check.
 - Existing SMS, voice, and email dispatch paths are registered, not fully rewritten onto the adapter send methods.
 - Hosted inbound email and Inbox email replies stay inactive until owner-authorized activation.
 - Messenger remains unconfigured in standalone Core and inactive in production until owner approval.
