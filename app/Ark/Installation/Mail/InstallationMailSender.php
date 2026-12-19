@@ -25,6 +25,7 @@ final class InstallationMailSender
      * @param  array<string, mixed>  $variables
      * @param  list<array{filename: string, mime?: string, path?: string, content?: string, content_base64?: string}>  $attachments
      * @param  array<string, mixed>|null  $configOverride  When set (e.g. admin test), skip activeResolved().
+     * @param  array<string, mixed>  $metadata
      */
     public function send(
         string $operation,
@@ -33,6 +34,7 @@ final class InstallationMailSender
         array $attachments = [],
         ?string $correlationId = null,
         ?array $configOverride = null,
+        array $metadata = [],
     ): TransactionalMailResult {
         if ($this->configuration->hostedIsolated()) {
             return TransactionalMailResult::rejected(
@@ -69,6 +71,8 @@ final class InstallationMailSender
                 $email->replyTo($config['reply_to']);
             }
 
+            $this->applyEnvelope($email, $metadata);
+
             foreach ($attachments as $attachment) {
                 $this->attach($email, $attachment);
             }
@@ -86,6 +90,54 @@ final class InstallationMailSender
                 $this->operatorSafeMessage($e),
                 $correlationId,
             );
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $metadata
+     */
+    private function applyEnvelope(Email $email, array $metadata): void
+    {
+        foreach (['cc' => 'cc', 'bcc' => 'bcc'] as $key => $method) {
+            $addresses = $metadata[$key] ?? [];
+            if (! is_array($addresses)) {
+                continue;
+            }
+            foreach ($addresses as $address) {
+                if (is_string($address) && filter_var($address, FILTER_VALIDATE_EMAIL)) {
+                    $email->{$method}($address);
+                }
+            }
+        }
+
+        $headers = $email->getHeaders();
+        foreach (['message_id' => 'Message-ID', 'in_reply_to' => 'In-Reply-To'] as $key => $header) {
+            $value = trim((string) ($metadata[$key] ?? ''), " \t<>");
+            if ($value === '') {
+                continue;
+            }
+            if ($headers->has($header)) {
+                $headers->remove($header);
+            }
+            $headers->addIdHeader($header, $value);
+        }
+
+        $references = preg_split('/\s+/', trim((string) ($metadata['references'] ?? ''))) ?: [];
+        $referenceIds = [];
+        foreach ($references as $reference) {
+            $id = trim($reference, " \t<>");
+            if ($id !== '') {
+                $referenceIds[] = $id;
+            }
+        }
+        if ($referenceIds !== []) {
+            if ($headers->has('References')) {
+                $headers->remove('References');
+            }
+            $headers->addHeader('References', implode(' ', array_map(
+                fn (string $id): string => '<'.$id.'>',
+                $referenceIds,
+            )));
         }
     }
 

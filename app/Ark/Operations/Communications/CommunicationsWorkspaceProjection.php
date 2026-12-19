@@ -1434,6 +1434,7 @@ final class CommunicationsWorkspaceProjection
                     ?? ($conversation->contact_surface === ConversationContactSurface::Email
                         ? (string) $conversation->contact_address
                         : ($identity['email'] ?? null)),
+                'email_subject' => $this->emailComposerSubject($emailReplyConversation),
             ],
         ];
     }
@@ -3525,6 +3526,26 @@ final class CommunicationsWorkspaceProjection
         }
 
         return $latest->channel?->label() ?? 'Message';
+    }
+
+    private function emailComposerSubject(?Conversation $conversation): ?string
+    {
+        if (! $conversation instanceof Conversation) {
+            return null;
+        }
+
+        $subject = trim((string) (ConversationMessage::query()
+            ->where('conversation_id', $conversation->id)
+            ->where('channel', OperationalCommunicationChannel::Email)
+            ->orderByDesc('occurred_at')
+            ->orderByDesc('id')
+            ->first()?->metadata['subject'] ?? ''));
+
+        if ($subject === '') {
+            return null;
+        }
+
+        return preg_match('/^re:/i', $subject) === 1 ? $subject : 'Re: '.$subject;
     }
 
     /**

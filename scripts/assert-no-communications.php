@@ -459,6 +459,11 @@ const WORKSPACE_EXCEPTION = [
     'app/Ark/Operations/Communications/CallableCommunicationProvider.php' => 'Provider registration helper that reports configuration without storing credentials',
     'app/Ark/Operations/Communications/CommunicationChannelRegistry.php' => 'Discovers registered channels and providers for Inbox filters; conversation identity stays on existing authorities',
     'tests/Feature/Communications/InboxPhaseAFoundationTest.php' => 'Phase A coverage: All/History completeness, unknown identities, and test-only channel plus alternate provider registration',
+    // Owner-approved Inbox Phase B (2026-12-19): standalone Inbox email through installation SMTP/sendmail.
+    'app/Ark/Operations/Communications/SendNativeConversationEmailReply.php' => 'Standalone Inbox email send through installation SMTP/sendmail; hosted managed mail stays on SaaS signals',
+    'app/Ark/Operations/Communications/SendConversationEmailReplyController.php' => 'Workspace POST for standalone Inbox email replies',
+    'tests/Feature/Communications/NativeInboxEmailReplyTest.php' => 'Standalone Inbox email send, threading headers, unknown recipients, and idempotency',
+    'POST app/communications/conversations/{conversation}/email' => 'Standalone Inbox email reply route for installation SMTP/sendmail',
 ];
 
 $namespaces = array_map(

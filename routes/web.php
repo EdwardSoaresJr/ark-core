@@ -59,6 +59,7 @@ use App\Ark\Operations\Communications\SendPlatformConversationMessageController;
 use App\Ark\Operations\Communications\StaffNotificationsController;
 use App\Ark\Operations\Communications\StoreCallSessionNoteController;
 use App\Ark\Operations\Communications\StoreCommunicationDeviceController;
+use App\Ark\Operations\Communications\SendConversationEmailReplyController;
 use App\Ark\Operations\Communications\StoreConversationInternalNoteController;
 use App\Ark\Operations\Communications\ToggleSmsIntelligenceCoachingFollowUpController;
 use App\Ark\Operations\Communications\UpdateCommunicationsIncomingRoutingController;
@@ -494,6 +495,10 @@ SurfaceRouting::appRoutes(function (): void {
 
             Route::post('/app/communications/conversations/{conversation}/internal-note', StoreConversationInternalNoteController::class)
                 ->name('operations.communications.conversations.internal-note');
+
+            Route::post('/app/communications/conversations/{conversation}/email', SendConversationEmailReplyController::class)
+                ->middleware('permission:'.ArkCapability::OperationsAccess->value)
+                ->name('operations.communications.conversations.email');
 
             Route::get('/app/communications/conversations/{conversation}/mentionable-staff', ConversationMentionableStaffController::class)
                 ->name('operations.communications.conversations.mentionable-staff');
