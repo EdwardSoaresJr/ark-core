@@ -241,6 +241,7 @@ const WORKSPACE_EXCEPTION = [
     // Owner-authorized architecture documentation (2026-12): Inbox contract, comparative study, Alternative A plan.
     // Docs only — no product implementation, migrations, or production reconcile by publishing these files.
     'docs/communications/README.md' => 'Communications architecture index (owner contract, Alternative A plan, doctrine companions)',
+    'docs/communications/inbox-omnichannel-architecture.md' => 'Phase A Inbox channel/provider registry, All/History completeness, and remaining activation gates (docs only)',
     'docs/communications/owner-inbox-architectural-contract.md' => 'Owner-approved unified Inbox behavioral requirements (docs only)',
     'docs/communications/comparative-architecture-study-2026-12.md' => 'Comparative architecture research vs Chatwoot/Respond.io/Quo (docs only; Chatwoot not vendored)',
     'docs/communications/alternative-a-implementation-plan.md' => 'Stage 1–3 Alternative A consolidation plan awaiting owner acceptance before product work',
@@ -388,6 +389,7 @@ const WORKSPACE_EXCEPTION = [
     'docs/communications/evidence/alt-a-atomic-integration-2026-12/http/molly-login-headers.txt' => 'HTTP headers for Molly acceptance login',
     'docs/communications/evidence/alt-a-atomic-integration-2026-12/http/edward-login-code.txt' => 'Edward login HTTP status code',
     'docs/communications/evidence/alt-a-atomic-integration-2026-12/http/molly-login-code.txt' => 'Molly login HTTP status code',
+    'docs/communications/inbox-omnichannel-architecture.md' => 'Phase A Inbox channel/provider registry, All/History completeness, and remaining activation gates (docs only)',
     'docs/communications/channel-extensibility-contracts-2026-12.md' => 'Stage 3 channel integration contracts (email/Messenger/portal/provider) without new Inbox ontologies',
     'tests/Feature/Communications/CanonicalTimelineOwnershipAcceptanceTest.php' => 'Canonical timeline ownership vs mutable phone/customer stamps, including pre-migration rows',
     'tests/Feature/Communications/CanonicalChannelExtensibilityContractTest.php' => 'Contract coverage that new channels reuse Conversation resolve/record/activity',
@@ -448,6 +450,15 @@ const WORKSPACE_EXCEPTION = [
     'resources/views/operations/repair-orders/partials/repair-order-warranty-modal.blade.php' => 'Compact RO warranty modal: company/claim/adjuster plus Message/Call/Log/Correspondence into the shared workspace only',
     'app/Ark/Operations/Directory/Acceptance/Seed337WorkspaceAcceptance.php' => 'Synthetic staging/acceptance seed for #337 directory, warranty, deferred, notes, and recorded correspondence — never sends SMS/email',
     'tests/Feature/Communications/DirectoryCommunicationsGapsTest.php' => 'Regression: inbound auto-link, display names, search, RO compose deep link, warranty RO thread isolation',
+    // Owner-approved Inbox Phase A (2026-12-19): channel/provider contracts and All/History completeness
+    // on the shared workspace. No new production provider, sender, or competing Inbox.
+    'app/Ark/Operations/Communications/CommunicationChannelCapabilities.php' => 'Capability flags a registered channel exposes to the shared Inbox',
+    'app/Ark/Operations/Communications/CommunicationChannelAdapter.php' => 'Channel identity, capabilities, and availability contract, separate from providers',
+    'app/Ark/Operations/Communications/CommunicationProvider.php' => 'Provider identity and configuration contract bound to one channel; no credential store',
+    'app/Ark/Operations/Communications/BuiltinCommunicationChannelAdapter.php' => 'Core catalog adapter wrapping existing channel availability without a new sender',
+    'app/Ark/Operations/Communications/CallableCommunicationProvider.php' => 'Provider registration helper that reports configuration without storing credentials',
+    'app/Ark/Operations/Communications/CommunicationChannelRegistry.php' => 'Discovers registered channels and providers for Inbox filters; conversation identity stays on existing authorities',
+    'tests/Feature/Communications/InboxPhaseAFoundationTest.php' => 'Phase A coverage: All/History completeness, unknown identities, and test-only channel plus alternate provider registration',
 ];
 
 $namespaces = array_map(

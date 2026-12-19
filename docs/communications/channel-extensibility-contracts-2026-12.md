@@ -15,6 +15,8 @@
 
 Do **not** invent a second list identity, pagination model, ownership store, or conversation state machine per channel.
 
+Channel and provider discovery now live on `CommunicationChannelRegistry`. See [inbox-omnichannel-architecture.md](inbox-omnichannel-architecture.md). Identity resolution and recording stay on the path above.
+
 ## Verification
 
 Pest: `tests/Feature/Communications/CanonicalChannelExtensibilityContractTest.php`

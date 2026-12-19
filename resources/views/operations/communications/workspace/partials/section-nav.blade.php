@@ -40,7 +40,7 @@
         'filter' => 'all',
     ]);
     $statusOptions = [
-        ['key' => 'all', 'label' => 'Active Inbox', 'count' => $filterCounts['all'] ?? null],
+        ['key' => 'all', 'label' => 'All', 'count' => $filterCounts['all'] ?? null],
         ['key' => 'needs', 'label' => 'Needs attention', 'count' => $filterCounts['needs'] ?? null],
         ['key' => 'waiting', 'label' => 'Waiting', 'count' => $filterCounts['waiting'] ?? null],
         ['key' => 'resolved', 'label' => 'Resolved', 'count' => $filterCounts['resolved'] ?? null],

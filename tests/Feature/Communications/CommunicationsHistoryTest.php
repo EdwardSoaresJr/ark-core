@@ -48,7 +48,7 @@ test('working queue does not render history search controls', function (): void 
         ->assertSee('threadOpen: false', false);
 });
 
-test('history defaults to the last 30 days without a search', function (): void {
+test('history includes older calls without a search or date window', function (): void {
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
 
     $recent = CallSession::query()->create([
@@ -81,7 +81,7 @@ test('history defaults to the last 30 days without a search', function (): void 
         ->get(route('operations.communications.history'))
         ->assertOk()
         ->assertSee('call='.$recent->id, false)
-        ->assertDontSee('call='.$stale->id, false);
+        ->assertSee('call='.$stale->id, false);
 });
 
 test('history finds old calls by phone search across all time', function (): void {

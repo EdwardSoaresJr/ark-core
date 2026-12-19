@@ -145,10 +145,11 @@ final class ConversationWork
         $query->authorities();
 
         $query = match ($lane) {
-            // Active Inbox: open + resolved. Archive and Spam are separate folders.
+            // All history: open, resolved, and archived. Spam stays in its own folder.
             'all' => $query->whereIn('status', [
                 ConversationStatus::Open->value,
                 ConversationStatus::Resolved->value,
+                ConversationStatus::Archived->value,
             ]),
             'archived' => $query->where('status', ConversationStatus::Archived->value),
             'spam' => $query->where('status', ConversationStatus::Spam->value),
@@ -178,7 +179,7 @@ final class ConversationWork
         // Customer hubs are identity/routing structures. Without messages they must not
         // occupy All / Needs / Waiting / Resolved as if they were communications.
         // Compose can still open them via selection synthesize / out_of_filter.
-        if (! in_array($lane, ['archived', 'spam'], true)) {
+        if ($lane !== 'spam') {
             $this->excludeIdentityOnlyCustomerHubs($query);
         }
 
@@ -321,11 +322,16 @@ final class ConversationWork
                 'SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as resolved_count',
                 [ConversationStatus::Resolved->value],
             )
+            ->selectRaw(
+                'SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as archived_in_all_count',
+                [ConversationStatus::Archived->value],
+            )
             ->first();
 
         $needs = (int) ($row->needs_count ?? 0);
         $waiting = (int) ($row->waiting_count ?? 0);
         $resolved = (int) ($row->resolved_count ?? 0);
+        $archivedInAll = (int) ($row->archived_in_all_count ?? 0);
         $archived = $this->applyLane(Conversation::query(), 'archived')->count();
         $spam = $this->applyLane(Conversation::query(), 'spam')->count();
 
@@ -335,7 +341,7 @@ final class ConversationWork
             'resolved' => $resolved,
             'archived' => $archived,
             'spam' => $spam,
-            'all' => $needs + $waiting + $resolved,
+            'all' => $needs + $waiting + $resolved + $archivedInAll,
         ];
     }
 

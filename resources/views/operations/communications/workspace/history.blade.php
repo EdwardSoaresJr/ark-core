@@ -1,7 +1,7 @@
 @php
     /** @var array<string, mixed> $workspace */
     $listTitle = 'History';
-    $listDescription = 'Past calls and conversations - last 30 days shown, search reaches everything';
+    $listDescription = 'Past calls and conversations. Search or page through older history.';
 @endphp
 
 <x-operations.app title="Communications" ui="tabler">
