@@ -1435,6 +1435,7 @@ final class CommunicationsWorkspaceProjection
                         ? (string) $conversation->contact_address
                         : ($identity['email'] ?? null)),
                 'email_subject' => $this->emailComposerSubject($emailReplyConversation),
+                'email_cc' => $this->emailComposerCc($emailReplyConversation),
             ],
         ];
     }
@@ -3546,6 +3547,52 @@ final class CommunicationsWorkspaceProjection
         }
 
         return preg_match('/^re:/i', $subject) === 1 ? $subject : 'Re: '.$subject;
+    }
+
+    private function emailComposerCc(?Conversation $conversation): string
+    {
+        if (! $conversation instanceof Conversation) {
+            return '';
+        }
+
+        $latest = ConversationMessage::query()
+            ->where('conversation_id', $conversation->id)
+            ->where('channel', OperationalCommunicationChannel::Email)
+            ->orderByDesc('occurred_at')
+            ->orderByDesc('id')
+            ->first();
+        if (! $latest instanceof ConversationMessage || $latest->direction !== OperationalCommunicationDirection::Inbound) {
+            return '';
+        }
+
+        $shop = [];
+        try {
+            $from = app(\App\Ark\Installation\Mail\InstallationMailConfiguration::class)->activeResolved()['from_address'] ?? null;
+            if (is_string($from) && $from !== '') {
+                $shop[] = strtolower($from);
+            }
+        } catch (\Throwable) {
+        }
+
+        $addresses = [];
+        foreach (array_merge(
+            is_array($latest->metadata['to'] ?? null) ? $latest->metadata['to'] : [],
+            is_array($latest->metadata['cc'] ?? null) ? $latest->metadata['cc'] : [],
+        ) as $address) {
+            $email = strtolower(trim((string) $address));
+            if ($email === '' || in_array($email, $shop, true) || in_array($email, $addresses, true)) {
+                continue;
+            }
+            if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+                continue;
+            }
+            $addresses[] = $email;
+        }
+
+        $primary = strtolower(trim((string) $conversation->contact_address));
+        $addresses = array_values(array_filter($addresses, fn (string $email): bool => $email !== $primary));
+
+        return implode(', ', $addresses);
     }
 
     /**

@@ -94,6 +94,15 @@ const ALLOWED = [
     'app/Ark/Operations/Appointments/AppointmentEmailCopy.php' => 'Copy for standalone appointment confirmation, reminder, cancel, reschedule email',
     'docs/releases/native-email-remaining-workflows.md' => 'Release notes for remaining native standalone email workflows',
     'tests/Feature/Installation/NativeEmailAuthAcceptanceTest.php' => 'Booking identity and staff verification acceptance for native email',
+    'app/Ark/Installation/Mail/InboundConversationEmail.php' => 'Normalized inbound email payload for standalone mailbox receive',
+    'app/Ark/Installation/Mail/InboundMailboxReader.php' => 'Standalone mailbox reader contract; hosted SaaS never binds an installation mailbox',
+    'app/Ark/Installation/Mail/InstallationImapHostGuard.php' => 'SSRF guard for installation IMAP hosts',
+    'app/Ark/Installation/Mail/InstallationImapConfiguration.php' => 'Resolves standalone IMAP receive settings; hosted products stay isolated',
+    'app/Ark/Installation/Mail/ImapInboundMailboxReader.php' => 'Reads unseen installation IMAP messages without logging credentials',
+    'app/Console/Commands/FetchInstallationInboxCommand.php' => 'Records unseen installation mailbox messages onto canonical conversations',
+    'database/migrations/2026_12_19_200000_add_installation_imap_to_shop_settings.php' => 'Shop settings columns for standalone IMAP receive',
+    'tests/Feature/Communications/NativeInboxEmailReceiveTest.php' => 'Standalone inbound email recording, threading, duplicates, unknown senders, and hosted isolation',
+    'tests/Feature/Installation/InstallationImapSettingsTest.php' => 'Standalone IMAP settings save, password masking, and hosted isolation',
     // Portable Shop Archive v1 (2026-12-01): export/import catalog names provider credential column patterns for scrubbing only — no SDKs or transports.
     'config/shop-archive.php' => 'Portable archive coverage and restricted-category catalog; excludes hosted communications provider secrets from payloads',
     'config/shop-archive-fields.php' => 'Portable archive per-table field allowlist; column names may match comms settings excluded at import',
@@ -464,6 +473,7 @@ const WORKSPACE_EXCEPTION = [
     'app/Ark/Operations/Communications/SendConversationEmailReplyController.php' => 'Workspace POST for standalone Inbox email replies',
     'tests/Feature/Communications/NativeInboxEmailReplyTest.php' => 'Standalone Inbox email send, threading headers, unknown recipients, and idempotency',
     'POST app/communications/conversations/{conversation}/email' => 'Standalone Inbox email reply route for installation SMTP/sendmail',
+    'app/Ark/Operations/Communications/RecordInboundConversationEmail.php' => 'Records normalized inbound email onto the canonical conversation without a second Inbox',
 ];
 
 $namespaces = array_map(

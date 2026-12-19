@@ -174,6 +174,9 @@ Route::middleware('permission:'.ArkCapability::SettingsManage->value)->group(fun
         ->middleware('throttle:3,1')
         ->name('operations.settings.shop.installation-mail.test');
 
+    Route::patch('/app/settings/shop/installation-mail/inbound', [\App\Ark\Operations\Settings\InstallationMailSettingsController::class, 'updateInbound'])
+        ->name('operations.settings.shop.installation-mail.inbound');
+
     Route::post('/app/settings/shop/ark-cloud/connect', [ShopPlatformSettingsController::class, 'connect'])
         ->name('operations.settings.shop.ark-cloud.connect');
 

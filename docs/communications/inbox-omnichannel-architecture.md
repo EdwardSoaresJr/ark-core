@@ -99,7 +99,7 @@ A communication does not need a customer record to appear. Unknown callers, vend
 | --- | --- |
 | SMS / MMS | Existing send and record path registered. Adaptation of remaining provider-specific branches is Phase B. |
 | Voice, voicemail, recordings | Existing records and playback stay in place. No retention or routing change. |
-| Native and hosted email | Standalone Inbox email sends through installation SMTP/sendmail. Hosted inbound email and SaaS email replies stay inactive until owner-authorized activation. Production mail flags and DNS stay unchanged. |
+| Native and hosted email | Standalone Inbox email sends through installation SMTP/sendmail. Standalone receive uses the shop mailbox when IMAP is configured. Hosted inbound email and SaaS email replies stay inactive until owner-authorized activation. Production mail flags and DNS stay unchanged. |
 | Messenger | Port and identity path exist. Recovery onto this contract is Phase C. Production activation stays off. |
 | Portal | Existing website recording registered. |
 | Internal notes | Registered as internal-only. |
@@ -122,13 +122,14 @@ Hosted baseline to protect: All-list p50 about 453 ms; thread-selection p50 abou
 
 ## Merged work
 
-- Phase A: [PR 403](https://github.com/EdwardSoaresJr/ark-core/pull/403), Core `92607488ace3fa92edac1cda0ee1e39005cc64c8`. Not deployed. SaaS Core pin stays on the previous release until a deliberate pin change.
+- Phase A: [PR 403](https://github.com/EdwardSoaresJr/ark-core/pull/403), Core `92607488ace3fa92edac1cda0ee1e39005cc64c8`. Not deployed.
+- Standalone Inbox email send: [PR 404](https://github.com/EdwardSoaresJr/ark-core/pull/404), Core `da711a7d88560418f8b1064cfb116e517ef03301`. Not deployed. SaaS Core pin stays on the previous release until a deliberate pin change.
 
 ## Remaining limitations
 
 - The hosted platform thread still loads calls from the last 14 days. Canonical conversation threads use the existing call timeline. Removing that platform window is a later completeness pass with its own performance check.
 - Existing SMS, voice, and email dispatch paths are registered, not fully rewritten onto the adapter send methods.
-- Standalone Core can send Inbox email through installation SMTP/sendmail. Inbound mailbox ingestion is still a later email pass.
+- Standalone Core can send Inbox email and, when IMAP is configured, record unread mailbox messages. Receive stays off until a shop saves mailbox settings.
 - Hosted inbound email and SaaS Inbox email replies stay inactive until owner-authorized activation.
 - Messenger remains unconfigured in standalone Core and inactive in production until owner approval.
 - Bring-your-own-provider administration screens are deferred.

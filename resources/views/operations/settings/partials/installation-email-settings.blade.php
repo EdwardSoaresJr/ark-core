@@ -117,6 +117,65 @@
         </div>
     </form>
 
+    @php
+        $imap = app(\App\Ark\Installation\Mail\InstallationImapConfiguration::class)->formDefaults();
+    @endphp
+    <form method="POST" action="{{ route('operations.settings.shop.installation-mail.inbound') }}" class="border rounded p-3 d-flex flex-column gap-3" autocomplete="off">
+        @csrf
+        @method('PATCH')
+        <div>
+            <div class="subheader">Receive email</div>
+            <p class="text-secondary small mb-0">
+                Pull unread mail from this installation’s mailbox into Communications. Leave this off until the mailbox is ready.
+                Passwords stay on this installation and are never shown.
+            </p>
+        </div>
+        <label class="form-check">
+            <input type="hidden" name="installation_mail_imap_enabled" value="0">
+            <input type="checkbox" name="installation_mail_imap_enabled" value="1" class="form-check-input" @checked(old('installation_mail_imap_enabled', $imap['enabled']))>
+            <span class="form-check-label">Receive customer email into Communications</span>
+        </label>
+        <div class="row g-3">
+            <label class="col-12 col-md-5">
+                <span class="form-label">IMAP hostname</span>
+                <input type="text" name="installation_mail_imap_host" value="{{ old('installation_mail_imap_host', $imap['host']) }}" class="form-control @error('installation_mail_imap_host') is-invalid @enderror" placeholder="mail.yourshop.com" autocomplete="off">
+                @error('installation_mail_imap_host') <span class="invalid-feedback">{{ $message }}</span> @enderror
+            </label>
+            <label class="col-6 col-md-3">
+                <span class="form-label">Port</span>
+                <input type="number" name="installation_mail_imap_port" value="{{ old('installation_mail_imap_port', $imap['port']) }}" class="form-control" min="1" max="65535">
+            </label>
+            <label class="col-6 col-md-4">
+                <span class="form-label">Encryption</span>
+                <select name="installation_mail_imap_encryption" class="form-select">
+                    @php $imapEnc = old('installation_mail_imap_encryption', $imap['encryption'] ?: 'ssl'); @endphp
+                    <option value="ssl" @selected($imapEnc === 'ssl')>SSL</option>
+                    <option value="tls" @selected($imapEnc === 'tls')>TLS</option>
+                    <option value="none" @selected($imapEnc === 'none')>None</option>
+                </select>
+            </label>
+            <label class="col-12 col-md-4">
+                <span class="form-label">Username</span>
+                <input type="text" name="installation_mail_imap_username" value="{{ old('installation_mail_imap_username', $imap['username']) }}" class="form-control" autocomplete="off">
+            </label>
+            <label class="col-12 col-md-4">
+                <span class="form-label">Password</span>
+                <input type="password" name="installation_mail_imap_password" value="" class="form-control" autocomplete="new-password" placeholder="{{ $imap['password_configured'] ? '••••••••' : '' }}">
+            </label>
+            <label class="col-12 col-md-4">
+                <span class="form-label">Mailbox</span>
+                <input type="text" name="installation_mail_imap_mailbox" value="{{ old('installation_mail_imap_mailbox', $imap['mailbox']) }}" class="form-control" placeholder="INBOX">
+            </label>
+            <label class="col-12 form-check">
+                <input type="checkbox" name="replace_imap_password" value="1" class="form-check-input" @checked(old('replace_imap_password'))>
+                <span class="form-check-label">Replace stored mailbox password</span>
+            </label>
+        </div>
+        <div class="d-flex justify-content-end border-top pt-3">
+            <button type="submit" class="btn btn-primary">Save receive settings</button>
+        </div>
+    </form>
+
     <form method="POST" action="{{ route('operations.settings.shop.installation-mail.test') }}" class="border rounded p-3 d-flex flex-column gap-3" autocomplete="off">
         @csrf
         <div>

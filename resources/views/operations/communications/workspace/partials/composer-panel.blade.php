@@ -375,7 +375,7 @@
                                 <div class="row g-2 mb-2">
                                     <div class="col-md-6">
                                         <label class="visually-hidden" for="comms-email-cc">Cc</label>
-                                        <input id="comms-email-cc" type="text" name="cc" maxlength="1000" class="form-control" value="{{ old('cc') }}" placeholder="Cc">
+                                        <input id="comms-email-cc" type="text" name="cc" maxlength="1000" class="form-control" value="{{ old('cc', $composer['email_cc'] ?? '') }}" placeholder="Cc">
                                     </div>
                                     <div class="col-md-6">
                                         <label class="visually-hidden" for="comms-email-bcc">Bcc</label>

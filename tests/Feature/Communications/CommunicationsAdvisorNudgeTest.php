@@ -65,6 +65,9 @@ test('advisor can dismiss attention nudge', function (): void {
     ]);
 
     $entityKey = 'call:'.$session->id;
+    $session->refresh();
+
+    expect($session->conversation_id)->not->toBeNull();
 
     $this->actingAs($advisor)
         ->post(route('operations.communications.nudge.dismiss'), [
@@ -72,7 +75,7 @@ test('advisor can dismiss attention nudge', function (): void {
             'nudge_key' => 'call.mark_handled',
             'section' => 'attention',
         ])
-        ->assertRedirect(CommunicationsInbox::url(['call' => $session->id]))
+        ->assertRedirect(CommunicationsInbox::url(['conversation' => $session->conversation_id]))
         ->assertSessionHas('status', 'Nudge dismissed.');
 
     expect(AdvisorNudgeResponse::query()->sole())
@@ -80,7 +83,7 @@ test('advisor can dismiss attention nudge', function (): void {
         ->and(AdvisorNudgeResponse::query()->sole()->nudge_key)->toBe('call.mark_handled');
 
     $this->actingAs($advisor)
-        ->get(CommunicationsInbox::url(['call' => $session->id]))
+        ->get(CommunicationsInbox::url(['conversation' => $session->conversation_id]))
         ->assertOk()
         ->assertDontSee('Mark call handled', false);
 });

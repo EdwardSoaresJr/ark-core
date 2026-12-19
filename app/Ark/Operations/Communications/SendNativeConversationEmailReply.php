@@ -139,6 +139,7 @@ final class SendNativeConversationEmailReply
                 'cc' => $cc !== [] ? $cc : null,
                 'bcc' => $bcc !== [] ? $bcc : null,
                 'message_id' => $messageId,
+                'email_message_id' => $messageId,
                 'in_reply_to' => $inReplyTo !== '' ? $inReplyTo : null,
                 'references' => $references !== '' ? $references : null,
                 'delivery' => $result->status,

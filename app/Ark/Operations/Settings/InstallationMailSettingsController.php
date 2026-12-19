@@ -2,6 +2,8 @@
 
 namespace App\Ark\Operations\Settings;
 
+use App\Ark\Installation\Mail\InstallationImapConfiguration;
+use App\Ark\Installation\Mail\InstallationImapHostGuard;
 use App\Ark\Installation\Mail\InstallationMailAudit;
 use App\Ark\Installation\Mail\InstallationMailConfiguration;
 use App\Ark\Installation\Mail\InstallationMailHostGuard;
@@ -135,6 +137,86 @@ final class InstallationMailSettingsController
             ->with('status', 'Email settings saved.');
     }
 
+    public function updateInbound(
+        Request $request,
+        InstallationImapConfiguration $configuration,
+        InstallationImapHostGuard $hostGuard,
+        InstallationMailAudit $audit,
+    ): RedirectResponse {
+        $this->assertStandalone();
+
+        $data = $request->validate([
+            'installation_mail_imap_enabled' => ['nullable', 'boolean'],
+            'installation_mail_imap_host' => ['nullable', 'string', 'max:255'],
+            'installation_mail_imap_port' => ['nullable', 'integer', 'min:1', 'max:65535'],
+            'installation_mail_imap_encryption' => ['nullable', Rule::in(['ssl', 'tls', 'none'])],
+            'installation_mail_imap_username' => ['nullable', 'string', 'max:255'],
+            'installation_mail_imap_password' => ['nullable', 'string', 'max:255'],
+            'replace_imap_password' => ['nullable', 'boolean'],
+            'installation_mail_imap_mailbox' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        $enabled = $request->boolean('installation_mail_imap_enabled');
+        $host = $this->nullableTrimmedString($data['installation_mail_imap_host'] ?? null);
+        $port = isset($data['installation_mail_imap_port']) ? (int) $data['installation_mail_imap_port'] : 993;
+        $encryption = (string) ($data['installation_mail_imap_encryption'] ?? 'ssl');
+        $username = $this->nullableTrimmedString($data['installation_mail_imap_username'] ?? null);
+        $mailbox = $this->nullableTrimmedString($data['installation_mail_imap_mailbox'] ?? null) ?? 'INBOX';
+
+        if ($enabled) {
+            if ($host === null || $username === null) {
+                return $this->backWithErrors(['installation_mail_imap_host' => 'IMAP hostname and username are required to receive email.']);
+            }
+            try {
+                $hostGuard->assertSafe($host, $port);
+            } catch (\InvalidArgumentException $e) {
+                return $this->backWithErrors(['installation_mail_imap_host' => $e->getMessage()]);
+            }
+        }
+
+        $payload = [
+            'installation_mail_imap_enabled' => $enabled,
+            'installation_mail_imap_host' => $host,
+            'installation_mail_imap_port' => $port,
+            'installation_mail_imap_encryption' => $encryption,
+            'installation_mail_imap_username' => $username,
+            'installation_mail_imap_mailbox' => $mailbox,
+        ];
+
+        $replacePassword = $request->boolean('replace_imap_password');
+        $password = $data['installation_mail_imap_password'] ?? null;
+        if ($replacePassword) {
+            if (is_string($password) && $password !== '') {
+                $payload['installation_mail_imap_password'] = $password;
+                $payload['installation_mail_imap_password_set_at'] = now();
+            } else {
+                $payload['installation_mail_imap_password'] = null;
+                $payload['installation_mail_imap_password_set_at'] = null;
+            }
+        }
+
+        ShopSettings::current()->persistTrusted($payload);
+
+        /** @var User|null $actor */
+        $actor = $request->user();
+        $audit->record($actor, $enabled ? 'imap_enabled' : 'imap_disabled', $enabled
+            ? 'Inbound mailbox receive enabled.'
+            : 'Inbound mailbox receive disabled.', [
+                'enabled' => $enabled,
+                'host' => $host,
+                'port' => $port,
+                'mailbox' => $mailbox,
+                'password_replaced' => $replacePassword,
+                // Never include password.
+            ]);
+
+        unset($configuration);
+
+        return redirect()
+            ->route('operations.settings.shop.edit', ['section' => 'email'])
+            ->with('status', 'Inbound email settings saved.');
+    }
+
     public function test(
         Request $request,
         InstallationMailSender $sender,
@@ -225,6 +307,7 @@ final class InstallationMailSettingsController
     {
         return collect(request()->except([
             'installation_mail_password',
+            'installation_mail_imap_password',
             'password',
             '_token',
         ]))->all();
