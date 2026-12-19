@@ -6,6 +6,7 @@ use App\Ark\Operations\Messaging\OutboundMessengerTransport;
 use App\Ark\Operations\Messaging\OutboundSmsTransport;
 use App\Ark\Operations\Telephony\Contracts\TelephonyProvider;
 use App\Ark\Operations\Telephony\TelephonyProviderType;
+use App\Ark\Platform\Communications\ManagedCommunicationsGate;
 
 /**
  * Discovers channels and the providers bound to them.
@@ -76,6 +77,21 @@ final class CommunicationChannelRegistry
     }
 
     /**
+     * True when at least one registered provider for the channel is configured.
+     * History stays visible when this is false; composition uses it for availability.
+     */
+    public function channelConfigured(string $channelId): bool
+    {
+        foreach ($this->providers($channelId) as $provider) {
+            if ($provider->configured()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Existing Inbox channel filters, plus any registered surface that is ready.
      *
      * @return list<CommunicationsSurfaceChannel>
@@ -124,6 +140,10 @@ final class CommunicationChannelRegistry
             managed: false,
             configured: function (): bool {
                 try {
+                    if (ManagedCommunicationsGate::platformSend()) {
+                        return true;
+                    }
+
                     return app(OutboundSmsTransport::class)->isConfigured();
                 } catch (\Throwable) {
                     return false;
@@ -148,7 +168,13 @@ final class CommunicationChannelRegistry
             'native_mail',
             'email',
             managed: false,
-            configured: fn (): bool => filled(config('mail.default')),
+            configured: function (): bool {
+                try {
+                    return app(SendNativeConversationEmailReply::class)->available();
+                } catch (\Throwable) {
+                    return false;
+                }
+            },
         ));
 
         $this->register(new BuiltinCommunicationChannelAdapter(

@@ -1,11 +1,13 @@
 <?php
 
+use App\Ark\Installation\Mail\InstallationMailConfiguration;
 use App\Ark\Operations\Communications\BuiltinCommunicationChannelAdapter;
 use App\Ark\Operations\Communications\CallableCommunicationProvider;
 use App\Ark\Operations\Communications\CommunicationChannelCapabilities;
 use App\Ark\Operations\Communications\CommunicationChannelRegistry;
 use App\Ark\Operations\Communications\CommunicationsSurfaceChannel;
 use App\Ark\Operations\Communications\CommunicationsWorkspaceProjection;
+use App\Ark\Operations\Communications\CoreCommunicationsWorkspaceSignals;
 use App\Ark\Operations\Communications\OperationalCommunicationChannel;
 use App\Ark\Operations\Communications\OperationalCommunicationDirection;
 use App\Ark\Operations\Conversations\ConversationParticipantResolver;
@@ -13,7 +15,11 @@ use App\Ark\Operations\Conversations\ConversationRecorder;
 use App\Ark\Operations\Conversations\ConversationResolver;
 use App\Ark\Operations\Conversations\ConversationStatus;
 use App\Ark\Operations\Conversations\ConversationWork;
+use App\Ark\Operations\Messaging\OutboundSmsResult;
+use App\Ark\Operations\Messaging\OutboundSmsTransport;
+use App\Ark\Operations\Settings\ShopSettings;
 use App\Ark\Operations\Workstations\WorkstationPresence;
+use App\Ark\Platform\Communications\ManagedCommunicationsGate;
 use App\Ark\Runtime\Authorization\ArkRole;
 use App\Models\User;
 use Database\Seeders\ArkAuthorizationSeeder;
@@ -138,4 +144,69 @@ test('standalone Core boots the channel registry without a hosted subscription',
         ->and($registry->adapter('phone')?->capabilities()->recordings)->toBeTrue()
         ->and($registry->adapter('portal')?->available())->toBeTrue()
         ->and(collect($registry->providers())->every(fn ($provider): bool => $provider->managed() === false))->toBeTrue();
+});
+
+test('native email provider stays unconfigured until installation mail can send', function (): void {
+    ShopSettings::current()->persistTrusted([
+        'shop_name' => 'Native Mail Shop',
+        'installation_mail_mode' => InstallationMailConfiguration::MODE_DISABLED,
+        'installation_mail_enabled' => false,
+        'cloud_status' => 'disconnected',
+        'ark_mail_from_email' => null,
+    ]);
+
+    $registry = app(CommunicationChannelRegistry::class);
+
+    expect($registry->channelConfigured('email'))->toBeFalse()
+        ->and($registry->adapter('email')?->available())->toBeTrue();
+
+    ShopSettings::current()->persistTrusted([
+        'shop_name' => 'Native Mail Shop',
+        'installation_mail_mode' => InstallationMailConfiguration::MODE_SHOP,
+        'installation_mail_enabled' => true,
+        'installation_mail_mailer' => 'smtp',
+        'installation_mail_host' => '127.0.0.1',
+        'installation_mail_port' => 587,
+        'installation_mail_from_address' => 'shop@example.test',
+        'cloud_status' => 'disconnected',
+        'ark_mail_from_email' => null,
+    ]);
+
+    expect(app(CommunicationChannelRegistry::class)->channelConfigured('email'))->toBeTrue();
+});
+
+test('sms composer readiness follows the registered sms provider', function (): void {
+    config()->set('services.ark_platform.communications_authority', false);
+    config()->set('services.ark_platform.communications_send', false);
+
+    app()->instance(OutboundSmsTransport::class, new class implements OutboundSmsTransport
+    {
+        public function isConfigured(): bool
+        {
+            return false;
+        }
+
+        public function send(string $toPhone, string $body, array $mediaUrls = [], array $context = []): OutboundSmsResult
+        {
+            return new OutboundSmsResult('SMphaseb00000000000000000000000001', 'queued');
+        }
+    });
+
+    $registry = app(CommunicationChannelRegistry::class);
+
+    expect($registry->channelConfigured('sms'))->toBeFalse()
+        ->and(CoreCommunicationsWorkspaceSignals::messagingReady())->toBeFalse()
+        ->and($registry->adapter('sms')?->available())->toBeTrue();
+
+    config()->set('services.ark_platform.communications_authority', true);
+    config()->set('services.ark_platform.communications_send', true);
+    ShopSettings::current()->persistTrusted([
+        'platform_status' => 'connected',
+        'platform_credential' => 'test-platform-credential',
+        'platform_base_url' => 'https://cloud.test',
+    ]);
+
+    expect(ManagedCommunicationsGate::platformSend())->toBeTrue()
+        ->and(app(CommunicationChannelRegistry::class)->channelConfigured('sms'))->toBeTrue()
+        ->and(CoreCommunicationsWorkspaceSignals::messagingReady())->toBeTrue();
 });
