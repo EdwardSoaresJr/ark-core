@@ -1376,7 +1376,12 @@ final class CommunicationsWorkspaceProjection
         $emailReplyConversation = $emailConversation;
         $channelBadges = $customerIsThreadOwner
             ? array_values(array_unique(array_map(
-                fn (array $target): string => $target['channel'] === 'sms' ? 'SMS' : 'Email',
+                function (array $target): string {
+                    $channelId = (string) ($target['channel'] ?? '');
+
+                    return app(CommunicationChannelRegistry::class)->adapter($channelId)?->label()
+                        ?? $channelId;
+                },
                 $composeTargets,
             )))
             : [];

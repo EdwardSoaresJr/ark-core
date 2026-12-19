@@ -6,33 +6,27 @@ use App\Ark\Operations\Conversations\Conversation;
 use App\Ark\Operations\Conversations\ConversationContactSurface;
 use App\Ark\Operations\Customers\Customer;
 use App\Ark\Operations\Customers\CustomerSmsConsentStatus;
-use App\Ark\Operations\Messaging\OutboundSmsTransport;
 use App\Ark\Operations\Messaging\PhoneSmsCapability;
 use App\Ark\Operations\PhoneNumber;
-use App\Ark\Platform\Communications\ManagedCommunicationsGate;
 
 /**
  * Core's own answers: the delivery status a provider reported on the message (metadata delivery_status and
  * delivery_error_code), the customer's SMS consent (STOP and START), destination-number capability, and whether
  * outbound texting is configured for this shop.
  *
- * messagingReady() is workspace presentation only: whether an authorized Platform send path or a configured
- * OutboundSmsTransport exists. It is not customer consent, staff permission, or a send implementation.
+ * messagingReady() is workspace presentation only: whether a registered SMS provider is configured.
+ * It is not customer consent, staff permission, or a send implementation.
  */
 final class CoreCommunicationsWorkspaceSignals implements CommunicationsWorkspaceSignals
 {
     /**
-     * Whether this installation can offer SMS/MMS composition because an authorized transport is ready.
+     * Whether this installation can offer SMS/MMS composition because a registered SMS provider is ready.
      * Consent, opt-out, and permission remain separate server-side checks.
      */
     public static function messagingReady(): bool
     {
-        if (ManagedCommunicationsGate::platformSend()) {
-            return true;
-        }
-
         try {
-            return app(OutboundSmsTransport::class)->isConfigured();
+            return app(CommunicationChannelRegistry::class)->channelConfigured('sms');
         } catch (\Throwable) {
             return false;
         }

@@ -1,6 +1,6 @@
 # Inbox omnichannel architecture
 
-**Status:** Phase A foundation. Later phases adapt existing channels, recover Messenger, and finish extensibility cleanup.  
+**Status:** Phase A foundation and standalone email send/receive are on `main`. Remaining Phase B work adapts hosted SMS, voice, and email onto the same contracts.  
 **Authority:** Owner direction 2026-12-19, after the completed Inbox discovery audit.  
 **Index:** [README.md](README.md)
 
@@ -123,12 +123,14 @@ Hosted baseline to protect: All-list p50 about 453 ms; thread-selection p50 abou
 ## Merged work
 
 - Phase A: [PR 403](https://github.com/EdwardSoaresJr/ark-core/pull/403), Core `92607488ace3fa92edac1cda0ee1e39005cc64c8`. Not deployed.
-- Standalone Inbox email send: [PR 404](https://github.com/EdwardSoaresJr/ark-core/pull/404), Core `da711a7d88560418f8b1064cfb116e517ef03301`. Not deployed. SaaS Core pin stays on the previous release until a deliberate pin change.
+- Standalone Inbox email send: [PR 404](https://github.com/EdwardSoaresJr/ark-core/pull/404), Core `da711a7d88560418f8b1064cfb116e517ef03301`. Not deployed.
+- Standalone mailbox receive: [PR 405](https://github.com/EdwardSoaresJr/ark-core/pull/405), Core `768e7cedf3c6b17be630367830628edf3ede3b2e`. Not deployed. SaaS Core pin stays on the previous release until a deliberate pin change.
 
 ## Remaining limitations
 
 - The hosted platform thread still loads calls from the last 14 days. Canonical conversation threads use the existing call timeline. Removing that platform window is a later completeness pass with its own performance check.
 - Existing SMS, voice, and email dispatch paths are registered, not fully rewritten onto the adapter send methods.
+- Inbox SMS readiness and native email provider configuration now follow the registry. Hosted SMS, voice, and Postmark still bind through SaaS after a deliberate Core pin.
 - Standalone Core can send Inbox email and, when IMAP is configured, record unread mailbox messages. Receive stays off until a shop saves mailbox settings.
 - Hosted inbound email and SaaS Inbox email replies stay inactive until owner-authorized activation.
 - Messenger remains unconfigured in standalone Core and inactive in production until owner approval.
