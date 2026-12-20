@@ -21,7 +21,7 @@ Product boundary and the shared workspace exception remain in [docs/PRODUCT_BOUN
 | [Communications suite classification](evidence/communications-suite-classification-2026-12-19.md) | Cause and disposition of the audit Communications failures, errors, and skips. |
 | [Remediation performance comparison](evidence/communications-remediation-performance-2026-12-19.md) | Local Inbox timings on the acceptance-audit SQLite fixture. Not hosted or production proof. |
 | [Send-path audit](evidence/communications-send-path-audit-2026-12-19.md) | Conversation, staff, and verification send paths and remaining durability limits. |
-| [Path classification](evidence/communications-path-classification-2026-12-20.md) | Remaining keyword, OTP, notice, unrouted, and fallback paths, plus the H-08 contradiction. |
+| [Path classification](evidence/communications-path-classification-2026-12-20.md) | Remaining keyword, OTP, notice, unrouted, and fallback paths, plus the H-08 owner decision. |
 | [Data integrity remaining requirement](evidence/communications-data-integrity-remaining-2026-12-19.md) | Production history was not available. Cutover still needs an authorized read-only pass. |
 | [Meta Messenger owner setup](meta-messenger-owner-setup.md) | Consolidated Meta app, Login for Business, webhooks, App Review, and Human Agent gates for hosted Messenger. |
 | [Final stabilization evidence (2026-12)](evidence/alt-a-stabilization-2026-12/README.md) | Ownership fix, upgrade/rollback, perf compare, collaboration, tooling. |

@@ -52,6 +52,7 @@ class SendOutboundMessageAction
         array $attachments = [],
         array $context = [],
         ?string $idempotencyKey = null,
+        bool $applyPosture = true,
     ): array {
         $transport = $this->delivery->smsTransport();
         if (! $transport->isConfigured()) {
@@ -97,7 +98,7 @@ class SendOutboundMessageAction
 
         $delivered = $this->lifecycle->deliver(
             idempotencyKey: $operationKey,
-            recordPending: function () use ($customer, $actor, $messageBody, $repairOrder, $conversation, $metadata, $storedAttachments, $operationKey): ConversationMessage {
+            recordPending: function () use ($customer, $actor, $messageBody, $repairOrder, $conversation, $metadata, $storedAttachments, $operationKey, $applyPosture): ConversationMessage {
                 $message = $this->recordOutboundMessage(
                     customer: $customer,
                     actor: $actor,
@@ -110,6 +111,7 @@ class SendOutboundMessageAction
                         'delivery_status' => OutboundSmsLifecycle::PENDING,
                         'delivery' => OutboundSmsLifecycle::PENDING,
                     ]),
+                    applyPosture: $applyPosture,
                 );
                 foreach ($storedAttachments as $storedAttachment) {
                     ConversationMessageAttachment::query()->create([
@@ -180,6 +182,7 @@ class SendOutboundMessageAction
         ?RepairOrder $repairOrder,
         ?Conversation $conversation,
         array $metadata = [],
+        bool $applyPosture = true,
     ): ConversationMessage {
         if ($conversation !== null) {
             abort_unless(
@@ -204,6 +207,7 @@ class SendOutboundMessageAction
                 providerMessageSid: $providerMessageSid,
                 repairOrder: $repairOrder,
                 metadata: $metadata,
+                applyPosture: $applyPosture,
             );
         }
 
@@ -214,6 +218,7 @@ class SendOutboundMessageAction
             providerMessageSid: $providerMessageSid,
             repairOrder: $repairOrder,
             metadata: $metadata,
+            applyPosture: $applyPosture,
         );
     }
 }

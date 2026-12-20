@@ -122,6 +122,101 @@ test('action inbox classifies Core threads from durable conversation work', func
         ->assertSee('No conversations match your current filters.', false)
         ->assertSee('Waiting');
 });
+test('owner H-08: staff send and internal note leave posture, explicit Waiting holds, and a customer reply reactivates', function () {
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $customer = repairOrderForCommunication(RepairOrderStatus::InProgress, 'Hana Posture')->customer;
+    $customer->forceFill(['phone' => '7195558810'])->save();
+    $phone = PhoneNumber::normalize((string) $customer->phone);
+    $work = app(ConversationWork::class);
+    $conversation = $work->ensureForPhone($phone, $customer);
+    $work->markNeedsAttention($conversation);
+
+    Http::fake([
+        'https://cloud.test/api/v1/services/sms/messages/conversation' => Http::response([
+            'ok' => true,
+            'message_id' => 'plat-h08',
+            'provider_message_id' => 'SMh08reply1',
+            'status' => 'queued',
+        ], 200),
+    ]);
+    bindFakeOutboundSms('SMh08reply1');
+    $this->actingAs($advisor)
+        ->postJson(route('operations.conversations.messages.store', $conversation), [
+            'idempotency_key' => 'h08-staff-sms',
+            'body' => 'We can look at it this afternoon.',
+        ])
+        ->assertOk();
+
+    $conversation->refresh();
+    expect($conversation->waiting_on)->toBe(ConversationWaitingOn::Shop)
+        ->and($conversation->status)->toBe(ConversationStatus::Open)
+        ->and($work->lane($conversation))->toBe('needs');
+
+    $this->actingAs($advisor)
+        ->post(route('operations.communications.conversations.internal-note', $conversation), [
+            'body' => 'Parts are on the shelf.',
+            'section' => 'inbox',
+        ])
+        ->assertRedirect();
+
+    $conversation->refresh();
+    expect($conversation->waiting_on)->toBe(ConversationWaitingOn::Shop)
+        ->and($work->lane($conversation))->toBe('needs');
+
+    $this->actingAs($advisor)
+        ->post(route('operations.communications.conversations.work', $conversation), [
+            'action' => 'follow_up',
+            'due_at' => now()->addDay()->format('Y-m-d H:i:s'),
+            'posture_changed_at' => $conversation->fresh()->posture_changed_at?->utc()->toIso8601String(),
+        ])
+        ->assertRedirect();
+
+    $conversation->refresh();
+    $waiting = $conversation->only(['status', 'waiting_on', 'follow_up_due_at', 'owned_by_user_id']);
+    expect($conversation->waiting_on)->toBe(ConversationWaitingOn::Customer)
+        ->and($work->lane($conversation))->toBe('waiting');
+
+    $this->actingAs($advisor)
+        ->post(route('operations.communications.conversations.internal-note', $conversation), [
+            'body' => 'Still waiting on the customer.',
+            'section' => 'inbox',
+        ])
+        ->assertRedirect();
+
+    expect($conversation->fresh()->only(array_keys($waiting)))->toEqual($waiting);
+
+    bindFakeOutboundSms('SMh08reply2');
+    $this->actingAs($advisor)
+        ->postJson(route('operations.conversations.messages.store', $conversation), [
+            'idempotency_key' => 'h08-staff-sms-while-waiting',
+            'body' => 'Just checking whether Thursday still works.',
+        ])
+        ->assertOk();
+
+    $conversation->refresh();
+    expect($conversation->waiting_on)->toBe(ConversationWaitingOn::Customer)
+        ->and($conversation->status)->toBe(ConversationStatus::Open)
+        ->and($work->lane($conversation))->toBe('waiting');
+
+    ShopSettings::current()->update([
+        'telephony_inbound_number' => '7195559999',
+    ]);
+    config()->set('services.twilio.auth_token', 'test-token');
+    signedTwilioPost(route('webhooks.communications.twilio.messaging.incoming'), [
+        'MessageSid' => 'SMh08customer1',
+        'From' => '+17195558810',
+        'To' => '+17195559999',
+        'Body' => 'Thursday morning works.',
+        'NumMedia' => '0',
+    ])->assertOk();
+
+    $conversation->refresh();
+    expect($conversation->waiting_on)->toBe(ConversationWaitingOn::Shop)
+        ->and($conversation->status)->toBe(ConversationStatus::Open)
+        ->and($conversation->follow_up_due_at)->toBeNull()
+        ->and($work->lane($conversation))->toBe('needs');
+});
+
 test('follow-up moves a Core thread to Waiting', function () {
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
     $customer = repairOrderForCommunication(RepairOrderStatus::InProgress, 'Jack Richards')->customer;

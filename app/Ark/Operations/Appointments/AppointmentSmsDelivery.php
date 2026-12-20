@@ -79,6 +79,7 @@ final class AppointmentSmsDelivery
             $body,
             MessageActionKey::AppointmentReminder,
             $type,
+            applyPosture: false,
         );
 
         $column = $type === SendAppointmentReminderSmsAction::TYPE_DAY_BEFORE
@@ -136,6 +137,7 @@ final class AppointmentSmsDelivery
         string $body,
         MessageActionKey $actionKey,
         ?string $idempotencySuffix = null,
+        bool $applyPosture = true,
     ): void {
         if ($block = $this->blockReason($appointment)) {
             throw new RuntimeException($block);
@@ -162,6 +164,7 @@ final class AppointmentSmsDelivery
                 metadata: $metadata,
                 context: $context,
                 idempotencyKey: $this->operationKey($appointment, $actionKey, $idempotencySuffix),
+                applyPosture: $applyPosture,
             );
 
             return;
@@ -189,6 +192,7 @@ final class AppointmentSmsDelivery
                     'delivery_status' => OutboundSmsLifecycle::PENDING,
                     'delivery' => OutboundSmsLifecycle::PENDING,
                 ]),
+                applyPosture: $applyPosture,
             ),
             send: fn () => $this->delivery->smsTransport()->send($normalized, $body, [], $context),
             afterAccepted: function (): void {},

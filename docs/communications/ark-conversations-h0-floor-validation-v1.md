@@ -25,15 +25,17 @@ Just write.
 
 ## Validation set (walk these on the floor)
 
+Owner decision, 2026-12-20: Waiting on Customer is an explicit staff workflow action. Sending an outbound message alone does not change conversation posture. An incoming customer reply reactivates a waiting conversation. Internal notes and automated communications do not alter posture.
+
 | # | Situation | Expected Turn |
 | --- | --- | --- |
 | 1 | Missed inbound call with no follow-up | Waiting on Shop |
 | 2 | Customer text after an outbound shop text | Waiting on Shop |
-| 3 | Advisor replies by SMS after an inbound call | Waiting on Customer |
-| 4 | Outbound call after customer message | Waiting on Customer |
-| 5 | Older unresolved inbound exists, but a newer shop response resolves it | Waiting on Customer (older inbound resolved) |
-| 6 | Mixed thread: SMS + Messenger + call - newest unresolved inbound wins | Waiting on Shop |
-| 7 | Worked call does not leave stale Waiting on Shop | Waiting on Customer (when no newer unresolved inbound) |
+| 3 | Advisor replies by SMS after an inbound call, and does not mark Waiting | Waiting on Shop |
+| 4 | Staff explicitly marks the thread Waiting after the reply | Waiting on Customer |
+| 5 | Customer texts after staff marked Waiting | Waiting on Shop |
+| 6 | Internal note or automated reminder on a waiting thread | Waiting on Customer |
+| 7 | Mixed thread: SMS + Messenger + call - newest unresolved inbound wins | Waiting on Shop |
 | 8 | No communication history | No false posture (no invented “who owes what”) |
 
 Transport must never be what Molly has to invent. She should see **who owes the next move**.

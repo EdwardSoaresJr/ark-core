@@ -13,7 +13,7 @@ Customer conversation communications write Core conversation history. Other clas
 | TwiML `<Message>` keyword replies | Provider protocol response | Not a Core outbound row. Twilio delivers the webhook response. | HTTP webhook response | Intentional exception |
 | Automatic directions reply to a customer text | Customer conversation | `ProcessMessageActionReplyAction` records a system outbound Core row before send | Stable action key | Required |
 | Review-request SMS | Customer conversation | `SendReviewRequestSmsAction` uses the durable outbound conversation send | `review-request:{repairOrder}` | Required |
-| Appointment confirmation, cancel, and reschedule SMS | Customer conversation | Recorded on the conversation before send | `appointment-sms:{id}:{action}`; reminders add `:day_before` or `:hours_before` so the second reminder is not treated as a replay | Required |
+| Appointment confirmation, cancel, and reschedule SMS | Customer conversation | Recorded on the conversation before send | `appointment-sms:{id}:{action}`; reminders add `:day_before` or `:hours_before` so the second reminder is not treated as a replay | Required. Automated reminders record with `applyPosture: false`. |
 | Website lead confirmation SMS | Customer conversation | System outbound Core row before send | `website-lead-confirmation:{lead}` | Required |
 | Missed-call rescue SMS | Customer conversation | System outbound Core row before send | `missed-call-rescue:{session}` | Required |
 | Appointment confirmation email | Customer conversation | Recorded on the conversation | `appointment-{id}-confirmation` | Required, previously verified |
@@ -37,20 +37,16 @@ Fallback reads of `saas_text_threads` and `saas_text_messages` can be retired on
 
 Production import `--apply` was not run.
 
-## H-08 workflow contradiction
+## H-08 owner decision
 
-The closure proposal says a meaningful staff reply should move an active conversation to Waiting, and a later customer reply should return it to the active shop turn.
+Owner decision, 2026-12-20:
 
-Existing definitions disagree with each other:
+- Waiting on Customer remains an explicit staff workflow action.
+- Sending an outbound message alone does not change conversation posture.
+- An incoming customer reply reactivates a waiting conversation.
+- Internal notes and automated communications do not alter posture.
 
-- `ConversationPosture` records the current approved workflow: inbound customer activity sets Waiting on Shop. A staff send assigns the owner and does not move the thread to Waiting. Waiting means staff explicitly marked the thread as waiting on the customer.
-- `CommunicationsActionInboxTest` requires that an outbound owner record does not close Needs attention. Explicit follow-up is what moves the lane to Waiting.
-- Frozen conversation doctrine separates Status from Turn, and says advisors do not flip Turns manually. Turns are computed from authority.
-- `docs/communications/ark-conversations-h0-floor-validation-v1.md` expects an advisor SMS reply after an inbound call to show Waiting on Customer, and a later customer text to show Waiting on Shop.
-
-A later customer response already returns the conversation to Waiting on Shop through `ConversationPosture::recordInbound()`. The unresolved question is whether a staff reply should compute Waiting on Customer, or whether Waiting remains an explicit staff follow-up action.
-
-This workstream does not change that workflow. Owner resolution is required before any Waiting transition is implemented.
+`docs/communications/ark-conversations-h0-floor-validation-v1.md` now matches that decision. A staff send may assign the owner. It does not move the thread to Waiting. Explicit follow-up does. `ConversationPosture::recordInbound()` returns a waiting conversation to Waiting on Shop. Automated appointment reminder SMS records history with `applyPosture: false`, so a waiting thread stays Waiting on Customer and keeps its owner and `posture_changed_at`. System outbound SMS and internal notes already leave posture unchanged.
 
 ## Recording associations
 

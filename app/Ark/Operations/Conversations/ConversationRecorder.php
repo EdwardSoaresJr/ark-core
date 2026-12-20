@@ -374,6 +374,7 @@ class ConversationRecorder
         string $providerMessageSid,
         ?RepairOrder $repairOrder = null,
         array $metadata = [],
+        bool $applyPosture = true,
     ): ConversationMessage {
         abort_unless(
             in_array($conversation->contact_surface, [
@@ -397,6 +398,7 @@ class ConversationRecorder
                 'actor_user_id' => $actor->id,
                 'repair_order_id' => $repairOrder?->id,
             ], $metadata), fn (mixed $value): bool => $value !== null && $value !== []),
+            applyPosture: $applyPosture,
         );
     }
 
@@ -465,6 +467,7 @@ class ConversationRecorder
         string $providerMessageSid,
         ?RepairOrder $repairOrder = null,
         array $metadata = [],
+        bool $applyPosture = true,
     ): ConversationMessage {
         $conversation = $this->resolver->forCustomer($customer);
 
@@ -487,6 +490,7 @@ class ConversationRecorder
                 'actor_user_id' => $actor->id,
                 'repair_order_id' => $repairOrder?->id,
             ], $metadata), fn (mixed $value): bool => $value !== null && $value !== []),
+            applyPosture: $applyPosture,
         );
     }
 
