@@ -121,7 +121,7 @@
 
         <div class="vr flex-shrink-0 opacity-25" aria-hidden="true"></div>
 
-        <div class="d-flex align-items-center gap-2 flex-nowrap flex-grow-1 min-w-0 overflow-x-auto">
+        <div class="d-flex align-items-center gap-2 flex-nowrap flex-grow-1 min-w-0 overflow-x-auto" data-comms-folder-scroll>
             <nav class="flex-shrink-0" aria-label="Channel filter" data-comms-channel-nav>
                 <ul class="nav nav-pills flex-nowrap gap-1 mb-0">
                     @foreach ($channelOptions as $channelOption)
@@ -203,6 +203,7 @@
                     title="Communications history"
                 >History</a>
             @endcan
+            </div>
         </div>
     </div>
 @else

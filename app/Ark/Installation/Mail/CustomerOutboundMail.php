@@ -56,7 +56,10 @@ final class CustomerOutboundMail
         array $attachments = [],
         array $metadata = [],
     ): TransactionalMailResult {
-        $idempotencyKey ??= Str::uuid()->toString();
+        $idempotencyKey = trim((string) $idempotencyKey);
+        if ($idempotencyKey === '') {
+            throw new \RuntimeException('Customer email requires a stable idempotency key.');
+        }
         $correlationId = 'cust-mail-'.Str::uuid();
         $normalized = $this->normalizeAttachmentsForPlatform($attachments);
 

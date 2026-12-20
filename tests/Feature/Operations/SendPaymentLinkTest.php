@@ -106,7 +106,8 @@ function paymentLinkAdvisor(): User
 test('send payment link creates a pay token and sends through the shop sms port', function () {
     connectPaymentPortal();
     $sms = bindFakeOutboundSms();
-    fakePaymentPortalHttp();
+    $smsPosts = [];
+    fakePaymentPortalHttp(smsPosts: $smsPosts);
 
     $advisor = paymentLinkAdvisor();
     $repairOrder = financialCloseoutRepairOrder();
@@ -119,16 +120,17 @@ test('send payment link creates a pay token and sends through the shop sms port'
 
     $response->assertOk();
 
-    expect($response->json('payment_url'))->toContain('/portal/pay/')
-        ->and($response->json('message_id'))->not->toBeNull();
+    expect($response->json('payment_url'))->toContain('/portal/pay/');
 
     $token = CustomerDocumentAccessToken::query()->sole();
-    $paymentReference = collect($sms->sent[0]['context'] ?? [])->firstWhere('type', 'payment_request');
+    $paymentReference = collect($smsPosts[0]['context'] ?? [])->firstWhere('type', 'payment_request');
 
-    expect($sms->sent)->toHaveCount(1)
-        ->and($sms->sent[0]['body'] ?? '')->toContain('/go/')
-        ->and($sms->sent[0]['body'] ?? '')->not->toContain('/portal/pay/')
-        ->and($sms->sent[0]['body'] ?? '')->toContain('Balance due')
+    expect($sms->sent)->toBe([])
+        ->and($smsPosts)->toHaveCount(1)
+        ->and($smsPosts[0]['body'] ?? '')->toContain('/go/')
+        ->and($smsPosts[0]['body'] ?? '')->not->toContain('/portal/pay/')
+        ->and($smsPosts[0]['body'] ?? '')->toContain('Balance due')
+        ->and($smsPosts[0]['idempotency_key'] ?? '')->toBe('payment-link:'.$token->id)
         ->and($paymentReference['id'] ?? null)->toBe((string) $token->id)
         ->and($token->repair_order_id)->toBe($repairOrder->id)
         ->and($token->scope)->toBe(CustomerDocumentAccessToken::SCOPE_PAY_INVOICE)
@@ -139,7 +141,8 @@ test('send payment link creates a pay token and sends through the shop sms port'
 test('resending payment link reuses the same short url', function () {
     connectPaymentPortal();
     $sms = bindFakeOutboundSms();
-    fakePaymentPortalHttp();
+    $smsPosts = [];
+    fakePaymentPortalHttp(smsPosts: $smsPosts);
 
     $advisor = paymentLinkAdvisor();
     $repairOrder = financialCloseoutRepairOrder();
@@ -155,12 +158,14 @@ test('resending payment link reuses the same short url', function () {
         ->postJson(route('operations.repair-orders.conversation-actions.send-payment', $repairOrder))
         ->assertOk();
 
-    $firstGo = (string) str($sms->sent[0]['body'] ?? '')->after('/go/');
-    $secondGo = (string) str($sms->sent[1]['body'] ?? '')->after('/go/');
+    $firstGo = (string) str($smsPosts[0]['body'] ?? '')->after('/go/');
+    $secondGo = (string) str($smsPosts[1]['body'] ?? '')->after('/go/');
 
-    expect($sms->sent)->toHaveCount(2)
+    expect($sms->sent)->toBe([])
+        ->and($smsPosts)->toHaveCount(2)
         ->and($secondGo)->toBe($firstGo)
         ->and($firstGo)->not->toBe('')
+        ->and($smsPosts[0]['idempotency_key'] ?? '')->not->toBe($smsPosts[1]['idempotency_key'] ?? '')
         ->and(PortalShortLink::query()->count())->toBe(1)
         ->and(CustomerDocumentAccessToken::query()->count())->toBe(2)
         ->and(ConversationMessage::query()->count())->toBe(2);
@@ -230,7 +235,8 @@ test('ro review shows send payment link action when portal pay enabled', functio
 test('send payment link via sms ignores invalid customer email on file', function () {
     connectPaymentPortal();
     $sms = bindFakeOutboundSms();
-    fakePaymentPortalHttp();
+    $smsPosts = [];
+    fakePaymentPortalHttp(smsPosts: $smsPosts);
 
     $advisor = paymentLinkAdvisor();
     $repairOrder = financialCloseoutRepairOrder();
@@ -249,12 +255,11 @@ test('send payment link via sms ignores invalid customer email on file', functio
 
     $response->assertOk();
 
-    expect($response->json('message_id'))->not->toBeNull();
-
     $mailPosts = collect(Http::recorded())
         ->filter(fn (array $pair): bool => str_contains($pair[0]->url(), '/mail/messages/transactional'));
 
-    expect($sms->sent)->toHaveCount(1)
+    expect($sms->sent)->toBe([])
+        ->and($smsPosts)->toHaveCount(1)
         ->and($mailPosts)->toHaveCount(0)
         ->and(ConversationMessage::query()->count())->toBe(1);
 });

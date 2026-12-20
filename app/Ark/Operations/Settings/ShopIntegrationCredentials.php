@@ -17,7 +17,7 @@ final class ShopIntegrationCredentials
 
     public function messagingConfigured(): bool
     {
-        return app(\App\Ark\Operations\Messaging\OutboundSmsTransport::class)->isConfigured();
+        return app(\App\Ark\Operations\Communications\CommunicationsDeliveryResolver::class)->smsReady();
     }
 
     public function twilioConfigured(): bool

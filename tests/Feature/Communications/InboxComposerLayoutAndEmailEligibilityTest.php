@@ -271,6 +271,7 @@ test('inbox customer-route SMS send succeeds for a hub-only conversation (Dec 8 
 
     $this->actingAs($this->advisor)
         ->postJson(route('operations.customers.conversation-messages.store', $customer), [
+            'idempotency_key' => 'test-send-34',
             'channel' => 'sms',
             'body' => 'Hub SMS via customer conversation-messages route',
             'conversation_id' => $hub->id,
@@ -311,6 +312,7 @@ test('customer-route SMS send still refuses a foreign customer hub', function ()
 
     $this->actingAs($this->advisor)
         ->postJson(route('operations.customers.conversation-messages.store', $owner), [
+            'idempotency_key' => 'test-send-35',
             'channel' => 'sms',
             'body' => 'Must not send on foreign hub',
             'conversation_id' => $foreignHub->id,

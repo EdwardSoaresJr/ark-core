@@ -117,7 +117,7 @@ test('missed call rescue skips opted-out customers', function () {
         ->and(ConversationMessage::query()->count())->toBe(0);
 });
 
-test('hosted missed call rescue sends through platform without a core sms row', function () {
+test('hosted missed call rescue records the Core conversation message', function () {
     $this->travelTo(now('America/Denver')->next('Tuesday')->setTime(10, 0));
 
     enableHostedPlatformSendWithoutCoreMirror();
@@ -133,7 +133,7 @@ test('hosted missed call rescue sends through platform without a core sms row', 
     $session = missedCallRescueSession($customer, 'CArescuehosted');
     expect(app(SendMissedCallRescueSmsAction::class)->execute($session))->toBeTrue()
         ->and(Cache::has('missed_call_rescue:cooldown:7195551234'))->toBeTrue()
-        ->and(ConversationMessage::query()->count())->toBe(0);
+        ->and(ConversationMessage::query()->count())->toBe(1);
 
     $posts = collect(Http::recorded())
         ->map(fn (array $pair) => $pair[0])
@@ -155,7 +155,7 @@ test('hosted missed call rescue sends through platform without a core sms row', 
         ->filter(fn (array $pair): bool => str_contains($pair[0]->url(), '/sms/messages/conversation'));
 
     expect($postsAfter)->toHaveCount(1)
-        ->and(ConversationMessage::query()->count())->toBe(0);
+        ->and(ConversationMessage::query()->count())->toBe(1);
 });
 
 test('missed call rescue respects cooldown after a prior rescue', function () {

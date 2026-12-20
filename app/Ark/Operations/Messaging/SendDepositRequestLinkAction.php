@@ -64,6 +64,7 @@ final class SendDepositRequestLinkAction
             repairOrder: $repairOrder,
             conversation: $conversation,
             context: CommunicationMessageContext::reference([], 'deposit_request', $context['token']->token->id),
+            idempotencyKey: 'deposit-link:'.$context['token']->token->id,
         );
 
         $this->communicationEvents->record(

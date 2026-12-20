@@ -27,6 +27,7 @@ final class MobileConversationMessageStoreController
 
         $data = $request->validate([
             'body' => ['nullable', 'string', 'max:1600'],
+            'idempotency_key' => ['required', 'string', 'max:120'],
             'repair_order_id' => ['nullable', 'integer'],
             'attachment' => [
                 'nullable',
@@ -65,6 +66,7 @@ final class MobileConversationMessageStoreController
                 repairOrder: $repairOrder,
                 conversation: $conversation,
                 attachment: $request->file('attachment'),
+                idempotencyKey: $data['idempotency_key'] ?? null,
             );
         } catch (RuntimeException $exception) {
             return response()->json(['message' => $exception->getMessage()], 422);

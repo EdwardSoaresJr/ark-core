@@ -25,6 +25,7 @@ final class SendShopAddressAction
         User $actor,
         ?RepairOrder $repairOrder = null,
         ?Conversation $conversation = null,
+        ?string $idempotencyKey = null,
     ): array {
         return $this->send->execute(
             $customer,
@@ -32,6 +33,7 @@ final class SendShopAddressAction
             MessageActionKey::Address,
             $repairOrder,
             $conversation,
+            $idempotencyKey,
         );
     }
 }

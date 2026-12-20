@@ -8,8 +8,11 @@ use Illuminate\Support\Carbon;
 
 /**
  * Durable communication work on Conversation: whose turn, owner, follow-up, resolved,
- * archive, and spam. Sending a message does not move the conversation to Waiting.
+ * archive, and spam.
  *
+ * Approved workflow: inbound customer activity sets Waiting on Shop (Needs attention).
+ * A staff send assigns the owner and does not by itself move the thread to Waiting.
+ * Waiting means staff explicitly marked the thread as waiting on the customer.
  * Archive and Spam are folder state, distinct from Resolved.
  */
 final class ConversationPosture

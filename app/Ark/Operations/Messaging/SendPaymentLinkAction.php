@@ -56,6 +56,7 @@ class SendPaymentLinkAction
             repairOrder: $repairOrder,
             conversation: $conversation,
             context: CommunicationMessageContext::reference([], 'payment_request', $context['token']->token->id),
+            idempotencyKey: 'payment-link:'.$context['token']->token->id,
         );
 
         $this->communicationEvents->record(

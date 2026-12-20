@@ -71,7 +71,7 @@ final class CommunicationDeviceWorkspaceProjection
                 : null,
             'projection_generated_at_label' => $this->projectionGeneratedAtLabel($projection?->generated_at),
             'projection_builder' => $projection?->builder?->value,
-            'projection_serialized_config' => $projection?->serialized_config,
+            'projection_serialized_config' => $this->redactedProjectionConfig($projection?->serialized_config),
             'can_generate_config' => ! in_array($device->status, [CommunicationDeviceStatus::Provisioning], true),
             'can_download_config' => $device->hasProvisionConfig(),
             'first_contact' => $firstContact,
@@ -164,6 +164,19 @@ final class CommunicationDeviceWorkspaceProjection
         }
 
         return $started->format('M j');
+    }
+
+    private function redactedProjectionConfig(?string $config): ?string
+    {
+        if ($config === null || $config === '') {
+            return $config;
+        }
+
+        return preg_replace(
+            '/((?:auth\.)?password\s*=\s*")[^"]*(")/i',
+            '$1********$2',
+            $config,
+        ) ?? $config;
     }
 
     private function projectionGeneratedAtLabel(?Carbon $generatedAt): ?string

@@ -2,7 +2,7 @@
 
 namespace App\Ark\Operations\PhoneVerification;
 
-use App\Ark\Operations\Messaging\OutboundSmsTransport;
+use App\Ark\Operations\Communications\CommunicationsDeliveryResolver;
 use App\Ark\Operations\Settings\ShopSettings;
 
 /**
@@ -11,12 +11,12 @@ use App\Ark\Operations\Settings\ShopSettings;
 final class PhoneVerificationNotification
 {
     public function __construct(
-        private readonly OutboundSmsTransport $transport,
+        private readonly CommunicationsDeliveryResolver $delivery,
     ) {}
 
     public function available(): bool
     {
-        return $this->transport->isConfigured();
+        return $this->delivery->smsReady();
     }
 
     public function sendSms(string $phoneE164, string $plainCode): void
@@ -37,6 +37,9 @@ final class PhoneVerificationNotification
             'Reply STOP to opt out.',
         ]);
 
-        $this->transport->send($phoneE164, $body);
+        $this->delivery->smsTransport()->send($phoneE164, $body, [], [[
+            'type' => 'idempotency_key',
+            'id' => 'phone-verification:'.$phoneE164.':'.hash('sha256', $plainCode),
+        ]]);
     }
 }

@@ -5,11 +5,12 @@ namespace App\Ark\Operations\Communications;
 use App\Ark\Operations\Messaging\OutboundMessengerTransport;
 use App\Ark\Operations\Messaging\OutboundSmsTransport;
 use App\Ark\Operations\Telephony\Contracts\TelephonyProvider;
-use App\Ark\Operations\Telephony\TelephonyProviderType;
 use App\Ark\Platform\Communications\ManagedCommunicationsGate;
+use App\Ark\Platform\Communications\PlatformOutboundSmsTransport;
 
 /**
  * Discovers channels and the providers bound to them.
+ * Delivery selection lives on CommunicationsDeliveryResolver.
  * Conversation identity, recording, and Inbox presentation stay on the
  * existing conversation authorities.
  */
@@ -21,6 +22,9 @@ final class CommunicationChannelRegistry
     /** @var array<string, CommunicationProvider> */
     private array $providers = [];
 
+    /** @var array<string, mixed> */
+    private array $implementations = [];
+
     private bool $builtinsRegistered = false;
 
     public function register(CommunicationChannelAdapter $adapter): void
@@ -28,9 +32,22 @@ final class CommunicationChannelRegistry
         $this->adapters[$adapter->id()] = $adapter;
     }
 
-    public function registerProvider(CommunicationProvider $provider): void
+    public function registerProvider(CommunicationProvider $provider, mixed $implementation = null): void
     {
-        $this->providers[$provider->channelId().':'.$provider->id()] = $provider;
+        $key = $provider->channelId().':'.$provider->id();
+        $this->providers[$key] = $provider;
+        if ($implementation !== null) {
+            $this->implementations[$key] = $implementation;
+        }
+    }
+
+    public function implementation(string $channelId, string $providerId): mixed
+    {
+        $this->ensureBuiltins();
+
+        $implementation = $this->implementations[$channelId.':'.$providerId] ?? null;
+
+        return $implementation instanceof \Closure ? $implementation() : $implementation;
     }
 
     public function adapter(string $channelId): ?CommunicationChannelAdapter
@@ -77,18 +94,13 @@ final class CommunicationChannelRegistry
     }
 
     /**
-     * True when at least one registered provider for the channel is configured.
+     * True when the selected provider for the channel can actually deliver.
      * History stays visible when this is false; composition uses it for availability.
+     * A registered provider that cannot deliver does not make the channel ready.
      */
     public function channelConfigured(string $channelId): bool
     {
-        foreach ($this->providers($channelId) as $provider) {
-            if ($provider->configured()) {
-                return true;
-            }
-        }
-
-        return false;
+        return app(CommunicationsDeliveryResolver::class)->channelReady($channelId);
     }
 
     /**
@@ -140,16 +152,12 @@ final class CommunicationChannelRegistry
             managed: false,
             configured: function (): bool {
                 try {
-                    if (ManagedCommunicationsGate::platformSend()) {
-                        return true;
-                    }
-
-                    return app(OutboundSmsTransport::class)->isConfigured();
+                    return $this->smsImplementation()->isConfigured();
                 } catch (\Throwable) {
                     return false;
                 }
             },
-        ));
+        ), fn (): OutboundSmsTransport => $this->smsImplementation());
 
         $this->register(new BuiltinCommunicationChannelAdapter(
             'email',
@@ -175,7 +183,7 @@ final class CommunicationChannelRegistry
                     return false;
                 }
             },
-        ));
+        ), fn (): SendNativeConversationEmailReply => app(SendNativeConversationEmailReply::class));
 
         $this->register(new BuiltinCommunicationChannelAdapter(
             'phone',
@@ -194,12 +202,12 @@ final class CommunicationChannelRegistry
             managed: false,
             configured: function (): bool {
                 try {
-                    return app(TelephonyProvider::class)->type() !== TelephonyProviderType::None;
+                    return app(TelephonyProvider::class)->type() !== \App\Ark\Operations\Telephony\TelephonyProviderType::None;
                 } catch (\Throwable) {
                     return false;
                 }
             },
-        ));
+        ), fn (): TelephonyProvider => app(TelephonyProvider::class));
 
         $this->register(new BuiltinCommunicationChannelAdapter(
             'messenger',
@@ -214,12 +222,24 @@ final class CommunicationChannelRegistry
             ),
             function (): bool {
                 try {
-                    return app(OutboundMessengerTransport::class)->isConfigured();
+                    return app(CommunicationsDeliveryResolver::class)->messengerTransport()->isConfigured();
                 } catch (\Throwable) {
                     return false;
                 }
             },
         ));
+        $this->registerProvider(new CallableCommunicationProvider(
+            'configured_messenger',
+            'messenger',
+            managed: false,
+            configured: function (): bool {
+                try {
+                    return app(OutboundMessengerTransport::class)->isConfigured();
+                } catch (\Throwable) {
+                    return false;
+                }
+            },
+        ), fn (): OutboundMessengerTransport => app(OutboundMessengerTransport::class));
 
         $this->register(new BuiltinCommunicationChannelAdapter(
             'portal',
@@ -242,5 +262,14 @@ final class CommunicationChannelRegistry
             ),
             fn (): bool => true,
         ));
+    }
+
+    private function smsImplementation(): OutboundSmsTransport
+    {
+        if (ManagedCommunicationsGate::platformSend()) {
+            return app(PlatformOutboundSmsTransport::class);
+        }
+
+        return app(OutboundSmsTransport::class);
     }
 }

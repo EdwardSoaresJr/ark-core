@@ -14,7 +14,6 @@ use App\Ark\Mail\EmailIntent;
 use App\Ark\Platform\Mail\ArkMailClient;
 use App\Ark\Platform\Mail\ManagedMailGate;
 use App\Models\User;
-use Illuminate\Support\Str;
 use RuntimeException;
 
 final class SendDepositRequestEmailDelivery
@@ -47,7 +46,7 @@ final class SendDepositRequestEmailDelivery
             'repair_order_number' => (string) $repairOrder->repair_order_id,
             'amount' => (string) $context['amount_display'],
             'pay_url' => (string) $context['url'],
-        ]);
+        ], (string) $context['token']->token->id);
 
         $summary = 'Deposit request emailed to '.$recipientEmail.'. Amount '.$context['amount_display'].'.';
 
@@ -78,12 +77,13 @@ final class SendDepositRequestEmailDelivery
         RepairOrder $repairOrder,
         string $recipientEmail,
         array $variables,
+        string $tokenId,
     ): void {
         $result = $this->mail->sendTransactional(EmailIntent::payload(
             operation: 'deposit_request.send',
             to: $recipientEmail,
             variables: $variables,
-            idempotencyKey: 'deposit-request-send-'.Str::uuid(),
+            idempotencyKey: 'deposit-request-email:'.$tokenId,
             domainObjectType: 'repair_order',
             domainObjectId: (string) $repairOrder->id,
             metadata: [

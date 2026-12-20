@@ -20,7 +20,6 @@ use App\Models\User;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Throwable;
-use Illuminate\Support\Str;
 
 class InvoiceDocumentEmailDelivery
 {
@@ -159,7 +158,7 @@ class InvoiceDocumentEmailDelivery
             operation: 'invoice.send',
             recipientEmail: $recipientEmail,
             variables: $variables,
-            idempotencyKey: 'invoice-send-'.Str::uuid(),
+            idempotencyKey: 'invoice-email:'.$invoice->id.':'.strtolower($recipientEmail),
             domainObjectType: 'repair_order',
             domainObjectId: (string) $repairOrder->id,
             attachments: [[

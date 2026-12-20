@@ -44,7 +44,7 @@ class StaffInvitationIssuer
                 'setup_url' => $setupUrl,
                 'expires_in' => self::INVITE_VALID_DAYS.' days',
             ],
-            idempotencyKey: 'employee-invitation-'.$user->id.'-'.Str::uuid(),
+            idempotencyKey: 'employee-invitation:'.$user->id.':'.sha1($setupUrl),
         ));
 
         if (($result['ok'] ?? false) !== true) {

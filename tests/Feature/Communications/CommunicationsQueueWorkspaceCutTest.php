@@ -94,10 +94,9 @@ test('waiting queue does not auto-open the relationship workspace', function ():
         ->assertSee('Ann Cox', false)
         ->assertSee('Select a conversation', false)
         ->assertSee('Select a conversation to reply', false)
-        ->assertSee('No current visit', false)
         ->assertSee('Shop Context', false)
-        ->assertDontSee('id="comms-thread-composer"', false)
-        ->assertDontSee('Open conversation', false);
+        ->assertDontSee('No current visit', false)
+        ->assertDontSee('id="comms-thread-composer"', false);
 });
 
 test('explicit open loads the existing relationship workspace', function (): void {

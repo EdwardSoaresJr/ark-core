@@ -23,7 +23,6 @@ use Brick\Money\Money;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Throwable;
-use Illuminate\Support\Str;
 
 class EstimateDocumentEmailDelivery
 {
@@ -93,7 +92,7 @@ class EstimateDocumentEmailDelivery
             throw new RuntimeException("Email isn't configured yet.");
         }
 
-        $this->sendCustomerEmail($repairOrder, $document, $recipientEmail, $pdfFilename, $revision?->pdf_path, [
+        $this->sendCustomerEmail($repairOrder, $document, $recipientEmail, $pdfFilename, $revision?->pdf_path, (string) $accessToken->token->id, [
             'shop_name' => $shopName,
             'vehicle' => (string) ($repairOrder->vehicle?->display_name ?? 'vehicle'),
             'repair_order_number' => (string) $repairOrder->repair_order_id,
@@ -179,6 +178,7 @@ class EstimateDocumentEmailDelivery
         string $recipientEmail,
         string $pdfFilename,
         ?string $presentedPdfPath,
+        string $tokenId,
         array $variables,
     ): void {
         $attachments = [];
@@ -203,7 +203,7 @@ class EstimateDocumentEmailDelivery
             operation: 'estimate.send',
             recipientEmail: $recipientEmail,
             variables: $variables,
-            idempotencyKey: 'estimate-send-'.Str::uuid(),
+            idempotencyKey: 'estimate-email:'.$tokenId,
             domainObjectType: 'repair_order',
             domainObjectId: (string) $repairOrder->id,
             attachments: $attachments,

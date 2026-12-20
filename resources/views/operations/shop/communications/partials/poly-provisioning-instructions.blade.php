@@ -32,9 +32,9 @@
             </div>
         </div>
 
-        @if ($workspace['provision_url'] && auth()->user()?->isMasterAdmin())
+        @if ($workspace['provision_url'])
             <div class="mt-3 pt-3 border-top">
-                <div class="datagrid-title">Bench verification URL</div>
+                <div class="datagrid-title">Provision URL</div>
                 <code class="d-block text-break mt-1">{{ $workspace['provision_url'] }}</code>
             </div>
         @endif

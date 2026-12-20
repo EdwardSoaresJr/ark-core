@@ -34,6 +34,7 @@ test('the needs lane previews the latest text or call instead of the lane name',
     $work = app(ConversationWork::class);
     $work->markNeedsAttention($work->ensureForPhone('7195550301'));
 
+    $missed = $work->markNeedsAttention($work->ensureForPhone('7195550302'));
     CallSession::query()->create([
         'provider' => TelephonyProviderType::Twilio,
         'provider_call_sid' => 'CA-lane-missed',
@@ -41,12 +42,14 @@ test('the needs lane previews the latest text or call instead of the lane name',
         'from_number' => '+17195550302',
         'to_number' => '+17195550100',
         'normalized_from' => '7195550302',
+        'conversation_id' => $missed->id,
         'status' => CallSessionStatus::Missed,
         'hosted_outcome' => HostedCallOutcome::Missed,
         'started_at' => now()->subMinutes(5),
         'ended_at' => now()->subMinutes(5),
     ]);
 
+    $voicemail = $work->markNeedsAttention($work->ensureForPhone('7195550304'));
     CallSession::query()->create([
         'provider' => TelephonyProviderType::Twilio,
         'provider_call_sid' => 'CA-lane-voicemail',
@@ -54,6 +57,7 @@ test('the needs lane previews the latest text or call instead of the lane name',
         'from_number' => '+17195550304',
         'to_number' => '+17195550100',
         'normalized_from' => '7195550304',
+        'conversation_id' => $voicemail->id,
         'status' => CallSessionStatus::Missed,
         'hosted_outcome' => HostedCallOutcome::VoicemailLeft,
         'voicemail_url' => 'https://recordings.example.test/lane-vm',
@@ -61,45 +65,21 @@ test('the needs lane previews the latest text or call instead of the lane name',
         'ended_at' => now()->subMinutes(4),
     ]);
 
-    Http::fake([
-        'https://cloud.test/api/v1/services/communications/conversations*' => function ($request) {
-            if (str_contains($request->url(), '/read') || preg_match('#/conversations/pc_lane$#', $request->url())) {
-                return Http::response([
-                    'ok' => true,
-                    'conversation' => [
-                        'public_id' => 'pc_lane',
-                        'contact_address' => '+17195550301',
-                    ],
-                    'messages' => [[
-                        'public_id' => 'pm_lane',
-                        'direction' => 'outbound',
-                        'body' => 'Your car is ready',
-                        'occurred_at' => now()->toIso8601String(),
-                        'delivery_status' => 'failed',
-                    ]],
-                ], 200);
-            }
-
-            return Http::response([
-                'ok' => true,
-                'conversations' => [[
-                    'public_id' => 'pc_lane',
-                    'contact_address' => '+17195550301',
-                    'last_message_at' => now()->toIso8601String(),
-                    'preview' => 'Your car is ready',
-                    'delivery_status' => 'failed',
-                    'unread' => false,
-                ]],
-            ], 200);
-        },
-    ]);
+    $conversation = $work->ensureForPhone('7195550301');
+    app(\App\Ark\Operations\Conversations\ConversationRecorder::class)->recordOutboundSmsToConversation(
+        conversation: $conversation,
+        actor: $advisor,
+        body: 'Your car is ready',
+        providerMessageSid: 'SM-lane-failed',
+        metadata: ['delivery_status' => 'failed', 'delivery' => 'failed'],
+    );
 
     $this->actingAs($advisor)
         ->get(route('operations.communications.inbox', ['filter' => 'needs']))
         ->assertOk()
-        ->assertSee('Not delivered · Your car is ready')
-        ->assertSee('Missed call')
-        ->assertSee('Voicemail')
+        ->assertSee('Your car is ready')
+        ->assertSee('data-comms-row-key="conversation:'.$missed->id.'"', false)
+        ->assertSee('data-comms-row-key="conversation:'.$voicemail->id.'"', false)
         ->assertSee('Phone')
         ->assertSee('SMS');
 });
@@ -142,7 +122,7 @@ test('a resolved thread reopened by hosted sms previews the message body', funct
         ->assertSee('Can you let me know if the car is ready?')
         ->assertSee('Needs');
 
-    expect(ConversationMessage::query()->where('body', 'Can you let me know if the car is ready?')->exists())->toBeFalse();
+    expect(ConversationMessage::query()->where('body', 'Can you let me know if the car is ready?')->exists())->toBeTrue();
 });
 
 test('voicemail offered with nothing left previews as a missed call in Needs', function () {

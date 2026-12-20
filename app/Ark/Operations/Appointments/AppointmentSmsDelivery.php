@@ -7,16 +7,14 @@ use App\Ark\Operations\Conversations\ConversationResolver;
 use App\Ark\Operations\Customers\CustomerSmsSendEligibility;
 use App\Ark\Operations\Messaging\MessageActionContract;
 use App\Ark\Operations\Messaging\MessageActionKey;
-use App\Ark\Operations\Messaging\OutboundSmsTransport;
+use App\Ark\Operations\Communications\CommunicationsDeliveryResolver;
+use App\Ark\Operations\Messaging\OutboundSmsLifecycle;
 use App\Ark\Operations\Messaging\PhoneSmsCapability;
 use App\Ark\Operations\Messaging\SendOutboundMessageAction;
 use App\Ark\Operations\PhoneNumber;
 use App\Ark\Operations\Settings\ShopIntegrationCredentials;
-use App\Ark\Platform\Communications\ArkCommunicationsClient;
 use App\Ark\Platform\Communications\CommunicationMessageContext;
-use App\Ark\Platform\Communications\ManagedCommunicationsGate;
 use App\Models\User;
-use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
@@ -30,7 +28,8 @@ final class AppointmentSmsDelivery
         private readonly ConversationResolver $conversations,
         private readonly ConversationRecorder $recorder,
         private readonly ShopIntegrationCredentials $credentials,
-        private readonly OutboundSmsTransport $transport,
+        private readonly CommunicationsDeliveryResolver $delivery,
+        private readonly OutboundSmsLifecycle $lifecycle,
     ) {}
 
     public function sendConfirmation(Appointment $appointment, User $actor): void
@@ -113,7 +112,7 @@ final class AppointmentSmsDelivery
             return 'No phone number on this appointment.';
         }
 
-        if (! ManagedCommunicationsGate::platformSend() && ! $this->credentials->twilioConfigured()) {
+        if (! $this->delivery->smsReady()) {
             return 'ARK Texting is not connected.';
         }
 
@@ -160,6 +159,7 @@ final class AppointmentSmsDelivery
                 repairOrder: $appointment->repairOrder,
                 metadata: $metadata,
                 context: $context,
+                idempotencyKey: 'appointment-sms:'.$appointment->id.':'.$actionKey->value,
             );
 
             return;
@@ -168,55 +168,28 @@ final class AppointmentSmsDelivery
         $phone = (string) AppointmentBookingIdentity::displayPhone($appointment);
         $normalized = PhoneNumber::normalize($phone) ?? $phone;
 
-        if (ManagedCommunicationsGate::platformSend()) {
-            $platform = app(ArkCommunicationsClient::class)->sendConversationMessage(
-                toPhone: $normalized,
-                body: $body,
-                idempotencyKey: 'core-appt-'.(string) Str::uuid(),
-                domainObjectType: 'appointment',
-                domainObjectId: (string) $appointment->id,
-                coreActorUserId: (int) $actor->id,
-                context: $context,
-            );
-
-            if (! ($platform['ok'] ?? false)) {
-                throw new RuntimeException(
-                    (string) ($platform['message'] ?? 'ARK Communications could not send the message.'),
-                );
-            }
-
-            if (! ManagedCommunicationsGate::coreMirrorEnabled()) {
-                return;
-            }
-
-            $providerSid = (string) ($platform['provider_message_id'] ?? '');
-            if ($providerSid === '') {
-                $providerSid = 'platform:'.($platform['message_id'] ?? Str::uuid());
-            }
-
-            $conversation = $this->conversations->forPhone($normalized);
-            $this->recorder->recordOutboundSmsToConversation(
+        $operationKey = 'appointment-sms:'.$appointment->id.':'.$actionKey->value;
+        $context = CommunicationMessageContext::merge($context, [[
+            'type' => 'idempotency_key',
+            'id' => $operationKey,
+        ]]);
+        $conversation = $this->conversations->forPhone($normalized);
+        $this->lifecycle->deliver(
+            idempotencyKey: $operationKey,
+            recordPending: fn () => $this->recorder->recordOutboundSmsToConversation(
                 conversation: $conversation,
                 actor: $actor,
                 body: $body,
-                providerMessageSid: $providerSid,
+                providerMessageSid: '',
                 repairOrder: $appointment->repairOrder,
-                metadata: $metadata,
-            );
-
-            return;
-        }
-
-        $result = $this->transport->send($normalized, $body);
-        $conversation = $this->conversations->forPhone($normalized);
-
-        $this->recorder->recordOutboundSmsToConversation(
-            conversation: $conversation,
-            actor: $actor,
-            body: $body,
-            providerMessageSid: $result->messageId,
-            repairOrder: $appointment->repairOrder,
-            metadata: $metadata,
+                metadata: array_merge($metadata, [
+                    'idempotency_key' => $operationKey,
+                    'delivery_status' => OutboundSmsLifecycle::PENDING,
+                    'delivery' => OutboundSmsLifecycle::PENDING,
+                ]),
+            ),
+            send: fn () => $this->delivery->smsTransport()->send($normalized, $body, [], $context),
+            afterAccepted: function (): void {},
         );
     }
 }

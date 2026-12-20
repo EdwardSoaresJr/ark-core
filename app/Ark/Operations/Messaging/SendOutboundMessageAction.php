@@ -2,6 +2,7 @@
 
 namespace App\Ark\Operations\Messaging;
 
+use App\Ark\Operations\Communications\CommunicationsDeliveryResolver;
 use App\Ark\Operations\Conversations\Conversation;
 use App\Ark\Operations\Conversations\ConversationContactSurface;
 use App\Ark\Operations\Conversations\ConversationLinker;
@@ -22,7 +23,7 @@ use RuntimeException;
 class SendOutboundMessageAction
 {
     public function __construct(
-        private readonly OutboundSmsTransport $transport,
+        private readonly CommunicationsDeliveryResolver $delivery,
         private readonly ConversationRecorder $recorder,
         private readonly ConversationLinker $linker,
         private readonly ConversationMessageBroadcaster $broadcaster,
@@ -30,6 +31,7 @@ class SendOutboundMessageAction
         private readonly OutboundAttachmentStore $attachments,
         private readonly ShopIntegrationCredentials $credentials,
         private readonly ResolvePhoneSmsCapabilityAction $smsCapability,
+        private readonly OutboundSmsLifecycle $lifecycle,
     ) {}
 
     /**
@@ -49,8 +51,10 @@ class SendOutboundMessageAction
         ?string $toPhone = null,
         array $attachments = [],
         array $context = [],
+        ?string $idempotencyKey = null,
     ): array {
-        if (! $this->transport->isConfigured()) {
+        $transport = $this->delivery->smsTransport();
+        if (! $transport->isConfigured()) {
             throw new RuntimeException('Outbound SMS is not configured.');
         }
 
@@ -85,45 +89,63 @@ class SendOutboundMessageAction
             $repairOrder instanceof RepairOrder ? CommunicationMessageContext::forRepairOrder($repairOrder) : [],
             $context,
         );
+        $operationKey = $this->lifecycle->operationKey($idempotencyKey);
+        $context = CommunicationMessageContext::merge($context, [[
+            'type' => 'idempotency_key',
+            'id' => $operationKey,
+        ]]);
 
-        $result = $this->transport->send((string) $destinationPhone, $advisorBody, $mediaUrls, $context);
+        $delivered = $this->lifecycle->deliver(
+            idempotencyKey: $operationKey,
+            recordPending: function () use ($customer, $actor, $messageBody, $repairOrder, $conversation, $metadata, $storedAttachments, $operationKey): ConversationMessage {
+                $message = $this->recordOutboundMessage(
+                    customer: $customer,
+                    actor: $actor,
+                    body: $messageBody,
+                    providerMessageSid: '',
+                    repairOrder: $repairOrder,
+                    conversation: $conversation,
+                    metadata: array_merge($metadata, [
+                        'idempotency_key' => $operationKey,
+                        'delivery_status' => OutboundSmsLifecycle::PENDING,
+                        'delivery' => OutboundSmsLifecycle::PENDING,
+                    ]),
+                );
+                foreach ($storedAttachments as $storedAttachment) {
+                    ConversationMessageAttachment::query()->create([
+                        'conversation_message_id' => $message->id,
+                        'content_type' => $storedAttachment['content_type'],
+                        'storage_path' => $storedAttachment['storage_path'],
+                        'byte_size' => $storedAttachment['byte_size'],
+                    ]);
+                }
 
-        if (PhoneNumber::normalize($destinationPhone) === PhoneNumber::normalize($customer->phone)) {
-            $customer->forceFill([
-                'last_sms_delivery_status' => $result->status !== '' ? $result->status : 'queued',
-            ])->save();
-        }
-
-        $message = $this->recordOutboundMessage(
-            customer: $customer,
-            actor: $actor,
-            body: $messageBody,
-            providerMessageSid: $result->messageId,
-            repairOrder: $repairOrder,
-            conversation: $conversation,
-            metadata: $metadata,
+                return $message;
+            },
+            send: fn (): OutboundSmsResult => $transport->send((string) $destinationPhone, $advisorBody, $mediaUrls, $context),
+            afterAccepted: function (ConversationMessage $message) use ($customer, $destinationPhone, $actor, $storedAttachments): void {
+                if (PhoneNumber::normalize($destinationPhone) === PhoneNumber::normalize($customer->phone)) {
+                    $customer->forceFill([
+                        'last_sms_delivery_status' => (string) ($message->metadata['delivery_status'] ?? 'queued'),
+                    ])->save();
+                }
+                if ($storedAttachments !== []) {
+                    $message->load('attachments');
+                }
+                $this->broadcaster->broadcast($message);
+                $this->customerRepliedObservations->resolveAfterShopReply($message, $actor);
+            },
         );
 
-        foreach ($storedAttachments as $storedAttachment) {
-            ConversationMessageAttachment::query()->create([
-                'conversation_message_id' => $message->id,
-                'content_type' => $storedAttachment['content_type'],
-                'storage_path' => $storedAttachment['storage_path'],
-                'byte_size' => $storedAttachment['byte_size'],
-            ]);
+        if ($delivered['replayed']) {
+            foreach ($storedAttachments as $storedAttachment) {
+                \Illuminate\Support\Facades\Storage::disk('local')->delete((string) $storedAttachment['storage_path']);
+            }
         }
-
-        if ($storedAttachments !== []) {
-            $message->load('attachments');
-        }
-
-        $this->broadcaster->broadcast($message);
-
-        $this->customerRepliedObservations->resolveAfterShopReply($message, $actor);
 
         return [
-            'message' => $message,
-            'provider_message_sid' => $result->messageId,
+            'message' => $delivered['message'],
+            'provider_message_sid' => $delivered['provider_message_sid'],
         ];
     }
 

@@ -139,7 +139,7 @@ final class DocumentEmailDelivery
             operation: 'document.send',
             recipientEmail: $recipientEmail,
             variables: $variables,
-            idempotencyKey: 'document-send-'.Str::uuid(),
+            idempotencyKey: 'document-email:'.$document->id.':'.strtolower($recipientEmail),
             domainObjectType: 'document',
             domainObjectId: (string) $document->id,
             attachments: [[

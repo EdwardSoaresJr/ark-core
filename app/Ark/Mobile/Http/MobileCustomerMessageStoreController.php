@@ -28,6 +28,7 @@ final class MobileCustomerMessageStoreController
         $data = $request->validate([
             'body' => ['required', 'string', 'max:1600'],
             'repair_order_id' => ['nullable', 'integer'],
+            'idempotency_key' => ['required', 'string', 'max:120'],
         ]);
 
         $repairOrder = null;
@@ -47,6 +48,7 @@ final class MobileCustomerMessageStoreController
                 actor: $request->user(),
                 body: $data['body'],
                 repairOrder: $repairOrder,
+                idempotencyKey: $data['idempotency_key'] ?? null,
             );
         } catch (RuntimeException $exception) {
             return response()->json(['message' => $exception->getMessage()], 422);

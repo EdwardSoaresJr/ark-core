@@ -12,6 +12,9 @@ final class InstallationMailHostGuard
     /** @var list<int> */
     private const ALLOWED_PORTS = [25, 465, 587, 2525, 2465, 2587];
 
+    /** @var array<string, list<string>> */
+    private array $resolved = [];
+
     public function assertSafe(string $host, int $port): void
     {
         $host = strtolower(trim($host));
@@ -91,6 +94,10 @@ final class InstallationMailHostGuard
             return [$host];
         }
 
+        if (isset($this->resolved[$host])) {
+            return $this->resolved[$host];
+        }
+
         $records = @dns_get_record($host, DNS_A + DNS_AAAA) ?: [];
         $ips = [];
         foreach ($records as $record) {
@@ -107,6 +114,6 @@ final class InstallationMailHostGuard
             $ips = array_values(array_filter($fallback, 'is_string'));
         }
 
-        return array_values(array_unique($ips));
+        return $this->resolved[$host] = array_values(array_unique($ips));
     }
 }

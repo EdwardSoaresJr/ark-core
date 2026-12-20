@@ -84,7 +84,9 @@ test('send address creates outbound conversation message', function () {
     $customer = shopAddressCustomer();
 
     $response = $this->actingAs($advisor)
-        ->postJson(route('operations.customers.conversation-actions.send-address', $customer));
+        ->postJson(route('operations.customers.conversation-actions.send-address', $customer), [
+            'idempotency_key' => 'send-address-1',
+        ]);
 
     $response->assertOk()
         ->assertJsonStructure(['html', 'message_id', 'deliveries']);
@@ -126,6 +128,7 @@ test('send address can attach repair order context', function () {
 
     $this->actingAs($advisor)
         ->postJson(route('operations.customers.conversation-actions.send-address', $customer), [
+            'idempotency_key' => 'test-send-5',
             'repair_order_id' => $repairOrder->id,
         ])
         ->assertOk();
@@ -157,6 +160,7 @@ test('send address rejects repair order for another customer', function () {
 
     $this->actingAs($advisor)
         ->postJson(route('operations.customers.conversation-actions.send-address', $customer), [
+            'idempotency_key' => 'test-send-6',
             'repair_order_id' => $repairOrder->id,
         ])
         ->assertUnprocessable()
@@ -178,7 +182,9 @@ test('send address fails when shop address missing', function () {
     $customer = shopAddressCustomer();
 
     $this->actingAs($advisor)
-        ->postJson(route('operations.customers.conversation-actions.send-address', $customer))
+        ->postJson(route('operations.customers.conversation-actions.send-address', $customer), [
+            'idempotency_key' => 'send-address-unconfigured',
+        ])
         ->assertUnprocessable()
         ->assertJsonPath('message', 'Shop address is not configured in Settings.');
 });

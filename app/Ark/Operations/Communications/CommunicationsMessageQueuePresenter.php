@@ -136,7 +136,7 @@ class CommunicationsMessageQueuePresenter
         $canReply = match ($message->channel) {
             OperationalCommunicationChannel::Messenger => $matched && MetaMessengerConfiguration::current()->isConfigured(),
             OperationalCommunicationChannel::Sms => $message->direction === OperationalCommunicationDirection::Inbound,
-            default => $matched && $this->credentials->twilioConfigured(),
+            default => $matched && app(CommunicationsDeliveryResolver::class)->smsReady(),
         };
         $openRepairOrders = $this->openRepairOrders($context);
         $primaryOpenRepairOrder = $context?->openRepairOrders->first();

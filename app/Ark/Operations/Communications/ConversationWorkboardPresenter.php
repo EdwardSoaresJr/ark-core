@@ -31,6 +31,7 @@ final class ConversationWorkboardPresenter
     {
         $conversation->loadMissing([
             'owner:id,name',
+            'customer:id,first_name,last_name,phone,email',
             'messages' => fn ($query) => $query
                 ->orderByDesc('occurred_at')
                 ->limit(1)
@@ -46,8 +47,9 @@ final class ConversationWorkboardPresenter
             $customer = $this->messengerCustomers->forPsid($contactAddress);
             $context = $customer ? $this->callContextResolver->resolveForCustomer($customer) : null;
         } else {
-            $context = $this->callContextResolver->resolve($contactAddress);
-            $customer = $context?->customer;
+            $phone = $conversation->smsPhone() ?? $contactAddress;
+            $context = $phone !== '' ? $this->callContextResolver->resolve($phone) : null;
+            $customer = $conversation->customer ?? $context?->customer;
         }
 
         $matched = $customer !== null;

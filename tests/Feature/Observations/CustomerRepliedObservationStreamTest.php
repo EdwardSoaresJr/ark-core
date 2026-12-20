@@ -98,6 +98,7 @@ test('shop reply resolves customer_replied observation for conversation', functi
         actor: $advisor,
         body: 'Yes - drop off before noon.',
         conversation: $conversation,
+        idempotencyKey: 'obs-reply-1',
     );
 
     expect(OperationalObservationStreamEntry::query()->whereNull('resolved_at')->count())->toBe(0)
@@ -199,6 +200,7 @@ test('continuity badge counts unresolved observations not unread messages', func
         actor: $advisor,
         body: 'We will call you shortly.',
         conversation: $conversation,
+        idempotencyKey: 'obs-reply-2',
     );
 
     $this->withToken($token)

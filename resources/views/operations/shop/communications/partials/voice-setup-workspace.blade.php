@@ -57,3 +57,14 @@
 @if ($shop['workstation_count'] > 0)
     @include('operations.shop.communications.partials.stations-list', ['shop' => $shop])
 @endif
+
+@if (auth()->user()?->is_master_admin)
+    <details class="card" @if ($errors->any()) open @endif>
+        <summary class="card-header">
+            <span class="card-title">Manual device entry (support)</span>
+        </summary>
+        <div class="card-body p-2 p-md-3">
+            @include('operations.shop.communications.partials.add-device-form', ['shop' => $shop, 'workstation' => null])
+        </div>
+    </details>
+@endif

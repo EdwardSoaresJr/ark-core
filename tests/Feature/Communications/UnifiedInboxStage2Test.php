@@ -369,7 +369,7 @@ it('projects new outbound and answered inbound non-customer calls into the inbox
     expect($warrantyConvs->first()->fresh()->waiting_on)->toBe(ConversationWaitingOn::Customer);
     expect($inboundConv->fresh()->waiting_on)->toBe(ConversationWaitingOn::Customer);
 
-    $projection = app(PlatformCommunicationsInboxProjection::class)->inbox($user, null, 'all');
+    $projection = app(CommunicationsWorkspaceProjection::class)->inbox($user, null, null, null, null, null, 'all');
     $phones = collect($projection['list_items'] ?? [])->pluck('normalized_phone')->all();
 
     expect($phones)->toContain('3037998613');
@@ -398,7 +398,9 @@ it('projects historical orphan non-customer calls with null conversation_id into
 
     expect(Conversation::query()->where('contact_address', '3037998613')->count())->toBe(0);
 
-    $projection = app(PlatformCommunicationsInboxProjection::class)->inbox($user, null, 'all');
+    $this->artisan('communications:backfill-activity-clocks', ['--link-orphan-calls' => true, '--apply' => true])->assertSuccessful();
+
+    $projection = app(CommunicationsWorkspaceProjection::class)->inbox($user, null, null, null, null, null, 'all');
     $phones = collect($projection['list_items'] ?? [])->pluck('normalized_phone')->all();
 
     expect($phones)->toContain('3037998613');
@@ -446,7 +448,7 @@ it('links orphan calls older than the Inbox window without flooding Needs', func
     expect($warranty->waiting_on)->toBe(ConversationWaitingOn::Customer);
     expect($caller->waiting_on)->toBe(ConversationWaitingOn::Customer);
 
-    $phones = collect(app(PlatformCommunicationsInboxProjection::class)->inbox($user, null, 'all')['list_items'] ?? [])
+    $phones = collect(app(CommunicationsWorkspaceProjection::class)->inbox($user, null, null, null, null, null, 'all')['list_items'] ?? [])
         ->pluck('normalized_phone')
         ->all();
 

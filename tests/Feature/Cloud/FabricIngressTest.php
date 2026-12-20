@@ -8,6 +8,7 @@ use App\Ark\Operations\Telephony\CallSession;
 use App\Ark\Operations\Telephony\CallSessionDirection;
 use App\Ark\Operations\Telephony\CallSessionStatus;
 use App\Ark\Operations\Telephony\Events\IncomingCallReceived;
+use App\Ark\Operations\Telephony\IncomingCallBroadcast;
 use App\Ark\Platform\Http\VerifyPlatformFabricSignature;
 use App\Ark\Platform\PlatformConnection;
 use Illuminate\Support\Facades\Cache;
@@ -84,11 +85,10 @@ test('fabric ingress rejects replay nonce', function () {
         'installation_id' => InstallationIdentity::uuid(),
         'occurred_at' => now()->toIso8601String(),
         'payload' => [
-            'interrupt' => [
-                'call_session_id' => -42,
-                'display_phone' => '(719) 555-0100',
-                'kind' => 'call',
-            ],
+            'provider_call_sid' => 'CA-fabric-replay-1',
+            'from_phone' => '+17195550100',
+            'to_phone' => '+17195550199',
+            'call_status' => 'ringing',
         ],
     ];
 
@@ -112,32 +112,32 @@ test('fabric ingress accepts voice.incoming.started and broadcasts interrupts', 
         'installation_id' => InstallationIdentity::uuid(),
         'occurred_at' => now()->toIso8601String(),
         'payload' => [
-            'interrupt' => [
-                'call_session_id' => -7,
-                'display_phone' => '(719) 555-0142',
-                'kind' => 'call',
-                'matched' => false,
-                'customer_name' => null,
-            ],
+            'provider_call_sid' => 'CA-fabric-inbound-1',
+            'from_phone' => '+17195550142',
+            'to_phone' => '+17195550100',
+            'call_status' => 'ringing',
         ],
     ];
 
     [$raw, $server] = fabricSignedRequest($body);
 
-    $this->call('POST', '/webhooks/cloud/fabric/events', [], [], [], $server, $raw)
+    $response = $this->call('POST', '/webhooks/cloud/fabric/events', [], [], [], $server, $raw)
         ->assertOk()
         ->assertJson(['ok' => true]);
 
-    Event::assertDispatched(IncomingCallReceived::class, function (IncomingCallReceived $event): bool {
-        return (int) ($event->context['call_session_id'] ?? 0) === -7
-            && ($event->context['display_phone'] ?? null) === '(719) 555-0142'
-            && ($event->context['kind'] ?? null) === 'call';
-    });
+    $session = CallSession::query()->where('provider_call_sid', 'CA-fabric-inbound-1')->first();
 
-    Event::assertDispatched(CommsInterruptReceived::class, function (CommsInterruptReceived $event): bool {
+    expect($session)->not->toBeNull()
+        ->and($response->json('call_session_id'))->toBe($session->id)
+        ->and($session->status->value)->toBe('ringing')
+        ->and($session->isActivelyLive())->toBeTrue()
+        ->and(IncomingCallBroadcast::enabled())->toBeTrue()
+        ->and(Cache::get(\App\Ark\Operations\Telephony\IncomingCallContextBroadcaster::cacheKey())['call_session_id'] ?? null)->toBe($session->id);
+
+    Event::assertDispatched(CommsInterruptReceived::class, function (CommsInterruptReceived $event) use ($session): bool {
         return ($event->payload['kind'] ?? null) === 'call'
             && ($event->payload['action'] ?? null) === 'show'
-            && (int) ($event->payload['interrupt']['call_session_id'] ?? 0) === -7;
+            && (int) ($event->payload['interrupt']['call_session_id'] ?? 0) === $session->id;
     });
 });
 

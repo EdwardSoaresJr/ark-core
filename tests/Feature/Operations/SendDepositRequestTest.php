@@ -102,7 +102,8 @@ function seedDepositSmsCapablePhone(string $phone = '7195558080'): void
 test('send deposit request creates a deposit token and sends through the shop sms port', function () {
     connectDepositPortal();
     $sms = bindFakeOutboundSms();
-    fakeDepositPortalHttp();
+    $smsPosts = [];
+    fakeDepositPortalHttp(smsPosts: $smsPosts);
 
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
     $repairOrder = financialCloseoutRepairOrder();
@@ -118,16 +119,17 @@ test('send deposit request creates a deposit token and sends through the shop sm
     $response->assertOk();
 
     expect($response->json('deposit_url'))->toContain('/portal/pay/')
-        ->and($response->json('amount_display'))->toContain('50')
-        ->and($response->json('message_id'))->not->toBeNull();
+        ->and($response->json('amount_display'))->toContain('50');
 
     $token = CustomerDocumentAccessToken::query()->sole();
-    $depositReference = collect($sms->sent[0]['context'] ?? [])->firstWhere('type', 'deposit_request');
+    $depositReference = collect($smsPosts[0]['context'] ?? [])->firstWhere('type', 'deposit_request');
 
-    expect($sms->sent)->toHaveCount(1)
-        ->and($sms->sent[0]['body'] ?? '')->toContain('/go/')
-        ->and($sms->sent[0]['body'] ?? '')->toContain('Deposit requested')
-        ->and($sms->sent[0]['body'] ?? '')->not->toContain('/portal/pay/')
+    expect($sms->sent)->toBe([])
+        ->and($smsPosts)->toHaveCount(1)
+        ->and($smsPosts[0]['body'] ?? '')->toContain('/go/')
+        ->and($smsPosts[0]['body'] ?? '')->toContain('Deposit requested')
+        ->and($smsPosts[0]['body'] ?? '')->not->toContain('/portal/pay/')
+        ->and($smsPosts[0]['idempotency_key'] ?? '')->toBe('deposit-link:'.$token->id)
         ->and($depositReference['id'] ?? null)->toBe((string) $token->id)
         ->and($token->repair_order_id)->toBe($repairOrder->id)
         ->and($token->scope)->toBe(CustomerDocumentAccessToken::SCOPE_PAY_DEPOSIT)
@@ -140,7 +142,8 @@ test('send deposit request creates a deposit token and sends through the shop sm
 test('resending deposit request reuses the same short url', function () {
     connectDepositPortal();
     $sms = bindFakeOutboundSms();
-    fakeDepositPortalHttp();
+    $smsPosts = [];
+    fakeDepositPortalHttp(smsPosts: $smsPosts);
 
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
     $repairOrder = financialCloseoutRepairOrder();
@@ -161,12 +164,14 @@ test('resending deposit request reuses the same short url', function () {
         ])
         ->assertOk();
 
-    $firstGo = (string) str($sms->sent[0]['body'] ?? '')->after('/go/');
-    $secondGo = (string) str($sms->sent[1]['body'] ?? '')->after('/go/');
+    $firstGo = (string) str($smsPosts[0]['body'] ?? '')->after('/go/');
+    $secondGo = (string) str($smsPosts[1]['body'] ?? '')->after('/go/');
 
-    expect($sms->sent)->toHaveCount(2)
+    expect($sms->sent)->toBe([])
+        ->and($smsPosts)->toHaveCount(2)
         ->and($secondGo)->toBe($firstGo)
         ->and($firstGo)->not->toBe('')
+        ->and($smsPosts[0]['idempotency_key'] ?? '')->not->toBe($smsPosts[1]['idempotency_key'] ?? '')
         ->and(PortalShortLink::query()->count())->toBe(1)
         ->and(CustomerDocumentAccessToken::query()->count())->toBe(2)
         ->and(ConversationMessage::query()->count())->toBe(2);

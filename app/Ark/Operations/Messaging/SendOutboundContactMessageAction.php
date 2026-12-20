@@ -2,6 +2,7 @@
 
 namespace App\Ark\Operations\Messaging;
 
+use App\Ark\Operations\Communications\CommunicationsDeliveryResolver;
 use App\Ark\Operations\Conversations\Conversation;
 use App\Ark\Operations\Conversations\ConversationContactSurface;
 use App\Ark\Operations\Conversations\ConversationLinker;
@@ -20,12 +21,13 @@ use RuntimeException;
 class SendOutboundContactMessageAction
 {
     public function __construct(
-        private readonly OutboundSmsTransport $transport,
+        private readonly CommunicationsDeliveryResolver $delivery,
         private readonly ConversationRecorder $recorder,
         private readonly ConversationLinker $linker,
         private readonly ConversationMessageBroadcaster $broadcaster,
         private readonly OutboundAttachmentStore $attachments,
         private readonly ShopIntegrationCredentials $credentials,
+        private readonly OutboundSmsLifecycle $lifecycle,
     ) {}
 
     /**
@@ -49,7 +51,8 @@ class SendOutboundContactMessageAction
             'Only phone or customer conversations can receive SMS replies.',
         );
 
-        if (! $this->transport->isConfigured()) {
+        $transport = $this->delivery->smsTransport();
+        if (! $transport->isConfigured()) {
             throw new RuntimeException('Outbound SMS is not configured.');
         }
 
@@ -104,66 +107,70 @@ class SendOutboundContactMessageAction
         );
         $messageBody = $advisorBody === '' ? '(attachment)' : $advisorBody;
 
-        $result = $this->transport->send(
-            $phone,
-            $advisorBody,
-            $mediaUrls,
-            filled($idempotencyKey) ? [['type' => 'idempotency_key', 'id' => 'conversation-send:'.$idempotencyKey]] : [],
-        );
-
-        // A repeated one-time key is answered with the first send's reference: that send is already in the conversation.
-        $alreadyRecorded = filled($idempotencyKey) && filled($result->messageId)
-            ? ConversationMessage::query()
-                ->where('conversation_id', $conversation->id)
-                ->where('metadata->twilio_message_sid', $result->messageId)
-                ->first()
-            : null;
-
-        if ($alreadyRecorded instanceof ConversationMessage) {
-            foreach ($storedAttachments as $storedAttachment) {
-                Storage::disk('local')->delete((string) $storedAttachment['storage_path']);
-            }
-
-            return [
-                'message' => $alreadyRecorded,
-                'provider_message_sid' => $result->messageId,
-            ];
+        $callerKey = trim((string) $idempotencyKey);
+        if ($callerKey === '') {
+            throw new RuntimeException('Outbound SMS requires a stable idempotency key.');
         }
+        $stableKey = 'conversation-send:'.$callerKey;
 
         $this->linkKnownCustomer($conversation, $phone);
 
-        $demoSimulated = str_starts_with($result->messageId, 'demo-sim:');
+        $delivered = $this->lifecycle->deliver(
+            idempotencyKey: $stableKey,
+            recordPending: function () use ($conversation, $actor, $messageBody, $storedAttachments, $stableKey): ConversationMessage {
+                $message = $this->recorder->recordOutboundSmsToConversation(
+                    conversation: $conversation,
+                    actor: $actor,
+                    body: $messageBody,
+                    providerMessageSid: '',
+                    metadata: [
+                        'idempotency_key' => $stableKey,
+                        'delivery_status' => OutboundSmsLifecycle::PENDING,
+                        'delivery' => OutboundSmsLifecycle::PENDING,
+                    ],
+                );
+                foreach ($storedAttachments as $storedAttachment) {
+                    ConversationMessageAttachment::query()->create([
+                        'conversation_message_id' => $message->id,
+                        'content_type' => $storedAttachment['content_type'],
+                        'storage_path' => $storedAttachment['storage_path'],
+                        'byte_size' => $storedAttachment['byte_size'],
+                    ]);
+                }
 
-        $message = $this->recorder->recordOutboundSmsToConversation(
-            conversation: $conversation,
-            actor: $actor,
-            body: $messageBody,
-            providerMessageSid: $result->messageId,
-            metadata: $demoSimulated ? [
-                'demo_simulated' => true,
-                'delivery' => 'demo_simulated',
-                'delivery_status' => 'demo_simulated',
-            ] : [],
+                return $message;
+            },
+            send: fn (): OutboundSmsResult => $transport->send(
+                $phone,
+                $advisorBody,
+                $mediaUrls,
+                [['type' => 'idempotency_key', 'id' => $stableKey]],
+            ),
+            afterAccepted: function (ConversationMessage $message) use ($storedAttachments): void {
+                if (str_starts_with((string) ($message->metadata['twilio_message_sid'] ?? ''), 'demo-sim:')) {
+                    $metadata = $message->metadata ?? [];
+                    $metadata['demo_simulated'] = true;
+                    $metadata['delivery'] = 'demo_simulated';
+                    $metadata['delivery_status'] = 'demo_simulated';
+                    $message->forceFill(['metadata' => $metadata])->saveQuietly();
+                    $message->refresh();
+                }
+                if ($storedAttachments !== []) {
+                    $message->load('attachments');
+                }
+                $this->broadcaster->broadcast($message);
+            },
         );
 
-        foreach ($storedAttachments as $storedAttachment) {
-            ConversationMessageAttachment::query()->create([
-                'conversation_message_id' => $message->id,
-                'content_type' => $storedAttachment['content_type'],
-                'storage_path' => $storedAttachment['storage_path'],
-                'byte_size' => $storedAttachment['byte_size'],
-            ]);
+        if ($delivered['replayed']) {
+            foreach ($storedAttachments as $storedAttachment) {
+                Storage::disk('local')->delete((string) $storedAttachment['storage_path']);
+            }
         }
-
-        if ($storedAttachments !== []) {
-            $message->load('attachments');
-        }
-
-        $this->broadcaster->broadcast($message);
 
         return [
-            'message' => $message,
-            'provider_message_sid' => $result->messageId,
+            'message' => $delivered['message'],
+            'provider_message_sid' => $delivered['provider_message_sid'],
         ];
     }
 

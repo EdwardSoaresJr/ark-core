@@ -6,7 +6,6 @@ use App\Ark\Installation\Mail\CustomerOutboundMail;
 use App\Ark\Operations\Customers\Customer;
 use App\Ark\Operations\Settings\ShopSettings;
 use App\Models\User;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
@@ -65,7 +64,7 @@ final class CustomerAccountStatementEmailDelivery
                 'balance_due' => '$'.number_format($statement['total_outstanding_cents'] / 100, 2),
                 'as_of' => $statement['as_of']->timezone(config('app.timezone'))->toDateString(),
             ],
-            idempotencyKey: 'statement-send-'.$customer->id.'-'.Str::uuid(),
+            idempotencyKey: 'statement-email:'.$customer->id.':'.$statement['as_of']->timezone(config('app.timezone'))->toDateString().':'.strtolower($recipient),
             domainObjectType: 'customer',
             domainObjectId: (string) $customer->id,
             attachments: [[

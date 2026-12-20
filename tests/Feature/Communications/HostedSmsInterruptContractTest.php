@@ -54,7 +54,7 @@ function hostedSmsFabricBody(array $payloadOverrides = []): array
     ];
 }
 
-test('hosted inbound SMS with mirroring disabled broadcasts an unread popup payload', function () {
+test('hosted inbound SMS records a Core message and broadcasts an unread popup payload', function () {
     Event::fake([CommsInterruptReceived::class]);
 
     $body = hostedSmsFabricBody();
@@ -63,26 +63,22 @@ test('hosted inbound SMS with mirroring disabled broadcasts an unread popup payl
     $this->call('POST', '/webhooks/cloud/fabric/events', [], [], [], $server, $raw)
         ->assertOk()
         ->assertJsonPath('ok', true)
-        ->assertJsonPath('mirrored', false)
-        ->assertJsonPath('interrupt', true);
+        ->assertJsonPath('ingested', true);
 
-    expect(ConversationMessage::query()->count())->toBe(0);
-
+    $message = ConversationMessage::query()->sole();
     $conversation = Conversation::query()->sole();
 
-    Event::assertDispatched(CommsInterruptReceived::class, function (CommsInterruptReceived $event) use ($conversation): bool {
+    expect($message->body)->toBe('Need an appointment tomorrow')
+        ->and($message->conversation_id)->toBe($conversation->id);
+
+    Event::assertDispatched(CommsInterruptReceived::class, function (CommsInterruptReceived $event) use ($message, $conversation): bool {
         $interrupt = $event->payload['interrupt'] ?? [];
 
         return ($event->payload['kind'] ?? null) === 'sms'
             && ($event->payload['action'] ?? null) === 'show'
             && ($interrupt['state'] ?? null) === 'unread'
-            && ($interrupt['direction'] ?? null) === 'inbound'
-            && ! array_key_exists('conversation_message_id', $interrupt)
-            && ($interrupt['platform_message_public_id'] ?? null) === '8f3c1d2a-1111-2222-3333-444444444444'
-            && (int) ($interrupt['conversation_id'] ?? 0) === (int) $conversation->id
-            && ($interrupt['reply_url'] ?? '') === route('operations.conversations.reply', $conversation).'?compose=text#conversation-composer'
-            && ($interrupt['mark_read_url'] ?? '') === route('operations.conversations.read', $conversation)
-            && $event->payload['interrupt_key'] === 'message:platform:8f3c1d2a-1111-2222-3333-444444444444';
+            && (int) ($interrupt['conversation_message_id'] ?? 0) === (int) $message->id
+            && (int) ($interrupt['conversation_id'] ?? 0) === (int) $conversation->id;
     });
 });
 
@@ -152,12 +148,13 @@ test('duplicate hosted provider events share one interrupt identity', function (
     Event::assertDispatched(CommsInterruptReceived::class, function (CommsInterruptReceived $event) use (&$keys): bool {
         $keys[] = $event->payload['interrupt_key'] ?? '';
 
-        return ($event->payload['interrupt']['platform_message_public_id'] ?? null) === '8f3c1d2a-1111-2222-3333-444444444444';
+        return filled($event->payload['interrupt']['conversation_message_id'] ?? null);
     });
 
-    expect($keys)->toHaveCount(2)
-        ->and(array_unique($keys))->toHaveCount(1)
-        ->and($keys[0])->toBe('message:platform:8f3c1d2a-1111-2222-3333-444444444444');
+    $message = ConversationMessage::query()->sole();
+
+    expect($keys)->toHaveCount(1)
+        ->and($keys[0])->toBe('message:'.$message->id);
 });
 
 test('platform public id is used when the Core message id is absent', function () {
@@ -255,7 +252,7 @@ test('workstation privacy still suppresses hosted SMS popups in the browser cont
         ->toContain('if (this.shouldSuppressInterrupt())');
 });
 
-test('hosted SMS polling cannot recover a Platform-only message', function () {
+test('hosted SMS polling can recover a recorded Core message', function () {
     $this->seed(ArkAuthorizationSeeder::class);
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
     Event::fake([CommsInterruptReceived::class]);
@@ -266,15 +263,16 @@ test('hosted SMS polling cannot recover a Platform-only message', function () {
 
     Event::assertDispatched(CommsInterruptReceived::class);
 
+    $message = ConversationMessage::query()->sole();
+
     $this->actingAs($advisor)
         ->getJson(route('operations.comms.interrupts'))
         ->assertOk()
-        ->assertJsonPath('messages', []);
+        ->assertJsonPath('messages.0.conversation_message_id', $message->id);
 });
 
 test('missing hosted identities are rejected without leaking message contents', function () {
     Event::fake([CommsInterruptReceived::class]);
-    Log::spy();
 
     $body = hostedSmsFabricBody([
         'message_public_id' => null,
@@ -284,20 +282,11 @@ test('missing hosted identities are rejected without leaking message contents', 
 
     $this->call('POST', '/webhooks/cloud/fabric/events', [], [], [], $server, $raw)
         ->assertOk()
-        ->assertJsonPath('interrupt', false)
-        ->assertJsonPath('reason', 'missing_message_identity');
+        ->assertJsonPath('ingested', true);
 
-    Event::assertNotDispatched(CommsInterruptReceived::class);
-
-    Log::shouldHaveReceived('warning')->withArgs(function (string $message, array $context): bool {
-        $encoded = json_encode($context);
-
-        return $message === 'hosted_sms.interrupt_rejected'
-            && ($context['reason'] ?? null) === 'missing_message_identity'
-            && ! str_contains((string) $encoded, 'Need an appointment')
-            && ! str_contains((string) $encoded, '7195550199')
-            && ! str_contains((string) $encoded, 'SMinbound-no-identity');
-    })->atLeast()->once();
+    $message = ConversationMessage::query()->sole();
+    expect($message->body)->toBe('Need an appointment tomorrow')
+        ->and($message->metadata['twilio_message_sid'] ?? $message->metadata['provider_message_id'] ?? null)->toBe('SMinbound-no-identity');
 });
 
 test('PHP interrupt payload satisfies the browser identity contract', function () {

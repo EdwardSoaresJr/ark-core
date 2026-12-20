@@ -14,7 +14,6 @@ use App\Ark\Mail\EmailIntent;
 use App\Ark\Platform\Mail\ArkMailClient;
 use App\Ark\Platform\Mail\ManagedMailGate;
 use App\Models\User;
-use Illuminate\Support\Str;
 use RuntimeException;
 
 final class SendPaymentLinkEmailDelivery
@@ -43,7 +42,7 @@ final class SendPaymentLinkEmailDelivery
             'repair_order_number' => (string) $repairOrder->repair_order_id,
             'balance_due' => (string) $context['balance_due_display'],
             'pay_url' => (string) $context['url'],
-        ]);
+        ], (string) $context['token']->token->id);
 
         $summary = 'Payment link emailed to '.$recipientEmail.'. Balance due '.$context['balance_due_display'].'.';
 
@@ -74,12 +73,13 @@ final class SendPaymentLinkEmailDelivery
         RepairOrder $repairOrder,
         string $recipientEmail,
         array $variables,
+        string $tokenId,
     ): void {
         $result = $this->mail->sendTransactional(EmailIntent::payload(
             operation: 'payment_link.send',
             to: $recipientEmail,
             variables: $variables,
-            idempotencyKey: 'payment-link-send-'.Str::uuid(),
+            idempotencyKey: 'payment-link-email:'.$tokenId,
             domainObjectType: 'repair_order',
             domainObjectId: (string) $repairOrder->id,
             metadata: [

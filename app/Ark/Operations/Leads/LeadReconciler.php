@@ -146,10 +146,8 @@ class LeadReconciler
             return null;
         }
 
-        if ($this->concerns->isMateriallyDistinctConcern($conversationLead->concern, $concern)) {
-            return null;
-        }
-
+        // An open lead on this thread owns the reply, even when the wording differs
+        // from the original concern. A new lead is created only when none is open.
         return $conversationLead;
     }
 }

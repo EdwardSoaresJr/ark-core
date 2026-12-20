@@ -113,7 +113,7 @@ const ALLOWED = [
 // it, each with its reason. Adding a file here needs the project owner's approval.
 const WORKSPACE_EXCEPTION = [
     'app/Ark/Operations/Communications/CommunicationsWorkspaceSignals.php' => 'Extension point: delivery, texting permission, and refresh signals a host application supplies to the shared workspace',
-    'app/Ark/Operations/Communications/CoreCommunicationsWorkspaceSignals.php' => 'Core implementation of the workspace signals, from Core\'s own message and consent records, including messagingReady() presentation (authorized Platform send or configured OutboundSmsTransport — not a sender, consent, or credential store)',
+    'app/Ark/Operations/Communications/CoreCommunicationsWorkspaceSignals.php' => 'Core implementation of the workspace signals, from Core\'s own message and consent records, including messagingReady() presentation from the selected delivery provider — not a sender, consent, or credential store',
     'app/Ark/Operations/Communications/CommunicationsWorkspaceSignalPresenter.php' => 'Words and badge tones for the workspace signals',
     'resources/views/operations/communications/workspace/partials/work-actions.blade.php' => 'The workspace header\'s one set of assign, follow-up, waiting, and resolve controls',
     'tests/Feature/Communications/CommunicationsWorkspaceThreadPagingTest.php' => 'Tests of thread paging, message details and the composer and context lanes',
@@ -251,6 +251,14 @@ const WORKSPACE_EXCEPTION = [
     // Docs only — no product implementation, migrations, or production reconcile by publishing these files.
     'docs/communications/README.md' => 'Communications architecture index (owner contract, Alternative A plan, doctrine companions)',
     'docs/communications/inbox-omnichannel-architecture.md' => 'Phase A Inbox channel/provider registry, All/History completeness, and remaining activation gates (docs only)',
+    'docs/communications/provider-integration-guide.md' => 'How to add a provider for an existing channel and prove delivery (docs only)',
+    'docs/communications/channel-integration-guide.md' => 'What a new channel requires beyond a new provider (docs only)',
+    'docs/communications/evidence/communications-acceptance-remediation-ledger.md' => 'Finding-by-finding remediation status after the acceptance audit (docs only)',
+    'docs/communications/evidence/communications-suite-classification-2026-12-19.md' => 'Classification of audit Communications failures, errors, and skips (docs only)',
+    'docs/communications/evidence/communications-remediation-performance-2026-12-19.md' => 'Local Inbox performance comparison on the acceptance fixture (docs only)',
+    'docs/communications/evidence/communications-send-path-audit-2026-12-19.md' => 'Send-path inventory and remaining durability limits (docs only)',
+    'docs/communications/evidence/communications-data-integrity-remaining-2026-12-19.md' => 'Remaining production integrity verification requirement (docs only)',
+    'docs/communications/evidence/communications-remediation-focused-failures-2026-12-19.md' => 'Focused remediation failure record (docs only)',
     'docs/communications/owner-inbox-architectural-contract.md' => 'Owner-approved unified Inbox behavioral requirements (docs only)',
     'docs/communications/comparative-architecture-study-2026-12.md' => 'Comparative architecture research vs Chatwoot/Respond.io/Quo (docs only; Chatwoot not vendored)',
     'docs/communications/alternative-a-implementation-plan.md' => 'Stage 1–3 Alternative A consolidation plan awaiting owner acceptance before product work',
@@ -474,6 +482,18 @@ const WORKSPACE_EXCEPTION = [
     'tests/Feature/Communications/NativeInboxEmailReplyTest.php' => 'Standalone Inbox email send, threading headers, unknown recipients, and idempotency',
     'POST app/communications/conversations/{conversation}/email' => 'Standalone Inbox email reply route for installation SMTP/sendmail',
     'app/Ark/Operations/Communications/RecordInboundConversationEmail.php' => 'Records normalized inbound email onto the canonical conversation without a second Inbox',
+    // Owner-authorized communications architecture completion (2026-12-19): one delivery resolver.
+    'app/Ark/Operations/Communications/CommunicationsDeliveryResolver.php' => 'Selects the configured provider implementation that actually delivers; channel adapters do not send',
+    'app/Ark/Operations/Communications/ConversationEmailReplySender.php' => 'Capability-specific email reply contract used by the selected email provider',
+    'app/Ark/Platform/Communications/PlatformOutboundSmsTransport.php' => 'Outbound SMS port for the existing managed platform send path, selected by the delivery resolver',
+    'tests/Feature/Communications/CommunicationsProviderDeliveryTest.php' => 'Proves alternate SMS, email, and voice providers through resolution, send or call lifecycle, persistence, and Inbox display',
+    'app/Ark/Operations/Messaging/OutboundSmsLifecycle.php' => 'Durable outbound SMS intent, stable idempotency, and unknown-outcome handling',
+    'app/Ark/Operations/Communications/InboundEmailRecordResult.php' => 'Inbound email processing outcomes that decide mailbox seen state',
+    'app/Ark/Operations/Communications/EmailMessageIdentity.php' => 'Canonical email message identity with historical metadata fallback',
+    'tests/Feature/Communications/OutboundSmsLifecycleTest.php' => 'Pending-before-send, stable retry keys, and unknown outcomes that are not resent',
+    'app/Ark/Operations/Messaging/OutboundMessengerLifecycle.php' => 'Durable outbound Messenger intent, stable idempotency, and unknown-outcome handling',
+    'tests/Feature/Communications/OutboundMessengerLifecycleTest.php' => 'Pending-before-send and unknown Messenger outcomes that are not resent',
+    'tests/Feature/Communications/AppointmentEmailConversationTest.php' => 'Appointment confirmation email recorded on the conversation with a stable key',
 ];
 
 $namespaces = array_map(

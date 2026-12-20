@@ -97,6 +97,7 @@ class ConversationRecorder
         if (! in_array($channel, [
             OperationalCommunicationChannel::Sms,
             OperationalCommunicationChannel::Messenger,
+            OperationalCommunicationChannel::Email,
         ], true)) {
             return;
         }

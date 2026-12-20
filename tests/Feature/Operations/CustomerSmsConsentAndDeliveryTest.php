@@ -73,6 +73,7 @@ test('outbound sms is blocked when customer opted out', function () {
 
     $this->actingAs($advisor)
         ->postJson(route('operations.customers.conversation-messages.store', $customer), [
+            'idempotency_key' => 'test-send-14',
             'body' => 'Following up on your estimate.',
         ])
         ->assertStatus(422)
@@ -95,6 +96,7 @@ test('outbound sms records delivery status from transport result', function () {
 
     $this->actingAs($advisor)
         ->postJson(route('operations.customers.conversation-messages.store', $customer), [
+            'idempotency_key' => 'test-send-15',
             'body' => 'Your vehicle is ready.',
         ])
         ->assertOk();

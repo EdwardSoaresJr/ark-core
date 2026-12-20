@@ -16,6 +16,7 @@ use App\Ark\Operations\Customers\Customer;
 use App\Ark\Operations\Events\OperationalEventName;
 use App\Ark\Operations\Events\OperationalEventRecorder;
 use App\Ark\Operations\Leads\Lead;
+use App\Ark\Operations\Leads\LeadFormRenderStamp;
 use App\Ark\Operations\Leads\LeadSource;
 use App\Ark\Operations\Leads\LeadState;
 use App\Ark\Operations\Recommendations\RecommendationResolution;
@@ -31,6 +32,7 @@ use App\Ark\Operations\Today\Lifecycle\TodayCompletionEvent;
 use App\Ark\Operations\Today\Lifecycle\TodayRecommendationKind;
 use App\Ark\Operations\Vehicles\Vehicle;
 use App\Ark\Runtime\Authorization\ArkRole;
+use App\Ark\Website\PublishWebsiteCatalog;
 use App\Models\User;
 use Database\Seeders\ArkAuthorizationSeeder;
 use Database\Seeders\RepairOrderStatusCatalogSeeder;
@@ -43,6 +45,12 @@ beforeEach(function (): void {
     config()->set('services.twilio.auth_token', 'test-token');
     config()->set('services.twilio.account_sid', 'ACtest');
     config()->set('broadcasting.default', 'null');
+    app(PublishWebsiteCatalog::class)->publish(parse_url((string) config('app.url'), PHP_URL_HOST) ?: 'localhost', [
+        'headline' => 'Shop',
+        'seo' => [
+            'contact' => ['title' => 'Contact', 'description' => 'Call or send a message.'],
+        ],
+    ], true);
 
     ShopSettings::current()->update([
         'telephony_inbound_number' => '7195559999',
@@ -89,6 +97,7 @@ test('website lead appears in needs attention with turn label', function (): voi
         'first_name' => 'Jason',
         'last_name' => 'Smith',
         'source' => LeadSource::Website->value,
+        'form_rendered_at' => LeadFormRenderStamp::issue(now()->subSeconds(10)),
     ])->assertRedirect();
 
     $lead = Lead::query()->firstOrFail();
@@ -116,6 +125,7 @@ test('new ro from unmatched website lead carries lead_id so intake prefills name
         'first_name' => 'Kyle',
         'last_name' => 'Kight',
         'source' => LeadSource::Website->value,
+        'form_rendered_at' => LeadFormRenderStamp::issue(now()->subSeconds(10)),
     ])->assertRedirect();
 
     $lead = Lead::query()->firstOrFail();
@@ -155,6 +165,7 @@ test('advisor reply records first contact and keeps Needs attention until follow
         'first_name' => 'Maria',
         'last_name' => 'Lopez',
         'source' => LeadSource::Website->value,
+        'form_rendered_at' => LeadFormRenderStamp::issue(now()->subSeconds(10)),
     ])->assertRedirect();
 
     $lead = Lead::query()->firstOrFail();
@@ -165,6 +176,7 @@ test('advisor reply records first contact and keeps Needs attention until follow
 
     $this->actingAs($advisor)
         ->postJson(route('operations.conversations.messages.store', $conversation), [
+            'idempotency_key' => 'test-send-29',
             'body' => 'Thanks Maria - we received your request and will follow up shortly.',
         ])
         ->assertOk();
@@ -189,6 +201,7 @@ test('customer inbound sms returns conversation to needs attention', function ()
         'first_name' => 'Sam',
         'last_name' => 'Rivera',
         'source' => LeadSource::Website->value,
+        'form_rendered_at' => LeadFormRenderStamp::issue(now()->subSeconds(10)),
     ])->assertRedirect();
 
     $lead = Lead::query()->firstOrFail();
@@ -199,13 +212,12 @@ test('customer inbound sms returns conversation to needs attention', function ()
 
     $this->actingAs($advisor)
         ->postJson(route('operations.conversations.messages.store', $conversation), [
+            'idempotency_key' => 'test-send-30',
             'body' => 'We can get you on the schedule - what day works?',
         ])
         ->assertOk();
 
-    config()->set('services.twilio.auth_token', null);
-
-    $this->post(route('webhooks.communications.twilio.messaging.incoming'), [
+    signedTwilioPost(route('webhooks.communications.twilio.messaging.incoming'), [
         'MessageSid' => 'SMcustomerreply001',
         'From' => '+17195550200',
         'To' => '+17195559999',
@@ -233,6 +245,7 @@ test('lead selection redirects to conversation thread', function (): void {
         'first_name' => 'Taylor',
         'last_name' => 'Reed',
         'source' => LeadSource::Website->value,
+        'form_rendered_at' => LeadFormRenderStamp::issue(now()->subSeconds(10)),
     ])->assertRedirect();
 
     $lead = Lead::query()->firstOrFail();
@@ -256,6 +269,7 @@ test('send estimate from conversation thread stays on same conversation', functi
         'first_name' => 'Chris',
         'last_name' => 'Allen',
         'source' => LeadSource::Website->value,
+        'form_rendered_at' => LeadFormRenderStamp::issue(now()->subSeconds(10)),
     ])->assertRedirect();
 
     $lead = Lead::query()->firstOrFail();
@@ -310,14 +324,39 @@ test('send estimate from conversation thread stays on same conversation', functi
 });
 
 test('conversation thread send payment records sms on the active conversation', function (): void {
-    config()->set('services.square.application_id', 'sq0idp-test-app');
-    config()->set('services.square.access_token', 'test-token');
-    config()->set('services.square.location_id', 'LOC123');
-
-    ShopSettings::current()->update([
+    config()->set('services.ark_platform.payments_capture', true);
+    config()->set('services.ark_platform.communications_authority', false);
+    config()->set('services.ark_platform.communications_send', false);
+    \App\Ark\Install\InstallationIdentity::write((string) \Illuminate\Support\Str::uuid());
+    ShopSettings::current()->persistTrusted([
+        'shop_name' => 'Payment Thread Shop',
+        'platform_status' => 'connected',
+        'platform_credential' => 'test-platform-payments-credential',
+        'platform_base_url' => 'https://cloud.test',
+        'platform_shop_public_id' => (string) \Illuminate\Support\Str::uuid(),
+        'telephony_inbound_number' => '7195559999',
         'square_enabled' => true,
         'square_portal_pay_enabled' => true,
     ]);
+    \App\Ark\Operations\Payments\Capture\PaymentCaptureReadinessProjection::resetMemo();
+    Http::fake(function (\Illuminate\Http\Client\Request $request) {
+        if (str_contains($request->url(), '/api/v1/services/payments/')) {
+            return Http::response(platformPaymentReadinessPayload(['supports_portal' => true]), 200);
+        }
+
+        if (str_contains($request->url(), 'lookups.twilio.com')) {
+            return Http::response([
+                'calling_country_code' => '1',
+                'country_code' => 'US',
+                'phone_number' => '+17195550404',
+                'national_format' => '(719) 555-0404',
+                'valid' => true,
+                'validation_errors' => null,
+            ], 200);
+        }
+
+        return Http::response(['sid' => 'SMpaythread001', 'status' => 'queued'], 201);
+    });
 
     $advisor = commsWorkspaceAdvisor();
     $repairOrder = financialCloseoutRepairOrder();
@@ -341,7 +380,6 @@ test('conversation thread send payment records sms on the active conversation', 
         'repair_order_id' => $repairOrder->id,
     ]);
 
-    fakeCommsWorkspaceTwilio('SMpaythread001');
 
     $response = $this->actingAs($advisor)
         ->postJson(route('operations.communications.conversations.send-payment', $conversation), [

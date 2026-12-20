@@ -306,7 +306,7 @@ it('delivers lead confirmation, booking code, appointment, and staff verificatio
     app(\App\Ark\Operations\Leads\SendWebsiteLeadConfirmationAction::class)->execute($lead->fresh());
 
     app(\App\Ark\Operations\EmailVerification\EmailVerificationNotification::class)
-        ->send('booking-code@mailpit.acceptance.test', '123456');
+        ->send('booking-code@mailpit.acceptance.test', '123456', 1);
 
     $appointment = \App\Ark\Operations\Appointments\Appointment::query()->create([
         'starts_at' => now()->addDay()->setTime(9, 0),

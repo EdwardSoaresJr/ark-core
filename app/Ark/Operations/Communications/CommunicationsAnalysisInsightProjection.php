@@ -4,7 +4,6 @@ namespace App\Ark\Operations\Communications;
 
 use App\Ark\Operations\Communications\ConversationSmsIntelligenceSlice;
 use App\Ark\Operations\Conversations\Conversation;
-use App\Ark\Operations\Conversations\ConversationContactSurface;
 use App\Ark\Operations\Telephony\CallSession;
 use App\Ark\Operations\Telephony\CallSessionAnalysisStatus;
 use Illuminate\Support\Str;
@@ -59,13 +58,14 @@ final class CommunicationsAnalysisInsightProjection
     {
         $conversation = Conversation::query()->find($conversationId);
 
-        if ($conversation === null || $conversation->contact_surface !== ConversationContactSurface::Phone) {
+        if ($conversation === null) {
             return null;
         }
 
-        $phone = trim((string) $conversation->contact_address);
+        $phone = $conversation->smsPhone() ?? trim((string) $conversation->contact_address);
+        $customerId = $conversation->customer_id !== null ? (int) $conversation->customer_id : null;
 
-        if ($phone === '') {
+        if ($phone === '' && $customerId === null) {
             return null;
         }
 
@@ -73,9 +73,17 @@ final class CommunicationsAnalysisInsightProjection
             ->where('analysis_status', CallSessionAnalysisStatus::Ready)
             ->whereNull('worked_at')
             ->where('started_at', '>=', now()->subDays(7))
-            ->where(function ($query) use ($phone): void {
-                $query->where('normalized_from', $phone)
-                    ->orWhere('from_number', 'like', '%'.$phone);
+            ->where(function ($query) use ($conversation, $phone, $customerId): void {
+                $query->where('conversation_id', $conversation->id);
+
+                if ($customerId !== null) {
+                    $query->orWhere('customer_id', $customerId);
+                }
+
+                if ($phone !== '') {
+                    $query->orWhere('normalized_from', $phone)
+                        ->orWhere('from_number', 'like', '%'.$phone);
+                }
             })
             ->orderByDesc('started_at')
             ->first();

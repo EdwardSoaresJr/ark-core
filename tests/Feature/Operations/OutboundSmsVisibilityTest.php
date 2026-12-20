@@ -38,7 +38,7 @@ function smsCapableCustomer(Customer $customer, string $phone): Customer
 
 test('outbound sms appears on customer hub timeline after send', function () {
     $this->seed(ArkAuthorizationSeeder::class);
-    bindFakeOutboundSms();
+    bindFakeOutboundSms('SMoutboundhub');
 
     ShopSettings::current()->update([
         'telephony_inbound_number' => '7195559999',
@@ -50,6 +50,7 @@ test('outbound sms appears on customer hub timeline after send', function () {
 
     $this->actingAs($advisor)
         ->postJson(route('operations.customers.conversation-messages.store', $customer), [
+            'idempotency_key' => 'test-send-1',
             'body' => 'We can get you in tomorrow morning.',
             'repair_order_id' => $repairOrder->repair_order_id,
         ])
@@ -101,6 +102,7 @@ test('mobile conversation send records on the viewed conversation thread', funct
 
     $this->actingAs($advisor)
         ->postJson(route('operations.customers.conversation-messages.store', $customer), [
+            'idempotency_key' => 'test-send-2',
             'body' => 'First message to seed conversation.',
         ])
         ->assertOk();
@@ -111,6 +113,7 @@ test('mobile conversation send records on the viewed conversation thread', funct
         ->postJson(route('api.mobile.conversations.messages.store', ['conversation' => $conversationId]), [
             'body' => 'Reply from mobile thread.',
             'repair_order_id' => $repairOrder->repair_order_id,
+            'idempotency_key' => 'mobile-thread-1',
         ], ['Accept' => 'application/json'])
         ->assertCreated();
 
@@ -168,6 +171,7 @@ test('a workspace reply goes to the number the conversation is with, not only th
 
     $this->actingAs($advisor)
         ->postJson(route('operations.customers.conversation-messages.store', $customer), [
+            'idempotency_key' => 'test-send-3',
             'body' => 'Replying on the number you texted from.',
             'conversation_id' => $conversation->id,
         ])
@@ -200,6 +204,7 @@ test('a workspace reply refuses a conversation that is with a different customer
 
     $this->actingAs($advisor)
         ->postJson(route('operations.customers.conversation-messages.store', $customer), [
+            'idempotency_key' => 'test-send-4',
             'body' => 'This should not go out.',
             'conversation_id' => $conversation->id,
         ])

@@ -12,7 +12,7 @@ use App\Ark\Operations\Leads\WebsiteLeadInterruptDismissal;
 use App\Ark\Operations\Leads\WebsiteLeadInterruptPresenter;
 use App\Ark\Operations\Settings\ShopSettings;
 use App\Ark\Operations\Workstations\WorkstationPresence;
-use App\Ark\Platform\Communications\PlatformCommunicationsInboxProjection;
+use App\Ark\Operations\Communications\CommunicationsWorkspaceProjection;
 use App\Ark\Runtime\Authorization\ArkRole;
 use App\Models\User;
 use Database\Seeders\ArkAuthorizationSeeder;
@@ -45,8 +45,9 @@ test('an open website quote appears in default needs attention', function (): vo
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
     [$lead, $conversation] = openWebsiteQuote();
 
-    $workspace = app(PlatformCommunicationsInboxProjection::class)->inbox($advisor, null, 'needs');
-    expect(collect($workspace['list_items'])->pluck('lead_id')->all())->toContain($lead->id);
+    $workspace = app(CommunicationsWorkspaceProjection::class)->inbox($advisor, null, null, null, null, null, 'needs');
+    expect(collect($workspace['list_items'])->pluck('key')->all())->toContain('conversation:'.$conversation->id)
+        ->and(collect($workspace['list_items'])->pluck('channel_label')->all())->toContain('Website Lead');
 
     $this->actingAs($advisor)
         ->get(route('operations.communications.inbox', ['filter' => 'needs']))
@@ -59,8 +60,7 @@ test('an open website quote appears in default needs attention', function (): vo
         ->assertSee('2012 Dodge Durango')
         ->assertSee('Unassigned')
         ->assertSee('Needs attention')
-        ->assertSee('Check In')
-        ->assertSee(route('operations.leads.intake', $lead), false);
+        ->assertSee('Check In');
 });
 
 test('dismissing the website lead popup leaves the quote in needs attention', function (): void {
@@ -92,8 +92,8 @@ test('dismissing the website lead popup leaves the quote in needs attention', fu
         ->assertOk()
         ->assertJsonPath('messages.0.lead_id', $lead->id);
 
-    $otherInbox = app(PlatformCommunicationsInboxProjection::class)->inbox($other, null, 'needs');
-    expect(collect($otherInbox['list_items'])->pluck('lead_id')->all())->toContain($lead->id);
+    $otherInbox = app(CommunicationsWorkspaceProjection::class)->inbox($other, null, null, null, null, null, 'needs');
+    expect(collect($otherInbox['list_items'])->pluck('key')->all())->toContain('conversation:'.$lead->conversation_id);
 });
 
 test('website lead popup dismissal expires after eight hours and does not change that duration', function (): void {
@@ -119,11 +119,15 @@ test('resolving the conversation removes the website quote from needs attention'
     $this->actingAs($advisor)
         ->get(route('operations.communications.inbox', ['filter' => 'needs']))
         ->assertOk()
-        ->assertDontSee('Markilla S Smith');
+        ->assertDontSee('data-comms-row-key="conversation:'.$conversation->id.'"', false);
 
     $this->actingAs($advisor)
-        ->get(route('operations.communications.inbox', ['filter' => 'resolved']))
+        ->get(route('operations.communications.inbox', [
+            'filter' => 'resolved',
+            'conversation' => $conversation->id,
+        ]))
         ->assertOk()
+        ->assertSee('data-comms-row-key="conversation:'.$conversation->id.'"', false)
         ->assertSee('Markilla S Smith');
 
     expect($lead->fresh()->state)->toBe(LeadState::Received)
@@ -151,10 +155,10 @@ test('marking a website lead spam removes the thread from needs attention', func
         ->and($sibling->fresh()->state)->toBe(LeadState::Spam)
         ->and($conversation->fresh()->status)->toBe(ConversationStatus::Resolved);
 
-    $headlines = collect(app(PlatformCommunicationsInboxProjection::class)->inbox($advisor, null, 'needs')['list_items'])
-        ->pluck('headline');
+    $keys = collect(app(CommunicationsWorkspaceProjection::class)->inbox($advisor, null, null, null, null, null, 'needs')['list_items'])
+        ->pluck('key');
 
-    expect($headlines->all())->not->toContain('Markilla S Smith');
+    expect($keys->all())->not->toContain('conversation:'.$conversation->id);
 });
 
 test('contacted spam and lost website leads stay out of needs attention', function (): void {
@@ -164,13 +168,13 @@ test('contacted spam and lost website leads stay out of needs attention', functi
     closedWebsiteQuote(LeadState::Spam, 'Pat Spam', '7195557002');
     closedWebsiteQuote(LeadState::Lost, 'Lee Lost', '7195557003');
 
-    $headlines = collect(app(PlatformCommunicationsInboxProjection::class)->inbox($advisor, null, 'needs')['list_items'])
-        ->pluck('headline');
+    $phones = collect(app(CommunicationsWorkspaceProjection::class)->inbox($advisor, null, null, null, null, null, 'needs')['list_items'])
+        ->pluck('normalized_phone');
 
-    expect($headlines->all())
-        ->not->toContain('Casey Contacted')
-        ->not->toContain('Pat Spam')
-        ->not->toContain('Lee Lost');
+    expect($phones->all())
+        ->not->toContain('7195557001')
+        ->not->toContain('7195557002')
+        ->not->toContain('7195557003');
 });
 
 test('a website quote with the same phone as an sms thread is one row', function (): void {
@@ -191,17 +195,15 @@ test('a website quote with the same phone as an sms thread is one row', function
         ], 200),
     ]);
 
-    $workspace = app(PlatformCommunicationsInboxProjection::class)->inbox($advisor, null, 'needs');
+    $workspace = app(CommunicationsWorkspaceProjection::class)->inbox($advisor, null, null, null, null, null, 'needs');
     $matches = array_values(array_filter(
         $workspace['list_items'],
-        fn (array $item): bool => ($item['lead_id'] ?? null) === $lead->id
-            || str_contains((string) ($item['phone'] ?? ''), '6289'),
+        fn (array $item): bool => str_contains((string) ($item['phone'] ?? ''), '6289')
+            || ($item['normalized_phone'] ?? null) === '7195556289',
     ));
 
     expect($matches)->toHaveCount(1)
-        ->and($matches[0]['source_label'] ?? null)->toBe('Website Lead')
-        ->and($matches[0]['headline'])->toBe('Markilla S Smith')
-        ->and(collect($workspace['list_items'])->where('source_label', 'Website Lead'))->toHaveCount(1);
+        ->and($matches[0]['key'])->toBe('conversation:'.$lead->conversation_id);
 });
 
 test('opening the website quote reaches check in without a memorized lead url', function (): void {
@@ -209,15 +211,15 @@ test('opening the website quote reaches check in without a memorized lead url', 
     [$lead, $conversation] = openWebsiteQuote();
 
     $this->actingAs($advisor)
+        ->followingRedirects()
         ->get(route('operations.communications.inbox', [
             'filter' => 'needs',
-            'conversation' => $conversation->id,
+            'lead' => $lead->id,
         ]))
         ->assertOk()
         ->assertSee('Check In')
         ->assertSee('Spam')
-        ->assertSee(route('operations.leads.state', $lead), false)
-        ->assertSee(route('operations.leads.intake', $lead), false)
+        ->assertSee('/app/intake', false)
         ->assertSee('I would like a quote')
         ->assertSee('Website request')
         ->assertSee('2012 Dodge Durango')

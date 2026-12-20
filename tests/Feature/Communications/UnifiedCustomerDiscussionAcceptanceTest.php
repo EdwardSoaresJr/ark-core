@@ -271,6 +271,7 @@ test('authenticated Conti acceptance: forged SMS endpoint is rejected server-sid
 
     $this->actingAs($this->advisor)
         ->postJson(route('operations.customers.conversation-messages.store', $fixture['customer']), [
+            'idempotency_key' => 'test-send-32',
             'channel' => 'sms',
             'body' => 'Should not send',
             'conversation_id' => $foreignPhone->id,

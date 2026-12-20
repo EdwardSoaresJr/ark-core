@@ -44,6 +44,7 @@ test('customer sms reaches transport when a 10-digit phone has no capability row
 
     $this->actingAs($advisor)
         ->postJson(route('operations.customers.conversation-messages.store', $customer), [
+            'idempotency_key' => 'test-send-24',
             'body' => 'Your car is ready.',
         ])
         ->assertOk()
@@ -72,6 +73,7 @@ test('known sms incapable numbers stay blocked and keep their reason', function 
 
     $this->actingAs($advisor)
         ->postJson(route('operations.customers.conversation-messages.store', $customer), [
+            'idempotency_key' => 'test-send-25',
             'body' => 'Your car is ready.',
         ])
         ->assertStatus(422)
@@ -97,6 +99,7 @@ test('incomplete phone numbers stay blocked before transport', function (string 
 
     $this->actingAs($advisor)
         ->postJson(route('operations.customers.conversation-messages.store', $customer), [
+            'idempotency_key' => 'test-send-26',
             'body' => 'Your car is ready.',
         ])
         ->assertStatus(422)
@@ -117,6 +120,7 @@ test('a missing phone is blocked before transport', function () {
 
     $this->actingAs($advisor)
         ->postJson(route('operations.customers.conversation-messages.store', $customer), [
+            'idempotency_key' => 'test-send-27',
             'body' => 'Your car is ready.',
         ])
         ->assertStatus(422)
@@ -144,6 +148,7 @@ test('a stored capable row still allows the send', function () {
 
     $this->actingAs($advisor)
         ->postJson(route('operations.customers.conversation-messages.store', $customer), [
+            'idempotency_key' => 'test-send-28',
             'body' => 'Your car is ready.',
         ])
         ->assertOk();

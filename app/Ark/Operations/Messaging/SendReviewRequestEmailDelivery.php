@@ -13,7 +13,6 @@ use App\Ark\Mail\EmailIntent;
 use App\Ark\Platform\Mail\ArkMailClient;
 use App\Ark\Platform\Mail\ManagedMailGate;
 use App\Models\User;
-use Illuminate\Support\Str;
 use RuntimeException;
 
 final class SendReviewRequestEmailDelivery
@@ -84,7 +83,7 @@ final class SendReviewRequestEmailDelivery
             operation: 'review_request.send',
             to: $recipientEmail,
             variables: $variables,
-            idempotencyKey: 'review-request-send-'.Str::uuid(),
+            idempotencyKey: 'review-request-email:'.$repairOrder->id,
             domainObjectType: 'repair_order',
             domainObjectId: (string) $repairOrder->id,
             metadata: [

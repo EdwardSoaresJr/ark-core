@@ -14,7 +14,14 @@ Product boundary and the shared workspace exception remain in [docs/PRODUCT_BOUN
 | [Stage 1 performance baseline](evidence/alt-a-stage1-performance-baseline-2026-12.md) | Pre/post performance measurements |
 | [Comparative architecture study (2026-12)](comparative-architecture-study-2026-12.md) | Research evidence vs Chatwoot CE, Respond.io, and Quo/OpenPhone. Alternative A is the preferred direction; see the implementation plan for scope. |
 | [Channel extensibility contracts (2026-12)](channel-extensibility-contracts-2026-12.md) | Existing resolve/record/activity path for email, Messenger, portal, and additional providers (contracts only). |
-| [Inbox omnichannel architecture](inbox-omnichannel-architecture.md) | Channel/provider registry, Inbox completeness, standalone email send and mailbox receive, adapter development, and remaining activation gates. |
+| [Inbox omnichannel architecture](inbox-omnichannel-architecture.md) | Channel/provider registry, delivery resolver, Inbox completeness, standalone email send and mailbox receive, and remaining activation gates. |
+| [Provider integration guide](provider-integration-guide.md) | How to add a provider for an existing channel and prove delivery, not only discovery. |
+| [Channel integration guide](channel-integration-guide.md) | What a new channel requires beyond a new provider. |
+| [Acceptance remediation ledger](evidence/communications-acceptance-remediation-ledger.md) | Finding-by-finding status after the independent acceptance audit. |
+| [Communications suite classification](evidence/communications-suite-classification-2026-12-19.md) | Cause and disposition of the audit Communications failures, errors, and skips. |
+| [Remediation performance comparison](evidence/communications-remediation-performance-2026-12-19.md) | Local Inbox timings on the acceptance-audit SQLite fixture. Not hosted or production proof. |
+| [Send-path audit](evidence/communications-send-path-audit-2026-12-19.md) | Conversation, staff, and verification send paths and remaining durability limits. |
+| [Data integrity remaining requirement](evidence/communications-data-integrity-remaining-2026-12-19.md) | Production history was not available. Cutover still needs an authorized read-only pass. |
 | [Meta Messenger owner setup](meta-messenger-owner-setup.md) | Consolidated Meta app, Login for Business, webhooks, App Review, and Human Agent gates for hosted Messenger. |
 | [Final stabilization evidence (2026-12)](evidence/alt-a-stabilization-2026-12/README.md) | Ownership fix, upgrade/rollback, perf compare, collaboration, tooling. |
 

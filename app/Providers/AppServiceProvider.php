@@ -144,6 +144,8 @@ class AppServiceProvider extends ServiceProvider
         });
         $this->app->scoped(PartsTechPlatformGateway::class);
         $this->app->scoped(ShopIntegrationCredentials::class, fn (): ShopIntegrationCredentials => ShopIntegrationCredentials::forCurrentShop());
+        $this->app->scoped(\App\Ark\Installation\Mail\InstallationMailHostGuard::class);
+        $this->app->scoped(\App\Ark\Installation\Mail\InstallationMailConfiguration::class);
         $this->app->bind(OutboundSmsTransport::class, function (): OutboundSmsTransport {
             $credentials = ShopIntegrationCredentials::forCurrentShop();
 

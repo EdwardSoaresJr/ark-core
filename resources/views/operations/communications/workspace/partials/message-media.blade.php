@@ -1,7 +1,13 @@
-@if (($attachments ?? []) !== [])
+@php
+    $presentedAttachments = array_values(array_filter(
+        $attachments ?? [],
+        fn (mixed $attachment): bool => is_array($attachment) && filled($attachment['kind'] ?? null),
+    ));
+@endphp
+@if ($presentedAttachments !== [])
     @if (($mediaUi ?? 'legacy') === 'tabler')
         <div class="d-flex flex-wrap gap-2 mt-2" data-comms-media>
-            @foreach ($attachments as $attachment)
+            @foreach ($presentedAttachments as $attachment)
                 @if (($attachment['kind'] ?? '') === 'image' && filled($attachment['url'] ?? null))
                     <button
                         type="button"
@@ -24,7 +30,7 @@
         </div>
     @else
         <div class="mt-2 space-y-2" data-comms-media>
-            @foreach ($attachments as $attachment)
+            @foreach ($presentedAttachments as $attachment)
                 @if (($attachment['kind'] ?? '') === 'image' && filled($attachment['url'] ?? null))
                     <button
                         type="button"

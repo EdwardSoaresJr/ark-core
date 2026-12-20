@@ -48,6 +48,8 @@
                         <x-tabler.icon name="paperclip" />
                         Download attachment
                     </a>
+                @else
+                    <span class="text-secondary small">Attachment unavailable</span>
                 @endif
             @endforeach
         </div>
@@ -90,6 +92,8 @@
                     <a href="{{ route('operations.conversation-attachments.show', ['conversation' => $message->conversation_id, 'message' => $message->id, 'attachment' => $attachment]) }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-xs font-semibold text-sky-800 hover:text-sky-950">
                         Download attachment
                     </a>
+                @else
+                    <p class="text-xs text-slate-600">Attachment unavailable</p>
                 @endif
             @endforeach
         </div>

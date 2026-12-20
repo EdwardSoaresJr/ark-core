@@ -27,6 +27,7 @@ final class SendAdvisorMessageAction
         MessageActionKey $action,
         ?RepairOrder $repairOrder = null,
         ?Conversation $conversation = null,
+        ?string $idempotencyKey = null,
     ): array {
         if (! in_array($action, MessageActionKey::advisorOneTap(), true)) {
             throw new RuntimeException('This message action cannot be sent from the composer.');
@@ -41,6 +42,7 @@ final class SendAdvisorMessageAction
             repairOrder: $repairOrder,
             conversation: $conversation,
             metadata: MessageActionContract::metadata($action, []),
+            idempotencyKey: $idempotencyKey,
         );
 
         return [

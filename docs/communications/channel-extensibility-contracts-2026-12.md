@@ -15,7 +15,7 @@
 
 Do **not** invent a second list identity, pagination model, ownership store, or conversation state machine per channel.
 
-Channel and provider discovery now live on `CommunicationChannelRegistry`. See [inbox-omnichannel-architecture.md](inbox-omnichannel-architecture.md). Identity resolution and recording stay on the path above.
+Channel and provider discovery live on `CommunicationChannelRegistry`. Delivery selection lives on `CommunicationsDeliveryResolver`. See [inbox-omnichannel-architecture.md](inbox-omnichannel-architecture.md) and [provider-integration-guide.md](provider-integration-guide.md). Identity resolution and recording stay on the path above.
 
 ## Verification
 

@@ -1299,6 +1299,7 @@ test('advisor can load conversation thread and reply on mobile', function (): vo
 
     $this->withToken($token)
         ->postJson('/api/mobile/communications/'.$conversation->id.'/messages', [
+            'idempotency_key' => 'test-mobile-22',
             'body' => 'Yes - drop off before noon.',
         ])
         ->assertCreated()
@@ -2725,6 +2726,7 @@ test('advisor customer workspace exposes money, open work, and quick actions', f
 
     $this->withToken($token)
         ->postJson('/api/mobile/customers/'.$customer->id.'/messages', [
+            'idempotency_key' => 'test-mobile-23',
             'body' => 'Hi - your estimate is ready when you are.',
             'repair_order_id' => $openA->repair_order_id,
         ])

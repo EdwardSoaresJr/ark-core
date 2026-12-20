@@ -22,7 +22,7 @@ class SendConversationContactMessageController
     ): JsonResponse {
         $validated = $request->validate([
             'body' => ['nullable', 'string', 'max:1600'],
-            'idempotency_key' => ['nullable', 'string', 'max:120'],
+            'idempotency_key' => ['required', 'string', 'max:120'],
             'nudge_key' => ['nullable', 'string', 'max:64'],
             'entity_key' => ['nullable', 'string', 'max:64'],
             'attachment' => [

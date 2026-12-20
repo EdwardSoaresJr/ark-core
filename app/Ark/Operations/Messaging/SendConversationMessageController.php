@@ -41,6 +41,7 @@ class SendConversationMessageController
             'timing' => ['nullable', 'string', Rule::in(['now', 'tomorrow_morning'])],
             'scheduled_for' => ['nullable', 'string', 'max:64'],
             'body' => ['nullable', 'string', 'max:1600'],
+            'idempotency_key' => ['required_unless:timing,tomorrow_morning', 'nullable', 'string', 'max:120'],
             'repair_order_id' => ['nullable', 'integer'],
             'conversation_id' => ['nullable', 'integer'],
             'messenger_message_tag' => ['nullable', 'string', Rule::enum(MetaMessengerMessageTag::class)],
@@ -136,6 +137,7 @@ class SendConversationMessageController
                     repairOrder: $repairOrder,
                     messageTag: $messageTag,
                     attachment: $request->file('attachment'),
+                    idempotencyKey: $validated['idempotency_key'] ?? null,
                 );
             } else {
                 $cancelPendingSms->forCustomerSmsReply($customer->id, $request->user());
@@ -149,6 +151,7 @@ class SendConversationMessageController
                     conversation: $conversation,
                     toPhone: $conversation?->smsPhone(),
                     attachments: $files,
+                    idempotencyKey: $validated['idempotency_key'] ?? null,
                 );
             }
         } catch (RuntimeException $exception) {
