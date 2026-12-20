@@ -6,10 +6,13 @@
 **Baseline SaaS:** `1890a605ab7b6ae4f5a354ad01a084905769bba6`  
 **Baseline SaaS Core pin:** `6d389619b79837d077dbe86a3fef4d369016c2cf`  
 **Candidate Core implementation:** `6ea0fa829ad8e86e2aceb6bc275cc40277d9ec43`  
+**Candidate Core pin target:** `ad4910e3e3044e257e7adbbb4edf62d109b68827`  
 **Candidate SaaS implementation:** `16eb70f5216907a532ba546b3dcc49c793d9f912`  
-**Candidate pin at the SaaS implementation commit:** `6ea0fa829ad8e86e2aceb6bc275cc40277d9ec43`  
+**Candidate SaaS pin commit:** `8365fece025cfd2b8b2e2bbec5fe3b099ac9c4b4`  
+**Candidate pin:** `ad4910e3e3044e257e7adbbb4edf62d109b68827`  
 **Worktrees:** Core `feat/comms-architecture-remediation` from the audited Core SHA. SaaS `feat/comms-architecture-remediation` from the audited SaaS SHA. Dirty checkouts were not used as source.  
-**Publication:** The Core candidate is not published. A GitHub Composer install cannot fetch `6ea0fa82` until that commit is published. Local combined testing used a vendor overlay of that Core tree.  
+**Publication:** The Core candidate is not published. A GitHub Composer install cannot fetch `ad4910e3` until that commit is published. Local combined testing used a vendor overlay of that Core tree.  
+**Ledger note:** The commit that records these final pin SHAs and the exact combined rerun is a later docs-only Core commit. It does not change the pinned runtime.  
 **Architecture:** Not declared complete. Historical hosted transcript reads remain a compatibility fallback until import. Core Twilio leftovers remain. Production history was not read. A connected Platform install may still deliver through `PlatformOutboundSmsTransport`; conversation history for that send is the Core row.
 
 This ledger tracks every finding from the independent acceptance audit. An implementation description is not verification. `VERIFIED` requires independent evidence. `ACCEPTED RISK` requires explicit owner approval.
@@ -21,7 +24,7 @@ Allowed final statuses: `OPEN`, `REMEDIATED`, `VERIFIED`, `ACCEPTED RISK`, `NOT 
 | Step | Core | SaaS | Pin |
 | --- | --- | --- | --- |
 | Baseline | `52a62486` | `1890a605` | Keep `6d389619` until a candidate Core SHA exists and hosted email/SMS contracts are aligned |
-| Candidate | `6ea0fa829ad8e86e2aceb6bc275cc40277d9ec43` | `16eb70f5216907a532ba546b3dcc49c793d9f912` | Advanced to `6ea0fa829ad8e86e2aceb6bc275cc40277d9ec43` after local compatibility passed |
+| Candidate | `ad4910e3e3044e257e7adbbb4edf62d109b68827` | `8365fece025cfd2b8b2e2bbec5fe3b099ac9c4b4` | Advanced to `ad4910e3e3044e257e7adbbb4edf62d109b68827` after local compatibility passed |
 | Production | Not authorized | Not authorized | Do not deploy from this workstream |
 
 ## Findings
@@ -30,7 +33,7 @@ Each finding starts `OPEN`. Root cause, correction, tests, and runtime evidence 
 
 | ID | Severity | Status | Original evidence | Root cause | Correction | Repo / files | PR | Tests | Runtime | Limits |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| H-01 | High | REMEDIATED | Phase B remaining; SaaS pin `6d389619`; PR 527 open | Hosted SMS, voice, and email were not adapted onto the Core contracts | Hosted shops set `communications_authority` false. Hosted SMS uses `HostedShopSmsTransport` behind the Core port. Hosted email replies use `ConversationEmailReplies` as `ConversationEmailReplySender`. Hosted inbound SMS records through Core ingress. The staff Inbox reads Core. | Core + SaaS | | Post-pin hosted communications rerun against Core `6ea0fa82`: 106 tests, 2217 assertions, OK. Package contract rerun: 91 tests, 616 assertions. | Local hosted HTTP only | Independent re-audit has not verified. The unpublished Core SHA cannot be fetched by GitHub Composer until publication. |
+| H-01 | High | REMEDIATED | Phase B remaining; SaaS pin `6d389619`; PR 527 open | Hosted SMS, voice, and email were not adapted onto the Core contracts | Hosted shops set `communications_authority` false. Hosted SMS uses `HostedShopSmsTransport` behind the Core port. Hosted email replies use `ConversationEmailReplies` as `ConversationEmailReplySender`. Hosted inbound SMS records through Core ingress. The staff Inbox reads Core. | Core + SaaS | | Exact combined rerun against Core `ad4910e3` and SaaS `8365fece`: 106 tests, 2217 assertions, OK. Package contract rerun: 91 tests, 616 assertions. | Local hosted HTTP only | Independent re-audit has not verified. The unpublished Core SHA cannot be fetched by GitHub Composer until publication. |
 | H-02 | High | REMEDIATED | Fake SMS provider made `channelConfigured` true while transport stayed unconfigured | Registry discovery was not the send authority | `CommunicationsDeliveryResolver` selects the last configured provider whose implementation can deliver. Platform send uses `PlatformOutboundSmsTransport`. Readiness and send share that resolver. Channel adapters do not send. | Core `CommunicationsDeliveryResolver`, `CommunicationChannelRegistry` | | `CommunicationsProviderDeliveryTest` passed in the Communications suite rerun | | Independent re-audit has not verified |
 | H-03 | High | REMEDIATED | Platform-authority send could deliver without a Core conversation row | Platform transcript and Core mirror were competing conversation authorities | Decision: migrate conversation authority to Core. Do not enable the Core mirror to conceal a second Inbox. Core always records outbound and inbound conversation SMS. `platformInbox()` is retired. Platform send may remain a transport and still writes the Core row. Hosted client, booking, and held-release paths record Core before or with delivery. Historical transcript reads remain compatibility only. | Core gate, lifecycle, send paths; SaaS hosted client, booking, held texts, import | | `PlatformCommunicationsAuthorityTest`; package contract rerun 91 passed; remaining package communications 69 passed, 1 skipped | Local only | Historical `saas_text_*` read fallback remains until import. Production import was not run. Platform send remains a transport. Independent re-audit has not verified |
 | H-04 | High | REMEDIATED | Core composer posts subject/cc/bcc/attachments; SaaS reply validates body only | Hosted reply controller lagged the Core composer. Shop footer rewrite also dropped Cc and Bcc. | SaaS reply accepts subject, Cc, Bcc, attachments, and a required key. `EntitledTransactionalMail` and `ShopTemplatedMailTransport` keep Cc and Bcc on the delivered message. | SaaS `EmailReplyController`, `ConversationEmailReplies`, `EntitledTransactionalMail`, `ShopTemplatedMailTransport` | | SaaS `InboundEmailTest` asserted Postmark Cc, Bcc, subject, attachment name, and stored metadata | Local hosted browser composer shows the same fields. No customer send. | Independent re-audit has not verified |
@@ -66,14 +69,14 @@ Each finding starts `OPEN`. Root cause, correction, tests, and runtime evidence 
 
 ## Combined candidate evidence
 
-Local combined testing used SaaS worktree vendor overlay of Core `6ea0fa829ad8e86e2aceb6bc275cc40277d9ec43`. After compatibility passed, SaaS `16eb70f5216907a532ba546b3dcc49c793d9f912` pinned that Core SHA.
+Exact combined candidate: Core `ad4910e3e3044e257e7adbbb4edf62d109b68827`, SaaS `8365fece025cfd2b8b2e2bbec5fe3b099ac9c4b4`, pin `ad4910e3e3044e257e7adbbb4edf62d109b68827`. Local testing used a vendor overlay of that Core tree.
 
 | Suite | Result |
 | --- | --- |
-| Core Communications plus `CallRecordingPlaybackTest` with Puppeteer | 772 passed, 4497 assertions |
+| Core Communications plus `CallRecordingPlaybackTest` with Puppeteer on `ad4910e3` | 772 passed, 4497 assertions |
 | Core boundary script | exit 0, 1926 remaining |
 | Core `PublicCoreCommercialBoundaryTest` | 1 passed, 1 failed on leftover `api.twilio.com` |
-| SaaS hosted communications after pin | 106 passed, 2217 assertions |
+| SaaS hosted communications on the exact pin | 106 passed, 2217 assertions |
 | Package contracts `ManagedTextingActivationTest`, `ShopTextingCoreTest`, `InboundTextingRegressionTest`, `HostedTranscriptImportTest`, `ByoTextingInboxTest` | 91 passed, 616 assertions |
 | Remaining package communications | 69 passed, 1 skipped, 577 assertions |
 | Package `HostedMailShopSettingsTest` | Pre-existing password harness failure. Not a communications candidate regression. |
