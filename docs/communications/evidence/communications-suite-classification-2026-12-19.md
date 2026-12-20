@@ -8,7 +8,9 @@ Core remediation worktree, 2026-12-19/20. Independent re-audit has not verified 
 
 `PUPPETEER_NODE_MODULES="/Users/edwardsoares/Herd/ark-core/node_modules" php artisan test tests/Feature/Communications --compact`
 
-Latest candidate rerun with Puppeteer, including `CallRecordingPlaybackTest`: 772 tests, 772 passed, 4497 assertions, 0 failed, 0 errors, 0 skipped.
+Latest candidate rerun with Puppeteer, including `CallRecordingPlaybackTest`: 772 tests, 772 passed, 4497 assertions, 0 failed, 0 errors, 0 skipped. That run used the same Core tree later committed as `6ea0fa829ad8e86e2aceb6bc275cc40277d9ec43`.
+
+Post-commit hosted evidence against that Core tree and SaaS pin `6ea0fa82`: hosted communications 106 tests, 2217 assertions, OK; package contracts 91 passed, 616 assertions; remaining package communications 69 passed, 1 skipped, 577 assertions. Boundary script exit 0, 1926 remaining.
 
 Earlier remediation rerun of `tests/Feature/Communications` alone: 764 tests, 764 passed, 4412 assertions.
 

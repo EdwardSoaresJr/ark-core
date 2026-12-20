@@ -19,4 +19,5 @@ Evidence from the remediation Core and SaaS worktrees on 2026-12-19/20. This is 
 | Package `ByoProvidersEnterpriseTest` | `tenant()` undefined in Core Pest | Harness mismatch | Those cases need the SaaS runtime. They were not treated as Core Inbox proof. |
 | Package `CallRecordingBytesMigrationTest` | Skipped | Missing disposable MySQL flag | Skip remains. `ARK_TEST_MYSQL` was not set. |
 | `CustomerHubEmailReplyFromSmsThreadTest` | Hub email missing after SMS-thread reload | Relationship timeline scoped to the phone endpoint only | Known-customer threads now load the customer relationship history. Hosted rerun passed. |
-| `PublicCoreCommercialBoundaryTest` | `api.twilio.com` in Twilio leftovers | M-08 remaining boundary defect | Baseline Core already contained those URLs. The test was not weakened. |
+| `PublicCoreCommercialBoundaryTest` | `api.twilio.com` in Twilio leftovers | M-08 remaining boundary defect | Baseline Core already contained those URLs. The test was not weakened. Latest isolated rerun on Core `6ea0fa82`: 2 tests, 1 passed, 1 failed. |
+| Package `HostedMailShopSettingsTest` | `A shop owner password is not accepted here.` | Pre-existing harness mismatch, outside this communications candidate | Baseline SaaS `OpenShop` already rejects an owner password, and the baseline test still supplies one. The remediation did not change either file. |

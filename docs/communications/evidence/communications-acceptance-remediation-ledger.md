@@ -4,10 +4,13 @@
 **Authority:** Owner workstream 2026-12-19, after the independent communications acceptance audit returned FAIL.  
 **Baseline Core:** `52a62486397727de6182bebb9b5a25e13f367039`  
 **Baseline SaaS:** `1890a605ab7b6ae4f5a354ad01a084905769bba6`  
-**Existing SaaS Core pin:** `6d389619b79837d077dbe86a3fef4d369016c2cf`  
-**Candidate commits:** Recorded after the Core and SaaS commits.  
+**Baseline SaaS Core pin:** `6d389619b79837d077dbe86a3fef4d369016c2cf`  
+**Candidate Core implementation:** `6ea0fa829ad8e86e2aceb6bc275cc40277d9ec43`  
+**Candidate SaaS implementation:** `16eb70f5216907a532ba546b3dcc49c793d9f912`  
+**Candidate pin at the SaaS implementation commit:** `6ea0fa829ad8e86e2aceb6bc275cc40277d9ec43`  
 **Worktrees:** Core `feat/comms-architecture-remediation` from the audited Core SHA. SaaS `feat/comms-architecture-remediation` from the audited SaaS SHA. Dirty checkouts were not used as source.  
-**Architecture:** Not declared complete. Historical hosted transcript reads remain a compatibility fallback until import. Core Twilio leftovers remain. Production history was not read.
+**Publication:** The Core candidate is not published. A GitHub Composer install cannot fetch `6ea0fa82` until that commit is published. Local combined testing used a vendor overlay of that Core tree.  
+**Architecture:** Not declared complete. Historical hosted transcript reads remain a compatibility fallback until import. Core Twilio leftovers remain. Production history was not read. A connected Platform install may still deliver through `PlatformOutboundSmsTransport`; conversation history for that send is the Core row.
 
 This ledger tracks every finding from the independent acceptance audit. An implementation description is not verification. `VERIFIED` requires independent evidence. `ACCEPTED RISK` requires explicit owner approval.
 
@@ -18,7 +21,7 @@ Allowed final statuses: `OPEN`, `REMEDIATED`, `VERIFIED`, `ACCEPTED RISK`, `NOT 
 | Step | Core | SaaS | Pin |
 | --- | --- | --- | --- |
 | Baseline | `52a62486` | `1890a605` | Keep `6d389619` until a candidate Core SHA exists and hosted email/SMS contracts are aligned |
-| Candidate | Remediation branch | Remediation branch using the candidate Core | Advance only as part of the release candidate, not before |
+| Candidate | `6ea0fa829ad8e86e2aceb6bc275cc40277d9ec43` | `16eb70f5216907a532ba546b3dcc49c793d9f912` | Advanced to `6ea0fa829ad8e86e2aceb6bc275cc40277d9ec43` after local compatibility passed |
 | Production | Not authorized | Not authorized | Do not deploy from this workstream |
 
 ## Findings
@@ -27,9 +30,9 @@ Each finding starts `OPEN`. Root cause, correction, tests, and runtime evidence 
 
 | ID | Severity | Status | Original evidence | Root cause | Correction | Repo / files | PR | Tests | Runtime | Limits |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| H-01 | High | REMEDIATED | Phase B remaining; SaaS pin `6d389619`; PR 527 open | Hosted SMS, voice, and email were not adapted onto the Core contracts | Hosted shops set `communications_authority` false. Hosted SMS uses `HostedShopSmsTransport` behind the Core port. Hosted email replies use `ConversationEmailReplies` as `ConversationEmailReplySender`. Hosted inbound SMS records through Core ingress. The staff Inbox reads Core. | Core + SaaS | | Combined hosted communications rerun: 106 tests, 2217 assertions, OK, against the Core candidate overlay | Local hosted HTTP only | Independent re-audit has not verified. Pin SHA is recorded after the commits. |
+| H-01 | High | REMEDIATED | Phase B remaining; SaaS pin `6d389619`; PR 527 open | Hosted SMS, voice, and email were not adapted onto the Core contracts | Hosted shops set `communications_authority` false. Hosted SMS uses `HostedShopSmsTransport` behind the Core port. Hosted email replies use `ConversationEmailReplies` as `ConversationEmailReplySender`. Hosted inbound SMS records through Core ingress. The staff Inbox reads Core. | Core + SaaS | | Post-pin hosted communications rerun against Core `6ea0fa82`: 106 tests, 2217 assertions, OK. Package contract rerun: 91 tests, 616 assertions. | Local hosted HTTP only | Independent re-audit has not verified. The unpublished Core SHA cannot be fetched by GitHub Composer until publication. |
 | H-02 | High | REMEDIATED | Fake SMS provider made `channelConfigured` true while transport stayed unconfigured | Registry discovery was not the send authority | `CommunicationsDeliveryResolver` selects the last configured provider whose implementation can deliver. Platform send uses `PlatformOutboundSmsTransport`. Readiness and send share that resolver. Channel adapters do not send. | Core `CommunicationsDeliveryResolver`, `CommunicationChannelRegistry` | | `CommunicationsProviderDeliveryTest` passed in the Communications suite rerun | | Independent re-audit has not verified |
-| H-03 | High | REMEDIATED | Platform-authority send could deliver without a Core conversation row | Platform transcript and Core mirror were competing conversation authorities | Decision: migrate conversation authority to Core. Do not enable the Core mirror to conceal a second Inbox. Core always records outbound and inbound conversation SMS. `platformInbox()` is retired. Platform send may remain a transport and still writes the Core row. Hosted client, booking, and held-release paths record Core before or with delivery. Historical transcript reads remain compatibility only. | Core gate, lifecycle, send paths; SaaS hosted client, booking, held texts, import | | `PlatformCommunicationsAuthorityTest`; hosted package texting tests; `ByoTextingInboxTest` 16 passed | Local only | Historical `saas_text_*` read fallback remains until import. Production import was not run. Independent re-audit has not verified |
+| H-03 | High | REMEDIATED | Platform-authority send could deliver without a Core conversation row | Platform transcript and Core mirror were competing conversation authorities | Decision: migrate conversation authority to Core. Do not enable the Core mirror to conceal a second Inbox. Core always records outbound and inbound conversation SMS. `platformInbox()` is retired. Platform send may remain a transport and still writes the Core row. Hosted client, booking, and held-release paths record Core before or with delivery. Historical transcript reads remain compatibility only. | Core gate, lifecycle, send paths; SaaS hosted client, booking, held texts, import | | `PlatformCommunicationsAuthorityTest`; package contract rerun 91 passed; remaining package communications 69 passed, 1 skipped | Local only | Historical `saas_text_*` read fallback remains until import. Production import was not run. Platform send remains a transport. Independent re-audit has not verified |
 | H-04 | High | REMEDIATED | Core composer posts subject/cc/bcc/attachments; SaaS reply validates body only | Hosted reply controller lagged the Core composer. Shop footer rewrite also dropped Cc and Bcc. | SaaS reply accepts subject, Cc, Bcc, attachments, and a required key. `EntitledTransactionalMail` and `ShopTemplatedMailTransport` keep Cc and Bcc on the delivered message. | SaaS `EmailReplyController`, `ConversationEmailReplies`, `EntitledTransactionalMail`, `ShopTemplatedMailTransport` | | SaaS `InboundEmailTest` asserted Postmark Cc, Bcc, subject, attachment name, and stored metadata | Local hosted browser composer shows the same fields. No customer send. | Independent re-audit has not verified |
 | H-05 | High | REMEDIATED | Email threads 1133.9 ms and 1564.4 ms locally | Repeated uncached `Schema::hasColumn` during mail readiness | Mail and mailbox readiness use `SchemaPresence`. Warm local fixture email threads measured 36.2 ms and 38.6 ms. | Core `InstallationMailConfiguration`, `InstallationImapConfiguration`, `ShopSettings` | | Local fixture remeasure recorded in `communications-remediation-performance-2026-12-19.md` | Local SQLite HTTP only | Hosted p50 was not remeasured. Independent re-audit has not verified |
 | H-06 | High | OPEN | Audit used local fixtures only | Production history and billing were outside authorized audit scope | No production records were read. Required read-only aggregates are listed in `communications-data-integrity-remaining-2026-12-19.md`, including hosted transcript versus Core counts. | | | Local transcript import test passed | | Needs owner-authorized read-only production evidence. Do not import production history without a separate write authorization |
@@ -60,6 +63,22 @@ Each finding starts `OPEN`. Root cause, correction, tests, and runtime evidence 
 | I-04 | Informational | OPEN | Three-lane layout preserved | Visual acceptance passed | Preserve | Inbox views | | | Local desktop Inbox still shows list, conversation, and shop context | No redesign |
 | I-05 | Informational | OPEN | Dirty trees were not audit source | Active engineering work left in place | Preserve | Dirty Core and SaaS checkouts | | | Dirty Core remains `feature/canned-jobs-phase-1b`; dirty SaaS remains `feat/phone-system-management` | |
 | I-06 | Informational | OPEN | Production docs name `5f41c129`; origin/main is `1890a605` | Live SHA was not re-read | | SaaS docs | | | | Needs authorized live read |
+
+## Combined candidate evidence
+
+Local combined testing used SaaS worktree vendor overlay of Core `6ea0fa829ad8e86e2aceb6bc275cc40277d9ec43`. After compatibility passed, SaaS `16eb70f5216907a532ba546b3dcc49c793d9f912` pinned that Core SHA.
+
+| Suite | Result |
+| --- | --- |
+| Core Communications plus `CallRecordingPlaybackTest` with Puppeteer | 772 passed, 4497 assertions |
+| Core boundary script | exit 0, 1926 remaining |
+| Core `PublicCoreCommercialBoundaryTest` | 1 passed, 1 failed on leftover `api.twilio.com` |
+| SaaS hosted communications after pin | 106 passed, 2217 assertions |
+| Package contracts `ManagedTextingActivationTest`, `ShopTextingCoreTest`, `InboundTextingRegressionTest`, `HostedTranscriptImportTest`, `ByoTextingInboxTest` | 91 passed, 616 assertions |
+| Remaining package communications | 69 passed, 1 skipped, 577 assertions |
+| Package `HostedMailShopSettingsTest` | Pre-existing password harness failure. Not a communications candidate regression. |
+
+None of these results are independent verification.
 
 ## Owner decisions still open
 
