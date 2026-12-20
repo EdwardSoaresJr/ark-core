@@ -142,7 +142,7 @@ test('owner H-08: staff send and internal note leave posture, explicit Waiting h
     bindFakeOutboundSms('SMh08reply1');
     $this->actingAs($advisor)
         ->postJson(route('operations.conversations.messages.store', $conversation), [
-            'idempotency_key' => 'h08-staff-sms',
+            'idempotency_key' => 'test-send-81',
             'body' => 'We can look at it this afternoon.',
         ])
         ->assertOk();
@@ -188,7 +188,7 @@ test('owner H-08: staff send and internal note leave posture, explicit Waiting h
     bindFakeOutboundSms('SMh08reply2');
     $this->actingAs($advisor)
         ->postJson(route('operations.conversations.messages.store', $conversation), [
-            'idempotency_key' => 'h08-staff-sms-while-waiting',
+            'idempotency_key' => 'test-send-82',
             'body' => 'Just checking whether Thursday still works.',
         ])
         ->assertOk();
