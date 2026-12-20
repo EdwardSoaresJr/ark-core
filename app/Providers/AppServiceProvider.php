@@ -27,7 +27,8 @@ use App\Ark\Operations\Messaging\NotConfiguredOutboundMessengerTransport;
 use App\Ark\Operations\Messaging\NotConfiguredOutboundSmsTransport;
 use App\Ark\Operations\Messaging\OutboundMessengerTransport;
 use App\Ark\Operations\Messaging\OutboundSmsTransport;
-use App\Ark\Operations\Messaging\TwilioOutboundSmsTransport;
+use App\Ark\Operations\Telephony\NotConfiguredVoiceCallApi;
+use App\Ark\Operations\Telephony\VoiceCallApi;
 use App\Ark\Operations\Parts\Contracts\PartsCatalogLauncher;
 use App\Ark\Operations\Parts\NotConfiguredPartsCatalogLauncher;
 use App\Ark\Operations\Parts\LinkedPartsQuotes;
@@ -146,15 +147,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(ShopIntegrationCredentials::class, fn (): ShopIntegrationCredentials => ShopIntegrationCredentials::forCurrentShop());
         $this->app->scoped(\App\Ark\Installation\Mail\InstallationMailHostGuard::class);
         $this->app->scoped(\App\Ark\Installation\Mail\InstallationMailConfiguration::class);
-        $this->app->bind(OutboundSmsTransport::class, function (): OutboundSmsTransport {
-            $credentials = ShopIntegrationCredentials::forCurrentShop();
-
-            if ($credentials->twilioConfigured() && filled($credentials->twilioFromNumber())) {
-                return new TwilioOutboundSmsTransport($credentials);
-            }
-
-            return new NotConfiguredOutboundSmsTransport;
-        });
+        // Standalone Core does not send SMS or place provider calls. A host application binds delivery.
+        $this->app->bind(OutboundSmsTransport::class, NotConfiguredOutboundSmsTransport::class);
+        $this->app->bind(VoiceCallApi::class, NotConfiguredVoiceCallApi::class);
         // Hosted ARK Shop binds Graph delivery. Standalone Core stays unconfigured.
         $this->app->bind(OutboundMessengerTransport::class, NotConfiguredOutboundMessengerTransport::class);
         $this->app->bind(TelephonyProvider::class, NotConfiguredTelephonyProvider::class);

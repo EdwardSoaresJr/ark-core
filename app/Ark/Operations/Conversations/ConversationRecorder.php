@@ -33,6 +33,7 @@ class ConversationRecorder
         ?Carbon $occurredAt = null,
         ?array $metadata = null,
         bool $keepBodyAsReceived = false,
+        bool $applyPosture = true,
     ): ConversationMessage {
         $message = ConversationMessage::query()->create([
             'conversation_id' => $conversation->id,
@@ -49,7 +50,9 @@ class ConversationRecorder
             $message->occurred_at,
         );
 
-        $this->applyPosture($conversation, $channel, $direction, $participant, $metadata);
+        if ($applyPosture) {
+            $this->applyPosture($conversation, $channel, $direction, $participant, $metadata);
+        }
 
         if ($direction === OperationalCommunicationDirection::Inbound) {
             app(DirectoryInboundAssociation::class)->associate($conversation);

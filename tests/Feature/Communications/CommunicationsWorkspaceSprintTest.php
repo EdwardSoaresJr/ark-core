@@ -60,6 +60,7 @@ beforeEach(function (): void {
 
 function fakeCommsWorkspaceTwilio(string $messageSid = 'SMworkspace001'): void
 {
+    bindFakeOutboundSms($messageSid);
     Http::fake([
         'lookups.twilio.com/*' => Http::response([
             'calling_country_code' => '1',

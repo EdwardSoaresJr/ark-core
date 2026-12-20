@@ -3,7 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Ark\Operations\Telephony\AttachCallRecordingAction;
-use App\Ark\Operations\Telephony\TwilioVoiceApi;
+use App\Ark\Operations\Telephony\VoiceCallApi;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 
@@ -13,12 +13,12 @@ final class BackfillCallRecordingsCommand extends Command
         {--since= : UTC/local datetime; default 48 hours ago}
         {--dry-run : List matches without writing}';
 
-    protected $description = 'Attach Twilio recordings onto existing CallSession rows that are missing media.';
+    protected $description = 'Attach provider recordings onto existing CallSession rows that are missing media.';
 
-    public function handle(TwilioVoiceApi $twilio, AttachCallRecordingAction $attach): int
+    public function handle(VoiceCallApi $twilio, AttachCallRecordingAction $attach): int
     {
         if (! $twilio->configured()) {
-            $this->error('Twilio is not configured.');
+            $this->error('Voice recording lookup is not configured.');
 
             return self::FAILURE;
         }

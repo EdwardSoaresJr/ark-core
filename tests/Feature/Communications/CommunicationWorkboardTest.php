@@ -127,6 +127,7 @@ test('outbound reply sets owner and keeps Needs attention', function (): void {
 
     $conversation = Conversation::query()->sole();
 
+    bindFakeOutboundSms('SMpostureout01');
     Http::fake([
         'https://api.twilio.com/*' => Http::response([
             'sid' => 'SMpostureout01',

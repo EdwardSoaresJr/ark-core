@@ -176,6 +176,19 @@ test('failed capture status is distinct from unavailable stored media', function
     expect(app(CallRecordingPlayback::class)->projectFor($session)['recording_state'])->toBe('failed');
 });
 
+test('recording playback is denied without an operations session', function (): void {
+    $session = linkedRecordingSession();
+    connectCoreToPlatform();
+
+    $this->get(route('operations.telephony.call-sessions.recording', $session))
+        ->assertRedirect();
+
+    $technician = User::factory()->create()->assignRole(ArkRole::Technician->value);
+    $this->actingAs($technician)
+        ->get(route('operations.telephony.call-sessions.recording', $session))
+        ->assertForbidden();
+});
+
 test('a call with no recording does not pretend one exists', function (): void {
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
 

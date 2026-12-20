@@ -494,6 +494,10 @@ const WORKSPACE_EXCEPTION = [
     'app/Ark/Operations/Messaging/OutboundMessengerLifecycle.php' => 'Durable outbound Messenger intent, stable idempotency, and unknown-outcome handling',
     'tests/Feature/Communications/OutboundMessengerLifecycleTest.php' => 'Pending-before-send and unknown Messenger outcomes that are not resent',
     'tests/Feature/Communications/AppointmentEmailConversationTest.php' => 'Appointment confirmation email recorded on the conversation with a stable key',
+    // Owner-authorized communications closure (2026-12-20): Core keeps a fail-closed voice port. The Twilio client lives in ARK Shop.
+    'app/Ark/Operations/Telephony/VoiceCallApi.php' => 'Provider-neutral outbound voice port; Core places no calls',
+    'app/Ark/Operations/Telephony/NotConfiguredVoiceCallApi.php' => 'Fail-closed Core voice port used when no host application binds a provider',
+    'docs/communications/evidence/communications-path-classification-2026-12-20.md' => 'Classification of remaining communications paths and intentional Inbox exceptions (docs only)',
 ];
 
 $namespaces = array_map(
