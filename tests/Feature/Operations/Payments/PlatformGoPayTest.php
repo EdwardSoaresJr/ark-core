@@ -315,7 +315,8 @@ test('hosted go pay fabric result is consumed exactly once and unsigned events a
 });
 
 test('hosted send pay link no longer requires Core Square and uses /go', function () {
-    Http::fake(function (Request $request) {
+    $smsPosts = [];
+    Http::fake(function (Request $request) use (&$smsPosts) {
         expect($request->url())->not->toContain('squareup')
             ->and($request->url())->not->toContain('lugsnplugs.com');
 
@@ -323,9 +324,19 @@ test('hosted send pay link no longer requires Core Square and uses /go', functio
             return Http::response(platformPaymentReadinessPayload(), 200);
         }
 
+        if (str_contains($request->url(), '/sms/messages/conversation')) {
+            $smsPosts[] = $request->data();
+
+            return Http::response([
+                'ok' => true,
+                'message_id' => 'plat-msg-pay',
+                'provider_message_id' => 'SMplatform01',
+                'status' => 'queued',
+            ], 200);
+        }
+
         return Http::response(['ok' => true], 200);
     });
-    $sms = bindFakeOutboundSms();
 
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
     $repairOrder = financialCloseoutRepairOrder();
@@ -352,12 +363,13 @@ test('hosted send pay link no longer requires Core Square and uses /go', functio
         ->assertJsonPath('balance_due_display', '$150.00');
 
     expect($response->json('payment_url'))->toContain('/portal/pay/')
-        ->and($sms->sent)->not->toBeEmpty()
-        ->and($sms->sent[0]['body'])->toContain('/go/')
-        ->and($sms->sent[0]['body'])->not->toContain('/portal/pay/');
+        ->and($smsPosts)->toHaveCount(1)
+        ->and($smsPosts[0]['body'] ?? '')->toContain('/go/')
+        ->and($smsPosts[0]['body'] ?? '')->not->toContain('/portal/pay/');
 });
 
 test('payment link is refused when outbound sms is not configured', function () {
+    config()->set('services.ark_platform.communications_send', false);
     Http::fake(function (Request $request) {
         expect($request->url())->not->toContain('squareup');
 
