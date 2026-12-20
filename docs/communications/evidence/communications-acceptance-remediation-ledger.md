@@ -1,96 +1,156 @@
 # Communications acceptance remediation ledger
 
-**Status:** Open. Stopped at the independent re-audit gate. Independent re-audit has not run.  
-**Authority:** Owner workstream 2026-12-19, after the independent communications acceptance audit returned FAIL.  
+**Status:** Closure evidence collected. Independent confirmation is pending. This ledger does not declare PASS.  
+**Authority:** Owner final closure workstream, 2026-12-20. The second independent acceptance audit returned FAIL. This workstream closed the remaining findings. It did not start another communications refactor.  
 **Baseline Core:** `52a62486397727de6182bebb9b5a25e13f367039`  
 **Baseline SaaS:** `1890a605ab7b6ae4f5a354ad01a084905769bba6`  
-**Baseline SaaS Core pin:** `6d389619b79837d077dbe86a3fef4d369016c2cf`  
-**Candidate Core implementation:** `6ea0fa829ad8e86e2aceb6bc275cc40277d9ec43`  
-**Candidate Core pin target:** `ad4910e3e3044e257e7adbbb4edf62d109b68827`  
-**Candidate SaaS implementation:** `16eb70f5216907a532ba546b3dcc49c793d9f912`  
-**Candidate SaaS pin commit:** `8365fece025cfd2b8b2e2bbec5fe3b099ac9c4b4`  
-**Candidate pin:** `ad4910e3e3044e257e7adbbb4edf62d109b68827`  
-**Worktrees:** Core `feat/comms-architecture-remediation` from the audited Core SHA. SaaS `feat/comms-architecture-remediation` from the audited SaaS SHA. Dirty checkouts were not used as source.  
-**Publication:** The Core candidate is not published. A GitHub Composer install cannot fetch `ad4910e3` until that commit is published. Local combined testing used a vendor overlay of that Core tree.  
-**Ledger note:** The commit that records these final pin SHAs and the exact combined rerun is a later docs-only Core commit. It does not change the pinned runtime.  
-**Architecture:** Not declared complete. Historical hosted transcript reads remain a compatibility fallback until import. Core Twilio leftovers remain. Production history was not read. A connected Platform install may still deliver through `PlatformOutboundSmsTransport`; conversation history for that send is the Core row.
+**Re-audit Core:** `ad4910e3e3044e257e7adbbb4edf62d109b68827`  
+**Re-audit SaaS:** `8365fece025cfd2b8b2e2bbec5fe3b099ac9c4b4`  
+**Published Core runtime:** `6216bb802522fba1fa9285437e817957ec265204`  
+**Published SaaS:** `7b05f472ca677c7ec9dee3173e88491489e27bc5`  
+**Published pin:** `6216bb802522fba1fa9285437e817957ec265204`  
+**Core pull request:** https://github.com/EdwardSoaresJr/ark-core/pull/407  
+**SaaS pull request:** https://github.com/EdwardSoaresJr/ark-stancl/pull/592  
+**Worktrees:** Core `feat/comms-architecture-remediation`. SaaS `feat/comms-architecture-remediation`. Dirty checkouts were not used as source.  
+**Merge and deploy:** Neither pull request is merged. Production was not deployed. Production transcript import `--apply` was not run.
 
-This ledger tracks every finding from the independent acceptance audit. An implementation description is not verification. `VERIFIED` requires independent evidence. `ACCEPTED RISK` requires explicit owner approval.
+Allowed statuses: `OPEN`, `REMEDIATED`, `VERIFIED`, `ACCEPTED RISK`, `NOT APPLICABLE`. `REMEDIATED` means the closure workstream recorded a correction and local or clean-install evidence. It is not independent acceptance. No finding is `ACCEPTED RISK`.
 
-Allowed final statuses: `OPEN`, `REMEDIATED`, `VERIFIED`, `ACCEPTED RISK`, `NOT APPLICABLE`.
+Preserved without reopening: Core owns the staff Inbox and canonical shop conversation history; hosted and Platform transports do not establish a competing conversation authority; provider registration supports runtime delivery; outbound operations use durable records and stable idempotency; the three-lane Inbox layout is unchanged.
 
 ## Sequencing
 
 | Step | Core | SaaS | Pin |
 | --- | --- | --- | --- |
-| Baseline | `52a62486` | `1890a605` | Keep `6d389619` until a candidate Core SHA exists and hosted email/SMS contracts are aligned |
-| Candidate | `ad4910e3e3044e257e7adbbb4edf62d109b68827` | `8365fece025cfd2b8b2e2bbec5fe3b099ac9c4b4` | Advanced to `ad4910e3e3044e257e7adbbb4edf62d109b68827` after local compatibility passed |
+| Re-audit candidate | `ad4910e3` | `8365fece` | `ad4910e3` |
+| Published runtime | `6216bb802522fba1fa9285437e817957ec265204` | `7b05f472ca677c7ec9dee3173e88491489e27bc5` | `6216bb802522fba1fa9285437e817957ec265204` |
 | Production | Not authorized | Not authorized | Do not deploy from this workstream |
 
-## Findings
+Core `6216bb80` is the runtime descendant of `d9d2357f`. `git diff 560a6794..6216bb80 -- app` is limited to `AppointmentSmsDelivery.php`, `ConversationRecorder.php`, and `DocumentEmailDelivery.php`. SaaS `7b05f472` changes only `composer.json` and `composer.lock`.
 
-Each finding starts `OPEN`. Root cause, correction, tests, and runtime evidence are filled as work proceeds.
+## Clean installation
 
-| ID | Severity | Status | Original evidence | Root cause | Correction | Repo / files | PR | Tests | Runtime | Limits |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| H-01 | High | REMEDIATED | Phase B remaining; SaaS pin `6d389619`; PR 527 open | Hosted SMS, voice, and email were not adapted onto the Core contracts | Hosted shops set `communications_authority` false. Hosted SMS uses `HostedShopSmsTransport` behind the Core port. Hosted email replies use `ConversationEmailReplies` as `ConversationEmailReplySender`. Hosted inbound SMS records through Core ingress. The staff Inbox reads Core. | Core + SaaS | | Exact combined rerun against Core `ad4910e3` and SaaS `8365fece`: 106 tests, 2217 assertions, OK. Package contract rerun: 91 tests, 616 assertions. | Local hosted HTTP only | Independent re-audit has not verified. The unpublished Core SHA cannot be fetched by GitHub Composer until publication. |
-| H-02 | High | REMEDIATED | Fake SMS provider made `channelConfigured` true while transport stayed unconfigured | Registry discovery was not the send authority | `CommunicationsDeliveryResolver` selects the last configured provider whose implementation can deliver. Platform send uses `PlatformOutboundSmsTransport`. Readiness and send share that resolver. Channel adapters do not send. | Core `CommunicationsDeliveryResolver`, `CommunicationChannelRegistry` | | `CommunicationsProviderDeliveryTest` passed in the Communications suite rerun | | Independent re-audit has not verified |
-| H-03 | High | REMEDIATED | Platform-authority send could deliver without a Core conversation row | Platform transcript and Core mirror were competing conversation authorities | Decision: migrate conversation authority to Core. Do not enable the Core mirror to conceal a second Inbox. Core always records outbound and inbound conversation SMS. `platformInbox()` is retired. Platform send may remain a transport and still writes the Core row. Hosted client, booking, and held-release paths record Core before or with delivery. Historical transcript reads remain compatibility only. | Core gate, lifecycle, send paths; SaaS hosted client, booking, held texts, import | | `PlatformCommunicationsAuthorityTest`; package contract rerun 91 passed; remaining package communications 69 passed, 1 skipped | Local only | Historical `saas_text_*` read fallback remains until import. Production import was not run. Platform send remains a transport. Independent re-audit has not verified |
-| H-04 | High | REMEDIATED | Core composer posts subject/cc/bcc/attachments; SaaS reply validates body only | Hosted reply controller lagged the Core composer. Shop footer rewrite also dropped Cc and Bcc. | SaaS reply accepts subject, Cc, Bcc, attachments, and a required key. `EntitledTransactionalMail` and `ShopTemplatedMailTransport` keep Cc and Bcc on the delivered message. | SaaS `EmailReplyController`, `ConversationEmailReplies`, `EntitledTransactionalMail`, `ShopTemplatedMailTransport` | | SaaS `InboundEmailTest` asserted Postmark Cc, Bcc, subject, attachment name, and stored metadata | Local hosted browser composer shows the same fields. No customer send. | Independent re-audit has not verified |
-| H-05 | High | REMEDIATED | Email threads 1133.9 ms and 1564.4 ms locally | Repeated uncached `Schema::hasColumn` during mail readiness | Mail and mailbox readiness use `SchemaPresence`. Warm local fixture email threads measured 36.2 ms and 38.6 ms. | Core `InstallationMailConfiguration`, `InstallationImapConfiguration`, `ShopSettings` | | Local fixture remeasure recorded in `communications-remediation-performance-2026-12-19.md` | Local SQLite HTTP only | Hosted p50 was not remeasured. Independent re-audit has not verified |
-| H-06 | High | OPEN | Audit used local fixtures only | Production history and billing were outside authorized audit scope | No production records were read. Required read-only aggregates are listed in `communications-data-integrity-remaining-2026-12-19.md`, including hosted transcript versus Core counts. | | | Local transcript import test passed | | Needs owner-authorized read-only production evidence. Do not import production history without a separate write authorization |
-| H-07 | High | REMEDIATED | RecordingDurabilityTest pending; MessageDeliveryTest cost `observed` | Earlier MessageDelivery errors were a missing stable send key. Default 256M exhausted on the 20 MB archive. | No pricing change. Focused SaaS rerun used `memory_limit=2048M`. Cost status remains the documented commercial behavior. | SaaS `MessageDeliveryTest`, `RecordingDurabilityTest` | | SaaS focused rerun: 35 tests, 542 assertions, OK | | Independent re-audit has not verified. Playback 404 remains L-03 |
-| H-08 | High | REMEDIATED | Staff outbound does not store Waiting; SaaS comment disagrees | Audit expected auto-Waiting; approved posture does not | `ConversationPosture` keeps the approved rule: inbound waits on the shop; staff send assigns the owner and does not move the thread to Waiting. SaaS email reply comment matches that rule. | Core `ConversationPosture`; SaaS `ConversationEmailReplies` | | `NativeInboxEmailReplyTest` asserts staff send does not set Waiting on the customer; SaaS inbound reply returns the thread to shop | Local Inbox still shows Needs attention after customer inbound | Independent re-audit has not verified |
-| H-09 | High | REMEDIATED | Core Communications suite 38 failed, 6 errors, 18 skipped | Pre-existing Inbox, fixture, hosted-phone, and skip defects were left unclassified | Each audit failure, error, and skip is classified. Geometry skips when Puppeteer is absent. | Core tests and Inbox presentation | | Communications plus call playback with Puppeteer: 772 passed, 0 failed, 0 skipped, 4497 assertions | | Independent re-audit has not verified. Hosted suites are separate. `PublicCoreCommercialBoundaryTest` still fails under M-08. |
-| H-10 | High | REMEDIATED | IMAP marks seen after `record()` including null | Seen was treated as processing complete | Fetch marks seen only when `InboundEmailRecordResult::mayMarkSeen()`. | Core `FetchInstallationInboxCommand`, `RecordInboundConversationEmail`, `InboundEmailRecordResult` | | `NativeInboxEmailReceiveTest` | | Independent re-audit has not verified |
-| M-01 | Medium | REMEDIATED | Core writes `message_id` and `email_message_id`; SaaS threads on `email_message_id` | Duplicate email identity keys | Reads use `EmailMessageIdentity`, preferring `email_message_id` and falling back to historical `message_id`. New writes still store both keys so historical readers keep working. | Core `EmailMessageIdentity` | | `NativeInboxEmailReceiveTest` | | Dual-write remains until historical readers are gone. Independent re-audit has not verified |
-| M-02 | Medium | REMEDIATED | Native sent attachments stored as filename/mime only | Outbound files were not persisted | Native and hosted replies persist attachment rows and local files. | Core `SendNativeConversationEmailReply`; SaaS `ConversationEmailReplies` | | `NativeInboxEmailReplyTest`; SaaS `InboundEmailTest` | | Independent re-audit has not verified |
-| M-03 | Medium | REMEDIATED | Inbound IMAP record does not broadcast | Receive path omitted the existing broadcaster | Successful inbound recording broadcasts `ConversationMessageReceived`. | Core `RecordInboundConversationEmail` | | `NativeInboxEmailReceiveTest` asserts the event | | Independent re-audit has not verified |
-| M-04 | Medium | REMEDIATED | Website lead SMS gates on `twilioConfigured()` | Provider-specific readiness outside the send port | Lead confirmation uses resolver `smsReady()`. Remaining `twilioConfigured()` calls are telephony adapter internals, not Inbox send readiness. | Core `SendWebsiteLeadConfirmationAction` | | `WebsiteLeadConfirmationTest` in earlier focused rerun | | Independent re-audit has not verified |
-| M-05 | Medium | REMEDIATED | Appointment email is not recorded on the conversation | Appointment mail stayed outside conversation history | Appointment confirmation records one conversation email with a stable key. Other transactional notices stay outside Inbox conversion. | Core `AppointmentEmailDelivery` | | `AppointmentEmailConversationTest` | | Independent re-audit has not verified |
-| M-06 | Medium | REMEDIATED | Schema checks on the Inbox path | Repeated schema inspection | Inbox mail readiness uses `SchemaPresence`. | Core `SchemaPresence` | | Local email thread remeasure | | Independent re-audit has not verified |
-| M-07 | Medium | REMEDIATED | Projection grew from 3680 to 3785 lines | Presentation responsibilities accumulated | Accounted. Projection is 3829 lines. The measured email delay was schema inspection, not a missing class split. No extraction was made solely to reduce file size. | Core `CommunicationsWorkspaceProjection` | | Local fixture remeasure | Local SQLite only | Extract only if a later change shows a maintainability or performance gain |
-| M-08 | Medium | OPEN | Core still binds Twilio send and webhook routes | Managed leftovers remain in standalone Core | Accounted, not extracted. Hosted numbers still call Core Twilio webhook URLs. Changing those URLs would require provider reconfiguration, which is not authorized. `TwilioVoiceApi` and `TwilioOutboundSmsTransport` still contain `api.twilio.com`. Standalone Core does not advertise SMS. | Core routes and provider | | `PublicCoreCommercialBoundaryTest` fails on those two files. Baseline Core already contained the URLs. The test was not weakened. Boundary script exit 0, 1926 remaining. | | Boundary extraction remains. Competing Twilio leftovers are a remaining limitation |
-| M-09 | Medium | REMEDIATED | `platformInbox()` uses a second presenter | Hosted and platform list paths diverged | Live second presenter is retired. `platformInbox()` always returns false, so staff Inbox, fragment, and platform SMS timeline reads use Core. Platform presenter classes remain in the tree and are unreachable while that gate is false. | Core workspace controllers | | Authority and Byo inbox tests assert `platformInbox()` false | | Classes remain until a later extraction. Independent re-audit has not verified |
-| M-10 | Medium | REMEDIATED | Unknown hosted inbound mail returns 200 and keeps envelope only | Unrouted mail is acknowledged without a recoverable body | Unrouted and not-activated mail is quarantined encrypted, logged, and not written into a shop. | SaaS `InboundMailWebhookController` | | SaaS `InboundEmailTest`, `CommunicationsActivationTest` | | Independent re-audit has not verified |
-| M-11 | Medium | OPEN | Hosted performance was not remeasured | No hosted candidate runtime | Accounted. Hosted p50 was not remeasured. Production was not used. Local SQLite timings are not hosted proof. | SaaS | | | | Needs a hosted candidate remeasure outside production, or an owner-authorized read-only hosted timing |
-| M-12 | Medium | REMEDIATED | Allowlist comment still describes the old SMS readiness rule | Boundary script lagged the registry | Allowlist comment now says `messagingReady()` presents the selected delivery provider. | Core `assert-no-communications.php` | | `CommunicationsBoundaryTest` passed | | Independent re-audit has not verified |
-| L-01 | Low | REMEDIATED | Mobile Archive and Spam chips overflow | Archive and Spam sat outside the scrolling toolbar | Those folder actions now sit in the scrolling toolbar. | Core `section-nav.blade.php` | | `CommunicationsWorkspaceShellTest` | Local 390px browser: Archive and Spam were reachable by scrolling the toolbar and opened their folders | Independent re-audit has not verified |
-| L-02 | Low | REMEDIATED | Vendor email row lacks an Email label | Unmatched email presentation | Unmatched email rows show the Email label. | Core Inbox list | | `NativeInboxEmailReceiveTest` | Local Inbox showed Email on `phaseb.vendor@example.test` | Independent re-audit has not verified |
-| L-03 | Low | REMEDIATED | Call fixture has empty recording URL; playback 404 | Fixture has no recording | Accounted. Missing fixture recording is not a playback regression. `CallRecordingPlaybackTest` covers unavailable and playable Core playback. Package voicemail playback asserts the current Core player and does not call Twilio. | Recording playback | | `CallRecordingPlaybackTest` passed in the 772-test rerun. `VoicemailPlaybackTest` passed | Local browser playback of an empty fixture URL remains the missing-recording response | Browser playback of an available Core fixture recording is still unproven |
-| L-04 | Low | REMEDIATED | Phase A fake provider test is discovery-only | Registration was not send substitution | Alternate SMS, email, and voice providers are resolved and exercised through application services and Inbox display. | Core `CommunicationsProviderDeliveryTest` | | Provider delivery tests | | Independent re-audit has not verified |
-| L-05 | Low | REMEDIATED | Native email fallback key is minute-scoped | Missing composer key | Native and hosted email replies require a stable idempotency key. | Core `SendNativeConversationEmailReply`; SaaS reply controller | | `NativeInboxEmailReplyTest` rejects a missing key | | Independent re-audit has not verified |
-| I-01 | Informational | OPEN | All and History completeness changes | Intended Phase A behavior | Preserve | Core Inbox | | | Local All list still shows archived, call, and email rows | |
-| I-02 | Informational | OPEN | Standalone email send | Intended Phase A capability | Preserve | Core native email | | | Local composer shows Subject, Cc, Bcc, attachments | Hosted managed mail stays inactive until authorized |
-| I-03 | Informational | OPEN | Standalone SMS remains unavailable | Honest unconfigured state | Preserve | Core composer | | | Local SMS thread showed SMS unavailable | |
-| I-04 | Informational | OPEN | Three-lane layout preserved | Visual acceptance passed | Preserve | Inbox views | | | Local desktop Inbox still shows list, conversation, and shop context | No redesign |
-| I-05 | Informational | OPEN | Dirty trees were not audit source | Active engineering work left in place | Preserve | Dirty Core and SaaS checkouts | | | Dirty Core remains `feature/canned-jobs-phase-1b`; dirty SaaS remains `feat/phone-system-management` | |
-| I-06 | Informational | OPEN | Production docs name `5f41c129`; origin/main is `1890a605` | Live SHA was not re-read | | SaaS docs | | | | Needs authorized live read |
+Clean clones, not the worktree vendor trees:
 
-## Combined candidate evidence
+| Check | Result |
+| --- | --- |
+| Core clone `/tmp/ark-core-comms-6216` | `composer install` succeeded. HEAD `6216bb802522fba1fa9285437e817957ec265204`. Lock sha256 `08102deda1cc8d41a2cc09cf325c3aa0e39762c172f6f8f0329345a5d0ac29f9`. |
+| Core `composer validate` | `composer.json` is valid. Lock file is not up to date with `composer.json`. This predates the closure commits. Install still succeeded. |
+| SaaS clone `/tmp/ark-stancl-comms-7b05` | `composer install --prefer-source` succeeded. HEAD `7b05f472ca677c7ec9dee3173e88491489e27bc5`. Lock sha256 `785e79bc6a21988a07a929c2761296e76d3e0bd5def1e56c19c636a618cb00dc`. |
+| Installed Core | `vendor/ark/core` is `6216bb802522fba1fa9285437e817957ec265204`. |
+| SaaS `composer validate` | Lock is consistent. Pre-existing unbound `ark/shop` and `ark/sites` warnings remain. |
+| Runtime binding | `VoiceCallApi` resolves to `Central\Shop\Communications\GovernedTwilioVoiceApi`. |
+| Overlay | No vendor overlay, path substitution, or copied dependency was used as release evidence. |
 
-Exact combined candidate: Core `ad4910e3e3044e257e7adbbb4edf62d109b68827`, SaaS `8365fece025cfd2b8b2e2bbec5fe3b099ac9c4b4`, pin `ad4910e3e3044e257e7adbbb4edf62d109b68827`. Local testing used a vendor overlay of that Core tree.
+A dist fallback during an earlier worktree update broke the Core classmap scan of `tests/ParallelTestingConfiguration.php`. The clean SaaS evidence uses `--prefer-source`. GitHub zip archives omit `/tests` through export-ignore.
+
+## Closure reruns
+
+These results are from the clean published candidate. They are not an independent acceptance audit.
 
 | Suite | Result |
 | --- | --- |
-| Core Communications plus `CallRecordingPlaybackTest` with Puppeteer on `ad4910e3` | 772 passed, 4497 assertions |
-| Core boundary script | exit 0, 1926 remaining |
-| Core `PublicCoreCommercialBoundaryTest` | 1 passed, 1 failed on leftover `api.twilio.com` |
-| SaaS hosted communications on the exact pin | 106 passed, 2217 assertions |
-| Package contracts `ManagedTextingActivationTest`, `ShopTextingCoreTest`, `InboundTextingRegressionTest`, `HostedTranscriptImportTest`, `ByoTextingInboxTest` | 91 passed, 616 assertions |
-| Remaining package communications | 69 passed, 1 skipped, 577 assertions |
-| Package `HostedMailShopSettingsTest` | Pre-existing password harness failure. Not a communications candidate regression. |
+| Core Communications plus `CallRecordingPlaybackTest` | 773 tests, 770 passed, 3 skipped, 4468 assertions. The 3 skips are `InboxComposerLayoutGeometryTest`. Puppeteer is absent. |
+| `PublicCoreCommercialBoundaryTest` | 2 passed, 25 assertions |
+| Boundary script with `APP_ENV=testing` route list | exit 0, 1919 remaining |
+| Hosted SaaS communications, 18 files | OK, 106 tests, 2217 assertions |
+| Package communications files listed below | 97 tests, 96 passed, 1 skipped, 684 assertions. The skip is the MySQL bytes case when `ARK_TEST_MYSQL` is unset. |
+| `HostedMailShopSettingsTest` and `HostedTranscriptImportTest` | 3 passed, 62 assertions |
+| `CallRecordingBytesMigrationTest` with isolated MySQL `127.0.0.1:13306` | 2 passed, 4 assertions |
+| Core GitHub checks on `6216bb80` | focused, security, targeted, lint, communications-boundary, package, and gitleaks passed |
+| SaaS GitHub `phpunit-sites` and `phpunit-shop-archive` | Jobs did not start. Annotation: recent account payments failed or the spending limit needs to be increased. |
 
-None of these results are independent verification.
+Package files: `ManagedTextingActivationTest`, `ShopTextingCoreTest`, `InboundTextingRegressionTest`, `HostedTranscriptImportTest`, `ByoTextingInboxTest`, `HostedMailShopSettingsTest`, `CallRecordingBytesMigrationTest`.
 
-## Owner decisions still open
+## Findings
 
-- Production release
-- Publishing the Core candidate so a hosted Composer install can fetch the advanced pin
-- Hosted inbound email or Inbox email-reply activation
-- Owner-authorized historical transcript import
-- Twilio leftover extraction and webhook URL change
-- Messenger activation
-- Any production DNS, mail routing, credential, or provider change
-- Read-only production history and billing evidence
-- Any `ACCEPTED RISK` status
+| ID | Status | Root cause | Corrective action | Repository and files | Candidate | Automated verification | Runtime verification | Remaining limitation |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| H-01 | REMEDIATED | The re-audit candidate could not be installed from GitHub, and Core still contained Twilio send implementations. | Published the Core runtime and pinned it from SaaS through Composer. | Core PR 407. SaaS `composer.json`, `composer.lock`. | Core `6216bb80`. SaaS `7b05f472`. | Clean installs above. Hosted suite 106 tests, 2217 assertions. | Clean SaaS install resolves governed voice. | Historical `saas_text_*` reads remain until production reconciliation. Independent confirmation is pending. |
+| H-02 | VERIFIED | Provider registration previously did not prove runtime delivery. | Preserved. No new provider was added. | Core provider delivery tests. | Unchanged runtime decision. | Prior independent pass retained. Runtime of that contract did not change in `6216bb80`. | Not re-exercised in a browser this closure. | Test providers only. |
+| H-03 | VERIFIED | Outbound SMS needed a durable row and a stable key before send. | Preserved. Appointment reminders now use distinct keys so the second reminder is not treated as a replay. | `app/Ark/Operations/Appointments/AppointmentSmsDelivery.php` | `6216bb80` | Focused Core CI passed. Clean communications suite passed. | Not a production send. | Interrupt-after-accept classification remains as previously recorded. |
+| H-04 | VERIFIED | Hosted email reply needed the Core reply contract. | Preserved. | SaaS email reply path. | Pin `6216bb80`. | Hosted suite passed, including inbound email. | Hosted email reply was not browser-exercised on a hosted candidate. | Staging measurement is still unauthorized. |
+| H-05 | VERIFIED | Local conversation loading had to stay under 500 ms. | Preserved. | Core Inbox read path. | Prior local measurement. | Prior independent local measurement retained. | Hosted timing was not remeasured. | Hosted timing is M-11. |
+| H-06 | OPEN | `cursor-comms` authenticates, then the payment gate rejects `communications` with exit 126. | Prepared a read-only gate addition. Did not install it. Did not bypass it. | SaaS `review-artifacts/communications-h06-diagnostics-2026-12-20/` | Not installed. | Rechecked 2026-12-20: `communications lugsnplugs.arksms.com` returned `ark-saas-prod-payment-gate: communications is not allowed`, exit 126. | No production aggregates were collected. | Owner must approve and install the checklist operation. |
+| H-07 | VERIFIED | Hosted communications suite had to pass on the combined candidate. | Re-ran the suite on the new pin. | SaaS hosted communications tests. | SaaS `7b05f472`, pin `6216bb80`. | OK, 106 tests, 2217 assertions. | Recording playback is L-03. | GitHub sites and shop-archive jobs did not start. |
+| H-08 | OPEN | The closure proposal and the approved posture disagree. | Did not change Waiting behavior. Presented the contradiction. | `app/Ark/Operations/Conversations/ConversationPosture.php`. `docs/communications/evidence/communications-path-classification-2026-12-20.md`. | Unchanged. | Existing posture tests were not rewritten. | No SMS or email Waiting transition was added. | Owner must choose the approved workflow. |
+| H-09 | VERIFIED | Core communications suite had to pass. | Re-ran it on the clean candidate. | `tests/Feature/Communications`, `tests/Feature/Operations/CallRecordingPlaybackTest.php` | `6216bb80` | 770 passed, 3 skipped, 4468 assertions. | Local only. | Geometry skips are not playback proof. Playback is L-03. |
+| H-10 | VERIFIED | Inbound email must mark seen only after a durable record. | Preserved. | Core receive path. | Unchanged decision. | Prior independent pass retained. | Not re-browsed. | |
+| M-01 | VERIFIED | Email identity had to be stable. | Preserved. | `EmailMessageIdentity`. | Unchanged decision. | Prior independent pass retained. | | Dual-write remains for historical readers. |
+| M-02 | VERIFIED | Reply attachments had to persist. | Preserved. Transcript import also copies attachment bytes. | Core attachment rows. SaaS `ImportHostedTextTranscript`. | Pin `6216bb80`. | `HostedTranscriptImportTest` passed. | | Production import was not applied. |
+| M-03 | VERIFIED | Inbound email had to broadcast. | Preserved. | Core receive broadcast. | Unchanged decision. | Prior independent pass retained. | | |
+| M-04 | VERIFIED | Website lead SMS had to use resolver readiness. | Preserved. | Lead confirmation send gate. | Unchanged decision. | Prior independent pass retained. | | |
+| M-05 | VERIFIED | Appointment email had to record conversation history. | Preserved. Reminder SMS keys now distinguish day-before and hours-before. | `AppointmentSmsDelivery.php` | `6216bb80` | Focused CI passed. | | |
+| M-06 | VERIFIED | Mail readiness and local email timing. | Preserved. | Schema presence and Inbox reads. | Unchanged decision. | Prior independent pass retained. | | Hosted timing remains M-11. |
+| M-07 | OPEN | Inbox projection remains unsplit. | No extraction. This closure did not start a broad refactor. | Inbox presenter. | Unchanged. | Local timings previously stayed under the schema delay. | | Owner has not accepted leaving the presenter unsplit. |
+| M-08 | REMEDIATED | Core `app/` contained working Twilio SMS and voice clients. | Removed those Core implementations. Hosted Twilio voice stays in ARK Shop. Standalone Core binds `NotConfiguredVoiceCallApi`. Compatibility webhook controllers remain. Live numbers and provider webhooks were not changed. | Core no longer contains `TwilioVoiceApi.php` or `TwilioOutboundSmsTransport.php`. SaaS `packages/ark-shop/src/Voice/TwilioVoiceApi.php`. `central/Providers/CommercialServiceProvider.php` binds `GovernedTwilioVoiceApi` in `boot()`. Core `app/Providers/AppServiceProvider.php` binds `NotConfiguredVoiceCallApi`. | Core `6216bb80`. SaaS `7b05f472`. | `PublicCoreCommercialBoundaryTest` passed. The test was not weakened. | Clean install has no Core Twilio sender. | Existing webhook URLs remain. No provider reconfiguration was required. |
+| M-09 | VERIFIED | Platform Inbox must not become a second authority. | Preserved. `platformInbox()` stays false. | Managed communications gate. | Unchanged decision. | Prior independent pass retained. | | Platform presenter classes remain in the tree. |
+| M-10 | VERIFIED | Unrouted inbound mail had to be quarantined. | Preserved. Unrouted inbound texts stay in `saas_text_unrouted`. | Hosted inbound routing. Path classification. | Pin `6216bb80`. | Hosted suite passed. | | |
+| M-11 | OPEN | Hosted candidate timing was not measured. | Prepared the candidate. Did not deploy staging. | Staging host `157.230.172.143`. | Candidate is published. | No hosted p50 or p95. | Staging `cursor-comms` returned Permission denied (publickey). Offered key `SHA256:Gf8Ts4twmgqBPXA7qJVQcfDZKRrgU0lM92UC6ohw06A`. | Owner must restore that existing public key, then authorize staging deployment. |
+| M-12 | VERIFIED | Allowlist wording had to match the delivery resolver. | Preserved. | Boundary allowlist comment. | Unchanged decision. | Boundary script exit 0. | | |
+| L-01 | VERIFIED | Mobile Inbox had to keep Archive and Spam reachable. | Preserved. | Inbox toolbar. | Unchanged layout. | Prior independent browser pass retained. | | |
+| L-02 | VERIFIED | All list had to show the Email label. | Preserved. | Inbox list. | Unchanged layout. | Prior independent browser pass retained. | | |
+| L-03 | REMEDIATED | The earlier fixture had no recording, so playback returned 404. | Used a non-customer 2-second 440 Hz fixture, 2827 bytes, `audio/mpeg`. | Local fixture only. Playback route `/app/telephony/call-sessions/{id}/recording`. | Runtime `6216bb80`. The local server served the Core worktree, whose application matches that runtime. | `CallRecordingPlaybackTest` passed inside the Core suite. MySQL bytes upgrade passed on `127.0.0.1:13306`. | Advisor playback returned 200, `audio/mpeg`, ID3 bytes, duration 2 seconds, and the player advanced on desktop and a 390px viewport. Technician playback returned 403. Guest playback redirected to login. Missing recording returned 404 and showed no player. | Fixture is local and uncommitted. Independent confirmation is pending. |
+| L-04 | VERIFIED | Alternate provider challenge. | Preserved. | Provider delivery tests. | Unchanged decision. | Prior independent pass retained. | | |
+| L-05 | VERIFIED | Email reply requires an idempotency key. | Preserved. `CustomerOutboundMailTest` now supplies the required key. Authentication was not weakened. | Core outbound mail tests. | `6216bb80` | Security CI passed. | | |
+| I-01 | VERIFIED | All list includes archived, call, and email rows. | Preserved. | Inbox list. | Unchanged. | Prior independent pass retained. | | |
+| I-02 | VERIFIED | Standalone email composer fields. | Preserved. | Inbox composer. | Unchanged. | Prior independent pass retained. | | Hosted managed mail stays inactive until authorized. |
+| I-03 | VERIFIED | Standalone SMS unavailable falls back to an internal note. | Preserved. | Inbox composer. | Unchanged. | Prior independent pass retained. | | |
+| I-04 | VERIFIED | Three-lane Inbox remains. | Preserved. | Inbox workspace. | Unchanged. | Prior independent pass retained. Recording check this closure still showed list, conversation, and shop context on desktop. | | No redesign. |
+| I-05 | VERIFIED | Dirty checkouts must stay unused. | Preserved. | Core `feature/canned-jobs-phase-1b`. SaaS `feat/phone-system-management`. | | | | |
+| I-06 | OPEN | Live SHA and production counts were not readable through the diagnostics identity. | Same H-06 gate change. | Production `165.22.174.183`. | Not installed. | Exit 126. | No live SHA was collected. | Owner diagnostics approval. |
+
+## Path classification
+
+Documented in `docs/communications/evidence/communications-path-classification-2026-12-20.md`.
+
+Customer conversation paths write Core history. Authentication codes, consent keywords other than HELP, TwiML protocol replies, staff inspection notices, advisor escalations, and document email stay off the Inbox rewrite path. HELP inbound is stored. An appointment hours-before reminder is no longer dropped as a replay of the day-before reminder. Document email records history with `applyPosture: false`.
+
+Silent-loss corrections in `6216bb80`:
+
+- `AppointmentSmsDelivery` appends `:day_before` or `:hours_before`.
+- `ConversationRecorder::recordRepairOrderEmail` and `DocumentEmailDelivery` pass `applyPosture: false`.
+
+## H-08 contradiction
+
+`ConversationPosture` records the approved workflow: a staff send assigns the owner and does not move the thread to Waiting. Waiting means staff explicitly marked the thread as waiting on the customer. A later customer response already returns the conversation to Waiting on Shop.
+
+`docs/communications/ark-conversations-h0-floor-validation-v1.md` expects an advisor reply to show Waiting on Customer.
+
+This workstream did not change that workflow.
+
+## Historical reconciliation
+
+Non-production rehearsal is `HostedTranscriptImportTest` on the clean pin. Dry-run counts and writes nothing. Apply imports once by provider id. A second import imports zero. Attachment bytes, original timestamps, delivery status, customer association, and Core show/fetch reads are preserved. Import does not rewrite live Waiting posture. Transcript tables do not store call recordings.
+
+Fallbacks may be retired only after every hosted shop has a dry-run, an authorized apply, Core reads of those provider ids, a second import that adds nothing, and a separate owner authorization to remove the fallbacks. Production `--apply` was not run.
+
+## Password harness
+
+`HostedMailShopSettingsTest` previously called `OpenShop` with an owner password. `packages/ark-shop/src/Hosted/OpenShop.php` rejects an owner password. That is the application rule. The failure was a fixture defect. The published test opens each shop with an activation token and no password. The authentication rule was not changed. The clean rerun passed.
+
+## Owner actions
+
+1. Resolve H-08: keep explicit staff Waiting, or adopt the floor-validation Waiting-on-Customer reply.
+2. Review and, if approved, install the H-06 checklist in `review-artifacts/communications-h06-diagnostics-2026-12-20/`. Then run the read-only `communications lugsnplugs.arksms.com` operation.
+3. On staging `157.230.172.143`, restore the existing `cursor-comms` public key `SHA256:Gf8Ts4twmgqBPXA7qJVQcfDZKRrgU0lM92UC6ohw06A` in `/home/cursor-comms/.ssh/authorized_keys`. Keep any forced-command restriction. Do not rotate the key.
+4. Authorize staging deployment before any hosted timing measurement.
+5. Restore GitHub billing so SaaS `phpunit-sites` and `phpunit-shop-archive` can start.
+6. Authorize production transcript import separately. Do not retire historical fallbacks before the retirement conditions above.
+7. Commission the independent confirmation. Do not treat this ledger as PASS.
+
+## Staging readiness
+
+The combined candidate is published and cleanly installable. Staging is not ready. The existing diagnostics key is refused, and staging deployment is not authorized.
+
+## Production migration prerequisites
+
+- Independent confirmation of this candidate
+- Owner resolution of H-08
+- Approved read-only production diagnostics and H-06 counts
+- Authorized staging deployment and hosted timing
+- Separate authorization before transcript import `--apply`
+- Fallback retirement only after reconciliation
+- No production deploy from this workstream
+
+Release state remains PR OPEN. This ledger does not declare release readiness.
