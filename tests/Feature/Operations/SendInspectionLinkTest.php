@@ -32,6 +32,8 @@ beforeEach(function () {
     ShopSettings::current()->update([
         'telephony_inbound_number' => '7195559999',
     ]);
+
+    bindFakeOutboundSms('SMinspection01');
 });
 
 function seedInspectionLinkSmsCapablePhone(string $phone = '7195551212'): void

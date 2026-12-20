@@ -13,7 +13,7 @@ Customer conversation communications write Core conversation history. Other clas
 | TwiML `<Message>` keyword replies | Provider protocol response | Not a Core outbound row. Twilio delivers the webhook response. | HTTP webhook response | Intentional exception |
 | Automatic directions reply to a customer text | Customer conversation | `ProcessMessageActionReplyAction` records a system outbound Core row before send | Stable action key | Required |
 | Review-request SMS | Customer conversation | `SendReviewRequestSmsAction` uses the durable outbound conversation send | `review-request:{repairOrder}` | Required |
-| Appointment confirmation, cancel, and reschedule SMS | Customer conversation | Recorded on the conversation before send | `appointment-sms:{id}:{action}` | Required |
+| Appointment confirmation, cancel, and reschedule SMS | Customer conversation | Recorded on the conversation before send | `appointment-sms:{id}:{action}`; reminders add `:day_before` or `:hours_before` so the second reminder is not treated as a replay | Required |
 | Website lead confirmation SMS | Customer conversation | System outbound Core row before send | `website-lead-confirmation:{lead}` | Required |
 | Missed-call rescue SMS | Customer conversation | System outbound Core row before send | `missed-call-rescue:{session}` | Required |
 | Appointment confirmation email | Customer conversation | Recorded on the conversation | `appointment-{id}-confirmation` | Required, previously verified |

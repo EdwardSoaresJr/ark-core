@@ -171,6 +171,7 @@ class ConversationRecorder
                 'repair_order_id' => $repairOrder->id,
                 'recipient_email' => $recipient,
             ], $metadata), fn (mixed $value): bool => $value !== null && $value !== []),
+            applyPosture: false,
         );
         $this->fileDocumentSend($conversation, $opened);
 

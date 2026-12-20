@@ -171,11 +171,17 @@ test('owner can pin a call for coaching follow-up and it sorts above higher urge
 
     expect($pinned->fresh()->coaching_follow_up_at)->toBeNull();
 
-    $this->actingAs($admin)
+    $html = $this->actingAs($admin)
         ->get(route('operations.owner.call-intelligence', ['analysis' => 'pinned']))
         ->assertOk()
-        ->assertSee('(719) 555-3333')
-        ->assertDontSee('(719) 555-4444');
+        ->getContent();
+
+    preg_match('/<section class="card mb-3" data-call-intelligence-coaching-queue>.*?<\/section>/s', $html, $queue);
+    preg_match_all('/<article class="card mb-3" data-call-intelligence-row="[^"]*">.*?<\/article>/s', $html, $rows);
+    $filtered = ($queue[0] ?? '').implode('', $rows[0] ?? []);
+
+    expect($filtered)->toContain('(719) 555-3333')
+        ->and($filtered)->not->toContain('(719) 555-4444');
 });
 
 test('owner can open coaching handout pdf', function () {

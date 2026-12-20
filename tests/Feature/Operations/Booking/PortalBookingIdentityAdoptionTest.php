@@ -12,7 +12,6 @@ use App\Ark\Operations\Settings\ShopSettings;
 use Illuminate\Session\ArraySessionHandler;
 use Illuminate\Session\Store;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Http;
 
 beforeEach(function () {
     config()->set('services.twilio.auth_token', 'test-token');
@@ -37,9 +36,7 @@ function bookingStore(): Store
 
 function portalCustomerWithChallenge(string $phone = '7195551212'): array
 {
-    Http::fake([
-        'https://api.twilio.com/*' => Http::response(['sid' => 'SMadopt001', 'status' => 'queued'], 201),
-    ]);
+    $sms = bindFakeOutboundSms('SMadopt001');
 
     $customer = Customer::query()->create([
         'first_name' => 'Ada',
@@ -53,19 +50,7 @@ function portalCustomerWithChallenge(string $phone = '7195551212'): array
     ])->assertRedirect(route('portal.access.verify'));
 
     $challenge = PortalAccessChallenge::query()->sole();
-    $plainCode = null;
-    Http::assertSent(function ($request) use (&$plainCode): bool {
-        if (! str_contains($request->url(), 'api.twilio.com')) {
-            return false;
-        }
-        parse_str((string) $request->body(), $body);
-        if (preg_match('/(\d{6})/', (string) ($body['Body'] ?? ''), $m) !== 1) {
-            return false;
-        }
-        $plainCode = $m[1];
-
-        return true;
-    });
+    $plainCode = fakeOutboundSmsCode($sms);
 
     test()->post(route('portal.access.verify.store'), [
         'code' => $plainCode,

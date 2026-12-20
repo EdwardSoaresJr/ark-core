@@ -78,6 +78,7 @@ final class AppointmentSmsDelivery
             $actor,
             $body,
             MessageActionKey::AppointmentReminder,
+            $type,
         );
 
         $column = $type === SendAppointmentReminderSmsAction::TYPE_DAY_BEFORE
@@ -134,6 +135,7 @@ final class AppointmentSmsDelivery
         User $actor,
         string $body,
         MessageActionKey $actionKey,
+        ?string $idempotencySuffix = null,
     ): void {
         if ($block = $this->blockReason($appointment)) {
             throw new RuntimeException($block);
@@ -159,7 +161,7 @@ final class AppointmentSmsDelivery
                 repairOrder: $appointment->repairOrder,
                 metadata: $metadata,
                 context: $context,
-                idempotencyKey: 'appointment-sms:'.$appointment->id.':'.$actionKey->value,
+                idempotencyKey: $this->operationKey($appointment, $actionKey, $idempotencySuffix),
             );
 
             return;
@@ -168,7 +170,7 @@ final class AppointmentSmsDelivery
         $phone = (string) AppointmentBookingIdentity::displayPhone($appointment);
         $normalized = PhoneNumber::normalize($phone) ?? $phone;
 
-        $operationKey = 'appointment-sms:'.$appointment->id.':'.$actionKey->value;
+        $operationKey = $this->operationKey($appointment, $actionKey, $idempotencySuffix);
         $context = CommunicationMessageContext::merge($context, [[
             'type' => 'idempotency_key',
             'id' => $operationKey,
@@ -191,5 +193,16 @@ final class AppointmentSmsDelivery
             send: fn () => $this->delivery->smsTransport()->send($normalized, $body, [], $context),
             afterAccepted: function (): void {},
         );
+    }
+
+    private function operationKey(Appointment $appointment, MessageActionKey $actionKey, ?string $idempotencySuffix): string
+    {
+        $key = 'appointment-sms:'.$appointment->id.':'.$actionKey->value;
+
+        if ($idempotencySuffix !== null && $idempotencySuffix !== '') {
+            $key .= ':'.$idempotencySuffix;
+        }
+
+        return $key;
     }
 }

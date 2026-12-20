@@ -116,6 +116,7 @@ final class DocumentEmailDelivery
                 'customer_id' => $customer->id,
                 'recipient_email' => strtolower(trim($recipientEmail)),
             ],
+            applyPosture: false,
         );
         $this->conversations->fileDocumentSend($conversation, $opened);
     }
