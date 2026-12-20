@@ -10,5 +10,6 @@ What operational change does this make?
 
 ## Test plan
 
-- [ ] `composer test:serial` or the relevant Pest filter
+- [ ] `bash scripts/local-ci.sh pr origin/main` or the relevant Pest filter
+- [ ] Local `gitleaks` result recorded when GitHub `gitleaks` cannot run
 - [ ] Documentation updated when the install or configuration path changed

@@ -16,7 +16,14 @@ composer test:parallel
 
 That runs the full suite. During development run what the change touches instead: syntax and lint, the communications boundary check when relevant, and the focused tests (`bash scripts/ci-focused-tests.sh origin/main` lists them). `composer test:serial` is the single-process diagnostic.
 
-CI follows the same split:
+Local commands are the development and regression authority. GitHub Actions is optional. A billing or runner failure does not block local work. Do not disable the required `gitleaks` check; run the same scan locally. Hosted SSH, staging, production, rollback, and restricted diagnostics follow Landlord `docs/DEVELOPMENT_OPERATIONS.md`. Local equivalents of GitHub checks are in [docs/engineering/LOCAL_FIRST_CHECKS.md](docs/engineering/LOCAL_FIRST_CHECKS.md).
+
+```bash
+bash scripts/local-ci.sh pr origin/main
+bash scripts/local-ci.sh full origin/main
+```
+
+GitHub workflows, when they run, follow the same split:
 
 - **Every pull request and push to `main`** (`.github/workflows/tests.yml`):
   - `lint`: syntax of changed PHP and JavaScript, Blade compile, advisory Pint;
