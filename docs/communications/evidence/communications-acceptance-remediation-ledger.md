@@ -7,6 +7,7 @@
 **Re-audit Core:** `ad4910e3e3044e257e7adbbb4edf62d109b68827`  
 **Re-audit SaaS:** `8365fece025cfd2b8b2e2bbec5fe3b099ac9c4b4`  
 **Published Core runtime:** `6216bb802522fba1fa9285437e817957ec265204`  
+**Core ledger descendant:** docs-only commits after `6216bb80` record this ledger. They do not change `app`, `tests`, `packages`, `resources`, `config`, or `routes`. The SaaS pin stays on the runtime SHA.  
 **Published SaaS:** `7b05f472ca677c7ec9dee3173e88491489e27bc5`  
 **Published pin:** `6216bb802522fba1fa9285437e817957ec265204`  
 **Core pull request:** https://github.com/EdwardSoaresJr/ark-core/pull/407  
@@ -24,6 +25,7 @@ Preserved without reopening: Core owns the staff Inbox and canonical shop conver
 | --- | --- | --- | --- |
 | Re-audit candidate | `ad4910e3` | `8365fece` | `ad4910e3` |
 | Published runtime | `6216bb802522fba1fa9285437e817957ec265204` | `7b05f472ca677c7ec9dee3173e88491489e27bc5` | `6216bb802522fba1fa9285437e817957ec265204` |
+| Ledger descendant | docs-only after `6216bb80` | unchanged | runtime pin unchanged |
 | Production | Not authorized | Not authorized | Do not deploy from this workstream |
 
 Core `6216bb80` is the runtime descendant of `d9d2357f`. `git diff 560a6794..6216bb80 -- app` is limited to `AppointmentSmsDelivery.php`, `ConversationRecorder.php`, and `DocumentEmailDelivery.php`. SaaS `7b05f472` changes only `composer.json` and `composer.lock`.
