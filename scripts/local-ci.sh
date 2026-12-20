@@ -162,8 +162,8 @@ boundary() {
 
 gitleaks_scan() {
   command -v gitleaks >/dev/null 2>&1 || { echo "gitleaks is required" >&2; return 1; }
-  # Scan this branch only. A shared local clone also holds unrelated worktree commits.
-  gitleaks detect --source . --config .gitleaks.toml --redact --verbose --exit-code 1 --log-opts=HEAD
+  # Match GitHub secret-scan.yml: fetch-depth 0 scans every fetched branch, not only HEAD.
+  gitleaks detect --source . --config .gitleaks.toml --redact --verbose --exit-code 1 --log-opts=--all
 }
 
 full_suite() {
