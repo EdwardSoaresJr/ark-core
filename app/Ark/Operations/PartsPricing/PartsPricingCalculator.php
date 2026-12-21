@@ -20,6 +20,14 @@ class PartsPricingCalculator
 
     public const EXTRAPOLATION_FINAL_RATIO = 'final_ratio';
 
+    public const MAX_PROGRESSIVE_POINTS = 30;
+
+    public const MAX_REFERENCE_DOLLARS = '999999.99';
+
+    private const MAX_VALIDATION_SAMPLES = 20000;
+
+    private const EXHAUSTIVE_SEGMENT_CENTS = 250;
+
     public function __construct(
         private readonly EstimateTotalsCalculator $totals,
     ) {}
@@ -266,6 +274,10 @@ class PartsPricingCalculator
             return ['Progressive Pricing needs at least two reference points.'];
         }
 
+        if (count($points) > self::MAX_PROGRESSIVE_POINTS) {
+            return ['Progressive Pricing can use at most '.self::MAX_PROGRESSIVE_POINTS.' reference points.'];
+        }
+
         $errors = [];
         $normalized = [];
         $seen = [];
@@ -282,6 +294,12 @@ class PartsPricingCalculator
 
             if ($cost->isNegative() || $sell->isNegative()) {
                 $errors[] = 'Reference points cannot use negative amounts.';
+            }
+
+            $limit = BigDecimal::of(self::MAX_REFERENCE_DOLLARS);
+
+            if ($cost->isGreaterThan($limit) || $sell->isGreaterThan($limit)) {
+                $errors[] = 'Reference points cannot exceed $'.self::MAX_REFERENCE_DOLLARS.'. Higher costs still use the extrapolation rule.';
             }
 
             if ($sell->isLessThan($cost)) {
@@ -371,24 +389,11 @@ class PartsPricingCalculator
     private function interpolationInvariantErrors(array $matrix): array
     {
         $points = $this->normalizedPoints($matrix['progressive_points']);
-        $lastCostCents = $this->dollarsToCents(BigDecimal::of($points[array_key_last($points)]['cost']));
-        $samples = [1];
+        $samples = $this->validationSampleCents($points);
 
-        foreach ($points as $point) {
-            $cents = $this->dollarsToCents(BigDecimal::of($point['cost']));
-            $samples[] = max(1, $cents - 1);
-            $samples[] = max(1, $cents);
-            $samples[] = $cents + 1;
+        if ($samples === null) {
+            return ['This curve is too large to validate. Use fewer reference points or smaller amounts.'];
         }
-
-        for ($cents = 100; $cents <= $lastCostCents + 100; $cents += 100) {
-            $samples[] = $cents;
-        }
-
-        $samples[] = $lastCostCents + 1;
-
-        $samples = array_values(array_unique(array_filter($samples, fn (int $cents): bool => $cents > 0)));
-        sort($samples);
 
         $previousSell = null;
         $adjustment = (string) ($matrix['gross_profit_adjustment'] ?? '100.00');
@@ -409,6 +414,64 @@ class PartsPricingCalculator
         }
 
         return [];
+    }
+
+    /**
+     * Bounded sample set for curve invariants. Cost is checked at every cent on
+     * short segments, and at rounding boundaries plus a fixed interior grid on
+     * longer segments, so validation time does not grow with the last cost.
+     *
+     * @param  list<array{cost: string, sell: string}>  $points
+     * @return list<int>|null
+     */
+    private function validationSampleCents(array $points): ?array
+    {
+        $samples = [1];
+        $costs = [];
+
+        foreach ($points as $point) {
+            $cents = $this->dollarsToCents(BigDecimal::of($point['cost']));
+            $costs[] = $cents;
+            $samples[] = max(1, $cents - 1);
+            $samples[] = max(1, $cents);
+            $samples[] = $cents + 1;
+        }
+
+        $lastCostCents = $costs[array_key_last($costs)];
+        $samples[] = $lastCostCents + 1;
+        $samples[] = $lastCostCents + 10000;
+
+        for ($i = 1; $i < count($costs); $i++) {
+            $start = max(1, $costs[$i - 1]);
+            $end = $costs[$i];
+            $span = $end - $start;
+
+            if ($span <= self::EXHAUSTIVE_SEGMENT_CENTS) {
+                for ($cents = $start; $cents <= $end; $cents++) {
+                    $samples[] = $cents;
+                }
+
+                continue;
+            }
+
+            $step = max(1, intdiv($span, 32));
+
+            for ($cents = $start; $cents <= $end; $cents += $step) {
+                $samples[] = $cents;
+            }
+
+            $samples[] = $end;
+        }
+
+        $samples = array_values(array_unique(array_filter($samples, fn (int $cents): bool => $cents > 0)));
+
+        if (count($samples) > self::MAX_VALIDATION_SAMPLES) {
+            return null;
+        }
+
+        sort($samples);
+
+        return $samples;
     }
 
     /**

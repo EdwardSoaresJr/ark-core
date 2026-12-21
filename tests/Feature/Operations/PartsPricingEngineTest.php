@@ -94,6 +94,19 @@ test('activating progressive pricing prices a new part line and leaves repairpal
 
     expect($preview['matrix_suggested_price_cents'])->toBe(18500)
         ->and($preview['parts_pricing_provenance']['pricing_method'])->toBe('progressive');
+
+    $fluids = app(RepairOrderLinePricing::class)->previewFor([
+        'type' => RepairOrderLineType::Part->value,
+        'repair_order_concern_id' => $concern->id,
+        'part_cost' => '100.00',
+        'pricing_mode' => 'matrix',
+        'pricing_matrix_key' => 'fluids',
+        'pricing_matrix_explicit' => true,
+    ], $repairOrder->fresh(['customer', 'concerns']));
+
+    expect($fluids['pricing_matrix_key'])->toBe('fluids')
+        ->and($fluids['parts_pricing_provenance']['pricing_method'])->toBe('matrix')
+        ->and($fluids['matrix_suggested_price_cents'])->not->toBe(18500);
 });
 
 test('advisor cannot activate parts pricing', function () {

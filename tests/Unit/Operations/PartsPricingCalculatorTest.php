@@ -163,6 +163,55 @@ test('progressive margins generally decrease as acquisition cost rises', functio
         ->and($expensive['gross_profit_cents'])->toBeGreaterThan($ordinary['gross_profit_cents']);
 });
 
+test('progressive validation rejects an oversized curve without walking every cent', function () {
+    $calculator = app(PartsPricingCalculator::class);
+    $matrix = progressiveMatrix([
+        'progressive_points' => [
+            ['cost' => '0.00', 'sell' => '0.00'],
+            ['cost' => '1.00', 'sell' => '4.00'],
+            ['cost' => '5000000.00', 'sell' => '6000000.00'],
+        ],
+    ]);
+
+    $started = hrtime(true);
+    $errors = $calculator->validationErrors($matrix);
+    $elapsedMs = (hrtime(true) - $started) / 1_000_000;
+
+    expect($errors)->not->toBeEmpty()
+        ->and(implode(' ', $errors))->toContain('999999.99')
+        ->and($elapsedMs)->toBeLessThan(250);
+});
+
+test('recommended progressive curve validates within a fixed sample budget', function () {
+    $calculator = app(PartsPricingCalculator::class);
+    $started = hrtime(true);
+    $errors = $calculator->validationErrors(progressiveMatrix());
+    $elapsedMs = (hrtime(true) - $started) / 1_000_000;
+
+    expect($errors)->toBe([])
+        ->and($elapsedMs)->toBeLessThan(500);
+});
+
+test('a long progressive segment validates without sampling every cent', function () {
+    $calculator = app(PartsPricingCalculator::class);
+    $matrix = progressiveMatrix([
+        'progressive_points' => [
+            ['cost' => '0.00', 'sell' => '0.00'],
+            ['cost' => '1.00', 'sell' => '4.00'],
+            ['cost' => '500000.00', 'sell' => '750000.00'],
+        ],
+    ]);
+
+    $started = hrtime(true);
+    $errors = $calculator->validationErrors($matrix);
+    $elapsedMs = (hrtime(true) - $started) / 1_000_000;
+
+    expect($errors)->toBe([])
+        ->and($elapsedMs)->toBeLessThan(500)
+        ->and($calculator->suggest(50000000, $matrix)['suggested_price_cents'])->toBe(75000000)
+        ->and($calculator->suggest(60000000, $matrix)['suggested_price_cents'])->toBeGreaterThan(75000000);
+});
+
 test('negative acquisition cost is not priced', function () {
     $calculator = app(PartsPricingCalculator::class);
 

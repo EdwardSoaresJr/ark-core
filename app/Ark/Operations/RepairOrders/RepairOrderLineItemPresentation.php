@@ -4,6 +4,7 @@ namespace App\Ark\Operations\RepairOrders;
 
 use App\Ark\Operations\Financial\EstimateTotalsCalculator;
 use App\Ark\Operations\Labor\LaborLinePresenter;
+use App\Ark\Operations\PartsPricing\PartsPricingMethod;
 use App\Ark\Operations\Parts\Contracts\PartsCatalogLauncher;
 use App\Ark\Operations\Settings\ShopDisplayTimezone;
 use App\Ark\Operations\ShopExcellence\ShopExcellenceTargets;
@@ -94,7 +95,7 @@ final class RepairOrderLineItemPresentation
         }
 
         if ($line->matrix_suggested_price_cents !== null && $line->matrix_applied) {
-            return ['label' => 'Matrix', 'variant' => 'matrix-accepted'];
+            return ['label' => self::automaticPricingChipLabel($line), 'variant' => 'matrix-accepted'];
         }
 
         if ($line->matrix_suggested_price_cents !== null && ($line->pricing_mode === 'matrix' || $line->is_overridden)) {
@@ -141,7 +142,7 @@ final class RepairOrderLineItemPresentation
     public static function matrixPricingSegment(RepairOrderLine $line, EstimateTotals $totals): ?string
     {
         if ($line->matrix_suggested_price_cents !== null) {
-            $matrixName = $line->pricing_matrix_name ?: 'Matrix';
+            $matrixName = $line->pricing_matrix_name ?: self::automaticPricingChipLabel($line);
 
             if ($line->matrix_applied) {
                 return "{$matrixName} accepted {$totals->format($line->matrix_suggested_price_cents)}";
@@ -532,8 +533,10 @@ final class RepairOrderLineItemPresentation
 
         $items = [];
 
+        $items[] = ['label' => 'Pricing method', 'detail' => self::automaticPricingMethodLabel($line)];
+
         if ($line->pricing_matrix_name) {
-            $items[] = ['label' => 'Matrix', 'detail' => $line->pricing_matrix_name];
+            $items[] = ['label' => 'Pricing category', 'detail' => $line->pricing_matrix_name];
         }
 
         if ($line->matrix_suggested_price_cents !== null) {
@@ -559,8 +562,30 @@ final class RepairOrderLineItemPresentation
         }
 
         return [
-            'title' => 'Matrix pricing',
+            'title' => self::automaticPricingMethodLabel($line),
             'items' => $items,
         ];
+    }
+
+    public static function automaticPricingChipLabel(RepairOrderLine $line): string
+    {
+        return match (self::automaticPricingMethod($line)) {
+            PartsPricingMethod::TargetGrossMargin => 'Target margin',
+            PartsPricingMethod::Progressive => 'Progressive',
+            default => 'Matrix',
+        };
+    }
+
+    public static function automaticPricingMethodLabel(RepairOrderLine $line): string
+    {
+        return self::automaticPricingMethod($line)->label();
+    }
+
+    private static function automaticPricingMethod(RepairOrderLine $line): PartsPricingMethod
+    {
+        $provenance = $line->parts_pricing_provenance;
+        $method = is_array($provenance) ? ($provenance['pricing_method'] ?? null) : null;
+
+        return PartsPricingMethod::tryFrom((string) $method) ?? PartsPricingMethod::Matrix;
     }
 }

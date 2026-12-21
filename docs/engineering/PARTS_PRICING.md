@@ -33,6 +33,8 @@ Valid adjustment range is 50% to 150%. The same cost and configuration always pr
 
 A higher acquisition cost must never produce a lower automatic selling price. Invalid curves are rejected. Points are not reordered or repaired silently.
 
+Progressive configuration is bounded so validation stays finite: at most 30 reference points, and no reference cost or selling price above $999,999.99. Costs above the last reference point still extrapolate. Validation checks every cent on short segments and a fixed sample grid on longer segments. It does not walk every cent up to an arbitrarily large last reference cost.
+
 ## Resolution
 
 1. Customer-supplied and explicitly overridden sell prices stay operational exceptions.

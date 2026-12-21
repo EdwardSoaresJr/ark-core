@@ -29,6 +29,20 @@ test('profitability meter uses shop target thresholds', function () {
         ->and($meter['label'])->toBe('Thin');
 });
 
+test('progressive pricing chip names the method that priced the line', function () {
+    $line = new RepairOrderLine([
+        'type' => RepairOrderLineType::Part,
+        'pricing_matrix_name' => 'AFT Parts',
+        'matrix_suggested_price_cents' => 18500,
+        'matrix_applied' => true,
+        'pricing_mode' => 'matrix',
+        'parts_pricing_provenance' => ['pricing_method' => 'progressive'],
+    ]);
+
+    expect(RepairOrderLineItemPresentation::matrixPricingChip($line))
+        ->toBe(['label' => 'Progressive', 'variant' => 'matrix-accepted']);
+});
+
 test('matrix pricing chip surfaces matrix acceptance in view mode', function () {
     $line = new RepairOrderLine([
         'type' => RepairOrderLineType::Part,
