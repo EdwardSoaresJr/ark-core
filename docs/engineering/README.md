@@ -9,7 +9,8 @@
 | [TECHNICAL_DEBT.md](TECHNICAL_DEBT.md) | Known debt to retire |
 | [CANONICAL_REPOSITORY.md](CANONICAL_REPOSITORY.md) | This public repository is canonical Core |
 | [EMAIL_BOUNDARY.md](EMAIL_BOUNDARY.md) | Core emits typed email intents. Delivery stays outside Core. |
-| [RELEASE_PROTOCOL.md](RELEASE_PROTOCOL.md) | Implement, prepare, and deploy commands |
+| [RELEASE_PROTOCOL.md](RELEASE_PROTOCOL.md) | Implement, prepare, and deploy commands. Local verification: `scripts/local-ci.sh` |
+| [LOCAL_FIRST_CHECKS.md](LOCAL_FIRST_CHECKS.md) | Local equivalents of GitHub checks. Hosted operations: Landlord `docs/DEVELOPMENT_OPERATIONS.md` |
 | [OPERATING_DIRECTIVE.md](OPERATING_DIRECTIVE.md) | How we work: finish, stabilize, ship |
 | [ACCESSIBILITY.md](ACCESSIBILITY.md) | Canonical WCAG 2.2 AA accessibility engineering standard (A01) |
 | [ACCESSIBILITY_WCAG_MAPPING.md](ACCESSIBILITY_WCAG_MAPPING.md) | Mandatory vs recommended WCAG criteria mapping |

@@ -4,7 +4,7 @@ Effective 23 October 2026. Applies to ARK Core, ARK Shop, ARK Landlord, and ever
 
 Deliver a stable, useful, commercially viable ARK SaaS platform to real automotive repair shops. Quality and operational safety remain essential, but documentation, architecture and infrastructure exist to support delivery, not to postpone it.
 
-This directive does not replace [PRODUCT_BOUNDARY.md](../PRODUCT_BOUNDARY.md), [RELEASE_PROTOCOL.md](RELEASE_PROTOCOL.md), the [production-protection rule](../../.cursor/rules/production-protection.mdc), the architectural rules in [STANDARDS.md](STANDARDS.md), the accepted user-facing language baseline in [PRODUCT_LANGUAGE.md](PRODUCT_LANGUAGE.md), or the accessibility standard in [ACCESSIBILITY.md](ACCESSIBILITY.md). Where they apply, they win.
+This directive does not replace [PRODUCT_BOUNDARY.md](../PRODUCT_BOUNDARY.md), [RELEASE_PROTOCOL.md](RELEASE_PROTOCOL.md), the [production-protection rule](../../.cursor/rules/production-protection.mdc), the architectural rules in [STANDARDS.md](STANDARDS.md), the accepted user-facing language baseline in [PRODUCT_LANGUAGE.md](PRODUCT_LANGUAGE.md), or the accessibility standard in [ACCESSIBILITY.md](ACCESSIBILITY.md). Where they apply, they win. Hosted SSH, staging, production, rollback, and restricted diagnostics follow Landlord `docs/DEVELOPMENT_OPERATIONS.md`.
 
 ## Rules
 
@@ -33,7 +33,7 @@ This directive does not replace [PRODUCT_BOUNDARY.md](../PRODUCT_BOUNDARY.md), [
 3. Implement the smallest correct solution.
 4. Add or update tests.
 5. Compare failures with the baseline.
-6. Open a focused PR and run CI.
+6. Open a focused PR and run the local gates in `scripts/local-ci.sh`. GitHub Actions is optional and is not required for routine development or regression.
 7. Report the actual outcome and any genuine blocker.
 
 Do not ask again for ordinary, reversible development actions the approved task already covers.
