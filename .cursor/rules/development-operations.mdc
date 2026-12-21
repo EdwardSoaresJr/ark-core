@@ -9,4 +9,4 @@ Read Landlord `docs/DEVELOPMENT_OPERATIONS.md` before SSH, staging, production, 
 
 Local verification is `bash scripts/local-ci.sh`. GitHub Actions is optional. The required Core check remains `gitleaks`; the local equivalent is in [docs/engineering/LOCAL_FIRST_CHECKS.md](../../docs/engineering/LOCAL_FIRST_CHECKS.md).
 
-Do not connect to staging as `cursor-comms@` or `cursor-release@`. Staging operator keys authenticate as Unix user `root` through the staging gate. Production diagnostics use Unix user `cursor-comms`.
+Do not connect to staging as `cursor-comms@` or `cursor-release@`. Staging operator keys authenticate as Unix user `root` and open a normal shell. Deploy staging with `ark-staging-deploy <branch|pr|tag|commit>`. Production diagnostics use `ark-prod-diagnostics` as Unix user `cursor-comms`. Production release uses `ark-prod-release` as Unix user `cursor-release`.

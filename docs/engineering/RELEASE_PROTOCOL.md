@@ -108,7 +108,7 @@ Follow the topology already approved for that target.
 
 - A LugsNPlugs deploy names `lugsnplugs.arksms.com` unless the user names a different target. It does not change `lnp.arksms.com`. Follow Landlord `docs/DEVELOPMENT_OPERATIONS.md` for the current Stancl hosts. If that procedure cannot run the named cutover, stop **BLOCKED BEFORE CUTOVER**. Do not invent SSH, Coolify, or a new container per shop.
 - Current LugsNPlugs production is the Stancl release layout on `ark-saas-prod-1`. Landlord `host/shop-release/shop-release.sh` remains the procedure only when the named target is a legacy container node.
-- Do not write a per-release cutover script, and do not deploy production with the shared root key. A change to the shop's environment is a configuration change with its own owner approval. It is not part of an application release. Agents stop at READY FOR DEPLOYMENT until a restricted production release identity exists.
+- Do not write a per-release cutover script, and do not deploy production with the shared root key. A change to the shop's environment is a configuration change with its own owner approval. It is not part of an application release. Current LugsNPlugs production deploys use the restricted `ark-prod-release` identity after the owner names the artifact and `lugsnplugs.arksms.com`.
 - A new shop on the shared release uses a Landlord release that `docker image inspect` has verified. Placement still requires the explicit target. Do not install the node agent while `docs/node-agent.md` says the procedure is not authorized.
 - Keep the existing shop database, storage, and DNS. Operational rollback returns the shop to the recorded previous artifact. It does not delete tenant data.
 
