@@ -98,6 +98,7 @@ class RepairOrderLinePricing
             'part_number' => filled($data['part_number'] ?? null) ? trim($data['part_number']) : null,
             'sourcing_notes' => filled($data['sourcing_notes'] ?? null) ? trim($data['sourcing_notes']) : null,
             'is_overridden' => $preview['is_overridden'],
+            'parts_pricing_provenance' => $preview['parts_pricing_provenance'],
             'labor_category_key' => null,
             'labor_category_name' => null,
             'labor_entered_hours' => null,
@@ -256,8 +257,19 @@ class RepairOrderLinePricing
             'margin_percentage' => $this->calculator->grossMarginPercentage($partCostCents, $unitPriceCents),
             'matrix_margin_percentage' => $this->normalizePercent($suggestion['margin_percentage'] ?? null),
             'markup_percentage' => $this->normalizePercent($suggestion['markup_percentage'] ?? null),
+            'pricing_method' => $suggestion['pricing_method'] ?? 'matrix',
+            'pricing_revision' => $suggestion['pricing_revision'] ?? 1,
             'posture' => $this->posture($pricingMode, $matrixApplied, $isOverridden),
             'guidance' => $this->guidance($matrix['name'], $suggestedPriceCents, $pricingMode, $matrixApplied, $isOverridden),
+            'parts_pricing_provenance' => \App\Ark\Operations\PartsPricing\PartsPricingConfiguration::provenance($suggestion, [
+                'part_cost_cents' => $partCostCents,
+                'matrix_suggested_price_cents' => $suggestedPriceCents,
+                'unit_price_cents' => $unitPriceCents,
+                'is_overridden' => $isOverridden,
+                'pricing_mode' => $pricingMode,
+                'pricing_matrix_key' => $matrix['key'],
+                'pricing_matrix_name' => $matrix['name'],
+            ]),
         ];
     }
 

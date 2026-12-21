@@ -1,0 +1,143 @@
+<?php
+
+use App\Ark\Operations\PartsPricing\PartsPricingCalculator;
+use App\Ark\Operations\PartsPricing\PartsPricingPresets;
+use App\Ark\Operations\Settings\ShopSettings;
+
+function progressiveMatrix(array $overrides = []): array
+{
+    return [
+        'key' => 'aft-parts',
+        'name' => 'AFT Parts',
+        'pricing_method' => 'progressive',
+        'pricing_revision' => 1,
+        'progressive_points' => PartsPricingPresets::find(PartsPricingPresets::LUGSNPLUGS_RECOMMENDED)['points'],
+        'gross_profit_adjustment' => '100.00',
+        'extrapolation' => 'final_ratio',
+        'rows' => ShopSettings::DEFAULT_PARTS_MATRICES[1]['rows'],
+        ...$overrides,
+    ];
+}
+
+test('reference curve hits exact reference-point selling prices', function () {
+    $calculator = app(PartsPricingCalculator::class);
+    $matrix = progressiveMatrix();
+
+    expect($calculator->suggest(100, $matrix)['suggested_price_cents'])->toBe(400)
+        ->and($calculator->suggest(500, $matrix)['suggested_price_cents'])->toBe(1400)
+        ->and($calculator->suggest(10000, $matrix)['suggested_price_cents'])->toBe(18500)
+        ->and($calculator->suggest(500000, $matrix)['suggested_price_cents'])->toBe(680000);
+});
+
+test('progressive curve removes the matrix cliff around one hundred dollars', function () {
+    $calculator = app(PartsPricingCalculator::class);
+    $matrix = progressiveMatrix();
+
+    expect($calculator->suggest(9999, $matrix)['suggested_price_cents'])->toBe(18498)
+        ->and($calculator->suggest(10000, $matrix)['suggested_price_cents'])->toBe(18500)
+        ->and($calculator->suggest(10001, $matrix)['suggested_price_cents'])->toBe(18502);
+});
+
+test('progressive prices stay continuous across reference-point boundaries', function (int $costCents) {
+    $calculator = app(PartsPricingCalculator::class);
+    $matrix = progressiveMatrix();
+    $before = $calculator->suggest($costCents - 1, $matrix)['suggested_price_cents'];
+    $at = $calculator->suggest($costCents, $matrix)['suggested_price_cents'];
+    $after = $calculator->suggest($costCents + 1, $matrix)['suggested_price_cents'];
+
+    expect($at)->toBeGreaterThanOrEqual($before)
+        ->and($after)->toBeGreaterThanOrEqual($at);
+})->with([499, 500, 501, 2499, 2500, 2501, 19999, 20000, 20001, 49999, 50000, 50001, 99999, 100000, 100001]);
+
+test('costs above the last reference point continue the final ratio', function () {
+    $calculator = app(PartsPricingCalculator::class);
+    $matrix = progressiveMatrix();
+
+    expect($calculator->suggest(500001, $matrix)['suggested_price_cents'])->toBe(680001)
+        ->and($calculator->suggest(600000, $matrix)['suggested_price_cents'])->toBe(816000);
+});
+
+test('target gross margin prices a one hundred dollar part at forty five percent', function () {
+    $calculator = app(PartsPricingCalculator::class);
+    $suggestion = $calculator->suggest(10000, [
+        'key' => 'aft-parts',
+        'name' => 'AFT Parts',
+        'pricing_method' => 'target_gross_margin',
+        'target_gross_margin' => '45.00',
+        'rows' => ShopSettings::DEFAULT_PARTS_MATRICES[1]['rows'],
+    ]);
+
+    expect($suggestion['suggested_price_cents'])->toBe(18182)
+        ->and($suggestion['margin_percentage'])->toBe('45.00');
+});
+
+test('missing pricing method keeps the traditional matrix price', function () {
+    $calculator = app(PartsPricingCalculator::class);
+    $matrix = collect(ShopSettings::DEFAULT_PARTS_MATRICES)->firstWhere('key', 'aft-parts');
+    $matrix['rows'] = collect($matrix['rows'])->map(function (array $row): array {
+        $row['margin_percentage'] = null;
+
+        return $row;
+    })->all();
+
+    expect($calculator->suggest(2000, $matrix)['suggested_price_cents'])->toBe(4400)
+        ->and($calculator->suggest(2000, $matrix)['pricing_method'])->toBe('matrix');
+});
+
+test('gross profit adjustment scales profit and is applied once', function () {
+    $calculator = app(PartsPricingCalculator::class);
+    $baseline = $calculator->suggest(10000, progressiveMatrix())['suggested_price_cents'];
+    $adjusted = $calculator->suggest(10000, progressiveMatrix(['gross_profit_adjustment' => '90.00']))['suggested_price_cents'];
+
+    expect($baseline)->toBe(18500)
+        ->and($adjusted)->toBe(17650)
+        ->and($calculator->applyGrossProfitAdjustment(10000, 18500, '90.00'))->toBe(17650);
+});
+
+test('invalid progressive curves are rejected without reordering', function () {
+    $calculator = app(PartsPricingCalculator::class);
+
+    expect($calculator->validationErrors(progressiveMatrix([
+        'progressive_points' => [
+            ['cost' => '10.00', 'sell' => '24.00'],
+            ['cost' => '5.00', 'sell' => '14.00'],
+        ],
+    ])))->not->toBeEmpty()
+        ->and($calculator->validationErrors(progressiveMatrix([
+            'progressive_points' => [
+                ['cost' => '5.00', 'sell' => '14.00'],
+                ['cost' => '5.00', 'sell' => '15.00'],
+            ],
+        ])))->not->toBeEmpty()
+        ->and($calculator->validationErrors([
+            'pricing_method' => 'target_gross_margin',
+            'target_gross_margin' => '100',
+        ]))->not->toBeEmpty();
+});
+
+test('increasing acquisition cost never lowers the progressive selling price', function () {
+    $calculator = app(PartsPricingCalculator::class);
+    $matrix = progressiveMatrix();
+    $previous = 0;
+
+    foreach ([1, 2, 7, 49, 99, 250, 999, 2500, 9999, 10000, 33333, 75000, 125000, 500000, 500001, 750000] as $cost) {
+        $sell = $calculator->suggest($cost, $matrix)['suggested_price_cents'];
+        expect($sell)->toBeGreaterThanOrEqual($previous)
+            ->and($sell)->toBeGreaterThanOrEqual($cost);
+        $previous = $sell;
+    }
+});
+
+test('zero acquisition cost is not auto-priced by the progressive curve', function () {
+    $calculator = app(PartsPricingCalculator::class);
+
+    expect($calculator->suggest(0, progressiveMatrix()))->toBeNull();
+});
+
+test('repeated progressive calculations are deterministic', function () {
+    $calculator = app(PartsPricingCalculator::class);
+    $matrix = progressiveMatrix();
+    $first = $calculator->suggest(12345, $matrix);
+
+    expect($calculator->suggest(12345, $matrix))->toBe($first);
+});

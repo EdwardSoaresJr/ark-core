@@ -1,0 +1,255 @@
+<?php
+
+use App\Ark\Operations\Customers\Customer;
+use App\Ark\Operations\PartsPricing\PartsPricingPresets;
+use App\Ark\Operations\RepairOrders\RepairOrder;
+use App\Ark\Operations\RepairOrders\RepairOrderConcern;
+use App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition;
+use App\Ark\Operations\RepairOrders\RepairOrderLine;
+use App\Ark\Operations\RepairOrders\RepairOrderLinePricing;
+use App\Ark\Operations\RepairOrders\RepairOrderLineType;
+use App\Ark\Operations\RepairOrders\RepairOrderStatus;
+use App\Ark\Operations\Settings\ShopSettings;
+use App\Ark\Operations\Vehicles\Vehicle;
+use App\Ark\Runtime\Authorization\ArkRole;
+use App\Models\User;
+use Database\Seeders\ArkAuthorizationSeeder;
+
+beforeEach(function () {
+    $this->seed(ArkAuthorizationSeeder::class);
+    ShopSettings::current()->update([
+        'parts_matrices' => ShopSettings::DEFAULT_PARTS_MATRICES,
+        'tax_enabled' => false,
+        'shop_fee_enabled' => false,
+    ]);
+});
+
+function partsPricingAdmin(): User
+{
+    return User::factory()->create()->assignRole(ArkRole::Admin->value);
+}
+
+function progressiveDraftPayload(): array
+{
+    return [
+        'pricing_method' => 'progressive',
+        'progressive_points' => PartsPricingPresets::find('lugsnplugs-recommended')['points'],
+        'gross_profit_adjustment' => '100.00',
+    ];
+}
+
+test('saving a draft does not change active matrix pricing', function () {
+    $this->actingAs(partsPricingAdmin());
+
+    $this->postJson(route('operations.settings.shop.parts-pricing.draft', 'aft-parts'), progressiveDraftPayload())
+        ->assertOk()
+        ->assertJsonPath('committed', true);
+
+    $matrix = ShopSettings::current()->fresh()->partsMatrixByKey('aft-parts');
+
+    expect($matrix['pricing_method'] ?? 'matrix')->toBe('matrix')
+        ->and(ShopSettings::current()->fresh()->parts_pricing_draft['pricing_method'])->toBe('progressive');
+});
+
+test('activating progressive pricing prices a new part line and leaves repairpal matrices unchanged', function () {
+    $this->actingAs(partsPricingAdmin());
+
+    $this->postJson(route('operations.settings.shop.parts-pricing.activate', 'aft-parts'), progressiveDraftPayload())
+        ->assertOk();
+
+    $settings = ShopSettings::current()->fresh();
+    expect($settings->partsMatrixByKey('aft-parts')['pricing_method'])->toBe('progressive')
+        ->and($settings->partsMatrixByKey('warranty-no-markup')['pricing_method'] ?? 'matrix')->toBe('matrix')
+        ->and($settings->partsMatrixByKey('fluids')['pricing_method'] ?? 'matrix')->toBe('matrix');
+
+    $customer = Customer::query()->create([
+        'first_name' => 'Pricing',
+        'last_name' => 'Retail',
+        'customer_type' => 'Retail',
+    ]);
+    $vehicle = Vehicle::query()->create([
+        'customer_id' => $customer->id,
+        'year' => 2018,
+        'make' => 'Toyota',
+        'model' => 'Corolla',
+    ]);
+    $repairOrder = RepairOrder::query()->create([
+        'customer_id' => $customer->id,
+        'vehicle_id' => $vehicle->id,
+        'status' => RepairOrderStatus::Estimate,
+        'concern_summary' => 'Progressive pricing',
+    ]);
+    $concern = RepairOrderConcern::query()->create([
+        'repair_order_id' => $repairOrder->id,
+        'summary' => 'Filter',
+        'disposition' => RepairOrderConcernDisposition::Recommended,
+    ]);
+
+    $preview = app(RepairOrderLinePricing::class)->previewFor([
+        'type' => RepairOrderLineType::Part->value,
+        'repair_order_concern_id' => $concern->id,
+        'part_cost' => '100.00',
+        'pricing_mode' => 'matrix',
+    ], $repairOrder->fresh(['customer', 'concerns']));
+
+    expect($preview['matrix_suggested_price_cents'])->toBe(18500)
+        ->and($preview['parts_pricing_provenance']['pricing_method'])->toBe('progressive');
+});
+
+test('advisor cannot activate parts pricing', function () {
+    $this->actingAs(User::factory()->create()->assignRole(ArkRole::Advisor->value));
+
+    $this->postJson(route('operations.settings.shop.parts-pricing.activate', 'aft-parts'), progressiveDraftPayload())
+        ->assertForbidden();
+});
+
+test('matrix autosave does not erase an activated progressive method', function () {
+    $this->actingAs(partsPricingAdmin());
+    $this->postJson(route('operations.settings.shop.parts-pricing.activate', 'aft-parts'), progressiveDraftPayload())->assertOk();
+
+    $matrices = collect(ShopSettings::DEFAULT_PARTS_MATRICES)->map(function (array $matrix): array {
+        return [
+            'key' => $matrix['key'],
+            'name' => $matrix['name'],
+            'is_default' => $matrix['is_default'],
+            'rows' => $matrix['rows'],
+        ];
+    })->all();
+
+    $this->patchJson(route('operations.settings.shop.parts-matrices.update', 'aft-parts'), [
+        'default_parts_matrix_key' => 'aft-parts',
+        'parts_matrices' => $matrices,
+    ])->assertOk();
+
+    expect(ShopSettings::current()->fresh()->partsMatrixByKey('aft-parts')['pricing_method'])->toBe('progressive');
+});
+
+test('historical simulation does not mutate stored line prices', function () {
+    $this->actingAs(partsPricingAdmin());
+
+    $customer = Customer::query()->create([
+        'first_name' => 'History',
+        'last_name' => 'Retail',
+        'customer_type' => 'Retail',
+    ]);
+    $vehicle = Vehicle::query()->create([
+        'customer_id' => $customer->id,
+        'year' => 2016,
+        'make' => 'Ford',
+        'model' => 'Focus',
+    ]);
+    $repairOrder = RepairOrder::query()->create([
+        'customer_id' => $customer->id,
+        'vehicle_id' => $vehicle->id,
+        'status' => RepairOrderStatus::Closed,
+        'concern_summary' => 'Closed parts',
+        'posted_at' => now(),
+        'closed_at' => now(),
+    ]);
+    $concern = RepairOrderConcern::query()->create([
+        'repair_order_id' => $repairOrder->id,
+        'summary' => 'Sold part',
+        'disposition' => RepairOrderConcernDisposition::Approved,
+    ]);
+    $line = RepairOrderLine::query()->create([
+        'repair_order_id' => $repairOrder->id,
+        'repair_order_concern_id' => $concern->id,
+        'type' => RepairOrderLineType::Part,
+        'description' => 'Water pump',
+        'quantity' => '1.00',
+        'unit_price_cents' => 15000,
+        'part_cost_cents' => 10000,
+        'subtotal_cents' => 15000,
+        'pricing_mode' => 'matrix',
+        'pricing_matrix_key' => 'aft-parts',
+        'matrix_applied' => true,
+    ]);
+
+    $response = $this->postJson(route('operations.settings.shop.parts-pricing.simulate'), [
+        'from' => now()->subDay()->toDateString(),
+        'to' => now()->addDay()->toDateString(),
+        'reprice_overrides' => true,
+        'matrix' => [
+            'key' => 'aft-parts',
+            'name' => 'AFT Parts',
+            ...progressiveDraftPayload(),
+            'rows' => ShopSettings::DEFAULT_PARTS_MATRICES[1]['rows'],
+        ],
+    ]);
+
+    $response->assertOk()->assertJsonPath('ok', true);
+    expect($line->fresh()->unit_price_cents)->toBe(15000)
+        ->and($line->fresh()->subtotal_cents)->toBe(15000)
+        ->and($response->json('simulated_parts_sales_cents'))->toBe(18500);
+});
+
+test('invalid progressive activation is rejected', function () {
+    $this->actingAs(partsPricingAdmin());
+
+    $this->postJson(route('operations.settings.shop.parts-pricing.activate', 'aft-parts'), [
+        'pricing_method' => 'progressive',
+        'progressive_points' => [
+            ['cost' => '10.00', 'sell' => '12.00'],
+            ['cost' => '5.00', 'sell' => '20.00'],
+        ],
+        'gross_profit_adjustment' => '100.00',
+    ])->assertStatus(422);
+
+    expect(ShopSettings::current()->fresh()->partsMatrixByKey('aft-parts')['pricing_method'] ?? 'matrix')->toBe('matrix');
+});
+
+test('target recommendation saves a draft and does not activate', function () {
+    $this->actingAs(partsPricingAdmin());
+
+    $customer = Customer::query()->create([
+        'first_name' => 'Recommend',
+        'last_name' => 'Retail',
+        'customer_type' => 'Retail',
+    ]);
+    $vehicle = Vehicle::query()->create([
+        'customer_id' => $customer->id,
+        'year' => 2015,
+        'make' => 'Honda',
+        'model' => 'Fit',
+    ]);
+    $repairOrder = RepairOrder::query()->create([
+        'customer_id' => $customer->id,
+        'vehicle_id' => $vehicle->id,
+        'status' => RepairOrderStatus::Closed,
+        'concern_summary' => 'Recommend',
+        'posted_at' => now(),
+        'closed_at' => now(),
+    ]);
+    $concern = RepairOrderConcern::query()->create([
+        'repair_order_id' => $repairOrder->id,
+        'summary' => 'Sold part',
+        'disposition' => RepairOrderConcernDisposition::Approved,
+    ]);
+    RepairOrderLine::query()->create([
+        'repair_order_id' => $repairOrder->id,
+        'repair_order_concern_id' => $concern->id,
+        'type' => RepairOrderLineType::Part,
+        'description' => 'Alternator',
+        'quantity' => '1.00',
+        'unit_price_cents' => 15000,
+        'part_cost_cents' => 10000,
+        'subtotal_cents' => 15000,
+        'pricing_matrix_key' => 'aft-parts',
+    ]);
+
+    $this->postJson(route('operations.settings.shop.parts-pricing.recommend'), [
+        'from' => now()->subDay()->toDateString(),
+        'to' => now()->addDay()->toDateString(),
+        'target_margin' => '40.00',
+        'scope' => 'repriceable_retail',
+        'matrix' => [
+            'key' => 'aft-parts',
+            'name' => 'AFT Parts',
+            ...progressiveDraftPayload(),
+            'rows' => ShopSettings::DEFAULT_PARTS_MATRICES[1]['rows'],
+        ],
+    ])->assertOk()->assertJsonPath('activated', false);
+
+    expect(ShopSettings::current()->fresh()->partsMatrixByKey('aft-parts')['pricing_method'] ?? 'matrix')->toBe('matrix')
+        ->and(ShopSettings::current()->fresh()->parts_pricing_draft['gross_profit_adjustment'])->not->toBeNull();
+});

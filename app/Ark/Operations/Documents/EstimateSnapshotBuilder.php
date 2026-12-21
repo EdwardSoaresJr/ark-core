@@ -454,6 +454,7 @@ class EstimateSnapshotBuilder
             'unit_price_cents' => $line->unit_price_cents,
             'part_cost_cents' => $line->part_cost_cents,
             'matrix_suggested_price_cents' => $line->matrix_suggested_price_cents,
+            'parts_pricing_provenance' => is_array($line->parts_pricing_provenance) ? $line->parts_pricing_provenance : null,
             'pricing_mode' => $line->pricing_mode,
             'pricing_matrix_key' => $line->pricing_matrix_key,
             'pricing_matrix_name' => $line->pricing_matrix_name,

@@ -511,23 +511,7 @@ class EstimateTotalsCalculator
             return null;
         }
 
-        foreach ($matrix['rows'] as $row) {
-            $suggestedPriceCents = $this->matrixSuggestedPriceCentsForRows($costCents, [$row]);
-
-            if ($suggestedPriceCents === null) {
-                continue;
-            }
-
-            return [
-                'matrix_key' => $matrix['key'],
-                'matrix_name' => $matrix['name'],
-                'markup_percentage' => $row['markup_percentage'] ?? null,
-                'margin_percentage' => $row['margin_percentage'] ?? null,
-                'suggested_price_cents' => $suggestedPriceCents,
-            ];
-        }
-
-        return null;
+        return app(\App\Ark\Operations\PartsPricing\PartsPricingCalculator::class)->suggest($costCents, $matrix);
     }
 
     public function grossMarginPercentage(?int $costCents, int $sellCents, int $scale = 0): ?string
