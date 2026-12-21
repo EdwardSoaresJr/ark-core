@@ -153,7 +153,7 @@ class PartsPricingCalculator
      */
     private function progressivePriceCents(int $costCents, array $matrix): ?array
     {
-        if ($costCents <= 0 || $this->progressiveErrors($matrix) !== []) {
+        if ($costCents <= 0 || ! $this->progressivePointsAreCalculable($matrix)) {
             return null;
         }
 
@@ -381,11 +381,12 @@ class PartsPricingCalculator
             $samples[] = $cents + 1;
         }
 
-        for ($cents = 25; $cents <= $lastCostCents + 100; $cents += 25) {
+        for ($cents = 100; $cents <= $lastCostCents + 100; $cents += 100) {
             $samples[] = $cents;
         }
 
         $samples[] = $lastCostCents + 1;
+
         $samples = array_values(array_unique(array_filter($samples, fn (int $cents): bool => $cents > 0)));
         sort($samples);
 
@@ -408,6 +409,28 @@ class PartsPricingCalculator
         }
 
         return [];
+    }
+
+    /**
+     * @param  array<string, mixed>  $matrix
+     */
+    private function progressivePointsAreCalculable(array $matrix): bool
+    {
+        $points = $matrix['progressive_points'] ?? null;
+
+        if (! is_array($points) || count($points) < 2) {
+            return false;
+        }
+
+        foreach ($points as $point) {
+            if (! is_array($point) || ! is_numeric($point['cost'] ?? null) || ! is_numeric($point['sell'] ?? null)) {
+                return false;
+            }
+        }
+
+        $adjustment = (string) ($matrix['gross_profit_adjustment'] ?? '100.00');
+
+        return is_numeric($adjustment);
     }
 
     /**

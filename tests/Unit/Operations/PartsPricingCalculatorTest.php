@@ -141,3 +141,30 @@ test('repeated progressive calculations are deterministic', function () {
 
     expect($calculator->suggest(12345, $matrix))->toBe($first);
 });
+
+test('very small positive costs interpolate on the first progressive segment', function () {
+    $calculator = app(PartsPricingCalculator::class);
+    $matrix = progressiveMatrix();
+
+    expect($calculator->suggest(1, $matrix)['suggested_price_cents'])->toBe(4)
+        ->and($calculator->suggest(50, $matrix)['suggested_price_cents'])->toBe(200)
+        ->and($calculator->suggest(499, $matrix)['suggested_price_cents'])->toBeGreaterThanOrEqual($calculator->suggest(498, $matrix)['suggested_price_cents']);
+});
+
+test('progressive margins generally decrease as acquisition cost rises', function () {
+    $calculator = app(PartsPricingCalculator::class);
+    $matrix = progressiveMatrix();
+    $cheap = $calculator->suggest(100, $matrix);
+    $ordinary = $calculator->suggest(10000, $matrix);
+    $expensive = $calculator->suggest(500000, $matrix);
+
+    expect((float) $cheap['margin_percentage'])->toBeGreaterThan((float) $ordinary['margin_percentage'])
+        ->and((float) $ordinary['margin_percentage'])->toBeGreaterThan((float) $expensive['margin_percentage'])
+        ->and($expensive['gross_profit_cents'])->toBeGreaterThan($ordinary['gross_profit_cents']);
+});
+
+test('negative acquisition cost is not priced', function () {
+    $calculator = app(PartsPricingCalculator::class);
+
+    expect($calculator->suggest(-100, progressiveMatrix()))->toBeNull();
+});

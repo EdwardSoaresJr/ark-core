@@ -91,7 +91,11 @@ class PartsPricingHistoricalSimulator
             $historicalSell = (int) $line->subtotal_cents;
             $costCents = $line->part_cost_cents;
             $customerType = $repairOrder?->customer?->customer_type;
-            $posture = (string) ($line->billing_posture ?? 'default');
+            $postureValue = $line->billing_posture;
+            if ($postureValue instanceof \BackedEnum) {
+                $postureValue = $postureValue->value;
+            }
+            $posture = (string) ($postureValue ?? 'default');
             $profile = $settings->customerTagBillingProfile($customerType);
             $channel = $this->channelLabel($posture, $customerType);
             $restricted = $preserveRestricted && (
@@ -190,7 +194,7 @@ class PartsPricingHistoricalSimulator
         $historicalProfit = $eligibleRevenue - $eligibleCost;
         $simulatedProfit = $eligibleSimulatedRevenue - $eligibleCost;
 
-        return [
+        $result = [
             'ok' => true,
             'population' => $population,
             'population_label' => $population === 'posted_sales'
@@ -222,7 +226,27 @@ class PartsPricingHistoricalSimulator
             'channels' => array_values($channels),
             'active_matrix_key' => $activeMatrix['key'] ?? null,
             'draft_matrix_key' => $draftMatrix['key'] ?? null,
+            'repair_orders_affected' => $cheaper + $dearer,
         ];
+
+        if (($options['include_active_comparison'] ?? true) === true && is_array($activeMatrix)) {
+            $activeResult = $this->simulate($from, $to, $activeMatrix, [
+                ...$options,
+                'include_active_comparison' => false,
+            ]);
+
+            if (($activeResult['ok'] ?? false) === true) {
+                $result['active_comparison'] = [
+                    'simulated_parts_sales_cents' => $activeResult['simulated_parts_sales_cents'],
+                    'simulated_gross_profit_cents' => $activeResult['simulated_gross_profit_cents'],
+                    'simulated_weighted_margin' => $activeResult['simulated_weighted_margin'],
+                    'gross_profit_difference_cents' => $result['simulated_gross_profit_cents'] - $activeResult['simulated_gross_profit_cents'],
+                    'revenue_difference_cents' => $result['simulated_parts_sales_cents'] - $activeResult['simulated_parts_sales_cents'],
+                ];
+            }
+        }
+
+        return $result;
     }
 
     /**

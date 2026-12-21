@@ -198,6 +198,111 @@ test('invalid progressive activation is rejected', function () {
     expect(ShopSettings::current()->fresh()->partsMatrixByKey('aft-parts')['pricing_method'] ?? 'matrix')->toBe('matrix');
 });
 
+test('progressive preview returns the reference selling price', function () {
+    $this->actingAs(partsPricingAdmin());
+
+    $this->postJson(route('operations.settings.shop.parts-pricing.preview'), [
+        'acquisition_cost' => '100.00',
+        'matrix' => [
+            'key' => 'aft-parts',
+            'name' => 'AFT Parts',
+            ...progressiveDraftPayload(),
+            'rows' => ShopSettings::DEFAULT_PARTS_MATRICES[1]['rows'],
+        ],
+    ])->assertOk()->assertJsonPath('preview.suggested_price_cents', 18500)
+        ->assertJsonPath('preview.pricing_method', 'progressive');
+});
+
+test('shop settings parts tab shows parts pricing controls', function () {
+    $this->actingAs(partsPricingAdmin());
+
+    $this->get(route('operations.settings.shop.edit', ['section' => 'financial', 'financial-tab' => 'parts']))
+        ->assertOk()
+        ->assertSee('Parts Pricing')
+        ->assertSee('Pricing Method')
+        ->assertSee('Historical Simulation')
+        ->assertSee('Price Preview');
+});
+
+test('historical simulation excludes unknown cost and preserves repairpal selling prices', function () {
+    $this->actingAs(partsPricingAdmin());
+
+    $customer = Customer::query()->create([
+        'first_name' => 'Channel',
+        'last_name' => 'Mix',
+        'customer_type' => 'Retail',
+    ]);
+    $vehicle = Vehicle::query()->create([
+        'customer_id' => $customer->id,
+        'year' => 2017,
+        'make' => 'Subaru',
+        'model' => 'Impreza',
+    ]);
+    $repairOrder = RepairOrder::query()->create([
+        'customer_id' => $customer->id,
+        'vehicle_id' => $vehicle->id,
+        'status' => RepairOrderStatus::Closed,
+        'concern_summary' => 'Mixed parts',
+        'posted_at' => now(),
+        'closed_at' => now(),
+    ]);
+    $retail = RepairOrderConcern::query()->create([
+        'repair_order_id' => $repairOrder->id,
+        'summary' => 'Retail part',
+        'disposition' => RepairOrderConcernDisposition::Approved,
+        'billing_posture' => 'customer_pay',
+    ]);
+    $repairPal = RepairOrderConcern::query()->create([
+        'repair_order_id' => $repairOrder->id,
+        'summary' => 'RepairPal part',
+        'disposition' => RepairOrderConcernDisposition::Approved,
+        'billing_posture' => 'repairpal',
+    ]);
+    RepairOrderLine::query()->create([
+        'repair_order_id' => $repairOrder->id,
+        'repair_order_concern_id' => $retail->id,
+        'type' => RepairOrderLineType::Part,
+        'description' => 'Unknown cost gasket',
+        'quantity' => '1.00',
+        'unit_price_cents' => 2500,
+        'part_cost_cents' => null,
+        'subtotal_cents' => 2500,
+        'pricing_matrix_key' => 'aft-parts',
+    ]);
+    $restricted = RepairOrderLine::query()->create([
+        'repair_order_id' => $repairOrder->id,
+        'repair_order_concern_id' => $repairPal->id,
+        'type' => RepairOrderLineType::Part,
+        'description' => 'RepairPal pump',
+        'quantity' => '1.00',
+        'unit_price_cents' => 9000,
+        'part_cost_cents' => 6000,
+        'subtotal_cents' => 9000,
+        'pricing_matrix_key' => 'aft-parts',
+    ]);
+
+    $response = $this->postJson(route('operations.settings.shop.parts-pricing.simulate'), [
+        'from' => now()->subDay()->toDateString(),
+        'to' => now()->addDay()->toDateString(),
+        'reprice_overrides' => true,
+        'matrix' => [
+            'key' => 'aft-parts',
+            'name' => 'AFT Parts',
+            ...progressiveDraftPayload(),
+            'rows' => ShopSettings::DEFAULT_PARTS_MATRICES[1]['rows'],
+        ],
+    ]);
+
+    $response->assertOk()
+        ->assertJsonPath('ok', true)
+        ->assertJsonPath('excluded.unknown_cost.count', 1)
+        ->assertJsonPath('excluded.restricted_channel.count', 1);
+
+    expect($restricted->fresh()->unit_price_cents)->toBe(9000)
+        ->and($response->json('simulated_parts_sales_cents'))->toBe(11500)
+        ->and($response->json('active_comparison.simulated_parts_sales_cents'))->not->toBeNull();
+});
+
 test('target recommendation saves a draft and does not activate', function () {
     $this->actingAs(partsPricingAdmin());
 

@@ -196,10 +196,78 @@
             <dt class="col-7">Simulated retail gross margin</dt><dd class="col-5" x-text="percent(simulation?.simulated_retail_weighted_margin)"></dd>
             <dt class="col-7">Gross profit difference</dt><dd class="col-5" x-text="money(simulation?.gross_profit_difference_cents)"></dd>
             <dt class="col-7">Revenue difference</dt><dd class="col-5" x-text="money(simulation?.revenue_difference_cents)"></dd>
+            <dt class="col-7">Repair orders affected</dt><dd class="col-5" x-text="simulation?.repair_orders_affected"></dd>
             <dt class="col-7">Repair orders cheaper</dt><dd class="col-5" x-text="simulation?.repair_orders_cheaper"></dd>
             <dt class="col-7">Repair orders more expensive</dt><dd class="col-5" x-text="simulation?.repair_orders_more_expensive"></dd>
             <dt class="col-7">Repair orders unchanged</dt><dd class="col-5" x-text="simulation?.repair_orders_unchanged"></dd>
         </dl>
+        <div class="mt-3" x-show="simulation?.active_comparison" x-cloak>
+            <div class="small text-secondary mb-1">Compared with the active pricing configuration</div>
+            <dl class="row small mb-2">
+                <dt class="col-7">Active configuration parts sales</dt><dd class="col-5" x-text="money(simulation?.active_comparison?.simulated_parts_sales_cents)"></dd>
+                <dt class="col-7">Active configuration gross profit</dt><dd class="col-5" x-text="money(simulation?.active_comparison?.simulated_gross_profit_cents)"></dd>
+                <dt class="col-7">Active configuration weighted gross margin</dt><dd class="col-5" x-text="percent(simulation?.active_comparison?.simulated_weighted_margin)"></dd>
+                <dt class="col-7">Gross profit versus active configuration</dt><dd class="col-5" x-text="money(simulation?.active_comparison?.gross_profit_difference_cents)"></dd>
+                <dt class="col-7">Revenue versus active configuration</dt><dd class="col-5" x-text="money(simulation?.active_comparison?.revenue_difference_cents)"></dd>
+            </dl>
+        </div>
+        <div class="table-responsive mt-3" x-show="simulation?.cost_ranges?.length" x-cloak>
+            <div class="small text-secondary mb-1">Acquisition cost range</div>
+            <table class="table table-sm">
+                <thead>
+                    <tr>
+                        <th>Range</th>
+                        <th>Lines</th>
+                        <th>Historical sales</th>
+                        <th>Simulated sales</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <template x-for="range in simulation.cost_ranges" :key="range.label">
+                        <tr>
+                            <td x-text="range.label"></td>
+                            <td x-text="range.lines"></td>
+                            <td x-text="money(range.historical_revenue_cents)"></td>
+                            <td x-text="money(range.simulated_revenue_cents)"></td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+        <div class="table-responsive mt-3" x-show="simulation?.channels?.length" x-cloak>
+            <div class="small text-secondary mb-1">Pricing channel</div>
+            <table class="table table-sm">
+                <thead>
+                    <tr>
+                        <th>Channel</th>
+                        <th>Lines</th>
+                        <th>Historical sales</th>
+                        <th>Simulated sales</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <template x-for="channel in simulation.channels" :key="channel.label">
+                        <tr>
+                            <td x-text="channel.label"></td>
+                            <td x-text="channel.lines"></td>
+                            <td x-text="money(channel.historical_revenue_cents)"></td>
+                            <td x-text="money(channel.simulated_revenue_cents)"></td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+        <div class="mt-3" x-show="simulation?.excluded" x-cloak>
+            <div class="small text-secondary mb-1">Records not repriced</div>
+            <dl class="row small mb-2">
+                <template x-for="item in excludedRows()" :key="item.key">
+                    <div class="contents">
+                        <dt class="col-7" x-text="item.label"></dt>
+                        <dd class="col-5" x-text="item.value"></dd>
+                    </div>
+                </template>
+            </dl>
+        </div>
         <p class="small text-secondary" x-text="simulation?.policy"></p>
         <p class="small text-secondary" x-text="simulation?.disclaimer"></p>
     </div>
@@ -334,6 +402,7 @@
                 if (! response.ok) {
                     this.errors = payload.errors || [payload.message || 'Preview could not be calculated.'];
                     this.preview = null;
+                    this.curve = [];
                     return;
                 }
                 this.errors = [];
@@ -423,6 +492,22 @@
                 if (! this.recommendation) return '';
                 const reason = this.recommendation.reason ? ' ' + this.recommendation.reason : '';
                 return this.recommendation.scope_label + ': achieved ' + this.recommendation.achieved_margin + '% with a ' + this.recommendation.gross_profit_adjustment + '% gross profit adjustment.' + reason;
+            },
+            excludedRows() {
+                const labels = {
+                    unknown_cost: 'Unknown acquisition cost',
+                    zero_cost: 'Zero acquisition cost',
+                    customer_supplied: 'Customer-supplied parts',
+                    missing_quantity: 'Missing quantity',
+                    invalid: 'Invalid historical records',
+                    restricted_channel: 'Restricted channels preserved',
+                    returns: 'Returns and credits',
+                };
+                return Object.entries(this.simulation?.excluded || {}).map(([key, item]) => ({
+                    key,
+                    label: labels[key] || key,
+                    value: (item?.count || 0) + ' lines · ' + this.money(item?.revenue_cents || 0),
+                }));
             },
             get curvePolyline() {
                 if (! this.curve.length) return '';

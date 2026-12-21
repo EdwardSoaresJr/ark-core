@@ -54,7 +54,8 @@ The owner simulation can use completed sold work or posted sales. Completed sold
 Default reference policy:
 
 - Reprice known-cost lines on the selected matrix, including historical overrides, and report that policy.
-- Keep recorded selling prices for RepairPal, warranty, internal, comeback, and warranty-no-markup lines.
+- Keep recorded selling prices for RepairPal, warranty, internal, comeback, and warranty-no-markup lines. Those preserved channels remain in the overall simulated weighted margin at their recorded selling prices.
+- Compare the draft result with the currently active configuration for the same period and population.
 - Price fluids with the fluids matrix.
 - Price a line on the matrix recorded on that line. A missing matrix key uses the shop default. A reconstruction that ignores recorded matrix keys will not match this simulation.
 - Exclude unknown cost, zero cost, customer-supplied parts, missing quantity, and returns from weighted margin, and report those counts and revenue.
