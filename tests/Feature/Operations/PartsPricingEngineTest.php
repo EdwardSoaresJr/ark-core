@@ -93,7 +93,14 @@ test('activating progressive pricing prices a new part line and leaves repairpal
     ], $repairOrder->fresh(['customer', 'concerns']));
 
     expect($preview['matrix_suggested_price_cents'])->toBe(18500)
+        ->and($preview['pricing_method'])->toBe('progressive')
         ->and($preview['parts_pricing_provenance']['pricing_method'])->toBe('progressive');
+
+    $this->get(route('operations.repair-orders.show', $repairOrder))
+        ->assertOk()
+        ->assertSee('sellFieldLabel()', false)
+        ->assertSee('Sell (progressive)', false)
+        ->assertSee('Sell (target margin)', false);
 
     $fluids = app(RepairOrderLinePricing::class)->previewFor([
         'type' => RepairOrderLineType::Part->value,

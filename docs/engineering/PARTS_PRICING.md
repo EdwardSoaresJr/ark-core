@@ -38,7 +38,7 @@ Progressive configuration is bounded so validation stays finite: at most 30 refe
 ## Resolution
 
 1. Customer-supplied and explicitly overridden sell prices stay operational exceptions.
-2. The repair order's frozen commercial profile selects the matrix definition, including its pricing method.
+2. The repair order's frozen commercial profile selects the matrix definition, including its pricing method. The add-part sell field names that method instead of calling every automatic price a matrix price.
 3. Concern billing posture and billing class choose which matrix applies.
 4. The shop default matrix applies only when no more specific assignment exists.
 5. Fluids, warranty, RepairPal, and other assigned matrices keep their own method. Changing the default retail method does not change those matrices.

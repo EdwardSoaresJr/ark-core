@@ -60,7 +60,7 @@
                 </select>
             </label>
             <label class="col-6 col-md-3">
-                <span class="form-label" x-text="pricingMode === 'matrix' && ! sellEdited ? 'Sell (from matrix)' : 'Sell price'"></span>
+                <span class="form-label" x-text="sellFieldLabel()"></span>
                 <input
                     name="unit_price"
                     x-model="sell"
