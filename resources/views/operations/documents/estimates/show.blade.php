@@ -337,7 +337,7 @@
                                                     @endif
                                                     @if ($line['type'] === 'part' && $line['matrix_suggested_price_cents'] !== null)
                                                         <span class="text-slate-300">·</span>
-                                                        <span>{{ $line['pricing_matrix_name'] ?: 'Matrix' }} suggested ${{ number_format($line['matrix_suggested_price_cents'] / 100, 2) }}</span>
+                                                        <span>{{ $line['pricing_matrix_name'] ?: 'Suggested price' }} suggested ${{ number_format($line['matrix_suggested_price_cents'] / 100, 2) }}</span>
                                                     @endif
                                                 </div>
                                             </div>

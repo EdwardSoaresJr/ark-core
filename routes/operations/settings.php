@@ -294,6 +294,17 @@ Route::middleware('permission:'.ArkCapability::SettingsManage->value)->group(fun
     Route::patch('/app/settings/shop/parts-matrices/{matrixKey}', [ShopFinancialSettingsController::class, 'updatePartsMatrix'])
         ->name('operations.settings.shop.parts-matrices.update');
 
+    Route::post('/app/settings/shop/parts-pricing/preview', [\App\Ark\Operations\Settings\PartsPricingSettingsController::class, 'preview'])
+        ->name('operations.settings.shop.parts-pricing.preview');
+    Route::post('/app/settings/shop/parts-pricing/{matrixKey}/draft', [\App\Ark\Operations\Settings\PartsPricingSettingsController::class, 'saveDraft'])
+        ->name('operations.settings.shop.parts-pricing.draft');
+    Route::post('/app/settings/shop/parts-pricing/{matrixKey}/activate', [\App\Ark\Operations\Settings\PartsPricingSettingsController::class, 'activate'])
+        ->name('operations.settings.shop.parts-pricing.activate');
+    Route::post('/app/settings/shop/parts-pricing/simulate', [\App\Ark\Operations\Settings\PartsPricingSettingsController::class, 'simulate'])
+        ->name('operations.settings.shop.parts-pricing.simulate');
+    Route::post('/app/settings/shop/parts-pricing/recommend', [\App\Ark\Operations\Settings\PartsPricingSettingsController::class, 'recommend'])
+        ->name('operations.settings.shop.parts-pricing.recommend');
+
     Route::delete('/app/settings/shop/parts-matrices/{matrixKey}', [ShopFinancialSettingsController::class, 'destroyPartsMatrix'])
         ->name('operations.settings.shop.parts-matrices.destroy');
 

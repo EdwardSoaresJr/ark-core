@@ -984,6 +984,21 @@ class ShopFinancialSettingsController
             $data['default_parts_matrix_key'] ?? null,
         );
 
+        $storedByKey = collect(ShopSettings::current()->parts_matrices ?: [])
+            ->filter(fn ($matrix): bool => is_array($matrix) && filled($matrix['key'] ?? null))
+            ->keyBy('key');
+
+        $partsMatrices = collect($partsMatrices)
+            ->map(function (array $matrix) use ($storedByKey): array {
+                $stored = $storedByKey->get($matrix['key']);
+
+                return is_array($stored)
+                    ? \App\Ark\Operations\PartsPricing\PartsPricingConfiguration::preserveStoredMethod($matrix, $stored)
+                    : $matrix;
+            })
+            ->values()
+            ->all();
+
         $this->ensureSingleDefaultPartsMatrix($partsMatrices);
 
         abort_unless(collect($partsMatrices)->contains(fn (array $matrix): bool => $matrix['key'] === $matrixKey), 404);
@@ -1200,7 +1215,7 @@ class ShopFinancialSettingsController
      * so a Billing Classes settings save cannot change discounts/fees on later recalculation.
      * Does not rewrite line amounts. Closed ROs are left null (recalc paths skip them).
      */
-    private function stampLivingRepairOrdersWithCurrentCommercialPricingProfile(ShopSettings $settings): void
+    public function stampLivingRepairOrdersWithCurrentCommercialPricingProfile(ShopSettings $settings): void
     {
         $profile = CommercialPricingProfile::fromShopSettings($settings)->toArray();
 
@@ -1219,7 +1234,7 @@ class ShopFinancialSettingsController
      * Schema-1 commercial stamps only stored matrix keys. Before matrix tier edits, freeze the
      * then-current matrix definitions onto those living ROs without rewriting line amounts.
      */
-    private function ensureLivingCommercialProfilesIncludePartsMatrices(ShopSettings $settings): void
+    public function ensureLivingCommercialProfilesIncludePartsMatrices(ShopSettings $settings): void
     {
         RepairOrder::query()
             ->where('status', '!=', RepairOrderStatus::Closed->value)

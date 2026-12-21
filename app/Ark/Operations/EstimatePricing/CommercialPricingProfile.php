@@ -468,6 +468,7 @@ final class CommercialPricingProfile
             'name' => (string) ($matrix['name'] ?? $matrix['key']),
             'is_default' => (bool) ($matrix['is_default'] ?? false),
             'rows' => $rows,
+            ...\App\Ark\Operations\PartsPricing\PartsPricingConfiguration::methodFields($matrix),
         ];
     }
 

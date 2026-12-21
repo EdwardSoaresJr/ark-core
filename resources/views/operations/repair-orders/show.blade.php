@@ -868,7 +868,7 @@
             },
             sellPlaceholder() {
                 if (this.type === 'part' && this.pricingMode === 'matrix') {
-                    return 'Matrix sell $';
+                    return 'Suggested sell $';
                 }
 
                 if (this.type === 'labor') {
