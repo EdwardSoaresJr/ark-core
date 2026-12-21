@@ -205,7 +205,6 @@
             @endcan
             </div>
         </div>
-    </div>
 @else
     <div class="d-flex align-items-center gap-2 flex-shrink-0 mb-2" data-comms-section-bar>
         <nav class="flex-fill overflow-auto ark-comms-lanes" aria-label="Communications sections" data-comms-section-nav>

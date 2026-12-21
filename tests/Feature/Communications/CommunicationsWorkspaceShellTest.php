@@ -293,6 +293,21 @@ test('the inbox renders in the Tabler shell with the split workspace and its hoo
 
     expect($main)->not->toContain('ark-legacy')
         ->and(commsTablerClassesOutsideIslands($main))->not->toMatch('/(^|\s)ops-/m');
+
+    $document = new DOMDocument;
+    $previous = libxml_use_internal_errors(true);
+    $document->loadHTML('<?xml encoding="utf-8"?>'.$html, LIBXML_NOERROR | LIBXML_NOWARNING);
+    libxml_clear_errors();
+    libxml_use_internal_errors($previous);
+    $xpath = new DOMXPath($document);
+    $live = $xpath->query('//*[@id="ops-comms-workspace-live"]')->item(0);
+    $container = $live?->parentNode;
+
+    expect($live)->not->toBeNull()
+        ->and($container)->toBeInstanceOf(DOMElement::class)
+        ->and($container->getAttribute('class'))->toContain('container-fluid')
+        ->and($container->parentNode)->toBeInstanceOf(DOMElement::class)
+        ->and($container->parentNode->getAttribute('class'))->toContain('page-body');
 });
 
 test('an open inbox thread keeps the composer, forms, and event bubble islands', function (): void {
