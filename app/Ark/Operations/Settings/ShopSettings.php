@@ -547,7 +547,7 @@ TEXT;
             return self::unsavedInstallDefaults();
         }
 
-        if (! Schema::hasTable('shop_settings')) {
+        if (! \App\Ark\Runtime\Database\SchemaPresence::hasTable('shop_settings')) {
             return self::unsavedInstallDefaults();
         }
 
@@ -2383,7 +2383,7 @@ TEXT;
      */
     public function customerReplyToAddress(): ?string
     {
-        if (Schema::hasColumn($this->getTable(), 'postmark_reply_to')) {
+        if (ShopSettingsSchema::has('postmark_reply_to')) {
             $stored = $this->getAttributes()['postmark_reply_to'] ?? null;
             if (filled($stored)) {
                 return (string) $stored;
@@ -2395,7 +2395,7 @@ TEXT;
 
     public function customerReplyToName(): ?string
     {
-        if (Schema::hasColumn($this->getTable(), 'postmark_reply_to_name')) {
+        if (ShopSettingsSchema::has('postmark_reply_to_name')) {
             $stored = $this->getAttributes()['postmark_reply_to_name'] ?? null;
             if (filled($stored)) {
                 return (string) $stored;

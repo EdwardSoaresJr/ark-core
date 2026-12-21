@@ -7,6 +7,7 @@ use App\Ark\Operations\Timeline\OperationalEventKind;
 use App\Ark\Operations\Timeline\OperationalEventSource;
 use App\Ark\Operations\Conversations\ConversationRecorder;
 use App\Ark\Operations\Customers\CustomerHubCommsTimeline;
+use App\Ark\Operations\PhoneNumber;
 use App\Ark\Operations\RepairOrders\RepairOrderStatus;
 use App\Ark\Operations\Settings\ShopSettings;
 use App\Ark\Operations\Telephony\CallSession;
@@ -104,7 +105,8 @@ test('customer hub comms timeline merges calls and messages chronologically', fu
 
 test('customer hub comms tab renders unified timeline filters', function () {
     $this->seed(ArkAuthorizationSeeder::class);
-        
+    bindFakeOutboundSms();
+
     ShopSettings::current()->update([
         'telephony_inbound_number' => '7195559999',
         'telephony_call_flow' => array_merge(ShopSettings::defaultTelephonyCallFlow(), [
@@ -180,4 +182,90 @@ test('customer hub comms updates returns messages newer than since id', function
         ->assertJsonPath('items.0.message_id', $second->id)
         ->assertJsonPath('items.0.filter', 'text')
         ->assertSee('Second ping.', false);
+});
+
+test('customer hub timeline includes Core sms when Platform connection data remains', function () {
+    $this->seed(ArkAuthorizationSeeder::class);
+    config()->set('services.ark_platform.communications_authority', true);
+    config()->set('services.ark_platform.communications_inbox', true);
+    config()->set('services.ark_platform.communications_core_mirror', false);
+
+    ShopSettings::current()->persistTrusted([
+        'platform_status' => 'connected',
+        'platform_credential' => 'test-platform-credential',
+        'platform_base_url' => 'https://cloud.test',
+    ]);
+
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $repairOrder = repairOrderForCommunication(RepairOrderStatus::InProgress, 'Platform Sms Customer');
+    $customer = $repairOrder->customer;
+    $customer->forceFill(['phone' => '7195554400'])->save();
+
+    app(ConversationRecorder::class)->recordInboundSms(
+        normalizedPhone: '7195554400',
+        body: 'Did anyone call me back?',
+        providerMessageSid: 'SMinbound01',
+        customer: $customer,
+    );
+
+    $this->actingAs($advisor);
+
+    $timeline = app(CustomerHubCommsTimeline::class)->buildForCustomer(
+        $customer,
+        PhoneNumber::normalize($customer->phone),
+        50,
+    );
+
+    expect($timeline)->not->toBeEmpty()
+        ->and($timeline->first()->source)->toBe(OperationalEventSource::ConversationMessage)
+        ->and($timeline->first()->body)->toBe('Did anyone call me back?')
+        ->and($timeline->first()->hubFilter())->toBe('text');
+
+    $this->get(route('operations.customers.show', $customer).'?tab=comms')
+        ->assertOk()
+        ->assertSee('Did anyone call me back?');
+});
+
+test('customer hub comms updates return Core sms newer than the last stamp', function () {
+    $this->seed(ArkAuthorizationSeeder::class);
+    config()->set('services.ark_platform.communications_authority', true);
+    config()->set('services.ark_platform.communications_inbox', true);
+    config()->set('services.ark_platform.communications_core_mirror', false);
+
+    ShopSettings::current()->persistTrusted([
+        'platform_status' => 'connected',
+        'platform_credential' => 'test-platform-credential',
+        'platform_base_url' => 'https://cloud.test',
+    ]);
+
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $repairOrder = repairOrderForCommunication(RepairOrderStatus::InProgress, 'Platform Sms Customer');
+    $customer = $repairOrder->customer;
+    $customer->forceFill(['phone' => '7195554400'])->save();
+    $recorder = app(ConversationRecorder::class);
+    $older = $recorder->recordInboundSms(
+        normalizedPhone: '7195554400',
+        body: 'Older text.',
+        providerMessageSid: 'SMold01',
+        customer: $customer,
+    );
+    $newer = $recorder->recordInboundSms(
+        normalizedPhone: '7195554400',
+        body: 'Reply just came in.',
+        providerMessageSid: 'SMnew01',
+        customer: $customer,
+    );
+
+    $this->actingAs($advisor)
+        ->getJson(route('operations.customers.hub-comms.updates', [
+            'customer' => $customer,
+            'since_message_id' => $older->id,
+        ]))
+        ->assertOk()
+        ->assertJsonCount(1, 'items')
+        ->assertJsonPath('items.0.message_id', $newer->id)
+        ->assertSee('Reply just came in.', false)
+        ->assertDontSee('Older text.', false);
+
+    expect(ConversationMessage::query()->count())->toBe(2);
 });

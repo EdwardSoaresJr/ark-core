@@ -25,3 +25,14 @@ function bindFailingOutboundSms(string $message = 'Outbound SMS failed.'): FakeO
 
     return $transport;
 }
+
+function fakeOutboundSmsCode(FakeOutboundSmsTransport $transport): string
+{
+    foreach ($transport->sent as $sent) {
+        if (preg_match('/(\d{6})/', (string) ($sent['body'] ?? ''), $matches) === 1) {
+            return $matches[1];
+        }
+    }
+
+    throw new RuntimeException('The shop SMS port did not send a verification code.');
+}

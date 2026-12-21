@@ -549,8 +549,11 @@ test('a failed estimate text does not move the repair order to waiting approval'
         ->assertJsonPath('message', 'Outbound SMS failed.');
 
     $token = EstimateAccessToken::query()->where('repair_order_id', $repairOrder->id)->first();
+    $failed = ConversationMessage::query()->sole();
 
-    expect(ConversationMessage::query()->count())->toBe(0)
+    expect($failed->direction)->toBe(OperationalCommunicationDirection::Outbound)
+        ->and($failed->metadata['delivery_status'] ?? null)->toBe('failed')
+        ->and($failed->metadata['idempotency_key'] ?? null)->not->toBeEmpty()
         ->and(CommunicationEvent::query()->where('event_type', OperationalCommunicationType::EstimateSent)->exists())->toBeFalse()
         ->and($repairOrder->fresh()->status->is(RepairOrderStatus::Estimate))->toBeTrue()
         ->and($concern->fresh()->disposition)->toBe(RepairOrderConcernDisposition::Recommended)

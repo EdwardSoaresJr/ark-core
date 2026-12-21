@@ -2,10 +2,12 @@
 
 namespace App\Ark\Operations\Messaging;
 
+use App\Ark\Operations\Communications\CommunicationsDeliveryResolver;
 use App\Ark\Operations\Appointments\Appointment;
 use App\Ark\Operations\Appointments\AppointmentStatus;
 use App\Ark\Operations\Conversations\ConversationMessage;
 use App\Ark\Operations\Conversations\ConversationRecorder;
+use App\Ark\Operations\Conversations\ConversationWork;
 use App\Ark\Operations\Conversations\InboundConversationPayload;
 use App\Ark\Operations\Conversations\SyncConversationTurnAction;
 use App\Ark\Operations\Settings\ShopDisplayTimezone;
@@ -23,9 +25,11 @@ final class ProcessMessageActionReplyAction
     public function __construct(
         private readonly FindOpenMessageActionContract $contracts,
         private readonly InboundSmsConversationIngress $ingress,
-        private readonly OutboundSmsTransport $transport,
+        private readonly CommunicationsDeliveryResolver $delivery,
         private readonly ConversationRecorder $recorder,
+        private readonly ConversationWork $conversations,
         private readonly SyncConversationTurnAction $syncTurn,
+        private readonly OutboundSmsLifecycle $lifecycle,
     ) {}
 
     /**
@@ -126,22 +130,12 @@ final class ProcessMessageActionReplyAction
         }
 
         try {
-            $result = $this->transport->send($fromPhone, $body);
             $inbound?->loadMissing('conversation');
-            $conversation = $inbound?->conversation;
+            $conversation = $inbound?->conversation ?? $this->conversations->ensureForPhone($fromPhone);
+            $operationKey = 'message-action:'.(string) ($inbound?->id ?? $fromPhone).':directions';
 
-            if ($conversation !== null) {
-                $this->recorder->recordSystemOutboundSms(
-                    $conversation,
-                    $body,
-                    $result->messageId,
-                    [
-                        MessageActionContract::META_ACTION => MessageActionKey::Address->value,
-                        'auto_reply_to' => MessageActionReply::Directions->value,
-                    ],
-                );
-                $this->syncTurn->execute($conversation->fresh());
-            }
+            $this->lifecycleDeliver($conversation, $fromPhone, $body, $operationKey);
+            $this->syncTurn->execute($conversation->fresh());
 
             return [
                 'handled' => true,
@@ -157,5 +151,29 @@ final class ProcessMessageActionReplyAction
                 'confirmation' => $body,
             ];
         }
+    }
+
+    private function lifecycleDeliver(\App\Ark\Operations\Conversations\Conversation $conversation, string $fromPhone, string $body, string $operationKey): void
+    {
+        $this->lifecycle->deliver(
+            idempotencyKey: $operationKey,
+            recordPending: fn () => $this->recorder->recordSystemOutboundSms(
+                $conversation,
+                $body,
+                '',
+                [
+                    MessageActionContract::META_ACTION => MessageActionKey::Address->value,
+                    'auto_reply_to' => MessageActionReply::Directions->value,
+                    'idempotency_key' => $operationKey,
+                    'delivery_status' => OutboundSmsLifecycle::PENDING,
+                    'delivery' => OutboundSmsLifecycle::PENDING,
+                ],
+            ),
+            send: fn () => $this->delivery->smsTransport()->send($fromPhone, $body, [], [[
+                'type' => 'idempotency_key',
+                'id' => $operationKey,
+            ]]),
+            afterAccepted: function (): void {},
+        );
     }
 }

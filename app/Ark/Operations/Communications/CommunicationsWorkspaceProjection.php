@@ -981,7 +981,8 @@ final class CommunicationsWorkspaceProjection
 
         return $query
             ->get()
-            ->reject(fn (Conversation $conversation): bool => $this->hidesAutomatedConfirmation($lane, $conversation))
+            ->reject(fn (Conversation $conversation): bool => $this->hidesAutomatedConfirmation($lane, $conversation)
+                || $this->hidesHandledWebsiteLead($lane, $conversation))
             ->pipe(function ($conversations) use ($lane) {
                 $leadsByConversationId = $this->conversationLeadResolver->mapForConversations($conversations);
 
@@ -2620,7 +2621,8 @@ final class CommunicationsWorkspaceProjection
 
         return $query
             ->get()
-            ->reject(fn (Conversation $conversation): bool => $this->hidesAutomatedConfirmation($lane, $conversation))
+            ->reject(fn (Conversation $conversation): bool => $this->hidesAutomatedConfirmation($lane, $conversation)
+                || $this->hidesHandledWebsiteLead($lane, $conversation))
             ->pipe(function ($conversations) use ($lane) {
                 $leadsByConversationId = $this->conversationLeadResolver->mapForConversations($conversations);
 
@@ -2952,7 +2954,8 @@ final class CommunicationsWorkspaceProjection
 
         return $query
             ->get()
-            ->reject(fn (Conversation $conversation): bool => $this->hidesAutomatedConfirmation($lane, $conversation))
+            ->reject(fn (Conversation $conversation): bool => $this->hidesAutomatedConfirmation($lane, $conversation)
+                || $this->hidesHandledWebsiteLead($lane, $conversation))
             ->pipe(function ($conversations) use ($lane) {
                 $leadsByConversationId = $this->conversationLeadResolver->mapForConversations($conversations);
 
@@ -3394,7 +3397,7 @@ final class CommunicationsWorkspaceProjection
 
             $activityLabel = $session->inboxActivityLabel();
             $item['channel'] = CommunicationsSurfaceChannel::Phone->value;
-            $item['channel_label'] = 'Phone';
+            $item['channel_label'] = 'Call';
             $item['snippet'] = $activityLabel;
             $item['sort_at'] = $callAt->toIso8601String();
             $item['age_label'] = $callAt->diffForHumans(short: true);
@@ -3466,7 +3469,10 @@ final class CommunicationsWorkspaceProjection
             'shop_hint' => null,
             'snippet' => $this->queueSnippet($latest),
             'channel_label' => $originLabel ?? $this->queueChannelLabel($latest),
-            'channel' => CommunicationsSurfaceChannel::forMessage($latest)?->value,
+            'channel' => CommunicationsSurfaceChannel::forMessage($latest)?->value
+                ?? ($conversation->contact_surface === ConversationContactSurface::Email
+                    ? CommunicationsSurfaceChannel::Email->value
+                    : null),
             'origin_label' => $originLabel,
             'reason' => $resolved ? 'Resolved' : ($conversation->waiting_on?->label() ?? 'Open'),
             'turn' => $turn,
@@ -3493,7 +3499,7 @@ final class CommunicationsWorkspaceProjection
         $item['channel_icon'] = $channel?->icon();
         $item['channel_text'] = $channel === null
             ? null
-            : (($item['channel_label'] ?? '') === 'MMS' ? 'MMS' : $channel->label());
+            : (in_array(($item['channel_label'] ?? ''), ['MMS', 'Call'], true) ? (string) $item['channel_label'] : $channel->label());
         $item['live_call'] = ($item['kind'] ?? '') === 'call'
             && in_array($item['call_status'] ?? '', [CallSessionStatus::Ringing->value, CallSessionStatus::Answered->value], true);
 
@@ -3764,6 +3770,44 @@ final class CommunicationsWorkspaceProjection
         }
 
         return $this->confirmationAudit->suppressFromShopTurn($conversation);
+    }
+
+    /**
+     * A contacted, lost, or spam website request is not shop-turn pressure by itself.
+     * A later customer message on the same conversation still belongs in the lane.
+     */
+    private function hidesHandledWebsiteLead(string $lane, Conversation $conversation): bool
+    {
+        if (! in_array($lane, ['needs', 'waiting'], true) || ! SchemaPresence::hasTable('leads')) {
+            return false;
+        }
+
+        $leads = Lead::query()
+            ->where('conversation_id', $conversation->id)
+            ->where('source', \App\Ark\Operations\Leads\LeadSource::Website)
+            ->get();
+        if ($leads->isEmpty()) {
+            return false;
+        }
+
+        $handled = $leads->every(function (Lead $lead): bool {
+            return $lead->first_contacted_at !== null
+                || in_array($lead->state, [
+                    \App\Ark\Operations\Leads\LeadState::Spam,
+                    \App\Ark\Operations\Leads\LeadState::Lost,
+                    \App\Ark\Operations\Leads\LeadState::Converted,
+                ], true);
+        });
+        if (! $handled) {
+            return false;
+        }
+
+        $conversation->unsetRelation('messages');
+        $conversation->load('messages');
+
+        return $conversation->messages->every(
+            fn ($message): bool => ($message->metadata['website_lead'] ?? false) === true,
+        );
     }
 
     private function emptySection(string $section): array

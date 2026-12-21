@@ -1,12 +1,13 @@
 <?php
 
+use App\Ark\Operations\Conversations\ConversationRecorder;
+use App\Ark\Operations\Conversations\ConversationWork;
 use App\Ark\Operations\RepairOrders\RepairOrderStatus;
 use App\Ark\Operations\Settings\ShopSettings;
 use App\Ark\Operations\Workstations\WorkstationPresence;
 use App\Ark\Runtime\Authorization\ArkRole;
 use App\Models\User;
 use Database\Seeders\ArkAuthorizationSeeder;
-use Illuminate\Support\Facades\Http;
 
 beforeEach(function () {
     $this->seed(ArkAuthorizationSeeder::class);
@@ -21,65 +22,37 @@ beforeEach(function () {
         'platform_credential' => 'test-platform-credential',
         'platform_base_url' => 'https://cloud.test',
     ]);
-
-    Http::fake([
-        'https://cloud.test/api/v1/services/communications/conversations*' => function ($request) {
-            if (str_contains($request->url(), '/read')) {
-                return Http::response(['ok' => true], 200);
-            }
-
-            if (str_contains($request->url(), '/conversations/pc_floor')) {
-                return Http::response([
-                    'ok' => true,
-                    'conversation' => [
-                        'public_id' => 'pc_floor',
-                        'contact_address' => '+17195557700',
-                        'core_customer_id' => null,
-                    ],
-                    'messages' => [
-                        [
-                            'public_id' => 'pm_out_1',
-                            'direction' => 'outbound',
-                            'body' => 'Your estimate is ready.',
-                            'occurred_at' => '2026-09-16T16:04:00Z',
-                            'delivery_status' => 'delivered',
-                        ],
-                        [
-                            'public_id' => 'pm_in_1',
-                            'direction' => 'inbound',
-                            'body' => 'Ok, please call me.',
-                            'occurred_at' => '2026-09-16T16:12:00Z',
-                        ],
-                    ],
-                ], 200);
-            }
-
-            return Http::response([
-                'ok' => true,
-                'conversations' => [[
-                    'public_id' => 'pc_floor',
-                    'contact_address' => '+17195557700',
-                    'core_customer_id' => null,
-                    'preview' => 'Ok, please call me.',
-                    'last_message_at' => '2026-09-16T16:12:00Z',
-                ]],
-            ], 200);
-        },
-    ]);
 });
 
-test('platform inbox names the thread from the customer phone when platform omits core_customer_id', function () {
+test('Core inbox names the thread from the customer phone', function () {
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
     $repairOrder = repairOrderForCommunication(RepairOrderStatus::InProgress, 'Maricruz Floor');
     $customer = $repairOrder->customer;
     $customer->forceFill(['phone' => '7195557700'])->save();
+    $conversation = app(ConversationWork::class)->ensureForPhone('7195557700', $customer);
+    $recorder = app(ConversationRecorder::class);
+    $recorder->recordOutboundSmsToConversation(
+        conversation: $conversation,
+        actor: $advisor,
+        body: 'Your estimate is ready.',
+        providerMessageSid: 'SM-floor-out',
+    );
+    $recorder->recordInboundSms(
+        normalizedPhone: '7195557700',
+        body: 'Ok, please call me.',
+        providerMessageSid: 'SM-floor-in',
+        customer: $customer,
+    );
 
     $this->actingAs($advisor)
         ->get(route('operations.communications.inbox'))
         ->assertRedirect();
 
     $this->actingAs($advisor)
-        ->get(route('operations.communications.inbox', ['filter' => 'needs']))
+        ->get(route('operations.communications.inbox', [
+            'filter' => 'needs',
+            'conversation' => $conversation->id,
+        ]))
         ->assertOk()
         ->assertSee('Maricruz Floor')
         ->assertSee('Your estimate is ready.')
@@ -90,20 +63,35 @@ test('platform inbox names the thread from the customer phone when platform omit
         ->assertSee('Scheduling')
         ->assertSee('Send Estimate')
         ->assertSee('Actions')
-        ->assertSee(route('operations.communications.platform-conversations.work', ['platformConversation' => 'pc_floor']), false)
+        ->assertSee(route('operations.communications.conversations.work', $conversation), false)
         ->assertDontSee('Mark handled', false)
         ->assertDontSee('No customer', false);
 });
 
-test('platform inbox fragment poll keeps platform messages instead of replacing with core', function () {
+test('Core inbox fragment poll keeps Core messages', function () {
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
     $repairOrder = repairOrderForCommunication(RepairOrderStatus::InProgress, 'Maricruz Floor');
-    $repairOrder->customer->forceFill(['phone' => '7195557700'])->save();
+    $customer = $repairOrder->customer;
+    $customer->forceFill(['phone' => '7195557700'])->save();
+    $conversation = app(ConversationWork::class)->ensureForPhone('7195557700', $customer);
+    $recorder = app(ConversationRecorder::class);
+    $recorder->recordOutboundSmsToConversation(
+        conversation: $conversation,
+        actor: $advisor,
+        body: 'Your estimate is ready.',
+        providerMessageSid: 'SM-floor-out-2',
+    );
+    $recorder->recordInboundSms(
+        normalizedPhone: '7195557700',
+        body: 'Ok, please call me.',
+        providerMessageSid: 'SM-floor-in-2',
+        customer: $customer,
+    );
 
     $this->actingAs($advisor)
         ->getJson(route('operations.communications.workspace.fragment', [
             'section' => 'inbox',
-            'platform_conversation' => 'pc_floor',
+            'conversation' => $conversation->id,
         ]))
         ->assertOk()
         ->assertJsonPath('unchanged', false)

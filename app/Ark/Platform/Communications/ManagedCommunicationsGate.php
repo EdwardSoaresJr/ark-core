@@ -37,8 +37,8 @@ class ManagedCommunicationsGate
 
     public function inbox(): bool
     {
-        return $this->authority()
-            && (bool) config('services.ark_platform.communications_inbox', true);
+        // Core conversations are the shop Inbox. A platform transcript is not a second authority.
+        return false;
     }
 
     public static function platformSend(): bool

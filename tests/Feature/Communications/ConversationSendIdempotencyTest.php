@@ -57,12 +57,13 @@ test('a conversation send hands its idempotency key to the transport so a retry 
     expect($this->sent->contexts)->toBe([[['type' => 'idempotency_key', 'id' => 'conversation-send:compose-123']]]);
 });
 
-test('a conversation send without a key passes no idempotency context', function (): void {
+test('a conversation send without a caller key is refused', function (): void {
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
 
-    app(SendOutboundContactMessageAction::class)->execute(idempotencyConversation(), $advisor, 'Your car is ready.');
+    expect(fn () => app(SendOutboundContactMessageAction::class)->execute(idempotencyConversation(), $advisor, 'Your car is ready.'))
+        ->toThrow(RuntimeException::class, 'stable idempotency key');
 
-    expect($this->sent->contexts)->toBe([[]]);
+    expect($this->sent->contexts)->toBe([]);
 });
 
 test('a repeated key the transport answers with the first send is not recorded again', function (): void {

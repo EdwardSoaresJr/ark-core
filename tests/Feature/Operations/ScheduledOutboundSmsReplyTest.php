@@ -38,6 +38,7 @@ test('tomorrow morning schedules sms reply without sending', function () {
 
     $this->actingAs($advisor)
         ->postJson(route('operations.customers.conversation-messages.store', $customer), [
+            'idempotency_key' => 'test-send-16',
             'body' => 'We will call you tomorrow with an update.',
             'timing' => 'tomorrow_morning',
         ])
@@ -69,6 +70,7 @@ test('send now cancels pending scheduled sms reply before sending', function () 
 
     $this->actingAs($advisor)
         ->postJson(route('operations.customers.conversation-messages.store', $customer), [
+            'idempotency_key' => 'test-send-17',
             'body' => 'Scheduled draft',
             'timing' => 'tomorrow_morning',
         ])
@@ -76,6 +78,7 @@ test('send now cancels pending scheduled sms reply before sending', function () 
 
     $response = $this->actingAs($advisor)
         ->postJson(route('operations.customers.conversation-messages.store', $customer), [
+            'idempotency_key' => 'test-send-18',
             'body' => 'Sending now instead',
             'timing' => 'now',
         ]);
@@ -145,6 +148,7 @@ test('scheduled sms job supersedes when shop already replied after requested_at'
         customer: $customer,
         actor: $advisor,
         body: 'Manual reply already went out',
+        idempotencyKey: 'scheduled-manual-1',
     );
 
     (new DispatchScheduledOutboundSmsReplyJob($row->id))->handle(
@@ -190,6 +194,7 @@ test('scheduled sms rejects attachments', function () {
 
     $this->actingAs($advisor)
         ->post(route('operations.customers.conversation-messages.store', $customer), [
+            'idempotency_key' => 'test-send-19',
             'body' => 'With photo',
             'timing' => 'tomorrow_morning',
             'attachment' => Illuminate\Http\UploadedFile::fake()->image('part.jpg'),
@@ -209,6 +214,7 @@ test('saturday night schedules monday morning when weekend is closed', function 
 
     $this->actingAs($advisor)
         ->postJson(route('operations.customers.conversation-messages.store', $customer), [
+            'idempotency_key' => 'test-send-20',
             'body' => 'See you Monday.',
             'timing' => 'tomorrow_morning',
         ])
@@ -231,6 +237,7 @@ test('advisor can schedule sms reply for a chosen open morning', function () {
 
     $this->actingAs($advisor)
         ->postJson(route('operations.customers.conversation-messages.store', $customer), [
+            'idempotency_key' => 'test-send-21',
             'body' => 'Tuesday works better.',
             'timing' => 'tomorrow_morning',
             'scheduled_for' => $tuesdayMorning,

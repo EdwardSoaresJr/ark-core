@@ -105,27 +105,15 @@ test('inbox timeline shows the appointment request before the acknowledgement te
         at: '2026-09-27T08:08:00Z',
     );
 
-    websiteLeadTimelineFakePlatformThread('pc_aja', '+17195550164', [
-        [
-            'public_id' => 'pm_code',
-            'direction' => 'outbound',
-            'body' => 'Your verification code is 100200',
-            'occurred_at' => '2026-09-27T08:04:00Z',
-            'delivery_status' => 'delivered',
-        ],
-        [
-            'public_id' => 'pm_ack',
-            'direction' => 'outbound',
-            'body' => 'We received your appointment request. We will confirm the appointment time with you soon.',
-            'occurred_at' => '2026-09-27T08:09:00Z',
-            'delivery_status' => 'delivered',
-        ],
+    websiteLeadTimelineRecordCoreMessages($advisor, $lead, [
+        ['body' => 'Your verification code is 100200', 'occurred_at' => '2026-09-27T08:04:00Z'],
+        ['body' => 'We received your appointment request. We will confirm the appointment time with you soon.', 'occurred_at' => '2026-09-27T08:09:00Z'],
     ]);
 
     $this->actingAs($advisor)
         ->get(route('operations.communications.inbox', [
             'filter' => 'needs',
-            'platform_conversation' => 'pc_aja',
+            'conversation' => $lead->conversation_id,
         ]))
         ->assertOk()
         ->assertSee('data-website-request="'.$lead->id.'"', false)
@@ -160,20 +148,14 @@ test('inbox timeline shows a website message that is not an appointment', functi
         at: '2026-09-26T07:02:00Z',
     );
 
-    websiteLeadTimelineFakePlatformThread('pc_thomas', '+12025550111', [
-        [
-            'public_id' => 'pm_thomas_ack',
-            'direction' => 'outbound',
-            'body' => 'We received your request. A service advisor will review it and follow up soon.',
-            'occurred_at' => '2026-09-26T07:03:00Z',
-            'delivery_status' => 'undelivered',
-        ],
+    websiteLeadTimelineRecordCoreMessages($advisor, $lead, [
+        ['body' => 'We received your request. A service advisor will review it and follow up soon.', 'occurred_at' => '2026-09-26T07:03:00Z', 'delivery_status' => 'undelivered'],
     ]);
 
     $this->actingAs($advisor)
         ->get(route('operations.communications.inbox', [
             'filter' => 'needs',
-            'platform_conversation' => 'pc_thomas',
+            'conversation' => $lead->conversation_id,
         ]))
         ->assertOk()
         ->assertSee('data-website-request="'.$lead->id.'"', false)
@@ -190,19 +172,16 @@ test('inbox timeline shows a website message that is not an appointment', functi
 test('a text thread with no website lead does not invent a request card', function (): void {
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
 
-    websiteLeadTimelineFakePlatformThread('pc_plain', '+17195557700', [
-        [
-            'public_id' => 'pm_plain',
-            'direction' => 'inbound',
-            'body' => 'Can I drop the truck off tomorrow?',
-            'occurred_at' => '2026-09-27T15:00:00Z',
-        ],
-    ]);
+    $plain = app(ConversationRecorder::class)->recordInboundSms(
+        normalizedPhone: '7195557700',
+        body: 'Can I drop the truck off tomorrow?',
+        providerMessageSid: 'SM-plain-thread',
+    );
 
     $this->actingAs($advisor)
         ->get(route('operations.communications.inbox', [
             'filter' => 'needs',
-            'platform_conversation' => 'pc_plain',
+            'conversation' => $plain->conversation_id,
         ]))
         ->assertOk()
         ->assertSee('Can I drop the truck off tomorrow?')
@@ -251,41 +230,25 @@ function websiteRequestLead(
 }
 
 /**
- * @param  list<array<string, mixed>>  $messages
+ * @param  list<array{body: string, occurred_at: string, delivery_status?: string}>  $messages
  */
-function websiteLeadTimelineFakePlatformThread(string $publicId, string $contact, array $messages): void
+function websiteLeadTimelineRecordCoreMessages(User $advisor, Lead $lead, array $messages): void
 {
-    $last = $messages[array_key_last($messages)] ?? [];
+    $conversation = \App\Ark\Operations\Conversations\Conversation::query()->findOrFail($lead->conversation_id);
+    $participant = app(\App\Ark\Operations\Conversations\ConversationParticipantResolver::class)->advisor($conversation, $advisor);
 
-    Http::fake([
-        'https://cloud.test/api/v1/services/communications/conversations*' => function ($request) use ($publicId, $contact, $messages, $last) {
-            if (str_contains($request->url(), '/read')) {
-                return Http::response(['ok' => true], 200);
-            }
-
-            if (str_contains($request->url(), '/conversations/'.$publicId)) {
-                return Http::response([
-                    'ok' => true,
-                    'conversation' => [
-                        'public_id' => $publicId,
-                        'contact_address' => $contact,
-                        'core_customer_id' => null,
-                    ],
-                    'messages' => $messages,
-                ], 200);
-            }
-
-            return Http::response([
-                'ok' => true,
-                'conversations' => [[
-                    'public_id' => $publicId,
-                    'contact_address' => $contact,
-                    'core_customer_id' => null,
-                    'preview' => (string) ($last['body'] ?? ''),
-                    'last_message_at' => $last['occurred_at'] ?? now()->toIso8601String(),
-                    'unread' => true,
-                ]],
-            ], 200);
-        },
-    ]);
+    foreach ($messages as $index => $message) {
+        app(ConversationRecorder::class)->record(
+            $conversation,
+            $participant,
+            \App\Ark\Operations\Communications\OperationalCommunicationChannel::Sms,
+            \App\Ark\Operations\Communications\OperationalCommunicationDirection::Outbound,
+            $message['body'],
+            Carbon::parse($message['occurred_at']),
+            array_filter([
+                'twilio_message_sid' => 'SM-lead-'.$lead->id.'-'.$index,
+                'delivery_status' => $message['delivery_status'] ?? 'delivered',
+            ]),
+        );
+    }
 }

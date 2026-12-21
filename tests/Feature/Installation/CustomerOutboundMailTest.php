@@ -61,6 +61,7 @@ it('prefers ark mail over installation smtp when platform mail is configured', f
         operation: 'estimate.send',
         recipientEmail: 'customer@example.test',
         variables: ['shop_name' => 'Demo'],
+        idempotencyKey: 'estimate-email:mail-preference',
     );
 
     expect($result->ok())->toBeTrue();
@@ -80,6 +81,7 @@ it('does not treat not-configured as success', function () {
         operation: 'estimate.send',
         recipientEmail: 'customer@example.test',
         variables: ['shop_name' => 'Demo'],
+        idempotencyKey: 'estimate-email:not-configured',
     );
 
     expect($result->status)->toBe(TransactionalMailResult::STATUS_NOT_CONFIGURED)

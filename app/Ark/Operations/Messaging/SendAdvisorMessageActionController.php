@@ -24,6 +24,7 @@ class SendAdvisorMessageActionController
 
         $data = $request->validate([
             'repair_order_id' => ['nullable', 'integer', 'exists:repair_orders,id'],
+            'idempotency_key' => ['required', 'string', 'max:120'],
         ]);
 
         $repairOrder = null;
@@ -40,7 +41,7 @@ class SendAdvisorMessageActionController
         }
 
         try {
-            $result = $send->execute($customer, $request->user(), $messageAction, $repairOrder);
+            $result = $send->execute($customer, $request->user(), $messageAction, $repairOrder, idempotencyKey: $data['idempotency_key']);
         } catch (RuntimeException $exception) {
             return response()->json(['message' => $exception->getMessage()], 422);
         }

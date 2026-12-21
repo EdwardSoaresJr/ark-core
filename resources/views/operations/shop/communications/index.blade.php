@@ -47,9 +47,9 @@
             <div class="alert alert-success" role="status">{{ session('status') }}</div>
         @endif
 
-        @if ($errors->has('device') || $errors->has('mac_address') || $errors->has('name') || $errors->has('model'))
+        @if ($errors->has('device') || $errors->has('mac_address') || $errors->has('name') || $errors->has('model') || $errors->has('extension'))
             <div class="alert alert-danger" role="alert">
-                @foreach (['device', 'mac_address', 'name', 'model', 'workstation_id'] as $field)
+                @foreach (['device', 'mac_address', 'name', 'model', 'workstation_id', 'extension'] as $field)
                     @error($field)
                         <div>{{ $message }}</div>
                     @enderror

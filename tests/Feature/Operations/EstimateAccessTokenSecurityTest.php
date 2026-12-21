@@ -17,7 +17,6 @@ use App\Ark\Operations\Vehicles\Vehicle;
 use App\Ark\Runtime\Authorization\ArkRole;
 use App\Models\User;
 use Database\Seeders\ArkAuthorizationSeeder;
-use Illuminate\Support\Facades\Http;
 
 beforeEach(function () {
     $this->seed(ArkAuthorizationSeeder::class);
@@ -70,15 +69,7 @@ test('estimate token lookup uses sha256 hash comparison', function () {
 });
 
 test('resending estimate link creates a new token row without invalidating prior links', function () {
-    Http::fake([
-        'https://api.twilio.com/*' => Http::response([
-            'sid' => 'SMestimate-security',
-            'status' => 'queued',
-        ], 201),
-    ]);
-
-    config()->set('services.twilio.auth_token', 'test-token');
-    config()->set('services.twilio.account_sid', 'ACtestaccount');
+    bindFakeOutboundSms('SMestimate-security');
 
     ShopSettings::current()->update([
         'telephony_inbound_number' => '7195559999',

@@ -179,6 +179,38 @@ test('reminder command sends day-before and hours-before texts when due', functi
     Carbon::setTestNow();
 });
 
+test('an automated appointment reminder does not alter conversation posture', function () {
+    bindFakeOutboundSms('SMh08remind1');
+
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $customer = appointmentSmsCustomer();
+    $starts = Carbon::parse('2026-07-20 09:00:00');
+    $appointment = appointmentForSms($advisor, $customer, $starts);
+    $appointment->forceFill([
+        'reminder_day_before' => true,
+        'reminder_hours_before' => 1,
+    ])->save();
+
+    $phone = PhoneNumber::normalize((string) $customer->phone);
+    $conversation = app(\App\Ark\Operations\Conversations\ConversationWork::class)->ensureForPhone($phone, $customer);
+    $conversation->forceFill([
+        'status' => \App\Ark\Operations\Conversations\ConversationStatus::Open,
+        'waiting_on' => \App\Ark\Operations\Conversations\ConversationWaitingOn::Customer,
+        'owned_by_user_id' => null,
+        'follow_up_due_at' => now()->addDay()->startOfMinute(),
+        'posture_changed_at' => now()->subHour()->startOfSecond(),
+    ])->save();
+    $posture = $conversation->fresh()->only(['status', 'waiting_on', 'owned_by_user_id', 'follow_up_due_at', 'posture_changed_at']);
+
+    Carbon::setTestNow(ShopDisplayTimezone::parseLocal('2026-07-19 09:00')->utc());
+    $this->artisan('appointments:send-reminders')->assertSuccessful();
+
+    expect(ConversationMessage::query()->count())->toBe(1)
+        ->and($conversation->fresh()->only(array_keys($posture)))->toEqual($posture);
+
+    Carbon::setTestNow();
+});
+
 test('reminder due helpers respect windows', function () {
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
     $customer = appointmentSmsCustomer();

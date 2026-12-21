@@ -71,10 +71,9 @@ test('advisor can open attention and internal workspace shells', function (): vo
 });
 
 test('attention workspace thread renders inbound mms image attachments', function (): void {
-    \Illuminate\Support\Facades\Http::fake([
-        'https://api.twilio.com/*' => \Illuminate\Support\Facades\Http::response('image-bytes', 200, ['Content-Type' => 'image/jpeg']),
-    ]);
-    config()->set('services.twilio.auth_token', null);
+    \Illuminate\Support\Facades\Http::fake();
+    \Illuminate\Support\Facades\Storage::fake('local');
+    config()->set('services.twilio.auth_token', 'test-token');
     config()->set('broadcasting.default', 'null');
 
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
@@ -86,7 +85,7 @@ test('attention workspace thread renders inbound mms image attachments', functio
         'customer_type' => 'Retail',
     ]);
 
-    $this->post(route('webhooks.communications.twilio.messaging.incoming'), [
+    signedTwilioPost(route('webhooks.communications.twilio.messaging.incoming'), [
         'MessageSid' => 'SMworkspacemms001',
         'From' => '+17196416535',
         'To' => '+17195559999',
@@ -100,6 +99,15 @@ test('attention workspace thread renders inbound mms image attachments', functio
     $message = \App\Ark\Operations\Conversations\ConversationMessage::query()->sole();
     $attachment = \App\Ark\Operations\Conversations\ConversationMessageAttachment::query()->sole();
 
+    // Core displays a stored attachment. Provider media retrieval stays with the hosted adapter.
+    $storagePath = 'mms-inbound/workspace-photo.jpg';
+    \Illuminate\Support\Facades\Storage::disk('local')->put($storagePath, 'image-bytes');
+    $attachment->forceFill([
+        'storage_path' => $storagePath,
+        'provider_url' => null,
+        'byte_size' => strlen('image-bytes'),
+    ])->save();
+
     $attachmentUrl = route('operations.conversation-attachments.show', [
         'conversation' => $conversation,
         'message' => $message,
@@ -109,9 +117,15 @@ test('attention workspace thread renders inbound mms image attachments', functio
     $this->actingAs($advisor)
         ->get(CommunicationsNeedsYou::url(['conversation' => $conversation->id]))
         ->assertOk()
-        ->assertSee('ops-attachment-thumb', false)
         ->assertSee($attachmentUrl, false)
-        ->assertSee('ops-attachment-thumb__image', false);
+        ->assertSee('alt="Attachment"', false)
+        ->assertDontSee('api.twilio.com', false)
+        ->assertDontSee('Attachment unavailable', false);
+
+    $this->actingAs($advisor)
+        ->get($attachmentUrl)
+        ->assertOk()
+        ->assertHeader('Content-Type', 'image/jpeg');
 });
 
 test('internal channel workspace shows read only thread shell', function (): void {
@@ -279,6 +293,25 @@ test('the inbox renders in the Tabler shell with the split workspace and its hoo
 
     expect($main)->not->toContain('ark-legacy')
         ->and(commsTablerClassesOutsideIslands($main))->not->toMatch('/(^|\s)ops-/m');
+
+    $document = new DOMDocument;
+    $previous = libxml_use_internal_errors(true);
+    $document->loadHTML('<?xml encoding="utf-8"?>'.$html, LIBXML_NOERROR | LIBXML_NOWARNING);
+    libxml_clear_errors();
+    libxml_use_internal_errors($previous);
+    $xpath = new DOMXPath($document);
+    $live = $xpath->query('//*[@id="ops-comms-workspace-live"]')->item(0);
+    $container = $live?->parentNode;
+
+    expect($live)->not->toBeNull()
+        ->and($container)->toBeInstanceOf(DOMElement::class)
+        ->and($container->getAttribute('class'))->toContain('container-fluid')
+        ->and($container->parentNode)->toBeInstanceOf(DOMElement::class)
+        ->and($container->parentNode->getAttribute('class'))->toContain('page-body');
+
+    $css = (string) file_get_contents(resource_path('css/tabler.css'));
+    expect($css)->toContain(".ark-split.ark-comms-thread-open [data-comms-section-nav] {\n        display: none !important;\n    }")
+        ->and($css)->toContain("@media (max-height: 640px) {\n    .ark-split [data-comms-composer],\n    .ark-split [data-comms-composer-idle] {\n        flex: 0 1 auto;\n        min-height: 7rem;\n        max-height: 42%;\n        overflow-y: auto;\n    }");
 });
 
 test('an open inbox thread keeps the composer, forms, and event bubble islands', function (): void {
@@ -410,6 +443,8 @@ test('stations and phones pages render in the Tabler shell with their forms', fu
     commsTablerFakeHttp();
     $admin = commsTablerAdmin();
     ShopSettings::forgetCurrent();
+    \Tests\Support\FakeStanclTenancy::enable();
+    config()->set('voice-transport.sip_registrar', 'example.sip.twilio.com');
 
     $setup = $this->actingAs($admin)
         ->get(route('operations.shop.communications'))
@@ -733,6 +768,9 @@ test('all inbox keeps resolved waiting needs and unmatched discoverable', functi
         ->assertSee('SMS', false)
         ->assertSee('Calls &amp; VM', false)
         ->assertSee('data-comms-compact-toolbar', false)
+        ->assertSee('data-comms-folder-scroll', false)
+        ->assertSee('data-comms-folder="archived"', false)
+        ->assertSee('data-comms-folder="spam"', false)
         ->assertSee('Calls library', false)
         ->assertSee('History', false);
 });

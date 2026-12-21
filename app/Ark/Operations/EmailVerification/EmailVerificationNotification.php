@@ -5,7 +5,6 @@ namespace App\Ark\Operations\EmailVerification;
 use App\Ark\Installation\Mail\CustomerOutboundMail;
 use App\Ark\Mail\TransactionalMailOperation;
 use App\Support\Mail\ShopMailBranding;
-use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
@@ -20,7 +19,7 @@ final class EmailVerificationNotification
         return $this->mail->canSend();
     }
 
-    public function send(string $email, string $plainCode): void
+    public function send(string $email, string $plainCode, int $verificationId): void
     {
         if (! $this->mail->canSend()) {
             throw new RuntimeException("Email isn't configured yet.");
@@ -36,7 +35,7 @@ final class EmailVerificationNotification
                 'code' => $plainCode,
                 'expires_in' => $ttl.' minutes',
             ],
-            idempotencyKey: 'booking-identity-'.Str::uuid(),
+            idempotencyKey: 'booking-identity:'.$verificationId,
         );
 
         if (! $result->ok()) {

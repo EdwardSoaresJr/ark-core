@@ -96,6 +96,7 @@ class DispatchScheduledOutboundSmsReplyJob implements ShouldQueue
                 repairOrder: $repairOrder,
                 conversation: $conversation,
                 toPhone: $row->recipient_phone,
+                idempotencyKey: 'scheduled-outbound:'.$row->id,
             );
 
             $row->forceFill([

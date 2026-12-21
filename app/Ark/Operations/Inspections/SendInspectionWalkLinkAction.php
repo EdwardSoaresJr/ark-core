@@ -2,17 +2,15 @@
 
 namespace App\Ark\Operations\Inspections;
 
+use App\Ark\Operations\Communications\CommunicationsDeliveryResolver;
 use App\Ark\Operations\Messaging\OutboundDeliveryMode;
 use App\Ark\Operations\Messaging\ResolvePhoneSmsCapabilityAction;
-use App\Ark\Operations\Messaging\OutboundSmsTransport;
 use App\Ark\Operations\PhoneNumber;
 use App\Ark\Operations\RepairOrders\RepairOrder;
-use App\Ark\Operations\Settings\ShopIntegrationCredentials;
 use App\Ark\Runtime\Authorization\ArkRole;
 use App\Ark\Installation\Mail\CustomerOutboundMail;
 use App\Models\User;
 use App\Support\Mail\ShopMailBranding;
-use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
@@ -23,9 +21,8 @@ use RuntimeException;
 final class SendInspectionWalkLinkAction
 {
     public function __construct(
-        private readonly OutboundSmsTransport $sms,
+        private readonly CommunicationsDeliveryResolver $delivery,
         private readonly ResolvePhoneSmsCapabilityAction $smsCapability,
-        private readonly ShopIntegrationCredentials $credentials,
         private readonly CustomerOutboundMail $mail,
     ) {}
 
@@ -50,7 +47,7 @@ final class SendInspectionWalkLinkAction
         $emailSent = false;
 
         if ($delivery->includesSms()) {
-            $this->sendSms($recipient, $smsBody);
+            $this->sendSms($repairOrder, $recipient, $smsBody, $walkUrl);
             $smsSent = true;
         }
 
@@ -91,9 +88,9 @@ final class SendInspectionWalkLinkAction
         }
     }
 
-    private function sendSms(User $recipient, string $body): void
+    private function sendSms(RepairOrder $repairOrder, User $recipient, string $body, string $walkUrl): void
     {
-        if (! $this->credentials->messagingConfigured()) {
+        if (! $this->delivery->smsReady()) {
             throw new RuntimeException('Outbound SMS is not configured.');
         }
 
@@ -108,7 +105,10 @@ final class SendInspectionWalkLinkAction
         }
 
         $this->smsCapability->assertCapableOrFail($phone);
-        $this->sms->send($phone, $body);
+        $this->delivery->smsTransport()->send($phone, $body, [], [[
+            'type' => 'idempotency_key',
+            'id' => 'inspection-walk:'.$repairOrder->id.':'.$recipient->id.':'.sha1($walkUrl),
+        ]]);
     }
 
     private function sendEmail(
@@ -136,7 +136,7 @@ final class SendInspectionWalkLinkAction
                 'repair_order_label' => $roLabel,
                 'walk_url' => $walkUrl,
             ],
-            idempotencyKey: 'inspection-walk-'.Str::uuid(),
+            idempotencyKey: 'inspection-walk-email:'.$recipient->id.':'.sha1($walkUrl),
         );
 
         if (! $result->ok()) {

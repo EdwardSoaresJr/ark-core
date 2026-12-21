@@ -36,6 +36,7 @@ test('messenger outbound api returns not configured', function () {
 
     $this->actingAs($advisor)
         ->postJson(route('operations.customers.conversation-messages.store', $customer), [
+            'idempotency_key' => 'test-send-8',
             'channel' => 'messenger',
             'body' => 'Hello',
         ])

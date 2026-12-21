@@ -3383,8 +3383,9 @@ body:is(.ops-deposit-modal-open, :has(.ops-review-rail--payment-open)) .ark-topb
 /* On a phone an open conversation takes the screen: the back button replaces the page title and section tabs. */
 @media (max-width: 991.98px) {
     .page:has(.ark-split.ark-comms-thread-open) .ark-page-context,
+    /* The inbox filter bar is a Bootstrap flex row; d-flex is !important, so the open thread must override it. */
     .ark-split.ark-comms-thread-open [data-comms-section-nav] {
-        display: none;
+        display: none !important;
     }
 
     .ark-split.ark-comms-thread-open > .page-body {
@@ -3403,6 +3404,24 @@ body:is(.ops-deposit-modal-open, :has(.ops-review-rail--payment-open)) .ark-topb
 
     .ark-split [data-comms-composer] textarea {
         height: 3.5rem;
+    }
+}
+
+/*
+ * A phone keyboard shrinks the visual viewport. Keep the thread card inside that height:
+ * messages still scroll, and the composer scrolls inside the card so Send stays reachable.
+ */
+@media (max-height: 640px) {
+    .ark-split [data-comms-composer],
+    .ark-split [data-comms-composer-idle] {
+        flex: 0 1 auto;
+        min-height: 7rem;
+        max-height: 42%;
+        overflow-y: auto;
+    }
+
+    .ark-split .ark-comms-thread {
+        min-height: 6rem;
     }
 }
 

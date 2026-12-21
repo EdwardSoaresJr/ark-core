@@ -25,6 +25,10 @@ beforeEach(function (): void {
     ShopSettings::forgetCurrent();
     ShopSettings::current();
     $this->seed(CommunicationDeviceModelSeeder::class);
+    \Tests\Support\FakeStanclTenancy::enable();
+    config()->set('telephony.sip_provisioning.host', 'example.sip.twilio.com');
+    config()->set('voice-transport.sip_registrar', 'example.sip.twilio.com');
+    config()->set('telephony.sip_provisioning.default_password', 'secret-101');
 });
 
 test('endpoint architecture pr1 tables exist', function (): void {

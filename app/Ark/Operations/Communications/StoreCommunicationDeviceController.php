@@ -28,26 +28,33 @@ class StoreCommunicationDeviceController
         }
 
 
+        $nameOnlyPersonDevice = $request->filled('assigned_user_id')
+            && ! $request->filled('workstation_id')
+            && ! $request->filled('mac_address');
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:128'],
             'model' => ['nullable', 'string', 'max:64'],
-            'mac_address' => ['required', 'string', 'max:17'],
+            'mac_address' => [$nameOnlyPersonDevice ? 'nullable' : 'required', 'string', 'max:17'],
             'workstation_id' => ['nullable', 'integer', Rule::exists('workstations', 'id')],
             'assigned_user_id' => ['nullable', 'integer', Rule::exists('users', 'id')],
             'provider' => ['required', Rule::enum(CommunicationDeviceProvider::class)],
         ]);
 
-        try {
-            $macAddress = CommunicationDeviceMacAddress::normalize((string) $data['mac_address']);
-        } catch (InvalidArgumentException) {
-            throw ValidationException::withMessages([
-                'mac_address' => 'Enter the 12-character MAC from the phone label (for example 48:25:67:30:75:7F).',
-            ]);
+        $macAddress = null;
+        if (filled($data['mac_address'] ?? null)) {
+            try {
+                $macAddress = CommunicationDeviceMacAddress::normalize((string) $data['mac_address']);
+            } catch (InvalidArgumentException) {
+                throw ValidationException::withMessages([
+                    'mac_address' => 'Enter the 12-character MAC from the phone label (for example 48:25:67:30:75:7F).',
+                ]);
+            }
         }
 
         $shopId = ShopSettings::reloadCurrent()->id;
 
-        if (CommunicationDevice::query()
+        if ($macAddress !== null && CommunicationDevice::query()
             ->where('shop_settings_id', $shopId)
             ->where('mac_address', $macAddress)
             ->exists()) {

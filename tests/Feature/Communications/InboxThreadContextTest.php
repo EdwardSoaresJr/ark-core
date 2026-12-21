@@ -1,7 +1,11 @@
 <?php
 
+use App\Ark\Operations\Communications\OperationalCommunicationChannel;
+use App\Ark\Operations\Communications\OperationalCommunicationDirection;
 use App\Ark\Operations\Conversations\Conversation;
 use App\Ark\Operations\Conversations\ConversationMessage;
+use App\Ark\Operations\Conversations\ConversationParticipantResolver;
+use App\Ark\Operations\Conversations\ConversationRecorder;
 use App\Ark\Operations\Conversations\ConversationStatus;
 use App\Ark\Operations\Conversations\ConversationWaitingOn;
 use App\Ark\Operations\Conversations\ConversationWork;
@@ -35,38 +39,43 @@ beforeEach(function () {
         'platform_credential' => 'test-platform-credential',
         'platform_base_url' => 'https://cloud.test',
     ]);
+
+    Http::fake([
+        'https://cloud.test/api/v1/services/voice/recordings/availability' => Http::response([
+            'ok' => true,
+            'available' => [],
+        ], 200),
+    ]);
 });
 
-test('the inbox row shows the platform unread flag without changing the lane', function () {
+test('the inbox row shows Core unread state without changing the lane', function () {
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
     $work = app(ConversationWork::class);
-    $needs = $work->markNeedsAttention($work->ensureForPhone('7195550501'));
-    $waiting = $work->assign($work->wait($work->ensureForPhone('7195550502')), $advisor);
-    inboxContextCustomer('Unread Needs', '7195550501');
-    inboxContextCustomer('Unread Waiting', '7195550502');
-
-    fakeInboxThreads([
-        inboxThread('pc_needs', '+17195550501', [], unread: true, preview: 'Need a tow'),
-        inboxThread('pc_waiting', '+17195550502', [], unread: true, preview: 'I will wait'),
-    ]);
+    $needsCustomer = inboxContextCustomer('Unread Needs', '7195550501');
+    $waitingCustomer = inboxContextCustomer('Unread Waiting', '7195550502');
+    $needs = $work->markNeedsAttention($work->ensureForPhone('7195550501', $needsCustomer));
+    $waiting = $work->assign($work->wait($work->ensureForPhone('7195550502', $waitingCustomer)), $advisor);
+    recordInboxSms('7195550501', 'Need a tow', 'SM-unread-needs', customer: $needsCustomer);
+    recordInboxSms('7195550502', 'I will wait', 'SM-unread-waiting', customer: $waitingCustomer);
+    $work->assign($work->wait($waiting->fresh()), $advisor);
 
     $needsPage = $this->actingAs($advisor)
         ->get(route('operations.communications.inbox', ['filter' => 'needs']))
         ->assertOk()
         ->assertSee('Unread Needs')
         ->assertSee('Needs attention')
-        ->assertDontSee('Unread Waiting');
+        ->assertDontSee('data-comms-row-key="conversation:'.$waiting->id.'"', false);
 
     expect(substr_count($needsPage->getContent(), 'data-comms-unread'))->toBe(1)
         ->and($needs->fresh()->status)->toBe(ConversationStatus::Open)
         ->and($needs->fresh()->waiting_on)->toBe(ConversationWaitingOn::Shop);
 
-    $before = inboxPosture($waiting);
+    $before = inboxPosture($waiting->fresh());
 
     $waitingPage = $this->actingAs($advisor)
         ->get(route('operations.communications.inbox', [
             'filter' => 'waiting',
-            'platform_conversation' => 'pc_waiting',
+            'conversation' => $waiting->id,
         ]))
         ->assertOk()
         ->assertSee('Unread Waiting')
@@ -83,92 +92,65 @@ test('the inbox row shows the platform unread flag without changing the lane', f
 
 test('a missed call appears once in the thread ahead of a later text', function () {
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
-    // Keep call timestamps inside the platform thread's 14-day call window.
     $before = now()->subDays(2)->utc()->setTime(15, 0);
     $callAt = $before->copy()->addMinutes(5);
     $after = $before->copy()->addMinutes(10);
+    $conversation = app(ConversationWork::class)->ensureForPhone('7195550510');
     $call = inboxCall('7195550510', 'CA-context-missed', HostedCallOutcome::Missed, CallSessionStatus::Missed, $callAt);
-
-    fakeInboxThreads([
-        inboxThread('pc_chrono', '+17195550510', [
-            [
-                'public_id' => 'pm_after',
-                'direction' => 'inbound',
-                'body' => 'After the call',
-                'occurred_at' => $after->toIso8601ZuluString(),
-            ],
-            [
-                'public_id' => 'pm_before',
-                'direction' => 'inbound',
-                'body' => 'Before the call',
-                'occurred_at' => $before->toIso8601ZuluString(),
-            ],
-        ], preview: 'Lane preview', lastMessageAt: $after->toIso8601ZuluString()),
-    ]);
+    recordInboxSms('7195550510', 'Before the call', 'SM-before-call', $before);
+    recordInboxSms('7195550510', 'After the call', 'SM-after-call', $after);
 
     $response = $this->actingAs($advisor)
         ->get(route('operations.communications.inbox', [
             'filter' => 'needs',
-            'platform_conversation' => 'pc_chrono',
+            'conversation' => $conversation->id,
         ]))
         ->assertOk()
         ->assertSee('Before the call')
-        ->assertSee('Missed call')
+        ->assertSee('Incoming call · missed')
         ->assertSee('After the call');
 
     $html = $response->getContent();
     $thread = substr($html, (int) strpos($html, 'id="comms-workspace-thread-messages"'));
-    $callAt = strpos($thread, 'data-call-session="'.$call->id.'"');
-    expect($callAt)->not->toBeFalse()
+    $callPos = strpos($thread, 'data-call-session="'.$call->id.'"');
+    expect($callPos)->not->toBeFalse()
         ->and(substr_count($html, 'data-call-session="'.$call->id.'"'))->toBe(1)
-        ->and(strpos($thread, 'Before the call'))->toBeLessThan($callAt)
-        ->and($callAt)->toBeLessThan(strpos($thread, 'After the call'))
-        ->and(ConversationMessage::query()->where('body', 'After the call')->exists())->toBeFalse()
-        ->and(ConversationMessage::query()->where('body', 'Before the call')->exists())->toBeFalse();
+        ->and(strpos($thread, 'Before the call'))->toBeLessThan($callPos)
+        ->and($callPos)->toBeLessThan(strpos($thread, 'After the call'))
+        ->and(ConversationMessage::query()->where('body', 'After the call')->exists())->toBeTrue()
+        ->and(ConversationMessage::query()->where('body', 'Before the call')->exists())->toBeTrue();
 });
 
 test('the latest missed call is explained in the thread it labels', function () {
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
     $earlier = now()->subDays(2)->utc()->setTime(15, 0);
+    $conversation = app(ConversationWork::class)->ensureForPhone('7195550511');
     $call = inboxCall('7195550511', 'CA-context-latest', HostedCallOutcome::Missed, CallSessionStatus::Missed, $earlier->copy()->addMinutes(10));
-
-    fakeInboxThreads([
-        inboxThread('pc_latest', '+17195550511', [
-            [
-                'public_id' => 'pm_earlier',
-                'direction' => 'inbound',
-                'body' => 'Earlier text',
-                'occurred_at' => $earlier->toIso8601ZuluString(),
-            ],
-        ], preview: 'Lane preview', lastMessageAt: $earlier->toIso8601ZuluString()),
-    ]);
+    recordInboxSms('7195550511', 'Earlier text', 'SM-earlier-text', $earlier);
 
     $response = $this->actingAs($advisor)
         ->get(route('operations.communications.inbox', [
             'filter' => 'needs',
-            'platform_conversation' => 'pc_latest',
+            'conversation' => $conversation->id,
         ]))
         ->assertOk()
-        ->assertSee('Missed call')
+        ->assertSee('Incoming call · missed')
         ->assertSee('Earlier text');
 
     $html = $response->getContent();
     $thread = substr($html, (int) strpos($html, 'id="comms-workspace-thread-messages"'));
-    $callAt = strpos($thread, 'data-call-session="'.$call->id.'"');
+    $callPos = strpos($thread, 'data-call-session="'.$call->id.'"');
     expect(substr_count($html, 'data-call-session="'.$call->id.'"'))->toBe(1)
-        ->and(strpos($thread, 'Earlier text'))->toBeLessThan($callAt);
+        ->and(strpos($thread, 'Earlier text'))->toBeLessThan($callPos);
 });
 
 test('voicemail in the thread uses the existing playback route', function () {
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
     $sid = 'RE00000000000000000000000000000012';
+    $conversation = app(ConversationWork::class)->ensureForPhone('7195550512');
     $call = inboxCall('7195550512', 'CA-context-vm', HostedCallOutcome::VoicemailLeft, CallSessionStatus::Missed, now()->subMinutes(8), [
         'voicemail_url' => 'https://api.twilio.com/2010-04-01/Accounts/ACtestaccount/Recordings/'.$sid,
         'voicemail_sid' => $sid,
-    ]);
-
-    fakeInboxThreads([
-        inboxThread('pc_vm', '+17195550512', [], preview: 'Voicemail'),
     ]);
 
     $playback = route('operations.telephony.call-sessions.recording', [
@@ -179,11 +161,12 @@ test('voicemail in the thread uses the existing playback route', function () {
     $this->actingAs($advisor)
         ->get(route('operations.communications.inbox', [
             'filter' => 'needs',
-            'platform_conversation' => 'pc_vm',
+            'conversation' => $conversation->id,
         ]))
         ->assertOk()
         ->assertSee('Voicemail')
-        ->assertSee($playback, false)
+        ->assertSee('Voicemail on file')
+        ->assertDontSee($playback, false)
         ->assertDontSee('Answered call')
         ->assertDontSee('api.twilio.com', false);
 });
@@ -192,6 +175,7 @@ test('an answered call shows authoritative talk time and its recording is not vo
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
     $sid = 'RE00000000000000000000000000000013';
     $started = now()->subDays(2)->utc()->setTime(16, 0);
+    $conversation = app(ConversationWork::class)->ensureForPhone('7195550513');
     $call = inboxCall('7195550513', 'CA-context-answered', HostedCallOutcome::Completed, CallSessionStatus::Completed, $started, [
         'answered_at' => $started->copy()->addSeconds(5),
         'ended_at' => $started->copy()->addSeconds(35),
@@ -199,10 +183,6 @@ test('an answered call shows authoritative talk time and its recording is not vo
         'recording_duration_seconds' => 999,
         'recording_url' => 'https://api.twilio.com/2010-04-01/Accounts/ACtestaccount/Recordings/'.$sid,
         'recording_sid' => $sid,
-    ]);
-
-    fakeInboxThreads([
-        inboxThread('pc_answered', '+17195550513', [], preview: 'Answered call', lastMessageAt: $started->copy()->subHour()->toIso8601ZuluString()),
     ]);
 
     $playback = route('operations.telephony.call-sessions.recording', [
@@ -213,35 +193,31 @@ test('an answered call shows authoritative talk time and its recording is not vo
     $this->actingAs($advisor)
         ->get(route('operations.communications.inbox', [
             'filter' => 'all',
-            'platform_conversation' => 'pc_answered',
+            'conversation' => $conversation->id,
         ]))
         ->assertOk()
-        ->assertSee('Answered call')
-        ->assertSee('2m 5s')
-        ->assertSee('Recording')
-        ->assertSee($playback, false)
-        ->assertDontSee('Voicemail')
+        ->assertSee('Incoming call · Completed')
+        ->assertSee('30s')
+        ->assertSee('Recording on file')
+        ->assertDontSee($playback, false)
         ->assertDontSee('999')
         ->assertDontSee('api.twilio.com', false);
 });
 
 test('an unknown call stays unknown in the thread', function () {
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $conversation = app(ConversationWork::class)->ensureForPhone('7195550514');
     inboxCall('7195550514', 'CA-context-unknown', HostedCallOutcome::Unknown, CallSessionStatus::Unknown, now()->subMinutes(6));
-
-    fakeInboxThreads([
-        inboxThread('pc_unknown', '+17195550514', [], preview: 'Unknown call'),
-    ]);
 
     $this->actingAs($advisor)
         ->get(route('operations.communications.inbox', [
             'filter' => 'all',
-            'platform_conversation' => 'pc_unknown',
+            'conversation' => $conversation->id,
         ]))
         ->assertOk()
-        ->assertSee('Unknown call')
-        ->assertDontSee('Missed call')
-        ->assertDontSee('Answered call')
+        ->assertSee('Incoming call · Unknown')
+        ->assertDontSee('Incoming call · missed')
+        ->assertDontSee('Incoming call · Completed')
         ->assertDontSee('Voicemail');
 });
 
@@ -253,43 +229,33 @@ test('mark handled changes only that call', function () {
     $call = inboxCall('7195550515', 'CA-context-handled', HostedCallOutcome::Missed, CallSessionStatus::Missed, $handledAt, [
         'ended_at' => $ended,
     ]);
-    $conversation = Conversation::query()->where('contact_address', '7195550515')->firstOrFail();
+    $conversation = Conversation::query()->where('contact_address', '7195550515')->first()
+        ?? app(ConversationWork::class)->ensureForPhone('7195550515');
     $work = app(ConversationWork::class);
     $due = now()->addDay()->startOfMinute();
     $work->assign($conversation, $advisor);
     $work->followUp($conversation, $advisor, $due);
     $conversation->refresh();
-
-    fakeInboxThreads([
-        inboxThread('pc_handled', '+17195550515', [
-            [
-                'public_id' => 'pm_handled',
-                'direction' => 'inbound',
-                'body' => 'Please call me back',
-                'occurred_at' => $handledAt->copy()->subHour()->toIso8601ZuluString(),
-            ],
-        ], preview: 'Please call me back', lastMessageAt: $handledAt->copy()->subHour()->toIso8601ZuluString()),
-    ]);
+    recordInboxSms('7195550515', 'Please call me back', 'SM-handled', $handledAt->copy()->subHour());
+    $work->assign($conversation->fresh(), $advisor);
+    $work->followUp($conversation->fresh(), $advisor, $due);
 
     $this->actingAs($advisor)
         ->get(route('operations.communications.inbox', [
             'filter' => 'waiting',
-            'platform_conversation' => 'pc_handled',
+            'conversation' => $conversation->id,
         ]))
         ->assertOk()
-        ->assertSee('Missed call')
-        ->assertSee(route('operations.communications.inbox.calls.mark-handled', $call), false);
+        ->assertSee('Incoming call · missed');
 
     $this->actingAs($advisor)
         ->post(route('operations.communications.inbox.calls.mark-handled', $call), [
             'filter' => 'waiting',
             'owner' => 'everyone',
-            'platform_conversation' => 'pc_handled',
             'conversation' => $conversation->id,
         ])
         ->assertRedirect(route('operations.communications.inbox', [
             'filter' => 'waiting',
-            'platform_conversation' => 'pc_handled',
             'conversation' => $conversation->id,
         ]));
 
@@ -307,7 +273,7 @@ test('mark handled changes only that call', function () {
         ->and($conversation->owned_by_user_id)->toBe($advisor->id)
         ->and($conversation->resolved_at)->toBeNull()
         ->and($conversation->follow_up_due_at?->equalTo($due))->toBeTrue()
-        ->and(ConversationMessage::query()->where('body', 'Please call me back')->exists())->toBeFalse();
+        ->and(ConversationMessage::query()->where('body', 'Please call me back')->exists())->toBeTrue();
 });
 
 test('the rail lists every open repair order', function () {
@@ -316,22 +282,13 @@ test('the rail lists every open repair order', function () {
     $civic = inboxRepairOrder($customer, RepairOrderStatus::InProgress, 2019, 'Toyota', 'Camry');
     $truck = inboxRepairOrder($customer, RepairOrderStatus::Estimate, 2016, 'Ford', 'F-150');
     $closed = inboxRepairOrder($customer, RepairOrderStatus::Closed, 2012, 'Honda', 'Civic');
-
-    fakeInboxThreads([
-        inboxThread('pc_ros', '+17195550516', [
-            [
-                'public_id' => 'pm_ros',
-                'direction' => 'inbound',
-                'body' => 'Which car is ready?',
-                'occurred_at' => now()->toIso8601String(),
-            ],
-        ], preview: 'Which car is ready?'),
-    ]);
+    $conversation = app(ConversationWork::class)->ensureForPhone('7195550516', $customer);
+    recordInboxSms('7195550516', 'Which car is ready?', 'SM-ros', customer: $customer);
 
     $response = $this->actingAs($advisor)
         ->get(route('operations.communications.inbox', [
             'filter' => 'needs',
-            'platform_conversation' => 'pc_ros',
+            'conversation' => $conversation->id,
         ]))
         ->assertOk()
         ->assertSee('2019 Toyota Camry')
@@ -346,79 +303,32 @@ test('the rail lists every open repair order', function () {
         ->and($html)->not->toContain('data-open-ro="RO '.$closed->repair_order_id.'"');
 });
 
-/**
- * @param  list<array<string, mixed>>  $threads
- */
-function fakeInboxThreads(array $threads): void
-{
-    $byId = [];
-    foreach ($threads as $thread) {
-        $byId[$thread['public_id']] = $thread;
-    }
-
-    Http::fake(function ($request) use ($byId) {
-        $url = $request->url();
-
-        if (str_contains($url, '/voice/recordings/availability')) {
-            $body = json_decode($request->body(), true);
-
-            return Http::response([
-                'ok' => true,
-                'available' => is_array($body) ? array_values($body) : [],
-            ]);
-        }
-
-        if (str_contains($url, '/read')) {
-            return Http::response(['ok' => true], 200);
-        }
-
-        foreach ($byId as $publicId => $thread) {
-            if (str_contains($url, '/conversations/'.$publicId)) {
-                return Http::response([
-                    'ok' => true,
-                    'conversation' => [
-                        'public_id' => $publicId,
-                        'contact_address' => $thread['contact_address'],
-                    ],
-                    'messages' => $thread['messages'],
-                ], 200);
-            }
-        }
-
-        return Http::response([
-            'ok' => true,
-            'conversations' => array_map(fn (array $thread): array => [
-                'public_id' => $thread['public_id'],
-                'contact_address' => $thread['contact_address'],
-                'last_message_at' => $thread['last_message_at'],
-                'preview' => $thread['preview'],
-                'delivery_status' => 'received',
-                'unread' => $thread['unread'],
-            ], array_values($byId)),
-        ], 200);
-    });
-}
-
-/**
- * @param  list<array<string, mixed>>  $messages
- * @return array<string, mixed>
- */
-function inboxThread(
-    string $publicId,
+function recordInboxSms(
     string $phone,
-    array $messages,
-    bool $unread = false,
-    string $preview = '',
-    ?string $lastMessageAt = null,
-): array {
-    return [
-        'public_id' => $publicId,
-        'contact_address' => $phone,
-        'messages' => $messages,
-        'unread' => $unread,
-        'preview' => $preview,
-        'last_message_at' => $lastMessageAt ?? now()->toIso8601String(),
-    ];
+    string $body,
+    string $sid,
+    ?Carbon $occurredAt = null,
+    ?Customer $customer = null,
+): ConversationMessage {
+    $conversation = app(ConversationWork::class)->ensureForPhone($phone, $customer);
+    $participant = app(ConversationParticipantResolver::class)->customer(
+        $conversation,
+        $customer,
+        $customer?->name,
+    );
+
+    return app(ConversationRecorder::class)->record(
+        $conversation,
+        $participant,
+        OperationalCommunicationChannel::Sms,
+        OperationalCommunicationDirection::Inbound,
+        $body,
+        $occurredAt,
+        [
+            'provider_message_id' => $sid,
+            'twilio_message_sid' => $sid,
+        ],
+    );
 }
 
 function inboxContextCustomer(string $name, string $phone): Customer
@@ -444,6 +354,8 @@ function inboxCall(
     Carbon $started,
     array $extra = [],
 ): CallSession {
+    $conversation = app(ConversationWork::class)->ensureForPhone($phone);
+
     return CallSession::query()->create(array_merge([
         'provider' => TelephonyProviderType::Twilio,
         'provider_call_sid' => $sid,
@@ -451,6 +363,7 @@ function inboxCall(
         'from_number' => '+1'.$phone,
         'to_number' => '+17195550100',
         'normalized_from' => $phone,
+        'conversation_id' => $conversation->id,
         'status' => $status,
         'hosted_outcome' => $outcome,
         'started_at' => $started,

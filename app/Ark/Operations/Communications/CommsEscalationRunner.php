@@ -30,11 +30,11 @@ class CommsEscalationRunner
         $settings = CommsPressureSettings::fromShopSettings();
         $credentials = ShopIntegrationCredentials::forCurrentShop();
 
-        if (! $settings->escalationEnabled() || ! $credentials->twilioConfigured()) {
+        if (! $settings->escalationEnabled() || ! app(CommunicationsDeliveryResolver::class)->smsReady()) {
             return 0;
         }
 
-        $sender = app(OutboundSmsTransport::class);
+        $sender = app(CommunicationsDeliveryResolver::class)->smsTransport();
         $delayMinutes = $settings->escalationDelayMinutes();
         $cutoff = now()->subMinutes($delayMinutes);
         $sent = 0;
@@ -179,7 +179,10 @@ class CommsEscalationRunner
             }
 
             try {
-                $sender->send($phone, $body);
+                $sender->send($phone, $body, [], [[
+                    'type' => 'idempotency_key',
+                    'id' => 'comms-escalation:'.$kind.':'.$referenceId.':'.$advisor->id,
+                ]]);
                 $delivered = true;
             } catch (\Throwable $exception) {
                 Log::warning('comms escalation SMS failed', [

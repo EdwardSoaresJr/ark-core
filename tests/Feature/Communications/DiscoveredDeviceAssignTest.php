@@ -18,6 +18,7 @@ beforeEach(function (): void {
     $this->seed(CommunicationDeviceModelSeeder::class);
     ShopSettings::forgetCurrent();
     ShopSettings::current();
+    \Tests\Support\FakeStanclTenancy::enable();
 
     foreach (['VOICE_SIP_REGISTRAR', 'ASTERISK_PROVISIONING_HOST', 'ARK_ASTERISK_ENV_PATH', 'ARK_SHARED_SECRETS_PATH'] as $key) {
         putenv($key);

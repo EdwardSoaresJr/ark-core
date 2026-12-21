@@ -11,7 +11,7 @@ use App\Ark\Operations\Messaging\ResolvePhoneSmsCapabilityAction;
 use App\Ark\Operations\PhoneNumber;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Operations\Settings\ShopIntegrationCredentials;
-use App\Ark\Platform\Communications\ManagedCommunicationsGate;
+use App\Ark\Operations\Communications\CommunicationsDeliveryResolver;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use RuntimeException;
@@ -25,6 +25,7 @@ final class ScheduleOutboundSmsReplyAction
         private readonly CancelScheduledOutboundMessagesAction $cancelPending,
         private readonly ShopIntegrationCredentials $credentials,
         private readonly ResolvePhoneSmsCapabilityAction $smsCapability,
+        private readonly CommunicationsDeliveryResolver $delivery,
     ) {}
 
     public function execute(
@@ -45,7 +46,7 @@ final class ScheduleOutboundSmsReplyAction
             throw new RuntimeException('Message is too long to schedule.');
         }
 
-        if (! ManagedCommunicationsGate::platformSend() && ! $this->credentials->twilioConfigured()) {
+        if (! $this->delivery->smsReady()) {
             throw new RuntimeException('Shop messaging is disabled.');
         }
 

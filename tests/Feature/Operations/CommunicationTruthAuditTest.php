@@ -75,6 +75,7 @@ test('queued failed delivered recovery updates customer state and records both d
 
     $this->actingAs($advisor)
         ->postJson(route('operations.customers.conversation-messages.store', $customer), [
+            'idempotency_key' => 'test-send-7',
             'body' => 'Your vehicle is ready.',
         ])
         ->assertOk();

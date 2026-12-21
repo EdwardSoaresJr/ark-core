@@ -29,9 +29,11 @@ final class FetchInstallationInboxCommand extends Command
         $recorded = 0;
         try {
             foreach ($reader->unread() as $item) {
-                $message = $recorder->record($item['email']);
-                $reader->markSeen($item['uid']);
-                if ($message !== null) {
+                $result = $recorder->recordOutcome($item['email']);
+                if ($result->mayMarkSeen()) {
+                    $reader->markSeen($item['uid']);
+                }
+                if ($result->outcome === \App\Ark\Operations\Communications\InboundEmailRecordResult::RECORDED) {
                     $recorded++;
                 }
             }

@@ -336,6 +336,7 @@ test('unknown unmatched sms shows reply action and can send from conversation re
     $this->actingAs($advisor)
         ->postJson(route('operations.conversations.messages.store', $conversation), [
             'body' => 'Yes - Saturday 8–12.',
+            'idempotency_key' => 'queue-reply-1',
         ])
         ->assertOk()
         ->assertJsonPath('message.body', 'Yes - Saturday 8–12.');

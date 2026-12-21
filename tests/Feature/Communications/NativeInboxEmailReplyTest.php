@@ -114,6 +114,19 @@ test('standalone inbox email sends through installation mail and records transpo
         ->and($conversation->fresh()->waiting_on)->not->toBe(ConversationWaitingOn::Customer)
         ->and($this->sent)->toHaveCount(1);
 
+    $this->actingAs($this->advisor)
+        ->post(route('operations.communications.conversations.email', $conversation), [
+            'body' => 'Invoice attached.',
+            'idempotency_key' => 'native-email-attach',
+            'attachments' => [\Illuminate\Http\UploadedFile::fake()->create('invoice.pdf', 12, 'application/pdf')],
+        ])
+        ->assertRedirect();
+
+    $withFile = ConversationMessage::query()->where('conversation_id', $conversation->id)->where('body', 'Invoice attached.')->sole();
+    expect($withFile->attachments)->toHaveCount(1)
+        ->and($withFile->attachments->first()?->content_type)->toBe('application/pdf')
+        ->and(\Illuminate\Support\Facades\Storage::disk('local')->exists((string) $withFile->attachments->first()?->storage_path))->toBeTrue();
+
     $email = $this->sent[0];
     expect($email)->toBeInstanceOf(Email::class)
         ->and($email->getSubject())->toBe('Warranty claim')
@@ -176,6 +189,22 @@ test('standalone inbox email send is idempotent for the same key', function (): 
 
     expect(ConversationMessage::query()->where('conversation_id', $conversation->id)->count())->toBe(1)
         ->and($this->sent)->toHaveCount(1);
+});
+
+test('standalone inbox email reply requires a stable idempotency key', function (): void {
+    nativeInboxMailOn($this->sent);
+    $conversation = app(ConversationResolver::class)->forEmail('missing-key@vendor.test');
+
+    $this->actingAs($this->advisor)
+        ->from(route('operations.communications.inbox', ['filter' => 'all', 'conversation' => $conversation->id]))
+        ->post(route('operations.communications.conversations.email', $conversation), [
+            'body' => 'No key.',
+        ])
+        ->assertRedirect()
+        ->assertSessionHasErrors('idempotency_key');
+
+    expect(ConversationMessage::query()->where('conversation_id', $conversation->id)->count())->toBe(0)
+        ->and($this->sent)->toHaveCount(0);
 });
 
 test('standalone inbox email composer shows subject and send when mail is configured', function (): void {

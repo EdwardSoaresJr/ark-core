@@ -4,9 +4,11 @@ namespace App\Ark\Operations\Appointments;
 
 use App\Ark\Installation\Mail\CustomerOutboundMail;
 use App\Ark\Mail\TransactionalMailOperation;
+use App\Ark\Operations\Conversations\ConversationMessage;
+use App\Ark\Operations\Conversations\ConversationRecorder;
+use App\Ark\Operations\Conversations\ConversationResolver;
 use App\Ark\Operations\Settings\ShopSettings;
 use App\Support\Mail\ShopMailBranding;
-use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
@@ -16,6 +18,8 @@ final class AppointmentEmailDelivery
 {
     public function __construct(
         private readonly CustomerOutboundMail $mail,
+        private readonly ConversationResolver $conversations,
+        private readonly ConversationRecorder $recorder,
     ) {}
 
     public function canSend(Appointment $appointment, ?string $recipientEmail = null): bool
@@ -89,6 +93,35 @@ final class AppointmentEmailDelivery
         $email = strtolower(trim((string) (filled($recipientEmail) ? $recipientEmail : AppointmentBookingIdentity::displayEmail($appointment))));
         $shop = ShopMailBranding::shopName();
 
+        $operationKey = 'appointment-'.$appointment->getKey().'-'.$idempotencySuffix;
+        $conversation = $this->conversations->forEmail($email);
+        $body = trim($copy['intro']."\n\n".implode("\n", $copy['lines']));
+        $existing = ConversationMessage::query()
+            ->where('conversation_id', $conversation->id)
+            ->where('metadata->idempotency_key', $operationKey)
+            ->first();
+        if ($existing !== null) {
+            $status = strtolower(trim((string) ($existing->metadata['delivery'] ?? '')));
+            if ($status !== '' && $status !== 'failed') {
+                return;
+            }
+        }
+
+        $message = $existing ?? $this->recorder->recordSystemEmail(
+            $conversation,
+            $email,
+            $body !== '' ? $body : $copy['subject'],
+            metadata: [
+                'source' => 'appointment_email',
+                'appointment_id' => $appointment->getKey(),
+                'appointment_email_kind' => $copy['kind'],
+                'idempotency_key' => $operationKey,
+                'subject' => $copy['subject'],
+                'delivery' => 'pending',
+                'delivery_status' => 'pending',
+            ],
+        );
+
         $result = $this->mail->send(
             operation: TransactionalMailOperation::AppointmentSend->value,
             recipientEmail: $email,
@@ -100,10 +133,16 @@ final class AppointmentEmailDelivery
                 'lines' => $copy['lines'],
                 'appointment_id' => (string) $appointment->getKey(),
             ],
-            idempotencyKey: 'appointment-'.$appointment->getKey().'-'.$idempotencySuffix.'-'.Str::uuid(),
+            idempotencyKey: $operationKey,
             domainObjectType: 'appointment',
             domainObjectId: (string) $appointment->getKey(),
         );
+
+        $metadata = array_merge($message->metadata ?? [], [
+            'delivery' => $result->ok() ? $result->status : 'failed',
+            'delivery_status' => $result->ok() ? $result->status : 'failed',
+        ]);
+        $message->forceFill(['metadata' => $metadata])->saveQuietly();
 
         if (! $result->ok()) {
             throw new RuntimeException($result->message ?? 'Email could not be sent.');

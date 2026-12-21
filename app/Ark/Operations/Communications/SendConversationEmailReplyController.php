@@ -14,9 +14,10 @@ final class SendConversationEmailReplyController
     public function __invoke(
         Request $request,
         Conversation $conversation,
-        SendNativeConversationEmailReply $replies,
+        CommunicationsDeliveryResolver $delivery,
     ): RedirectResponse {
-        abort_unless($replies->available(), 404);
+        $replies = $delivery->emailSender();
+        abort_unless($replies instanceof ConversationEmailReplySender && $replies->available(), 404);
         abort_unless($request->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::OperationsAccess->value) ?? false, 403);
         abort_if(! in_array($conversation->contact_surface, [
             ConversationContactSurface::Email,
@@ -35,7 +36,7 @@ final class SendConversationEmailReplyController
             'subject' => ['nullable', 'string', 'max:255'],
             'cc' => ['nullable', 'string', 'max:1000'],
             'bcc' => ['nullable', 'string', 'max:1000'],
-            'idempotency_key' => ['nullable', 'string', 'max:120'],
+            'idempotency_key' => ['required', 'string', 'max:120'],
             'attachments' => ['nullable', 'array', 'max:10'],
             'attachments.*' => ['file', 'max:5120'],
         ]);

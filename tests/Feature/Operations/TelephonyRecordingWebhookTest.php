@@ -5,8 +5,8 @@ use App\Ark\Operations\Telephony\CallSessionDirection;
 use App\Ark\Operations\Telephony\CallSessionMediaCaptureStatus;
 use App\Ark\Operations\Telephony\CallSessionStatus;
 use App\Ark\Operations\Telephony\TelephonyProviderType;
+use App\Ark\Operations\Telephony\VoiceCallApi;
 use Database\Seeders\ArkAuthorizationSeeder;
-use Illuminate\Support\Facades\Http;
 
 beforeEach(function () {
     $this->seed(ArkAuthorizationSeeder::class);
@@ -151,17 +151,38 @@ test('backfill command attaches twilio recordings onto matching call sessions', 
         'started_at' => now()->subHour(),
     ]);
 
-    Http::fake([
-        'https://api.twilio.com/2010-04-01/Accounts/ACtest/Recordings.json*' => Http::response([
-            'recordings' => [[
+    app()->instance(VoiceCallApi::class, new class implements VoiceCallApi
+    {
+        public function configured(): bool
+        {
+            return true;
+        }
+
+        public function createOutboundCall(string $from, string $to, string $twimlUrl, string $statusCallbackUrl, ?int $timeout = null): ?string
+        {
+            return null;
+        }
+
+        public function redirectCall(string $callSid, string $twimlUrl): bool
+        {
+            return false;
+        }
+
+        public function listRecordingsSince(DateTimeInterface $since): array
+        {
+            return [[
                 'sid' => 'REdddddddddddddddddddddddddddddddd',
                 'call_sid' => 'CAbackfill01',
-                'duration' => '22',
+                'duration' => 22,
+                'url' => 'https://recordings.example.test/REdddddddddddddddddddddddddddddddd',
                 'status' => 'completed',
-            ]],
-            'next_page_uri' => null,
-        ], 200),
-    ]);
+            ]];
+        }
+
+        public function hangup(string $callSid): void
+        {
+        }
+    });
 
     $this->artisan('ark:telephony:backfill-recordings', ['--since' => '2026-09-16 00:00:00'])
         ->assertSuccessful();

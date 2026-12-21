@@ -131,9 +131,9 @@ test('handled call stays in inbox with full thread including outbound messages',
 
     // Creating the CallSession already synced a conversation for this phone.
     $conversation = Conversation::query()
-        ->where('contact_surface', ConversationContactSurface::Phone)
-        ->where('contact_address', '8005551212')
-        ->firstOrFail();
+        ->whereKey($session->fresh()->conversation_id)
+        ->first()
+        ?? Conversation::query()->where('customer_id', $customer->id)->firstOrFail();
 
     $conversation->update([
         'customer_id' => $customer->id,

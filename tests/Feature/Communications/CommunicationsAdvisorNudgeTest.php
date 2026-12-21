@@ -75,7 +75,7 @@ test('advisor can dismiss attention nudge', function (): void {
             'nudge_key' => 'call.mark_handled',
             'section' => 'attention',
         ])
-        ->assertRedirect(CommunicationsInbox::url(['conversation' => $session->conversation_id]))
+        ->assertRedirect(CommunicationsNeedsYou::url(['conversation' => $session->conversation_id]))
         ->assertSessionHas('status', 'Nudge dismissed.');
 
     expect(AdvisorNudgeResponse::query()->sole())
@@ -110,7 +110,7 @@ test('advisor can mark call handled from nudge action and log response', functio
             'entity_key' => $entityKey,
             'section' => 'attention',
         ])
-        ->assertRedirect(CommunicationsInbox::url())
+        ->assertRedirect(CommunicationsNeedsYou::url())
         ->assertSessionHas('status', 'Call marked handled.');
 
     expect($session->refresh()->worked_at)->not->toBeNull();
@@ -159,7 +159,7 @@ test('logging call note from analysis nudge records call analysis follow up resp
             'entity_key' => $entityKey,
             'nudge_key' => 'call.analysis_follow_up',
         ])
-        ->assertRedirect(CommunicationsInbox::url([
+        ->assertRedirect(CommunicationsNeedsYou::url([
             'conversation' => $session->fresh()->conversation_id,
         ]))
         ->assertSessionHas('status', 'Call note logged.');
@@ -193,7 +193,7 @@ test('logging call note marks call handled and records nudge response', function
             'entity_key' => $entityKey,
             'nudge_key' => 'call.log_note',
         ])
-        ->assertRedirect(CommunicationsInbox::url([
+        ->assertRedirect(CommunicationsNeedsYou::url([
             'conversation' => $session->fresh()->conversation_id,
         ]))
         ->assertSessionHas('status', 'Call note logged.');
@@ -356,6 +356,7 @@ test('sending sms analysis draft reply records acted response', function (): voi
 
     $this->actingAs($advisor)
         ->postJson(route('operations.customers.conversation-messages.store', $customer), [
+            'idempotency_key' => 'test-send-36',
             'body' => 'Hi Maria, We have openings tomorrow morning if that works for you.',
             'nudge_key' => 'conversation.sms_analysis_follow_up',
             'entity_key' => $entityKey,

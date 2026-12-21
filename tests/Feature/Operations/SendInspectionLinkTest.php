@@ -32,6 +32,8 @@ beforeEach(function () {
     ShopSettings::current()->update([
         'telephony_inbound_number' => '7195559999',
     ]);
+
+    bindFakeOutboundSms('SMinspection01');
 });
 
 function seedInspectionLinkSmsCapablePhone(string $phone = '7195551212'): void
@@ -232,7 +234,7 @@ function inspectionLinkRepairOrder(bool $recordFinding = true): RepairOrder
     return $repairOrder->fresh(['customer', 'vehicle']);
 }
 
-test('hosted platform inspection send records inspection_sent without a core conversation message', function () {
+test('hosted platform inspection send records the Core conversation message', function () {
     enableHostedPlatformSendWithoutCoreMirror();
     seedInspectionLinkSmsCapablePhone();
 
@@ -241,10 +243,9 @@ test('hosted platform inspection send records inspection_sent without a core con
 
     $this->actingAs($advisor)
         ->postJson(route('operations.repair-orders.conversation-actions.send-inspection', $repairOrder))
-        ->assertOk()
-        ->assertJsonPath('message_id', null);
+        ->assertOk();
 
-    expect(ConversationMessage::query()->count())->toBe(0)
+    expect(ConversationMessage::query()->count())->toBe(1)
         ->and(CommunicationEvent::query()->where('event_type', OperationalCommunicationType::InspectionSent)->exists())->toBeTrue();
 });
 

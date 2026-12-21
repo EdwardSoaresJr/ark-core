@@ -27,6 +27,10 @@ beforeEach(function (): void {
     $this->seed(ArkAuthorizationSeeder::class);
     ShopSettings::forgetCurrent();
     ShopSettings::current();
+    \Tests\Support\FakeStanclTenancy::enable();
+    config()->set('telephony.sip_provisioning.host', 'example.sip.twilio.com');
+    config()->set('voice-transport.sip_registrar', 'example.sip.twilio.com');
+    config()->set('telephony.sip_provisioning.default_password', 'secret-101');
 });
 
 test('shop communications workspace is restricted to settings managers', function (): void {
@@ -408,7 +412,7 @@ test('person workspace lists assigned devices with name-only add form', function
 
     $device = CommunicationDevice::query()->where('assigned_user_id', $admin->id)->firstOrFail();
 
-    $response->assertRedirect(route('operations.shop.devices.show', $device));
+    $response->assertRedirect(route('operations.shop.communications'));
 
     expect(CommunicationDevice::query()->where('assigned_user_id', $admin->id)->count())->toBe(1)
         ->and(CommunicationDevice::query()->where('assigned_user_id', $admin->id)->value('status'))
@@ -442,13 +446,13 @@ test('device workspace tells operational truth without transport details', funct
         ->assertSee('Not signed in')
         ->assertSee('Right now')
         ->assertSee('Idle')
-        ->assertSee('Last call')
+        ->assertDontSee('Last call')
         ->assertSee('Infrastructure')
-        ->assertSee('Generate config')
+        ->assertSee('Regenerate config')
         ->assertDontSee('Assigned')
         ->assertDontSee('hidden-identity-001')
         ->assertDontSee('SIP')
-        ->assertDontSee('Extension');
+        ->assertDontSee('Assign extension');
 });
 
 test('device provisioning controls stay hidden from non master admins', function (): void {
@@ -468,7 +472,7 @@ test('device provisioning controls stay hidden from non master admins', function
         ->assertOk()
         ->assertSee('Current operator')
         ->assertDontSee('Infrastructure')
-        ->assertDontSee('Generate config');
+        ->assertDontSee('Regenerate config');
 });
 
 test('device provisioning generates downloadable config without exposing credentials in ui', function (): void {
@@ -598,8 +602,8 @@ test('shop communications manual device entry is limited to master admin support
         ->assertOk()
         ->assertSee('Manual device entry (support)')
         ->assertSee('MAC address')
-        ->assertSee('VVX350')
-        ->assertSee('VVX450');
+        ->assertSee('Poly VVX 350')
+        ->assertSee('Poly VVX 450');
 });
 
 test('store communication device persists normalized mac and resolved model', function (): void {
@@ -628,6 +632,7 @@ test('device workspace surfaces provisioning observability for bench certificati
 
     config()->set('shop.base_url', 'https://shop.test');
     config()->set('telephony.sip_provisioning.host', 'voice.lugsnplugs.com');
+    config()->set('voice-transport.sip_registrar', 'voice.lugsnplugs.com');
     config()->set('telephony.sip_provisioning.default_password', 'secret-101');
 
     $admin = User::factory()->create(['name' => 'Edward Soares', 'is_master_admin' => true])->assignRole(ArkRole::Admin->value);
@@ -671,7 +676,7 @@ test('device workspace surfaces provisioning observability for bench certificati
         ->assertSee('48:25:67:30:75:7F')
         ->assertSee('VVX350')
         ->assertSee('Current')
-        ->assertSee('Custom provisioning server')
+        ->assertSee('Provisioning server')
         ->assertSee('Leave blank')
         ->assertSee('https://shop.test/provision/')
         ->assertSee('48256730757F.cfg')

@@ -39,6 +39,7 @@ test('quick reply returns rendered conversation html', function () {
 
     $response = $this->actingAs($advisor)
         ->postJson(route('operations.customers.conversation-messages.store', $customer), [
+            'idempotency_key' => 'test-send-9',
             'body' => 'Yes, anytime after 3 PM.',
         ]);
 
@@ -64,6 +65,7 @@ test('quick reply succeeds when realtime broadcast fails', function () {
 
     $this->actingAs($advisor)
         ->postJson(route('operations.customers.conversation-messages.store', $customer), [
+            'idempotency_key' => 'test-send-10',
             'body' => 'Aight bet homie.',
         ])
         ->assertOk()
@@ -81,6 +83,7 @@ test('quick reply sends mms attachment through conversation authority', function
 
     $this->actingAs($advisor)
         ->post(route('operations.customers.conversation-messages.store', $customer), [
+            'idempotency_key' => 'test-send-11',
             'body' => 'Here is the photo.',
             'attachment' => UploadedFile::fake()->image('leak.jpg'),
         ])
@@ -121,6 +124,7 @@ test('quick reply links outbound message to repair order context', function () {
 
     $this->actingAs($advisor)
         ->postJson(route('operations.customers.conversation-messages.store', $customer), [
+            'idempotency_key' => 'test-send-12',
             'body' => 'The Transit will be ready tomorrow morning.',
             'repair_order_id' => $repairOrder->repair_order_id,
         ])
@@ -130,6 +134,7 @@ test('quick reply links outbound message to repair order context', function () {
 });
 
 test('customer hub shows text customer affordance when no conversation history', function () {
+    bindFakeOutboundSms();
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
     $customer = quickReplyCustomer('Hub', 'Starter', '7195555656');
 
@@ -149,6 +154,7 @@ test('customer hub shows reply affordance when conversation history exists', fun
 
     $this->actingAs($advisor)
         ->postJson(route('operations.customers.conversation-messages.store', $customer), [
+            'idempotency_key' => 'test-send-13',
             'body' => 'We can look at it tomorrow morning.',
         ])
         ->assertOk();

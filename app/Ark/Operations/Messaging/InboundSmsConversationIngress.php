@@ -8,18 +8,14 @@ use App\Ark\Operations\Conversations\ConversationIngress;
 use App\Ark\Operations\Conversations\ConversationMessage;
 use App\Ark\Operations\Conversations\ConversationMessageAttachment;
 use App\Ark\Operations\Conversations\ConversationRecorder;
-use App\Ark\Operations\Conversations\ConversationWork;
 use App\Ark\Operations\Conversations\CustomerCallContext;
 use App\Ark\Operations\Conversations\CustomerCallContextResolver;
 use App\Ark\Operations\Conversations\InboundConversationPayload;
 use App\Ark\Operations\Leads\LeadReconciler;
 use App\Ark\Operations\Observations\CustomerRepliedObservationEmitter;
-use App\Ark\Platform\Communications\ManagedCommunicationsGate;
 
 /**
- * Fabric / Platform SMS → Core Conversation mirror (Track C compat bridge).
- *
- * Deletion condition: ManagedCommunicationsGate::coreMirrorEnabled() false after Stage 10.
+ * Inbound SMS records on the Core conversation. Platform delivery does not own the shop transcript.
  */
 final class InboundSmsConversationIngress implements ConversationIngress
 {
@@ -30,7 +26,6 @@ final class InboundSmsConversationIngress implements ConversationIngress
         private readonly LeadReconciler $leadReconciler,
         private readonly CustomerRepliedObservationEmitter $customerRepliedObservations,
         private readonly ResolvePhoneSmsCapabilityAction $smsCapability,
-        private readonly ConversationWork $conversationWork,
     ) {}
 
     /**
@@ -38,25 +33,6 @@ final class InboundSmsConversationIngress implements ConversationIngress
      */
     public function ingest(InboundConversationPayload $payload, array $extraMetadata = []): array
     {
-        if (! ManagedCommunicationsGate::coreMirrorEnabled()) {
-            $context = $payload->isProcessable()
-                ? $this->callContextResolver->resolve($payload->contactKey)
-                : null;
-            $conversation = null;
-
-            if ($payload->isProcessable()) {
-                $conversation = $this->conversationWork->ensureForPhone($payload->contactKey, $context?->customer);
-                $this->conversationWork->markNeedsAttention($conversation);
-            }
-
-            return [
-                'message' => null,
-                'context' => $context,
-                'created' => false,
-                'conversation' => $conversation,
-            ];
-        }
-
         if (! $payload->isProcessable() || $payload->contactSurface !== ConversationContactSurface::Phone) {
             return ['message' => null, 'context' => null, 'created' => false, 'conversation' => null];
         }
@@ -78,7 +54,7 @@ final class InboundSmsConversationIngress implements ConversationIngress
             body: $payload->body,
             providerMessageSid: $payload->providerMessageId,
             customer: $context?->customer,
-            media: [],
+            media: $payload->media,
             toNumber: isset($payload->metadata['to_number']) ? (string) $payload->metadata['to_number'] : null,
             metadata: array_merge($extraMetadata, array_filter([
                 'platform_message_public_id' => $payload->metadata['message_public_id'] ?? null,

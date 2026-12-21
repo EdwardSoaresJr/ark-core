@@ -34,7 +34,7 @@ final class CommunicationsWorkspaceRedirect
             $filter = match (request()->string('turn')->toString()) {
                 'customer' => 'waiting',
                 'shop' => 'needs',
-                default => 'all',
+                default => $section === 'attention' ? 'needs' : 'all',
             };
         }
 

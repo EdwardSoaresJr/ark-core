@@ -7,22 +7,21 @@ use App\Ark\Operations\Conversations\ConversationRecorder;
 use App\Ark\Operations\Conversations\ConversationResolver;
 use App\Ark\Operations\Customers\Customer;
 use App\Ark\Operations\Customers\CustomerSmsSendEligibility;
-use App\Ark\Operations\Messaging\OutboundSmsTransport;
+use App\Ark\Operations\Communications\CommunicationsDeliveryResolver;
+use App\Ark\Operations\Messaging\OutboundSmsLifecycle;
 use App\Ark\Operations\Messaging\ResolvePhoneSmsCapabilityAction;
 use App\Ark\Operations\PhoneNumber;
 use App\Ark\Operations\Settings\ShopIntegrationCredentials;
 use App\Ark\Operations\Settings\ShopSettings;
-use App\Ark\Platform\Communications\ArkCommunicationsClient;
-use App\Ark\Platform\Communications\ManagedCommunicationsGate;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
 use Throwable;
 
 class SendMissedCallRescueSmsAction
 {
     public function __construct(
-        private readonly OutboundSmsTransport $transport,
+        private readonly CommunicationsDeliveryResolver $delivery,
+        private readonly OutboundSmsLifecycle $lifecycle,
         private readonly ConversationRecorder $recorder,
         private readonly ConversationResolver $conversations,
         private readonly InboundCallerDisplayPhone $callerPhone,
@@ -48,9 +47,8 @@ class SendMissedCallRescueSmsAction
         }
 
         $credentials = ShopIntegrationCredentials::forCurrentShop();
-        $platformSend = ManagedCommunicationsGate::platformSend();
 
-        if (! $platformSend && ! $credentials->twilioConfigured()) {
+        if (! $this->delivery->smsReady()) {
             return false;
         }
 
@@ -105,23 +103,28 @@ class SendMissedCallRescueSmsAction
         $body = MissedCallRescueCopy::bodyFor($session, $flow);
 
         try {
-            $providerMessageId = $platformSend
-                ? $this->sendViaPlatform($normalizedPhone, $body, $session)
-                : $this->transport->send($normalizedPhone, $body)->messageId;
-
-            if (ManagedCommunicationsGate::coreMirrorEnabled()) {
-                $conversation = $this->conversations->forPhone($normalizedPhone);
-
-                $this->recorder->recordSystemOutboundSms(
+            $operationKey = 'missed-call-rescue:'.$session->id;
+            $conversation = $this->conversations->forPhone($normalizedPhone);
+            $this->lifecycle->deliver(
+                idempotencyKey: $operationKey,
+                recordPending: fn () => $this->recorder->recordSystemOutboundSms(
                     $conversation,
                     $body,
-                    $providerMessageId,
+                    '',
                     metadata: [
                         'missed_call_rescue' => true,
                         'call_session_id' => $session->id,
+                        'idempotency_key' => $operationKey,
+                        'delivery_status' => OutboundSmsLifecycle::PENDING,
+                        'delivery' => OutboundSmsLifecycle::PENDING,
                     ],
-                );
-            }
+                ),
+                send: fn () => $this->delivery->smsTransport()->send($normalizedPhone, $body, [], [[
+                    'type' => 'idempotency_key',
+                    'id' => $operationKey,
+                ]]),
+                afterAccepted: function (): void {},
+            );
 
             Cache::put($cooldownKey, true, now()->addMinutes($flow->missedCallRescueCooldownMinutes()));
 
@@ -134,30 +137,6 @@ class SendMissedCallRescueSmsAction
 
             return false;
         }
-    }
-
-    private function sendViaPlatform(string $normalizedPhone, string $body, CallSession $session): string
-    {
-        $platform = app(ArkCommunicationsClient::class)->sendConversationMessage(
-            toPhone: $normalizedPhone,
-            body: $body,
-            idempotencyKey: 'core-missed-rescue-'.$session->id.'-'.Str::uuid(),
-            domainObjectType: 'call_session',
-            domainObjectId: (string) $session->id,
-        );
-
-        if (! ($platform['ok'] ?? false)) {
-            throw new \RuntimeException(
-                (string) ($platform['message'] ?? 'ARK Communications could not send the missed-call rescue.'),
-            );
-        }
-
-        $providerSid = (string) ($platform['provider_message_id'] ?? '');
-        if ($providerSid === '') {
-            $providerSid = 'platform:'.($platform['message_id'] ?? Str::uuid());
-        }
-
-        return $providerSid;
     }
 
     private function isUnansweredMiss(CallSession $session): bool

@@ -13,7 +13,6 @@ use App\Ark\Platform\Mail\ManagedMailGate;
 use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
 use Throwable;
 
 class SendOwnerDailyDigestCommand extends Command
@@ -78,7 +77,7 @@ class SendOwnerDailyDigestCommand extends Command
                         'day_review_url' => (string) ($digest['day_review_url'] ?? $digest['bookend_url'] ?? ''),
                         'owner_pl_url' => (string) ($digest['owner_pl_url'] ?? ''),
                     ],
-                    idempotencyKey: 'owner-digest-'.Str::uuid(),
+                    idempotencyKey: 'owner-digest:'.now()->toDateString().':'.strtolower((string) $recipient->email),
                 ));
                 if (($result['ok'] ?? false) !== true) {
                     throw new \RuntimeException(is_string($result['message'] ?? null) ? $result['message'] : 'Email could not be sent.');

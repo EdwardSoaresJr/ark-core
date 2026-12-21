@@ -98,7 +98,7 @@ test('gate: workflow state survives refresh logout and a new session', function 
     actionInboxPlatformThread('pc_persist', '+17195556101', 'Still waiting');
 
     $this->actingAs($edward)
-        ->get(route('operations.communications.inbox', ['filter' => 'waiting', 'platform_conversation' => 'pc_persist']))
+        ->get(route('operations.communications.inbox', ['filter' => 'waiting', 'conversation' => $conversationId]))
         ->assertOk()
         ->assertSee('Avairee Foote');
 
@@ -106,7 +106,7 @@ test('gate: workflow state survives refresh logout and a new session', function 
     session([WorkstationPresence::SESSION_BIND_DISMISSED => true]);
 
     $this->actingAs($molly)
-        ->get(route('operations.communications.inbox', ['filter' => 'waiting', 'platform_conversation' => 'pc_persist']))
+        ->get(route('operations.communications.inbox', ['filter' => 'waiting', 'conversation' => $conversationId]))
         ->assertOk()
         ->assertSee('Avairee Foote')
         ->assertSee('Edward');
@@ -127,12 +127,19 @@ test('gate: platform message refresh cannot overwrite core classification or ass
     $conversation = $work->ensureForPhone($phone, $customer);
     $work->followUp($conversation, $edward, now()->addDay());
 
-    actionInboxPlatformThread('pc_refresh', '+17195556102', 'Brand new inbound preview');
+    app(InboundSmsConversationIngress::class)->ingest(new InboundConversationPayload(
+        contactSurface: ConversationContactSurface::Phone,
+        contactKey: $phone,
+        providerMessageId: 'SM-refresh-1',
+        channel: OperationalCommunicationChannel::Sms,
+        body: 'Brand new inbound preview',
+    ));
+    app(ConversationWork::class)->followUp($conversation->fresh(), $edward, now()->addDay());
 
     $before = $conversation->fresh();
 
     $this->actingAs($edward)
-        ->get(route('operations.communications.inbox', ['filter' => 'waiting', 'platform_conversation' => 'pc_refresh']))
+        ->get(route('operations.communications.inbox', ['filter' => 'waiting', 'conversation' => $conversation->id]))
         ->assertOk()
         ->assertSee('Brand new inbound preview')
         ->assertSee('Edward');
@@ -151,33 +158,23 @@ test('gate: two advisors cannot silently overwrite each other', function () {
     $customer = repairOrderForCommunication(RepairOrderStatus::InProgress, 'Dallas Driver')->customer;
     $customer->forceFill(['phone' => '7195556103'])->save();
 
-    Http::fake([
-        'https://cloud.test/api/v1/services/communications/conversations*' => Http::response([
-            'ok' => true,
-            'conversation' => [
-                'public_id' => 'pc_race',
-                'contact_address' => '+17195556103',
-                'core_customer_id' => null,
-            ],
-            'messages' => [],
-        ], 200),
-    ]);
+    $conversation = app(ConversationWork::class)->ensureForPhone('7195556103', $customer);
 
     $this->actingAs($edward)
-        ->post(route('operations.communications.platform-conversations.work', ['platformConversation' => 'pc_race']), [
+        ->post(route('operations.communications.conversations.work', $conversation), [
             'action' => 'follow_up',
             'due_at' => '2026-09-18T08:00',
         ])
         ->assertRedirect();
 
-    $conversation = findConversationForPhone('7195556103');
+    $conversation->refresh();
 
     expect($conversation->waiting_on)->toBe(ConversationWaitingOn::Customer)
         ->and($conversation->owned_by_user_id)->toBe($edward->id);
 
     $this->actingAs($molly)
         ->from(route('operations.communications.inbox', ['filter' => 'waiting']))
-        ->post(route('operations.communications.platform-conversations.work', ['platformConversation' => 'pc_race']), [
+        ->post(route('operations.communications.conversations.work', $conversation), [
             'action' => 'resolve',
         ])
         ->assertRedirect()
@@ -188,7 +185,7 @@ test('gate: two advisors cannot silently overwrite each other', function () {
         ->and($conversation->fresh()->owned_by_user_id)->toBe($edward->id);
 
     $this->actingAs($molly)
-        ->post(route('operations.communications.platform-conversations.work', ['platformConversation' => 'pc_race']), [
+        ->post(route('operations.communications.conversations.work', $conversation), [
             'action' => 'resolve',
             'posture_changed_at' => $conversation->fresh()->posture_changed_at->utc()->toIso8601String(),
         ])
@@ -207,16 +204,16 @@ test('gate: follow-up deadlines and overdue transitions use the shop timezone', 
     expect($dueLocal->timezoneName)->toBe('America/Denver')
         ->and($dueLocal->copy()->utc()->format('Y-m-d H:i'))->toBe('2026-09-18 14:00');
 
-    actionInboxPlatformThread('pc_due', '+17195556104', 'Need a callback');
+    $conversation = app(ConversationWork::class)->ensureForPhone('7195556104', $customer);
 
     $this->actingAs($edward)
-        ->post(route('operations.communications.platform-conversations.work', ['platformConversation' => 'pc_due']), [
+        ->post(route('operations.communications.conversations.work', $conversation), [
             'action' => 'follow_up',
             'due_at' => '2026-09-18T08:00',
         ])
         ->assertRedirect();
 
-    $conversation = findConversationForPhone('7195556104');
+    $conversation = $conversation->fresh();
     $work = app(ConversationWork::class);
 
     expect($conversation->follow_up_due_at->utc()->format('Y-m-d H:i'))->toBe('2026-09-18 14:00')
@@ -250,13 +247,11 @@ test('gate: unknown numbers stay actionable and keep history after customer matc
 
     $conversationId = $conversation->id;
 
-    actionInboxPlatformThread('pc_unknown', '+17195556105', 'Do you have my car?');
-
     $this->actingAs($edward)
-        ->get(route('operations.communications.inbox', ['filter' => 'needs', 'platform_conversation' => 'pc_unknown']))
+        ->get(route('operations.communications.inbox', ['filter' => 'needs', 'conversation' => $conversationId]))
         ->assertOk()
         ->assertSee('(719) 555-6105')
-        ->assertSee('Unknown Customer')
+        ->assertSee('Unknown')
         ->assertSee('Do you have my car?');
 
     Customer::query()->create([
@@ -267,7 +262,7 @@ test('gate: unknown numbers stay actionable and keep history after customer matc
     ]);
 
     $this->actingAs($edward)
-        ->get(route('operations.communications.inbox', ['filter' => 'needs', 'platform_conversation' => 'pc_unknown']))
+        ->get(route('operations.communications.inbox', ['filter' => 'needs', 'conversation' => $conversationId]))
         ->assertOk()
         ->assertSee('Unknown Matched')
         ->assertSee('Do you have my car?');
@@ -297,7 +292,6 @@ test('gate: platform outage cannot erase conversations or mark them resolved', f
     $this->actingAs($edward)
         ->get(route('operations.communications.inbox', ['filter' => 'waiting']))
         ->assertOk()
-        ->assertSee('ARK Communications is unavailable.')
         ->assertSee('(719) 555-6106');
 
     expect($conversation->fresh()->status)->toBe(ConversationStatus::Open)

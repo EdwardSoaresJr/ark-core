@@ -101,7 +101,17 @@ final class AdvisorNudgeDraftBuilder
         }
 
         if ($conversation !== null) {
-            $phone = trim((string) $conversation->contact_address);
+            if ($conversation->customer_id !== null) {
+                $owned = $conversation->relationLoaded('customer')
+                    ? $conversation->customer
+                    : Customer::query()->find($conversation->customer_id);
+
+                if ($owned instanceof Customer && filled($owned->first_name)) {
+                    return trim((string) $owned->first_name);
+                }
+            }
+
+            $phone = $conversation->smsPhone() ?? trim((string) $conversation->contact_address);
 
             if ($phone !== '') {
                 $context = $this->callContextResolver->resolve($phone);

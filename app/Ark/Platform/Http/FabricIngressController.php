@@ -32,7 +32,6 @@ use App\Ark\Operations\Telephony\ProcessIncomingCallAction;
 use App\Ark\Operations\Telephony\ProcessOutboundCallAction;
 use App\Ark\Operations\Telephony\ScheduleMissedCallRescueAction;
 use App\Ark\Operations\Telephony\TelephonyProviderType;
-use App\Ark\Platform\Communications\ManagedCommunicationsGate;
 use Carbon\CarbonInterface;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -594,10 +593,6 @@ final class FabricIngressController
      */
     private function smsDeliveryUpdated(array $payload): JsonResponse
     {
-        if (! ManagedCommunicationsGate::coreMirrorEnabled()) {
-            return response()->json(['ok' => true, 'applied' => false, 'reason' => 'core_mirror_off']);
-        }
-
         $providerMessageId = (string) ($payload['provider_message_id'] ?? '');
         $deliveryStatus = (string) ($payload['delivery_status'] ?? '');
 

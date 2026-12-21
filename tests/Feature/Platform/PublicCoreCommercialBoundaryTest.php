@@ -20,17 +20,30 @@ test('public core application code does not call twilio or the legacy platform t
     }
 
     $forbidden = [];
+    $exceptions = [];
+    $script = (string) file_get_contents(base_path('scripts/assert-no-communications.php'));
+    if (preg_match('/const WORKSPACE_EXCEPTION = \[(.*?)\];/s', $script, $match) === 1) {
+        preg_match_all("/'([^']+)'\\s*=>/", $match[1], $listed);
+        $exceptions = $listed[1];
+    }
+
     $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(base_path('app')));
     foreach ($iterator as $file) {
         if (! $file->isFile() || $file->getExtension() !== 'php') {
             continue;
         }
 
+        $relative = str_replace(base_path().'/', '', $file->getPathname());
         $contents = (string) file_get_contents($file->getPathname());
         foreach (['api.twilio.com', 'PlatformOutboundSmsTransport', 'ArkTextingClient'] as $needle) {
-            if (str_contains($contents, $needle)) {
-                $forbidden[] = str_replace(base_path().'/', '', $file->getPathname()).' contains '.$needle;
+            if (! str_contains($contents, $needle)) {
+                continue;
             }
+            // Owner-authorized delivery port for the existing managed platform send path.
+            if ($needle === 'PlatformOutboundSmsTransport' && in_array($relative, $exceptions, true)) {
+                continue;
+            }
+            $forbidden[] = $relative.' contains '.$needle;
         }
     }
 

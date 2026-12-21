@@ -82,8 +82,8 @@ if (payloadPath) {
         process.exit(1);
     }
 
-    if (! smsMessageIdentity(interrupt).startsWith('platform:')) {
-        console.error('browser did not use the Platform public id');
+    if (! smsMessageIdentity(interrupt).startsWith('core:') && ! smsMessageIdentity(interrupt).startsWith('platform:')) {
+        console.error('browser did not use a Core or Platform message identity');
         process.exit(1);
     }
 

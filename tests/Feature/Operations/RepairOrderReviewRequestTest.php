@@ -159,11 +159,13 @@ test('review request text and email both send once', function (): void {
             ], 200);
         }
 
-        if (str_contains($request->url(), 'api.twilio.com')) {
+        if (str_contains($request->url(), '/sms/messages/conversation')) {
             return Http::response([
-                'sid' => 'SMreviewBoth',
+                'ok' => true,
+                'message_id' => 'plat-msg-review',
+                'provider_message_id' => 'SMreviewBoth',
                 'status' => 'queued',
-            ], 201);
+            ], 200);
         }
 
         return Http::response(['unexpected' => $request->url()], 599);
@@ -234,7 +236,9 @@ test('failed text send does not mark review request sent', function (): void {
 
     $repairOrder->refresh();
 
-    expect(ConversationMessage::query()->count())->toBe(0)
+    $message = ConversationMessage::query()->sole();
+
+    expect($message->metadata['delivery_status'] ?? null)->toBe('failed')
         ->and($repairOrder->review_request_sent)->toBeNull();
 });
 

@@ -46,7 +46,7 @@ final class EmailVerificationAuthority
         $ttlMinutes = max(1, (int) config('email_verification.code_ttl_minutes', 5));
         $maxAttempts = max(1, (int) config('email_verification.max_attempts', 5));
 
-        DB::transaction(function () use ($normalized, $plainCode, $ttlMinutes, $maxAttempts, $createdIp, $userAgent): void {
+        $verificationId = (int) DB::transaction(function () use ($normalized, $plainCode, $ttlMinutes, $maxAttempts, $createdIp, $userAgent): int {
             EmailVerification::query()
                 ->where('email', $normalized)
                 ->whereNull('verified_at')
@@ -54,7 +54,7 @@ final class EmailVerificationAuthority
                 ->where('expires_at', '>', now())
                 ->update(['expires_at' => now()]);
 
-            EmailVerification::query()->create([
+            return (int) EmailVerification::query()->create([
                 'email' => $normalized,
                 'code_hash' => EmailVerification::hashCode($plainCode),
                 'expires_at' => now()->addMinutes($ttlMinutes),
@@ -62,10 +62,10 @@ final class EmailVerificationAuthority
                 'send_count' => 1,
                 'created_ip' => $createdIp !== null ? substr($createdIp, 0, 45) : null,
                 'user_agent' => $userAgent !== null ? substr($userAgent, 0, 512) : null,
-            ]);
+            ])->id;
         });
 
-        $this->notification->send($normalized, $plainCode);
+        $this->notification->send($normalized, $plainCode, $verificationId);
     }
 
     /**

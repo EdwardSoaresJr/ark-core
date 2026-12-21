@@ -2,6 +2,7 @@
 
 namespace App\Ark\Operations\Messaging;
 
+use App\Ark\Operations\Communications\CommunicationsDeliveryResolver;
 use App\Ark\Operations\PhoneNumber;
 use App\Ark\Operations\Settings\ShopIntegrationCredentials;
 use Illuminate\Support\Carbon;
@@ -13,7 +14,7 @@ class ResolvePhoneSmsCapabilityAction
     public function __construct(
         private readonly PhoneSmsCapabilityClassifier $classifier,
         private readonly ShopIntegrationCredentials $credentials,
-        private readonly OutboundSmsTransport $transport,
+        private readonly CommunicationsDeliveryResolver $delivery,
     ) {}
 
     public function execute(string $phone, bool $forceRefresh = false): ?PhoneSmsCapability
@@ -30,7 +31,7 @@ class ResolvePhoneSmsCapabilityAction
             return $existing;
         }
 
-        if (! $this->transport->isConfigured()) {
+        if (! $this->delivery->smsReady()) {
             return $existing;
         }
 

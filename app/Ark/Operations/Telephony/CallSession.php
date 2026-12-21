@@ -184,7 +184,8 @@ class CallSession extends Model
             || $this->hosted_outcome === HostedCallOutcome::VoicemailOffered
             || $this->hosted_outcome === HostedCallOutcome::VoicemailLeft
             || $this->hasVoicemail()
-            || $this->status === CallSessionStatus::Missed;
+            || $this->status === CallSessionStatus::Missed
+            || $this->status === CallSessionStatus::Completed;
     }
 
     public function mediaCaptureStatus(string $kind = 'recording'): ?CallSessionMediaCaptureStatus

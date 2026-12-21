@@ -11,8 +11,6 @@ use App\Ark\Platform\Mail\ArkMailClient;
 use App\Ark\Platform\Mail\ManagedMailGate;
 use App\Models\User;
 use Illuminate\Console\Command;
-use Illuminate\Support\Str;
-
 class SendDailyCoachingDigestCommand extends Command
 {
     protected $signature = 'communications:daily-coaching-digest {--date= : Shop date (Y-m-d) to summarize} {--email= : Send to one address instead of configured recipients}';
@@ -76,7 +74,7 @@ class SendDailyCoachingDigestCommand extends Command
                 operation: 'coaching.digest',
                 to: (string) $recipient->email,
                 variables: $variables,
-                idempotencyKey: 'coaching-digest-'.Str::uuid(),
+                idempotencyKey: 'coaching-digest:'.now()->toDateString().':'.strtolower((string) $recipient->email),
             ));
             if (($result['ok'] ?? false) !== true) {
                 $this->error(is_string($result['message'] ?? null) ? $result['message'] : 'Email could not be sent.');

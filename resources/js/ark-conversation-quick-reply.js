@@ -839,6 +839,10 @@ export function arkConversationQuickReply(config = {}) {
         },
 
         async postDelivery(url, payload) {
+            this.deliveryIdempotencyKeys = this.deliveryIdempotencyKeys ?? {};
+            this.deliveryIdempotencyKeys[url] = this.deliveryIdempotencyKeys[url]
+                ?? `delivery:${Date.now()}:${Math.random().toString(36).slice(2, 10)}`;
+
             const response = await fetch(url, {
                 method: 'POST',
                 headers: {
@@ -848,10 +852,17 @@ export function arkConversationQuickReply(config = {}) {
                     'X-CSRF-TOKEN': csrfToken(),
                 },
                 credentials: 'same-origin',
-                body: JSON.stringify(payload),
+                body: JSON.stringify({
+                    ...payload,
+                    idempotency_key: payload?.idempotency_key ?? this.deliveryIdempotencyKeys[url],
+                }),
             });
 
             const data = await response.json().catch(() => ({}));
+
+            if (response.ok) {
+                delete this.deliveryIdempotencyKeys[url];
+            }
 
             return { response, data };
         },
@@ -1506,6 +1517,11 @@ export function arkConversationQuickReply(config = {}) {
                         payload.repair_order_id = this.repairOrderId;
                     }
 
+                    this.messageActionIdempotencyKeys = this.messageActionIdempotencyKeys ?? {};
+                    this.messageActionIdempotencyKeys[actionKey] = this.messageActionIdempotencyKeys[actionKey]
+                        ?? `message-action:${actionKey}:${Date.now()}:${Math.random().toString(36).slice(2, 10)}`;
+                    payload.idempotency_key = this.messageActionIdempotencyKeys[actionKey];
+
                     const response = await fetch(url, {
                         method: 'POST',
                         headers: {
@@ -1533,6 +1549,7 @@ export function arkConversationQuickReply(config = {}) {
                     } else {
                         this.prependDeliveries(data);
                     }
+                    delete this.messageActionIdempotencyKeys[actionKey];
                     arkOpsToast(`${action?.label ?? 'Message'} sent.`, 2800);
                 }, this.$el);
             } catch {

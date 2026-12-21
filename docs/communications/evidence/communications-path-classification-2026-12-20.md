@@ -1,0 +1,53 @@
+# Communications path classification
+
+Closure workstream, 2026-12-20. This records the remaining paths named by the independent re-audit. It does not declare acceptance.
+
+Customer conversation communications write Core conversation history. Other classes keep delivery, consent, security, or quarantine records and do not become Inbox messages.
+
+| Path | Class | History | Tracking | Disposition |
+| --- | --- | --- | --- | --- |
+| Staff SMS, MMS, and email replies | Customer conversation | Core `ConversationMessage` before delivery | Delivery status on the Core row | Required |
+| Ordinary inbound customer SMS | Customer conversation | Core conversation via hosted webhook or Core ingress | Provider message id | Required |
+| HELP / INFO from a customer | Customer conversation plus carrier protocol reply | Inbound HELP is stored on the Core conversation. The TwiML `<Message>` reply is the carrier response, not a staff conversation message. | Consent ledger when enabled; webhook response | Silent-loss gap closed for the inbound text |
+| STOP / START and other consent keywords | Authentication and consent | Intentionally omitted from the conversation timeline | Customer consent status and `SmsOptOut` / opt-in events | Intentional exception. Existing tests require no timeline pollution. |
+| TwiML `<Message>` keyword replies | Provider protocol response | Not a Core outbound row. Twilio delivers the webhook response. | HTTP webhook response | Intentional exception |
+| Automatic directions reply to a customer text | Customer conversation | `ProcessMessageActionReplyAction` records a system outbound Core row before send | Stable action key | Required |
+| Review-request SMS | Customer conversation | `SendReviewRequestSmsAction` uses the durable outbound conversation send | `review-request:{repairOrder}` | Required |
+| Appointment confirmation, cancel, and reschedule SMS | Customer conversation | Recorded on the conversation before send | `appointment-sms:{id}:{action}`; reminders add `:day_before` or `:hours_before` so the second reminder is not treated as a replay | Required. Automated reminders record with `applyPosture: false`. |
+| Website lead confirmation SMS | Customer conversation | System outbound Core row before send | `website-lead-confirmation:{lead}` | Required |
+| Missed-call rescue SMS | Customer conversation | System outbound Core row before send | `missed-call-rescue:{session}` | Required |
+| Appointment confirmation email | Customer conversation | Recorded on the conversation | `appointment-{id}-confirmation` | Required, previously verified |
+| Portal sign-in code and phone verification SMS | Authentication and security | Not written to the customer Inbox | Stable idempotency keys `portal-challenge:{id}` and `phone-verification:{phone}:{hash}`; hosted delivery still meters usage | Intentional exception. These are identity messages, not conversation turns. Codes are not stored in Inbox history. |
+| Estimate, invoice, statement, and document email | Transactional | Document delivery records, not Inbox rewrites | Existing mail keys | Intentional exception |
+| Inspection walk-link SMS and email | Internal system notification | Sent to a staff phone or staff email, not the customer Inbox | `inspection-walk:{repairOrder}:{user}:{url}` | Intentional exception |
+| Advisor escalation SMS | Internal system notification | Sent to advisor phones | `comms-escalation:{kind}:{reference}:{advisor}` | Intentional exception |
+| Unrouted inbound texts | Not this shop's conversation | Quarantined in `saas_text_unrouted` | Reason, MessageSid, and shop identity. The unrouted listing shortens bodies. | Not silent loss. The text is kept outside the Inbox because it is not this shop's conversation. |
+| Historical `saas_text_*` reads | Compatibility fallback | Readable until import covers the provider id | Transcript tables | Temporary. Import copies attachments, timestamps, delivery status, and participant links into Core. |
+| Hosted send with an un-normalizable phone | Customer conversation send | Refused before pending history or provider send | Failure returned to the caller | Silent-loss gap closed |
+
+## Historical fallback retirement
+
+Fallback reads of `saas_text_threads` and `saas_text_messages` can be retired only after all of the following are true for every hosted shop:
+
+1. A dry-run import reports the transcript counts.
+2. An authorized apply imports every normalizable provider id once.
+3. Core conversation reads return those provider ids, attachment bytes, delivery status, and original timestamps.
+4. A second import imports zero additional messages.
+5. A separate owner authorization removes the list, show, attachment, mark-read, and restricted-operations fallbacks.
+
+Production import `--apply` was not run.
+
+## H-08 owner decision
+
+Owner decision, 2026-12-20:
+
+- Waiting on Customer remains an explicit staff workflow action.
+- Sending an outbound message alone does not change conversation posture.
+- An incoming customer reply reactivates a waiting conversation.
+- Internal notes and automated communications do not alter posture.
+
+`docs/communications/ark-conversations-h0-floor-validation-v1.md` now matches that decision. A staff send may assign the owner. It does not move the thread to Waiting. Explicit follow-up does. `ConversationPosture::recordInbound()` returns a waiting conversation to Waiting on Shop. Automated appointment reminder SMS records history with `applyPosture: false`, so a waiting thread stays Waiting on Customer and keeps its owner and `posture_changed_at`. System outbound SMS and internal notes already leave posture unchanged.
+
+## Recording associations
+
+The hosted transcript tables store SMS bodies and attachments. They do not store call recordings. Recording bytes remain on `saas_call_recordings` and call sessions. The transcript import does not invent recording rows.

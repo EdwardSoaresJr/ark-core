@@ -93,6 +93,7 @@ class SendEstimateLinkAction
             conversation: $conversation,
             toPhone: $toPhone,
             context: CommunicationMessageContext::reference([], 'estimate', $accessToken->token->id),
+            idempotencyKey: 'estimate-link:'.$accessToken->token->id,
         );
 
         $this->communicationEvents->record(

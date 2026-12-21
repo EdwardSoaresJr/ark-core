@@ -99,7 +99,12 @@ final class CommunicationsAttentionNudgeProjection
     {
         $actionType = (string) data_get($nudge, 'primary_action.type', '');
 
-        if (! in_array($actionType, ['composer', 'redirect_form', 'anchor'], true)) {
+        $analysisNudge = in_array((string) ($nudge['key'] ?? ''), [
+            'conversation.sms_analysis_follow_up',
+            'call.analysis_follow_up',
+        ], true);
+
+        if (! $analysisNudge && ! in_array($actionType, ['composer', 'redirect_form', 'anchor'], true)) {
             return $nudge;
         }
 
@@ -108,12 +113,13 @@ final class CommunicationsAttentionNudgeProjection
 
         if (($selected['kind'] ?? '') === 'conversation') {
             $conversationId = (int) Str::after((string) ($selected['key'] ?? ''), 'conversation:');
-            $conversation = Conversation::query()->find($conversationId);
+            $conversation = Conversation::query()->with('customer')->find($conversationId);
 
             if ($conversation !== null) {
-                $phone = trim((string) $conversation->contact_address);
+                $customer = $conversation->customer;
+                $phone = $conversation->smsPhone() ?? trim((string) $conversation->contact_address);
 
-                if ($phone !== '') {
+                if ($customer === null && $phone !== '') {
                     $customer = $this->callContextResolver->resolve($phone)?->customer;
                 }
             }
@@ -314,13 +320,10 @@ final class CommunicationsAttentionNudgeProjection
 
     private function latestUnhandledInboundCall(Conversation $conversation): ?CallSession
     {
-        if ($conversation->contact_surface !== ConversationContactSurface::Phone) {
-            return null;
-        }
+        $phone = $conversation->smsPhone() ?? trim((string) $conversation->contact_address);
+        $customerId = $conversation->customer_id !== null ? (int) $conversation->customer_id : null;
 
-        $phone = trim((string) $conversation->contact_address);
-
-        if ($phone === '') {
+        if ($phone === '' && $customerId === null && $conversation->contact_surface !== ConversationContactSurface::Customer) {
             return null;
         }
 
@@ -328,9 +331,17 @@ final class CommunicationsAttentionNudgeProjection
             ->where('direction', CallSessionDirection::Inbound)
             ->whereNull('worked_at')
             ->where('started_at', '>=', now()->subDays(7))
-            ->where(function ($query) use ($phone): void {
-                $query->where('normalized_from', $phone)
-                    ->orWhere('from_number', 'like', '%'.$phone);
+            ->where(function ($query) use ($conversation, $phone, $customerId): void {
+                $query->where('conversation_id', $conversation->id);
+
+                if ($customerId !== null) {
+                    $query->orWhere('customer_id', $customerId);
+                }
+
+                if ($phone !== '') {
+                    $query->orWhere('normalized_from', $phone)
+                        ->orWhere('from_number', 'like', '%'.$phone);
+                }
             })
             ->orderByDesc('started_at')
             ->first();
@@ -426,7 +437,7 @@ final class CommunicationsAttentionNudgeProjection
      */
     private function replyAction(Conversation $conversation, string $entityKey, string $nudgeKey): array
     {
-        if ($conversation->contact_surface !== ConversationContactSurface::Phone) {
+        if (! $conversation->acceptsSmsComposer()) {
             return [
                 'type' => 'form',
                 'label' => 'Mark read',

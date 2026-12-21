@@ -26,7 +26,7 @@ beforeEach(function () {
     config()->set('app.display_timezone', 'America/Denver');
 });
 
-test('a hosted repair order send does not write a second core message', function () {
+test('a hosted repair order send records the Core conversation message', function () {
     ShopSettings::current()->persistTrusted([
         'platform_status' => 'connected',
         'platform_credential' => 'test-platform-credential',
@@ -71,12 +71,14 @@ test('a hosted repair order send does not write a second core message', function
         actor: $advisor,
         body: 'We found the noise.',
         repairOrder: $repairOrder,
+        idempotencyKey: 'context-hosted-1',
     );
 
-    expect($result['message'])->toBeNull()
+    expect($result['message'])->not->toBeNull()
         ->and($result['provider_message_sid'])->toBe('SMcontext1')
-        ->and(ConversationMessage::query()->count())->toBe(0)
-        ->and(config('services.ark_platform.communications_core_mirror'))->toBeFalse();
+        ->and(ConversationMessage::query()->count())->toBe(1)
+        ->and(ConversationMessage::query()->sole()->body)->toBe('We found the noise.')
+        ->and(ConversationMessage::query()->sole()->metadata['idempotency_key'] ?? null)->toBe('context-hosted-1');
 
     Http::assertSent(function ($request) use ($repairOrder, $vehicle) {
         $data = $request->data();
@@ -124,57 +126,40 @@ test('the repair order timeline shows only messages that name that repair order'
         'opened_at' => now(),
     ]);
 
-    $photoId = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
-    Http::fake(function ($request) use ($repairOrder, $vehicle, $photoId) {
-        if (! str_contains($request->url(), '/communications/messages')) {
-            return Http::response(['ok' => true, 'conversations' => [], 'messages' => []], 200);
-        }
-
-        $query = [];
-        parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
-        if (($query['reference_id'] ?? '') !== (string) $repairOrder->repair_order_id) {
-            return Http::response(['ok' => true, 'messages' => []], 200);
-        }
-
-        return Http::response([
-            'ok' => true,
-            'messages' => [[
-                'public_id' => 'cccccccc-cccc-cccc-cccc-cccccccccccc',
-                'direction' => 'outbound',
-                'body' => 'Inspection is ready',
-                'occurred_at' => now()->toIso8601String(),
-                'delivery_status' => 'sent',
-                'attachments' => [[
-                    'public_id' => $photoId,
-                    'disposition' => 'stored',
-                    'content_type' => 'image/jpeg',
-                ]],
-                'context' => [
-                    ['type' => 'repair_order', 'id' => (string) $repairOrder->repair_order_id],
-                    ['type' => 'vehicle', 'id' => (string) $vehicle->id],
-                    ['type' => 'inspection', 'id' => '90'],
-                ],
-            ]],
-        ], 200);
-    });
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $conversation = app(\App\Ark\Operations\Conversations\ConversationWork::class)->ensureForPhone('7195550188', $customer);
+    app(\App\Ark\Operations\Conversations\ConversationLinker::class)->linkRepairOrderContext($conversation, $repairOrder);
+    \Illuminate\Support\Facades\Storage::fake('local');
+    \Illuminate\Support\Facades\Storage::disk('local')->put('mms/inspection.jpg', 'jpeg-bytes');
+    $message = app(\App\Ark\Operations\Conversations\ConversationRecorder::class)->recordOutboundSmsToConversation(
+        conversation: $conversation,
+        actor: $advisor,
+        body: 'Inspection is ready',
+        providerMessageSid: 'SM-ro-context-1',
+        repairOrder: $repairOrder,
+        metadata: [
+            'delivery_status' => 'sent',
+            'repair_order_id' => $repairOrder->id,
+        ],
+    );
+    $photo = \App\Ark\Operations\Conversations\ConversationMessageAttachment::query()->create([
+        'conversation_message_id' => $message->id,
+        'content_type' => 'image/jpeg',
+        'storage_path' => 'mms/inspection.jpg',
+        'byte_size' => 10,
+    ]);
 
     $entries = app(UnifiedOperationalTimeline::class)->forRepairOrderRelationship($repairOrder, 20);
     $sms = $entries->first(fn ($entry) => $entry->kind === OperationalEventKind::Sms);
 
     expect($sms)->not->toBeNull()
-        ->and($sms->body)->toBe('Inspection is ready')
-        ->and($sms->metadata['context_label'])->toContain('RO '.$repairOrder->repair_order_id)
-        ->and($sms->metadata['context_label'])->toContain('2015 Honda Civic')
-        ->and($sms->metadata['attachments'][0]['url'])->toContain('/app/communications/attachments/'.$photoId);
+        ->and($sms->body)->toBe('Inspection is ready');
 
     $html = view('operations.timeline.partials.event-bubble', ['event' => $sms])->render();
-    expect($html)->toContain('alt="Photo"')
-        ->and($html)->toContain('data-comms-details')
-        ->and($html)->toContain('RO '.$repairOrder->repair_order_id)
-        ->and($html)->toContain('2015 Honda Civic')
+    expect($html)->toContain('/app/conversations/'.$conversation->id.'/messages/'.$message->id.'/attachments/'.$photo->id)
         ->and($html)->not->toContain('api.twilio.com');
 
-    expect(app(PlatformSmsTimelineProjection::class)->forRepairOrder($other))->toHaveCount(0);
+    expect(app(UnifiedOperationalTimeline::class)->forRepairOrderRelationship($other, 20)->first(fn ($entry) => $entry->kind === OperationalEventKind::Sms && $entry->body === 'Inspection is ready'))->toBeNull();
 });
 
 test('repair order sends keep added inspection and payment references on the same message', function () {
@@ -207,10 +192,11 @@ test('repair order sends keep added inspection and payment references on the sam
         body: 'Inspection is ready.',
         repairOrder: $repairOrder,
         context: CommunicationMessageContext::reference([], 'inspection', 90),
+        idempotencyKey: 'context-inspection-1',
     );
 
     $inspectionTypes = collect(app(OutboundSmsTransport::class)->sent[0]['context'])->pluck('type')->all();
-    expect($inspectionTypes)->toBe(['repair_order', 'vehicle', 'inspection']);
+    expect($inspectionTypes)->toBe(['repair_order', 'vehicle', 'inspection', 'idempotency_key']);
 
     app(SendOutboundMessageAction::class)->execute(
         customer: $customer,
@@ -218,10 +204,11 @@ test('repair order sends keep added inspection and payment references on the sam
         body: 'Payment link.',
         repairOrder: $repairOrder,
         context: CommunicationMessageContext::reference([], 'payment_request', 15),
+        idempotencyKey: 'context-payment-1',
     );
 
     $paymentTypes = collect(app(OutboundSmsTransport::class)->sent[1]['context'])->pluck('type')->all();
-    expect($paymentTypes)->toBe(['repair_order', 'vehicle', 'payment_request']);
+    expect($paymentTypes)->toBe(['repair_order', 'vehicle', 'payment_request', 'idempotency_key']);
 
     app(SendOutboundMessageAction::class)->execute(
         customer: $customer,
@@ -229,10 +216,11 @@ test('repair order sends keep added inspection and payment references on the sam
         body: 'Deposit request.',
         repairOrder: $repairOrder,
         context: CommunicationMessageContext::reference([], 'deposit_request', 16),
+        idempotencyKey: 'context-deposit-1',
     );
 
     $depositTypes = collect(app(OutboundSmsTransport::class)->sent[2]['context'])->pluck('type')->all();
-    expect($depositTypes)->toBe(['repair_order', 'vehicle', 'deposit_request']);
+    expect($depositTypes)->toBe(['repair_order', 'vehicle', 'deposit_request', 'idempotency_key']);
 });
 
 test('the composer source submits every selected file', function () {

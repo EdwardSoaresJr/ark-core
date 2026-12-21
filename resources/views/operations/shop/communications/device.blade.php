@@ -54,10 +54,14 @@
                                 {{ $workspace['current_operator_label'] ?? 'Not signed in' }}
                             </div>
                         </div>
-                        @if ($workspace['current_activity'] !== 'Idle')
+                        <div class="datagrid-item">
+                            <div class="datagrid-title">Right now</div>
+                            <div @class(['datagrid-content fw-bold', $toneText($workspace['current_activity_tone'])])>{{ $workspace['current_activity'] }}</div>
+                        </div>
+                        @if (filled($workspace['mac_address_display'] ?? null))
                             <div class="datagrid-item">
-                                <div class="datagrid-title">Right now</div>
-                                <div @class(['datagrid-content fw-bold', $toneText($workspace['current_activity_tone'])])>{{ $workspace['current_activity'] }}</div>
+                                <div class="datagrid-title">MAC</div>
+                                <div class="datagrid-content font-monospace fw-medium">{{ $workspace['mac_address_display'] }}</div>
                             </div>
                         @endif
                         @if ($workspace['last_session_headline'])
@@ -122,7 +126,8 @@
                         </div>
 
                         @if ($workspace['projection_serialized_config'])
-                            <pre class="mt-3 mb-0 overflow-auto" style="max-height: 12rem">{{ $workspace['projection_serialized_config'] }}</pre>
+                            <div class="datagrid-title mt-3">Current projection body</div>
+                            <pre class="mt-1 mb-0 overflow-auto" style="max-height: 12rem">{{ $workspace['projection_serialized_config'] }}</pre>
                         @endif
                     </div>
                     @if ($workspace['can_generate_config'] || $workspace['can_download_config'])

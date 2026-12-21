@@ -1,6 +1,6 @@
 # Inbox omnichannel architecture
 
-**Status:** Phase A foundation and standalone email send/receive are on `main`. Remaining Phase B work adapts hosted SMS, voice, and email onto the same contracts.  
+**Status:** Delivery selection, durable outbound lifecycle, and standalone email reliability are in remediation. Hosted shops still run the pinned Core until an owner-authorized pin. Independent re-audit has not run.  
 **Authority:** Owner direction 2026-12-19, after the completed Inbox discovery audit.  
 **Index:** [README.md](README.md)
 
@@ -28,8 +28,11 @@ Calls, emails, messages, recordings, and notes keep their own records. The Inbox
 | Inbox list and thread | `CommunicationsWorkspaceProjection` |
 | History | `CommunicationsHistoryQuery` |
 | Delivery, consent, refresh signals | `CommunicationsWorkspaceSignals` |
+| Provider discovery | `CommunicationChannelRegistry` |
+| Delivery selection | `CommunicationsDeliveryResolver` |
 | SMS send port | `OutboundSmsTransport` |
 | Messenger send port | `OutboundMessengerTransport` |
+| Email reply port | `ConversationEmailReplySender` |
 | Voice port | `TelephonyProvider` |
 | Channel discovery | `CommunicationChannelRegistry` |
 
@@ -53,11 +56,20 @@ Interfaces:
 - `CommunicationChannelAdapter` — identity, surface filter, capabilities, availability
 - `CommunicationChannelCapabilities` — text, attachments, receipts, calls, recordings, voicemail, threading, reply, internal-only
 - `CommunicationProvider` — provider id, channel id, configured, managed
-- `CommunicationChannelRegistry` — register, discover, Inbox filter tabs, dispatch allowed
+- `CommunicationChannelRegistry` — register, discover, bind a provider implementation, Inbox filter tabs, dispatch allowed
+- `CommunicationsDeliveryResolver` — selects the last configured provider whose bound implementation can actually deliver
+
+Channel adapters do not send. A registered provider without a delivering implementation does not make the channel ready. Readiness and send use the same resolver.
 
 Internal notes remain internal. `dispatchAllowed('internal')` is false.
 
+## Outbound lifecycle
+
+Customer SMS, Messenger replies, and standalone Inbox email persist a local intent and a stable idempotency key before the provider is called. Pending and unknown outcomes are not resent automatically. A confirmed failure may retry with the same key. Providers that cannot accept an external idempotency key still receive the Core key; Core will not mint a new key for a retry of the same logical send. Hosted Inbox email uses the same composer fields as standalone email: subject, Cc, Bcc, attachments, and a required idempotency key.
+
 The Inbox reads filter tabs from the registry. Messenger appears only when its transport is configured. Existing SMS, Email, Portal, and Phone filters stay available so history remains organizable when a provider is offline.
+
+Hosted SaaS keeps conversation history and the shop Inbox on Core records. Hosted transports sit behind the same delivery ports. `platformInbox()` is retired. A leftover platform SMS transport may still deliver for a connected Platform install, and that send still writes the Core conversation row. Historical hosted transcript rows are imported into Core; they are not a second Inbox.
 
 ## Develop a channel adapter
 
@@ -72,11 +84,14 @@ Prove a new channel with a test adapter before adding a production service.
 
 ## Integrate another provider
 
-1. Implement or wrap the existing send/receive port for that channel.
-2. Register a `CommunicationProvider` with the same channel id.
-3. Scope idempotency to tenant, provider account, and provider event.
-4. Do not mark a message delivered because a local dispatch call returned.
-5. Keep credentials out of logs, frontend responses, and this repository.
+1. Implement or wrap the existing capability port for that channel: `OutboundSmsTransport`, `ConversationEmailReplySender`, `OutboundMessengerTransport`, or `TelephonyProvider`.
+2. Register a `CommunicationProvider` with the same channel id and bind that implementation on `CommunicationChannelRegistry`.
+3. Prove send or call lifecycle, persistence, delivery state, and Inbox display. Discovery alone is not integration.
+4. Scope idempotency to tenant, provider account, and the logical communication operation. Retries reuse that key.
+5. Do not mark a message delivered because a local dispatch call returned.
+6. Keep credentials out of logs, frontend responses, and this repository.
+
+A new channel still needs identity resolution, recording, Inbox presentation, and a capability contract. A new provider for an existing channel reuses those and adds only the transport implementation.
 
 Phase A proves substitution by registering an alternate SMS provider beside the configured SMS provider. It does not add a new production provider.
 

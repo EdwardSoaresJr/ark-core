@@ -236,29 +236,24 @@ test('inbound sms is stored once and a bad signature is rejected', function (): 
         ->and(PlatformConnection::current()->isConnected())->toBeFalse();
 });
 
-test('outbound sms uses the shop twilio account and reports a provider failure', function (): void {
+test('standalone core does not send sms through shop twilio credentials', function (): void {
     config()->set('services.twilio.account_sid', 'ACnative');
     config()->set('services.twilio.auth_token', 'native-token');
     config()->set('services.twilio.from', '+17195550100');
 
-    Http::fake([
-        'api.twilio.com/*' => Http::sequence()
-            ->push(['sid' => 'SMoutbound01', 'status' => 'queued'], 201)
-            ->push(['code' => 21610], 400),
-    ]);
+    Http::fake();
 
     $transport = app(\App\Ark\Operations\Messaging\OutboundSmsTransport::class);
-    $result = $transport->send('+17195551234', 'Your estimate is ready.');
 
-    expect($result->messageId)->toBe('SMoutbound01')
-        ->and($result->status)->toBe('queued');
+    expect($transport)->toBeInstanceOf(\App\Ark\Operations\Messaging\NotConfiguredOutboundSmsTransport::class)
+        ->and($transport->isConfigured())->toBeFalse()
+        ->and(app(\App\Ark\Operations\Telephony\VoiceCallApi::class))->toBeInstanceOf(\App\Ark\Operations\Telephony\NotConfiguredVoiceCallApi::class)
+        ->and(app(\App\Ark\Operations\Telephony\VoiceCallApi::class)->configured())->toBeFalse();
 
-    Http::assertSent(fn ($request): bool => $request->url() === 'https://api.twilio.com/2010-04-01/Accounts/ACnative/Messages.json'
-        && $request['From'] === '+17195550100'
-        && ! str_contains($request->url(), 'cloud.arksms.com'));
-
-    expect(fn () => $transport->send('+17195551234', 'Again'))
+    expect(fn () => $transport->send('+17195551234', 'Your estimate is ready.'))
         ->toThrow(RuntimeException::class);
+
+    Http::assertNothingSent();
 });
 
 function ring(string $name, string $destination): TelephonyEndpoint

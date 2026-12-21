@@ -3,8 +3,8 @@
 namespace App\Ark\Installation\Mail;
 
 use App\Ark\Operations\Settings\ShopSettings;
+use App\Ark\Runtime\Database\SchemaPresence;
 use App\Ark\Runtime\HostedRuntime;
-use Illuminate\Support\Facades\Schema;
 
 /**
  * Standalone mailbox receive settings. Hosted SaaS never reads this mailbox.
@@ -107,7 +107,7 @@ final class InstallationImapConfiguration
 
     private function hasColumns(): bool
     {
-        return Schema::hasTable('shop_settings')
-            && Schema::hasColumn('shop_settings', 'installation_mail_imap_enabled');
+        return SchemaPresence::hasTable('shop_settings')
+            && SchemaPresence::hasColumn('shop_settings', 'installation_mail_imap_enabled');
     }
 }

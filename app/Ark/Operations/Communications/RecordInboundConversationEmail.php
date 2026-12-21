@@ -13,10 +13,13 @@ use App\Ark\Operations\Conversations\ConversationPosture;
 use App\Ark\Operations\Conversations\ConversationRecorder;
 use App\Ark\Operations\Conversations\ConversationResolver;
 use App\Ark\Operations\Conversations\UnambiguousCustomerLookup;
+use App\Ark\Operations\Messaging\ConversationMessageBroadcaster;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * Records a normalized inbound email onto the canonical conversation.
@@ -36,25 +39,45 @@ final class RecordInboundConversationEmail
         private readonly ConversationPosture $posture,
         private readonly UnambiguousCustomerLookup $customers,
         private readonly InstallationMailConfiguration $mail,
+        private readonly ConversationMessageBroadcaster $broadcaster,
     ) {}
 
     public function record(InboundConversationEmail $email): ?ConversationMessage
     {
+        return $this->recordOutcome($email)->message;
+    }
+
+    public function recordOutcome(InboundConversationEmail $email): InboundEmailRecordResult
+    {
         $sender = strtolower(trim($email->from));
         if (filter_var($sender, FILTER_VALIDATE_EMAIL) === false) {
-            return null;
+            Log::warning('inbound_email_permanently_rejected', [
+                'reason' => 'invalid_sender',
+                'provider_message_id' => $email->providerMessageId,
+            ]);
+
+            return new InboundEmailRecordResult(InboundEmailRecordResult::PERMANENTLY_REJECTED, detail: 'invalid_sender');
         }
 
         $shopFrom = strtolower(trim((string) (($this->mail->activeResolved()['from_address'] ?? '') ?: '')));
         if ($shopFrom !== '' && $sender === $shopFrom) {
-            return $this->existing($email) ?? null;
+            $existing = $this->existing($email);
+
+            return new InboundEmailRecordResult(
+                $existing instanceof ConversationMessage
+                    ? InboundEmailRecordResult::PREVIOUSLY_RECORDED
+                    : InboundEmailRecordResult::INTENTIONALLY_IGNORED,
+                $existing,
+                'shop_sender',
+            );
         }
 
         if (($existing = $this->existing($email)) instanceof ConversationMessage) {
-            return $existing;
+            return new InboundEmailRecordResult(InboundEmailRecordResult::PREVIOUSLY_RECORDED, $existing);
         }
 
-        return DB::transaction(function () use ($email, $sender): ConversationMessage {
+        try {
+            $message = DB::transaction(function () use ($email, $sender): ConversationMessage {
             $conversation = $this->conversation($email, $sender);
             $customer = $this->customers->forEmail($sender);
             if ($customer !== null) {
@@ -71,7 +94,7 @@ final class RecordInboundConversationEmail
             [$kept, $notKept] = $this->storeAttachments($email);
             $body = trim($email->body);
             $messageId = $this->normalizeId($email->messageId);
-            $inReplyTo = $this->normalizeId($email->inReplyTo);
+            $inReplyTo = EmailMessageIdentity::id(['email_message_id' => $this->normalizeId($email->inReplyTo)]) ?? $this->normalizeId($email->inReplyTo);
             $references = trim((string) $email->references);
 
             $message = $this->recorder->record(
@@ -84,8 +107,7 @@ final class RecordInboundConversationEmail
                 metadata: array_filter([
                     'source' => $email->source,
                     'provider_message_id' => $email->providerMessageId,
-                    'message_id' => $messageId,
-                    'email_message_id' => $messageId,
+                    ...($messageId !== null ? EmailMessageIdentity::write($messageId) : []),
                     'in_reply_to' => $inReplyTo,
                     'references' => $references !== '' ? $references : null,
                     'subject' => mb_substr(trim($email->subject), 0, 300),
@@ -105,7 +127,20 @@ final class RecordInboundConversationEmail
             $this->posture->recordInbound($conversation->fresh());
 
             return $message;
-        });
+            });
+        } catch (Throwable $exception) {
+            report($exception);
+            Log::warning('inbound_email_temporarily_failed', [
+                'provider_message_id' => $email->providerMessageId,
+                'error' => $exception::class,
+            ]);
+
+            return new InboundEmailRecordResult(InboundEmailRecordResult::TEMPORARILY_FAILED, detail: $exception->getMessage());
+        }
+
+        $this->broadcaster->broadcast($message);
+
+        return new InboundEmailRecordResult(InboundEmailRecordResult::RECORDED, $message);
     }
 
     private function existing(InboundConversationEmail $email): ?ConversationMessage

@@ -346,7 +346,9 @@ test('dismissed mark handled nudge reveals call analysis nudge with draft', func
             'nudge_key' => 'call.mark_handled',
             'section' => 'attention',
         ])
-        ->assertRedirect(CommunicationsNeedsYou::url(['call' => $session->id]));
+        ->assertRedirect(CommunicationsNeedsYou::url([
+            'conversation' => $session->fresh()->conversation_id,
+        ]));
 
     $this->actingAs($advisor)
         ->get(CommunicationsNeedsYou::url(['call' => $session->id]))

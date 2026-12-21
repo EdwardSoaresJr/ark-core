@@ -78,7 +78,7 @@ test('advisor can reopen resolved conversation from workspace', function (): voi
         ->post(route('operations.communications.conversations.reopen', $conversation), [
             'section' => 'attention',
         ])
-        ->assertRedirect(CommunicationsInbox::url(['conversation' => $conversation->id]))
+        ->assertRedirect(CommunicationsNeedsYou::url(['conversation' => $conversation->id]))
         ->assertSessionHas('status', 'Conversation reopened.');
 
     expect($conversation->refresh()->status)->toBe(ConversationStatus::Open);

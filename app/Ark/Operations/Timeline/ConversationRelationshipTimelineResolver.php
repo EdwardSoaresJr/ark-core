@@ -186,9 +186,12 @@ final class ConversationRelationshipTimelineResolver
     ): array {
         [$repairOrderIds, $vehicleIds] = $this->repairOrderAndVehicleIdsForCustomer($customer);
 
-        $messages = $authority instanceof Conversation
-            ? $this->conversationTimeline->forConversation($authority, $limit)
-            : $this->conversationTimeline->forCustomerRelationship($customer, $normalizedPhone, $limit);
+        // A known customer has one relationship history. Opening the phone endpoint
+        // still shows hub email and the other conversations that belong to that customer.
+        $messages = $this->conversationTimeline->forCustomerRelationship($customer, $normalizedPhone, $limit);
+        if ($messages->isEmpty() && $authority instanceof Conversation) {
+            $messages = $this->conversationTimeline->forConversation($authority, $limit);
+        }
 
         // When $authority is set, resolve()/resolveBefore() already loaded calls via forAuthority
         // and overwrite call_sessions. Skip a second identical forAuthority scan here.
@@ -237,9 +240,10 @@ final class ConversationRelationshipTimelineResolver
     ): array {
         [$repairOrderIds, $vehicleIds] = $this->repairOrderAndVehicleIdsForCustomer($customer);
 
-        $messages = $authority instanceof Conversation
-            ? $this->conversationTimeline->forConversationBefore($authority, $before, $limit)
-            : $this->conversationTimeline->forCustomerRelationshipBefore($customer, $before, $normalizedPhone, $limit);
+        $messages = $this->conversationTimeline->forCustomerRelationshipBefore($customer, $before, $normalizedPhone, $limit);
+        if ($messages->isEmpty() && $authority instanceof Conversation) {
+            $messages = $this->conversationTimeline->forConversationBefore($authority, $before, $limit);
+        }
 
         // Same as resolveForCustomer: authority callers supply calls; do not double-scan.
         $calls = $authority instanceof Conversation

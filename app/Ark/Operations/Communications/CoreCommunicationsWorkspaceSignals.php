@@ -26,7 +26,7 @@ final class CoreCommunicationsWorkspaceSignals implements CommunicationsWorkspac
     public static function messagingReady(): bool
     {
         try {
-            return app(CommunicationChannelRegistry::class)->channelConfigured('sms');
+            return app(CommunicationsDeliveryResolver::class)->smsReady();
         } catch (\Throwable) {
             return false;
         }
@@ -115,7 +115,7 @@ final class CoreCommunicationsWorkspaceSignals implements CommunicationsWorkspac
             return null;
         }
 
-        if (! app(SendNativeConversationEmailReply::class)->available()) {
+        if (! app(CommunicationsDeliveryResolver::class)->emailReady()) {
             return null;
         }
 

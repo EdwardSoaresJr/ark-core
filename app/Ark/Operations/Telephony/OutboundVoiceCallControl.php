@@ -5,7 +5,7 @@ namespace App\Ark\Operations\Telephony;
 final class OutboundVoiceCallControl
 {
     public function __construct(
-        private readonly TwilioVoiceApi $twilio,
+        private readonly VoiceCallApi $twilio,
     ) {}
 
     public function configured(): bool

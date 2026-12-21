@@ -74,6 +74,7 @@ class SendInspectionLinkAction
             body: $body,
             repairOrder: $repairOrder,
             context: $context,
+            idempotencyKey: 'inspection-link:'.$accessToken->token->id,
         );
 
         $this->communicationEvents->record(

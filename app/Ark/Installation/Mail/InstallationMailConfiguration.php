@@ -3,8 +3,8 @@
 namespace App\Ark\Installation\Mail;
 
 use App\Ark\Operations\Settings\ShopSettings;
+use App\Ark\Runtime\Database\SchemaPresence;
 use App\Ark\Runtime\HostedRuntime;
-use Illuminate\Support\Facades\Schema;
 
 /**
  * Resolves standalone customer mail settings.
@@ -41,11 +41,7 @@ final class InstallationMailConfiguration
 
     public function allowsCustomerDelivery(): bool
     {
-        if ($this->hostedIsolated()) {
-            return false;
-        }
-
-        return $this->activeResolved() !== null;
+        return ! $this->hostedIsolated() && $this->activeResolved() !== null;
     }
 
     public function mode(): string
@@ -342,7 +338,7 @@ final class InstallationMailConfiguration
     private function hasShopColumns(): bool
     {
         try {
-            return Schema::hasColumn('shop_settings', 'installation_mail_enabled');
+            return SchemaPresence::hasColumn('shop_settings', 'installation_mail_enabled');
         } catch (\Throwable) {
             return false;
         }

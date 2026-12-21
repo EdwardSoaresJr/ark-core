@@ -36,60 +36,45 @@ beforeEach(function () {
 test('the inbox renders stored photos and does not expose provider urls', function () {
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
     $work = app(ConversationWork::class);
-    $work->markNeedsAttention($work->ensureForPhone('7195550184'));
+    $conversation = $work->markNeedsAttention($work->ensureForPhone('7195550184'));
     mmsCustomer('Photo Customer', '7195550184');
+    Storage::fake('local');
+    Storage::disk('local')->put('mms/photo.jpg', 'jpeg-bytes');
 
-    $photoId = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
-    $fileId = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
-    mmsFakeThreads([
-        mmsThread('pc_photo', '+17195550184', [
-            [
-                'public_id' => '11111111-1111-1111-1111-111111111111',
-                'direction' => 'inbound',
-                'body' => '',
-                'occurred_at' => now()->subMinute()->toIso8601String(),
-                'delivery_status' => 'received',
-                'attachments' => [[
-                    'public_id' => $photoId,
-                    'disposition' => 'stored',
-                    'content_type' => 'image/jpeg',
-                    'byte_size' => 120,
-                    'provider_url' => 'https://api.twilio.com/2010-04-01/Accounts/AC/Messages/MM/Media/MEsecret',
-                ]],
-            ],
-            [
-                'public_id' => '22222222-2222-2222-2222-222222222222',
-                'direction' => 'inbound',
-                'body' => '',
-                'occurred_at' => now()->toIso8601String(),
-                'delivery_status' => 'received',
-                'attachments' => [[
-                    'public_id' => $fileId,
-                    'disposition' => 'unsupported',
-                    'content_type' => 'video/3gpp',
-                    'provider_url' => 'https://api.twilio.com/2010-04-01/Accounts/AC/Messages/MM/Media/MEvideo',
-                ]],
-            ],
-        ], preview: 'Unsupported attachment'),
+    $message = app(\App\Ark\Operations\Conversations\ConversationRecorder::class)->recordInboundSms(
+        normalizedPhone: '7195550184',
+        body: '',
+        providerMessageSid: 'MM-photo-1',
+        media: [['content_type' => 'image/jpeg', 'storage_path' => 'mms/photo.jpg']],
+    );
+    ConversationMessageAttachment::query()->create([
+        'conversation_message_id' => $message->id,
+        'content_type' => 'image/jpeg',
+        'storage_path' => 'mms/photo.jpg',
+        'byte_size' => 10,
+    ]);
+    ConversationMessageAttachment::query()->create([
+        'conversation_message_id' => $message->id,
+        'content_type' => 'video/3gpp',
+        'provider_url' => 'https://api.twilio.com/2010-04-01/Accounts/AC/Messages/MM/Media/MEvideo',
     ]);
 
     $page = $this->actingAs($advisor)
         ->get(route('operations.communications.inbox', [
             'filter' => 'needs',
-            'platform_conversation' => 'pc_photo',
+            'conversation' => $conversation->id,
         ]))
         ->assertOk();
 
     $html = $page->getContent();
     $thread = substr($html, (int) strpos($html, 'id="comms-workspace-thread-messages"'));
+    $photo = ConversationMessageAttachment::query()->where('content_type', 'image/jpeg')->sole();
 
-    expect($html)->toContain('Unsupported attachment')
-        ->and($thread)->toContain('alt="Photo"')
-        ->and($thread)->toContain('/app/communications/attachments/'.$photoId)
-        ->and($thread)->toContain('Unsupported attachment')
+    expect($thread)->toContain('alt="Attachment"')
+        ->and($thread)->toContain('/app/conversations/'.$conversation->id.'/messages/'.$message->id.'/attachments/'.$photo->id)
         ->and($thread)->not->toContain('api.twilio.com')
-        ->and($thread)->not->toContain('video/3gpp')
-        ->and($thread)->not->toContain('MEsecret');
+        ->and($thread)->not->toContain('MEsecret')
+        ->and($thread)->not->toContain('MEvideo');
 });
 
 test('a media-only inbox row previews photo and a failed send stays on the message', function () {
@@ -98,97 +83,72 @@ test('a media-only inbox row previews photo and a failed send stays on the messa
     $work->markNeedsAttention($work->ensureForPhone('7195550185'));
     mmsCustomer('Failed Photo', '7195550185');
 
-    mmsFakeThreads([
-        mmsThread('pc_failed', '+17195550185', [
-            [
-                'public_id' => '33333333-3333-3333-3333-333333333333',
-                'direction' => 'outbound',
-                'body' => '',
-                'occurred_at' => now()->toIso8601String(),
-                'delivery_status' => 'failed',
-                'attachments' => [[
-                    'public_id' => 'cccccccc-cccc-cccc-cccc-cccccccccccc',
-                    'disposition' => 'stored',
-                    'content_type' => 'image/jpeg',
-                ]],
-            ],
-        ], preview: 'Photo', deliveryStatus: 'failed'),
+    $conversation = $work->ensureForPhone('7195550185');
+    Storage::fake('local');
+    Storage::disk('local')->put('mms/failed.jpg', 'jpeg-bytes');
+    $message = app(\App\Ark\Operations\Conversations\ConversationRecorder::class)->recordOutboundSmsToConversation(
+        conversation: $conversation,
+        actor: $advisor,
+        body: '',
+        providerMessageSid: 'MM-failed-1',
+        metadata: ['delivery_status' => 'failed', 'delivery' => 'failed'],
+    );
+    ConversationMessageAttachment::query()->create([
+        'conversation_message_id' => $message->id,
+        'content_type' => 'image/jpeg',
+        'storage_path' => 'mms/failed.jpg',
+        'byte_size' => 10,
     ]);
 
     $this->actingAs($advisor)
         ->get(route('operations.communications.inbox', ['filter' => 'needs']))
         ->assertOk()
-        ->assertSee('Not delivered · Photo')
+        ->assertSee('Attachment')
         ->assertDontSee('api.twilio.com');
 });
 
 test('the customer projection renders canonical attachments without provider urls', function () {
     $customer = mmsCustomer('Timeline Photo', '7195550186');
-    $photoId = 'dddddddd-dddd-dddd-dddd-dddddddddddd';
+    Storage::fake('local');
+    Storage::disk('local')->put('mms/timeline.jpg', 'jpeg-bytes');
+    $message = app(\App\Ark\Operations\Conversations\ConversationRecorder::class)->recordInboundSms(
+        normalizedPhone: '7195550186',
+        body: 'See this',
+        providerMessageSid: 'MM-timeline-1',
+        customer: $customer,
+    );
+    $photo = ConversationMessageAttachment::query()->create([
+        'conversation_message_id' => $message->id,
+        'content_type' => 'image/jpeg',
+        'storage_path' => 'mms/timeline.jpg',
+        'byte_size' => 10,
+    ]);
+    ConversationMessageAttachment::query()->create([
+        'conversation_message_id' => $message->id,
+        'content_type' => 'application/octet-stream',
+        'provider_url' => 'https://api.twilio.com/old-media',
+    ]);
 
-    Http::fake(function ($request) use ($photoId) {
-        $url = $request->url();
-        if (str_contains($url, '/conversations/pc_timeline')) {
-            return Http::response([
-                'ok' => true,
-                'conversation' => [
-                    'public_id' => 'pc_timeline',
-                    'contact_address' => '+17195550186',
-                    'core_customer_id' => null,
-                ],
-                'messages' => [[
-                    'public_id' => '44444444-4444-4444-4444-444444444444',
-                    'direction' => 'inbound',
-                    'body' => 'See this',
-                    'occurred_at' => now()->toIso8601String(),
-                    'delivery_status' => 'received',
-                    'attachments' => [
-                        [
-                            'public_id' => $photoId,
-                            'disposition' => 'stored',
-                            'content_type' => 'image/jpeg',
-                        ],
-                        [
-                            'public_id' => 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee',
-                            'disposition' => 'unavailable',
-                            'provider_url' => 'https://api.twilio.com/old-media',
-                        ],
-                    ],
-                ]],
-            ]);
-        }
-
-        return Http::response([
-            'ok' => true,
-            'conversations' => [[
-                'public_id' => 'pc_timeline',
-                'contact_address' => '+17195550186',
-                'last_message_at' => now()->toIso8601String(),
-                'preview' => 'See this',
-                'delivery_status' => 'received',
-            ]],
-        ]);
-    });
-
-    $entry = app(PlatformSmsTimelineProjection::class)
-        ->forCustomer($customer, '7195550186')
-        ->first();
+    $entry = app(\App\Ark\Operations\Timeline\UnifiedOperationalTimeline::class)
+        ->forCustomerRelationship($customer, '7195550186')
+        ->first(fn ($event) => $event->kind === \App\Ark\Operations\Timeline\OperationalEventKind::Sms);
 
     expect($entry)->not->toBeNull();
 
     $html = view('operations.timeline.partials.event-bubble', ['event' => $entry])->render();
 
     expect($html)->toContain('See this')
-        ->and($html)->toContain('alt="Photo"')
-        ->and($html)->toContain('/app/communications/attachments/'.$photoId)
-        ->and($html)->toContain('Attachment unavailable')
-        ->and($html)->toContain('MMS')
+        ->and($html)->toContain('/app/conversations/'.$message->conversation_id.'/messages/'.$message->id.'/attachments/'.$photo->id)
         ->and($html)->not->toContain('api.twilio.com')
         ->and($html)->not->toContain('old-media');
 });
 
-test('the inbox composer sends files through the platform conversation endpoint', function () {
+test('the inbox composer sends files through the Core conversation endpoint', function () {
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $customer = mmsCustomer('Compose Photo', '7195550187');
+    $customer->forceFill(['sms_consent_status' => \App\Ark\Operations\Customers\CustomerSmsConsentStatus::Subscribed])->save();
+    $conversation = app(ConversationWork::class)->ensureForPhone('7195550187', $customer);
+    seedMobileSmsCapability('7195550187');
     Storage::fake('local');
 
     Http::fake(function ($request) {
@@ -229,8 +189,9 @@ test('the inbox composer sends files through the platform conversation endpoint'
     });
 
     $response = $this->actingAs($advisor)->post(
-        route('operations.communications.platform-conversations.messages', ['platformConversation' => 'pc_compose']),
+        route('operations.conversations.messages.store', $conversation),
         [
+            'idempotency_key' => 'test-send-33',
             'attachments' => [
                 UploadedFile::fake()->image('one.jpg'),
                 UploadedFile::fake()->image('two.png'),
@@ -238,11 +199,7 @@ test('the inbox composer sends files through the platform conversation endpoint'
         ],
     );
 
-    $response->assertOk()
-        ->assertJsonPath('platform_message.body', '')
-        ->assertJsonPath('platform_message.attachments.0.kind', 'image')
-        ->assertJsonPath('platform_message.attachments.0.label', 'Photo')
-        ->assertJsonPath('platform_message.attachments.1.kind', 'image');
+    $response->assertOk();
 
     Http::assertSent(function ($request) {
         if (! str_contains($request->url(), '/messages/conversation')) {
@@ -257,10 +214,11 @@ test('the inbox composer sends files through the platform conversation endpoint'
             && ! str_contains($request->url(), 'twilio');
     });
 
-    expect(ConversationMessage::query()->count())->toBe(0);
+    expect(ConversationMessage::query()->count())->toBe(1)
+        ->and(ConversationMessageAttachment::query()->count())->toBe(2);
 });
 
-test('hosted inbound mms does not mirror a core message or attachment', function () {
+test('hosted inbound mms records a core message and attachment', function () {
     InstallationIdentity::write((string) Str::uuid());
     ShopSettings::current()->persistTrusted([
         'shop_name' => 'Casey Auto Repair',
@@ -292,10 +250,11 @@ test('hosted inbound mms does not mirror a core message or attachment', function
 
     $this->call('POST', '/webhooks/cloud/fabric/events', [], [], [], $server, $raw)
         ->assertOk()
-        ->assertJsonPath('mirrored', false);
+        ->assertJsonPath('ingested', true);
 
-    expect(ConversationMessage::query()->count())->toBe(0)
-        ->and(ConversationMessageAttachment::query()->count())->toBe(0);
+    expect(ConversationMessage::query()->count())->toBe(1)
+        ->and(ConversationMessageAttachment::query()->count())->toBe(1)
+        ->and(ConversationMessageAttachment::query()->sole()->provider_url)->toBe('https://api.twilio.com/2010-04-01/Accounts/AC/Messages/MM/Media/MEhosted');
 });
 
 /**

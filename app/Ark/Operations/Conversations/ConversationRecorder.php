@@ -33,6 +33,7 @@ class ConversationRecorder
         ?Carbon $occurredAt = null,
         ?array $metadata = null,
         bool $keepBodyAsReceived = false,
+        bool $applyPosture = true,
     ): ConversationMessage {
         $message = ConversationMessage::query()->create([
             'conversation_id' => $conversation->id,
@@ -49,7 +50,9 @@ class ConversationRecorder
             $message->occurred_at,
         );
 
-        $this->applyPosture($conversation, $channel, $direction, $participant, $metadata);
+        if ($applyPosture) {
+            $this->applyPosture($conversation, $channel, $direction, $participant, $metadata);
+        }
 
         if ($direction === OperationalCommunicationDirection::Inbound) {
             app(DirectoryInboundAssociation::class)->associate($conversation);
@@ -97,6 +100,7 @@ class ConversationRecorder
         if (! in_array($channel, [
             OperationalCommunicationChannel::Sms,
             OperationalCommunicationChannel::Messenger,
+            OperationalCommunicationChannel::Email,
         ], true)) {
             return;
         }
@@ -167,6 +171,7 @@ class ConversationRecorder
                 'repair_order_id' => $repairOrder->id,
                 'recipient_email' => $recipient,
             ], $metadata), fn (mixed $value): bool => $value !== null && $value !== []),
+            applyPosture: false,
         );
         $this->fileDocumentSend($conversation, $opened);
 
@@ -369,6 +374,7 @@ class ConversationRecorder
         string $providerMessageSid,
         ?RepairOrder $repairOrder = null,
         array $metadata = [],
+        bool $applyPosture = true,
     ): ConversationMessage {
         abort_unless(
             in_array($conversation->contact_surface, [
@@ -392,6 +398,7 @@ class ConversationRecorder
                 'actor_user_id' => $actor->id,
                 'repair_order_id' => $repairOrder?->id,
             ], $metadata), fn (mixed $value): bool => $value !== null && $value !== []),
+            applyPosture: $applyPosture,
         );
     }
 
@@ -460,6 +467,7 @@ class ConversationRecorder
         string $providerMessageSid,
         ?RepairOrder $repairOrder = null,
         array $metadata = [],
+        bool $applyPosture = true,
     ): ConversationMessage {
         $conversation = $this->resolver->forCustomer($customer);
 
@@ -482,6 +490,7 @@ class ConversationRecorder
                 'actor_user_id' => $actor->id,
                 'repair_order_id' => $repairOrder?->id,
             ], $metadata), fn (mixed $value): bool => $value !== null && $value !== []),
+            applyPosture: $applyPosture,
         );
     }
 

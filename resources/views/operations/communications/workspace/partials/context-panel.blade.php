@@ -15,9 +15,32 @@
         </button>
     </div>
     @if ($context === null)
+        <div class="card-header py-2">
+            <h3 class="card-title mb-0">Shop Context</h3>
+        </div>
         <div class="card-body text-secondary">Select a conversation</div>
     @else
         <div class="card-body overflow-auto flex-fill p-0" data-comms-context-rail>
+            <div class="px-3 pt-3">
+                <h3 class="card-title mb-0">Shop Context</h3>
+            </div>
+            @if (is_array($context['nudge'] ?? null))
+                <div class="p-3 border-bottom">
+                    @include('operations.communications.workspace.partials.nudge-panel', [
+                        'nudge' => $context['nudge'],
+                        'section' => $section ?? 'inbox',
+                    ])
+                </div>
+            @endif
+            @if (is_array($context['analysis_insight'] ?? null))
+                <div class="p-3 border-bottom">
+                    @include('operations.communications.workspace.partials.analysis-insight-panel', [
+                        'insight' => $context['analysis_insight'],
+                        'entityKey' => $context['analysis_insight']['entity_key'] ?? ($selected['key'] ?? ''),
+                        'composerTarget' => (($selected['kind'] ?? '') === 'call') ? 'call-note' : 'sms',
+                    ])
+                </div>
+            @endif
             @php
                 $customerName = $customer['name'] ?? data_get($context, 'headline') ?? 'Unknown';
                 $primaryPhone = $context['customer_primary_phone'] ?? null;

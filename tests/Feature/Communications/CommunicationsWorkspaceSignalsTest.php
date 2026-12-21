@@ -511,7 +511,7 @@ test('messaging readiness follows platform send or configured transport not env 
         ->toContain('opted out');
 });
 
-test('platform inbox projects delivery status consent notices and live events from workspace signals', function (): void {
+test('Core inbox projects delivery status consent notices and live events from workspace signals', function (): void {
     config()->set('services.ark_platform.communications_authority', true);
     config()->set('services.ark_platform.communications_inbox', true);
     config()->set('services.ark_platform.communications_core_mirror', false);
@@ -529,54 +529,30 @@ test('platform inbox projects delivery status consent notices and live events fr
         'phone' => '7195550202',
         'sms_consent_status' => CustomerSmsConsentStatus::OptedOut,
     ]);
-    app(ConversationWork::class)->ensureForPhone('7195550202');
+    $conversation = app(ConversationWork::class)->ensureForPhone('7195550202');
+    $recorder = app(\App\Ark\Operations\Conversations\ConversationRecorder::class);
+    $recorder->recordOutboundSmsToConversation(
+        conversation: $conversation,
+        actor: $advisor,
+        body: 'Still need the keys?',
+        providerMessageSid: 'SM-signal-fail',
+        metadata: ['delivery_status' => 'undelivered', 'delivery_error_code' => '30005'],
+    );
+    $recorder->recordOutboundSmsToConversation(
+        conversation: $conversation,
+        actor: $advisor,
+        body: 'Queued only',
+        providerMessageSid: 'SM-signal-queued',
+        metadata: ['delivery_status' => 'queued'],
+    );
 
-    Http::fake(function ($request) {
-        $url = $request->url();
-        if (str_contains($url, '/conversations/pc_signal')) {
-            return Http::response([
-                'ok' => true,
-                'conversation' => [
-                    'public_id' => 'pc_signal',
-                    'contact_address' => '+17195550202',
-                ],
-                'messages' => [
-                    [
-                        'public_id' => 'pm_fail',
-                        'direction' => 'outbound',
-                        'body' => 'Still need the keys?',
-                        'delivery_status' => 'undelivered',
-                        'error_code' => '30005',
-                        'occurred_at' => now()->subMinute()->toIso8601String(),
-                    ],
-                    [
-                        'public_id' => 'pm_ok',
-                        'direction' => 'outbound',
-                        'body' => 'Queued only',
-                        'delivery_status' => 'queued',
-                        'occurred_at' => now()->subSeconds(30)->toIso8601String(),
-                    ],
-                ],
-            ], 200);
-        }
-
-        return Http::response([
-            'ok' => true,
-            'conversations' => [[
-                'public_id' => 'pc_signal',
-                'contact_address' => '+17195550202',
-                'last_message_at' => now()->toIso8601String(),
-                'preview' => 'Still need the keys?',
-                'delivery_status' => 'undelivered',
-                'unread' => false,
-                'core_customer_id' => null,
-            ]],
-        ], 200);
-    });
-
-    $workspace = app(PlatformCommunicationsInboxProjection::class)->inbox(
+    $workspace = app(\App\Ark\Operations\Communications\CommunicationsWorkspaceProjection::class)->inbox(
         $advisor,
-        'pc_signal',
+        $conversation->id,
+        null,
+        null,
+        null,
+        null,
         'needs',
     );
 
@@ -591,8 +567,8 @@ test('platform inbox projects delivery status consent notices and live events fr
 
     $this->actingAs($advisor)
         ->get(route('operations.communications.inbox', [
-            'filter' => 'needs',
-            'platform_conversation' => 'pc_signal',
+            'filter' => 'all',
+            'conversation' => $conversation->id,
         ]))
         ->assertOk()
         ->assertSee('data-comms-delivery="undelivered"', false)

@@ -4,17 +4,16 @@ namespace App\Ark\Operations\Portal;
 
 use App\Ark\Mail\EmailIntent;
 use App\Ark\Operations\Customers\Customer;
-use App\Ark\Operations\Messaging\OutboundSmsTransport;
+use App\Ark\Operations\Communications\CommunicationsDeliveryResolver;
 use App\Ark\Operations\Settings\ShopSettings;
 use App\Ark\Platform\Mail\ArkMailClient;
 use App\Ark\Platform\Mail\ManagedMailGate;
-use Illuminate\Support\Str;
 use RuntimeException;
 
 final class PortalAccessChallengeSender
 {
     public function __construct(
-        private readonly OutboundSmsTransport $transport,
+        private readonly CommunicationsDeliveryResolver $delivery,
         private readonly ArkMailClient $mail,
     ) {}
 
@@ -27,9 +26,11 @@ final class PortalAccessChallengeSender
         }
 
         if ($challenge->channel === PortalAccessChannel::Sms) {
-            $this->transport->send(
+            $this->delivery->smsTransport()->send(
                 $challenge->destination,
                 sprintf('%s: Your sign-in code is %s. It expires in 10 minutes.', $shopName, $plainCode),
+                [],
+                [['type' => 'idempotency_key', 'id' => 'portal-challenge:'.$challenge->id]],
             );
 
             return;
@@ -52,7 +53,7 @@ final class PortalAccessChallengeSender
             operation: 'portal.sign_in',
             to: $challenge->destination,
             variables: $variables,
-            idempotencyKey: 'portal-sign-in-'.Str::uuid(),
+            idempotencyKey: 'portal-sign-in-'.$challenge->id,
         ));
 
         if (($result['ok'] ?? false) !== true) {

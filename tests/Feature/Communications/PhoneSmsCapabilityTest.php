@@ -282,7 +282,7 @@ test('sending checks the number the text goes to, not the main phone', function 
     storedCapability('7195552051', false);
     storedCapability('7195552052', true);
 
-    app(SendOutboundMessageAction::class)->execute(customer: $landlineMain, actor: $advisor, body: 'To the mobile', toPhone: '7195552052');
+    app(SendOutboundMessageAction::class)->execute(customer: $landlineMain, actor: $advisor, body: 'To the mobile', toPhone: '7195552052', idempotencyKey: 'cap-mobile-1');
 
     expect($transport->sent)->toHaveCount(1)
         ->and($transport->sent[0]['to'])->toBe('7195552052')
@@ -310,7 +310,7 @@ test('a reply in a conversation with no customer refuses a number known to be un
     expect(fn () => app(SendOutboundContactMessageAction::class)->execute(capabilityConversation('7195552061'), $advisor, 'Hello'))
         ->toThrow(RuntimeException::class, 'cannot receive SMS');
 
-    app(SendOutboundContactMessageAction::class)->execute(capabilityConversation('7195552062'), $advisor, 'Hello');
+    app(SendOutboundContactMessageAction::class)->execute(capabilityConversation('7195552062'), $advisor, 'Hello', idempotencyKey: 'cap-contact-1');
 
     expect($transport->sent)->toHaveCount(1)
         ->and($transport->sent[0]['to'])->toBe('7195552062');

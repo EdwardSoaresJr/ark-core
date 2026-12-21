@@ -1,6 +1,7 @@
 <?php
 
 use App\Ark\Operations\Communications\CommunicationWorkboardProjection;
+use App\Ark\Operations\Communications\CommunicationsNeedsYou;
 use App\Ark\Operations\Conversations\Conversation;
 use App\Ark\Operations\Conversations\ConversationStatus;
 use App\Ark\Operations\Conversations\ConversationWaitingOn;
@@ -16,35 +17,42 @@ use Illuminate\Support\Facades\Http;
 
 beforeEach(function (): void {
     $this->seed(ArkAuthorizationSeeder::class);
-    config()->set('services.twilio.auth_token', null);
+    config()->set('services.twilio.auth_token', 'test-token');
     config()->set('services.twilio.account_sid', 'ACtestaccount');
-    $this->markTestSkipped('Workspace Surface Phase 1: comms workboard redirects to Attention; rewrite projection tests for Attention in Phase 2.');
+    config()->set('broadcasting.default', 'null');
 });
 
-test('unknown sms lead appears on workboard new opportunities', function (): void {
-    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
-
-    $this->post(route('webhooks.communications.twilio.messaging.incoming'), [
-        'MessageSid' => 'SMwbunknown01',
-        'From' => '+13035551234',
+function workboardInboundSms(string $sid, string $from, string $body): void
+{
+    signedTwilioPost(route('webhooks.communications.twilio.messaging.incoming'), [
+        'MessageSid' => $sid,
+        'From' => $from,
         'To' => '+17195559999',
-        'Body' => 'My AC is not cold.',
+        'Body' => $body,
         'NumMedia' => '0',
     ])->assertOk();
+}
 
-    $this->actingAs($advisor)
-        ->get(route('operations.communications.workboard'))
-        ->assertOk()
-        ->assertSee('ops-comms-lane-new', false)
-        ->assertSee('My AC is not cold.', false)
-        ->assertSee('SMS', false)
-        ->assertSee('Reply', false)
-        ->assertSee('Check In', false);
+test('unknown sms lead appears on needs attention', function (): void {
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
 
+    workboardInboundSms('SMwbunknown01', '+13035551234', 'My AC is not cold.');
+
+    $conversation = Conversation::query()->sole();
     $projection = app(CommunicationWorkboardProjection::class)->resolve($advisor);
 
     expect($projection['counts']['new_opportunities'])->toBe(1)
         ->and($projection['new_opportunities'][0]['source'])->toBe('sms');
+
+    $this->actingAs($advisor)
+        ->get(route('operations.communications.workboard'))
+        ->assertRedirect(CommunicationsNeedsYou::url());
+
+    $this->actingAs($advisor)
+        ->get(CommunicationsNeedsYou::url(['conversation' => $conversation->id]))
+        ->assertOk()
+        ->assertSee('My AC is not cold.', false)
+        ->assertSee('SMS', false);
 });
 
 test('known customer inbound sms appears in needs shop not new opportunities', function (): void {
@@ -57,13 +65,7 @@ test('known customer inbound sms appears in needs shop not new opportunities', f
         'customer_type' => 'Retail',
     ]);
 
-    $this->post(route('webhooks.communications.twilio.messaging.incoming'), [
-        'MessageSid' => 'SMwbknown01',
-        'From' => '+17195551234',
-        'To' => '+17195559999',
-        'Body' => 'Vehicle ready yet?',
-        'NumMedia' => '0',
-    ])->assertOk();
+    workboardInboundSms('SMwbknown01', '+17195551234', 'Vehicle ready yet?');
 
     expect(Lead::query()->count())->toBe(0);
 
@@ -79,11 +81,10 @@ test('known customer inbound sms appears in needs shop not new opportunities', f
         ->and($projection['needs_shop'][0]['headline'] ?? '')->toContain('Jane');
 
     $this->actingAs($advisor)
-        ->get(route('operations.communications.workboard'))
+        ->get(CommunicationsNeedsYou::url(['conversation' => $conversation->id]))
         ->assertOk()
-        ->assertSee('Needs shop', false)
         ->assertSee('Vehicle ready yet?', false)
-        ->assertSee('ops-comms-lane-needs-shop', false);
+        ->assertSee('Jane', false);
 });
 
 test('unknown conversation without lead appears in needs shop safety net', function (): void {
@@ -96,13 +97,7 @@ test('unknown conversation without lead appears in needs shop safety net', funct
         'contact_phone' => '3035559999',
     ]);
 
-    $this->post(route('webhooks.communications.twilio.messaging.incoming'), [
-        'MessageSid' => 'SMwbsafety01',
-        'From' => '+13035559999',
-        'To' => '+17195559999',
-        'Body' => 'Can you look at my brakes?',
-        'NumMedia' => '0',
-    ])->assertOk();
+    workboardInboundSms('SMwbsafety01', '+13035559999', 'Can you look at my brakes?');
 
     Lead::query()->where('contact_phone', '3035559999')->where('state', LeadState::Received)->delete();
 
@@ -110,10 +105,11 @@ test('unknown conversation without lead appears in needs shop safety net', funct
 
     expect($projection['counts']['needs_shop'])->toBeGreaterThanOrEqual(1);
 
+    $conversation = Conversation::query()->sole();
+
     $this->actingAs($advisor)
-        ->get(route('operations.communications.workboard'))
+        ->get(CommunicationsNeedsYou::url(['conversation' => $conversation->id]))
         ->assertOk()
-        ->assertSee('ops-comms-lane-needs-shop', false)
         ->assertSee('Can you look at my brakes?', false);
 });
 
@@ -127,16 +123,11 @@ test('outbound reply sets owner and keeps Needs attention', function (): void {
         'customer_type' => 'Retail',
     ]);
 
-    $this->post(route('webhooks.communications.twilio.messaging.incoming'), [
-        'MessageSid' => 'SMposturein01',
-        'From' => '+17195554321',
-        'To' => '+17195559999',
-        'Body' => 'My AC is not cold.',
-        'NumMedia' => '0',
-    ])->assertOk();
+    workboardInboundSms('SMposturein01', '+17195554321', 'My AC is not cold.');
 
     $conversation = Conversation::query()->sole();
 
+    bindFakeOutboundSms('SMpostureout01');
     Http::fake([
         'https://api.twilio.com/*' => Http::response([
             'sid' => 'SMpostureout01',
@@ -153,6 +144,7 @@ test('outbound reply sets owner and keeps Needs attention', function (): void {
 
     $this->actingAs($advisor)
         ->postJson(route('operations.conversations.messages.store', $conversation), [
+            'idempotency_key' => 'test-send-31',
             'body' => 'Bring it by tomorrow morning.',
         ])
         ->assertOk();
@@ -178,13 +170,7 @@ test('resolve conversation moves thread to recently resolved', function (): void
         'customer_type' => 'Retail',
     ]);
 
-    $this->post(route('webhooks.communications.twilio.messaging.incoming'), [
-        'MessageSid' => 'SMresolve01',
-        'From' => '+17195559876',
-        'To' => '+17195559999',
-        'Body' => 'All set, thanks.',
-        'NumMedia' => '0',
-    ])->assertOk();
+    workboardInboundSms('SMresolve01', '+17195559876', 'All set, thanks.');
 
     $conversation = Conversation::query()->sole();
 
@@ -201,6 +187,11 @@ test('resolve conversation moves thread to recently resolved', function (): void
 
     expect($projection['counts']['needs_shop'])->toBe(0)
         ->and($projection['counts']['recently_resolved'])->toBe(1);
+
+    $this->actingAs($advisor)
+        ->get(route('operations.communications.inbox', ['filter' => 'resolved', 'conversation' => $conversation->id]))
+        ->assertOk()
+        ->assertSee('All set, thanks.', false);
 });
 
 test('inbound on resolved conversation reopens and needs shop', function (): void {
@@ -213,13 +204,7 @@ test('inbound on resolved conversation reopens and needs shop', function (): voi
         'customer_type' => 'Retail',
     ]);
 
-    $this->post(route('webhooks.communications.twilio.messaging.incoming'), [
-        'MessageSid' => 'SMreopen01',
-        'From' => '+17195551111',
-        'To' => '+17195559999',
-        'Body' => 'First message',
-        'NumMedia' => '0',
-    ])->assertOk();
+    workboardInboundSms('SMreopen01', '+17195551111', 'First message');
 
     $conversation = Conversation::query()->sole();
 
@@ -227,13 +212,7 @@ test('inbound on resolved conversation reopens and needs shop', function (): voi
         ->post(route('operations.conversations.resolve', $conversation))
         ->assertRedirect();
 
-    $this->post(route('webhooks.communications.twilio.messaging.incoming'), [
-        'MessageSid' => 'SMreopen02',
-        'From' => '+17195551111',
-        'To' => '+17195559999',
-        'Body' => 'Actually one more question',
-        'NumMedia' => '0',
-    ])->assertOk();
+    workboardInboundSms('SMreopen02', '+17195551111', 'Actually one more question');
 
     $conversation->refresh();
 
@@ -266,21 +245,22 @@ test('spam lead does not appear in new opportunities', function (): void {
         ->and(collect($projection['new_opportunities'])->pluck('concern')->all())->not->toContain('Casino bonus');
 
     $this->actingAs($advisor)
-        ->get(route('operations.communications.workboard'))
+        ->get(CommunicationsNeedsYou::url())
         ->assertOk()
-        ->assertSee('Real brakes noise', false)
-        ->assertSee('ops-comms-lane-new', false);
+        ->assertDontSee('Casino bonus', false);
 });
 
-test('advisor can access communications workboard', function (): void {
+test('advisor can open the communications workspace from the legacy workboard', function (): void {
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
 
     $this->actingAs($advisor)
         ->get(route('operations.communications.workboard'))
+        ->assertRedirect(CommunicationsNeedsYou::url());
+
+    $this->actingAs($advisor)
+        ->get(CommunicationsNeedsYou::url())
         ->assertOk()
-        ->assertSee('Communications', false)
-        ->assertSee('ops-comms-lane-calls', false)
-        ->assertDontSee('Attention queue', false);
+        ->assertSee('Communications', false);
 });
 
 test('unauthenticated user cannot access communications workboard', function (): void {
@@ -288,62 +268,44 @@ test('unauthenticated user cannot access communications workboard', function ():
         ->assertRedirect(route('login'));
 });
 
-test('sms lead workboard row includes reply and open intake links', function (): void {
+test('sms lead conversation includes intake access', function (): void {
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
 
-    $this->post(route('webhooks.communications.twilio.messaging.incoming'), [
-        'MessageSid' => 'SMwblinks01',
-        'From' => '+13035558888',
-        'To' => '+17195559999',
-        'Body' => 'Need an oil change quote',
-        'NumMedia' => '0',
-    ])->assertOk();
+    workboardInboundSms('SMwblinks01', '+13035558888', 'Need an oil change quote');
 
     $lead = Lead::query()->sole();
 
     $this->actingAs($advisor)
-        ->get(route('operations.communications.workboard'))
+        ->get(CommunicationsNeedsYou::url(['conversation' => $lead->conversation_id]))
         ->assertOk()
-        ->assertSee(route('operations.conversations.reply', $lead->conversation_id), false)
-        ->assertSee(route('operations.leads.intake', $lead), false);
+        ->assertSee('Need an oil change quote', false)
+        ->assertSee('Check In', false)
+        ->assertSee(route('operations.intake.create'), false);
 });
 
 test('lead pressure open count agrees with workboard sms open leads', function (): void {
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
 
-    $this->post(route('webhooks.communications.twilio.messaging.incoming'), [
-        'MessageSid' => 'SMwbcount01',
-        'From' => '+13035557777',
-        'To' => '+17195559999',
-        'Body' => 'First SMS lead',
-        'NumMedia' => '0',
-    ])->assertOk();
-
-    $this->post(route('webhooks.communications.twilio.messaging.incoming'), [
-        'MessageSid' => 'SMwbcount02',
-        'From' => '+13035556666',
-        'To' => '+17195559999',
-        'Body' => 'Second SMS lead',
-        'NumMedia' => '0',
-    ])->assertOk();
+    workboardInboundSms('SMwbcount01', '+13035557777', 'First SMS lead');
+    workboardInboundSms('SMwbcount02', '+13035556666', 'Second SMS lead');
 
     $projection = app(CommunicationWorkboardProjection::class)->resolve($advisor);
 
     expect($projection['counts']['sms_open_leads'])->toBe(2)
         ->and($projection['counts']['lead_pressure_open'])->toBe(2)
         ->and($projection['counts']['new_opportunities'])->toBe(2);
+
+    $this->actingAs($advisor)
+        ->get(CommunicationsNeedsYou::url())
+        ->assertOk()
+        ->assertSee('First SMS lead', false)
+        ->assertSee('Second SMS lead', false);
 });
 
 test('communications workboard fragment returns lane html and signature', function (): void {
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
 
-    $this->post(route('webhooks.communications.twilio.messaging.incoming'), [
-        'MessageSid' => 'SMwbfrag01',
-        'From' => '+13035557777',
-        'To' => '+17195559999',
-        'Body' => 'Fragment refresh lead',
-        'NumMedia' => '0',
-    ])->assertOk();
+    workboardInboundSms('SMwbfrag01', '+13035557777', 'Fragment refresh lead');
 
     $response = $this->actingAs($advisor)
         ->getJson(route('operations.communications.workboard.fragment'))
@@ -360,26 +322,23 @@ test('communications workboard fragment returns lane html and signature', functi
         ->and($response->json('lanes.new'))->toContain('ops-comms-lane-new');
 });
 
-test('communications workboard page exposes live refresh fragment url', function (): void {
+test('legacy workboard redirect lands on the needs attention workspace', function (): void {
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
 
     $this->actingAs($advisor)
         ->get(route('operations.communications.workboard'))
+        ->assertRedirect(CommunicationsNeedsYou::url());
+
+    $this->actingAs($advisor)
+        ->get(CommunicationsNeedsYou::url())
         ->assertOk()
-        ->assertSee('id="ops-comms-workboard-live"', false)
-        ->assertSee(route('operations.communications.workboard.fragment'), false);
+        ->assertSee('Needs attention', false);
 });
 
 test('call queue api exposes nav pressure for live communications badge', function (): void {
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
 
-    $this->post(route('webhooks.communications.twilio.messaging.incoming'), [
-        'MessageSid' => 'SMnavpressure1',
-        'From' => '+13035558888',
-        'To' => '+17195559999',
-        'Body' => 'Nav badge SMS lead',
-        'NumMedia' => '0',
-    ])->assertOk();
+    workboardInboundSms('SMnavpressure1', '+13035558888', 'Nav badge SMS lead');
 
     $response = $this->actingAs($advisor)
         ->getJson(route('operations.telephony.call-queue'))

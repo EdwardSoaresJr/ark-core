@@ -21,7 +21,7 @@ use RuntimeException;
 class SendOutboundMessengerAction
 {
     public function __construct(
-        private readonly OutboundMessengerTransport $transport,
+        private readonly \App\Ark\Operations\Communications\CommunicationsDeliveryResolver $delivery,
         private readonly ConversationRecorder $recorder,
         private readonly ConversationResolver $resolver,
         private readonly ConversationCanonical $canonical,
@@ -39,9 +39,15 @@ class SendOutboundMessengerAction
         ?RepairOrder $repairOrder = null,
         ?MetaMessengerMessageTag $messageTag = null,
         ?UploadedFile $attachment = null,
+        ?string $idempotencyKey = null,
     ): array {
-        if (! $this->transport->isConfigured()) {
+        $transport = $this->delivery->messengerTransport();
+        if (! $transport->isConfigured()) {
             throw new RuntimeException('Messenger outbound is not configured.');
+        }
+        $idempotencyKey = trim((string) $idempotencyKey);
+        if ($idempotencyKey === '') {
+            throw new RuntimeException('Messenger send requires a stable idempotency key.');
         }
 
         $useHumanAgent = $messageTag instanceof MetaMessengerMessageTag && $messageTag->isHumanAgent();
@@ -84,36 +90,43 @@ class SendOutboundMessengerAction
             $mediaUrls[] = $stored['public_url'];
         }
 
-        $idempotency = 'messenger:'.(string) $customer->id.':'.hash('sha256', $body.'|'.implode(',', $mediaUrls).'|'.microtime(true));
+        $idempotency = 'messenger:'.$customer->id.':'.$idempotencyKey;
+        $context = [
+            ['type' => 'idempotency_key', 'id' => $idempotency],
+            ['type' => 'customer_id', 'id' => (string) $customer->id],
+            ['type' => 'conversation_id', 'id' => (string) $authority->id],
+        ];
 
-        $result = $this->transport->send(
-            $address->pageId,
-            $address->psid,
-            $body,
-            $mediaUrls,
-            [
-                ['type' => 'idempotency_key', 'id' => $idempotency],
-                ['type' => 'customer_id', 'id' => (string) $customer->id],
-                ['type' => 'conversation_id', 'id' => (string) $authority->id],
-            ],
-        );
-
-        $message = $this->recorder->recordOutboundMessenger(
-            $customer,
-            $actor,
-            $body,
-            $result->messageId,
-            $repairOrder,
-            [
-                'page_id' => $address->pageId,
-                'psid' => $address->psid,
-                'messenger_contact' => $address->encoded(),
-            ],
+        $delivered = app(OutboundMessengerLifecycle::class)->deliver(
+            idempotencyKey: $idempotency,
+            recordPending: fn () => $this->recorder->recordOutboundMessenger(
+                $customer,
+                $actor,
+                $body,
+                '',
+                $repairOrder,
+                [
+                    'page_id' => $address->pageId,
+                    'psid' => $address->psid,
+                    'messenger_contact' => $address->encoded(),
+                    'idempotency_key' => $idempotency,
+                    'delivery_status' => OutboundMessengerLifecycle::PENDING,
+                    'delivery' => OutboundMessengerLifecycle::PENDING,
+                ],
+            ),
+            send: fn (): OutboundMessengerResult => $transport->send(
+                $address->pageId,
+                $address->psid,
+                $body,
+                $mediaUrls,
+                $context,
+            ),
+            afterAccepted: function (): void {},
         );
 
         return [
-            'message' => $message,
-            'provider_message_id' => $result->messageId,
+            'message' => $delivered['message'],
+            'provider_message_id' => $delivered['provider_message_id'],
         ];
     }
 }

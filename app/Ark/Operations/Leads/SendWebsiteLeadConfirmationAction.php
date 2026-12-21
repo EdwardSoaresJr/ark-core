@@ -4,13 +4,14 @@ namespace App\Ark\Operations\Leads;
 
 use App\Ark\Installation\Mail\CustomerOutboundMail;
 use App\Ark\Mail\TransactionalMailOperation;
+use App\Ark\Operations\Communications\CommunicationsDeliveryResolver;
 use App\Ark\Operations\Conversations\Conversation;
 use App\Ark\Operations\Conversations\ConversationContactSurface;
 use App\Ark\Operations\Conversations\ConversationRecorder;
 use App\Ark\Operations\Conversations\ConversationResolver;
 use App\Ark\Operations\Customers\Customer;
 use App\Ark\Operations\Customers\CustomerSmsSendEligibility;
-use App\Ark\Operations\Messaging\OutboundSmsTransport;
+use App\Ark\Operations\Messaging\OutboundSmsLifecycle;
 use App\Ark\Operations\Messaging\ResolvePhoneSmsCapabilityAction;
 use App\Ark\Operations\Settings\ShopIntegrationCredentials;
 use App\Ark\Platform\Communications\CommunicationMessageContext;
@@ -21,12 +22,13 @@ use Throwable;
 class SendWebsiteLeadConfirmationAction
 {
     public function __construct(
-        private readonly OutboundSmsTransport $transport,
+        private readonly CommunicationsDeliveryResolver $delivery,
         private readonly ConversationRecorder $recorder,
         private readonly ShopIntegrationCredentials $credentials,
         private readonly LeadConfirmationAuditConversation $confirmationAudit,
         private readonly ResolvePhoneSmsCapabilityAction $smsCapability,
         private readonly CustomerOutboundMail $mail,
+        private readonly OutboundSmsLifecycle $lifecycle,
     ) {}
 
     public function execute(Lead $lead): void
@@ -51,7 +53,7 @@ class SendWebsiteLeadConfirmationAction
 
     private function sendSms(Lead $lead): void
     {
-        if (! filled($lead->contact_phone) || ! $this->credentials->twilioConfigured()) {
+        if (! filled($lead->contact_phone) || ! $this->delivery->smsReady()) {
             return;
         }
 
@@ -81,21 +83,30 @@ class SendWebsiteLeadConfirmationAction
 
         try {
             $body = WebsiteLeadConfirmationCopy::smsBody($lead);
-            $result = $this->transport->send(
-                $lead->contact_phone,
-                $body,
-                [],
-                CommunicationMessageContext::reference([], 'website_lead', $lead->id),
-            );
-
-            $this->recorder->recordSystemOutboundSms(
-                $conversation,
-                $body,
-                $result->messageId,
-                metadata: [
-                    'website_lead_confirmation' => true,
-                    'lead_id' => $lead->id,
-                ],
+            $operationKey = 'website-lead-confirmation:'.$lead->id;
+            $this->lifecycle->deliver(
+                idempotencyKey: $operationKey,
+                recordPending: fn () => $this->recorder->recordSystemOutboundSms(
+                    $conversation,
+                    $body,
+                    '',
+                    metadata: [
+                        'website_lead_confirmation' => true,
+                        'lead_id' => $lead->id,
+                        'idempotency_key' => $operationKey,
+                        'delivery_status' => OutboundSmsLifecycle::PENDING,
+                        'delivery' => OutboundSmsLifecycle::PENDING,
+                    ],
+                ),
+                send: fn () => $this->delivery->smsTransport()->send(
+                    $lead->contact_phone,
+                    $body,
+                    [],
+                    CommunicationMessageContext::reference([
+                        ['type' => 'idempotency_key', 'id' => $operationKey],
+                    ], 'website_lead', $lead->id),
+                ),
+                afterAccepted: function (): void {},
             );
         } catch (Throwable $exception) {
             Log::warning('website_lead_confirmation_sms_failed', [

@@ -45,12 +45,7 @@ test('verify shows resend assistance only after a code was requested', function 
 });
 
 test('customer can access portal with sms code', function () {
-    Http::fake([
-        'https://api.twilio.com/*' => Http::response([
-            'sid' => 'SMportal001',
-            'status' => 'queued',
-        ], 201),
-    ]);
+    $sms = bindFakeOutboundSms('SMportal001');
 
     $customer = portalAccessCustomer(phone: '7195551212');
 
@@ -61,24 +56,7 @@ test('customer can access portal with sms code', function () {
         ->assertSessionHas('portal_access_challenge_id');
 
     $challenge = PortalAccessChallenge::query()->sole();
-    $plainCode = null;
-
-    Http::assertSent(function ($request) use (&$plainCode): bool {
-        if (! str_contains($request->url(), 'api.twilio.com')) {
-            return false;
-        }
-
-        parse_str((string) $request->body(), $body);
-        $message = (string) ($body['Body'] ?? '');
-
-        if (preg_match('/(\d{6})/', $message, $matches) !== 1) {
-            return false;
-        }
-
-        $plainCode = $matches[1];
-
-        return true;
-    });
+    $plainCode = fakeOutboundSmsCode($sms);
 
     expect($plainCode)->toMatch('/^\d{6}$/')
         ->and($challenge->customer_id)->toBe($customer->id)

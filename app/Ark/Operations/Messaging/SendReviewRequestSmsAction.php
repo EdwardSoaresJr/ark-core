@@ -39,6 +39,7 @@ final class SendReviewRequestSmsAction
                 'review_url' => $reviewUrl,
                 'contact_url' => ReviewRequestCopy::contactUrl(),
             ],
+            idempotencyKey: 'review-request:'.$repairOrder->id,
         );
 
         return $result['message'];
