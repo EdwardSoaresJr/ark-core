@@ -308,6 +308,10 @@ test('the inbox renders in the Tabler shell with the split workspace and its hoo
         ->and($container->getAttribute('class'))->toContain('container-fluid')
         ->and($container->parentNode)->toBeInstanceOf(DOMElement::class)
         ->and($container->parentNode->getAttribute('class'))->toContain('page-body');
+
+    $css = (string) file_get_contents(resource_path('css/tabler.css'));
+    expect($css)->toContain(".ark-split.ark-comms-thread-open [data-comms-section-nav] {\n        display: none !important;\n    }")
+        ->and($css)->toContain("@media (max-height: 640px) {\n    .ark-split [data-comms-composer],\n    .ark-split [data-comms-composer-idle] {\n        flex: 0 1 auto;\n        min-height: 7rem;\n        max-height: 42%;\n        overflow-y: auto;\n    }");
 });
 
 test('an open inbox thread keeps the composer, forms, and event bubble islands', function (): void {
