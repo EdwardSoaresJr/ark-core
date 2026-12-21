@@ -6,6 +6,8 @@ The policy is [docs/PRODUCT_BOUNDARY.md](docs/PRODUCT_BOUNDARY.md). Do not copy 
 
 How we work: [docs/engineering/OPERATING_DIRECTIVE.md](docs/engineering/OPERATING_DIRECTIVE.md). The product boundary, release protocol, and production-protection rule take precedence. Accessibility targets WCAG 2.2 AA: [docs/engineering/ACCESSIBILITY.md](docs/engineering/ACCESSIBILITY.md).
 
+Development operations: Landlord `docs/DEVELOPMENT_OPERATIONS.md`. Local verification: `bash scripts/local-ci.sh` and [docs/engineering/LOCAL_FIRST_CHECKS.md](docs/engineering/LOCAL_FIRST_CHECKS.md). GitHub Actions is optional. Do not use historical conversation notes as the SSH or deploy procedure.
+
 Communications architecture (owner Inbox contract, comparative research, doctrine index): [docs/communications/README.md](docs/communications/README.md). Read that index and the owner contract before proposing Inbox changes. Do not treat local research directories as authoritative.
 
 A change belongs here when a shop needs it to operate with no ARK Shop account. If that is unclear, stop and ask the project owner. Do not add SMS, MMS, voice, SIP, voicemail, recordings, proprietary provider SDKs, commercial credential stores, Square, PartsTech, or the legacy Platform texting client. Native customer email via installation-controlled SMTP/sendmail is allowed in standalone Core (never as a hosted SaaS fallback). `scripts/assert-no-communications.php` enforces the communications rule.

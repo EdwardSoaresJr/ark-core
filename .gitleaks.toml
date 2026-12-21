@@ -15,6 +15,9 @@ regexes = [
   '''scheduling/appointment''',
   # Phase 1a backfill marker is a shop-database key, not a credential.
   '''canned_jobs\.v1''',
+  # H-08 fixture key matched generic-api-key in 75fbe0cb. The value is a test idempotency key, not a credential.
+  # GitHub secret-scan fetches every branch, so this historical finding fails unrelated pull requests until the allowlist is on the scanned config.
+  '''h08-staff-sms-while-waiting''',
 ]
 paths = [
   '''docs/releases/traditional-hosting-runtime-profiles\.md''',
