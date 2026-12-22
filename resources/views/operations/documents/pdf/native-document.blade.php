@@ -119,24 +119,42 @@
                         $lines = data_get($concern, 'lines', data_get($concern, 'line_items', []));
                     }
                 @endphp
+                @php
+                    $usingChargeLines = is_array(data_get($concern, 'charge_lines')) && data_get($concern, 'charge_lines') !== [];
+                @endphp
                 @foreach ((array) $lines as $line)
+                    @if (data_get($line, 'kind') === 'heading')
+                        <tr>
+                            <td colspan="4"><em>{{ data_get($line, 'description', '') }}</em></td>
+                        </tr>
+                        @continue
+                    @endif
+                    @if (data_get($line, 'kind') === 'discount')
+                        <tr>
+                            <td class="muted" colspan="2">{{ data_get($line, 'description', data_get($concern, 'standing_discount_label', 'Discount')) }}</td>
+                            <td class="right muted">{{ data_get($line, 'amount', '') }}</td>
+                            <td></td>
+                        </tr>
+                        @continue
+                    @endif
                     <tr>
                         <td>{{ data_get($line, 'description', data_get($line, 'customer_description', data_get($line, 'label', 'Item'))) }}</td>
                         <td class="right">{{ data_get($line, 'quantity_label', data_get($line, 'quantity', '')) }}</td>
-                        <td class="right">{{ data_get($line, 'amount', data_get($line, 'amount_formatted', data_get($line, 'total_formatted', data_get($line, 'total', '')))) }}</td>
+                        <td class="right">{{ data_get($line, 'amount', data_get($line, 'amount_formatted', data_get($line, 'subtotal', data_get($line, 'total_formatted', data_get($line, 'total', ''))))) }}</td>
                         <td class="right muted">{{ data_get($line, 'detail', data_get($line, 'type_label', '')) }}</td>
                     </tr>
-                    @if (data_get($line, 'standing_discount') || data_get($line, 'standing_discount_cents'))
-                        <tr>
-                            <td class="muted" colspan="2">Discount</td>
-                            <td class="right muted">{{ data_get($line, 'standing_discount', data_get($line, 'standing_discount_cents')) }}</td>
-                            <td></td>
-                        </tr>
-                    @endif
                 @endforeach
+                {{-- One named concern discount from allocated line cents; never also print per-line discounts. --}}
+                @if (! $usingChargeLines && (int) data_get($concern, 'standing_discount_cents', 0) > 0 && filled(data_get($concern, 'standing_discount_label')))
+                    <tr>
+                        <td class="muted" colspan="2">{{ data_get($concern, 'standing_discount_label') }}</td>
+                        <td class="right muted">−{{ data_get($concern, 'standing_discount') }}</td>
+                        <td></td>
+                    </tr>
+                @endif
                 @if (data_get($concern, 'charge_subtotal') || data_get($concern, 'subtotal'))
                     <tr>
-                        <td colspan="2" class="right muted">Concern subtotal</td>
+                        <td colspan="2" class="right muted">Work subtotal</td>
                         <td class="right">{{ data_get($concern, 'charge_subtotal', data_get($concern, 'subtotal')) }}</td>
                         <td></td>
                     </tr>

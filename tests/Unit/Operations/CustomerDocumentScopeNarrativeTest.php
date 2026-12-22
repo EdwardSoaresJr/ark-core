@@ -85,6 +85,144 @@ test('customer document narrative keeps a short service title and existing findi
         ->and($concern['charge_lines'][0]['quantity_label'])->toBe('1.5 hr');
 });
 
+test('customer document narrative shows a named concern discount and net work subtotal', function (): void {
+    $presented = (new CustomerDocumentScopeNarrative)->present([
+        'customer' => ['customer_type' => 'Military'],
+        'totals' => [
+            'standing_discount_label' => 'Military Discount',
+            'standing_discount_cents' => 1088,
+        ],
+        'intake' => ['visit_reason' => 'Battery light on'],
+        'concerns' => [
+            [
+                'summary' => 'Diagnostics & Testing',
+                'disposition' => 'approved',
+                'disposition_label' => 'Approved',
+                'recommendation_intent' => 'diagnostic',
+                'lines' => [
+                    [
+                        'id' => 11,
+                        'type' => RepairOrderLineType::Labor->value,
+                        'description' => 'Diagnostics & Testing',
+                        'quantity' => '1.00',
+                        'subtotal_cents' => 16500,
+                        'subtotal' => '$165.00',
+                        'standing_discount_cents' => 1088,
+                        'standing_discount' => '$10.88',
+                    ],
+                ],
+            ],
+            [
+                'summary' => 'Alternator replacement',
+                'disposition' => 'recommended',
+                'disposition_label' => 'Pending',
+                'recommendation_intent' => 'immediate_attention',
+                'work_groups' => [[
+                    'title' => 'Alternator R&R',
+                    'lines' => [
+                        [
+                            'id' => 21,
+                            'type' => RepairOrderLineType::Labor->value,
+                            'description' => 'Alternator R&R',
+                            'quantity' => '1.50',
+                            'subtotal_cents' => 24750,
+                            'subtotal' => '$247.50',
+                            'standing_discount_cents' => 2475,
+                            'standing_discount' => '$24.75',
+                        ],
+                        [
+                            'id' => 22,
+                            'type' => RepairOrderLineType::Part->value,
+                            'description' => 'Alternator',
+                            'quantity' => '1.00',
+                            'subtotal_cents' => 18900,
+                            'subtotal' => '$189.00',
+                            'standing_discount_cents' => 0,
+                            'standing_discount' => '$0.00',
+                        ],
+                    ],
+                ]],
+                'lines' => [
+                    [
+                        'id' => 21,
+                        'type' => RepairOrderLineType::Labor->value,
+                        'description' => 'Alternator R&R',
+                        'quantity' => '1.50',
+                        'subtotal_cents' => 24750,
+                        'subtotal' => '$247.50',
+                        'standing_discount_cents' => 2475,
+                        'standing_discount' => '$24.75',
+                        'repair_order_work_group_id' => 9,
+                    ],
+                    [
+                        'id' => 22,
+                        'type' => RepairOrderLineType::Part->value,
+                        'description' => 'Alternator',
+                        'quantity' => '1.00',
+                        'subtotal_cents' => 18900,
+                        'subtotal' => '$189.00',
+                        'standing_discount_cents' => 0,
+                        'standing_discount' => '$0.00',
+                        'repair_order_work_group_id' => 9,
+                    ],
+                ],
+            ],
+        ],
+    ]);
+
+    $approved = $presented['concerns'][0];
+    $pending = $presented['concerns'][1];
+
+    expect($approved['standing_discount_cents'])->toBe(1088)
+        ->and($approved['standing_discount_label'])->toBe('Military Discount')
+        ->and($approved['standing_discount'])->toBe('$10.88')
+        ->and($approved['charge_gross_subtotal_cents'])->toBe(16500)
+        ->and($approved['charge_subtotal_cents'])->toBe(15412)
+        ->and($approved['charge_subtotal'])->toBe('$154.12')
+        ->and(collect($approved['charge_lines'])->firstWhere('kind', 'discount'))->toMatchArray([
+            'kind' => 'discount',
+            'description' => 'Military Discount',
+            'amount' => '−$10.88',
+            'amount_cents' => 1088,
+        ])
+        ->and($pending['standing_discount_cents'])->toBe(2475)
+        ->and($pending['standing_discount_label'])->toBe('Military Discount')
+        ->and($pending['charge_gross_subtotal_cents'])->toBe(43650)
+        ->and($pending['charge_subtotal_cents'])->toBe(41175)
+        ->and($pending['charge_subtotal'])->toBe('$411.75')
+        ->and(collect($pending['charge_lines'])->firstWhere('kind', 'discount')['amount'])->toBe('−$24.75');
+});
+
+test('customer document narrative keeps zero-discount concerns gross and does not invent a discount row', function (): void {
+    $presented = (new CustomerDocumentScopeNarrative)->present([
+        'customer' => ['customer_type' => 'Retail'],
+        'totals' => ['standing_discount_cents' => 0],
+        'intake' => ['visit_reason' => 'Oil change'],
+        'concerns' => [[
+            'summary' => 'Oil change',
+            'disposition' => 'recommended',
+            'disposition_label' => 'Pending',
+            'lines' => [[
+                'id' => 31,
+                'type' => RepairOrderLineType::Labor->value,
+                'description' => 'Oil change',
+                'quantity' => '0.50',
+                'subtotal_cents' => 8250,
+                'subtotal' => '$82.50',
+                'standing_discount_cents' => 0,
+            ]],
+        ]],
+    ]);
+
+    $concern = $presented['concerns'][0];
+
+    expect($concern['standing_discount_cents'])->toBe(0)
+        ->and($concern['standing_discount'])->toBeNull()
+        ->and($concern['standing_discount_label'])->toBeNull()
+        ->and($concern['charge_subtotal'])->toBe('$82.50')
+        ->and(collect($concern['charge_lines'])->firstWhere('kind', 'discount'))->toBeNull();
+});
+
 test('customer document narrative keeps builder service titles that are not the visit reason', function (): void {
     $visit = 'Suspension front & rear, coolant leak, transmission fluid leak, radio went out, power steering pump leaking like a drip a day. Rear trailing arm bushings? Exhaust weld hanger.';
 

@@ -69,6 +69,15 @@
                     <p class="charge-heading">{{ $charge['description'] }}</p>
                     @continue
                 @endif
+                @if (($charge['kind'] ?? 'item') === 'discount')
+                    <div class="charge-row charge-row--discount">
+                        <div class="charge-desc">
+                            <p>{{ $charge['description'] }}</p>
+                        </div>
+                        <p class="charge-amount">{{ $charge['amount'] }}</p>
+                    </div>
+                    @continue
+                @endif
                 <div class="charge-row">
                     <div class="charge-desc">
                         <p>
@@ -145,6 +154,12 @@
 
     @if ((! is_array($chargeLines) || $chargeLines === []) && filled($concern['charge_subtotal'] ?? $concern['subtotal'] ?? null))
         <div class="charge-list">
+            @if ((int) ($concern['standing_discount_cents'] ?? 0) > 0 && filled($concern['standing_discount_label'] ?? null))
+                <div class="charge-row charge-row--discount">
+                    <p class="charge-desc">{{ $concern['standing_discount_label'] }}</p>
+                    <p class="charge-amount">−{{ $concern['standing_discount'] }}</p>
+                </div>
+            @endif
             <div class="charge-row charge-row--total">
                 <p class="charge-desc">Work subtotal</p>
                 <p class="charge-amount">{{ $concern['charge_subtotal'] ?? $concern['subtotal'] }}</p>
