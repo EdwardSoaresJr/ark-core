@@ -116,7 +116,7 @@ test('financial forms keep their routes, field names, and parts matrix autosave 
     foreach ([
         route('operations.settings.shop.tax.update') => ['tax_enabled', 'tax_label', 'default_tax_rate', 'tax_document_presentation', 'tax_profiles[0][name]', 'tax_profiles[0][components][0][rate]'],
         route('operations.settings.shop.fees.update') => ['shop_fee_enabled', 'shop_fee_rate', 'shop_fee_cap'],
-        route('operations.settings.shop.deposits.update') => ['default_deposit_enabled', 'default_deposit_include_parts', 'default_deposit_include_diagnostics', 'default_deposit_diagnostic_labor_category_keys[]'],
+        route('operations.settings.shop.deposits.update') => ['default_deposit_enabled', 'default_deposit_include_parts', 'default_deposit_include_diagnostics', 'default_deposit_diagnostic_labor_category_keys[]', 'deposit_policy_mode', 'deposit_required_before_scheduling'],
     ] as $action => $fields) {
         foreach ($fields as $field) {
             expect($xpath->query($section.'//form[@action="'.$action.'"]//*[@name="'.$field.'"]')->length)

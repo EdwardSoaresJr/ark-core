@@ -24,12 +24,18 @@ final class ScheduleRepairOrderAppointmentController
 
         $startsAt = ShopDisplayTimezone::parseLocal($data['starts_at']);
 
-        $schedule->execute($repairOrder, $request->user(), [
-            'starts_at' => $startsAt,
-            'duration_minutes' => $data['duration_minutes'] ?? 60,
-            'notes' => $data['notes'] ?? null,
-            'kind' => $data['kind'] ?? null,
-        ]);
+        try {
+            $schedule->execute($repairOrder, $request->user(), [
+                'starts_at' => $startsAt,
+                'duration_minutes' => $data['duration_minutes'] ?? 60,
+                'notes' => $data['notes'] ?? null,
+                'kind' => $data['kind'] ?? null,
+            ]);
+        } catch (\RuntimeException $exception) {
+            return redirect()
+                ->route('operations.repair-orders.show', $repairOrder)
+                ->with('error', $exception->getMessage());
+        }
 
         return redirect()
             ->route('operations.repair-orders.show', $repairOrder)

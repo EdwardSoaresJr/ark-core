@@ -16,6 +16,18 @@ class AppointmentStoreController
             $request,
         );
 
+        if (! empty($data['repair_order_id'])) {
+            $linked = \App\Ark\Operations\RepairOrders\RepairOrder::query()->find($data['repair_order_id']);
+            if ($linked instanceof \App\Ark\Operations\RepairOrders\RepairOrder) {
+                try {
+                    app(\App\Ark\Operations\Financial\RepairOrderDepositRequirementGuard::class)
+                        ->assertCanSchedule($linked);
+                } catch (\RuntimeException $exception) {
+                    return back()->withErrors(['repair_order_id' => $exception->getMessage()])->withInput();
+                }
+            }
+        }
+
         $appointment = Appointment::query()->create([
             ...$data,
             'created_by_user_id' => $request->user()->id,

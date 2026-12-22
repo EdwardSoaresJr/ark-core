@@ -22,6 +22,7 @@ final class PortalEstimateDepositProjection
     public function __construct(
         private readonly RepairOrderDefaultDepositCalculator $defaultDepositCalculator,
         private readonly RepairOrderDepositRecordingGuard $depositGuard,
+        private readonly PortalEstimatePaymentEligibility $paymentEligibility,
     ) {}
 
     /**
@@ -47,8 +48,9 @@ final class PortalEstimateDepositProjection
         ?array $sessionFlash,
     ): array {
         $balance = $repairOrder->balanceDue();
+        $eligibility = $this->paymentEligibility->forRepairOrder($repairOrder);
         $unappliedDeposits = $balance->unappliedDepositsCents;
-        $payingRemainingBase = $unappliedDeposits > 0;
+        $payingRemainingBase = $eligibility['outstanding_deposit_cents'] <= 0 && $unappliedDeposits > 0;
         $paymentNotice = $this->paymentNotice($repairOrder, $balance);
         $collectionSummary = $this->legacyCollectionSummary($paymentNotice);
 
@@ -67,6 +69,7 @@ final class PortalEstimateDepositProjection
                 'payingRemaining' => $payingRemainingBase && ! $fullyCollected,
                 'collectionSummary' => $collectionSummary,
                 'paymentNotice' => $paymentNotice,
+                'paymentEligibility' => $eligibility,
             ];
         }
 
@@ -85,6 +88,7 @@ final class PortalEstimateDepositProjection
                 'payingRemaining' => false,
                 'collectionSummary' => $collectionSummary,
                 'paymentNotice' => $paymentNotice,
+                'paymentEligibility' => $eligibility,
             ];
         }
 
@@ -102,6 +106,7 @@ final class PortalEstimateDepositProjection
             'payingRemaining' => $payingRemainingBase && ! $fullyCollected,
             'collectionSummary' => $collectionSummary,
             'paymentNotice' => $paymentNotice,
+            'paymentEligibility' => $eligibility,
         ];
     }
 
@@ -112,7 +117,12 @@ final class PortalEstimateDepositProjection
     private function withLiveCharge(RepairOrder $repairOrder, array $payload): array
     {
         $approvedCents = (int) ($payload['approved_amount_cents'] ?? 0);
-        $chargeCents = $this->depositGuard->portalChargeCents($repairOrder, $approvedCents);
+        $eligibility = $this->paymentEligibility->forRepairOrder($repairOrder, $approvedCents);
+        $chargeCents = (int) $eligibility['charge_cents'];
+        $payload['payment_state'] = $eligibility['state'];
+        $payload['required_deposit_cents'] = $eligibility['required_deposit_cents'];
+        $payload['outstanding_deposit_cents'] = $eligibility['outstanding_deposit_cents'];
+        $payload['voluntary_payment'] = $eligibility['voluntary'];
 
         $payload['deposit_amount_cents'] = $chargeCents;
         $payload['deposit_amount'] = $chargeCents > 0
@@ -282,7 +292,7 @@ final class PortalEstimateDepositProjection
      */
     private function authorizationPayload(RepairOrder $repairOrder, ApprovalEvent $approval): array
     {
-        $depositAmountCents = $this->defaultDepositCalculator->portalDepositCents(
+        $depositAmountCents = $this->paymentEligibility->chargeCents(
             $repairOrder,
             $approval->approved_amount_cents,
         );

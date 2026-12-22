@@ -783,6 +783,13 @@ class ShopFinancialSettingsController
             'default_deposit_include_diagnostics' => ['nullable', 'boolean'],
             'default_deposit_diagnostic_labor_category_keys' => ['nullable', 'array'],
             'default_deposit_diagnostic_labor_category_keys.*' => ['string', Rule::in($allowedCategoryKeys)],
+            'deposit_policy_mode' => ['nullable', 'string', Rule::in(['none', 'manual', 'automatic_parts', 'automatic_total'])],
+            'deposit_amount_kind' => ['nullable', 'string', Rule::in(['full', 'percent', 'fixed'])],
+            'deposit_percent' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'deposit_fixed' => ['nullable', 'numeric', 'min:0'],
+            'deposit_required_before_scheduling' => ['nullable', 'boolean'],
+            'deposit_required_before_ordering_parts' => ['nullable', 'boolean'],
+            'deposit_required_before_starting_repairs' => ['nullable', 'boolean'],
         ]);
 
         $diagnosticKeys = $settings->normalizeDefaultDepositDiagnosticLaborCategoryKeys(
@@ -800,6 +807,22 @@ class ShopFinancialSettingsController
             'default_deposit_include_parts' => (bool) ($data['default_deposit_include_parts'] ?? false),
             'default_deposit_include_diagnostics' => (bool) ($data['default_deposit_include_diagnostics'] ?? false),
             'default_deposit_diagnostic_labor_category_keys' => $diagnosticKeys,
+            'deposit_policy_mode' => array_key_exists('deposit_policy_mode', $data)
+                ? (
+                    $settings->deposit_policy_mode === null
+                    && $data['deposit_policy_mode'] === \App\Ark\Operations\Financial\ShopDepositPolicyMode::Manual->value
+                        ? null
+                        : $data['deposit_policy_mode']
+                )
+                : $settings->deposit_policy_mode,
+            'deposit_amount_kind' => $data['deposit_amount_kind'] ?? $settings->depositAmountKind()->value,
+            'deposit_percent' => $data['deposit_percent'] ?? ($settings->depositPercent() ?: null),
+            'deposit_fixed_cents' => isset($data['deposit_fixed'])
+                ? (int) round(((float) $data['deposit_fixed']) * 100)
+                : ($settings->depositFixedCents() ?: null),
+            'deposit_required_before_scheduling' => (bool) ($data['deposit_required_before_scheduling'] ?? false),
+            'deposit_required_before_ordering_parts' => (bool) ($data['deposit_required_before_ordering_parts'] ?? false),
+            'deposit_required_before_starting_repairs' => (bool) ($data['deposit_required_before_starting_repairs'] ?? false),
         ]);
 
         return $this->redirectWithStatus('Deposit settings saved.');

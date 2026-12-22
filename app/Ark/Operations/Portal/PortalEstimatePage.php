@@ -93,6 +93,7 @@ final class PortalEstimatePage
         $payingRemaining = $depositState['payingRemaining'];
         $collectionSummary = $depositState['collectionSummary'];
         $paymentNotice = $depositState['paymentNotice'];
+        $paymentEligibility = $depositState['paymentEligibility'] ?? null;
 
         $snapshot = $this->presentation->customerSnapshot($repairOrder, $staffPreview);
         $document = EstimateDocument::query()
@@ -190,6 +191,7 @@ final class PortalEstimatePage
             'payingRemaining' => $payingRemaining,
             'collectionSummary' => $collectionSummary,
             'paymentNotice' => $paymentNotice,
+            'paymentEligibility' => $paymentEligibility,
             'square' => $this->capture->publicConfig(),
             'customerName' => $customer?->name ?? 'Customer',
             'customerFirstName' => $customerFirstName !== '' ? $customerFirstName : null,

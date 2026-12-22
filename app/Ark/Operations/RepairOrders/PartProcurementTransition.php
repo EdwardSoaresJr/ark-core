@@ -34,6 +34,15 @@ class PartProcurementTransition
             abort(422, 'Customer supplied parts are not ordered through the shop.');
         }
 
+        if ($toState === PartProcurementState::Ordered) {
+            try {
+                app(\App\Ark\Operations\Financial\RepairOrderDepositRequirementGuard::class)
+                    ->assertCanOrderParts($repairOrder);
+            } catch (\RuntimeException $exception) {
+                abort(422, $exception->getMessage());
+            }
+        }
+
         if ($toState === PartProcurementState::Installed) {
             $reason = $this->authorization->installBlockedReason($line);
 

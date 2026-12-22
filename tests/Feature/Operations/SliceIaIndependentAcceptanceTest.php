@@ -565,8 +565,12 @@ test('deposit cap after authorization stays on the recorded presented amount aft
     $charge = app(\App\Ark\Operations\Financial\RepairOrderDepositRecordingGuard::class)
         ->portalChargeCents($repairOrder->fresh(), $presented);
 
+    $currentOwed = app(\App\Ark\Operations\Financial\RepairOrderDepositRecordingGuard::class)
+        ->remainingAllowedDepositCents($repairOrder->fresh());
+
     expect($presented)->toBeGreaterThan(1000)
-        ->and($charge)->toBe($presented);
+        ->and($charge)->toBe($currentOwed)
+        ->and($charge)->toBeLessThan($presented);
 });
 
 test('a presented revision whose fingerprint no longer describes its snapshot cannot be authorized', function () {

@@ -246,6 +246,7 @@ use App\Ark\Operations\RepairOrders\RepairOrderConcernWarrantyController;
 use App\Ark\Operations\RepairOrders\RepairOrderCreditDueController;
 use App\Ark\Operations\RepairOrders\RepairOrderCustomerDisplayController;
 use App\Ark\Operations\RepairOrders\RepairOrderDepositController;
+use App\Ark\Operations\RepairOrders\RepairOrderDepositPolicyController;
 use App\Ark\Operations\RepairOrders\RepairOrderDraftStoreController;
 use App\Ark\Operations\RepairOrders\RepairOrderIndexController;
 use App\Ark\Operations\RepairOrders\RepairOrderLaborMemorySuggestController;
@@ -1726,6 +1727,10 @@ SurfaceRouting::appRoutes(function (): void {
         Route::patch('/app/repair-orders/{repairOrder}/deposit', RepairOrderDepositController::class)
             ->middleware('permission:'.ArkCapability::RepairOrdersCloseout->value)
             ->name('operations.repair-orders.deposit.update');
+
+        Route::patch('/app/repair-orders/{repairOrder}/deposit-policy', RepairOrderDepositPolicyController::class)
+            ->middleware('permission:'.ArkCapability::RepairOrdersCloseout->value)
+            ->name('operations.repair-orders.deposit-policy.update');
 
         Route::patch('/app/repair-orders/{repairOrder}/payment', RepairOrderPaymentController::class)
             ->middleware('permission:'.ArkCapability::RepairOrdersCloseout->value)

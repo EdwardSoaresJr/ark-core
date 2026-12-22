@@ -25,25 +25,18 @@
             (bool) ($financialSummary['show_projected'] ?? false) => $financialSummary['projected'] ?? ($totalsBreakdown['total'] ?? '-'),
             default => $totalsBreakdown['total'] ?? '-',
         };
-        $payingRemaining = (bool) ($payingRemaining ?? false);
-        $depositAmountCents = (int) ($portalAuthorization['deposit_amount_cents'] ?? $portalAuthorization['approved_amount_cents'] ?? 0);
-        $depositAmountLabel = is_array($portalAuthorization)
-            ? ($portalAuthorization['deposit_amount'] ?? $portalAuthorization['approved_amount'] ?? null)
-            : null;
-        $showDeposit = $depositEnabled
+        $paymentEligibility = is_array($paymentEligibility ?? null) ? $paymentEligibility : [];
+        $depositAmountCents = (int) ($paymentEligibility['charge_cents'] ?? $portalAuthorization['deposit_amount_cents'] ?? 0);
+        $depositAmountLabel = $paymentEligibility['charge_label']
+            ?? (is_array($portalAuthorization) ? ($portalAuthorization['deposit_amount'] ?? null) : null);
+        $showDeposit = (bool) ($paymentEligibility['show_payment'] ?? false)
             && is_array($portalAuthorization)
             && $depositAmountCents > 0
             && ! $depositCollected;
-
-        $estimateStep = match (true) {
-            $showDeposit => 'pay_deposit',
-            is_array($portalAuthorization),
-            $latestRecordedApproval && ! $canAuthorize,
-            $presentedWorkIsFullyApproved && ! $canAuthorize => 'done',
-            $canAuthorize => 'authorize',
-            default => 'review',
-        };
         $presentedVehicleName = (string) (data_get($snapshot, 'vehicle.display_name') ?: ($repairOrder->vehicle?->display_name ?? 'Vehicle'));
+        $authorizationComplete = is_array($portalAuthorization)
+            || ($latestRecordedApproval && ! $canAuthorize)
+            || ($presentedWorkIsFullyApproved && ! $canAuthorize);
     @endphp
 
     <section @class([
@@ -61,17 +54,9 @@
                 </div>
             @endif
 
-            <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
-                <div class="min-w-0">
-                    <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-[color:var(--public-link)]">Repair estimate</p>
-                    <h1 class="mt-1.5 text-2xl font-bold tracking-tight text-slate-950 sm:text-[1.75rem] lg:text-[2rem]">{{ $presentedVehicleName }}</h1>
-                </div>
-
-                @if ($estimatePdfAvailable ?? false)
-                    <div class="shrink-0 sm:pt-1">
-                        @include('portal.partials._estimate-pdf-actions', ['token' => $token, 'repairOrder' => $repairOrder])
-                    </div>
-                @endif
+            <div class="min-w-0">
+                <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-[color:var(--public-link)]">Repair estimate</p>
+                <h1 class="mt-1.5 text-2xl font-bold tracking-tight text-slate-950 sm:text-[1.75rem] lg:text-[2rem]">{{ $presentedVehicleName }}</h1>
             </div>
 
             <div class="mt-4 flex flex-wrap items-center gap-2">
@@ -98,14 +83,6 @@
                 @endif
             </div>
 
-            <div class="mt-5">
-                @include('portal.partials._estimate-step-indicator', [
-                    'current' => $estimateStep,
-                    'depositEnabled' => $depositEnabled,
-                    'payingRemaining' => $payingRemaining,
-                ])
-            </div>
-
             @if (! empty($presentationAwaitsShopUpdate ?? false))
                 <div class="mt-5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950" role="status">
                     <p class="font-semibold">The shop updated this estimate</p>
@@ -121,7 +98,6 @@
                 </div>
             @elseif ($canAuthorize)
                 @include('portal.partials._estimate-authorize-instructions', [
-                    'depositEnabled' => $depositEnabled,
                     'class' => 'mt-5',
                 ])
             @endif
@@ -143,40 +119,20 @@
                     'intro' => ($authorizationFromSession ?? false)
                         ? $justSubmittedIntro
                         : 'Thanks - your estimate choices are already with us.',
-                    'class' => 'mt-6',
+                    'class' => 'mt-4',
                 ])
-                @if ($showDeposit && filled($depositAmountLabel))
-                    @include('portal.partials._estimate-deposit-callout', [
-                        'depositAmount' => $depositAmountLabel,
-                        'payingRemaining' => $payingRemaining,
-                        'class' => 'mt-4',
-                    ])
-                @endif
                 @include('portal.partials._authorization-next-steps', [
-                    'shopPhone' => $shopPhone,
-                    'showDeposit' => $showDeposit,
-                    'depositAmount' => $depositAmountLabel,
-                    'payingRemaining' => $payingRemaining,
+                    'eligibility' => $paymentEligibility,
                 ])
             @elseif ($latestRecordedApproval && ! $canAuthorize)
                 @include('portal.partials._authorization-record', [
                     'record' => \App\Ark\Operations\Portal\PortalCustomerAuthorizationPresentation::fromApprovalEvent($latestRecordedApproval),
                     'title' => 'We have your approval',
                     'intro' => 'We’ve recorded the work you authorized with your advisor.',
-                    'class' => 'mt-6',
+                    'class' => 'mt-4',
                 ])
-                @if ($showDeposit && filled($depositAmountLabel))
-                    @include('portal.partials._estimate-deposit-callout', [
-                        'depositAmount' => $depositAmountLabel,
-                        'payingRemaining' => $payingRemaining,
-                        'class' => 'mt-4',
-                    ])
-                @endif
                 @include('portal.partials._authorization-next-steps', [
-                    'shopPhone' => $shopPhone,
-                    'showDeposit' => $showDeposit,
-                    'depositAmount' => $depositAmountLabel,
-                    'payingRemaining' => $payingRemaining,
+                    'eligibility' => $paymentEligibility,
                 ])
             @elseif ($presentedWorkIsFullyApproved && ! $canAuthorize)
                 <div class="mt-6 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
@@ -184,10 +140,7 @@
                     <p class="mt-1">We’ve recorded the work you authorized with your advisor.</p>
                 </div>
                 @include('portal.partials._authorization-next-steps', [
-                    'shopPhone' => $shopPhone,
-                    'showDeposit' => $showDeposit,
-                    'depositAmount' => $depositAmountLabel,
-                    'payingRemaining' => $payingRemaining,
+                    'eligibility' => $paymentEligibility,
                 ])
             @endif
 
@@ -293,7 +246,7 @@
                             'portalAuthorization' => $portalAuthorization,
                             'square' => $square,
                             'staffPreview' => $staffPreview ?? false,
-                            'payingRemaining' => $payingRemaining,
+                            'eligibility' => $paymentEligibility,
                         ])
                     </div>
                 @endif
@@ -341,7 +294,7 @@
                             'portalAuthorization' => $portalAuthorization,
                             'square' => $square,
                             'staffPreview' => $staffPreview ?? false,
-                            'payingRemaining' => $payingRemaining,
+                            'eligibility' => $paymentEligibility,
                         ])
                     @endif
                 </div>
@@ -365,17 +318,7 @@
             @endif
 
             <div class="customer-page-split customer-page-split--portal px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
-                <div class="customer-page-split__primary space-y-6">
-                    @if ($showDeposit && ! $canAuthorize)
-                        @include('portal.partials._estimate-deposit-panel', [
-                            'token' => $token,
-                            'portalAuthorization' => $portalAuthorization,
-                            'square' => $square,
-                            'staffPreview' => $staffPreview ?? false,
-                            'payingRemaining' => $payingRemaining,
-                        ])
-                    @endif
-
+                <div class="customer-page-split__primary space-y-4">
                     @include('portal.partials._estimate-visit-context', [
                         'snapshot' => $snapshot,
                         'repairOrder' => $repairOrder,
@@ -383,7 +326,7 @@
 
                     <div>
                         <div class="flex items-end justify-between gap-3">
-                            <h2 class="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">Recommended Work</h2>
+                            <h2 class="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">{{ $authorizationComplete ? 'Approved services' : 'Recommended services' }}</h2>
                             <span class="text-xs font-semibold tabular-nums text-slate-500">{{ $concerns->count() }} {{ $concerns->count() === 1 ? 'service' : 'services' }}</span>
                         </div>
                         <div class="mt-4 space-y-3">
@@ -450,11 +393,11 @@
             </div>
 
             @if ($concerns->isNotEmpty() || $canAuthorize || $showDeposit)
-                <div class="portal-estimate-mobile-bar lg:hidden" aria-label="{{ $showDeposit ? ($payingRemaining ? 'Pay remaining' : 'Pay deposit') : ($canAuthorize ? 'Approved total' : 'Total') }}">
+                <div class="portal-estimate-mobile-bar lg:hidden" aria-label="{{ $showDeposit ? ($paymentEligibility['action_label'] ?? 'Pay') : ($canAuthorize ? 'Approved total' : 'Total') }}">
                     <div class="portal-estimate-mobile-bar__inner flex items-center justify-between gap-4">
                         <div class="min-w-0">
                             @if ($showDeposit && filled($depositAmountLabel))
-                                <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-amber-700">{{ $payingRemaining ? 'Remaining balance' : 'Deposit due' }}</p>
+                                <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">{{ ($paymentEligibility['voluntary'] ?? false) ? 'Advance payment' : 'Amount available' }}</p>
                                 <p class="text-xl font-black tabular-nums tracking-tight text-slate-950">{{ $depositAmountLabel }}</p>
                             @elseif ($canAuthorize)
                                 <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Approved total</p>
@@ -467,7 +410,7 @@
                         @if ($showDeposit && filled($depositAmountLabel))
                             <a
                                 href="#portal-estimate-deposit"
-                                class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg bg-amber-600 px-5 text-sm font-semibold text-white shadow-sm hover:bg-amber-700"
+                                class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-[var(--public-radius-control)] bg-[color:var(--public-brand)] px-5 text-sm font-semibold text-[color:var(--public-on-brand)] shadow-sm hover:bg-[color:var(--public-brand-hover)]"
                             >
                                 Pay now
                             </a>
@@ -488,7 +431,25 @@
             @endif
         @endif
 
+        @if ($showDeposit && ! $canAuthorize && is_array($portalAuthorization ?? null) && $concerns->isNotEmpty())
+            <div class="border-t border-slate-100 px-4 py-5 sm:px-6 lg:px-8">
+                @include('portal.partials._estimate-deposit-panel', [
+                    'token' => $token,
+                    'portalAuthorization' => $portalAuthorization,
+                    'square' => $square,
+                    'staffPreview' => $staffPreview ?? false,
+                    'eligibility' => $paymentEligibility,
+                ])
+            </div>
+        @endif
+
         <div class="portal-estimate-footer-band border-t border-slate-100 px-4 py-5 sm:px-6 lg:px-8">
+            @if ($estimatePdfAvailable ?? false)
+                <div class="mb-4">
+                    @include('portal.partials._estimate-pdf-actions', ['token' => $token, 'repairOrder' => $repairOrder])
+                </div>
+            @endif
+
             @include('portal.partials._estimate-important-information', [
                 'footer' => $snapshot['document_footer'] ?? [],
             ])

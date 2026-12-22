@@ -146,6 +146,36 @@
                 Waive balance
             </a>
         @endif
+
+        <details class="border rounded p-2">
+            <summary class="small fw-semibold">Deposit policy for this repair order</summary>
+            <form method="POST" action="{{ route('operations.repair-orders.deposit-policy.update', $repairOrder) }}" class="mt-2 d-flex flex-column gap-2">
+                @csrf
+                @method('PATCH')
+                <label class="form-label small mb-0" for="ro-deposit-policy-override">Policy override</label>
+                <select id="ro-deposit-policy-override" name="deposit_policy_override" class="form-select form-select-sm">
+                    <option value="shop" @selected(! filled($repairOrder->deposit_policy_override))>Use shop policy</option>
+                    @foreach (\App\Ark\Operations\Financial\ShopDepositPolicyMode::cases() as $mode)
+                        <option value="{{ $mode->value }}" @selected($repairOrder->deposit_policy_override === $mode->value)>{{ $mode->label() }}</option>
+                    @endforeach
+                </select>
+                <label class="form-label small mb-0" for="ro-requested-deposit">Requested deposit</label>
+                <input id="ro-requested-deposit" type="number" min="0" step="0.01" name="requested_deposit" class="form-control form-control-sm" value="{{ $repairOrder->requested_deposit_cents !== null ? number_format($repairOrder->requested_deposit_cents / 100, 2, '.', '') : '' }}">
+                @foreach ([
+                    'deposit_required_before_scheduling' => 'Require deposit before scheduling',
+                    'deposit_required_before_ordering_parts' => 'Require deposit before ordering parts',
+                    'deposit_required_before_starting_repairs' => 'Require deposit before beginning repairs',
+                ] as $field => $label)
+                    <label class="form-label small mb-0" for="ro-{{ $field }}">{{ $label }}</label>
+                    <select id="ro-{{ $field }}" name="{{ $field }}" class="form-select form-select-sm">
+                        <option value="shop" @selected($repairOrder->{$field} === null)>Use shop setting</option>
+                        <option value="1" @selected($repairOrder->{$field} === true)>Yes</option>
+                        <option value="0" @selected($repairOrder->{$field} === false)>No</option>
+                    </select>
+                @endforeach
+                <button type="submit" class="btn btn-outline-secondary btn-sm">Save repair order deposit policy</button>
+            </form>
+        </details>
     @endcan
 
     <div id="settlement-history" data-continuity-region="settlement">

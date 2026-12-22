@@ -64,6 +64,13 @@ use InvalidArgumentException;
     'default_deposit_include_parts',
     'default_deposit_include_diagnostics',
     'default_deposit_diagnostic_labor_category_keys',
+    'deposit_policy_mode',
+    'deposit_amount_kind',
+    'deposit_percent',
+    'deposit_fixed_cents',
+    'deposit_required_before_scheduling',
+    'deposit_required_before_ordering_parts',
+    'deposit_required_before_starting_repairs',
     'parts_matrix',
     'parts_matrices',
     'customer_types',
@@ -461,6 +468,11 @@ TEXT;
         'default_deposit_include_parts' => 'boolean',
         'default_deposit_include_diagnostics' => 'boolean',
         'default_deposit_diagnostic_labor_category_keys' => 'array',
+        'deposit_percent' => 'integer',
+        'deposit_fixed_cents' => 'integer',
+        'deposit_required_before_scheduling' => 'boolean',
+        'deposit_required_before_ordering_parts' => 'boolean',
+        'deposit_required_before_starting_repairs' => 'boolean',
         'square_enabled' => 'boolean',
         'telephony_enabled' => 'boolean',
         'telephony_call_flow' => 'array',
@@ -773,6 +785,13 @@ TEXT;
             'default_deposit_include_parts' => true,
             'default_deposit_include_diagnostics' => true,
             'default_deposit_diagnostic_labor_category_keys' => self::DEFAULT_DEPOSIT_DIAGNOSTIC_LABOR_CATEGORY_KEYS,
+            'deposit_policy_mode' => null,
+            'deposit_amount_kind' => 'full',
+            'deposit_percent' => null,
+            'deposit_fixed_cents' => null,
+            'deposit_required_before_scheduling' => false,
+            'deposit_required_before_ordering_parts' => false,
+            'deposit_required_before_starting_repairs' => false,
             'parts_matrix' => self::DEFAULT_PARTS_MATRIX,
             'parts_matrices' => self::DEFAULT_PARTS_MATRICES,
             'commercial_pricing_profile_version' => 1,
@@ -1429,6 +1448,46 @@ TEXT;
     public function defaultDepositEnabled(): bool
     {
         return (bool) ($this->default_deposit_enabled ?? true);
+    }
+
+    public function depositPolicyMode(): \App\Ark\Operations\Financial\ShopDepositPolicyMode
+    {
+        $mode = \App\Ark\Operations\Financial\ShopDepositPolicyMode::tryFrom((string) ($this->deposit_policy_mode ?? ''));
+
+        // Existing suggested-deposit settings stay staff-facing. Portal collection
+        // does not automatically demand a deposit until a shop chooses a policy.
+        return $mode ?? \App\Ark\Operations\Financial\ShopDepositPolicyMode::Manual;
+    }
+
+    public function depositAmountKind(): \App\Ark\Operations\Financial\ShopDepositAmountKind
+    {
+        return \App\Ark\Operations\Financial\ShopDepositAmountKind::tryFrom((string) ($this->deposit_amount_kind ?? ''))
+            ?? \App\Ark\Operations\Financial\ShopDepositAmountKind::Full;
+    }
+
+    public function depositPercent(): int
+    {
+        return max(0, min(100, (int) ($this->deposit_percent ?? 0)));
+    }
+
+    public function depositFixedCents(): int
+    {
+        return max(0, (int) ($this->deposit_fixed_cents ?? 0));
+    }
+
+    public function depositRequiredBeforeScheduling(): bool
+    {
+        return (bool) ($this->deposit_required_before_scheduling ?? false);
+    }
+
+    public function depositRequiredBeforeOrderingParts(): bool
+    {
+        return (bool) ($this->deposit_required_before_ordering_parts ?? false);
+    }
+
+    public function depositRequiredBeforeStartingRepairs(): bool
+    {
+        return (bool) ($this->deposit_required_before_starting_repairs ?? false);
     }
 
     public function defaultDepositIncludeParts(): bool

@@ -99,11 +99,8 @@ final class RepairOrderDepositRecordingGuard
             return 0;
         }
 
-        $collected = $balance->unappliedDepositsCents
-            + $balance->paymentsAppliedCents
-            - $balance->refundsAppliedCents;
-
-        return max(0, $approvedAmountCents - max(0, $collected));
+        return app(\App\Ark\Operations\Portal\PortalEstimatePaymentEligibility::class)
+            ->chargeCents($repairOrder, $approvedAmountCents);
     }
 
     public function validateAmount(RepairOrder $repairOrder, int $amountCents): void

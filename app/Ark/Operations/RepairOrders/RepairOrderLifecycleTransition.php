@@ -123,6 +123,14 @@ class RepairOrderLifecycleTransition
             return 'Assign a technician first.';
         }
 
+        if ($toStatusSlug === RepairOrderStatus::InProgress->value) {
+            $depositReason = app(\App\Ark\Operations\Financial\RepairOrderDepositRequirementGuard::class)
+                ->repairStartBlockedReason($repairOrder);
+            if ($depositReason !== null) {
+                return $depositReason;
+            }
+        }
+
         $hasUnresolvedApprovedParts = $selectCache !== null
             ? $selectCache->hasUnresolvedApprovedParts()
             : $repairOrder->hasUnresolvedApprovedParts();

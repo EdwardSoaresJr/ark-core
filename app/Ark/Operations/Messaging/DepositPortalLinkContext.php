@@ -84,6 +84,8 @@ final class DepositPortalLinkContext
         }
 
         $token = $this->depositTokens->execute($repairOrder, $amountCents);
+        app(\App\Ark\Operations\Financial\RepairOrderDepositPolicy::class)
+            ->recordRequestedDeposit($repairOrder, $amountCents);
         $url = route('portal.invoice-pay.show', ['token' => $token->plainToken]);
         $amountDisplay = Money::ofMinor($amountCents, 'USD')->formatTo('en_US');
 

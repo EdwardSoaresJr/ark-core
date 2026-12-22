@@ -32247,6 +32247,117 @@ html.dark .ops-printing-cmd,
         color: theme('colors.emerald.800');
     }
 
+    .portal-estimate-status,
+    .portal-estimate-callout,
+    .portal-estimate-pay {
+        border: 1px solid var(--public-border, #d6d3d1);
+        border-radius: var(--public-radius, 0.75rem);
+        background: var(--public-surface-elevated, #fff);
+        color: var(--public-text, #1c1917);
+        padding: 1rem 1.1rem;
+    }
+
+    .portal-estimate-status__eyebrow {
+        margin: 0 0 0.35rem;
+        font-size: 0.6875rem;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--public-text-muted, #57534e);
+    }
+
+    .portal-estimate-status__title,
+    .portal-estimate-callout__title,
+    .portal-estimate-pay__title {
+        margin: 0;
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: var(--public-ink, #1c1917);
+    }
+
+    .portal-estimate-status__body,
+    .portal-estimate-callout__body,
+    .portal-estimate-pay__body,
+    .portal-estimate-callout__list {
+        margin: 0.4rem 0 0;
+        font-size: 0.875rem;
+        line-height: 1.55;
+        color: var(--public-text-muted, #44403c);
+    }
+
+    .portal-estimate-callout__list {
+        padding-left: 1.15rem;
+    }
+
+    .portal-estimate-pay__eyebrow {
+        margin: 0 0 0.35rem;
+        font-size: 0.6875rem;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--public-text-muted, #57534e);
+    }
+
+    .portal-estimate-pay__cta,
+    .portal-estimate-pay__submit,
+    .portal-estimate-callout__action {
+        display: inline-flex;
+        min-height: 2.75rem;
+        align-items: center;
+        justify-content: center;
+        margin-top: 0.85rem;
+        border-radius: var(--public-radius-control, 0.5rem);
+        background: var(--public-brand);
+        color: var(--public-on-brand);
+        padding: 0.6rem 1rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+    .portal-estimate-pay__submit,
+    .portal-estimate-pay__cta {
+        width: 100%;
+        border: 0;
+    }
+
+    .portal-estimate-pay__card {
+        min-height: 3rem;
+        margin-top: 0.85rem;
+        border: 1px solid var(--public-border, #d6d3d1);
+        border-radius: 0.5rem;
+        background: var(--public-surface-input, #fafaf9);
+        padding: 0.75rem;
+    }
+
+    .portal-estimate-pay__success {
+        margin-top: 0.75rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: #047857;
+    }
+
+    .portal-estimate-pay__error {
+        margin-top: 0.75rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: #b91c1c;
+    }
+
+    .portal-estimate-pay__note {
+        margin: 0;
+        font-size: 0.875rem;
+        color: var(--public-text-muted, #44403c);
+    }
+
+    html.dark .public-surface .portal-estimate-pay__success {
+        color: #6ee7b7;
+    }
+
+    html.dark .public-surface .portal-estimate-pay__error {
+        color: #fca5a5;
+    }
+
     .portal-estimate-summary-wrap {
         padding: 1.25rem;
         width: 100%;
@@ -32983,13 +33094,13 @@ html.dark .ops-printing-cmd,
     }
 
     html.dark .public-surface .portal-estimate-shell {
-        background: rgb(15 23 42 / 0.92);
+        background: var(--public-surface-elevated);
         box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.35), 0 12px 32px -12px rgb(0 0 0 / 0.55);
     }
 
     html.dark .public-surface .portal-estimate-hero {
-        border-bottom-color: rgb(148 163 184 / 0.14);
-        background: linear-gradient(180deg, rgb(30 41 59 / 0.98) 0%, rgb(15 23 42 / 0.92) 100%);
+        border-bottom-color: var(--public-border);
+        background: var(--public-surface-elevated);
     }
 
     html.dark .public-surface .portal-estimate-staff-banner {
@@ -33004,14 +33115,38 @@ html.dark .ops-printing-cmd,
     }
 
     html.dark .public-surface .portal-estimate-footer-band {
-        border-top-color: rgb(148 163 184 / 0.14);
-        background: rgb(15 23 42 / 0.75);
+        border-top-color: var(--public-border);
+        background: var(--public-surface-elevated);
     }
 
     html.dark .public-surface .portal-estimate-mobile-bar {
-        border-top-color: rgb(148 163 184 / 0.16);
-        background: rgb(15 23 42 / 0.96);
+        border-top-color: var(--public-border);
+        background: var(--public-surface-elevated);
         box-shadow: 0 -4px 24px -8px rgb(0 0 0 / 0.45);
+    }
+
+    html.dark .public-surface .portal-estimate-shell .bg-white,
+    html.dark .public-surface .portal-estimate-shell .bg-slate-50,
+    html.dark .public-surface .portal-estimate-shell .bg-slate-50\/60,
+    html.dark .public-surface .portal-estimate-shell .bg-slate-100 {
+        background-color: var(--public-surface-input);
+    }
+
+    html.dark .public-surface .portal-estimate-shell .text-slate-950,
+    html.dark .public-surface .portal-estimate-shell .text-slate-900,
+    html.dark .public-surface .portal-estimate-shell .text-slate-700 {
+        color: var(--public-text);
+    }
+
+    html.dark .public-surface .portal-estimate-shell .text-slate-600,
+    html.dark .public-surface .portal-estimate-shell .text-slate-500 {
+        color: var(--public-text-muted);
+    }
+
+    html.dark .public-surface .portal-estimate-shell .border-slate-200,
+    html.dark .public-surface .portal-estimate-shell .border-slate-200\/80,
+    html.dark .public-surface .portal-estimate-shell .border-slate-100 {
+        border-color: var(--public-border);
     }
 
     html.dark .public-surface .portal-estimate-stepper__step:not(:last-child)::after {

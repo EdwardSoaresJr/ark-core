@@ -720,9 +720,55 @@
                             $depositEnabled = (bool) old('default_deposit_enabled', $settings->defaultDepositEnabled());
                             $depositIncludeDiagnostics = (bool) old('default_deposit_include_diagnostics', $settings->defaultDepositIncludeDiagnostics());
                         @endphp
-                        <form method="POST" action="{{ route('operations.settings.shop.deposits.update') }}" x-data="{ depositEnabled: @js($depositEnabled), depositIncludeDiagnostics: @js($depositIncludeDiagnostics) }" style="max-width: 48rem" data-settings-deposits>
+                        <form method="POST" action="{{ route('operations.settings.shop.deposits.update') }}" x-data="{ depositEnabled: @js($depositEnabled), depositIncludeDiagnostics: @js($depositIncludeDiagnostics), policyMode: @js(old('deposit_policy_mode', $settings->depositPolicyMode()->value)), amountKind: @js(old('deposit_amount_kind', $settings->depositAmountKind()->value)) }" style="max-width: 48rem" data-settings-deposits>
                             @csrf
                             @method('PATCH')
+                            <p class="text-secondary small">
+                                Required deposits are separate from appointment scheduling, parts ordering, repair start, and voluntary advance payments.
+                            </p>
+                            <fieldset class="mb-3">
+                                <legend class="form-label">Required deposit policy</legend>
+                                @foreach (\App\Ark\Operations\Financial\ShopDepositPolicyMode::cases() as $mode)
+                                    <label class="form-check">
+                                        <input type="radio" name="deposit_policy_mode" value="{{ $mode->value }}" x-model="policyMode" @checked(old('deposit_policy_mode', $settings->depositPolicyMode()->value) === $mode->value) class="form-check-input">
+                                        <span class="form-check-label">{{ $mode->label() }}</span>
+                                    </label>
+                                @endforeach
+                            </fieldset>
+                            <div x-show="policyMode === 'automatic_parts' || policyMode === 'automatic_total'" x-cloak class="mb-3">
+                                <label class="form-label" for="deposit_amount_kind">Automatic amount</label>
+                                <select id="deposit_amount_kind" name="deposit_amount_kind" x-model="amountKind" class="form-select mb-2">
+                                    <option value="full">Full applicable amount</option>
+                                    <option value="percent">Percentage</option>
+                                    <option value="fixed">Fixed amount</option>
+                                </select>
+                                <div x-show="amountKind === 'percent'" x-cloak>
+                                    <label class="form-label" for="deposit_percent">Percent</label>
+                                    <input id="deposit_percent" type="number" min="1" max="100" name="deposit_percent" value="{{ old('deposit_percent', $settings->depositPercent() ?: '') }}" class="form-control">
+                                </div>
+                                <div x-show="amountKind === 'fixed'" x-cloak>
+                                    <label class="form-label" for="deposit_fixed">Fixed amount</label>
+                                    <input id="deposit_fixed" type="number" min="0" step="0.01" name="deposit_fixed" value="{{ old('deposit_fixed', $settings->depositFixedCents() ? number_format($settings->depositFixedCents() / 100, 2, '.', '') : '') }}" class="form-control">
+                                </div>
+                            </div>
+                            <fieldset class="mb-3">
+                                <legend class="form-label">Require the deposit before</legend>
+                                <label class="form-check">
+                                    <input type="hidden" name="deposit_required_before_scheduling" value="0">
+                                    <input type="checkbox" name="deposit_required_before_scheduling" value="1" @checked((bool) old('deposit_required_before_scheduling', $settings->depositRequiredBeforeScheduling())) class="form-check-input">
+                                    <span class="form-check-label">Scheduling appointments</span>
+                                </label>
+                                <label class="form-check">
+                                    <input type="hidden" name="deposit_required_before_ordering_parts" value="0">
+                                    <input type="checkbox" name="deposit_required_before_ordering_parts" value="1" @checked((bool) old('deposit_required_before_ordering_parts', $settings->depositRequiredBeforeOrderingParts())) class="form-check-input">
+                                    <span class="form-check-label">Ordering parts</span>
+                                </label>
+                                <label class="form-check">
+                                    <input type="hidden" name="deposit_required_before_starting_repairs" value="0">
+                                    <input type="checkbox" name="deposit_required_before_starting_repairs" value="1" @checked((bool) old('deposit_required_before_starting_repairs', $settings->depositRequiredBeforeStartingRepairs())) class="form-check-input">
+                                    <span class="form-check-label">Beginning repairs</span>
+                                </label>
+                            </fieldset>
                             <p class="text-secondary small">
                                 Suggested deposit shown with the repair order financials and used for Square deposit capture. Sums billable estimate parts plus diagnostic labor on Diagnostics scopes only (tax and shop fees included per line).
                             </p>

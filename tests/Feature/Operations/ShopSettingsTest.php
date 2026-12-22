@@ -670,7 +670,9 @@ test('deposit switches are checkboxes that post 0 when off and 1 when on, and re
     $response
         ->assertSee('Suggest a default deposit')
         ->assertSee('Include in the deposit')
-        ->assertSee('x-data="{ depositEnabled: true, depositIncludeDiagnostics: false }"', false)
+        ->assertSee('depositEnabled: true', false)
+        ->assertSee('depositIncludeDiagnostics: false', false)
+        ->assertSee('policyMode:', false)
         ->assertSee('name="default_deposit_diagnostic_labor_category_keys[]"', false)
         ->assertSee('Square deposit capture');
 

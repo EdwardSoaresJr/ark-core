@@ -108,7 +108,7 @@ test('portal customer can approve recommended concerns', function () {
         ->assertOk()
         ->assertSee('You’re all set')
         ->assertSee('What happens next')
-        ->assertSee('All set')
+        ->assertSee('Thank you for approving your estimate')
         ->assertDontSee('Submit authorization');
 });
 
@@ -662,8 +662,7 @@ test('staff portal preview disables live card deposit', function () {
     $this->actingAs(actingAsLearnCurrentAdvisor())
         ->get(route('operations.repair-orders.portal-preview', $repairOrder))
         ->assertOk()
-        ->assertSee('Step 3 - Pay deposit')
-        ->assertSee('Card deposit is disabled in staff preview')
+        ->assertSee('Card payment is disabled in staff preview')
         ->assertDontSee('arkPortalEstimateDeposit', false);
 });
 
@@ -688,7 +687,7 @@ test('portal estimate deposit complete url keeps zeros inside the access token',
 
     $html = $this->get(route('portal.estimates.show', ['token' => $plainToken]))
         ->assertOk()
-        ->assertSee('Step 3 - Pay deposit', false)
+        ->assertSee('portal-estimate-deposit', false)
         ->getContent();
 
     // @js() escapes path slashes as \/
@@ -712,14 +711,14 @@ test('portal estimate deposit panel persists after session flash expires', funct
 
     $this->get(route('portal.estimates.show', ['token' => portalAuthorizationPlainToken()]))
         ->assertOk()
-        ->assertSee('Next step: pay your deposit')
-        ->assertSee('Step 3 - Pay deposit')
-        ->assertSee('Paying the deposit does not approve any extra repairs');
+        ->assertSee('Thank you for approving your estimate')
+        ->assertSee('No deposit is required. You may make an advance payment toward your approved repairs.')
+        ->assertDontSee('needed before we can schedule');
 
     $this->get(route('portal.estimates.show', ['token' => portalAuthorizationPlainToken()]))
         ->assertOk()
-        ->assertSee('Next step: pay your deposit')
-        ->assertSee('Step 3 - Pay deposit');
+        ->assertSee('No deposit is required. You may make an advance payment toward your approved repairs.')
+        ->assertDontSee('Step 3 - Pay deposit');
 });
 
 test('portal estimate shows authorize instructions when deposit is enabled', function () {
@@ -730,10 +729,9 @@ test('portal estimate shows authorize instructions when deposit is enabled', fun
     $this->get(route('portal.estimates.show', ['token' => portalAuthorizationPlainToken()]))
         ->assertOk()
         ->assertSee('How to approve your estimate')
-        ->assertSee('pay it on the next step')
-        ->assertSee('Pay deposit')
-        ->assertSee('portal-estimate-stepper--4', false)
-        ->assertSee('--portal-estimate-steps: 4', false);
+        ->assertDontSee('pay it on the next step')
+        ->assertDontSee('Pay deposit')
+        ->assertDontSee('portal-estimate-stepper--4', false);
 });
 
 test('estimate email includes portal review link', function () {

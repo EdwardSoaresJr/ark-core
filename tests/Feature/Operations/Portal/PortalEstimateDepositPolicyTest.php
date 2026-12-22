@@ -1,0 +1,635 @@
+<?php
+
+use App\Ark\Operations\Approvals\ApprovalEvent;
+use App\Ark\Operations\Financial\EstimateTotalsCalculator;
+use App\Ark\Operations\Financial\PaymentMethod;
+use App\Ark\Operations\Financial\RecordLedgerEntryAction;
+use App\Ark\Operations\Financial\RepairOrderDepositPolicy;
+use App\Ark\Operations\Financial\ShopDepositPolicyMode;
+use App\Ark\Operations\Payments\PaymentGatewayAttempt;
+use App\Ark\Operations\Payments\PaymentGatewayAttemptStatus;
+use App\Ark\Operations\Portal\EstimateAccessToken;
+use App\Ark\Operations\Portal\PortalEstimatePaymentEligibility;
+use App\Ark\Operations\RepairOrders\RepairOrder;
+use App\Ark\Operations\RepairOrders\RepairOrderConcern;
+use App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition;
+use App\Ark\Operations\RepairOrders\RepairOrderLine;
+use App\Ark\Operations\RepairOrders\RepairOrderLineType;
+use App\Ark\Operations\RepairOrders\RepairOrderStatus;
+use App\Ark\Operations\Settings\ShopSettings;
+use App\Ark\Operations\Customers\Customer;
+use App\Ark\Operations\Vehicles\Vehicle;
+use Database\Seeders\ArkAuthorizationSeeder;
+
+beforeEach(function () {
+    $this->seed(ArkAuthorizationSeeder::class);
+    ShopSettings::reloadCurrent()->update([
+        'portal_signature_required' => false,
+        'shop_fee_enabled' => false,
+        'tax_enabled' => false,
+        'deposit_policy_mode' => ShopDepositPolicyMode::Manual->value,
+        'deposit_required_before_scheduling' => false,
+        'deposit_required_before_ordering_parts' => false,
+        'default_deposit_enabled' => true,
+        'default_deposit_include_parts' => true,
+        'default_deposit_include_diagnostics' => false,
+    ]);
+});
+
+test('labor-only approved estimate requires no deposit and still allows a voluntary payment', function () {
+    fakeHostedPlatformPaymentCapture();
+    [$repairOrder, $token, $concern] = depositPolicyRepairOrder(laborCents: 63878);
+
+    authorizeDepositPolicyEstimate($concern);
+
+    $policy = app(RepairOrderDepositPolicy::class);
+    $eligibility = app(PortalEstimatePaymentEligibility::class)->forRepairOrder($repairOrder->fresh(), 63878);
+
+    expect($policy->approvedAmountCents($repairOrder->fresh()))->toBe(63878)
+        ->and($policy->approvedPartsSubtotalCents($repairOrder->fresh()))->toBe(0)
+        ->and($policy->requiredDepositCents($repairOrder->fresh()))->toBe(0)
+        ->and($eligibility['outstanding_deposit_cents'])->toBe(0)
+        ->and($eligibility['voluntary'])->toBeTrue()
+        ->and($eligibility['charge_cents'])->toBe(63878)
+        ->and($eligibility['scheduling_blocked'])->toBeFalse();
+
+    $this->get(route('portal.estimates.show', ['token' => depositPolicyPlainToken()]))
+        ->assertOk()
+        ->assertSee('Thank you for approving your estimate.')
+        ->assertSee('No deposit is required. You may make an advance payment toward your approved repairs.')
+        ->assertSee('$638.78')
+        ->assertDontSee('needed before we can schedule')
+        ->assertDontSee('Nothing left to collect. Another payment is already recorded or still in progress.')
+        ->assertDontSee('Step 3 - Pay deposit');
+
+    $approval = ApprovalEvent::query()->sole();
+    $this->postJson(route('portal.estimates.deposits.store', ['token' => depositPolicyPlainToken()]), [
+        'approval_id' => $approval->id,
+    ])->assertOk()
+        ->assertJsonPath('attempt.amount_cents', 63878);
+});
+
+test('manual parts deposit request is outstanding without blocking scheduling', function () {
+    fakeHostedPlatformPaymentCapture();
+    [$repairOrder, $token, $concern] = depositPolicyRepairOrder(laborCents: 20000, partsCents: 15000);
+    authorizeDepositPolicyEstimate($concern);
+
+    $repairOrder->forceFill(['requested_deposit_cents' => 15000])->save();
+
+    $eligibility = app(PortalEstimatePaymentEligibility::class)->forRepairOrder($repairOrder->fresh());
+
+    expect($eligibility['required_deposit_cents'])->toBe(15000)
+        ->and($eligibility['outstanding_deposit_cents'])->toBe(15000)
+        ->and($eligibility['charge_cents'])->toBe(15000)
+        ->and($eligibility['scheduling_blocked'])->toBeFalse()
+        ->and($eligibility['state'])->toBe('deposit_requested_outstanding');
+
+    $this->get(route('portal.estimates.show', ['token' => depositPolicyPlainToken()]))
+        ->assertOk()
+        ->assertSee('A parts deposit of $150.00 has been requested for your approved repairs.')
+        ->assertDontSee('required before the approved work can be scheduled');
+});
+
+test('automatic parts percentage deposit ignores labor-only estimates', function () {
+    ShopSettings::reloadCurrent()->update([
+        'deposit_policy_mode' => ShopDepositPolicyMode::AutomaticParts->value,
+        'deposit_amount_kind' => 'percent',
+        'deposit_percent' => 50,
+    ]);
+
+    [$laborOrder] = depositPolicyRepairOrder(laborCents: 63878, token: str_repeat('d', 64));
+    $laborOrder->concerns()->first()->update(['disposition' => RepairOrderConcernDisposition::Approved]);
+    app(EstimateTotalsCalculator::class)->recalculateRepairOrder($laborOrder->fresh());
+
+    expect(app(RepairOrderDepositPolicy::class)->requiredDepositCents($laborOrder->fresh()))->toBe(0);
+
+    [$partsOrder] = depositPolicyRepairOrder(laborCents: 10000, partsCents: 20000, token: str_repeat('e', 64), roSuffix: 2);
+    $partsOrder->concerns()->first()->update(['disposition' => RepairOrderConcernDisposition::Approved]);
+    app(EstimateTotalsCalculator::class)->recalculateRepairOrder($partsOrder->fresh());
+
+    expect(app(RepairOrderDepositPolicy::class)->requiredDepositCents($partsOrder->fresh()))->toBe(10000);
+});
+
+test('automatic total fixed deposit cannot exceed the approved total', function () {
+    ShopSettings::reloadCurrent()->update([
+        'deposit_policy_mode' => ShopDepositPolicyMode::AutomaticTotal->value,
+        'deposit_amount_kind' => 'fixed',
+        'deposit_fixed_cents' => 90000,
+    ]);
+
+    [$repairOrder, , $concern] = depositPolicyRepairOrder(laborCents: 63878);
+    authorizeDepositPolicyEstimate($concern);
+
+    expect(app(RepairOrderDepositPolicy::class)->requiredDepositCents($repairOrder->fresh()))->toBe(63878);
+});
+
+test('partial authorization only requires a deposit against approved work', function () {
+    fakeHostedPlatformPaymentCapture();
+    [$repairOrder, $token, $approved] = depositPolicyRepairOrder(laborCents: 10000, partsCents: 8000);
+    $declined = RepairOrderConcern::query()->create([
+        'repair_order_id' => $repairOrder->id,
+        'summary' => 'Declined cabin filter',
+        'disposition' => RepairOrderConcernDisposition::Recommended,
+        'position' => 2,
+    ]);
+    RepairOrderLine::query()->create([
+        'repair_order_id' => $repairOrder->id,
+        'repair_order_concern_id' => $declined->id,
+        'type' => RepairOrderLineType::Part,
+        'description' => 'Cabin filter',
+        'quantity' => '1.00',
+        'unit_price_cents' => 4500,
+        'part_cost_cents' => 2000,
+    ]);
+    app(EstimateTotalsCalculator::class)->recalculateRepairOrder($repairOrder->fresh());
+    presentCustomerEstimate($repairOrder->fresh());
+
+    $this->post(route('portal.estimates.authorize', ['token' => depositPolicyPlainToken()]), [
+        'confirmed_name' => 'Morgan Brown',
+        ...portalPresentationFields($repairOrder),
+        'concern_dispositions' => [
+            $approved->id => RepairOrderConcernDisposition::Approved->value,
+            $declined->id => RepairOrderConcernDisposition::Declined->value,
+        ],
+    ])->assertRedirect();
+
+    $repairOrder->forceFill(['requested_deposit_cents' => 8000])->save();
+    $policy = app(RepairOrderDepositPolicy::class);
+
+    expect($policy->approvedPartsSubtotalCents($repairOrder->fresh()))->toBe(8000)
+        ->and($policy->requiredDepositCents($repairOrder->fresh()))->toBe(8000);
+
+    $this->get(route('portal.estimates.show', ['token' => depositPolicyPlainToken()]))
+        ->assertOk()
+        ->assertSee('Declined cabin filter')
+        ->assertSee('Declined');
+});
+
+test('scheduling language appears only when shop policy requires a deposit first', function () {
+    fakeHostedPlatformPaymentCapture();
+    ShopSettings::reloadCurrent()->update(['deposit_required_before_scheduling' => true]);
+    [$repairOrder, , $concern] = depositPolicyRepairOrder(laborCents: 12000, partsCents: 5000);
+    authorizeDepositPolicyEstimate($concern);
+    $repairOrder->forceFill(['requested_deposit_cents' => 5000])->save();
+
+    $this->get(route('portal.estimates.show', ['token' => depositPolicyPlainToken()]))
+        ->assertOk()
+        ->assertSee('This deposit is required before the approved work can be scheduled.');
+});
+
+test('partial deposit payment leaves the remaining required amount collectible', function () {
+    fakeHostedPlatformPaymentCapture();
+    [$repairOrder, , $concern] = depositPolicyRepairOrder(laborCents: 10000, partsCents: 20000);
+    authorizeDepositPolicyEstimate($concern);
+    $repairOrder->forceFill(['requested_deposit_cents' => 20000])->save();
+
+    app(RecordLedgerEntryAction::class)->recordDeposit($repairOrder->fresh(), 5000, PaymentMethod::Cash);
+
+    $eligibility = app(PortalEstimatePaymentEligibility::class)->forRepairOrder($repairOrder->fresh());
+    expect($eligibility['state'])->toBe('deposit_partially_paid')
+        ->and($eligibility['outstanding_deposit_cents'])->toBe(15000)
+        ->and($eligibility['charge_cents'])->toBe(15000);
+});
+
+test('satisfied deposit still allows voluntary payment of the remaining approved balance', function () {
+    fakeHostedPlatformPaymentCapture();
+    [$repairOrder, , $concern] = depositPolicyRepairOrder(laborCents: 10000, partsCents: 20000);
+    authorizeDepositPolicyEstimate($concern);
+    $repairOrder->forceFill(['requested_deposit_cents' => 20000])->save();
+    app(RecordLedgerEntryAction::class)->recordDeposit($repairOrder->fresh(), 20000, PaymentMethod::Cash);
+
+    $eligibility = app(PortalEstimatePaymentEligibility::class)->forRepairOrder($repairOrder->fresh());
+    expect($eligibility['outstanding_deposit_cents'])->toBe(0)
+        ->and($eligibility['voluntary'])->toBeTrue()
+        ->and($eligibility['charge_cents'])->toBe(10000);
+});
+
+test('pending estimate payment resumes instead of reporting nothing left to collect', function () {
+    fakeHostedPlatformPaymentCapture();
+    [$repairOrder, $token, $concern] = depositPolicyRepairOrder(laborCents: 63878);
+    authorizeDepositPolicyEstimate($concern);
+    $approval = ApprovalEvent::query()->sole();
+
+    $first = $this->postJson(route('portal.estimates.deposits.store', ['token' => depositPolicyPlainToken()]), [
+        'approval_id' => $approval->id,
+    ])->assertOk();
+
+    $second = $this->postJson(route('portal.estimates.deposits.store', ['token' => depositPolicyPlainToken()]), [
+        'approval_id' => $approval->id,
+    ])->assertOk();
+
+    expect($second->json('attempt.id'))->toBe($first->json('attempt.id'))
+        ->and(PaymentGatewayAttempt::query()->count())->toBe(1);
+
+    $this->get(route('portal.estimates.show', ['token' => depositPolicyPlainToken()]))
+        ->assertOk()
+        ->assertDontSee('Nothing left to collect. Another payment is already recorded or still in progress.');
+});
+
+test('failed and canceled attempts do not consume the collectible balance', function (PaymentGatewayAttemptStatus $status) {
+    fakeHostedPlatformPaymentCapture();
+    [$repairOrder, $token, $concern] = depositPolicyRepairOrder(laborCents: 63878);
+    authorizeDepositPolicyEstimate($concern);
+    $approval = ApprovalEvent::query()->sole();
+
+    $first = $this->postJson(route('portal.estimates.deposits.store', ['token' => depositPolicyPlainToken()]), [
+        'approval_id' => $approval->id,
+    ])->assertOk();
+
+    PaymentGatewayAttempt::query()->whereKey($first->json('attempt.id'))->update([
+        'status' => $status->value,
+    ]);
+
+    $retry = $this->postJson(route('portal.estimates.deposits.store', ['token' => depositPolicyPlainToken()]), [
+        'approval_id' => $approval->id,
+    ])->assertOk();
+
+    expect($retry->json('attempt.id'))->not->toBe($first->json('attempt.id'))
+        ->and((int) $retry->json('attempt.amount_cents'))->toBe(63878);
+})->with([
+    PaymentGatewayAttemptStatus::Failed,
+    PaymentGatewayAttemptStatus::Canceled,
+]);
+
+test('completed payment cannot be charged twice', function () {
+    fakeHostedPlatformPaymentCapture();
+    [$repairOrder, , $concern] = depositPolicyRepairOrder(laborCents: 63878);
+    authorizeDepositPolicyEstimate($concern);
+    $approval = ApprovalEvent::query()->sole();
+
+    $first = $this->postJson(route('portal.estimates.deposits.store', ['token' => depositPolicyPlainToken()]), [
+        'approval_id' => $approval->id,
+    ])->assertOk();
+
+    $this->postJson(route('portal.estimates.deposits.complete', [
+        'token' => depositPolicyPlainToken(),
+        'attempt' => $first->json('attempt.id'),
+    ]), ['source_id' => 'cnon:portal-deposit'])->assertOk();
+
+    $this->postJson(route('portal.estimates.deposits.store', ['token' => depositPolicyPlainToken()]), [
+        'approval_id' => $approval->id,
+    ])->assertStatus(422);
+
+    $this->get(route('portal.estimates.show', ['token' => depositPolicyPlainToken()]))
+        ->assertOk()
+        ->assertDontSee('Nothing left to collect. Another payment is already recorded or still in progress.');
+});
+
+test('repair order policy override wins over the shop default', function () {
+    ShopSettings::reloadCurrent()->update([
+        'deposit_policy_mode' => ShopDepositPolicyMode::AutomaticTotal->value,
+        'deposit_amount_kind' => 'full',
+    ]);
+    [$repairOrder, , $concern] = depositPolicyRepairOrder(laborCents: 63878);
+    authorizeDepositPolicyEstimate($concern);
+    $repairOrder->forceFill([
+        'deposit_policy_override' => ShopDepositPolicyMode::None->value,
+    ])->save();
+
+    expect(app(RepairOrderDepositPolicy::class)->mode($repairOrder->fresh()))->toBe(ShopDepositPolicyMode::None)
+        ->and(app(RepairOrderDepositPolicy::class)->requiredDepositCents($repairOrder->fresh()))->toBe(0);
+});
+
+test('online payments unavailable state does not invent a collect restriction', function () {
+    [$repairOrder, , $concern] = depositPolicyRepairOrder(laborCents: 63878);
+    authorizeDepositPolicyEstimate($concern);
+
+    $eligibility = app(PortalEstimatePaymentEligibility::class)->forRepairOrder($repairOrder->fresh());
+    expect($eligibility['state'])->toBe('online_payments_unavailable')
+        ->and($eligibility['show_payment'])->toBeFalse()
+        ->and($eligibility['required_deposit_cents'])->toBe(0);
+});
+
+test('signed estimate links remain required for authorization and payment', function () {
+    fakeHostedPlatformPaymentCapture();
+    [, , $concern] = depositPolicyRepairOrder(laborCents: 10000);
+    authorizeDepositPolicyEstimate($concern);
+
+    $this->post(route('portal.estimates.authorize', ['token' => str_repeat('z', 64)]), [
+        'confirmed_name' => 'Morgan Brown',
+        ...portalPresentationFields(),
+        'concern_dispositions' => [
+            $concern->id => RepairOrderConcernDisposition::Approved->value,
+        ],
+    ])->assertNotFound();
+
+    $this->postJson(route('portal.estimates.deposits.store', ['token' => str_repeat('z', 64)]), [
+        'approval_id' => 1,
+    ])->assertNotFound();
+});
+
+test('expired estimate links cannot authorize or collect payment', function () {
+    fakeHostedPlatformPaymentCapture();
+    [, $token] = depositPolicyRepairOrder(laborCents: 10000);
+    $token->forceFill(['expires_at' => now()->subMinute()])->save();
+
+    $this->get(route('portal.estimates.show', ['token' => depositPolicyPlainToken()]))
+        ->assertNotFound();
+    $this->postJson(route('portal.estimates.deposits.store', ['token' => depositPolicyPlainToken()]), [
+        'approval_id' => 1,
+    ])->assertNotFound();
+});
+
+test('tax and fees stay in the approved collectible total', function () {
+    fakeHostedPlatformPaymentCapture();
+    ShopSettings::reloadCurrent()->update([
+        'tax_enabled' => true,
+        'default_tax_rate' => '10.000',
+        'taxable_parts' => true,
+        'taxable_labor' => false,
+        'shop_fee_enabled' => true,
+        'shop_fee_mode' => 'percent',
+        'shop_fee_rate' => '5.000',
+        'shop_fee_applies_to' => 'both',
+    ]);
+    [$repairOrder, , $concern] = depositPolicyRepairOrder(laborCents: 10000, partsCents: 5000);
+    app(EstimateTotalsCalculator::class)->recalculateRepairOrder($repairOrder->fresh());
+    presentCustomerEstimate($repairOrder->fresh());
+    authorizeDepositPolicyEstimate($concern);
+
+    $approved = app(RepairOrderDepositPolicy::class)->approvedAmountCents($repairOrder->fresh());
+    $eligibility = app(PortalEstimatePaymentEligibility::class)->forRepairOrder($repairOrder->fresh());
+
+    expect($approved)->toBeGreaterThan(15000)
+        ->and($eligibility['charge_cents'])->toBe($approved)
+        ->and($eligibility['required_deposit_cents'])->toBe(0)
+        ->and($eligibility['approved_parts_cents'])->toBeGreaterThan(0);
+});
+
+test('standing discounts remain in the approved collectible total', function () {
+    fakeHostedPlatformPaymentCapture();
+    $settings = ShopSettings::reloadCurrent();
+    $settings->update([
+        'customer_types' => collect($settings->storedCustomerTypeRows())
+            ->map(function (array $row) use ($settings): array {
+                if (($row['name'] ?? '') === 'Retail') {
+                    $row['discount_type'] = 'labor';
+                    $row['discount_amount'] = '10.00';
+                }
+
+                return $settings->normalizeStoredCustomerTypeRow($row);
+            })
+            ->all(),
+    ]);
+    [$repairOrder, , $concern] = depositPolicyRepairOrder(laborCents: 10000);
+    app(EstimateTotalsCalculator::class)->recalculateRepairOrder($repairOrder->fresh());
+    presentCustomerEstimate($repairOrder->fresh());
+    authorizeDepositPolicyEstimate($concern);
+
+    $approved = app(RepairOrderDepositPolicy::class)->approvedAmountCents($repairOrder->fresh());
+    $eligibility = app(PortalEstimatePaymentEligibility::class)->forRepairOrder($repairOrder->fresh());
+
+    expect($approved)->toBeLessThan(10000)
+        ->and($approved)->toBeGreaterThan(0)
+        ->and($eligibility['charge_cents'])->toBe($approved)
+        ->and($eligibility['required_deposit_cents'])->toBe(0);
+});
+
+test('estimate snapshot totals stay unchanged after portal approval', function () {
+    [$repairOrder, , $concern] = depositPolicyRepairOrder(laborCents: 63878);
+    $revisionId = (int) $repairOrder->fresh()->current_presentation_revision_id;
+    $before = (int) data_get(\App\Ark\Operations\Presentation\EstimatePresentationRevision::query()->find($revisionId)?->snapshot_json, 'totals.total_cents');
+    authorizeDepositPolicyEstimate($concern);
+    $after = (int) data_get(\App\Ark\Operations\Presentation\EstimatePresentationRevision::query()->find($revisionId)?->snapshot_json, 'totals.total_cents');
+
+    expect($before)->toBe(63878)
+        ->and($after)->toBe(63878)
+        ->and(app(RepairOrderDepositPolicy::class)->approvedPartsSubtotalCents($repairOrder->fresh()))->toBe(0);
+});
+
+test('saving shop deposit policy persists mode and scheduling independence', function () {
+    $this->seed(ArkAuthorizationSeeder::class);
+    $this->actingAs(\App\Models\User::factory()->create()->assignRole(\App\Ark\Runtime\Authorization\ArkRole::Admin->value));
+
+    $this->patch(route('operations.settings.shop.deposits.update'), [
+        'default_deposit_enabled' => '1',
+        'default_deposit_include_parts' => '1',
+        'default_deposit_include_diagnostics' => '0',
+        'deposit_policy_mode' => 'manual',
+        'deposit_amount_kind' => 'full',
+        'deposit_required_before_scheduling' => '0',
+        'deposit_required_before_ordering_parts' => '0',
+        'deposit_required_before_starting_repairs' => '0',
+    ])->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    $settings = ShopSettings::reloadCurrent();
+    expect($settings->depositPolicyMode()->value)->toBe('manual')
+        ->and($settings->depositRequiredBeforeScheduling())->toBeFalse();
+});
+
+test('repair order deposit policy override can be saved without rewriting other orders', function () {
+    [$repairOrder] = depositPolicyRepairOrder(laborCents: 10000);
+    [$other] = depositPolicyRepairOrder(laborCents: 12000, token: str_repeat('f', 64), roSuffix: 3);
+    $this->actingAs(\App\Models\User::factory()->create()->assignRole(\App\Ark\Runtime\Authorization\ArkRole::Admin->value));
+
+    $this->patch(route('operations.repair-orders.deposit-policy.update', $repairOrder), [
+        'deposit_policy_override' => 'none',
+        'requested_deposit' => '0',
+        'deposit_required_before_scheduling' => 'shop',
+        'deposit_required_before_ordering_parts' => 'shop',
+        'deposit_required_before_starting_repairs' => 'shop',
+    ])->assertRedirect();
+
+    expect($repairOrder->fresh()->deposit_policy_override)->toBe('none')
+        ->and($other->fresh()->deposit_policy_override)->toBeNull()
+        ->and($other->fresh()->requested_deposit_cents)->toBeNull();
+});
+
+test('scheduling stays available when the shop does not require a deposit first', function () {
+    ShopSettings::reloadCurrent()->update(['appointments_enabled' => true]);
+    [$repairOrder, , $concern] = depositPolicyRepairOrder(laborCents: 63878);
+    authorizeDepositPolicyEstimate($concern);
+    $advisor = actingAsLearnCurrentAdvisor();
+
+    $this->actingAs($advisor)
+        ->post(route('operations.repair-orders.appointments.store', $repairOrder), [
+            'starts_at' => now()->addDay()->format('Y-m-d').'T08:00',
+            'duration_minutes' => 60,
+        ])
+        ->assertRedirect(route('operations.repair-orders.show', $repairOrder));
+
+    expect(\App\Ark\Operations\Appointments\Appointment::query()->where('repair_order_id', $repairOrder->id)->exists())->toBeTrue();
+});
+
+test('scheduling is blocked only when policy requires an outstanding deposit first', function () {
+    ShopSettings::reloadCurrent()->update([
+        'appointments_enabled' => true,
+        'deposit_required_before_scheduling' => true,
+    ]);
+    [$repairOrder, , $concern] = depositPolicyRepairOrder(laborCents: 12000, partsCents: 5000);
+    authorizeDepositPolicyEstimate($concern);
+    $repairOrder->forceFill(['requested_deposit_cents' => 5000])->save();
+    $advisor = actingAsLearnCurrentAdvisor();
+
+    $this->actingAs($advisor)
+        ->from(route('operations.repair-orders.show', $repairOrder))
+        ->post(route('operations.repair-orders.appointments.store', $repairOrder), [
+            'starts_at' => now()->addDay()->format('Y-m-d').'T09:00',
+            'duration_minutes' => 60,
+        ])
+        ->assertRedirect(route('operations.repair-orders.show', $repairOrder))
+        ->assertSessionHas('error');
+
+    expect(\App\Ark\Operations\Appointments\Appointment::query()->where('repair_order_id', $repairOrder->id)->exists())->toBeFalse();
+});
+
+test('beginning repairs is blocked only when policy requires an outstanding deposit', function () {
+    ShopSettings::reloadCurrent()->update(['deposit_required_before_starting_repairs' => true]);
+    [$repairOrder, , $concern] = depositPolicyRepairOrder(laborCents: 12000, partsCents: 5000);
+    authorizeDepositPolicyEstimate($concern);
+    $repairOrder->forceFill([
+        'requested_deposit_cents' => 5000,
+        'status' => RepairOrderStatus::Approved,
+    ])->save();
+
+    $reason = app(\App\Ark\Operations\RepairOrders\RepairOrderLifecycleTransition::class)
+        ->blockingReason($repairOrder->fresh(), RepairOrderStatus::InProgress);
+
+    expect($reason)->toBe('Collect the required deposit before beginning repairs on this repair order.');
+
+    ShopSettings::reloadCurrent()->update(['deposit_required_before_starting_repairs' => false]);
+    expect(app(\App\Ark\Operations\Financial\RepairOrderDepositRequirementGuard::class)
+        ->repairStartBlockedReason($repairOrder->fresh()))->toBeNull();
+});
+
+test('ordering parts is blocked only when policy requires an outstanding deposit', function () {
+    [$repairOrder, , $concern] = depositPolicyRepairOrder(laborCents: 12000, partsCents: 5000);
+    authorizeDepositPolicyEstimate($concern);
+    $repairOrder->forceFill([
+        'requested_deposit_cents' => 5000,
+        'deposit_required_before_ordering_parts' => true,
+    ])->save();
+
+    expect(app(\App\Ark\Operations\Financial\RepairOrderDepositRequirementGuard::class)
+        ->partsOrderingBlockedReason($repairOrder->fresh()))
+        ->toBe('Collect the required deposit before ordering parts for this repair order.');
+
+    $repairOrder->forceFill(['deposit_required_before_ordering_parts' => false])->save();
+    expect(app(\App\Ark\Operations\Financial\RepairOrderDepositRequirementGuard::class)
+        ->partsOrderingBlockedReason($repairOrder->fresh()))->toBeNull();
+});
+
+test('approved portal layout keeps one contact panel and no stepper', function () {
+    fakeHostedPlatformPaymentCapture();
+    [, , $concern] = depositPolicyRepairOrder(laborCents: 63878);
+    authorizeDepositPolicyEstimate($concern);
+
+    $html = $this->get(route('portal.estimates.show', ['token' => depositPolicyPlainToken()]))
+        ->assertOk()
+        ->assertSee('portal-estimate-pay', false)
+        ->assertSee('portal-estimate-mobile-bar', false)
+        ->assertDontSee('portal-estimate-stepper', false)
+        ->assertDontSee('Step 3 - Pay deposit')
+        ->getContent();
+
+    expect(substr_count($html, 'Questions?'))->toBe(1);
+});
+
+test('pending payment page reports processing instead of a catch-all collect error', function () {
+    fakeHostedPlatformPaymentCapture();
+    [, , $concern] = depositPolicyRepairOrder(laborCents: 63878);
+    authorizeDepositPolicyEstimate($concern);
+    $approval = ApprovalEvent::query()->sole();
+
+    $this->postJson(route('portal.estimates.deposits.store', ['token' => depositPolicyPlainToken()]), [
+        'approval_id' => $approval->id,
+    ])->assertOk();
+
+    $this->get(route('portal.estimates.show', ['token' => depositPolicyPlainToken()]))
+        ->assertOk()
+        ->assertSee('A payment is in progress.')
+        ->assertDontSee('Nothing left to collect. Another payment is already recorded or still in progress.');
+});
+
+test('refunds restore collectible voluntary balance', function () {
+    fakeHostedPlatformPaymentCapture();
+    [$repairOrder, , $concern] = depositPolicyRepairOrder(laborCents: 20000);
+    authorizeDepositPolicyEstimate($concern);
+    $ledger = app(RecordLedgerEntryAction::class);
+    $ledger->recordDeposit($repairOrder->fresh(), 20000, PaymentMethod::Cash);
+    $ledger->recordDepositRefund($repairOrder->fresh(), 5000);
+
+    $eligibility = app(PortalEstimatePaymentEligibility::class)->forRepairOrder($repairOrder->fresh());
+    expect($eligibility['charge_cents'])->toBe(5000)
+        ->and($eligibility['voluntary'])->toBeTrue();
+});
+
+/**
+ * @return array{0: RepairOrder, 1: EstimateAccessToken, 2: RepairOrderConcern}
+ */
+function depositPolicyRepairOrder(
+    int $laborCents,
+    int $partsCents = 0,
+    ?string $token = null,
+    int $roSuffix = 1,
+): array {
+    $customer = Customer::query()->create([
+        'first_name' => 'Morgan',
+        'last_name' => 'Brown',
+        'phone' => '555-0188',
+        'email' => 'deposit-policy-'.$roSuffix.'@example.test',
+        'customer_type' => 'Retail',
+    ]);
+    $vehicle = Vehicle::query()->create([
+        'customer_id' => $customer->id,
+        'year' => 2018,
+        'make' => 'Honda',
+        'model' => 'Civic',
+        'vin' => '2HGFC2F59JH00000'.$roSuffix,
+    ]);
+    $repairOrder = RepairOrder::query()->create([
+        'customer_id' => $customer->id,
+        'vehicle_id' => $vehicle->id,
+        'status' => RepairOrderStatus::WaitingApproval,
+        'concern_summary' => 'Noise when braking',
+    ]);
+    $concern = RepairOrderConcern::query()->create([
+        'repair_order_id' => $repairOrder->id,
+        'summary' => 'Brake inspection',
+        'disposition' => RepairOrderConcernDisposition::Recommended,
+        'position' => 1,
+    ]);
+    RepairOrderLine::query()->create([
+        'repair_order_id' => $repairOrder->id,
+        'repair_order_concern_id' => $concern->id,
+        'type' => RepairOrderLineType::Labor,
+        'description' => 'Brake labor',
+        'quantity' => '1.00',
+        'unit_price_cents' => $laborCents,
+    ]);
+    if ($partsCents > 0) {
+        RepairOrderLine::query()->create([
+            'repair_order_id' => $repairOrder->id,
+            'repair_order_concern_id' => $concern->id,
+            'type' => RepairOrderLineType::Part,
+            'description' => 'Brake pads',
+            'quantity' => '1.00',
+            'unit_price_cents' => $partsCents,
+            'part_cost_cents' => (int) round($partsCents / 2),
+        ]);
+    }
+
+    app(EstimateTotalsCalculator::class)->recalculateRepairOrder($repairOrder->fresh());
+    presentCustomerEstimate($repairOrder->fresh());
+    $plain = $token ?? depositPolicyPlainToken();
+    $access = EstimateAccessToken::createForPlainToken($repairOrder, $plain);
+
+    return [$repairOrder->fresh(['customer', 'vehicle', 'concerns.lines']), $access, $concern];
+}
+
+function depositPolicyPlainToken(): string
+{
+    return str_repeat('b', 64);
+}
+
+function authorizeDepositPolicyEstimate(RepairOrderConcern $concern): void
+{
+    test()->post(route('portal.estimates.authorize', ['token' => depositPolicyPlainToken()]), [
+        'confirmed_name' => 'Morgan Brown',
+        ...portalPresentationFields($concern->repairOrder),
+        'concern_dispositions' => [
+            $concern->id => RepairOrderConcernDisposition::Approved->value,
+        ],
+    ])->assertRedirect();
+}

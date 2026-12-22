@@ -31,6 +31,9 @@ final class ScheduleRepairOrderAppointment
             throw new InvalidArgumentException('Appointment must end after it starts.');
         }
 
+        app(\App\Ark\Operations\Financial\RepairOrderDepositRequirementGuard::class)
+            ->assertCanSchedule($repairOrder);
+
         $kind = $this->kind($repairOrder, $input['kind'] ?? null);
         $notes = isset($input['notes']) ? trim((string) $input['notes']) : null;
         $notes = $notes === '' ? null : $notes;
