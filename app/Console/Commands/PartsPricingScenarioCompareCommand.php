@@ -1,0 +1,89 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Ark\Operations\PartsPricing\PartsPricingScenarioComparator;
+use Illuminate\Console\Command;
+use Illuminate\Support\Carbon;
+
+/**
+ * Owner-facing multi-scenario parts pricing comparison. Read-only; never activates policy.
+ */
+class PartsPricingScenarioCompareCommand extends Command
+{
+    protected $signature = 'ark:parts-pricing:scenario-compare
+        {--from= : Start date (Y-m-d), default first day of prior year}
+        {--to= : End date (Y-m-d), default today}
+        {--spark-markup=20.00 : Simulation markup % for spark plugs}
+        {--battery-markup=20.00 : Simulation markup % for batteries}
+        {--wiper-markup=20.00 : Simulation markup % for wiper blades}
+        {--include-low-confidence : Apply low-confidence description matches}
+        {--json : Print JSON only}';
+
+    protected $description = 'Compare historical parts pricing scenarios without activating any policy';
+
+    public function handle(PartsPricingScenarioComparator $comparator): int
+    {
+        $from = Carbon::parse((string) ($this->option('from') ?: now()->subYear()->startOfYear()->toDateString()))->startOfDay();
+        $to = Carbon::parse((string) ($this->option('to') ?: now()->toDateString()))->endOfDay();
+
+        $report = $comparator->compare($from, $to, [
+            'spark_markup' => (string) $this->option('spark-markup'),
+            'battery_markup' => (string) $this->option('battery-markup'),
+            'wiper_markup' => (string) $this->option('wiper-markup'),
+            'include_low_confidence' => (bool) $this->option('include-low-confidence'),
+        ]);
+
+        if ($this->option('json')) {
+            $this->line(json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+
+            return ($report['ok'] ?? false) ? self::SUCCESS : self::FAILURE;
+        }
+
+        if (($report['ok'] ?? false) !== true) {
+            $this->error((string) ($report['message'] ?? 'Comparison failed.'));
+
+            return self::FAILURE;
+        }
+
+        $this->info('Parts pricing scenario comparison (simulation only — nothing activated)');
+        $this->line('Period: '.$report['period']['from'].' → '.$report['period']['to'].' ('.$report['line_count'].' part lines)');
+        $this->newLine();
+        $this->warn((string) $report['classification']['uncertainty']);
+        $this->newLine();
+
+        $rows = [];
+        foreach ($report['scenarios'] as $key => $scenario) {
+            if (($scenario['ok'] ?? false) !== true) {
+                $rows[] = [$key, $scenario['label'] ?? $key, 'n/a', 'n/a', 'n/a', 'n/a', (string) ($scenario['message'] ?? 'unavailable')];
+
+                continue;
+            }
+            $rows[] = [
+                $key,
+                $scenario['label'],
+                $this->money($scenario['parts_revenue_cents'] ?? 0),
+                $this->money($scenario['acquisition_cost_cents'] ?? 0),
+                $this->money($scenario['gross_profit_cents'] ?? 0),
+                ($scenario['weighted_gross_margin'] ?? 'n/a').'%',
+                ($scenario['retail_only_margin'] ?? 'n/a').'%',
+            ];
+        }
+
+        $this->table(
+            ['Scenario', 'Label', 'Parts revenue', 'Acquisition cost', 'Gross profit', 'Weighted GM', 'Retail GM'],
+            $rows,
+        );
+
+        $this->newLine();
+        $this->line((string) $report['disclaimer']);
+        $this->line((string) $report['owner_decision']);
+
+        return self::SUCCESS;
+    }
+
+    private function money(int $cents): string
+    {
+        return '$'.number_format($cents / 100, 2);
+    }
+}

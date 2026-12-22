@@ -66,6 +66,20 @@ Simulation results are not a forecast. Quantities and costs stay historical.
 
 A target blended margin recommendation searches the gross-profit adjustment and returns a draft. The owner must activate it. The target scope is either repriceable retail parts or the entire simulated population, including preserved channels.
 
+## Multi-scenario owner comparison
+
+`php artisan ark:parts-pricing:scenario-compare` runs read-only scenarios against completed sold part lines:
+
+1. Actual historical selling prices
+2. Current parts matrix
+3. Recommended progressive curve
+4. Progressive curve with commodity exceptions modeled as **existing Parts Matrix** flat-markup rows (spark plugs, batteries, wiper blades) plus the fluids matrix and progressive for general/hardware
+5. Progressive curve adjusted toward a 45% blended gross margin (draft recommendation only)
+
+Commodity overlays use description heuristics when no matrix key exists. Unmatched or ambiguous descriptions stay unclassified; the report discloses that uncertainty and does not fabricate categories. Manual sell overrides remain available in the repair order UI. Nothing in this command activates a pricing policy.
+
+Markup (gross profit ÷ acquisition cost) and gross margin (gross profit ÷ selling price) stay labeled separately in settings, simulation, and this comparison.
+
 ## Presets
 
 Named presets can be loaded into a draft. Loading a preset does not activate it. The recommended progressive curve is a preset, not a shop default.
