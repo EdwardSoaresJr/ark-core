@@ -28,6 +28,7 @@ class PartsPricingTargetRecommender
         string $targetMargin,
         string $scope,
         bool $repriceOverrides = true,
+        array $options = [],
     ): array {
         if (! is_numeric($targetMargin) || BigDecimal::of($targetMargin)->isLessThan(0) || BigDecimal::of($targetMargin)->isGreaterThanOrEqualTo(100)) {
             return [
@@ -53,10 +54,17 @@ class PartsPricingTargetRecommender
             return ['ok' => false, 'message' => $errors[0], 'errors' => $errors];
         }
 
-        $baseline = $this->simulator->simulate($from, $to, $draftMatrix, [
+        $simulateOptions = [
             'reprice_overrides' => $repriceOverrides,
             'preserve_restricted_channels' => true,
-        ]);
+            'population' => $options['population'] ?? 'completed_sold',
+            'include_active_comparison' => false,
+        ];
+        if (isset($options['lines'])) {
+            $simulateOptions['lines'] = $options['lines'];
+        }
+
+        $baseline = $this->simulator->simulate($from, $to, $draftMatrix, $simulateOptions);
 
         if (($baseline['ok'] ?? false) !== true) {
             return $baseline;
@@ -78,10 +86,7 @@ class PartsPricingTargetRecommender
         for ($i = 0; $i < 16; $i++) {
             $mid = $low->plus($high)->dividedBy(2, 2, RoundingMode::HALF_UP);
             $candidate = [...$draftMatrix, 'gross_profit_adjustment' => $mid->__toString()];
-            $result = $this->simulator->simulate($from, $to, $candidate, [
-                'reprice_overrides' => $repriceOverrides,
-                'preserve_restricted_channels' => true,
-            ]);
+            $result = $this->simulator->simulate($from, $to, $candidate, $simulateOptions);
             $achieved = $scope === 'repriceable_retail'
                 ? ($result['simulated_retail_weighted_margin'] ?? null)
                 : ($result['simulated_weighted_margin'] ?? null);

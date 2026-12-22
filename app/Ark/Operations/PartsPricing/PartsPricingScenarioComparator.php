@@ -5,12 +5,9 @@ namespace App\Ark\Operations\PartsPricing;
 use App\Ark\Operations\Financial\EstimateTotalsCalculator;
 use App\Ark\Operations\RepairOrders\PartLineSource;
 use App\Ark\Operations\RepairOrders\RepairOrder;
-use App\Ark\Operations\RepairOrders\RepairOrderLineType;
-use App\Ark\Operations\Reports\OperationalReportTotals;
 use App\Ark\Operations\Settings\ShopSettings;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -20,37 +17,63 @@ use Illuminate\Support\Collection;
  */
 class PartsPricingScenarioComparator
 {
+    public const EXCEPTIONAL_LINE_CENTS = 5000;
+
+    public const EXCEPTIONAL_ORDER_CENTS = 10000;
+
     public function __construct(
         private readonly PartsPricingCalculator $calculator,
         private readonly EstimateTotalsCalculator $totals,
         private readonly PartsPricingCommodityClassifier $classifier,
         private readonly PartsPricingTargetRecommender $recommender,
+        private readonly PartsPricingHistoricalSimulator $simulator,
     ) {}
 
     /**
-     * @param  array{battery_markup?: string, wiper_markup?: string, spark_markup?: string, include_low_confidence?: bool}  $commodityOptions
+     * @param  array<string, mixed>  $options
      * @return array<string, mixed>
      */
-    public function compare(Carbon $from, Carbon $to, array $commodityOptions = []): array
+    public function compare(Carbon $from, Carbon $to, array $options = []): array
     {
         $settings = ShopSettings::current();
-        $default = $settings->defaultPartsMatrix();
-        $activeKey = $default['key'] ?? 'aft-parts';
-        $active = $settings->partsMatrixByKey($activeKey) ?? $default;
+        $matrixKey = (string) ($options['matrix_key'] ?? ($settings->defaultPartsMatrix()['key'] ?? 'aft-parts'));
+        $stored = $settings->partsMatrixByKey($matrixKey) ?? $settings->defaultPartsMatrix();
+        $active = is_array($stored) ? $stored : [];
         $fluids = $settings->partsMatrixByKey('fluids') ?? collect(ShopSettings::DEFAULT_PARTS_MATRICES)->firstWhere('key', 'fluids');
         $preset = PartsPricingPresets::find(PartsPricingPresets::LUGSNPLUGS_RECOMMENDED);
+        $population = ($options['population'] ?? 'completed_sold') === 'posted_sales' ? 'posted_sales' : 'completed_sold';
+        $repriceOverrides = (bool) ($options['reprice_overrides'] ?? true);
+        $includeLow = (bool) ($options['include_low_confidence'] ?? false);
+        $targetGrossMargin = (string) ($options['target_gross_margin'] ?? ($active['target_gross_margin'] ?? '45.00'));
+        $blendedTarget = (string) ($options['blended_target_margin'] ?? '40.00');
+        $blendedScope = in_array(($options['blended_scope'] ?? 'entire_population'), ['repriceable_retail', 'entire_population'], true)
+            ? (string) $options['blended_scope']
+            : 'entire_population';
+
+        $progressivePoints = $options['progressive_points'] ?? ($active['progressive_points'] ?? ($preset['points'] ?? []));
         $progressive = [
             ...$active,
+            'key' => $matrixKey,
             'pricing_method' => PartsPricingMethod::Progressive->value,
-            'progressive_points' => $preset['points'],
-            'gross_profit_adjustment' => '100.00',
+            'progressive_points' => $progressivePoints,
+            'gross_profit_adjustment' => (string) ($options['gross_profit_adjustment'] ?? ($active['gross_profit_adjustment'] ?? '100.00')),
             'extrapolation' => 'final_ratio',
         ];
+        $matrixScenario = [
+            ...$active,
+            'key' => $matrixKey,
+            'pricing_method' => PartsPricingMethod::Matrix->value,
+        ];
+        $targetMarginScenario = [
+            ...$active,
+            'key' => $matrixKey,
+            'pricing_method' => PartsPricingMethod::TargetGrossMargin->value,
+            'target_gross_margin' => $targetGrossMargin,
+        ];
 
-        $sparkMarkup = (string) ($commodityOptions['spark_markup'] ?? '20.00');
-        $batteryMarkup = (string) ($commodityOptions['battery_markup'] ?? '20.00');
-        $wiperMarkup = (string) ($commodityOptions['wiper_markup'] ?? '20.00');
-        $includeLow = (bool) ($commodityOptions['include_low_confidence'] ?? false);
+        $sparkMarkup = (string) ($options['spark_markup'] ?? '20.00');
+        $batteryMarkup = (string) ($options['battery_markup'] ?? '20.00');
+        $wiperMarkup = (string) ($options['wiper_markup'] ?? '20.00');
 
         $commodityMatrices = [
             PartsPricingCommodityClassifier::SPARK_PLUGS => PartsPricingCommodityClassifier::flatMarkupMatrix('commodity-spark-plugs', 'Spark plugs (simulation)', $sparkMarkup),
@@ -61,7 +84,7 @@ class PartsPricingScenarioComparator
             PartsPricingCommodityClassifier::GENERAL => $progressive,
         ];
 
-        $lines = $this->lines($from, $to);
+        $lines = $this->simulator->populationLines($from, $to, $population);
         if ($lines->count() > PartsPricingHistoricalSimulator::MAX_LINES) {
             return [
                 'ok' => false,
@@ -69,7 +92,13 @@ class PartsPricingScenarioComparator
             ];
         }
 
+        $progressiveErrors = $this->calculator->validationErrors($progressive);
+        $targetErrors = $this->calculator->validationErrors($targetMarginScenario);
         $classification = $this->classificationSummary($lines, $includeLow);
+        $shared = [
+            'includeLow' => $includeLow,
+            'repriceOverrides' => $repriceOverrides,
+        ];
 
         $scenarios = [];
         $scenarios['actual_historical'] = $this->runScenario(
@@ -79,80 +108,164 @@ class PartsPricingScenarioComparator
             label: 'Actual historical selling prices',
             mode: 'historical',
             commodityMatrices: null,
-            includeLow: $includeLow,
+            options: $shared,
+            draft: null,
         );
         $scenarios['current_matrix'] = $this->runScenario(
             $lines,
-            $active,
+            $matrixScenario,
             $fluids,
-            label: 'Current LugsNPlugs parts matrix',
+            label: 'Currently active Parts Matrix',
             mode: 'matrix',
             commodityMatrices: null,
-            includeLow: $includeLow,
-        );
-        $scenarios['progressive'] = $this->runScenario(
-            $lines,
-            $progressive,
-            $fluids,
-            label: 'Proposed progressive curve',
-            mode: 'matrix',
-            commodityMatrices: null,
-            includeLow: $includeLow,
-        );
-        $scenarios['progressive_with_commodities'] = $this->runScenario(
-            $lines,
-            $progressive,
-            $fluids,
-            label: 'Progressive curve with commodity pricing exceptions',
-            mode: 'commodity',
-            commodityMatrices: $commodityMatrices,
-            includeLow: $includeLow,
+            options: $shared,
+            draft: $this->draftPayload($matrixScenario),
         );
 
-        $recommend = $this->recommender->recommend($from, $to, $progressive, '45.00', 'entire_population', true);
+        if ($progressiveErrors !== []) {
+            $scenarios['progressive'] = [
+                'ok' => false,
+                'label' => 'Progressive Pricing',
+                'message' => $progressiveErrors[0],
+            ];
+            $scenarios['progressive_with_commodities'] = [
+                'ok' => false,
+                'label' => 'Progressive Pricing with commodity-specific exceptions',
+                'message' => $progressiveErrors[0],
+            ];
+        } else {
+            $scenarios['progressive'] = $this->runScenario(
+                $lines,
+                $progressive,
+                $fluids,
+                label: 'Progressive Pricing',
+                mode: 'matrix',
+                commodityMatrices: null,
+                options: $shared,
+                draft: $this->draftPayload($progressive),
+            );
+            $scenarios['progressive_with_commodities'] = $this->runScenario(
+                $lines,
+                $progressive,
+                $fluids,
+                label: 'Progressive Pricing with commodity-specific exceptions',
+                mode: 'commodity',
+                commodityMatrices: $commodityMatrices,
+                options: $shared,
+                draft: $this->draftPayload($progressive),
+            );
+            $scenarios['progressive_with_commodities']['draft_note'] = 'Commodity overlays stay in this simulation. Saving a draft stores the progressive curve only.';
+        }
+
+        if ($targetErrors !== []) {
+            $scenarios['target_gross_margin'] = [
+                'ok' => false,
+                'label' => 'Target Gross Margin pricing',
+                'message' => $targetErrors[0],
+            ];
+        } else {
+            $scenarios['target_gross_margin'] = $this->runScenario(
+                $lines,
+                $targetMarginScenario,
+                $fluids,
+                label: 'Target Gross Margin pricing',
+                mode: 'matrix',
+                commodityMatrices: null,
+                options: $shared,
+                draft: $this->draftPayload($targetMarginScenario),
+            );
+        }
+
+        $recommend = ['ok' => false, 'message' => $progressiveErrors[0] ?? 'Recommendation unavailable for this population.'];
+        if ($progressiveErrors === []) {
+            $recommend = $this->recommender->recommend($from, $to, $progressive, $blendedTarget, $blendedScope, $repriceOverrides, [
+                'population' => $population,
+                'lines' => $lines,
+            ]);
+        }
+
         if (($recommend['ok'] ?? false) === true) {
             $adjusted = $recommend['draft'] ?? [
                 ...$progressive,
                 'gross_profit_adjustment' => $recommend['gross_profit_adjustment'] ?? '100.00',
             ];
-            $scenarios['progressive_toward_45'] = $this->runScenario(
+            $scenarios['progressive_toward_target'] = $this->runScenario(
                 $lines,
                 $adjusted,
                 $fluids,
-                label: 'Progressive curve adjusted toward 45% blended gross margin',
+                label: 'Progressive Pricing adjusted toward a '.$blendedTarget.'% blended margin target',
                 mode: 'matrix',
                 commodityMatrices: null,
-                includeLow: $includeLow,
+                options: $shared,
+                draft: $this->draftPayload($adjusted),
             );
-            $scenarios['progressive_toward_45']['recommendation'] = [
+            $scenarios['progressive_toward_target']['recommendation'] = [
                 'gross_profit_adjustment' => $recommend['gross_profit_adjustment'] ?? ($adjusted['gross_profit_adjustment'] ?? null),
                 'achieved_margin' => $recommend['achieved_margin'] ?? null,
+                'target_margin' => $recommend['target_margin'] ?? $blendedTarget,
+                'scope' => $recommend['scope'] ?? $blendedScope,
+                'scope_label' => $recommend['scope_label'] ?? null,
                 'reason' => $recommend['reason'] ?? null,
             ];
         } else {
-            $scenarios['progressive_toward_45'] = [
+            $scenarios['progressive_toward_target'] = [
                 'ok' => false,
-                'label' => 'Progressive curve adjusted toward 45% blended gross margin',
+                'label' => 'Progressive Pricing adjusted toward a blended margin target',
                 'message' => $recommend['message'] ?? 'Recommendation unavailable for this population.',
             ];
         }
 
+        $historical = $scenarios['actual_historical'];
+        $activePricing = $this->runScenario(
+            $lines,
+            $active,
+            $fluids,
+            label: 'Active pricing',
+            mode: 'matrix',
+            commodityMatrices: null,
+            options: $shared,
+            draft: null,
+        );
+
+        foreach ($scenarios as $key => $scenario) {
+            if (($scenario['ok'] ?? false) !== true) {
+                continue;
+            }
+            $scenarios[$key] = $this->withComparisons($scenario, $historical, $activePricing);
+        }
+
         return [
             'ok' => true,
-            'disclaimer' => 'Simulation only. Quantities and acquisition costs stay historical. No pricing policy is activated. Markup is gross profit ÷ acquisition cost; gross margin is gross profit ÷ selling price.',
+            'activated' => false,
+            'disclaimer' => 'Simulation only. Quantities and acquisition costs stay historical. No pricing policy is activated and no repair order is changed.',
             'policy' => 'RepairPal, warranty, internal, comeback, and warranty-no-markup lines keep recorded selling prices. Fluids use the fluids matrix unless a commodity overlay explicitly models them.',
             'period' => ['from' => $from->toDateString(), 'to' => $to->toDateString()],
+            'population' => $population,
+            'population_label' => $population === 'posted_sales'
+                ? 'Posted sales'
+                : 'Completed sold work, including paid closes that are not yet posted',
             'line_count' => $lines->count(),
+            'repair_order_count' => $historical['repair_order_count'] ?? 0,
+            'matrix_key' => $matrixKey,
             'commodity_options' => [
                 'spark_markup' => $sparkMarkup,
                 'battery_markup' => $batteryMarkup,
                 'wiper_markup' => $wiperMarkup,
                 'include_low_confidence' => $includeLow,
-                'fluids' => 'Existing fluids matrix (not a flat 30% unless that matrix is configured that way).',
+            ],
+            'targets' => [
+                'target_gross_margin' => $targetGrossMargin,
+                'blended_target_margin' => $blendedTarget,
+                'blended_scope' => $blendedScope,
             ],
             'classification' => $classification,
+            'active_pricing' => [
+                'parts_revenue_cents' => $activePricing['parts_revenue_cents'] ?? null,
+                'gross_profit_cents' => $activePricing['gross_profit_cents'] ?? null,
+                'weighted_gross_margin' => $activePricing['weighted_gross_margin'] ?? null,
+                'pricing_method' => $active['pricing_method'] ?? PartsPricingMethod::Matrix->value,
+            ],
             'scenarios' => $scenarios,
-            'owner_decision' => 'No scenario is selected or activated. Edward and Molly choose 2027 policy separately.',
         ];
     }
 
@@ -161,6 +274,8 @@ class PartsPricingScenarioComparator
      * @param  array<string, mixed>  $draftMatrix
      * @param  array<string, mixed>|null  $fluidsMatrix
      * @param  array<string, array<string, mixed>>|null  $commodityMatrices
+     * @param  array{includeLow: bool, repriceOverrides: bool}  $options
+     * @param  array<string, mixed>|null  $draft
      * @return array<string, mixed>
      */
     private function runScenario(
@@ -170,7 +285,8 @@ class PartsPricingScenarioComparator
         string $label,
         string $mode,
         ?array $commodityMatrices,
-        bool $includeLow,
+        array $options,
+        ?array $draft,
     ): array {
         $settings = ShopSettings::current();
         $orders = RepairOrder::query()
@@ -189,8 +305,8 @@ class PartsPricingScenarioComparator
         $retailEligibleCost = 0;
         $orderHistorical = [];
         $orderSimulated = [];
-        $byCategory = [];
         $byChannel = [];
+        $costRanges = [];
         $deltas = [];
         $excluded = [
             'unknown_cost' => ['count' => 0, 'revenue_cents' => 0],
@@ -202,6 +318,8 @@ class PartsPricingScenarioComparator
         ];
         $commodityApplied = 0;
         $commoditySkippedLow = 0;
+        $includeLow = $options['includeLow'];
+        $repriceOverrides = $options['repriceOverrides'];
 
         foreach ($lines as $line) {
             $repairOrder = $orders->get($line->repair_order_id);
@@ -249,6 +367,10 @@ class PartsPricingScenarioComparator
                 $extendedCost = $this->totals->lineTotalCents($quantity, (int) $costCents);
                 $eligible = true;
                 $simulated = $historicalSell;
+            } elseif (! $repriceOverrides && (bool) $line->is_overridden) {
+                $extendedCost = $this->totals->lineTotalCents($quantity, (int) $costCents);
+                $eligible = true;
+                $simulated = $historicalSell;
             } elseif ($mode === 'historical') {
                 $extendedCost = $this->totals->lineTotalCents($quantity, (int) $costCents);
                 $eligible = true;
@@ -276,7 +398,7 @@ class PartsPricingScenarioComparator
                     $draftKey = $draftMatrix['key'] ?? null;
                     if ($lineKey !== $draftKey && $lineKey) {
                         $matrix = $settings->partsMatrixByKey($lineKey) ?? $draftMatrix;
-                        if (($draftMatrix['pricing_method'] ?? null) === PartsPricingMethod::Progressive->value
+                        if (in_array(($draftMatrix['pricing_method'] ?? null), [PartsPricingMethod::Progressive->value, PartsPricingMethod::TargetGrossMargin->value], true)
                             && ($lineKey === ($settings->defaultPartsMatrix()['key'] ?? null) || $lineKey === ($draftMatrix['key'] ?? null))) {
                             $matrix = $draftMatrix;
                         }
@@ -286,6 +408,21 @@ class PartsPricingScenarioComparator
                 $suggestion = $this->calculator->suggest((int) $costCents, $matrix);
                 $unitSell = $suggestion['suggested_price_cents'] ?? (int) $line->unit_price_cents;
                 $simulated = $this->totals->lineTotalCents($quantity, $unitSell);
+
+                $range = $this->rangeLabel((int) $costCents);
+                $costRanges[$range] ??= [
+                    'label' => $range,
+                    'lines' => 0,
+                    'historical_revenue_cents' => 0,
+                    'simulated_revenue_cents' => 0,
+                    'cost_cents' => 0,
+                    'delta_cents' => 0,
+                ];
+                $costRanges[$range]['lines']++;
+                $costRanges[$range]['historical_revenue_cents'] += $historicalSell;
+                $costRanges[$range]['simulated_revenue_cents'] += $simulated;
+                $costRanges[$range]['cost_cents'] += $extendedCost;
+                $costRanges[$range]['delta_cents'] += $simulated - $historicalSell;
             }
 
             $simulatedRevenue += $simulated;
@@ -302,27 +439,18 @@ class PartsPricingScenarioComparator
                 }
             }
 
-            $byCategory[$category] ??= [
-                'category' => $category,
-                'lines' => 0,
-                'historical_revenue_cents' => 0,
-                'simulated_revenue_cents' => 0,
-                'cost_cents' => 0,
-            ];
-            $byCategory[$category]['lines']++;
-            $byCategory[$category]['historical_revenue_cents'] += $historicalSell;
-            $byCategory[$category]['simulated_revenue_cents'] += $simulated;
-            $byCategory[$category]['cost_cents'] += $extendedCost;
-
             $byChannel[$channel] ??= [
                 'label' => $channel,
+                'group' => $this->channelGroup($channel),
                 'lines' => 0,
                 'historical_revenue_cents' => 0,
                 'simulated_revenue_cents' => 0,
+                'delta_cents' => 0,
             ];
             $byChannel[$channel]['lines']++;
             $byChannel[$channel]['historical_revenue_cents'] += $historicalSell;
             $byChannel[$channel]['simulated_revenue_cents'] += $simulated;
+            $byChannel[$channel]['delta_cents'] += $simulated - $historicalSell;
 
             $deltas[] = [
                 'repair_order_id' => (int) $line->repair_order_id,
@@ -361,14 +489,24 @@ class PartsPricingScenarioComparator
         usort($orderDeltas, fn (array $a, array $b): int => $b['delta_cents'] <=> $a['delta_cents']);
         usort($deltas, fn (array $a, array $b): int => abs($b['delta_cents']) <=> abs($a['delta_cents']));
 
+        $deltaValues = array_map(fn (array $row): int => $row['delta_cents'], $orderDeltas);
         $historicalProfit = $eligibleRevenue - $eligibleCost;
         $simulatedProfit = $eligibleSimulated - $eligibleCost;
-        $roCount = max(1, count($orderHistorical));
+        $exceptionalOrders = array_values(array_filter(
+            $orderDeltas,
+            fn (array $row): bool => abs($row['delta_cents']) >= self::EXCEPTIONAL_ORDER_CENTS,
+        ));
+        $exceptionalLines = array_values(array_filter(
+            $deltas,
+            fn (array $row): bool => abs($row['delta_cents']) >= self::EXCEPTIONAL_LINE_CENTS,
+        ));
 
         return [
             'ok' => true,
             'label' => $label,
             'mode' => $mode,
+            'draftable' => $draft !== null,
+            'draft' => $draft,
             'parts_revenue_cents' => $simulatedRevenue,
             'acquisition_cost_cents' => $eligibleCost,
             'gross_profit_cents' => $simulatedProfit,
@@ -377,19 +515,56 @@ class PartsPricingScenarioComparator
             'historical_parts_revenue_cents' => $historicalRevenue,
             'historical_gross_profit_cents' => $historicalProfit,
             'historical_weighted_gross_margin' => $this->margin($historicalProfit, $eligibleRevenue),
-            'average_repair_order_parts_cents' => intdiv($simulatedRevenue, $roCount),
+            'repair_order_count' => count($orderHistorical),
             'repair_orders_cheaper' => $cheaper,
             'repair_orders_more_expensive' => $dearer,
             'repair_orders_unchanged' => $unchanged,
+            'average_repair_order_delta_cents' => $this->average($deltaValues),
+            'median_repair_order_delta_cents' => $this->median($deltaValues),
             'repair_order_delta_distribution' => $this->distribution($orderDeltas),
+            'cost_ranges' => array_values($costRanges),
             'largest_repair_order_increases' => array_slice(array_values(array_filter($orderDeltas, fn (array $r): bool => $r['delta_cents'] > 0)), 0, 10),
             'largest_repair_order_decreases' => array_slice(array_reverse(array_values(array_filter($orderDeltas, fn (array $r): bool => $r['delta_cents'] < 0))), 0, 10),
             'largest_line_moves' => array_slice($deltas, 0, 15),
-            'by_category' => array_values($byCategory),
+            'exceptional_repair_orders' => array_slice($exceptionalOrders, 0, 12),
+            'exceptional_lines' => array_slice($exceptionalLines, 0, 12),
             'by_billing_class' => array_values($byChannel),
+            'by_channel_group' => $this->channelGroups($byChannel),
             'excluded' => $excluded,
             'commodity_lines_applied' => $commodityApplied,
             'commodity_low_confidence_skipped' => $commoditySkippedLow,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $scenario
+     * @param  array<string, mixed>  $historical
+     * @param  array<string, mixed>  $active
+     * @return array<string, mixed>
+     */
+    private function withComparisons(array $scenario, array $historical, array $active): array
+    {
+        $scenario['revenue_vs_historical_cents'] = ($scenario['parts_revenue_cents'] ?? 0) - ($historical['parts_revenue_cents'] ?? 0);
+        $scenario['gross_profit_vs_historical_cents'] = ($scenario['gross_profit_cents'] ?? 0) - ($historical['gross_profit_cents'] ?? 0);
+        $scenario['revenue_vs_active_cents'] = ($scenario['parts_revenue_cents'] ?? 0) - ($active['parts_revenue_cents'] ?? 0);
+        $scenario['gross_profit_vs_active_cents'] = ($scenario['gross_profit_cents'] ?? 0) - ($active['gross_profit_cents'] ?? 0);
+
+        return $scenario;
+    }
+
+    /**
+     * @param  array<string, mixed>  $matrix
+     * @return array<string, mixed>
+     */
+    private function draftPayload(array $matrix): array
+    {
+        return [
+            'key' => $matrix['key'] ?? null,
+            'pricing_method' => $matrix['pricing_method'] ?? PartsPricingMethod::Matrix->value,
+            'target_gross_margin' => $matrix['target_gross_margin'] ?? null,
+            'progressive_points' => $matrix['progressive_points'] ?? [],
+            'gross_profit_adjustment' => $matrix['gross_profit_adjustment'] ?? '100.00',
+            'extrapolation' => $matrix['extrapolation'] ?? 'final_ratio',
         ];
     }
 
@@ -410,54 +585,10 @@ class PartsPricingScenarioComparator
         }
 
         return [
-            'uncertainty' => 'Historical part categorization from free-text descriptions is unreliable. Only matrix-key fluids and high-confidence description matches are treated as commodity exceptions by default. Low-confidence matches are reported but not applied unless include_low_confidence is enabled. Unclassified lines stay on the scenario base method. Do not treat these labels as an approved taxonomy.',
+            'uncertainty' => 'Historical part names are classified only when the matrix key or a high-confidence description match is present. Unclassified lines stay on the scenario base method.',
             'include_low_confidence' => $includeLow,
             'counts' => $counts,
         ];
-    }
-
-    /**
-     * @return Collection<int, object>
-     */
-    private function lines(Carbon $from, Carbon $to): Collection
-    {
-        return OperationalReportTotals::soldLineQuery()
-            ->join('repair_orders', 'repair_orders.id', '=', 'repair_order_lines.repair_order_id')
-            ->where('repair_order_lines.type', RepairOrderLineType::Part)
-            ->where(function (Builder $scope): void {
-                $scope
-                    ->whereNull('repair_orders.close_variant_key')
-                    ->orWhere('repair_orders.close_variant_key', '!=', 'lost');
-            })
-            ->where(function (Builder $scope) use ($from, $to): void {
-                $scope
-                    ->where(function (Builder $posted) use ($from, $to): void {
-                        $posted->whereNotNull('repair_orders.posted_at')
-                            ->whereBetween('repair_orders.posted_at', [$from, $to]);
-                    })
-                    ->orWhere(function (Builder $paid) use ($from, $to): void {
-                        $paid->whereNull('repair_orders.posted_at')
-                            ->where('repair_orders.payment_status', 'paid')
-                            ->whereNotNull('repair_orders.closed_at')
-                            ->whereBetween('repair_orders.closed_at', [$from, $to]);
-                    });
-            })
-            ->orderBy('repair_order_lines.id')
-            ->limit(PartsPricingHistoricalSimulator::MAX_LINES + 1)
-            ->get([
-                'repair_order_lines.id',
-                'repair_order_lines.repair_order_id',
-                'repair_order_lines.part_cost_cents',
-                'repair_order_lines.subtotal_cents',
-                'repair_order_lines.pricing_matrix_key',
-                'repair_order_lines.pricing_mode',
-                'repair_order_lines.is_overridden',
-                'repair_order_lines.quantity',
-                'repair_order_lines.unit_price_cents',
-                'repair_order_lines.part_source',
-                'repair_order_lines.description',
-                'repair_order_concerns.billing_posture',
-            ]);
     }
 
     /**
@@ -514,6 +645,91 @@ class PartsPricingScenarioComparator
             'wholesale' => 'Wholesale',
             'customer_pay', 'default' => filled($customerType) ? (string) $customerType : 'Retail',
             default => 'Unclassified',
+        };
+    }
+
+    private function channelGroup(string $channel): string
+    {
+        return match ($channel) {
+            'RepairPal' => 'RepairPal',
+            'Warranty' => 'Warranty',
+            'Fleet' => 'Fleet',
+            'Retail' => 'Retail',
+            default => in_array($channel, ['Internal', 'Comeback', 'Wholesale', 'Unclassified'], true) ? 'Other' : 'Retail',
+        };
+    }
+
+    /**
+     * @param  array<string, array<string, mixed>>  $byChannel
+     * @return list<array<string, mixed>>
+     */
+    private function channelGroups(array $byChannel): array
+    {
+        $groups = [];
+        foreach ($byChannel as $channel) {
+            $group = (string) ($channel['group'] ?? 'Other');
+            $groups[$group] ??= [
+                'label' => $group,
+                'lines' => 0,
+                'historical_revenue_cents' => 0,
+                'simulated_revenue_cents' => 0,
+                'delta_cents' => 0,
+            ];
+            $groups[$group]['lines'] += (int) $channel['lines'];
+            $groups[$group]['historical_revenue_cents'] += (int) $channel['historical_revenue_cents'];
+            $groups[$group]['simulated_revenue_cents'] += (int) $channel['simulated_revenue_cents'];
+            $groups[$group]['delta_cents'] += (int) $channel['delta_cents'];
+        }
+
+        $order = ['Retail' => 0, 'RepairPal' => 1, 'Warranty' => 2, 'Fleet' => 3, 'Other' => 4];
+        uksort($groups, fn (string $a, string $b): int => ($order[$a] ?? 9) <=> ($order[$b] ?? 9));
+
+        return array_values($groups);
+    }
+
+    /**
+     * @param  list<int>  $values
+     */
+    private function average(array $values): ?int
+    {
+        if ($values === []) {
+            return null;
+        }
+
+        return (int) round(array_sum($values) / count($values));
+    }
+
+    /**
+     * @param  list<int>  $values
+     */
+    private function median(array $values): ?int
+    {
+        if ($values === []) {
+            return null;
+        }
+
+        sort($values);
+        $count = count($values);
+        $middle = intdiv($count, 2);
+
+        if ($count % 2 === 1) {
+            return $values[$middle];
+        }
+
+        return (int) round(($values[$middle - 1] + $values[$middle]) / 2);
+    }
+
+    private function rangeLabel(int $costCents): string
+    {
+        $dollars = $costCents / 100;
+
+        return match (true) {
+            $dollars < 5 => 'Under $5',
+            $dollars < 25 => '$5 to $24.99',
+            $dollars < 100 => '$25 to $99.99',
+            $dollars < 500 => '$100 to $499.99',
+            $dollars < 1000 => '$500 to $999.99',
+            default => '$1,000 and up',
         };
     }
 

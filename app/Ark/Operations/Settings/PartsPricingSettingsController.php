@@ -8,6 +8,7 @@ use App\Ark\Operations\PartsPricing\PartsPricingConfiguration;
 use App\Ark\Operations\PartsPricing\PartsPricingHistoricalSimulator;
 use App\Ark\Operations\PartsPricing\PartsPricingMethod;
 use App\Ark\Operations\PartsPricing\PartsPricingPresets;
+use App\Ark\Operations\PartsPricing\PartsPricingScenarioComparator;
 use App\Ark\Operations\PartsPricing\PartsPricingTargetRecommender;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,6 +25,7 @@ class PartsPricingSettingsController
         private readonly PartsPricingCalculator $calculator,
         private readonly PartsPricingHistoricalSimulator $simulator,
         private readonly PartsPricingTargetRecommender $recommender,
+        private readonly PartsPricingScenarioComparator $comparator,
         private readonly ShopFinancialSettingsController $financialSettings,
         private readonly EstimateTotalsCalculator $totals,
     ) {}
@@ -178,6 +180,49 @@ class PartsPricingSettingsController
             [
                 'reprice_overrides' => (bool) ($data['reprice_overrides'] ?? true),
                 'population' => $data['population'] ?? 'completed_sold',
+            ],
+        );
+
+        return response()->json($result, ($result['ok'] ?? false) ? 200 : 422);
+    }
+
+    public function compare(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'from' => ['required', 'date'],
+            'to' => ['required', 'date', 'after_or_equal:from'],
+            'reprice_overrides' => ['nullable', 'boolean'],
+            'population' => ['nullable', Rule::in(['completed_sold', 'posted_sales'])],
+            'matrix_key' => ['nullable', 'string'],
+            'progressive_points' => ['nullable', 'array', 'max:30'],
+            'progressive_points.*.cost' => ['nullable', 'numeric', 'min:0'],
+            'progressive_points.*.sell' => ['nullable', 'numeric', 'min:0'],
+            'gross_profit_adjustment' => ['nullable', 'numeric', 'min:50', 'max:150'],
+            'target_gross_margin' => ['nullable', 'numeric', 'min:0', 'max:99.99'],
+            'blended_target_margin' => ['nullable', 'numeric', 'min:0', 'max:99.99'],
+            'blended_scope' => ['nullable', Rule::in(['repriceable_retail', 'entire_population'])],
+            'spark_markup' => ['nullable', 'numeric', 'min:0', 'max:400'],
+            'battery_markup' => ['nullable', 'numeric', 'min:0', 'max:400'],
+            'wiper_markup' => ['nullable', 'numeric', 'min:0', 'max:400'],
+            'include_low_confidence' => ['nullable', 'boolean'],
+        ]);
+
+        $result = $this->comparator->compare(
+            Carbon::parse($data['from'])->startOfDay(),
+            Carbon::parse($data['to'])->endOfDay(),
+            [
+                'population' => $data['population'] ?? 'completed_sold',
+                'reprice_overrides' => (bool) ($data['reprice_overrides'] ?? true),
+                'matrix_key' => $data['matrix_key'] ?? null,
+                'progressive_points' => $data['progressive_points'] ?? null,
+                'gross_profit_adjustment' => isset($data['gross_profit_adjustment']) ? (string) $data['gross_profit_adjustment'] : null,
+                'target_gross_margin' => isset($data['target_gross_margin']) ? (string) $data['target_gross_margin'] : null,
+                'blended_target_margin' => isset($data['blended_target_margin']) ? (string) $data['blended_target_margin'] : '40.00',
+                'blended_scope' => $data['blended_scope'] ?? 'entire_population',
+                'spark_markup' => isset($data['spark_markup']) ? (string) $data['spark_markup'] : '20.00',
+                'battery_markup' => isset($data['battery_markup']) ? (string) $data['battery_markup'] : '20.00',
+                'wiper_markup' => isset($data['wiper_markup']) ? (string) $data['wiper_markup'] : '20.00',
+                'include_low_confidence' => (bool) ($data['include_low_confidence'] ?? false),
             ],
         );
 

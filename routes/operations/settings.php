@@ -302,6 +302,8 @@ Route::middleware('permission:'.ArkCapability::SettingsManage->value)->group(fun
         ->name('operations.settings.shop.parts-pricing.activate');
     Route::post('/app/settings/shop/parts-pricing/simulate', [\App\Ark\Operations\Settings\PartsPricingSettingsController::class, 'simulate'])
         ->name('operations.settings.shop.parts-pricing.simulate');
+    Route::post('/app/settings/shop/parts-pricing/compare', [\App\Ark\Operations\Settings\PartsPricingSettingsController::class, 'compare'])
+        ->name('operations.settings.shop.parts-pricing.compare');
     Route::post('/app/settings/shop/parts-pricing/recommend', [\App\Ark\Operations\Settings\PartsPricingSettingsController::class, 'recommend'])
         ->name('operations.settings.shop.parts-pricing.recommend');
 

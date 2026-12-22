@@ -42,7 +42,7 @@ class PartsPricingHistoricalSimulator
         $repriceOverrides = (bool) ($options['reprice_overrides'] ?? true);
         $preserveRestricted = (bool) ($options['preserve_restricted_channels'] ?? true);
         $population = ($options['population'] ?? 'completed_sold') === 'posted_sales' ? 'posted_sales' : 'completed_sold';
-        $lines = $this->lines($from, $to, $population);
+        $lines = $options['lines'] ?? $this->populationLines($from, $to, $population);
 
         if ($lines->count() > self::MAX_LINES) {
             return [
@@ -252,6 +252,16 @@ class PartsPricingHistoricalSimulator
     /**
      * @return \Illuminate\Support\Collection<int, object>
      */
+    public function populationLines(Carbon $from, Carbon $to, string $population = 'completed_sold')
+    {
+        $population = $population === 'posted_sales' ? 'posted_sales' : 'completed_sold';
+
+        return $this->lines($from, $to, $population);
+    }
+
+    /**
+     * @return \Illuminate\Support\Collection<int, object>
+     */
     private function lines(Carbon $from, Carbon $to, string $population)
     {
         $query = OperationalReportTotals::soldLineQuery()
@@ -295,6 +305,7 @@ class PartsPricingHistoricalSimulator
                 'repair_order_lines.quantity',
                 'repair_order_lines.unit_price_cents',
                 'repair_order_lines.part_source',
+                'repair_order_lines.description',
                 'repair_order_concerns.billing_posture',
             ]);
     }

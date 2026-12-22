@@ -68,17 +68,24 @@ A target blended margin recommendation searches the gross-profit adjustment and 
 
 ## Multi-scenario owner comparison
 
-`php artisan ark:parts-pricing:scenario-compare` runs read-only scenarios against completed sold part lines:
+Parts Pricing settings compare the same historical population and date range across:
 
 1. Actual historical selling prices
-2. Current parts matrix
-3. Recommended progressive curve
-4. Progressive curve with commodity exceptions modeled as **existing Parts Matrix** flat-markup rows (spark plugs, batteries, wiper blades) plus the fluids matrix and progressive for general/hardware
-5. Progressive curve adjusted toward a 45% blended gross margin (draft recommendation only)
+2. Currently active Parts Matrix
+3. Progressive Pricing
+4. Progressive Pricing with commodity-specific exceptions modeled as **existing Parts Matrix** flat-markup rows (spark plugs, batteries, wiper blades) plus the fluids matrix and progressive for general/hardware
+5. Target Gross Margin pricing
+6. Progressive Pricing adjusted toward a configurable blended margin target
 
-Commodity overlays use description heuristics when no matrix key exists. Unmatched or ambiguous descriptions stay unclassified; the report discloses that uncertainty and does not fabricate categories. Manual sell overrides remain available in the repair order UI. Nothing in this command activates a pricing policy.
+`php artisan ark:parts-pricing:scenario-compare` runs the same read-only comparison from the command line.
 
-Markup (gross profit ÷ acquisition cost) and gross margin (gross profit ÷ selling price) stay labeled separately in settings, simulation, and this comparison.
+Each scenario reports parts revenue, acquisition cost, gross profit dollars, weighted gross margin, difference against historical sales and active pricing, repair-order increase/decrease/unchanged counts, average and median repair-order impact, cost-range distribution, exceptional repair orders and lines, billing-channel totals, and missing-cost or excluded-line disclosures.
+
+A selected scenario can be saved as an editable draft. Comparison and draft creation never activate pricing or change repair orders. Commodity overlays remain simulation-only; saving that scenario stores the progressive curve.
+
+Commodity overlays use description heuristics when no matrix key exists. Unmatched or ambiguous descriptions stay unclassified; the report discloses that uncertainty and does not fabricate categories. Manual sell overrides remain available in the repair order UI.
+
+Markup (gross profit ÷ acquisition cost) and gross margin (gross profit ÷ selling price) stay labeled separately in settings and this comparison.
 
 ## Presets
 

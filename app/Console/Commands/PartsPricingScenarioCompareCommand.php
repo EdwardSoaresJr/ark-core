@@ -18,6 +18,8 @@ class PartsPricingScenarioCompareCommand extends Command
         {--battery-markup=20.00 : Simulation markup % for batteries}
         {--wiper-markup=20.00 : Simulation markup % for wiper blades}
         {--include-low-confidence : Apply low-confidence description matches}
+        {--target-margin=45.00 : Target gross margin for the Target Gross Margin scenario}
+        {--blended-target=40.00 : Blended margin target for the adjusted progressive scenario}
         {--json : Print JSON only}';
 
     protected $description = 'Compare historical parts pricing scenarios without activating any policy';
@@ -32,6 +34,8 @@ class PartsPricingScenarioCompareCommand extends Command
             'battery_markup' => (string) $this->option('battery-markup'),
             'wiper_markup' => (string) $this->option('wiper-markup'),
             'include_low_confidence' => (bool) $this->option('include-low-confidence'),
+            'target_gross_margin' => (string) $this->option('target-margin'),
+            'blended_target_margin' => (string) $this->option('blended-target'),
         ]);
 
         if ($this->option('json')) {
@@ -77,7 +81,6 @@ class PartsPricingScenarioCompareCommand extends Command
 
         $this->newLine();
         $this->line((string) $report['disclaimer']);
-        $this->line((string) $report['owner_decision']);
 
         return self::SUCCESS;
     }

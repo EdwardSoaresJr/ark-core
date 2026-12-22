@@ -21,7 +21,7 @@
     <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
         <div>
             <div class="subheader">Parts Pricing</div>
-            <div class="text-secondary small">Save a draft to review it. Activate applies the method to new work only.</div>
+            <div class="text-secondary small">Drafts stay inactive until you activate them. Activation applies to new work only.</div>
         </div>
         <div class="small text-secondary" x-text="statusText" role="status"></div>
     </div>
@@ -156,8 +156,7 @@
 
     <hr class="my-4">
 
-    <div class="subheader">Historical Simulation</div>
-    <p class="text-secondary small mb-3">Uses historical quantities and acquisition costs. It does not change repair orders. Results are not a forecast.</p>
+    <div class="subheader">Scenario comparison</div>
     <div class="row g-3">
         <div class="col-6 col-md-3">
             <label class="form-label" for="parts-pricing-from">From</label>
@@ -177,123 +176,233 @@
         <div class="col-12 col-md-3 d-flex align-items-end">
             <label class="form-check mb-2">
                 <input class="form-check-input" type="checkbox" x-model="repriceOverrides">
-                <span class="form-check-label">Reprice historical overrides in this scenario</span>
+                <span class="form-check-label">Reprice historical overrides</span>
             </label>
         </div>
+        <div class="col-6 col-md-3">
+            <label class="form-label" for="parts-pricing-compare-target-margin">Target gross margin</label>
+            <div class="input-group">
+                <input id="parts-pricing-compare-target-margin" class="form-control" inputmode="decimal" x-model="targetMargin">
+                <span class="input-group-text">%</span>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <label class="form-label" for="parts-pricing-recommend-margin">Blended margin target</label>
+            <div class="input-group">
+                <input id="parts-pricing-recommend-margin" class="form-control" inputmode="decimal" x-model="targetBlend">
+                <span class="input-group-text">%</span>
+            </div>
+        </div>
+        <div class="col-12 col-md-3">
+            <label class="form-label" for="parts-pricing-recommend-scope">Blended target applies to</label>
+            <select id="parts-pricing-recommend-scope" class="form-select" x-model="targetScope">
+                <option value="repriceable_retail">Repriceable retail parts</option>
+                <option value="entire_population">Entire simulated population</option>
+            </select>
+        </div>
+        <div class="col-6 col-md-3">
+            <label class="form-label" for="parts-pricing-spark-markup">Spark plug markup</label>
+            <div class="input-group">
+                <input id="parts-pricing-spark-markup" class="form-control" inputmode="decimal" x-model="sparkMarkup">
+                <span class="input-group-text">%</span>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <label class="form-label" for="parts-pricing-battery-markup">Battery markup</label>
+            <div class="input-group">
+                <input id="parts-pricing-battery-markup" class="form-control" inputmode="decimal" x-model="batteryMarkup">
+                <span class="input-group-text">%</span>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <label class="form-label" for="parts-pricing-wiper-markup">Wiper blade markup</label>
+            <div class="input-group">
+                <input id="parts-pricing-wiper-markup" class="form-control" inputmode="decimal" x-model="wiperMarkup">
+                <span class="input-group-text">%</span>
+            </div>
+        </div>
     </div>
-    <div class="mt-3">
-        <button type="button" class="btn btn-outline-secondary" @click="simulate()">Run simulation</button>
-    </div>
-    <div class="mt-3" x-show="simulation" x-cloak>
-        <dl class="row small mb-2">
-            <dt class="col-7">Historical parts sales</dt><dd class="col-5" x-text="money(simulation?.historical_parts_sales_cents)"></dd>
-            <dt class="col-7">Historical known acquisition costs</dt><dd class="col-5" x-text="money(simulation?.historical_known_cost_cents)"></dd>
-            <dt class="col-7">Historical gross profit</dt><dd class="col-5" x-text="money(simulation?.historical_gross_profit_cents)"></dd>
-            <dt class="col-7">Historical weighted gross margin</dt><dd class="col-5" x-text="percent(simulation?.historical_weighted_margin)"></dd>
-            <dt class="col-7">Simulated parts sales</dt><dd class="col-5" x-text="money(simulation?.simulated_parts_sales_cents)"></dd>
-            <dt class="col-7">Simulated gross profit</dt><dd class="col-5" x-text="money(simulation?.simulated_gross_profit_cents)"></dd>
-            <dt class="col-7">Simulated weighted gross margin</dt><dd class="col-5" x-text="percent(simulation?.simulated_weighted_margin)"></dd>
-            <dt class="col-7">Simulated retail gross margin</dt><dd class="col-5" x-text="percent(simulation?.simulated_retail_weighted_margin)"></dd>
-            <dt class="col-7">Gross profit difference</dt><dd class="col-5" x-text="money(simulation?.gross_profit_difference_cents)"></dd>
-            <dt class="col-7">Revenue difference</dt><dd class="col-5" x-text="money(simulation?.revenue_difference_cents)"></dd>
-            <dt class="col-7">Repair orders affected</dt><dd class="col-5" x-text="simulation?.repair_orders_affected"></dd>
-            <dt class="col-7">Repair orders cheaper</dt><dd class="col-5" x-text="simulation?.repair_orders_cheaper"></dd>
-            <dt class="col-7">Repair orders more expensive</dt><dd class="col-5" x-text="simulation?.repair_orders_more_expensive"></dd>
-            <dt class="col-7">Repair orders unchanged</dt><dd class="col-5" x-text="simulation?.repair_orders_unchanged"></dd>
-        </dl>
-        <div class="mt-3" x-show="simulation?.active_comparison" x-cloak>
-            <div class="small text-secondary mb-1">Compared with the active pricing configuration</div>
-            <dl class="row small mb-2">
-                <dt class="col-7">Active configuration parts sales</dt><dd class="col-5" x-text="money(simulation?.active_comparison?.simulated_parts_sales_cents)"></dd>
-                <dt class="col-7">Active configuration gross profit</dt><dd class="col-5" x-text="money(simulation?.active_comparison?.simulated_gross_profit_cents)"></dd>
-                <dt class="col-7">Active configuration weighted gross margin</dt><dd class="col-5" x-text="percent(simulation?.active_comparison?.simulated_weighted_margin)"></dd>
-                <dt class="col-7">Gross profit versus active configuration</dt><dd class="col-5" x-text="money(simulation?.active_comparison?.gross_profit_difference_cents)"></dd>
-                <dt class="col-7">Revenue versus active configuration</dt><dd class="col-5" x-text="money(simulation?.active_comparison?.revenue_difference_cents)"></dd>
-            </dl>
-        </div>
-        <div class="table-responsive mt-3" x-show="simulation?.cost_ranges?.length" x-cloak>
-            <div class="small text-secondary mb-1">Acquisition cost range</div>
-            <table class="table table-sm">
-                <thead>
-                    <tr>
-                        <th>Range</th>
-                        <th>Lines</th>
-                        <th>Historical sales</th>
-                        <th>Simulated sales</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <template x-for="range in simulation.cost_ranges" :key="range.label">
-                        <tr>
-                            <td x-text="range.label"></td>
-                            <td x-text="range.lines"></td>
-                            <td x-text="money(range.historical_revenue_cents)"></td>
-                            <td x-text="money(range.simulated_revenue_cents)"></td>
-                        </tr>
-                    </template>
-                </tbody>
-            </table>
-        </div>
-        <div class="table-responsive mt-3" x-show="simulation?.channels?.length" x-cloak>
-            <div class="small text-secondary mb-1">Pricing channel</div>
-            <table class="table table-sm">
-                <thead>
-                    <tr>
-                        <th>Channel</th>
-                        <th>Lines</th>
-                        <th>Historical sales</th>
-                        <th>Simulated sales</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <template x-for="channel in simulation.channels" :key="channel.label">
-                        <tr>
-                            <td x-text="channel.label"></td>
-                            <td x-text="channel.lines"></td>
-                            <td x-text="money(channel.historical_revenue_cents)"></td>
-                            <td x-text="money(channel.simulated_revenue_cents)"></td>
-                        </tr>
-                    </template>
-                </tbody>
-            </table>
-        </div>
-        <div class="mt-3" x-show="simulation?.excluded" x-cloak>
-            <div class="small text-secondary mb-1">Records not repriced</div>
-            <dl class="row small mb-2">
-                <template x-for="item in excludedRows()" :key="item.key">
-                    <div class="contents">
-                        <dt class="col-7" x-text="item.label"></dt>
-                        <dd class="col-5" x-text="item.value"></dd>
-                    </div>
-                </template>
-            </dl>
-        </div>
-        <p class="small text-secondary" x-text="simulation?.policy"></p>
-        <p class="small text-secondary" x-text="simulation?.disclaimer"></p>
+    <div class="d-flex flex-wrap gap-2 mt-3">
+        <button type="button" class="btn btn-primary" @click="compare()" :disabled="comparing">
+            <span x-text="comparing ? 'Comparing…' : 'Compare scenarios'"></span>
+        </button>
+        <button type="button" class="btn btn-outline-secondary" @click="saveSelectedDraft()" :disabled="!selectedScenario()?.draftable">Save selected as draft</button>
     </div>
 
-    <div class="mt-4">
-        <div class="subheader">Target recommendation</div>
-        <div class="row g-3 mt-1">
-            <div class="col-12 col-md-4">
-                <label class="form-label" for="parts-pricing-recommend-margin">Target blended gross margin</label>
-                <div class="input-group">
-                    <input id="parts-pricing-recommend-margin" class="form-control" inputmode="decimal" x-model="targetBlend">
-                    <span class="input-group-text">%</span>
+    <div class="mt-4" x-show="comparison" x-cloak>
+        <div class="small text-secondary mb-2" x-text="comparisonSummary()"></div>
+
+        <div class="row g-3 mb-3">
+            <template x-for="metric in chartMetrics" :key="metric.key">
+                <div class="col-12 col-xl-4">
+                    <div class="border rounded p-3 h-100">
+                        <div class="small text-secondary mb-2" x-text="metric.label"></div>
+                        <template x-for="row in scenarioRows()" :key="metric.key + row.key">
+                            <div class="mb-2">
+                                <div class="d-flex justify-content-between small">
+                                    <span x-text="row.short"></span>
+                                    <span x-text="metric.format(row.scenario)"></span>
+                                </div>
+                                <div class="progress" style="height: 8px;" role="img" :aria-label="row.short + ' ' + metric.label + ' ' + metric.format(row.scenario)">
+                                    <div class="progress-bar" :class="selectedKey === row.key ? 'bg-primary' : 'bg-secondary'" :style="'width:' + metric.width(row.scenario) + '%'"></div>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </template>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-sm align-middle">
+                <thead>
+                    <tr>
+                        <th>Scenario</th>
+                        <th>Revenue</th>
+                        <th>Cost</th>
+                        <th>Profit</th>
+                        <th>Margin</th>
+                        <th>Vs historical</th>
+                        <th>Vs active</th>
+                        <th>RO +/−/=</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <template x-for="row in scenarioRows()" :key="row.key">
+                        <tr :class="selectedKey === row.key ? 'table-active' : ''">
+                            <td>
+                                <button type="button" class="btn btn-link p-0 text-start" @click="selectedKey = row.key" x-text="row.short"></button>
+                                <div class="small text-danger" x-show="row.scenario.ok === false" x-text="row.scenario.message"></div>
+                            </td>
+                            <td x-text="money(row.scenario.parts_revenue_cents)"></td>
+                            <td x-text="money(row.scenario.acquisition_cost_cents)"></td>
+                            <td x-text="money(row.scenario.gross_profit_cents)"></td>
+                            <td x-text="percent(row.scenario.weighted_gross_margin)"></td>
+                            <td x-text="signedMoney(row.scenario.gross_profit_vs_historical_cents)"></td>
+                            <td x-text="signedMoney(row.scenario.gross_profit_vs_active_cents)"></td>
+                            <td x-text="orderMoveLabel(row.scenario)"></td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="mt-3" x-show="selectedScenario()?.ok" x-cloak>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <div class="subheader mb-0" x-text="selectedScenario()?.label"></div>
+                <div class="small text-secondary" x-text="selectedScenario()?.draft_note || ''"></div>
+            </div>
+            <div class="small text-secondary mb-2" x-show="selectedScenario()?.recommendation" x-text="recommendationSummary()"></div>
+            <dl class="row small mb-3">
+                <dt class="col-7">Average repair order impact</dt>
+                <dd class="col-5" x-text="signedMoney(selectedScenario()?.average_repair_order_delta_cents)"></dd>
+                <dt class="col-7">Median repair order impact</dt>
+                <dd class="col-5" x-text="signedMoney(selectedScenario()?.median_repair_order_delta_cents)"></dd>
+                <dt class="col-7">Repair orders increased</dt>
+                <dd class="col-5" x-text="selectedScenario()?.repair_orders_more_expensive"></dd>
+                <dt class="col-7">Repair orders decreased</dt>
+                <dd class="col-5" x-text="selectedScenario()?.repair_orders_cheaper"></dd>
+                <dt class="col-7">Repair orders unchanged</dt>
+                <dd class="col-5" x-text="selectedScenario()?.repair_orders_unchanged"></dd>
+            </dl>
+
+            <div class="row g-3">
+                <div class="col-12 col-lg-6">
+                    <div class="small text-secondary mb-1">Repair order impact</div>
+                    <template x-for="bucket in selectedScenario()?.repair_order_delta_distribution || []" :key="bucket.bucket">
+                        <div class="mb-2">
+                            <div class="d-flex justify-content-between small">
+                                <span x-text="bucketLabel(bucket.bucket)"></span>
+                                <span x-text="bucket.count"></span>
+                            </div>
+                            <div class="progress" style="height: 8px;" role="img" :aria-label="bucketLabel(bucket.bucket) + ': ' + bucket.count + ' repair orders'">
+                                <div class="progress-bar bg-primary" :style="'width:' + bucketWidth(bucket.count) + '%'"></div>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+                <div class="col-12 col-lg-6">
+                    <div class="small text-secondary mb-1">Price change by acquisition cost</div>
+                    <template x-for="range in selectedScenario()?.cost_ranges || []" :key="range.label">
+                        <div class="mb-2">
+                            <div class="d-flex justify-content-between small">
+                                <span x-text="range.label"></span>
+                                <span x-text="signedMoney(range.delta_cents)"></span>
+                            </div>
+                            <div class="progress" style="height: 8px;" role="img" :aria-label="range.label + ' change ' + signedMoney(range.delta_cents)">
+                                <div class="progress-bar" :class="range.delta_cents < 0 ? 'bg-azure' : 'bg-primary'" :style="'width:' + rangeWidth(range.delta_cents) + '%'"></div>
+                            </div>
+                        </div>
+                    </template>
+                    <div class="small text-secondary" x-show="!(selectedScenario()?.cost_ranges || []).length">No repriced lines in this scenario.</div>
                 </div>
             </div>
-            <div class="col-12 col-md-5">
-                <label class="form-label" for="parts-pricing-recommend-scope">Target applies to</label>
-                <select id="parts-pricing-recommend-scope" class="form-select" x-model="targetScope">
-                    <option value="repriceable_retail">Repriceable retail parts</option>
-                    <option value="entire_population">Entire simulated parts population</option>
-                </select>
+
+            <div class="table-responsive mt-3">
+                <div class="small text-secondary mb-1">Billing channel</div>
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>Channel</th>
+                            <th>Lines</th>
+                            <th>Historical sales</th>
+                            <th>Scenario sales</th>
+                            <th>Difference</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <template x-for="channel in selectedScenario()?.by_channel_group || []" :key="channel.label">
+                            <tr>
+                                <td x-text="channel.label"></td>
+                                <td x-text="channel.lines"></td>
+                                <td x-text="money(channel.historical_revenue_cents)"></td>
+                                <td x-text="money(channel.simulated_revenue_cents)"></td>
+                                <td x-text="signedMoney(channel.delta_cents)"></td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
             </div>
-            <div class="col-12 col-md-3 d-flex align-items-end">
-                <button type="button" class="btn btn-outline-secondary" @click="recommend()">Recommend draft</button>
+
+            <div class="row g-3 mt-1">
+                <div class="col-12 col-lg-6">
+                    <div class="small text-secondary mb-1">Repair orders for review</div>
+                    <div class="small" x-show="!(selectedScenario()?.exceptional_repair_orders || []).length">None above $100.</div>
+                    <ul class="small mb-0" x-show="(selectedScenario()?.exceptional_repair_orders || []).length">
+                        <template x-for="row in selectedScenario()?.exceptional_repair_orders || []" :key="'ro-' + row.repair_order_id">
+                            <li>
+                                <a :href="'/app/repair-orders/' + row.repair_order_id" x-text="'RO ' + row.repair_order_id"></a>
+                                <span x-text="' · ' + signedMoney(row.delta_cents)"></span>
+                            </li>
+                        </template>
+                    </ul>
+                </div>
+                <div class="col-12 col-lg-6">
+                    <div class="small text-secondary mb-1">Part lines for review</div>
+                    <div class="small" x-show="!(selectedScenario()?.exceptional_lines || []).length">None above $50.</div>
+                    <ul class="small mb-0" x-show="(selectedScenario()?.exceptional_lines || []).length">
+                        <template x-for="row in selectedScenario()?.exceptional_lines || []" :key="'line-' + row.line_id">
+                            <li>
+                                <a :href="'/app/repair-orders/' + row.repair_order_id" x-text="row.description || ('Line ' + row.line_id)"></a>
+                                <span x-text="' · ' + signedMoney(row.delta_cents)"></span>
+                            </li>
+                        </template>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="mt-3">
+                <div class="small text-secondary mb-1">Missing cost and excluded lines</div>
+                <dl class="row small mb-2">
+                    <template x-for="item in excludedRows()" :key="item.key">
+                        <div class="contents">
+                            <dt class="col-7" x-text="item.label"></dt>
+                            <dd class="col-5" x-text="item.value"></dd>
+                        </div>
+                    </template>
+                </dl>
             </div>
         </div>
-        <p class="small mt-2" x-show="recommendation" x-cloak x-text="recommendationText()"></p>
     </div>
 </div>
 
@@ -316,16 +425,34 @@
             curve: [],
             errors: [],
             statusText: '',
-            simulation: null,
-            recommendation: null,
+            comparison: null,
+            selectedKey: 'progressive',
+            comparing: false,
             from: start.toISOString().slice(0, 10),
             to: today.toISOString().slice(0, 10),
             repriceOverrides: true,
             population: 'completed_sold',
             targetBlend: '40.00',
             targetScope: 'entire_population',
+            sparkMarkup: '20.00',
+            batteryMarkup: '20.00',
+            wiperMarkup: '20.00',
             previewTimer: null,
+            scenarioOrder: [
+                { key: 'actual_historical', short: 'Historical' },
+                { key: 'current_matrix', short: 'Parts Matrix' },
+                { key: 'progressive', short: 'Progressive' },
+                { key: 'progressive_with_commodities', short: 'Commodities' },
+                { key: 'target_gross_margin', short: 'Target margin' },
+                { key: 'progressive_toward_target', short: 'Blended target' },
+            ],
+            chartMetrics: [],
             init() {
+                this.chartMetrics = [
+                    { key: 'revenue', label: 'Parts revenue', format: (scenario) => this.money(scenario?.parts_revenue_cents), width: (scenario) => this.metricWidth(scenario?.parts_revenue_cents, 'parts_revenue_cents') },
+                    { key: 'profit', label: 'Gross profit', format: (scenario) => this.money(scenario?.gross_profit_cents), width: (scenario) => this.metricWidth(scenario?.gross_profit_cents, 'gross_profit_cents') },
+                    { key: 'margin', label: 'Weighted gross margin', format: (scenario) => this.percent(scenario?.weighted_gross_margin), width: (scenario) => this.metricWidth(scenario?.weighted_gross_margin, 'weighted_gross_margin') },
+                ];
                 this.loadMatrix();
                 if (draft && draft.key) {
                     this.matrixKey = draft.key;
@@ -422,33 +549,94 @@
                     window.location.reload();
                 }
             },
-            async simulate() {
-                const { response, payload } = await this.post('/app/settings/shop/parts-pricing/simulate', {
+            async compare() {
+                this.comparing = true;
+                const { response, payload } = await this.post('/app/settings/shop/parts-pricing/compare', {
                     from: this.from,
                     to: this.to,
                     reprice_overrides: this.repriceOverrides,
                     population: this.population,
-                    matrix: this.payload(),
+                    matrix_key: this.matrixKey,
+                    progressive_points: this.points,
+                    gross_profit_adjustment: this.adjustment,
+                    target_gross_margin: this.targetMargin,
+                    blended_target_margin: this.targetBlend,
+                    blended_scope: this.targetScope,
+                    spark_markup: this.sparkMarkup,
+                    battery_markup: this.batteryMarkup,
+                    wiper_markup: this.wiperMarkup,
                 });
-                this.simulation = response.ok ? payload : null;
-                this.errors = response.ok ? [] : [payload.message || 'Simulation could not run.'];
-            },
-            async recommend() {
-                const { response, payload } = await this.post('/app/settings/shop/parts-pricing/recommend', {
-                    from: this.from,
-                    to: this.to,
-                    target_margin: this.targetBlend,
-                    scope: this.targetScope,
-                    reprice_overrides: this.repriceOverrides,
-                    matrix: this.payload(),
-                });
-                this.recommendation = response.ok ? payload : null;
-                this.errors = response.ok ? [] : [payload.message || 'Recommendation could not run.'];
-                if (response.ok && payload.draft) {
-                    this.applyDraft(payload.draft);
-                    this.simulation = payload.simulation;
-                    this.statusText = 'Recommendation saved as a draft. Activate when ready.';
+                this.comparing = false;
+                this.comparison = response.ok ? payload : null;
+                this.errors = response.ok ? [] : [payload.message || 'Comparison could not run.'];
+                if (response.ok) {
+                    this.statusText = 'Comparison complete. Active pricing is unchanged.';
+                    if (! this.selectedScenario()) this.selectedKey = 'progressive';
                 }
+            },
+            scenarioRows() {
+                return this.scenarioOrder.map((item) => ({
+                    ...item,
+                    scenario: this.comparison?.scenarios?.[item.key] || {},
+                }));
+            },
+            selectedScenario() {
+                return this.comparison?.scenarios?.[this.selectedKey] || null;
+            },
+            async saveSelectedDraft() {
+                const scenario = this.selectedScenario();
+                if (! scenario?.draftable || ! scenario.draft) return;
+                this.applyDraft(scenario.draft);
+                await this.saveDraft();
+                if (scenario.draft_note) this.statusText = scenario.draft_note + ' Active pricing is unchanged.';
+            },
+            comparisonSummary() {
+                if (! this.comparison) return '';
+                return (this.comparison.line_count || 0) + ' part lines · ' + (this.comparison.repair_order_count || 0) + ' repair orders · ' + (this.comparison.population_label || '');
+            },
+            recommendationSummary() {
+                const recommendation = this.selectedScenario()?.recommendation;
+                if (! recommendation) return '';
+                const reason = recommendation.reason ? ' ' + recommendation.reason : '';
+                return 'Achieved ' + recommendation.achieved_margin + '% with a ' + recommendation.gross_profit_adjustment + '% gross profit adjustment.' + reason;
+            },
+            orderMoveLabel(scenario) {
+                if (scenario?.repair_orders_more_expensive === undefined) return '—';
+                return scenario.repair_orders_more_expensive + ' / ' + scenario.repair_orders_cheaper + ' / ' + scenario.repair_orders_unchanged;
+            },
+            signedMoney(cents) {
+                if (cents === null || cents === undefined || cents === '') return '—';
+                const amount = Number(cents) / 100;
+                const formatted = '$' + Math.abs(amount).toFixed(2);
+                if (amount > 0) return '+' + formatted;
+                if (amount < 0) return '−' + formatted;
+                return formatted;
+            },
+            metricWidth(value, field) {
+                const values = this.scenarioRows().map((row) => Number(row.scenario?.[field] || 0));
+                const max = Math.max(...values, 1);
+                return Math.max(4, Math.round((Number(value || 0) / max) * 100));
+            },
+            bucketWidth(count) {
+                const counts = (this.selectedScenario()?.repair_order_delta_distribution || []).map((bucket) => Number(bucket.count || 0));
+                const max = Math.max(...counts, 1);
+                return Math.max(count ? 4 : 0, Math.round((Number(count || 0) / max) * 100));
+            },
+            rangeWidth(delta) {
+                const values = (this.selectedScenario()?.cost_ranges || []).map((range) => Math.abs(Number(range.delta_cents || 0)));
+                const max = Math.max(...values, 1);
+                return Math.max(delta ? 4 : 0, Math.round((Math.abs(Number(delta || 0)) / max) * 100));
+            },
+            bucketLabel(bucket) {
+                return {
+                    down_100_plus: 'Down $100+',
+                    down_25_to_99: 'Down $25–$99',
+                    down_1_to_24: 'Down $1–$24',
+                    unchanged: 'Unchanged',
+                    up_1_to_24: 'Up $1–$24',
+                    up_25_to_99: 'Up $25–$99',
+                    up_100_plus: 'Up $100+',
+                }[bucket] || bucket;
             },
             addPoint() {
                 this.points.push({ cost: '', sell: '' });
@@ -488,11 +676,6 @@
                 const method = { matrix: 'Parts Matrix', target_gross_margin: 'Target Gross Margin', progressive: 'Progressive Pricing' }[this.method] || this.method;
                 return (matrix?.name || 'Pricing') + ' · ' + method;
             },
-            recommendationText() {
-                if (! this.recommendation) return '';
-                const reason = this.recommendation.reason ? ' ' + this.recommendation.reason : '';
-                return this.recommendation.scope_label + ': achieved ' + this.recommendation.achieved_margin + '% with a ' + this.recommendation.gross_profit_adjustment + '% gross profit adjustment.' + reason;
-            },
             excludedRows() {
                 const labels = {
                     unknown_cost: 'Unknown acquisition cost',
@@ -503,7 +686,7 @@
                     restricted_channel: 'Restricted channels preserved',
                     returns: 'Returns and credits',
                 };
-                return Object.entries(this.simulation?.excluded || {}).map(([key, item]) => ({
+                return Object.entries(this.selectedScenario()?.excluded || {}).map(([key, item]) => ({
                     key,
                     label: labels[key] || key,
                     value: (item?.count || 0) + ' lines · ' + this.money(item?.revenue_cents || 0),

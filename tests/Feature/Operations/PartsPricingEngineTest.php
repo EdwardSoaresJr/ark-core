@@ -240,7 +240,8 @@ test('shop settings parts tab shows parts pricing controls', function () {
         ->assertOk()
         ->assertSee('Parts Pricing')
         ->assertSee('Pricing Method')
-        ->assertSee('Historical Simulation')
+        ->assertSee('Scenario comparison')
+        ->assertSee('Compare scenarios')
         ->assertSee('Price Preview');
 });
 
