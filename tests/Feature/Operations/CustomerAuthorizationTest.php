@@ -825,8 +825,9 @@ test('estimate pdf scope header uses service title, status pills, and service to
         ->not->toContain('concern-header-decision--recommended">Recommended')
         ->toContain('Customer decision');
 
-    expect($html)->toContain('If This Recommendation Is Approved');
-    expect($html)->toContain('Approved Work Breakdown');
+    expect($html)->toContain('If this recommendation is approved');
+    expect($html)->toContain('Approved total');
+    expect($html)->toContain('Pending total');
 });
 
 /**

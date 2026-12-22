@@ -141,6 +141,21 @@ class EstimateTotalsCalculator
     }
 
     /**
+     * Read-only totals for an explicit billable line set (presentation scopes).
+     *
+     * @param  Collection<int, RepairOrderLine>  $lines
+     */
+    public function totalsForBillableLines(Collection $lines, RepairOrder $repairOrder): EstimateTotals
+    {
+        $settings = $this->settingsWithTaxOverlay($repairOrder, ShopSettings::current());
+        $billable = $lines
+            ->filter(fn (RepairOrderLine $line): bool => ! $line->type->isNote())
+            ->values();
+
+        return $this->totalsForLines($billable, $billable, $settings);
+    }
+
+    /**
      * Read-only deferred-work totals. GET-safe.
      */
     public function deferredTotalsForRead(RepairOrder $repairOrder): EstimateTotals

@@ -5,6 +5,7 @@ namespace App\Ark\Operations\Documents;
 use App\Ark\Operations\Approvals\ApprovalEvent;
 use App\Ark\Operations\Communications\CommunicationEvent;
 use App\Ark\Operations\Financial\BalanceDueCalculator;
+use App\Ark\Operations\Financial\CustomerEstimateStatusAwareTotalsPresentation;
 use App\Ark\Operations\Financial\CustomerEstimateTotalsPresentation;
 use App\Ark\Operations\Financial\EstimateTotalsCalculator;
 use App\Ark\Operations\Financial\FinancialDocumentType;
@@ -36,6 +37,7 @@ class EstimateSnapshotBuilder
         private readonly OperationalTimeline $timeline,
         private readonly DocumentDisclaimerComposer $disclaimerComposer,
         private readonly ApprovalForecastProjection $approvalForecast,
+        private readonly CustomerEstimateStatusAwareTotalsPresentation $statusAwareTotals,
     ) {}
 
     /**
@@ -112,6 +114,7 @@ class EstimateSnapshotBuilder
                 $this->aggregateTaxComponents($repairOrder->lines),
             ),
             'approval_forecast' => $this->approvalForecast->for($repairOrder),
+            'customer_financial_summary' => $this->statusAwareTotals->forRepairOrder($repairOrder, $taxSettings),
             'documents' => $this->disclaimerComposer->snapshotFor(
                 FinancialDocumentType::Estimate,
                 $settings,

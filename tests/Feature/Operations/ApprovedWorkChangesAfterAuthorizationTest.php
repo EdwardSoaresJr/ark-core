@@ -427,10 +427,10 @@ test('the estimate pdf separates the approved amount from changes awaiting appro
     ])->render();
     $text = trim((string) preg_replace('/\s+/', ' ', html_entity_decode((string) preg_replace('/<[^>]+>/', ' ', $html))));
 
-    expect($text)->toContain('Estimate Total')
-        ->and($text)->not->toContain('Approved Total')
-        ->and($text)->toContain('Approved Work '.$approved->format($approved->totalCents()))
-        ->and($text)->toContain('Changes Awaiting Your Approval '.$approved->format($increase));
+    expect($text)->toContain('Estimate Summary')
+        ->and($text)->toContain('Approved total '.$approved->format($approved->totalCents()))
+        ->and($text)->toContain('Changes awaiting your approval '.$approved->format($increase))
+        ->and($text)->toContain('If these changes are approved');
 });
 
 test('portal line amounts reconcile with the concern total before tax and fees', function () {

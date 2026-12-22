@@ -32262,6 +32262,21 @@ html.dark .ops-printing-cmd,
         }
     }
 
+    .portal-estimate-summary {
+        container-type: inline-size;
+        container-name: portal-estimate-summary;
+    }
+
+    .portal-estimate-summary .customer-financial-summary__columns {
+        grid-template-columns: 1fr;
+    }
+
+    @container portal-estimate-summary (min-width: 28rem) {
+        .portal-estimate-summary .customer-financial-summary__columns {
+            grid-template-columns: 1fr 1fr;
+        }
+    }
+
     .portal-estimate-summary__lines .portal-estimate-summary__total-row {
         margin-top: 0.75rem;
     }
