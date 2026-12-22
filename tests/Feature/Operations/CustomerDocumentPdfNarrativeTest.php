@@ -55,6 +55,91 @@ test('customer pdf concern renders findings and charges instead of a complaint t
         ->not->toContain('line-note-label');
 });
 
+test('customer pdf and portal concern cards omit You told us attribution', function (): void {
+    $concern = [
+        'summary' => 'Alternator replacement',
+        'customer_states' => 'Battery light came on after a long trip.',
+        'customer_findings' => 'Alternator output is below spec.',
+        'customer_recommendation' => 'Replace the alternator now.',
+        'disposition' => 'recommended',
+        'disposition_label' => 'Pending',
+        'recommendation_intent' => 'immediate_attention',
+        'charge_lines' => [],
+        'lines' => [],
+    ];
+
+    $pdf = view('operations.documents.partials._pdf-concern', [
+        'snapshot' => ['document_type' => 'estimate'],
+        'concern' => $concern,
+        'duplicateCustomerStates' => false,
+    ])->render();
+
+    $portal = view('portal.partials._estimate-concern-card', [
+        'concern' => $concern,
+        'snapshot' => ['intake' => ['visit_reason' => 'Charging system']],
+        'suppressPendingLabel' => false,
+        'evidenceByConcern' => [],
+    ])->render();
+
+    expect($pdf)
+        ->toContain('Battery light came on after a long trip.')
+        ->toContain('Technician Findings')
+        ->not->toContain('You told us')
+        ->and($portal)
+        ->toContain('Battery light came on after a long trip.')
+        ->toContain('What we found')
+        ->not->toContain('You told us');
+});
+
+test('customer pdf concern prints named discount and net work subtotal for pending work', function (): void {
+    $concern = (new CustomerDocumentScopeNarrative)->present([
+        'customer' => ['customer_type' => 'Military'],
+        'totals' => ['standing_discount_label' => 'Military Discount'],
+        'intake' => ['visit_reason' => 'Charging system'],
+        'concerns' => [[
+            'summary' => 'Alternator replacement',
+            'disposition' => 'recommended',
+            'disposition_label' => 'Pending',
+            'recommendation_intent' => 'immediate_attention',
+            'lines' => [
+                [
+                    'id' => 41,
+                    'type' => RepairOrderLineType::Labor->value,
+                    'description' => 'Alternator R&R',
+                    'quantity' => '1.50',
+                    'subtotal_cents' => 24750,
+                    'subtotal' => '$247.50',
+                    'standing_discount_cents' => 2475,
+                ],
+                [
+                    'id' => 42,
+                    'type' => RepairOrderLineType::Part->value,
+                    'description' => 'Alternator',
+                    'quantity' => '1.00',
+                    'subtotal_cents' => 18900,
+                    'subtotal' => '$189.00',
+                    'standing_discount_cents' => 0,
+                ],
+            ],
+        ]],
+    ])['concerns'][0];
+
+    $html = view('operations.documents.partials._pdf-concern', [
+        'snapshot' => ['document_type' => 'estimate'],
+        'concern' => $concern,
+        'duplicateCustomerStates' => true,
+    ])->render();
+
+    expect($html)
+        ->toContain('Military Discount')
+        ->toContain('−$24.75')
+        ->toContain('Work subtotal')
+        ->toContain('$411.75')
+        ->toContain('charge-row--discount')
+        ->toContain('$247.50')
+        ->toContain('$189.00');
+});
+
 test('customer pdf has no operational title band and does not print preferred visit', function (): void {
     $snapshot = app(\App\Ark\Operations\Documents\CustomerFacingDocumentBoundary::class)->sanitize([
         'document_type' => 'estimate',

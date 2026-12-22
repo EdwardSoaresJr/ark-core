@@ -156,6 +156,12 @@
             font-variant-numeric: tabular-nums;
         }
 
+        .charge-row--discount .charge-desc,
+        .charge-row--discount .charge-amount {
+            color: #047857;
+            font-weight: 700;
+        }
+
         .charge-row--total {
             margin-top: 0.04in;
             padding-top: 0.06in;

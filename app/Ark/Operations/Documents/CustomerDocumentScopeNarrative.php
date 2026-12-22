@@ -2,6 +2,7 @@
 
 namespace App\Ark\Operations\Documents;
 
+use App\Ark\Operations\Financial\StandingDiscountPresentation;
 use App\Ark\Operations\RepairOrders\LaborDescriptionPresentation;
 use App\Ark\Operations\RepairOrders\RecommendationIntent;
 use App\Ark\Operations\RepairOrders\RecommendationPresentation;
@@ -88,9 +89,31 @@ final class CustomerDocumentScopeNarrative
             : null;
         $concern['customer_status_pills'] = $this->statusPills($concern);
         $concern['charge_lines'] = $this->chargeLines($lines);
-        $chargeSubtotalCents = $this->chargeSubtotalCents($concern['charge_lines']);
-        $concern['charge_subtotal_cents'] = $chargeSubtotalCents;
-        $concern['charge_subtotal'] = $chargeSubtotalCents > 0 ? $this->formatCents($chargeSubtotalCents) : null;
+        $grossChargeCents = $this->chargeSubtotalCents($concern['charge_lines']);
+        $standingDiscountCents = $this->standingDiscountCents($lines);
+        $standingDiscountLabel = $this->standingDiscountLabel($snapshot, $standingDiscountCents);
+
+        if ($standingDiscountCents > 0 && $standingDiscountLabel !== null) {
+            $concern['charge_lines'][] = [
+                'kind' => 'discount',
+                'description' => $standingDiscountLabel,
+                'quantity_label' => null,
+                'amount' => '−'.$this->formatCents($standingDiscountCents),
+                'amount_cents' => $standingDiscountCents,
+                'type' => 'standing_discount',
+            ];
+        }
+
+        $netChargeCents = max(0, $grossChargeCents - $standingDiscountCents);
+        $concern['charge_gross_subtotal_cents'] = $grossChargeCents;
+        $concern['charge_gross_subtotal'] = $grossChargeCents > 0 ? $this->formatCents($grossChargeCents) : null;
+        $concern['standing_discount_cents'] = $standingDiscountCents;
+        $concern['standing_discount'] = $standingDiscountCents > 0 ? $this->formatCents($standingDiscountCents) : null;
+        $concern['standing_discount_label'] = $standingDiscountLabel;
+        $concern['charge_subtotal_cents'] = $netChargeCents;
+        $concern['charge_subtotal'] = ($grossChargeCents > 0 || $standingDiscountCents > 0)
+            ? $this->formatCents($netChargeCents)
+            : null;
         $concern['lines'] = $this->markPromotedNotes($concern['lines'] ?? []);
 
         $workGroups = $concern['work_groups'] ?? [];
@@ -415,6 +438,89 @@ final class CustomerDocumentScopeNarrative
         }
 
         return $cents;
+    }
+
+    /**
+     * Authoritative standing-discount cents for this concern from deduplicated line allocations.
+     *
+     * @param  list<array<string, mixed>>  $lines
+     */
+    private function standingDiscountCents(array $lines): int
+    {
+        $cents = 0;
+
+        foreach ($this->deduplicatedAllocationLines($lines) as $line) {
+            $type = RepairOrderLineType::tryFrom((string) ($line['type'] ?? ''));
+
+            if ($type === null || $type === RepairOrderLineType::Note) {
+                continue;
+            }
+
+            if (array_key_exists('standing_discount_cents', $line)) {
+                $cents += max(0, (int) $line['standing_discount_cents']);
+
+                continue;
+            }
+
+            $cents += max(0, $this->parseAmountCents((string) ($line['standing_discount'] ?? '')));
+        }
+
+        return $cents;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $lines
+     * @return list<array<string, mixed>>
+     */
+    private function deduplicatedAllocationLines(array $lines): array
+    {
+        $unique = [];
+        $seen = [];
+
+        foreach ($lines as $line) {
+            if (! is_array($line)) {
+                continue;
+            }
+
+            $id = $line['id'] ?? null;
+
+            if ($id !== null && $id !== '') {
+                $key = 'id:'.(string) $id;
+
+                if (isset($seen[$key])) {
+                    continue;
+                }
+
+                $seen[$key] = true;
+            }
+
+            $unique[] = $line;
+        }
+
+        return $unique;
+    }
+
+    /**
+     * @param  array<string, mixed>  $snapshot
+     */
+    private function standingDiscountLabel(array $snapshot, int $discountCents): ?string
+    {
+        if ($discountCents <= 0) {
+            return null;
+        }
+
+        $configured = trim((string) ($snapshot['totals']['standing_discount_label'] ?? ''));
+
+        if ($configured !== '') {
+            return $configured;
+        }
+
+        $customerType = $snapshot['customer']['customer_type'] ?? null;
+
+        return StandingDiscountPresentation::label(
+            is_string($customerType) ? $customerType : null,
+            $discountCents,
+        ) ?? 'Discount';
     }
 
     /**
