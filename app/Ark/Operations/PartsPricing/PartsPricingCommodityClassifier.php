@@ -228,10 +228,12 @@ final class PartsPricingCommodityClassifier
             return true;
         }
 
-        $lookalike = preg_match('/\b(oil|fluid|filter|mount|gasket|seal|sensor|hose|line|cooler|pump|solenoid)\b/', $text) === 1;
+        $lookalike = preg_match('/\b(oil|fluid|filter|mount|gasket|seal|sensor|hose|line|cooler|pump|solenoid|thermostat|housing|grommet|sprocket|tensioner|manifold)\b/', $text) === 1;
         if ($lookalike) {
             return false;
         }
+
+        $normalized = trim(preg_replace('/[^a-z0-9]+/', ' ', $text) ?? $text);
 
         return preg_match('/\b(?:engine|motor)\s+assembly\b/', $text) === 1
             || preg_match('/\b(?:long|short)\s+block\b/', $text) === 1
@@ -239,7 +241,12 @@ final class PartsPricingCommodityClassifier
             || preg_match('/\bremanufactured\s+engine\b/', $text) === 1
             || preg_match('/\btransmission\s+assembly\b/', $text) === 1
             || preg_match('/\bremanufactured\s+transmission\b/', $text) === 1
-            || preg_match('/\btransfer\s+case(?:\s+assembly)?\b/', $text) === 1;
+            || preg_match('/\btransfer\s+case(?:\s+assembly)?\b/', $text) === 1
+            || preg_match('/\bjdm\s+engine\b/', $text) === 1
+            || preg_match('/\bmechatronic(?:\s+unit)?\b/', $text) === 1
+            || in_array($normalized, ['engine', 'motor', 'transmission', 'used transmission', 'transmission used'], true)
+            || preg_match('/^used\s+transmission\b/', $normalized) === 1
+            || preg_match('/^transmission\s+used\b/', $normalized) === 1;
     }
 
     private function isHighVoltageBattery(string $text): bool
@@ -251,7 +258,7 @@ final class PartsPricingCommodityClassifier
     private function isAmbiguous(string $text): bool
     {
         $sparkAccessory = preg_match('/\bspark\s*plugs?\b/', $text) === 1
-            && preg_match('/\b(wires?|coils?|boots?|cables?|sockets?|gap)\b/', $text) === 1;
+            && preg_match('/\b(wires?|coils?|boots?|cables?|sockets?|gap|tubes?|seals?)\b/', $text) === 1;
         $oilComponent = preg_match('/\boil\b/', $text) === 1
             && preg_match('/\b(filters?|lines?|housings?|coolers?|pumps?|seals?|gaskets?|pans?|drains?|sensors?|caps?|pressure|switches?)\b/', $text) === 1;
         $batteryAccessory = preg_match('/\bbatter(?:y|ies)\b/', $text) === 1

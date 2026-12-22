@@ -45,7 +45,13 @@ test('filters fluids brakes and high-cost assemblies stay distinct', function ()
         ->and($classifier->classify(null, 'Full Synthetic Mobil1 Motor Oil 5W-30'))->toMatchArray(['category' => 'fluids', 'confidence' => 'high'])
         ->and($classifier->classify(null, 'HV Battery'))->toMatchArray(['category' => 'high_cost_assemblies', 'confidence' => 'high'])
         ->and($classifier->classify(null, 'Hybrid Battery'))->toMatchArray(['category' => 'high_cost_assemblies', 'confidence' => 'high'])
-        ->and($classifier->classify(null, 'Remanufactured Transmission'))->toMatchArray(['category' => 'high_cost_assemblies', 'confidence' => 'high']);
+        ->and($classifier->classify(null, 'Remanufactured Transmission'))->toMatchArray(['category' => 'high_cost_assemblies', 'confidence' => 'high'])
+        ->and($classifier->classify(null, 'Engine'))->toMatchArray(['category' => 'high_cost_assemblies', 'confidence' => 'high'])
+        ->and($classifier->classify(null, 'Transmission'))->toMatchArray(['category' => 'high_cost_assemblies', 'confidence' => 'high'])
+        ->and($classifier->classify(null, 'Transmission - Used'))->toMatchArray(['category' => 'high_cost_assemblies', 'confidence' => 'high'])
+        ->and($classifier->classify(null, 'Used Transmission, 104k miles'))->toMatchArray(['category' => 'high_cost_assemblies', 'confidence' => 'high'])
+        ->and($classifier->classify(null, 'JDM ENGINE'))->toMatchArray(['category' => 'high_cost_assemblies', 'confidence' => 'high'])
+        ->and($classifier->classify(null, 'Mechatronic Unit'))->toMatchArray(['category' => 'high_cost_assemblies', 'confidence' => 'high']);
 });
 
 test('unmatched descriptions stay unclassified instead of fabricating a category', function () {
@@ -77,6 +83,9 @@ test('ambiguous commodity lookalikes stay unclassified and do not become automat
     'Oil Filter Housing Gasket',
     'Transmission Mount',
     'Engine Mount',
+    'Spark Plug Tube Seals',
+    'Engine Coolant Housing',
+    'Transmission Filter',
 ]);
 
 test('reliable fluid and spark plug descriptions still classify', function () {
