@@ -242,6 +242,9 @@ test('shop settings parts tab shows parts pricing controls', function () {
         ->assertSee('Pricing Method')
         ->assertSee('Scenario comparison')
         ->assertSee('Compare scenarios')
+        ->assertSee('Eligible revenue')
+        ->assertSee('Verified profit')
+        ->assertSee('Parts Matrix')
         ->assertSee('Price Preview');
 });
 

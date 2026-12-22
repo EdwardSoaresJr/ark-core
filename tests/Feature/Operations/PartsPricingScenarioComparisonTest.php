@@ -148,11 +148,32 @@ test('scenario comparison uses one historical population and does not change pri
         ->and($response->json('scenarios.progressive.cost_ranges'))->not->toBeEmpty()
         ->and($response->json('scenarios.actual_historical.draftable'))->toBeFalse()
         ->and($response->json('scenarios.progressive.draftable'))->toBeTrue()
+        ->and($response->json('scenarios.current_matrix.draft.pricing_method'))->toBe('matrix')
         ->and($line->fresh()->unit_price_cents)->toBe(15000)
         ->and($line->fresh()->subtotal_cents)->toBe(15000)
         ->and($repairPal->fresh()->unit_price_cents)->toBe(9000)
         ->and(ShopSettings::current()->fresh()->partsMatrixByKey('aft-parts')['pricing_method'] ?? 'matrix')->toBe('matrix')
         ->and(ShopSettings::current()->fresh()->parts_pricing_draft)->toBeNull();
+
+    foreach (['actual_historical', 'current_matrix', 'progressive', 'progressive_with_commodities', 'target_gross_margin', 'progressive_toward_target'] as $key) {
+        $scenario = $response->json('scenarios.'.$key);
+        expect($scenario['total_revenue_cents'])->toBe($scenario['eligible_revenue_cents'] + $scenario['excluded_revenue_cents'])
+            ->and($scenario['verified_gross_profit_cents'])->toBe($scenario['eligible_revenue_cents'] - $scenario['known_acquisition_cost_cents'])
+            ->and($scenario['excluded_revenue_cents'])->toBe(2500)
+            ->and($scenario['excluded_line_count'])->toBe(1)
+            ->and($scenario['preserved_line_count'])->toBe(1)
+            ->and($scenario['preserved_revenue_cents'])->toBe(9000)
+            ->and($scenario['eligible_line_count'])->toBe(4);
+    }
+
+    expect($response->json('comparison_population.line_count'))->toBe(5)
+        ->and($response->json('comparison_population.excluded_revenue_cents'))->toBe(2500)
+        ->and($response->json('comparison_population.preserved_revenue_cents'))->toBe(9000)
+        ->and($response->json('scenarios.actual_historical.total_revenue_cents'))->toBe(32300)
+        ->and($response->json('scenarios.actual_historical.eligible_revenue_cents'))->toBe(29800)
+        ->and($response->json('scenarios.actual_historical.verified_gross_profit_cents'))->toBe(
+            $response->json('scenarios.actual_historical.eligible_revenue_cents') - $response->json('scenarios.actual_historical.known_acquisition_cost_cents')
+        );
 });
 
 test('saving a compared scenario as a draft does not activate pricing', function () {

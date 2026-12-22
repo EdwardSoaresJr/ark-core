@@ -247,6 +247,18 @@ class PartsPricingScenarioComparator
                 : 'Completed sold work, including paid closes that are not yet posted',
             'line_count' => $lines->count(),
             'repair_order_count' => $historical['repair_order_count'] ?? 0,
+            'comparison_population' => [
+                'line_count' => $lines->count(),
+                'repair_order_count' => $historical['repair_order_count'] ?? 0,
+                'total_revenue_cents' => $historical['total_revenue_cents'] ?? ($historical['parts_revenue_cents'] ?? 0),
+                'eligible_line_count' => $historical['eligible_line_count'] ?? 0,
+                'excluded_line_count' => $historical['excluded_line_count'] ?? 0,
+                'preserved_line_count' => $historical['preserved_line_count'] ?? 0,
+                'eligible_revenue_cents' => $historical['historical_eligible_revenue_cents'] ?? ($historical['eligible_revenue_cents'] ?? 0),
+                'excluded_revenue_cents' => $historical['excluded_revenue_cents'] ?? 0,
+                'preserved_revenue_cents' => $historical['preserved_revenue_cents'] ?? 0,
+                'known_acquisition_cost_cents' => $historical['known_acquisition_cost_cents'] ?? ($historical['acquisition_cost_cents'] ?? 0),
+            ],
             'matrix_key' => $matrixKey,
             'commodity_options' => [
                 'spark_markup' => $sparkMarkup,
@@ -262,6 +274,9 @@ class PartsPricingScenarioComparator
             'classification' => $classification,
             'active_pricing' => [
                 'parts_revenue_cents' => $activePricing['parts_revenue_cents'] ?? null,
+                'total_revenue_cents' => $activePricing['total_revenue_cents'] ?? null,
+                'eligible_revenue_cents' => $activePricing['eligible_revenue_cents'] ?? null,
+                'excluded_revenue_cents' => $activePricing['excluded_revenue_cents'] ?? null,
                 'gross_profit_cents' => $activePricing['gross_profit_cents'] ?? null,
                 'weighted_gross_margin' => $activePricing['weighted_gross_margin'] ?? null,
                 'pricing_method' => $active['pricing_method'] ?? PartsPricingMethod::Matrix->value,
@@ -301,6 +316,11 @@ class PartsPricingScenarioComparator
         $eligibleRevenue = 0;
         $eligibleSimulated = 0;
         $eligibleCost = 0;
+        $eligibleLines = 0;
+        $excludedRevenue = 0;
+        $excludedLines = 0;
+        $preservedRevenue = 0;
+        $preservedLines = 0;
         $retailEligibleRevenue = 0;
         $retailEligibleSimulated = 0;
         $retailEligibleCost = 0;
@@ -352,6 +372,7 @@ class PartsPricingScenarioComparator
             $simulated = $historicalSell;
             $extendedCost = 0;
             $eligible = false;
+            $preserved = false;
 
             if ($line->part_source === PartLineSource::CustomerSupplied || $line->part_source === PartLineSource::CustomerSupplied->value) {
                 $this->bump($excluded, 'customer_supplied', $historicalSell);
@@ -367,10 +388,12 @@ class PartsPricingScenarioComparator
                 $this->bump($excluded, 'restricted_channel', $historicalSell);
                 $extendedCost = $this->totals->lineTotalCents($quantity, (int) $costCents);
                 $eligible = true;
+                $preserved = true;
                 $simulated = $historicalSell;
             } elseif (! $repriceOverrides && (bool) $line->is_overridden) {
                 $extendedCost = $this->totals->lineTotalCents($quantity, (int) $costCents);
                 $eligible = true;
+                $preserved = true;
                 $simulated = $historicalSell;
             } elseif ($mode === 'historical') {
                 $extendedCost = $this->totals->lineTotalCents($quantity, (int) $costCents);
@@ -430,14 +453,22 @@ class PartsPricingScenarioComparator
             $orderSimulated[$line->repair_order_id] = ($orderSimulated[$line->repair_order_id] ?? 0) + $simulated;
 
             if ($eligible) {
+                $eligibleLines++;
                 $eligibleCost += $extendedCost;
                 $eligibleRevenue += $historicalSell;
                 $eligibleSimulated += $simulated;
+                if ($preserved) {
+                    $preservedLines++;
+                    $preservedRevenue += $simulated;
+                }
                 if (! $restricted && ($line->pricing_matrix_key ?? null) !== 'fluids') {
                     $retailEligibleRevenue += $historicalSell;
                     $retailEligibleSimulated += $simulated;
                     $retailEligibleCost += $extendedCost;
                 }
+            } else {
+                $excludedLines++;
+                $excludedRevenue += $simulated;
             }
 
             $byChannel[$channel] ??= [
@@ -509,11 +540,21 @@ class PartsPricingScenarioComparator
             'draftable' => $draft !== null,
             'draft' => $draft,
             'parts_revenue_cents' => $simulatedRevenue,
+            'total_revenue_cents' => $simulatedRevenue,
+            'eligible_revenue_cents' => $eligibleSimulated,
+            'excluded_revenue_cents' => $excludedRevenue,
+            'preserved_revenue_cents' => $preservedRevenue,
+            'eligible_line_count' => $eligibleLines,
+            'excluded_line_count' => $excludedLines,
+            'preserved_line_count' => $preservedLines,
             'acquisition_cost_cents' => $eligibleCost,
+            'known_acquisition_cost_cents' => $eligibleCost,
             'gross_profit_cents' => $simulatedProfit,
+            'verified_gross_profit_cents' => $simulatedProfit,
             'weighted_gross_margin' => $this->margin($simulatedProfit, $eligibleSimulated),
             'retail_only_margin' => $this->margin($retailEligibleSimulated - $retailEligibleCost, $retailEligibleSimulated),
             'historical_parts_revenue_cents' => $historicalRevenue,
+            'historical_eligible_revenue_cents' => $eligibleRevenue,
             'historical_gross_profit_cents' => $historicalProfit,
             'historical_weighted_gross_margin' => $this->margin($historicalProfit, $eligibleRevenue),
             'repair_order_count' => count($orderHistorical),

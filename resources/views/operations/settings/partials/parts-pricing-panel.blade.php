@@ -232,6 +232,21 @@
     <div class="mt-4" x-show="comparison" x-cloak>
         <div class="small text-secondary mb-2" x-text="comparisonSummary()"></div>
 
+        <dl class="row small mb-3">
+            <dt class="col-7">Comparison population</dt>
+            <dd class="col-5" x-text="populationCountLabel()"></dd>
+            <dt class="col-7">Total parts revenue</dt>
+            <dd class="col-5" x-text="money(comparison?.comparison_population?.total_revenue_cents)"></dd>
+            <dt class="col-7">Eligible revenue</dt>
+            <dd class="col-5" x-text="money(comparison?.comparison_population?.eligible_revenue_cents)"></dd>
+            <dt class="col-7">Excluded revenue</dt>
+            <dd class="col-5" x-text="money(comparison?.comparison_population?.excluded_revenue_cents)"></dd>
+            <dt class="col-7">Preserved selling prices</dt>
+            <dd class="col-5" x-text="preservedPopulationLabel()"></dd>
+            <dt class="col-7">Known acquisition cost</dt>
+            <dd class="col-5" x-text="money(comparison?.comparison_population?.known_acquisition_cost_cents)"></dd>
+        </dl>
+
         <div class="row g-3 mb-3">
             <template x-for="metric in chartMetrics" :key="metric.key">
                 <div class="col-12 col-xl-4">
@@ -255,12 +270,13 @@
 
         <div class="table-responsive">
             <table class="table table-sm align-middle">
+                <caption class="visually-hidden">Profitability on the eligible comparison population</caption>
                 <thead>
                     <tr>
                         <th>Scenario</th>
-                        <th>Revenue</th>
-                        <th>Cost</th>
-                        <th>Profit</th>
+                        <th>Eligible revenue</th>
+                        <th>Known cost</th>
+                        <th>Verified profit</th>
                         <th>Margin</th>
                         <th>Vs historical</th>
                         <th>Vs active</th>
@@ -274,13 +290,39 @@
                                 <button type="button" class="btn btn-link p-0 text-start" @click="selectedKey = row.key" x-text="row.short"></button>
                                 <div class="small text-danger" x-show="row.scenario.ok === false" x-text="row.scenario.message"></div>
                             </td>
-                            <td x-text="money(row.scenario.parts_revenue_cents)"></td>
-                            <td x-text="money(row.scenario.acquisition_cost_cents)"></td>
-                            <td x-text="money(row.scenario.gross_profit_cents)"></td>
+                            <td x-text="money(row.scenario.eligible_revenue_cents)"></td>
+                            <td x-text="money(row.scenario.known_acquisition_cost_cents)"></td>
+                            <td x-text="money(row.scenario.verified_gross_profit_cents)"></td>
                             <td x-text="percent(row.scenario.weighted_gross_margin)"></td>
                             <td x-text="signedMoney(row.scenario.gross_profit_vs_historical_cents)"></td>
                             <td x-text="signedMoney(row.scenario.gross_profit_vs_active_cents)"></td>
                             <td x-text="orderMoveLabel(row.scenario)"></td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="table-responsive mt-2">
+            <table class="table table-sm align-middle">
+                <caption class="visually-hidden">Total, eligible, excluded, and preserved revenue by scenario</caption>
+                <thead>
+                    <tr>
+                        <th>Scenario</th>
+                        <th>Total revenue</th>
+                        <th>Eligible revenue</th>
+                        <th>Excluded revenue</th>
+                        <th>Preserved sales</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <template x-for="row in scenarioRows()" :key="'rev-' + row.key">
+                        <tr :class="selectedKey === row.key ? 'table-active' : ''">
+                            <td x-text="row.short"></td>
+                            <td x-text="money(row.scenario.total_revenue_cents)"></td>
+                            <td x-text="money(row.scenario.eligible_revenue_cents)"></td>
+                            <td x-text="money(row.scenario.excluded_revenue_cents)"></td>
+                            <td x-text="money(row.scenario.preserved_revenue_cents)"></td>
                         </tr>
                     </template>
                 </tbody>
@@ -294,6 +336,20 @@
             </div>
             <div class="small text-secondary mb-2" x-show="selectedScenario()?.recommendation" x-text="recommendationSummary()"></div>
             <dl class="row small mb-3">
+                <dt class="col-7">Total parts revenue</dt>
+                <dd class="col-5" x-text="money(selectedScenario()?.total_revenue_cents)"></dd>
+                <dt class="col-7">Eligible revenue</dt>
+                <dd class="col-5" x-text="money(selectedScenario()?.eligible_revenue_cents)"></dd>
+                <dt class="col-7">Excluded revenue</dt>
+                <dd class="col-5" x-text="money(selectedScenario()?.excluded_revenue_cents)"></dd>
+                <dt class="col-7">Preserved selling prices</dt>
+                <dd class="col-5" x-text="money(selectedScenario()?.preserved_revenue_cents)"></dd>
+                <dt class="col-7">Known acquisition cost</dt>
+                <dd class="col-5" x-text="money(selectedScenario()?.known_acquisition_cost_cents)"></dd>
+                <dt class="col-7">Verified gross profit</dt>
+                <dd class="col-5" x-text="money(selectedScenario()?.verified_gross_profit_cents)"></dd>
+                <dt class="col-7">Weighted gross margin</dt>
+                <dd class="col-5" x-text="percent(selectedScenario()?.weighted_gross_margin)"></dd>
                 <dt class="col-7">Average repair order impact</dt>
                 <dd class="col-5" x-text="signedMoney(selectedScenario()?.average_repair_order_delta_cents)"></dd>
                 <dt class="col-7">Median repair order impact</dt>
@@ -392,7 +448,7 @@
             </div>
 
             <div class="mt-3">
-                <div class="small text-secondary mb-1">Missing cost and excluded lines</div>
+                <div class="small text-secondary mb-1">Excluded costs and preserved selling prices</div>
                 <dl class="row small mb-2">
                     <template x-for="item in excludedRows()" :key="item.key">
                         <div class="contents">
@@ -449,8 +505,8 @@
             chartMetrics: [],
             init() {
                 this.chartMetrics = [
-                    { key: 'revenue', label: 'Parts revenue', format: (scenario) => this.money(scenario?.parts_revenue_cents), width: (scenario) => this.metricWidth(scenario?.parts_revenue_cents, 'parts_revenue_cents') },
-                    { key: 'profit', label: 'Gross profit', format: (scenario) => this.money(scenario?.gross_profit_cents), width: (scenario) => this.metricWidth(scenario?.gross_profit_cents, 'gross_profit_cents') },
+                    { key: 'revenue', label: 'Eligible parts revenue', format: (scenario) => this.money(scenario?.eligible_revenue_cents), width: (scenario) => this.metricWidth(scenario?.eligible_revenue_cents, 'eligible_revenue_cents') },
+                    { key: 'profit', label: 'Verified gross profit', format: (scenario) => this.money(scenario?.verified_gross_profit_cents), width: (scenario) => this.metricWidth(scenario?.verified_gross_profit_cents, 'verified_gross_profit_cents') },
                     { key: 'margin', label: 'Weighted gross margin', format: (scenario) => this.percent(scenario?.weighted_gross_margin), width: (scenario) => this.metricWidth(scenario?.weighted_gross_margin, 'weighted_gross_margin') },
                 ];
                 this.loadMatrix();
@@ -593,6 +649,14 @@
             comparisonSummary() {
                 if (! this.comparison) return '';
                 return (this.comparison.line_count || 0) + ' part lines · ' + (this.comparison.repair_order_count || 0) + ' repair orders · ' + (this.comparison.population_label || '');
+            },
+            populationCountLabel() {
+                const population = this.comparison?.comparison_population || {};
+                return (population.eligible_line_count || 0) + ' eligible · ' + (population.excluded_line_count || 0) + ' excluded · ' + (population.preserved_line_count || 0) + ' preserved';
+            },
+            preservedPopulationLabel() {
+                const population = this.comparison?.comparison_population || {};
+                return (population.preserved_line_count || 0) + ' lines · ' + this.money(population.preserved_revenue_cents || 0);
             },
             recommendationSummary() {
                 const recommendation = this.selectedScenario()?.recommendation;

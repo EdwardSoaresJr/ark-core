@@ -66,16 +66,17 @@ class PartsPricingScenarioCompareCommand extends Command
             $rows[] = [
                 $key,
                 $scenario['label'],
-                $this->money($scenario['parts_revenue_cents'] ?? 0),
+                $this->money($scenario['total_revenue_cents'] ?? ($scenario['parts_revenue_cents'] ?? 0)),
+                $this->money($scenario['eligible_revenue_cents'] ?? 0),
+                $this->money($scenario['excluded_revenue_cents'] ?? 0),
                 $this->money($scenario['acquisition_cost_cents'] ?? 0),
                 $this->money($scenario['gross_profit_cents'] ?? 0),
                 ($scenario['weighted_gross_margin'] ?? 'n/a').'%',
-                ($scenario['retail_only_margin'] ?? 'n/a').'%',
             ];
         }
 
         $this->table(
-            ['Scenario', 'Label', 'Parts revenue', 'Acquisition cost', 'Gross profit', 'Weighted GM', 'Retail GM'],
+            ['Scenario', 'Label', 'Total revenue', 'Eligible revenue', 'Excluded revenue', 'Known cost', 'Verified profit', 'Weighted GM'],
             $rows,
         );
 
