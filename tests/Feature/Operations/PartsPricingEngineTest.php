@@ -257,7 +257,8 @@ test('shop settings parts tab shows parts pricing controls', function () {
         ->assertSee('if (draft && draft.key) {
                     this.matrixKey = draft.key;
                 }
-                this.loadMatrix();', false);
+                this.loadMatrix();', false)
+        ->assertSee('select.value = this.matrixKey;', false);
 });
 
 test('historical simulation excludes unknown cost and preserves repairpal selling prices', function () {

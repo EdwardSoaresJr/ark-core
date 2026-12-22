@@ -600,7 +600,7 @@
         return {
             matrices,
             presets: Object.values(presets || {}),
-            matrixKey: matrices[0]?.key || '',
+            matrixKey: (draft && draft.key) ? draft.key : (matrices[0]?.key || ''),
             method: 'matrix',
             targetMargin: '45.00',
             points: [],
@@ -653,6 +653,12 @@
                 if (draft && draft.key) {
                     this.applyDraft(draft);
                 }
+                this.$nextTick(() => {
+                    const select = document.getElementById('parts-pricing-matrix');
+                    if (select && this.matrixKey) {
+                        select.value = this.matrixKey;
+                    }
+                });
             },
             currentMatrix() {
                 return this.matrices.find((matrix) => matrix.key === this.matrixKey) || this.matrices[0];
