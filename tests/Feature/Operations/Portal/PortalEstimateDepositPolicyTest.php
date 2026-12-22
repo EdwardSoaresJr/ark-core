@@ -57,6 +57,8 @@ test('labor-only approved estimate requires no deposit and still allows a volunt
         ->assertOk()
         ->assertSee('Thank you for approving your estimate.')
         ->assertSee('No deposit is required. You may make an advance payment toward your approved repairs.')
+        ->assertDontSee('Continue to pay deposit')
+        ->assertDontSee('you’ll pay the deposit on the next step')
         ->assertSee('$638.78')
         ->assertDontSee('needed before we can schedule')
         ->assertDontSee('Nothing left to collect. Another payment is already recorded or still in progress.')
@@ -67,6 +69,36 @@ test('labor-only approved estimate requires no deposit and still allows a volunt
         'approval_id' => $approval->id,
     ])->assertOk()
         ->assertJsonPath('attempt.amount_cents', 63878);
+});
+
+test('labor-only estimate does not promise a deposit before authorization', function () {
+    fakeHostedPlatformPaymentCapture();
+    depositPolicyRepairOrder(laborCents: 63878);
+
+    $this->get(route('portal.estimates.show', ['token' => depositPolicyPlainToken()]))
+        ->assertOk()
+        ->assertSee('Approve all services')
+        ->assertDontSee('Continue to pay deposit')
+        ->assertDontSee('you can pay the requested deposit')
+        ->assertDontSee('needed before we can schedule');
+});
+
+test('changing shop deposit policy does not rewrite another repair order or its payments', function () {
+    fakeHostedPlatformPaymentCapture();
+    [$repairOrder, , $concern] = depositPolicyRepairOrder(laborCents: 20000, partsCents: 15000);
+    authorizeDepositPolicyEstimate($concern);
+    $repairOrder->forceFill(['requested_deposit_cents' => 15000])->save();
+    app(RecordLedgerEntryAction::class)->recordDeposit($repairOrder->fresh(), 5000, PaymentMethod::Cash);
+
+    ShopSettings::reloadCurrent()->update([
+        'deposit_policy_mode' => ShopDepositPolicyMode::AutomaticTotal->value,
+        'deposit_amount_kind' => 'full',
+        'deposit_required_before_scheduling' => true,
+    ]);
+
+    expect($repairOrder->fresh()->requested_deposit_cents)->toBe(15000)
+        ->and(app(RepairOrderDepositPolicy::class)->requiredDepositCents($repairOrder->fresh()))->toBe(15000)
+        ->and(app(PortalEstimatePaymentEligibility::class)->forRepairOrder($repairOrder->fresh())['collected_cents'])->toBe(5000);
 });
 
 test('manual parts deposit request is outstanding without blocking scheduling', function () {

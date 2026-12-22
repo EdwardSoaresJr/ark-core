@@ -115,7 +115,7 @@
                 @endphp
                 @include('portal.partials._authorization-record', [
                     'record' => \App\Ark\Operations\Portal\PortalCustomerAuthorizationPresentation::fromSessionFlash($portalAuthorization),
-                    'title' => ($authorizationFromSession ?? false) ? 'You’re all set' : 'We have your approval',
+                    'title' => 'We have your approval',
                     'intro' => ($authorizationFromSession ?? false)
                         ? $justSubmittedIntro
                         : 'Thanks - your estimate choices are already with us.',

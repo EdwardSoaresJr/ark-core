@@ -106,7 +106,7 @@ test('portal customer can approve recommended concerns', function () {
 
     $this->get(route('portal.estimates.show', ['token' => portalAuthorizationPlainToken()]))
         ->assertOk()
-        ->assertSee('You’re all set')
+        ->assertSee('We have your approval')
         ->assertSee('What happens next')
         ->assertSee('Thank you for approving your estimate')
         ->assertDontSee('Submit authorization');
@@ -558,7 +558,7 @@ test('portal estimate does not claim payment received when an invoice is issued 
 
     $this->get(route('portal.estimates.show', ['token' => portalAuthorizationPlainToken()]))
         ->assertOk()
-        ->assertSee('You’re all set')
+        ->assertSee('We have your approval')
         ->assertSee('Balance due')
         ->assertDontSee('has your approval and payment')
         ->assertDontSee('The shop has been notified')

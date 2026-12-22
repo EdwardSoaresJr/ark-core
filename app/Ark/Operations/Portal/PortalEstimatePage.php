@@ -7,6 +7,7 @@ use App\Ark\Operations\Documents\EstimateDocument;
 use App\Ark\Operations\Documents\EstimateDocumentService;
 use App\Ark\Operations\Evidence\EvidenceProjection;
 use App\Ark\Operations\Evidence\RecordEvidenceCustomerPresentedAction;
+use App\Ark\Operations\Financial\RepairOrderDepositPolicy;
 use App\Ark\Operations\Payments\CardPresentCaptureProjection;
 use App\Ark\Operations\Presentation\CustomerEstimatePresentation;
 use App\Ark\Operations\RepairOrders\BillableWorkReadiness;
@@ -186,7 +187,8 @@ final class PortalEstimatePage
             'approvedWorkRemovedSinceApproval' => $this->authorization->approvedWorkRemovedSinceApproval($repairOrder),
             'portalAuthorization' => $portalAuthorization,
             'authorizationFromSession' => $authorizationFromSession,
-            'depositEnabled' => $this->capture->portalPayEnabled(),
+            'depositEnabled' => $this->capture->portalPayEnabled()
+                && app(RepairOrderDepositPolicy::class)->projectedRequiredDepositCents($repairOrder) > 0,
             'depositCollected' => $depositCollected,
             'payingRemaining' => $payingRemaining,
             'collectionSummary' => $collectionSummary,

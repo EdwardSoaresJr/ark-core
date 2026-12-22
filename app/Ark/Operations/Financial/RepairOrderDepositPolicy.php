@@ -30,13 +30,41 @@ final class RepairOrderDepositPolicy
 
     public function requiredDepositCents(RepairOrder $repairOrder, ?ShopSettings $settings = null): int
     {
+        return $this->requiredDepositCentsForBasis(
+            $repairOrder,
+            $this->approvedAmountCents($repairOrder),
+            $this->approvedPartsSubtotalCents($repairOrder),
+            $settings,
+        );
+    }
+
+    public function projectedRequiredDepositCents(RepairOrder $repairOrder, ?ShopSettings $settings = null): int
+    {
+        if ($this->approvedAmountCents($repairOrder) > 0) {
+            return $this->requiredDepositCents($repairOrder, $settings);
+        }
+
+        $recommended = $this->totals->recommendedTotalsForRead($repairOrder);
+
+        return $this->requiredDepositCentsForBasis(
+            $repairOrder,
+            max(0, $recommended->totalCents()),
+            max(0, $recommended->partsCents()),
+            $settings,
+        );
+    }
+
+    private function requiredDepositCentsForBasis(
+        RepairOrder $repairOrder,
+        int $basisTotalCents,
+        int $basisPartsCents,
+        ?ShopSettings $settings = null,
+    ): int {
         $settings ??= ShopSettings::current();
-        $approved = $this->approvedAmountCents($repairOrder);
-        $parts = $this->approvedPartsSubtotalCents($repairOrder);
         $requested = $this->explicitlyRequestedDepositCents($repairOrder);
 
         if ($repairOrder->requested_deposit_cents !== null) {
-            return min(max(0, (int) $repairOrder->requested_deposit_cents), max($approved, $requested));
+            return min(max(0, (int) $repairOrder->requested_deposit_cents), max($basisTotalCents, $requested));
         }
 
         return match ($this->mode($repairOrder, $settings)) {
@@ -44,13 +72,13 @@ final class RepairOrderDepositPolicy
             ShopDepositPolicyMode::Manual => $requested,
             ShopDepositPolicyMode::AutomaticParts => $this->automaticAmountCents(
                 $settings,
-                $this->automaticPartsBasisCents($repairOrder, $settings, $parts),
-                $approved,
+                $this->automaticPartsBasisCents($repairOrder, $settings, $basisPartsCents),
+                $basisTotalCents,
             ),
             ShopDepositPolicyMode::AutomaticTotal => $this->automaticAmountCents(
                 $settings,
-                $approved,
-                $approved,
+                $basisTotalCents,
+                $basisTotalCents,
             ),
         };
     }

@@ -216,7 +216,7 @@
         @endif
         @if ($depositEnabled ?? false)
             <p class="mt-2 text-center text-xs leading-5 text-slate-600">
-                After you send your choices, you’ll pay the deposit on the next step if one is required.
+                After you send your choices, you can pay the requested deposit.
             </p>
         @endif
     </div>
