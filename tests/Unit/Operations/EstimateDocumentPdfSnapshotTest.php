@@ -4,6 +4,7 @@ use App\Ark\Operations\Documents\EstimateDocument;
 use App\Ark\Operations\Documents\EstimateDocumentPdfSnapshot;
 use App\Ark\Operations\Documents\EstimateSnapshotBuilder;
 use App\Ark\Operations\Documents\InvoicePdfFinancialSnapshot;
+use App\Ark\Operations\Financial\CustomerEstimateStatusAwareTotalsPresentation;
 use App\Ark\Operations\RepairOrders\ApprovalForecastProjection;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Operations\RepairOrders\RepairOrderStatus;
@@ -36,7 +37,12 @@ it('builds a renderable snapshot from live repair order when import snapshot is 
             'totals' => ['total_cents' => 120000],
         ]);
 
-    $resolved = (new EstimateDocumentPdfSnapshot($builder, app(InvoicePdfFinancialSnapshot::class), app(ApprovalForecastProjection::class)))->resolve($document);
+    $resolved = (new EstimateDocumentPdfSnapshot(
+        $builder,
+        app(InvoicePdfFinancialSnapshot::class),
+        app(ApprovalForecastProjection::class),
+        app(CustomerEstimateStatusAwareTotalsPresentation::class),
+    ))->resolve($document);
 
     expect($resolved['repair_order']['repair_order_id'])->toBe(88001)
         ->and($resolved['totals']['total_cents'])->toBe(99900);
@@ -73,7 +79,12 @@ it('builds estimate pdf data from live repair order while estimate is still open
             'totals' => ['total_cents' => 25000],
         ]);
 
-    $resolved = (new EstimateDocumentPdfSnapshot($builder, app(InvoicePdfFinancialSnapshot::class), app(ApprovalForecastProjection::class)))->resolve($document);
+    $resolved = (new EstimateDocumentPdfSnapshot(
+        $builder,
+        app(InvoicePdfFinancialSnapshot::class),
+        app(ApprovalForecastProjection::class),
+        app(CustomerEstimateStatusAwareTotalsPresentation::class),
+    ))->resolve($document);
 
     expect($resolved['concerns'][0]['summary'])->toBe('Live concern')
         ->and($resolved['totals']['total_cents'])->toBe(25000);
