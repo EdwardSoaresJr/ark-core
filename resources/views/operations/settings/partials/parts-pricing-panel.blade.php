@@ -646,9 +646,11 @@
                     { key: 'profit', label: 'Verified gross profit', format: (scenario) => this.money(scenario?.verified_gross_profit_cents), width: (scenario) => this.metricWidth(scenario?.verified_gross_profit_cents, 'verified_gross_profit_cents') },
                     { key: 'margin', label: 'Weighted gross margin', format: (scenario) => this.percent(scenario?.weighted_gross_margin), width: (scenario) => this.metricWidth(scenario?.weighted_gross_margin, 'weighted_gross_margin') },
                 ];
-                this.loadMatrix();
                 if (draft && draft.key) {
                     this.matrixKey = draft.key;
+                }
+                this.loadMatrix();
+                if (draft && draft.key) {
                     this.applyDraft(draft);
                 }
             },

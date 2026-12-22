@@ -253,7 +253,11 @@ test('shop settings parts tab shows parts pricing controls', function () {
         ->assertSee('Completed sold work')
         ->assertSee('Posted sales')
         ->assertSee('Payment-based collected work')
-        ->assertSee('Unposted paid-close work');
+        ->assertSee('Unposted paid-close work')
+        ->assertSee('if (draft && draft.key) {
+                    this.matrixKey = draft.key;
+                }
+                this.loadMatrix();', false);
 });
 
 test('historical simulation excludes unknown cost and preserves repairpal selling prices', function () {

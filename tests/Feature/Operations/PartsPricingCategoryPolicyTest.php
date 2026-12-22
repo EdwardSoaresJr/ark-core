@@ -195,6 +195,45 @@ test('a dedicated category progressive curve stays on the draft', function () {
         ->and(ShopSettings::current()->fresh()->parts_category_policies)->toBeNull();
 });
 
+test('configured category policies ignore the general progressive gross profit adjustment', function () {
+    $calculator = app(\App\Ark\Operations\PartsPricing\PartsPricingCalculator::class);
+    $assigned = [
+        'key' => 'aft-parts',
+        'name' => 'Parts',
+        'pricing_method' => 'progressive',
+        'progressive_points' => \App\Ark\Operations\PartsPricing\PartsPricingPresets::find('lugsnplugs-recommended')['points'],
+        'gross_profit_adjustment' => '107.24',
+        'extrapolation' => 'final_ratio',
+    ];
+    $battery = PartsPricingCategoryCatalog::calculatorMatrix([
+        'key' => 'batteries',
+        'name' => 'Batteries',
+        'policy' => 'matrix',
+        'rows' => [[
+            'min_cost' => '0.00',
+            'max_cost' => null,
+            'markup_percentage' => '50.00',
+            'sort_order' => 1,
+        ]],
+    ], $assigned);
+    $assembly = PartsPricingCategoryCatalog::calculatorMatrix([
+        'key' => 'high_cost_assemblies',
+        'name' => 'Assemblies',
+        'policy' => 'progressive',
+        'gross_profit_adjustment' => '100.00',
+        'progressive_points' => [
+            ['cost' => '0.00', 'sell' => '0.00'],
+            ['cost' => '1000.00', 'sell' => '1450.00'],
+            ['cost' => '2500.00', 'sell' => '3500.00'],
+            ['cost' => '5000.00', 'sell' => '6600.00'],
+        ],
+    ], $assigned);
+
+    expect($calculator->suggest(10000, $battery)['suggested_price_cents'])->toBe(15000)
+        ->and($calculator->suggest(10000, $assembly)['suggested_price_cents'])->toBe(14500)
+        ->and($calculator->suggest(10000, $assigned)['suggested_price_cents'])->not->toBe(14500);
+});
+
 test('advisor cannot activate category pricing', function () {
     $this->actingAs(User::factory()->create()->assignRole(ArkRole::Advisor->value));
 
