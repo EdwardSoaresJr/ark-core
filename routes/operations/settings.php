@@ -296,6 +296,10 @@ Route::middleware('permission:'.ArkCapability::SettingsManage->value)->group(fun
 
     Route::post('/app/settings/shop/parts-pricing/preview', [\App\Ark\Operations\Settings\PartsPricingSettingsController::class, 'preview'])
         ->name('operations.settings.shop.parts-pricing.preview');
+    Route::post('/app/settings/shop/parts-pricing/categories/draft', [\App\Ark\Operations\Settings\PartsPricingSettingsController::class, 'saveCategoryDraft'])
+        ->name('operations.settings.shop.parts-pricing.categories.draft');
+    Route::post('/app/settings/shop/parts-pricing/categories/activate', [\App\Ark\Operations\Settings\PartsPricingSettingsController::class, 'activateCategoryPolicies'])
+        ->name('operations.settings.shop.parts-pricing.categories.activate');
     Route::post('/app/settings/shop/parts-pricing/{matrixKey}/draft', [\App\Ark\Operations\Settings\PartsPricingSettingsController::class, 'saveDraft'])
         ->name('operations.settings.shop.parts-pricing.draft');
     Route::post('/app/settings/shop/parts-pricing/{matrixKey}/activate', [\App\Ark\Operations\Settings\PartsPricingSettingsController::class, 'activate'])

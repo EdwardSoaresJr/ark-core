@@ -4,6 +4,7 @@ namespace App\Ark\Operations\Settings;
 
 use App\Ark\Operations\Financial\EstimateTotalsCalculator;
 use App\Ark\Operations\PartsPricing\PartsPricingCalculator;
+use App\Ark\Operations\PartsPricing\PartsPricingCategoryCatalog;
 use App\Ark\Operations\PartsPricing\PartsPricingConfiguration;
 use App\Ark\Operations\PartsPricing\PartsPricingHistoricalSimulator;
 use App\Ark\Operations\PartsPricing\PartsPricingMethod;
@@ -113,6 +114,7 @@ class PartsPricingSettingsController
 
             $this->financialSettings->stampLivingRepairOrdersWithCurrentCommercialPricingProfile($settings);
             $this->financialSettings->ensureLivingCommercialProfilesIncludePartsMatrices($settings);
+            $this->financialSettings->ensureLivingCommercialProfilesIncludeCategoryPolicies($settings);
 
             $matrices = collect($settings->parts_matrices ?: ShopSettings::DEFAULT_PARTS_MATRICES)
                 ->map(function (array $matrix) use ($draft, $matrixKey): array {
@@ -201,11 +203,13 @@ class PartsPricingSettingsController
             'target_gross_margin' => ['nullable', 'numeric', 'min:0', 'max:99.99'],
             'blended_target_margin' => ['nullable', 'numeric', 'min:0', 'max:99.99'],
             'blended_scope' => ['nullable', Rule::in(['repriceable_retail', 'entire_population'])],
-            'spark_markup' => ['nullable', 'numeric', 'min:0', 'max:400'],
-            'battery_markup' => ['nullable', 'numeric', 'min:0', 'max:400'],
-            'wiper_markup' => ['nullable', 'numeric', 'min:0', 'max:400'],
             'include_low_confidence' => ['nullable', 'boolean'],
+            'category_policies' => ['nullable', 'array'],
         ]);
+
+        $categoryPolicies = isset($data['category_policies'])
+            ? PartsPricingCategoryCatalog::normalizePolicies($data['category_policies'])
+            : ShopSettings::current()->categoryPolicyDraft();
 
         $result = $this->comparator->compare(
             Carbon::parse($data['from'])->startOfDay(),
@@ -219,14 +223,72 @@ class PartsPricingSettingsController
                 'target_gross_margin' => isset($data['target_gross_margin']) ? (string) $data['target_gross_margin'] : null,
                 'blended_target_margin' => isset($data['blended_target_margin']) ? (string) $data['blended_target_margin'] : '40.00',
                 'blended_scope' => $data['blended_scope'] ?? 'entire_population',
-                'spark_markup' => isset($data['spark_markup']) ? (string) $data['spark_markup'] : '20.00',
-                'battery_markup' => isset($data['battery_markup']) ? (string) $data['battery_markup'] : '20.00',
-                'wiper_markup' => isset($data['wiper_markup']) ? (string) $data['wiper_markup'] : '20.00',
                 'include_low_confidence' => (bool) ($data['include_low_confidence'] ?? false),
+                'category_policies' => $categoryPolicies,
             ],
         );
 
         return response()->json($result, ($result['ok'] ?? false) ? 200 : 422);
+    }
+
+    public function saveCategoryDraft(Request $request): JsonResponse
+    {
+        $policies = $this->validatedCategoryPolicies($request);
+        $settings = ShopSettings::current();
+        $settings->update([
+            'parts_category_pricing_draft' => [
+                'policies' => $policies,
+                'saved_at' => now()->toIso8601String(),
+            ],
+        ]);
+        ShopSettings::forgetCurrent();
+
+        return response()->json([
+            'ok' => true,
+            'committed' => true,
+            'draft' => ShopSettings::current()->parts_category_pricing_draft,
+            'policies' => ShopSettings::current()->categoryPolicyDraft(),
+            'message' => 'Category pricing draft saved. Active pricing is unchanged.',
+        ]);
+    }
+
+    public function activateCategoryPolicies(Request $request): JsonResponse
+    {
+        $policies = $this->validatedCategoryPolicies($request);
+
+        DB::transaction(function () use ($policies): void {
+            ShopSettings::forgetCurrent();
+            $settings = ShopSettings::query()->lockForUpdate()->first() ?? ShopSettings::current();
+            ShopSettings::bindCurrent($settings);
+
+            $this->financialSettings->stampLivingRepairOrdersWithCurrentCommercialPricingProfile($settings);
+            $this->financialSettings->ensureLivingCommercialProfilesIncludePartsMatrices($settings);
+            $this->financialSettings->ensureLivingCommercialProfilesIncludeCategoryPolicies($settings);
+
+            $revisions = collect($settings->parts_category_pricing_revisions ?: [])
+                ->prepend([
+                    'activated_at' => now()->toIso8601String(),
+                    'policies' => $policies,
+                ])
+                ->take(20)
+                ->values()
+                ->all();
+
+            $settings->update([
+                'parts_category_policies' => $policies,
+                'parts_category_pricing_draft' => null,
+                'parts_category_pricing_revisions' => $revisions,
+                'commercial_pricing_profile_version' => max(1, (int) ($settings->commercial_pricing_profile_version ?? 0) + 1),
+            ]);
+            ShopSettings::forgetCurrent();
+        });
+
+        return response()->json([
+            'ok' => true,
+            'committed' => true,
+            'policies' => ShopSettings::current()->categoryPolicies(),
+            'message' => 'Category pricing activated for new work. Existing repair orders keep their stored prices.',
+        ]);
     }
 
     public function recommend(Request $request): JsonResponse
@@ -255,6 +317,55 @@ class PartsPricingSettingsController
         }
 
         return response()->json($result, ($result['ok'] ?? false) ? 200 : 422);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function validatedCategoryPolicies(Request $request): array
+    {
+        $data = $request->validate([
+            'policies' => ['required', 'array', 'min:1'],
+            'policies.*.key' => ['required', 'string', 'max:80'],
+            'policies.*.name' => ['nullable', 'string', 'max:120'],
+            'policies.*.enabled' => ['nullable', 'boolean'],
+            'policies.*.policy' => ['nullable', 'string', Rule::in(PartsPricingCategoryCatalog::policyMethods())],
+            'policies.*.assigned_matrix_key' => ['nullable', 'string', 'max:80'],
+            'policies.*.match_matrix_keys' => ['nullable'],
+            'policies.*.classification_keywords' => ['nullable'],
+            'policies.*.include_low_confidence' => ['nullable', 'boolean'],
+            'policies.*.markup_percentage' => ['nullable', 'numeric', 'min:0', 'max:400'],
+            'policies.*.rows' => ['nullable', 'array'],
+            'policies.*.target_gross_margin' => ['nullable', 'numeric', 'min:0', 'max:99.99'],
+            'policies.*.progressive_points' => ['nullable', 'array', 'max:30'],
+            'policies.*.gross_profit_adjustment' => ['nullable', 'numeric', 'min:50', 'max:150'],
+            'policies.*.custom' => ['nullable', 'boolean'],
+        ]);
+
+        $policies = PartsPricingCategoryCatalog::normalizePolicies($data['policies']);
+        $errors = [];
+        foreach ($policies as $policy) {
+            if (! PartsPricingCategoryCatalog::appliesOverlay($policy)) {
+                continue;
+            }
+            if (($policy['policy'] ?? '') === PartsPricingCategoryCatalog::POLICY_PRESERVE_HISTORICAL) {
+                continue;
+            }
+            $matrix = PartsPricingCategoryCatalog::calculatorMatrix($policy, [
+                'key' => $policy['key'],
+                'name' => $policy['name'],
+                'rows' => $policy['rows'] ?? [],
+            ]);
+            foreach ($this->calculator->validationErrors($matrix) as $error) {
+                $errors[] = ($policy['name'] ?? $policy['key']).': '.$error;
+            }
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages(['parts_category_pricing' => $errors]);
+        }
+
+        return $policies;
     }
 
     /**

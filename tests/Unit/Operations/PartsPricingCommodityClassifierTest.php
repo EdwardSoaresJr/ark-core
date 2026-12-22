@@ -10,11 +10,11 @@ test('fluids matrix key beats description heuristics', function () {
         ->toMatchArray(['category' => 'fluids', 'confidence' => 'matrix']);
 });
 
-test('filters matrix key stays an assigned category and does not become a fluids overlay', function () {
+test('filters matrix key stays an assigned filter category and does not become a fluids overlay', function () {
     $classifier = new PartsPricingCommodityClassifier;
 
     expect($classifier->classify('filters', 'Oil Filter'))
-        ->toMatchArray(['category' => 'unclassified', 'confidence' => 'matrix'])
+        ->toMatchArray(['category' => 'oil_filters', 'confidence' => 'matrix'])
         ->and($classifier->classify('filters', 'Motor Oil 5W-30'))
         ->toMatchArray(['category' => 'unclassified', 'confidence' => 'matrix']);
 });
@@ -34,6 +34,20 @@ test('high confidence commodity patterns classify spark plugs batteries and wipe
     ]);
 });
 
+test('filters fluids brakes and high-cost assemblies stay distinct', function () {
+    $classifier = new PartsPricingCommodityClassifier;
+
+    expect($classifier->classify(null, 'Oil Filter'))->toMatchArray(['category' => 'oil_filters', 'confidence' => 'high'])
+        ->and($classifier->classify(null, 'Engine Air Filter'))->toMatchArray(['category' => 'air_filters', 'confidence' => 'high'])
+        ->and($classifier->classify(null, 'Cabin Air Filter'))->toMatchArray(['category' => 'cabin_filters', 'confidence' => 'high'])
+        ->and($classifier->classify(null, 'Front Brake Pads'))->toMatchArray(['category' => 'brake_pads', 'confidence' => 'high'])
+        ->and($classifier->classify(null, 'Rear Brake Rotors'))->toMatchArray(['category' => 'brake_rotors', 'confidence' => 'high'])
+        ->and($classifier->classify(null, 'Full Synthetic Mobil1 Motor Oil 5W-30'))->toMatchArray(['category' => 'fluids', 'confidence' => 'high'])
+        ->and($classifier->classify(null, 'HV Battery'))->toMatchArray(['category' => 'high_cost_assemblies', 'confidence' => 'high'])
+        ->and($classifier->classify(null, 'Hybrid Battery'))->toMatchArray(['category' => 'high_cost_assemblies', 'confidence' => 'high'])
+        ->and($classifier->classify(null, 'Remanufactured Transmission'))->toMatchArray(['category' => 'high_cost_assemblies', 'confidence' => 'high']);
+});
+
 test('unmatched descriptions stay unclassified instead of fabricating a category', function () {
     $classifier = new PartsPricingCommodityClassifier;
 
@@ -51,8 +65,6 @@ test('ambiguous commodity lookalikes stay unclassified and do not become automat
         'confidence' => 'none',
     ]);
 })->with([
-    'Oil Filter',
-    'Engine Oil Filter',
     'Turbocharger Oil Return Line',
     'Turbocharger Oil Feed Line',
     'Upgraded Aluminum Engine Oil Filter Housing With Oil Cooler and Filter',
@@ -63,9 +75,8 @@ test('ambiguous commodity lookalikes stay unclassified and do not become automat
     'Oil Line',
     'Engine Oil Cooler',
     'Oil Filter Housing Gasket',
-    'HV Battery',
-    'Hybrid Battery',
-    'High Voltage Battery Pack',
+    'Transmission Mount',
+    'Engine Mount',
 ]);
 
 test('reliable fluid and spark plug descriptions still classify', function () {
@@ -98,8 +109,8 @@ test('bare structured oil metadata does not classify an oil filter as a fluid', 
         'parts_cart_snapshot' => ['category' => 'oil'],
         'part_classification' => 'oem',
     ]))->toMatchArray([
-        'category' => 'unclassified',
-        'confidence' => 'none',
+        'category' => 'oil_filters',
+        'confidence' => 'high',
     ]);
 });
 
@@ -114,6 +125,17 @@ test('reliable structured motor oil metadata classifies as fluids', function () 
     ]);
 });
 
+test('structured battery metadata keeps high-voltage packs off starting batteries', function () {
+    $classifier = new PartsPricingCommodityClassifier;
+
+    expect($classifier->classify(null, 'HV Battery', [
+        'parts_cart_snapshot' => ['category' => 'battery'],
+    ]))->toMatchArray([
+        'category' => 'high_cost_assemblies',
+        'confidence' => 'structured',
+    ]);
+});
+
 test('part classification is not treated as a commodity category', function () {
     $classifier = new PartsPricingCommodityClassifier;
 
@@ -122,6 +144,19 @@ test('part classification is not treated as a commodity category', function () {
     ]))->toMatchArray([
         'category' => 'unclassified',
         'confidence' => 'none',
+    ]);
+});
+
+test('custom category keywords classify only after built-in categories miss', function () {
+    $classifier = new PartsPricingCommodityClassifier;
+
+    expect($classifier->classify(null, 'Shop towel pack', [], [[
+        'key' => 'shop_supplies',
+        'custom' => true,
+        'classification_keywords' => ['shop towel'],
+    ]]))->toMatchArray([
+        'category' => 'shop_supplies',
+        'confidence' => 'high',
     ]);
 });
 

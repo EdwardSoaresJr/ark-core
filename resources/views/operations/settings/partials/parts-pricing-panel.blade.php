@@ -11,12 +11,15 @@
     ])->values();
     $partsPricingDraft = $settings->parts_pricing_draft;
     $partsPricingPresets = \App\Ark\Operations\PartsPricing\PartsPricingPresets::all();
+    $partsCategoryPolicies = $settings->categoryPolicies();
+    $partsCategoryDraft = $settings->categoryPolicyDraft();
+    $partsCategoryDraftSaved = is_array($settings->parts_category_pricing_draft);
 @endphp
 
 <div
     class="mb-4"
     data-settings-parts-pricing
-    x-data="partsPricingPanel(@js($partsPricingMatrices), @js($partsPricingDraft), @js($partsPricingPresets))"
+    x-data="partsPricingPanel(@js($partsPricingMatrices), @js($partsPricingDraft), @js($partsPricingPresets), @js($partsCategoryPolicies), @js($partsCategoryDraft), @js($partsCategoryDraftSaved))"
 >
     <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
         <div>
@@ -156,6 +159,102 @@
 
     <hr class="my-4">
 
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+        <div>
+            <div class="subheader">Category pricing</div>
+            <div class="text-secondary small">Review each category’s active policy, draft a change, and simulate the combined strategy before activation. Unconfigured categories inherit the assigned matrix. Markup is optional.</div>
+        </div>
+        <div class="small text-secondary" x-text="categoryDraftSaved ? 'Category draft saved. Active pricing is unchanged.' : 'No category draft.'"></div>
+    </div>
+    <div class="table-responsive mb-3">
+        <table class="table table-sm align-middle">
+            <caption class="visually-hidden">Category pricing policies</caption>
+            <thead>
+                <tr>
+                    <th>Category</th>
+                    <th>Active policy</th>
+                    <th>Draft policy</th>
+                    <th>Enabled</th>
+                    <th>Draft setting</th>
+                </tr>
+            </thead>
+            <tbody>
+                <template x-for="(category, index) in categoryDraft" :key="category.key">
+                    <tr>
+                        <td>
+                            <div x-text="category.name"></div>
+                            <div class="small text-secondary" x-text="category.notes || ''"></div>
+                        </td>
+                        <td x-text="activeCategoryLabel(category.key)"></td>
+                        <td>
+                            <label class="visually-hidden" :for="'parts-category-policy-' + category.key">Draft policy for <span x-text="category.name"></span></label>
+                            <select class="form-select form-select-sm" :id="'parts-category-policy-' + category.key" x-model="category.policy" @change="syncCategoryEnabled(index)">
+                                <option value="inherit">Inherit assigned matrix</option>
+                                <option value="matrix">Parts Matrix</option>
+                                <option value="target_gross_margin">Target Gross Margin</option>
+                                <option value="progressive">Progressive Pricing</option>
+                                <option value="preserve_historical">Preserve historical prices</option>
+                            </select>
+                        </td>
+                        <td>
+                            <label class="form-check mb-0">
+                                <input class="form-check-input" type="checkbox" x-model="category.enabled" :disabled="category.policy === 'inherit'">
+                                <span class="form-check-label">Use draft policy</span>
+                            </label>
+                        </td>
+                        <td>
+                            <template x-if="category.policy === 'matrix'">
+                                <div>
+                                    <label class="form-label small mb-1" :for="'parts-category-markup-' + category.key">Markup</label>
+                                    <div class="input-group input-group-sm">
+                                        <input class="form-control" :id="'parts-category-markup-' + category.key" inputmode="decimal" x-model="category.markup_percentage" @input="syncCategoryMarkup(index)">
+                                        <span class="input-group-text">%</span>
+                                    </div>
+                                    <div class="small text-secondary">Optional. Leave blank to keep assigned matrix brackets.</div>
+                                </div>
+                            </template>
+                            <template x-if="category.policy === 'target_gross_margin'">
+                                <div>
+                                    <label class="form-label small mb-1" :for="'parts-category-margin-' + category.key">Target gross margin</label>
+                                    <div class="input-group input-group-sm">
+                                        <input class="form-control" :id="'parts-category-margin-' + category.key" inputmode="decimal" x-model="category.target_gross_margin">
+                                        <span class="input-group-text">%</span>
+                                    </div>
+                                </div>
+                            </template>
+                            <template x-if="category.policy === 'progressive'">
+                                <div class="small text-secondary">Uses the progressive curve configured above.</div>
+                            </template>
+                            <template x-if="category.policy === 'inherit' || category.policy === 'preserve_historical'">
+                                <div class="small text-secondary">No extra advisor entry. Classification uses assigned matrices, supplier metadata, and the part description already on the line.</div>
+                            </template>
+                        </td>
+                    </tr>
+                </template>
+            </tbody>
+        </table>
+    </div>
+    <div class="row g-3 mb-3">
+        <div class="col-12 col-md-4">
+            <label class="form-label" for="parts-category-custom-name">Add a category</label>
+            <input id="parts-category-custom-name" class="form-control" x-model="customCategoryName" placeholder="Category name">
+        </div>
+        <div class="col-12 col-md-5">
+            <label class="form-label" for="parts-category-custom-keywords">Classification keywords</label>
+            <input id="parts-category-custom-keywords" class="form-control" x-model="customCategoryKeywords" placeholder="Optional keywords, comma separated">
+        </div>
+        <div class="col-12 col-md-3 d-flex align-items-end">
+            <button type="button" class="btn btn-outline-secondary" @click="addCustomCategory()">Add category</button>
+        </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <button type="button" class="btn btn-outline-secondary" @click="saveCategoryDraft()">Save category draft</button>
+        <button type="button" class="btn btn-outline-primary" @click="compare()">Simulate combined strategy</button>
+        <button type="button" class="btn btn-primary" @click="activateCategoryPolicies()">Activate category pricing</button>
+    </div>
+
+    <hr class="my-4">
+
     <div class="subheader">Scenario comparison</div>
     <div class="row g-3">
         <div class="col-6 col-md-3">
@@ -200,27 +299,6 @@
                 <option value="repriceable_retail">Repriceable retail parts</option>
                 <option value="entire_population">Entire simulated population</option>
             </select>
-        </div>
-        <div class="col-6 col-md-3">
-            <label class="form-label" for="parts-pricing-spark-markup">Spark plug markup</label>
-            <div class="input-group">
-                <input id="parts-pricing-spark-markup" class="form-control" inputmode="decimal" x-model="sparkMarkup">
-                <span class="input-group-text">%</span>
-            </div>
-        </div>
-        <div class="col-6 col-md-3">
-            <label class="form-label" for="parts-pricing-battery-markup">Battery markup</label>
-            <div class="input-group">
-                <input id="parts-pricing-battery-markup" class="form-control" inputmode="decimal" x-model="batteryMarkup">
-                <span class="input-group-text">%</span>
-            </div>
-        </div>
-        <div class="col-6 col-md-3">
-            <label class="form-label" for="parts-pricing-wiper-markup">Wiper blade markup</label>
-            <div class="input-group">
-                <input id="parts-pricing-wiper-markup" class="form-control" inputmode="decimal" x-model="wiperMarkup">
-                <span class="input-group-text">%</span>
-            </div>
         </div>
     </div>
     <div class="d-flex flex-wrap gap-2 mt-3">
@@ -368,6 +446,38 @@
                 <dd class="col-5" x-text="selectedScenario()?.repair_orders_unchanged"></dd>
             </dl>
 
+            <div class="table-responsive mb-3" x-show="(selectedScenario()?.by_category || []).length">
+                <table class="table table-sm align-middle">
+                    <caption class="visually-hidden">Category performance for the selected scenario</caption>
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th>Lines</th>
+                            <th>Simulated revenue</th>
+                            <th>Verified profit</th>
+                            <th>Vs historical</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <template x-for="category in selectedScenario()?.by_category || []" :key="category.key">
+                            <tr>
+                                <td x-text="category.label"></td>
+                                <td x-text="category.lines"></td>
+                                <td x-text="money(category.simulated_revenue_cents)"></td>
+                                <td x-text="money(category.gross_profit_cents)"></td>
+                                <td x-text="signedMoney(category.delta_cents)"></td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
+            <div class="mb-3" x-show="(selectedScenario()?.review_flags || []).length">
+                <div class="small text-secondary mb-1">Review flags</div>
+                <template x-for="flag in selectedScenario()?.review_flags || []" :key="(flag.kind || '') + (flag.line_id || flag.repair_order_id || '') + (flag.delta_cents || 0)">
+                    <div class="small" x-text="(flag.reason || '') + ' ' + (flag.description || ('RO ' + (flag.repair_order_id || ''))) + ' ' + signedMoney(flag.delta_cents)"></div>
+                </template>
+            </div>
+
             <div class="row g-3">
                 <div class="col-12 col-lg-6">
                     <div class="small text-secondary mb-1">Repair order impact</div>
@@ -469,7 +579,7 @@
 </div>
 
 <script>
-    window.partsPricingPanel = function partsPricingPanel(matrices, draft, presets) {
+    window.partsPricingPanel = function partsPricingPanel(matrices, draft, presets, activeCategoryPolicies, categoryDraft, categoryDraftSaved) {
         const today = new Date();
         const start = new Date(today.getFullYear(), 0, 1);
 
@@ -496,15 +606,21 @@
             population: 'completed_sold',
             targetBlend: '40.00',
             targetScope: 'entire_population',
-            sparkMarkup: '20.00',
-            batteryMarkup: '20.00',
-            wiperMarkup: '20.00',
             previewTimer: null,
+            activeCategoryPolicies: activeCategoryPolicies || [],
+            categoryDraft: (categoryDraft || []).map((policy) => ({
+                ...policy,
+                markup_percentage: policy.markup_percentage || policy.rows?.[0]?.markup_percentage || '',
+            })),
+            categoryDraftSaved: Boolean(categoryDraftSaved),
+            customCategoryName: '',
+            customCategoryKeywords: '',
             scenarioOrder: [
                 { key: 'actual_historical', short: 'Historical' },
                 { key: 'current_matrix', short: 'Parts Matrix' },
                 { key: 'progressive', short: 'Progressive' },
-                { key: 'progressive_with_commodities', short: 'Commodities' },
+                { key: 'category_strategy', short: 'Categories' },
+                { key: 'category_strategy_preserve_overrides', short: 'Keep overrides' },
                 { key: 'target_gross_margin', short: 'Target margin' },
                 { key: 'progressive_toward_target', short: 'Blended target' },
             ],
@@ -624,9 +740,7 @@
                     target_gross_margin: this.targetMargin,
                     blended_target_margin: this.targetBlend,
                     blended_scope: this.targetScope,
-                    spark_markup: this.sparkMarkup,
-                    battery_markup: this.batteryMarkup,
-                    wiper_markup: this.wiperMarkup,
+                    category_policies: this.categoryPayload(),
                 });
                 this.comparing = false;
                 this.comparison = response.ok ? payload : null;
@@ -644,6 +758,80 @@
             },
             selectedScenario() {
                 return this.comparison?.scenarios?.[this.selectedKey] || null;
+            },
+            categoryPayload() {
+                return this.categoryDraft.map((category) => {
+                    const payload = { ...category };
+                    if (payload.policy === 'progressive') {
+                        payload.progressive_points = this.points;
+                        payload.gross_profit_adjustment = this.adjustment;
+                    }
+                    if (payload.policy === 'matrix' && payload.markup_percentage) {
+                        payload.rows = [{ min_cost: '0.00', max_cost: null, markup_percentage: payload.markup_percentage, sort_order: 1 }];
+                    }
+                    if (payload.policy === 'inherit') {
+                        payload.enabled = false;
+                    }
+                    return payload;
+                });
+            },
+            activeCategoryLabel(key) {
+                const policy = this.activeCategoryPolicies.find((item) => item.key === key);
+                if (! policy || ! policy.enabled || policy.policy === 'inherit') {
+                    return 'Inherit assigned matrix';
+                }
+                return {
+                    matrix: 'Parts Matrix',
+                    target_gross_margin: 'Target Gross Margin',
+                    progressive: 'Progressive Pricing',
+                    preserve_historical: 'Preserve historical prices',
+                }[policy.policy] || policy.policy;
+            },
+            syncCategoryEnabled(index) {
+                if (this.categoryDraft[index].policy === 'inherit') {
+                    this.categoryDraft[index].enabled = false;
+                }
+            },
+            syncCategoryMarkup(index) {
+                const markup = this.categoryDraft[index].markup_percentage;
+                this.categoryDraft[index].rows = markup
+                    ? [{ min_cost: '0.00', max_cost: null, markup_percentage: markup, sort_order: 1 }]
+                    : [];
+            },
+            addCustomCategory() {
+                const name = String(this.customCategoryName || '').trim();
+                if (! name) return;
+                const key = name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+                if (! key || this.categoryDraft.some((category) => category.key === key)) return;
+                this.categoryDraft.push({
+                    key,
+                    name,
+                    enabled: false,
+                    policy: 'inherit',
+                    custom: true,
+                    classification_keywords: this.customCategoryKeywords,
+                    notes: 'Custom category',
+                });
+                this.customCategoryName = '';
+                this.customCategoryKeywords = '';
+            },
+            async saveCategoryDraft() {
+                const { response, payload } = await this.post('/app/settings/shop/parts-pricing/categories/draft', {
+                    policies: this.categoryPayload(),
+                });
+                this.categoryDraftSaved = response.ok;
+                this.statusText = response.ok ? (payload.message || 'Category draft saved.') : 'Category draft was not saved.';
+                this.errors = response.ok ? [] : (payload.errors?.parts_category_pricing || payload.errors || [payload.message]);
+            },
+            async activateCategoryPolicies() {
+                const { response, payload } = await this.post('/app/settings/shop/parts-pricing/categories/activate', {
+                    policies: this.categoryPayload(),
+                });
+                this.statusText = response.ok ? (payload.message || 'Activated.') : 'Category pricing was not activated.';
+                this.errors = response.ok ? [] : (payload.errors?.parts_category_pricing || payload.errors || [payload.message]);
+                if (response.ok) {
+                    window.location.reload();
+                }
             },
             async saveSelectedDraft() {
                 const scenario = this.selectedScenario();

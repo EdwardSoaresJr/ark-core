@@ -14,12 +14,10 @@ class PartsPricingScenarioCompareCommand extends Command
     protected $signature = 'ark:parts-pricing:scenario-compare
         {--from= : Start date (Y-m-d), default first day of prior year}
         {--to= : End date (Y-m-d), default today}
-        {--spark-markup=20.00 : Simulation markup % for spark plugs}
-        {--battery-markup=20.00 : Simulation markup % for batteries}
-        {--wiper-markup=20.00 : Simulation markup % for wiper blades}
         {--include-low-confidence : Apply low-confidence description matches}
+        {--reprice-overrides=1 : Reprice historical manual overrides when 1}
         {--target-margin=45.00 : Target gross margin for the Target Gross Margin scenario}
-        {--blended-target=40.00 : Blended margin target for the adjusted progressive scenario}
+        {--blended-target=40.00 : Blended margin target for the adjusted category strategy}
         {--population=completed_sold : completed_sold, posted_sales, or payment_based}
         {--json : Print JSON only}';
 
@@ -31,10 +29,8 @@ class PartsPricingScenarioCompareCommand extends Command
         $to = Carbon::parse((string) ($this->option('to') ?: now()->toDateString()))->endOfDay();
 
         $report = $comparator->compare($from, $to, [
-            'spark_markup' => (string) $this->option('spark-markup'),
-            'battery_markup' => (string) $this->option('battery-markup'),
-            'wiper_markup' => (string) $this->option('wiper-markup'),
             'include_low_confidence' => (bool) $this->option('include-low-confidence'),
+            'reprice_overrides' => filter_var($this->option('reprice-overrides'), FILTER_VALIDATE_BOOLEAN),
             'target_gross_margin' => (string) $this->option('target-margin'),
             'blended_target_margin' => (string) $this->option('blended-target'),
             'population' => (string) $this->option('population'),
@@ -83,6 +79,21 @@ class PartsPricingScenarioCompareCommand extends Command
             ['Scenario', 'Label', 'Total revenue', 'Eligible revenue', 'Excluded revenue', 'Known cost', 'Verified profit', 'Weighted GM'],
             $rows,
         );
+
+        $categoryRows = [];
+        foreach ($report['scenarios']['category_strategy']['by_category'] ?? [] as $category) {
+            $categoryRows[] = [
+                $category['label'] ?? $category['key'],
+                (string) ($category['lines'] ?? 0),
+                $this->money((int) ($category['simulated_revenue_cents'] ?? 0)),
+                $this->money((int) ($category['gross_profit_cents'] ?? 0)),
+                $this->money((int) ($category['delta_cents'] ?? 0)),
+            ];
+        }
+        if ($categoryRows !== []) {
+            $this->newLine();
+            $this->table(['Category', 'Lines', 'Simulated revenue', 'Verified profit', 'Vs historical'], $categoryRows);
+        }
 
         $this->newLine();
         $this->line((string) $report['disclaimer']);

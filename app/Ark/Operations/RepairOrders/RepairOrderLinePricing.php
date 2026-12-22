@@ -4,6 +4,7 @@ namespace App\Ark\Operations\RepairOrders;
 
 use App\Ark\Operations\Financial\EstimateTotalsCalculator;
 use App\Ark\Operations\Labor\LaborAuthority;
+use App\Ark\Operations\PartsPricing\PartsPricingCategoryResolver;
 use App\Ark\Operations\Settings\ShopSettings;
 
 class RepairOrderLinePricing
@@ -11,6 +12,7 @@ class RepairOrderLinePricing
     public function __construct(
         private readonly EstimateTotalsCalculator $calculator,
         private readonly LaborAuthority $laborAuthority,
+        private readonly PartsPricingCategoryResolver $categoryResolver,
     ) {}
 
     /**
@@ -219,7 +221,21 @@ class RepairOrderLinePricing
 
         $suggestion = $partCostCents === null
             ? null
-            : $this->calculator->matrixSuggestionForCost($partCostCents, $settings, $matrix['key'], $matrix);
+            : $this->categoryResolver->suggest(
+                $partCostCents,
+                $matrix,
+                isset($data['description']) ? (string) $data['description'] : null,
+                [
+                    'part_number' => $data['part_number'] ?? null,
+                    'vendor_name' => $data['vendor_name'] ?? null,
+                    'parts_cart_snapshot' => $data['parts_cart_snapshot'] ?? null,
+                    'commodity_category' => $data['commodity_category'] ?? null,
+                    'part_type' => $data['part_type'] ?? null,
+                    'category' => $data['category'] ?? null,
+                ],
+                $repairOrder,
+                $settings,
+            );
         $suggestedPriceCents = $suggestion['suggested_price_cents'] ?? null;
         $pricingMode = $data['pricing_mode'] ?? ($posture->prefersManualPartPricing() ? 'manual' : 'matrix');
         $submittedUnitPriceCents = $this->submittedSellCents($data);

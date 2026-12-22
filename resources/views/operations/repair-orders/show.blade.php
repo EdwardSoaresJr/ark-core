@@ -1043,6 +1043,9 @@
                 const timeoutId = setTimeout(() => controller.abort(), 8000);
 
                 try {
+                    const description = this.$el?.querySelector?.('[name="description"]')?.value
+                        || this.$el?.closest?.('form')?.querySelector?.('[name="description"]')?.value
+                        || '';
                     const params = {
                         type: this.type,
                         part_cost: this.cost,
@@ -1050,6 +1053,7 @@
                         pricing_matrix_key: this.matrixKey,
                         pricing_matrix_explicit: this.explicitMatrix ? '1' : '0',
                         unit_price_override: this.sellEdited ? '1' : '0',
+                        description,
                     };
 
                     if (this.sellEdited || this.pricingMode === 'manual') {

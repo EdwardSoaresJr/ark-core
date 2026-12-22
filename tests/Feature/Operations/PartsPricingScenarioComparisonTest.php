@@ -87,9 +87,6 @@ function comparisonPayload(array $overrides = []): array
         'target_gross_margin' => '45.00',
         'blended_target_margin' => '40.00',
         'blended_scope' => 'entire_population',
-        'spark_markup' => '20.00',
-        'battery_markup' => '20.00',
-        'wiper_markup' => '20.00',
         ...$overrides,
     ];
 }
@@ -135,6 +132,8 @@ test('scenario comparison uses one historical population and does not change pri
         ->assertJsonPath('scenarios.current_matrix.ok', true)
         ->assertJsonPath('scenarios.progressive.ok', true)
         ->assertJsonPath('scenarios.progressive_with_commodities.ok', true)
+        ->assertJsonPath('scenarios.category_strategy.ok', true)
+        ->assertJsonPath('scenarios.category_strategy_preserve_overrides.ok', true)
         ->assertJsonPath('scenarios.target_gross_margin.ok', true)
         ->assertJsonPath('scenarios.progressive_toward_target.ok', true);
 
@@ -156,7 +155,7 @@ test('scenario comparison uses one historical population and does not change pri
         ->and(ShopSettings::current()->fresh()->partsMatrixByKey('aft-parts')['pricing_method'] ?? 'matrix')->toBe('matrix')
         ->and(ShopSettings::current()->fresh()->parts_pricing_draft)->toBeNull();
 
-    foreach (['actual_historical', 'current_matrix', 'progressive', 'progressive_with_commodities', 'target_gross_margin', 'progressive_toward_target'] as $key) {
+    foreach (['actual_historical', 'current_matrix', 'progressive', 'progressive_with_commodities', 'category_strategy', 'category_strategy_preserve_overrides', 'target_gross_margin', 'progressive_toward_target'] as $key) {
         $scenario = $response->json('scenarios.'.$key);
         expect($scenario['total_revenue_cents'])->toBe($scenario['eligible_revenue_cents'] + $scenario['excluded_revenue_cents'])
             ->and($scenario['verified_gross_profit_cents'])->toBe($scenario['eligible_revenue_cents'] - $scenario['known_acquisition_cost_cents'])
@@ -285,7 +284,7 @@ test('posted unpaid sales stay in posted sales and completed sold, not payment-b
         ->and($posted['comparison_population']['payment_status_paid_line_count'])->toBe(0);
 });
 
-test('ambiguous commodity descriptions do not receive a commodity overlay', function () {
+test('expanded categories classify filters batteries and assemblies without inventing a commodity overlay', function () {
     seedComparisonSoldPart([
         'description' => 'Oil Filter',
         'unit_price_cents' => 1800,
@@ -323,10 +322,13 @@ test('ambiguous commodity descriptions do not receive a commodity overlay', func
     );
 
     expect($report['ok'])->toBeTrue()
-        ->and($report['scenarios']['progressive_with_commodities']['commodity_lines_applied'])->toBe(1)
-        ->and($report['classification']['counts']['unclassified:none'] ?? 0)->toBe(4)
+        ->and($report['scenarios']['category_strategy']['commodity_lines_applied'])->toBe(0)
+        ->and($report['classification']['counts']['unclassified:none'] ?? 0)->toBe(2)
         ->and($report['classification']['counts']['spark_plugs:high'] ?? 0)->toBe(1)
-        ->and($report['classification']['counts']['batteries:high'] ?? 0)->toBe(0);
+        ->and($report['classification']['counts']['oil_filters:high'] ?? 0)->toBe(1)
+        ->and($report['classification']['counts']['high_cost_assemblies:high'] ?? 0)->toBe(1)
+        ->and($report['classification']['counts']['batteries:high'] ?? 0)->toBe(0)
+        ->and($report['scenarios']['category_strategy']['by_category'])->not->toBeEmpty();
 });
 
 test('manual sell overrides stay recorded when historical override repricing is off', function () {
@@ -345,7 +347,8 @@ test('manual sell overrides stay recorded when historical override repricing is 
     );
 
     expect($report['ok'])->toBeTrue()
-        ->and($report['scenarios']['progressive_with_commodities']['parts_revenue_cents'])->toBe(2400)
+        ->and($report['scenarios']['category_strategy']['parts_revenue_cents'])->toBe(2400)
+        ->and($report['scenarios']['category_strategy_preserve_overrides']['parts_revenue_cents'])->toBe(2400)
         ->and($overridden->fresh()->unit_price_cents)->toBe(2400)
         ->and($overridden->fresh()->is_overridden)->toBeTrue();
 });

@@ -3,9 +3,9 @@
 namespace App\Ark\Operations\PartsPricing;
 
 /**
- * Commodity labels for historical simulation overlays.
+ * Commodity labels for live category policies and historical simulation.
  * Prefer assigned matrix keys and structured supplier metadata.
- * Ambiguous descriptions stay unclassified and do not trigger commodity pricing.
+ * Ambiguous descriptions stay unclassified and do not trigger category pricing.
  */
 final class PartsPricingCommodityClassifier
 {
@@ -13,21 +13,34 @@ final class PartsPricingCommodityClassifier
 
     public const SPARK_PLUGS = 'spark_plugs';
 
+    public const BRAKE_PADS = 'brake_pads';
+
+    public const BRAKE_ROTORS = 'brake_rotors';
+
     public const BATTERIES = 'batteries';
 
     public const WIPER_BLADES = 'wiper_blades';
+
+    public const OIL_FILTERS = 'oil_filters';
+
+    public const AIR_FILTERS = 'air_filters';
+
+    public const CABIN_FILTERS = 'cabin_filters';
 
     public const HARDWARE = 'hardware_seals';
 
     public const GENERAL = 'general_replacement';
 
+    public const HIGH_COST = 'high_cost_assemblies';
+
     public const UNCLASSIFIED = 'unclassified';
 
     /**
      * @param  array<string, mixed>  $metadata
+     * @param  list<array<string, mixed>>  $categoryPolicies
      * @return array{category: string, confidence: 'matrix'|'structured'|'high'|'low'|'none', reason: string}
      */
-    public function classify(?string $matrixKey, ?string $description, array $metadata = []): array
+    public function classify(?string $matrixKey, ?string $description, array $metadata = [], array $categoryPolicies = []): array
     {
         $key = strtolower(trim((string) $matrixKey));
         if ($key === 'fluids') {
@@ -36,18 +49,38 @@ final class PartsPricingCommodityClassifier
         if ($key === 'warranty-no-markup') {
             return ['category' => self::UNCLASSIFIED, 'confidence' => 'matrix', 'reason' => 'warranty-no-markup matrix preserved'];
         }
-        if ($key === 'filters') {
-            return ['category' => self::UNCLASSIFIED, 'confidence' => 'matrix', 'reason' => 'filters matrix is not a commodity overlay'];
-        }
 
-        $structured = $this->structuredCategory($metadata);
+        $structured = $this->structuredCategory($metadata, $description);
         if ($structured !== null) {
             return $structured;
         }
 
         $text = strtolower(trim((string) $description));
+        if ($key === 'filters') {
+            $filter = $text === '' ? null : $this->filterCategory($text);
+            if ($filter !== null) {
+                return ['category' => $filter, 'confidence' => 'matrix', 'reason' => 'pricing_matrix_key=filters'];
+            }
+
+            return ['category' => self::UNCLASSIFIED, 'confidence' => 'matrix', 'reason' => 'filters matrix is not a fluids overlay'];
+        }
+
+        $custom = $this->customMatrixCategory($key, $categoryPolicies);
+        if ($custom !== null) {
+            return $custom;
+        }
+
         if ($text === '') {
             return ['category' => self::UNCLASSIFIED, 'confidence' => 'none', 'reason' => 'empty description'];
+        }
+
+        $filter = $this->filterCategory($text);
+        if ($filter !== null) {
+            return ['category' => $filter, 'confidence' => 'high', 'reason' => 'filter description'];
+        }
+
+        if ($this->isHighCostAssembly($text)) {
+            return ['category' => self::HIGH_COST, 'confidence' => 'high', 'reason' => 'high-cost assembly description'];
         }
 
         if ($this->isAmbiguous($text)) {
@@ -60,6 +93,11 @@ final class PartsPricingCommodityClassifier
                     return ['category' => $category, 'confidence' => 'high', 'reason' => $pattern];
                 }
             }
+        }
+
+        $keyword = $this->customKeywordCategory($text, $categoryPolicies);
+        if ($keyword !== null) {
+            return $keyword;
         }
 
         foreach ($this->patterns() as $category => $rules) {
@@ -97,7 +135,7 @@ final class PartsPricingCommodityClassifier
      * @param  array<string, mixed>  $metadata
      * @return array{category: string, confidence: 'structured', reason: string}|null
      */
-    private function structuredCategory(array $metadata): ?array
+    private function structuredCategory(array $metadata, ?string $description): ?array
     {
         $candidates = [
             $metadata['commodity_category'] ?? null,
@@ -117,8 +155,10 @@ final class PartsPricingCommodityClassifier
             $candidates[] = $snapshot['product_category'] ?? null;
         }
 
+        $text = strtolower(trim((string) $description));
+
         foreach ($candidates as $candidate) {
-            $normalized = $this->normalizeStructured((string) $candidate);
+            $normalized = $this->normalizeStructured((string) $candidate, $text);
             if ($normalized !== null) {
                 return [
                     'category' => $normalized,
@@ -131,21 +171,81 @@ final class PartsPricingCommodityClassifier
         return null;
     }
 
-    private function normalizeStructured(string $value): ?string
+    private function normalizeStructured(string $value, string $description): ?string
     {
         $value = strtolower(trim($value));
         if ($value === '') {
             return null;
         }
 
+        if (in_array($value, ['oil'], true)) {
+            return null;
+        }
+
+        if (in_array($value, ['batteries', 'battery'], true) && $this->isHighVoltageBattery($description)) {
+            return self::HIGH_COST;
+        }
+
         return match (true) {
             in_array($value, ['fluids', 'fluid', 'lubricant', 'coolant', 'motor oil', 'engine oil'], true) => self::FLUIDS,
             in_array($value, ['spark_plugs', 'spark plug', 'spark plugs'], true) => self::SPARK_PLUGS,
+            in_array($value, ['brake_pads', 'brake pad', 'brake pads'], true) => self::BRAKE_PADS,
+            in_array($value, ['brake_rotors', 'brake rotor', 'brake rotors', 'brake disc', 'brake discs'], true) => self::BRAKE_ROTORS,
             in_array($value, ['batteries', 'battery'], true) => self::BATTERIES,
             in_array($value, ['wiper_blades', 'wiper', 'wiper blade', 'wiper blades'], true) => self::WIPER_BLADES,
+            in_array($value, ['oil_filters', 'oil filter', 'oil filters'], true) => self::OIL_FILTERS,
+            in_array($value, ['air_filters', 'air filter', 'air filters', 'engine air filter'], true) => self::AIR_FILTERS,
+            in_array($value, ['cabin_filters', 'cabin filter', 'cabin filters', 'cabin air filter'], true) => self::CABIN_FILTERS,
             in_array($value, ['hardware_seals', 'hardware', 'seal', 'gasket'], true) => self::HARDWARE,
+            in_array($value, ['high_cost_assemblies', 'engine assembly', 'transmission', 'high voltage battery'], true) => self::HIGH_COST,
             default => null,
         };
+    }
+
+    private function filterCategory(string $text): ?string
+    {
+        if (preg_match('/\b(housings?|lines?|coolers?)\b/', $text) === 1) {
+            return null;
+        }
+
+        if (preg_match('/\bcabin\s+(?:air\s+)?filters?\b/', $text) === 1) {
+            return self::CABIN_FILTERS;
+        }
+        if (preg_match('/\b(?:engine\s+)?air\s+filters?\b/', $text) === 1
+            && preg_match('/\bcabin\b/', $text) !== 1) {
+            return self::AIR_FILTERS;
+        }
+        if (preg_match('/\b(?:engine\s+)?oil\s+filters?\b/', $text) === 1) {
+            return self::OIL_FILTERS;
+        }
+
+        return null;
+    }
+
+    private function isHighCostAssembly(string $text): bool
+    {
+        if ($this->isHighVoltageBattery($text)) {
+            return true;
+        }
+
+        $lookalike = preg_match('/\b(oil|fluid|filter|mount|gasket|seal|sensor|hose|line|cooler|pump|solenoid)\b/', $text) === 1;
+        if ($lookalike) {
+            return false;
+        }
+
+        return preg_match('/\b(?:engine|motor)\s+assembly\b/', $text) === 1
+            || preg_match('/\b(?:long|short)\s+block\b/', $text) === 1
+            || preg_match('/\bcrate\s+engine\b/', $text) === 1
+            || preg_match('/\bremanufactured\s+engine\b/', $text) === 1
+            || preg_match('/\btransmission\s+assembly\b/', $text) === 1
+            || preg_match('/\bremanufactured\s+transmission\b/', $text) === 1
+            || preg_match('/\btransfer\s+case(?:\s+assembly)?\b/', $text) === 1;
+    }
+
+    private function isHighVoltageBattery(string $text): bool
+    {
+        return preg_match('/\bbatter(?:y|ies)\b/', $text) === 1
+            && preg_match('/\b(hv|hybrid|high[\s-]?voltage|traction)\b/', $text) === 1;
     }
 
     private function isAmbiguous(string $text): bool
@@ -156,12 +256,65 @@ final class PartsPricingCommodityClassifier
             && preg_match('/\b(filters?|lines?|housings?|coolers?|pumps?|seals?|gaskets?|pans?|drains?|sensors?|caps?|pressure|switches?)\b/', $text) === 1;
         $batteryAccessory = preg_match('/\bbatter(?:y|ies)\b/', $text) === 1
             && preg_match('/\b(cables?|terminals?|trays?|holds?|chargers?|testers?)\b/', $text) === 1;
-        $highVoltageBattery = preg_match('/\bbatter(?:y|ies)\b/', $text) === 1
-            && preg_match('/\b(hv|hybrid|high[\s-]?voltage|traction)\b/', $text) === 1;
         $fluidComponent = preg_match('/\b(coolant|antifreeze|fluid)\b/', $text) === 1
             && preg_match('/\b(housings?|filters?|lines?|pumps?|caps?|sensors?)\b/', $text) === 1;
+        $brakeLookalike = preg_match('/\bbrake\b/', $text) === 1
+            && preg_match('/\b(fluid|hose|line|sensor|hardware|clip)\b/', $text) === 1
+            && preg_match('/\b(pads?|rotors?|discs?)\b/', $text) !== 1;
 
-        return $sparkAccessory || $oilComponent || $batteryAccessory || $highVoltageBattery || $fluidComponent;
+        return $sparkAccessory || $oilComponent || $batteryAccessory || $fluidComponent || $brakeLookalike;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $categoryPolicies
+     * @return array{category: string, confidence: 'matrix', reason: string}|null
+     */
+    private function customMatrixCategory(string $matrixKey, array $categoryPolicies): ?array
+    {
+        if ($matrixKey === '') {
+            return null;
+        }
+
+        foreach ($categoryPolicies as $policy) {
+            if (! is_array($policy)) {
+                continue;
+            }
+            $keys = $policy['match_matrix_keys'] ?? [];
+            if (in_array($matrixKey, $keys, true) || (($policy['assigned_matrix_key'] ?? null) === $matrixKey && ($policy['custom'] ?? false))) {
+                return [
+                    'category' => (string) $policy['key'],
+                    'confidence' => 'matrix',
+                    'reason' => 'custom category matrix assignment',
+                ];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $categoryPolicies
+     * @return array{category: string, confidence: 'high', reason: string}|null
+     */
+    private function customKeywordCategory(string $text, array $categoryPolicies): ?array
+    {
+        foreach ($categoryPolicies as $policy) {
+            if (! is_array($policy) || ($policy['custom'] ?? false) !== true) {
+                continue;
+            }
+            foreach ($policy['classification_keywords'] ?? [] as $keyword) {
+                $keyword = strtolower(trim((string) $keyword));
+                if ($keyword !== '' && str_contains($text, $keyword)) {
+                    return [
+                        'category' => (string) $policy['key'],
+                        'confidence' => 'high',
+                        'reason' => 'custom category keyword',
+                    ];
+                }
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -173,6 +326,14 @@ final class PartsPricingCommodityClassifier
             self::SPARK_PLUGS => [
                 'high' => ['/\bspark\s*plugs?\b/', '/\biridium\s*plug\b/', '/\bplatinum\s*plug\b/'],
                 'low' => ['/\bplug\b/'],
+            ],
+            self::BRAKE_PADS => [
+                'high' => ['/\bbrake\s+pads?\b/', '/\bdisc\s+brake\s+pads?\b/'],
+                'low' => [],
+            ],
+            self::BRAKE_ROTORS => [
+                'high' => ['/\bbrake\s+rotors?\b/', '/\bbrake\s+discs?\b/'],
+                'low' => [],
             ],
             self::BATTERIES => [
                 'high' => ['/\bbatter(?:y|ies)\b/', '/\bagm\s*batter/', '/\bgroup\s*\d{1,3}\s*batter/'],

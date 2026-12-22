@@ -1231,6 +1231,35 @@ class ShopFinancialSettingsController
     }
 
     /**
+     * Freeze current category policies onto living commercial stamps that predate
+     * category pricing, without rewriting line amounts.
+     */
+    public function ensureLivingCommercialProfilesIncludeCategoryPolicies(ShopSettings $settings): void
+    {
+        $policies = $settings->categoryPolicies();
+
+        RepairOrder::query()
+            ->where('status', '!=', RepairOrderStatus::Closed->value)
+            ->whereNotNull('commercial_pricing_profile')
+            ->orderBy('id')
+            ->chunkById(100, function ($repairOrders) use ($policies): void {
+                foreach ($repairOrders as $repairOrder) {
+                    $stored = is_array($repairOrder->commercial_pricing_profile)
+                        ? $repairOrder->commercial_pricing_profile
+                        : null;
+                    $profile = CommercialPricingProfile::tryFromStored($stored);
+                    if ($profile === null || $profile->partsCategoryPolicies !== null) {
+                        continue;
+                    }
+
+                    $repairOrder->forceFill([
+                        'commercial_pricing_profile' => $profile->withCategoryPolicies($policies)->toArray(),
+                    ])->saveQuietly();
+                }
+            });
+    }
+
+    /**
      * Schema-1 commercial stamps only stored matrix keys. Before matrix tier edits, freeze the
      * then-current matrix definitions onto those living ROs without rewriting line amounts.
      */

@@ -27,6 +27,7 @@ final class CommercialPricingProfile
      * @param  list<array{key: string, name: string, is_default: bool, rows: array<int, array<string, mixed>>}>  $partsMatrices
      * @param  array<string, mixed>|null  $shopWarranty
      * @param  array<string, string>  $customerTypeDisclaimers
+     * @param  list<array<string, mixed>>|null  $partsCategoryPolicies
      */
     public function __construct(
         public readonly array $customerTypes,
@@ -40,6 +41,7 @@ final class CommercialPricingProfile
         public readonly ?string $authorizationLanguage = null,
         public readonly array $customerTypeDisclaimers = [],
         public readonly bool $hasDocumentTermsStamp = false,
+        public readonly ?array $partsCategoryPolicies = null,
     ) {}
 
     public static function fromShopSettings(ShopSettings $settings): self
@@ -77,6 +79,7 @@ final class CommercialPricingProfile
                 : null,
             customerTypeDisclaimers: $disclaimers,
             hasDocumentTermsStamp: true,
+            partsCategoryPolicies: $settings->categoryPolicies(),
         );
     }
 
@@ -138,6 +141,9 @@ final class CommercialPricingProfile
                 : null,
             customerTypeDisclaimers: $disclaimers,
             hasDocumentTermsStamp: $hasDocumentTermsStamp,
+            partsCategoryPolicies: array_key_exists('parts_category_policies', $stored)
+                ? \App\Ark\Operations\PartsPricing\PartsPricingCategoryCatalog::normalizePolicies($stored['parts_category_policies'])
+                : null,
         );
     }
 
@@ -169,6 +175,28 @@ final class CommercialPricingProfile
             authorizationLanguage: $this->authorizationLanguage,
             customerTypeDisclaimers: $this->customerTypeDisclaimers,
             hasDocumentTermsStamp: $this->hasDocumentTermsStamp,
+            partsCategoryPolicies: $this->partsCategoryPolicies,
+        );
+    }
+
+    /**
+     * @param  list<array<string, mixed>>|null  $policies
+     */
+    public function withCategoryPolicies(?array $policies): self
+    {
+        return new self(
+            customerTypes: $this->customerTypes,
+            version: $this->version,
+            schema: $this->schema,
+            partsMatrices: $this->partsMatrices,
+            defaultPartsMatrixKey: $this->defaultPartsMatrixKey,
+            shopWarranty: $this->shopWarranty,
+            estimateDisclaimer: $this->estimateDisclaimer,
+            invoiceDisclaimer: $this->invoiceDisclaimer,
+            authorizationLanguage: $this->authorizationLanguage,
+            customerTypeDisclaimers: $this->customerTypeDisclaimers,
+            hasDocumentTermsStamp: $this->hasDocumentTermsStamp,
+            partsCategoryPolicies: $policies,
         );
     }
 
@@ -360,6 +388,7 @@ final class CommercialPricingProfile
             'authorization_language' => $this->authorizationLanguage,
             'customer_type_disclaimers' => $this->customerTypeDisclaimers,
             'document_terms_stamp' => $this->hasDocumentTermsStamp,
+            'parts_category_policies' => $this->partsCategoryPolicies,
         ];
     }
 

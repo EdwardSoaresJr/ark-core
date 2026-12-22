@@ -72,18 +72,10 @@ class PartsPricingScenarioComparator
             'target_gross_margin' => $targetGrossMargin,
         ];
 
-        $sparkMarkup = (string) ($options['spark_markup'] ?? '20.00');
-        $batteryMarkup = (string) ($options['battery_markup'] ?? '20.00');
-        $wiperMarkup = (string) ($options['wiper_markup'] ?? '20.00');
-
-        $commodityMatrices = [
-            PartsPricingCommodityClassifier::SPARK_PLUGS => PartsPricingCommodityClassifier::flatMarkupMatrix('commodity-spark-plugs', 'Spark plugs (simulation)', $sparkMarkup),
-            PartsPricingCommodityClassifier::BATTERIES => PartsPricingCommodityClassifier::flatMarkupMatrix('commodity-batteries', 'Batteries (simulation)', $batteryMarkup),
-            PartsPricingCommodityClassifier::WIPER_BLADES => PartsPricingCommodityClassifier::flatMarkupMatrix('commodity-wipers', 'Wiper blades (simulation)', $wiperMarkup),
-            PartsPricingCommodityClassifier::FLUIDS => is_array($fluids) ? $fluids : PartsPricingCommodityClassifier::flatMarkupMatrix('fluids', 'Fluids', '30.00'),
-            PartsPricingCommodityClassifier::HARDWARE => $progressive,
-            PartsPricingCommodityClassifier::GENERAL => $progressive,
-        ];
+        $activeCategoryPolicies = $settings->categoryPolicies();
+        $categoryPolicies = PartsPricingCategoryCatalog::normalizePolicies(
+            $options['category_policies'] ?? $settings->categoryPolicyDraft(),
+        );
 
         $lines = $this->simulator->populationLines($from, $to, $population);
         if ($lines->count() > PartsPricingHistoricalSimulator::MAX_LINES) {
@@ -95,10 +87,22 @@ class PartsPricingScenarioComparator
 
         $progressiveErrors = $this->calculator->validationErrors($progressive);
         $targetErrors = $this->calculator->validationErrors($targetMarginScenario);
-        $classification = $this->classificationSummary($lines, $includeLow);
+        $classification = $this->classificationSummary($lines, $includeLow, $categoryPolicies);
         $shared = [
             'includeLow' => $includeLow,
             'repriceOverrides' => $repriceOverrides,
+            'categoryPolicies' => $activeCategoryPolicies,
+            'applyCategoryPolicies' => true,
+        ];
+        $draftShared = [
+            'includeLow' => $includeLow,
+            'repriceOverrides' => $repriceOverrides,
+            'categoryPolicies' => $categoryPolicies,
+            'applyCategoryPolicies' => true,
+        ];
+        $preserveShared = [
+            ...$draftShared,
+            'repriceOverrides' => false,
         ];
 
         $scenarios = [];
@@ -109,7 +113,7 @@ class PartsPricingScenarioComparator
             label: 'Actual historical selling prices',
             mode: 'historical',
             commodityMatrices: null,
-            options: $shared,
+            options: ['includeLow' => $includeLow, 'repriceOverrides' => $repriceOverrides, 'applyCategoryPolicies' => false],
             draft: null,
         );
         $scenarios['current_matrix'] = $this->runScenario(
@@ -131,9 +135,11 @@ class PartsPricingScenarioComparator
             ];
             $scenarios['progressive_with_commodities'] = [
                 'ok' => false,
-                'label' => 'Progressive Pricing with commodity-specific exceptions',
+                'label' => 'Category pricing strategy',
                 'message' => $progressiveErrors[0],
             ];
+            $scenarios['category_strategy'] = $scenarios['progressive_with_commodities'];
+            $scenarios['category_strategy_preserve_overrides'] = $scenarios['progressive_with_commodities'];
         } else {
             $scenarios['progressive'] = $this->runScenario(
                 $lines,
@@ -142,20 +148,31 @@ class PartsPricingScenarioComparator
                 label: 'Progressive Pricing',
                 mode: 'matrix',
                 commodityMatrices: null,
-                options: $shared,
+                options: ['includeLow' => $includeLow, 'repriceOverrides' => $repriceOverrides, 'applyCategoryPolicies' => false],
                 draft: $this->draftPayload($progressive),
             );
-            $scenarios['progressive_with_commodities'] = $this->runScenario(
+            $scenarios['category_strategy'] = $this->runScenario(
                 $lines,
                 $progressive,
                 $fluids,
-                label: 'Progressive Pricing with commodity-specific exceptions',
-                mode: 'commodity',
-                commodityMatrices: $commodityMatrices,
-                options: $shared,
+                label: 'Category pricing strategy',
+                mode: 'category',
+                commodityMatrices: null,
+                options: $draftShared,
                 draft: $this->draftPayload($progressive),
             );
-            $scenarios['progressive_with_commodities']['draft_note'] = 'Commodity overlays stay in this simulation. Saving a draft stores the progressive curve only.';
+            $scenarios['category_strategy']['draft_note'] = 'Category policies stay in this draft until you activate them. Saving a scenario draft stores the progressive curve only.';
+            $scenarios['progressive_with_commodities'] = $scenarios['category_strategy'];
+            $scenarios['category_strategy_preserve_overrides'] = $this->runScenario(
+                $lines,
+                $progressive,
+                $fluids,
+                label: 'Category pricing strategy preserving historical manual overrides',
+                mode: 'category',
+                commodityMatrices: null,
+                options: $preserveShared,
+                draft: $this->draftPayload($progressive),
+            );
         }
 
         if ($targetErrors !== []) {
@@ -172,7 +189,7 @@ class PartsPricingScenarioComparator
                 label: 'Target Gross Margin pricing',
                 mode: 'matrix',
                 commodityMatrices: null,
-                options: $shared,
+                options: ['includeLow' => $includeLow, 'repriceOverrides' => $repriceOverrides, 'applyCategoryPolicies' => false],
                 draft: $this->draftPayload($targetMarginScenario),
             );
         }
@@ -183,10 +200,9 @@ class PartsPricingScenarioComparator
                 $lines,
                 $progressive,
                 $fluids,
-                $commodityMatrices,
                 $blendedTarget,
                 $blendedScope,
-                $shared,
+                $draftShared,
             );
         }
 
@@ -199,13 +215,13 @@ class PartsPricingScenarioComparator
                 $lines,
                 $adjusted,
                 $fluids,
-                label: 'Hybrid Progressive Pricing with commodity exceptions adjusted toward a '.$blendedTarget.'% blended margin target',
-                mode: 'commodity',
-                commodityMatrices: $this->commodityMatricesFor($adjusted, $fluids, $sparkMarkup, $batteryMarkup, $wiperMarkup),
-                options: $shared,
+                label: 'Category pricing strategy adjusted toward a '.$blendedTarget.'% blended margin target',
+                mode: 'category',
+                commodityMatrices: null,
+                options: $draftShared,
                 draft: $this->draftPayload($adjusted),
             );
-            $scenarios['progressive_toward_target']['draft_note'] = 'Commodity overlays stay in this simulation. Saving a draft stores the progressive curve only.';
+            $scenarios['progressive_toward_target']['draft_note'] = 'Category policies stay in this simulation. Saving a draft stores the progressive curve only.';
             $scenarios['progressive_toward_target']['recommendation'] = [
                 'gross_profit_adjustment' => $recommend['gross_profit_adjustment'] ?? ($adjusted['gross_profit_adjustment'] ?? null),
                 'achieved_margin' => $recommend['achieved_margin'] ?? null,
@@ -231,7 +247,7 @@ class PartsPricingScenarioComparator
             label: 'Active pricing',
             mode: 'matrix',
             commodityMatrices: null,
-            options: $shared,
+            options: ['includeLow' => $includeLow, 'repriceOverrides' => $repriceOverrides, 'applyCategoryPolicies' => true, 'categoryPolicies' => $activeCategoryPolicies],
             draft: null,
         );
 
@@ -246,7 +262,7 @@ class PartsPricingScenarioComparator
             'ok' => true,
             'activated' => false,
             'disclaimer' => 'Simulation only. Quantities and acquisition costs stay historical. No pricing policy is activated and no repair order is changed.',
-            'policy' => 'RepairPal, warranty, internal, comeback, and warranty-no-markup lines keep recorded selling prices. Fluids use the fluids matrix unless a commodity overlay explicitly models them.',
+            'policy' => 'RepairPal, warranty, internal, comeback, and warranty-no-markup lines keep recorded selling prices. Unconfigured categories inherit the assigned matrix. Fluids keep the fluids matrix unless a category policy replaces it. Filters stay distinct from fluids, and high-voltage battery assemblies stay distinct from starting batteries.',
             'period' => ['from' => $from->toDateString(), 'to' => $to->toDateString()],
             'population' => $population,
             'population_label' => PartsPricingHistoricalSimulator::populationLabel($population),
@@ -271,11 +287,10 @@ class PartsPricingScenarioComparator
             ],
             'matrix_key' => $matrixKey,
             'commodity_options' => [
-                'spark_markup' => $sparkMarkup,
-                'battery_markup' => $batteryMarkup,
-                'wiper_markup' => $wiperMarkup,
                 'include_low_confidence' => $includeLow,
             ],
+            'category_policies' => $categoryPolicies,
+            'active_category_policies' => $activeCategoryPolicies,
             'targets' => [
                 'target_gross_margin' => $targetGrossMargin,
                 'blended_target_margin' => $blendedTarget,
@@ -351,6 +366,9 @@ class PartsPricingScenarioComparator
         $commoditySkippedLow = 0;
         $includeLow = $options['includeLow'];
         $repriceOverrides = $options['repriceOverrides'];
+        $applyCategoryPolicies = (bool) ($options['applyCategoryPolicies'] ?? false);
+        $categoryPolicies = PartsPricingCategoryCatalog::keyed($options['categoryPolicies'] ?? []);
+        $byCategory = [];
 
         foreach ($lines as $line) {
             $repairOrder = $orders->get($line->repair_order_id);
@@ -369,6 +387,7 @@ class PartsPricingScenarioComparator
                 isset($line->pricing_matrix_key) ? (string) $line->pricing_matrix_key : null,
                 isset($line->description) ? (string) $line->description : null,
                 $this->classificationMetadata($line),
+                array_values($categoryPolicies),
             );
             $category = $classified['category'];
 
@@ -406,6 +425,11 @@ class PartsPricingScenarioComparator
                 $eligible = true;
                 $preserved = true;
                 $simulated = $historicalSell;
+            } elseif ($applyCategoryPolicies && $this->preservesHistoricalCategory($categoryPolicies[$category] ?? null, $classified, $includeLow)) {
+                $extendedCost = $this->totals->lineTotalCents($quantity, (int) $costCents);
+                $eligible = true;
+                $preserved = true;
+                $simulated = $historicalSell;
             } elseif ($mode === 'historical') {
                 $extendedCost = $this->totals->lineTotalCents($quantity, (int) $costCents);
                 $eligible = true;
@@ -416,18 +440,6 @@ class PartsPricingScenarioComparator
                 $matrix = $draftMatrix;
                 if (($line->pricing_matrix_key ?? null) === 'fluids' && is_array($fluidsMatrix)) {
                     $matrix = $fluidsMatrix;
-                } elseif ($mode === 'commodity' && is_array($commodityMatrices)) {
-                    $useCommodity = in_array($classified['confidence'], ['matrix', 'structured', 'high'], true)
-                        || ($includeLow && $classified['confidence'] === 'low');
-                    if ($useCommodity && isset($commodityMatrices[$category])) {
-                        $matrix = $commodityMatrices[$category];
-                        $commodityApplied++;
-                    } elseif ($classified['confidence'] === 'low' && ! $includeLow) {
-                        $commoditySkippedLow++;
-                        $matrix = $draftMatrix;
-                    } else {
-                        $matrix = $draftMatrix;
-                    }
                 } else {
                     $lineKey = $line->pricing_matrix_key ?: ($settings->defaultPartsMatrix()['key'] ?? null);
                     $draftKey = $draftMatrix['key'] ?? null;
@@ -437,6 +449,20 @@ class PartsPricingScenarioComparator
                             && ($lineKey === ($settings->defaultPartsMatrix()['key'] ?? null) || $lineKey === ($draftMatrix['key'] ?? null))) {
                             $matrix = $draftMatrix;
                         }
+                    }
+                }
+
+                if ($applyCategoryPolicies || $mode === 'category') {
+                    $policy = $categoryPolicies[$category] ?? null;
+                    $usePolicy = is_array($policy)
+                        && PartsPricingCategoryCatalog::appliesOverlay($policy)
+                        && ($policy['policy'] ?? '') !== PartsPricingCategoryCatalog::POLICY_PRESERVE_HISTORICAL
+                        && $this->categoryConfidenceApplies($classified, $policy, $includeLow);
+                    if ($usePolicy) {
+                        $matrix = PartsPricingCategoryCatalog::calculatorMatrix($policy, $matrix);
+                        $commodityApplied++;
+                    } elseif ($classified['confidence'] === 'low' && ! $includeLow) {
+                        $commoditySkippedLow++;
                     }
                 }
 
@@ -494,6 +520,27 @@ class PartsPricingScenarioComparator
             $byChannel[$channel]['historical_revenue_cents'] += $historicalSell;
             $byChannel[$channel]['simulated_revenue_cents'] += $simulated;
             $byChannel[$channel]['delta_cents'] += $simulated - $historicalSell;
+
+            $byCategory[$category] ??= [
+                'key' => $category,
+                'label' => $categoryPolicies[$category]['name'] ?? $category,
+                'lines' => 0,
+                'historical_revenue_cents' => 0,
+                'simulated_revenue_cents' => 0,
+                'cost_cents' => 0,
+                'gross_profit_cents' => 0,
+                'delta_cents' => 0,
+                'eligible_lines' => 0,
+            ];
+            $byCategory[$category]['lines']++;
+            $byCategory[$category]['historical_revenue_cents'] += $historicalSell;
+            $byCategory[$category]['simulated_revenue_cents'] += $simulated;
+            $byCategory[$category]['delta_cents'] += $simulated - $historicalSell;
+            if ($eligible) {
+                $byCategory[$category]['eligible_lines']++;
+                $byCategory[$category]['cost_cents'] += $extendedCost;
+                $byCategory[$category]['gross_profit_cents'] += $simulated - $extendedCost;
+            }
 
             $deltas[] = [
                 'repair_order_id' => (int) $line->repair_order_id,
@@ -586,6 +633,8 @@ class PartsPricingScenarioComparator
             'excluded' => $excluded,
             'commodity_lines_applied' => $commodityApplied,
             'commodity_low_confidence_skipped' => $commoditySkippedLow,
+            'by_category' => array_values($byCategory),
+            'review_flags' => $this->reviewFlags($deltas, $orderDeltas),
         ];
     }
 
@@ -625,7 +674,7 @@ class PartsPricingScenarioComparator
      * @param  Collection<int, object>  $lines
      * @return array<string, mixed>
      */
-    private function classificationSummary(Collection $lines, bool $includeLow): array
+    private function classificationSummary(Collection $lines, bool $includeLow, array $categoryPolicies = []): array
     {
         $counts = [];
         foreach ($lines as $line) {
@@ -633,13 +682,14 @@ class PartsPricingScenarioComparator
                 isset($line->pricing_matrix_key) ? (string) $line->pricing_matrix_key : null,
                 isset($line->description) ? (string) $line->description : null,
                 $this->classificationMetadata($line),
+                $categoryPolicies,
             );
             $key = $classified['category'].':'.$classified['confidence'];
             $counts[$key] = ($counts[$key] ?? 0) + 1;
         }
 
         return [
-            'uncertainty' => 'Assigned matrix keys and structured supplier metadata take precedence. Ambiguous descriptions stay unclassified and do not trigger commodity pricing. Unclassified lines stay on the scenario base method.',
+            'uncertainty' => 'Assigned matrix keys and structured supplier metadata take precedence. Filters stay distinct from fluids. High-voltage battery assemblies stay distinct from starting batteries. Ambiguous descriptions stay unclassified and do not trigger category pricing.',
             'include_low_confidence' => $includeLow,
             'counts' => $counts,
         ];
@@ -660,35 +710,86 @@ class PartsPricingScenarioComparator
     }
 
     /**
-     * @param  array<string, mixed>  $progressive
-     * @param  array<string, mixed>|null  $fluids
-     * @return array<string, array<string, mixed>>
+     * @param  array<string, mixed>|null  $policy
+     * @param  array{category: string, confidence: string, reason: string}  $classified
      */
-    private function commodityMatricesFor(array $progressive, ?array $fluids, string $sparkMarkup, string $batteryMarkup, string $wiperMarkup): array
+    private function preservesHistoricalCategory(?array $policy, array $classified, bool $includeLow): bool
     {
-        return [
-            PartsPricingCommodityClassifier::SPARK_PLUGS => PartsPricingCommodityClassifier::flatMarkupMatrix('commodity-spark-plugs', 'Spark plugs (simulation)', $sparkMarkup),
-            PartsPricingCommodityClassifier::BATTERIES => PartsPricingCommodityClassifier::flatMarkupMatrix('commodity-batteries', 'Batteries (simulation)', $batteryMarkup),
-            PartsPricingCommodityClassifier::WIPER_BLADES => PartsPricingCommodityClassifier::flatMarkupMatrix('commodity-wipers', 'Wiper blades (simulation)', $wiperMarkup),
-            PartsPricingCommodityClassifier::FLUIDS => is_array($fluids) ? $fluids : PartsPricingCommodityClassifier::flatMarkupMatrix('fluids', 'Fluids', '30.00'),
-            PartsPricingCommodityClassifier::HARDWARE => $progressive,
-            PartsPricingCommodityClassifier::GENERAL => $progressive,
-        ];
+        return is_array($policy)
+            && PartsPricingCategoryCatalog::appliesOverlay($policy)
+            && ($policy['policy'] ?? '') === PartsPricingCategoryCatalog::POLICY_PRESERVE_HISTORICAL
+            && $this->categoryConfidenceApplies($classified, $policy, $includeLow);
+    }
+
+    /**
+     * @param  array{category: string, confidence: string, reason: string}  $classified
+     * @param  array<string, mixed>  $policy
+     */
+    private function categoryConfidenceApplies(array $classified, array $policy, bool $includeLow): bool
+    {
+        if ($classified['category'] === PartsPricingCommodityClassifier::UNCLASSIFIED) {
+            return false;
+        }
+
+        if (in_array($classified['confidence'], ['matrix', 'structured', 'high'], true)) {
+            return true;
+        }
+
+        return $classified['confidence'] === 'low'
+            && ($includeLow || ($policy['include_low_confidence'] ?? false) === true);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $deltas
+     * @param  list<array<string, mixed>>  $orderDeltas
+     * @return list<array<string, mixed>>
+     */
+    private function reviewFlags(array $deltas, array $orderDeltas): array
+    {
+        $flags = [];
+        foreach ($deltas as $row) {
+            $large = abs((int) ($row['delta_cents'] ?? 0)) >= self::EXCEPTIONAL_LINE_CENTS;
+            $assembly = ($row['category'] ?? '') === PartsPricingCommodityClassifier::HIGH_COST;
+            if ($large || ($assembly && (int) ($row['delta_cents'] ?? 0) !== 0)) {
+                $flags[] = [
+                    'kind' => $assembly ? 'high_cost_assembly' : 'line',
+                    'repair_order_id' => $row['repair_order_id'] ?? null,
+                    'line_id' => $row['line_id'] ?? null,
+                    'description' => $row['description'] ?? '',
+                    'category' => $row['category'] ?? null,
+                    'delta_cents' => $row['delta_cents'] ?? 0,
+                    'reason' => $assembly
+                        ? 'High-cost assembly price moved. Review before activation.'
+                        : 'Unusually large line price movement.',
+                ];
+            }
+        }
+
+        foreach ($orderDeltas as $row) {
+            if (abs((int) ($row['delta_cents'] ?? 0)) >= self::EXCEPTIONAL_ORDER_CENTS) {
+                $flags[] = [
+                    'kind' => 'repair_order',
+                    'repair_order_id' => $row['repair_order_id'] ?? null,
+                    'delta_cents' => $row['delta_cents'] ?? 0,
+                    'reason' => 'Unusually large repair-order price movement.',
+                ];
+            }
+        }
+
+        return array_slice($flags, 0, 25);
     }
 
     /**
      * @param  Collection<int, object>  $lines
      * @param  array<string, mixed>  $progressive
      * @param  array<string, mixed>|null  $fluids
-     * @param  array<string, array<string, mixed>>  $commodityMatrices
-     * @param  array{includeLow: bool, repriceOverrides: bool}  $options
+     * @param  array<string, mixed>  $options
      * @return array<string, mixed>
      */
     private function recommendHybridAdjustment(
         Collection $lines,
         array $progressive,
         ?array $fluids,
-        array $commodityMatrices,
         string $targetMargin,
         string $scope,
         array $options,
@@ -705,20 +806,13 @@ class PartsPricingScenarioComparator
         for ($i = 0; $i < 16; $i++) {
             $mid = $low->plus($high)->dividedBy(2, 2, RoundingMode::HALF_UP);
             $candidate = [...$progressive, 'gross_profit_adjustment' => $mid->__toString()];
-            $matrices = $this->commodityMatricesFor(
-                $candidate,
-                $fluids,
-                (string) ($commodityMatrices[PartsPricingCommodityClassifier::SPARK_PLUGS]['rows'][0]['markup_percentage'] ?? '20.00'),
-                (string) ($commodityMatrices[PartsPricingCommodityClassifier::BATTERIES]['rows'][0]['markup_percentage'] ?? '20.00'),
-                (string) ($commodityMatrices[PartsPricingCommodityClassifier::WIPER_BLADES]['rows'][0]['markup_percentage'] ?? '20.00'),
-            );
             $result = $this->runScenario(
                 $lines,
                 $candidate,
                 $fluids,
                 label: 'search',
-                mode: 'commodity',
-                commodityMatrices: $matrices,
+                mode: 'category',
+                commodityMatrices: null,
                 options: $options,
                 draft: null,
             );
@@ -752,7 +846,7 @@ class PartsPricingScenarioComparator
         $reason = null;
         $achievable = $achieved->minus($target)->abs()->isLessThanOrEqualTo('0.25');
         if (! $achievable) {
-            $reason = 'Commodity markups, preserved channels, and the 50% to 150% adjustment range constrain the achievable blended margin.';
+            $reason = 'Category policies, preserved channels, and the 50% to 150% adjustment range constrain the achievable blended margin.';
         }
 
         $draft = [

@@ -102,6 +102,10 @@ final class PartsPricingConfiguration
             'stored_selling_price_cents' => $preview['unit_price_cents'] ?? null,
             'is_overridden' => (bool) ($preview['is_overridden'] ?? false),
             'pricing_mode' => $preview['pricing_mode'] ?? null,
+            'category' => $suggestion['category'] ?? null,
+            'category_confidence' => $suggestion['category_confidence'] ?? null,
+            'category_policy' => $suggestion['category_policy'] ?? null,
+            'category_policy_applied' => (bool) ($suggestion['category_policy_applied'] ?? false),
         ];
     }
 

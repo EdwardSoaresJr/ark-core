@@ -73,17 +73,26 @@ Parts Pricing settings compare the same historical population and date range acr
 1. Actual historical selling prices
 2. Currently active Parts Matrix
 3. Progressive Pricing
-4. Progressive Pricing with commodity-specific exceptions modeled as **existing Parts Matrix** flat-markup rows (spark plugs, batteries, wiper blades) plus the fluids matrix and progressive for general/hardware
-5. Target Gross Margin pricing
-6. Hybrid Progressive Pricing with commodity exceptions, adjusted toward a configurable blended margin target
+4. Configurable category pricing strategy using the draft or requested category policies
+5. Category pricing strategy that preserves historical manual overrides
+6. Target Gross Margin pricing
+7. Category pricing strategy adjusted toward a configurable blended margin target
 
 `php artisan ark:parts-pricing:scenario-compare` runs the same read-only comparison from the command line.
 
 Each scenario uses the same comparison population. It reports total parts revenue, revenue eligible for profitability analysis, excluded revenue, preserved selling prices, known acquisition cost, verified gross profit, and weighted gross margin. Verified gross profit is eligible revenue minus known acquisition cost. Weighted gross margin is verified gross profit divided by eligible revenue. Unknown-cost, zero-cost, customer-supplied, missing-quantity, and return lines stay in total revenue and stay out of eligible revenue, verified profit, and margin. RepairPal, warranty, internal, comeback, and warranty-no-markup lines keep recorded selling prices and remain in the eligible population when acquisition cost is known. The comparison also reports difference against historical sales and active pricing, repair-order increase/decrease/unchanged counts, average and median repair-order impact, cost-range distribution, exceptional repair orders and lines, billing-channel totals, and missing-cost or excluded-line disclosures. Parts Matrix remains a fully supported pricing method beside Target Gross Margin and Progressive Pricing.
 
-A selected scenario can be saved as an editable draft. Comparison and draft creation never activate pricing or change repair orders. Commodity overlays remain simulation-only; saving that scenario stores the progressive curve.
+A selected scenario can be saved as an editable draft. Comparison and draft creation never activate pricing or change repair orders. Category policies stay inactive until an owner activates them.
 
-Commodity overlays prefer assigned matrix keys and structured supplier metadata. Description heuristics apply only when those are absent. The filters matrix is an assigned category and does not trigger a fluids overlay. Oil filters, oil lines, oil-filter housings, ignition coils, spark plug wire sets, high-voltage or hybrid batteries, and other ambiguous descriptions stay unclassified and do not trigger commodity pricing. Manual sell overrides remain available in the repair order UI. Advisors are not required to enter an extra commodity category. Comparison can keep those recorded override prices when historical override repricing is off.
+Category classification prefers assigned matrix keys and structured supplier metadata. Description heuristics apply only when those are absent. Filters stay distinct from fluids. Conventional starting batteries stay distinct from high-voltage or hybrid battery assemblies. Oil lines, oil-filter housings, ignition coils, spark plug wire sets, and other ambiguous descriptions stay unclassified and do not trigger category pricing. Manual sell overrides remain available in the repair order UI. Advisors are not required to enter an extra commodity category. Comparison can keep those recorded override prices when historical override repricing is off.
+
+## Category pricing
+
+Suggested categories include spark plugs, brake pads, brake rotors, batteries, wiper blades, oil filters, air filters, cabin filters, fluids, hardware/seals/gaskets, general replacement parts, and engines/transmissions/high-cost assemblies. That list is a starting catalog. Owners may add categories. No markup percentage is mandatory.
+
+Each category may inherit the assigned matrix, use Parts Matrix, Target Gross Margin, Progressive Pricing, or preserve historical prices. Unconfigured categories keep current assigned-matrix behavior, so live prices stay unchanged until activation. Draft category policies can be simulated as a combined strategy before activation. Activation stamps living repair orders with the current commercial profile, including category policies, and does not rewrite stored line amounts.
+
+Schema changes are additive: `parts_category_policies`, `parts_category_pricing_draft`, and `parts_category_pricing_revisions`.
 
 Markup (gross profit ÷ acquisition cost) and gross margin (gross profit ÷ selling price) stay labeled separately in settings and this comparison.
 
@@ -93,7 +102,7 @@ Named presets can be loaded into a draft. Loading a preset does not activate it.
 
 ## Rollback
 
-Deactivate by activating Parts Matrix on that matrix. Stored line prices remain. The previous method fields stay in revision history on `shop_settings.parts_pricing_revisions`. Schema changes are additive: `parts_pricing_draft`, `parts_pricing_revisions`, and `repair_order_lines.parts_pricing_provenance`.
+Deactivate by activating Parts Matrix on that matrix, or by activating inherit policies for every category. Stored line prices remain. The previous method fields stay in revision history on `shop_settings.parts_pricing_revisions` and `shop_settings.parts_category_pricing_revisions`. Schema changes are additive: `parts_pricing_draft`, `parts_pricing_revisions`, `parts_category_policies`, `parts_category_pricing_draft`, `parts_category_pricing_revisions`, and `repair_order_lines.parts_pricing_provenance`.
 
 ## Administrative boundary
 
