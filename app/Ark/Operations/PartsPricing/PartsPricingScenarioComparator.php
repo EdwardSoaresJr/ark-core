@@ -46,8 +46,9 @@ class PartsPricingScenarioComparator
         $includeLow = (bool) ($options['include_low_confidence'] ?? false);
         $targetGrossMargin = (string) ($options['target_gross_margin'] ?? ($active['target_gross_margin'] ?? '45.00'));
         $blendedTarget = (string) ($options['blended_target_margin'] ?? '40.00');
-        $blendedScope = in_array(($options['blended_scope'] ?? 'entire_population'), ['repriceable_retail', 'entire_population'], true)
-            ? (string) $options['blended_scope']
+        $requestedBlendedScope = (string) ($options['blended_scope'] ?? 'entire_population');
+        $blendedScope = in_array($requestedBlendedScope, ['repriceable_retail', 'entire_population'], true)
+            ? $requestedBlendedScope
             : 'entire_population';
 
         $progressivePoints = $options['progressive_points'] ?? ($active['progressive_points'] ?? ($preset['points'] ?? []));

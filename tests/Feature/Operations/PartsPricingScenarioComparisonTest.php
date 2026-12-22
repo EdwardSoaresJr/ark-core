@@ -171,6 +171,29 @@ test('saving a compared scenario as a draft does not activate pricing', function
         ->and(ShopSettings::current()->fresh()->parts_pricing_draft['pricing_method'])->toBe('progressive');
 });
 
+test('comparison defaults the blended scope when the caller omits it', function () {
+    seedComparisonSoldPart();
+
+    $report = app(\App\Ark\Operations\PartsPricing\PartsPricingScenarioComparator::class)->compare(
+        now()->subDay()->startOfDay(),
+        now()->addDay()->endOfDay(),
+        [
+            'target_gross_margin' => '45.00',
+            'blended_target_margin' => '40.00',
+        ],
+    );
+
+    expect($report['ok'])->toBeTrue()
+        ->and($report['targets']['blended_scope'])->toBe('entire_population')
+        ->and($report['scenarios']['progressive_toward_target']['ok'])->toBeTrue();
+
+    $this->artisan('ark:parts-pricing:scenario-compare', [
+        '--from' => now()->subDay()->toDateString(),
+        '--to' => now()->addDay()->toDateString(),
+        '--json' => true,
+    ])->assertSuccessful();
+});
+
 test('configurable blended target changes the adjusted progressive scenario', function () {
     $this->actingAs(partsPricingComparisonAdmin());
     seedComparisonSoldPart();
