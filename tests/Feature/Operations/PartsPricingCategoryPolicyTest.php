@@ -173,6 +173,28 @@ test('owners can add a custom category without a mandatory markup', function () 
         ->toBe('Shop supplies');
 });
 
+test('a dedicated category progressive curve stays on the draft', function () {
+    $this->actingAs(partsCategoryAdmin());
+
+    $this->postJson(route('operations.settings.shop.parts-pricing.categories.draft'), categoryPolicyPayload([
+        'key' => 'high_cost_assemblies',
+        'enabled' => true,
+        'policy' => 'progressive',
+        'progressive_points' => [
+            ['cost' => '0.00', 'sell' => '0.00'],
+            ['cost' => '1000.00', 'sell' => '1450.00'],
+            ['cost' => '2500.00', 'sell' => '3500.00'],
+            ['cost' => '5000.00', 'sell' => '6600.00'],
+        ],
+        'gross_profit_adjustment' => '100.00',
+    ]))->assertOk();
+
+    $draft = collect(ShopSettings::current()->fresh()->categoryPolicyDraft())->firstWhere('key', 'high_cost_assemblies');
+    expect($draft['policy'])->toBe('progressive')
+        ->and($draft['progressive_points'][2]['sell'] ?? null)->toBe('3500.00')
+        ->and(ShopSettings::current()->fresh()->parts_category_policies)->toBeNull();
+});
+
 test('advisor cannot activate category pricing', function () {
     $this->actingAs(User::factory()->create()->assignRole(ArkRole::Advisor->value));
 

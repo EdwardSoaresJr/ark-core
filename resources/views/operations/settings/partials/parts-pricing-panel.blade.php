@@ -223,7 +223,21 @@
                                 </div>
                             </template>
                             <template x-if="category.policy === 'progressive'">
-                                <div class="small text-secondary">Uses the progressive curve configured above.</div>
+                                <div>
+                                    <div class="small text-secondary mb-1">Dedicated progressive curve. Reference points interpolate selling price and avoid bracket cliffs.</div>
+                                    <template x-for="(point, pointIndex) in (category.progressive_points || [])" :key="category.key + '-point-' + pointIndex">
+                                        <div class="row g-1 mb-1">
+                                            <div class="col-6">
+                                                <label class="visually-hidden" :for="'parts-category-cost-' + category.key + '-' + pointIndex">Acquisition cost</label>
+                                                <input class="form-control form-control-sm" :id="'parts-category-cost-' + category.key + '-' + pointIndex" inputmode="decimal" x-model="point.cost" placeholder="Cost">
+                                            </div>
+                                            <div class="col-6">
+                                                <label class="visually-hidden" :for="'parts-category-sell-' + category.key + '-' + pointIndex">Selling price</label>
+                                                <input class="form-control form-control-sm" :id="'parts-category-sell-' + category.key + '-' + pointIndex" inputmode="decimal" x-model="point.sell" placeholder="Sell">
+                                            </div>
+                                        </div>
+                                    </template>
+                                </div>
                             </template>
                             <template x-if="category.policy === 'inherit' || category.policy === 'preserve_historical'">
                                 <div class="small text-secondary">No extra advisor entry. Classification uses assigned matrices, supplier metadata, and the part description already on the line.</div>
@@ -611,6 +625,7 @@
             categoryDraft: (categoryDraft || []).map((policy) => ({
                 ...policy,
                 markup_percentage: policy.markup_percentage || policy.rows?.[0]?.markup_percentage || '',
+                progressive_points: (policy.progressive_points || []).map((point) => ({ ...point })),
             })),
             categoryDraftSaved: Boolean(categoryDraftSaved),
             customCategoryName: '',
@@ -763,8 +778,10 @@
                 return this.categoryDraft.map((category) => {
                     const payload = { ...category };
                     if (payload.policy === 'progressive') {
-                        payload.progressive_points = this.points;
-                        payload.gross_profit_adjustment = this.adjustment;
+                        payload.progressive_points = (payload.progressive_points && payload.progressive_points.length)
+                            ? payload.progressive_points
+                            : this.points;
+                        payload.gross_profit_adjustment = payload.gross_profit_adjustment || this.adjustment;
                     }
                     if (payload.policy === 'matrix' && payload.markup_percentage) {
                         payload.rows = [{ min_cost: '0.00', max_cost: null, markup_percentage: payload.markup_percentage, sort_order: 1 }];
@@ -790,6 +807,10 @@
             syncCategoryEnabled(index) {
                 if (this.categoryDraft[index].policy === 'inherit') {
                     this.categoryDraft[index].enabled = false;
+                }
+                if (this.categoryDraft[index].policy === 'progressive' && !(this.categoryDraft[index].progressive_points || []).length) {
+                    this.categoryDraft[index].progressive_points = this.points.map((point) => ({ ...point }));
+                    this.categoryDraft[index].gross_profit_adjustment = this.categoryDraft[index].gross_profit_adjustment || this.adjustment;
                 }
             },
             syncCategoryMarkup(index) {

@@ -176,6 +176,27 @@ test('scenario comparison uses one historical population and does not change pri
         );
 });
 
+test('recorded zero-dollar package components stay zero and are not repriced as standalone sales', function () {
+    $this->actingAs(partsPricingComparisonAdmin());
+    seedComparisonSoldPart();
+    $filter = seedComparisonSoldPart([
+        'description' => 'Engine Oil Filter',
+        'unit_price_cents' => 0,
+        'part_cost_cents' => 898,
+        'subtotal_cents' => 0,
+    ]);
+
+    $response = $this->postJson(route('operations.settings.shop.parts-pricing.compare'), comparisonPayload())
+        ->assertOk();
+
+    expect($response->json('scenarios.actual_historical.total_revenue_cents'))->toBe(15000)
+        ->and($response->json('scenarios.current_matrix.total_revenue_cents'))->toBe(19500)
+        ->and($response->json('scenarios.current_matrix.known_acquisition_cost_cents'))->toBe(10898)
+        ->and($response->json('scenarios.progressive.total_revenue_cents'))->toBeGreaterThan(15000)
+        ->and($filter->fresh()->subtotal_cents)->toBe(0)
+        ->and($filter->fresh()->unit_price_cents)->toBe(0);
+});
+
 test('saving a compared scenario as a draft does not activate pricing', function () {
     $this->actingAs(partsPricingComparisonAdmin());
     seedComparisonSoldPart();

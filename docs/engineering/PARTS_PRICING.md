@@ -61,6 +61,7 @@ Default reference policy:
 - Price fluids with the fluids matrix.
 - Price a line on the matrix recorded on that line. A missing matrix key uses the shop default. A reconstruction that ignores recorded matrix keys will not match this simulation.
 - Exclude unknown cost, zero cost, customer-supplied parts, missing quantity, and returns from weighted margin, and report those counts and revenue.
+- Keep a recorded $0 selling price. Included package components, such as an oil filter billed at $0 with the oil change, stay $0 and are not repriced as standalone sales. Known acquisition cost on those lines remains in eligible profitability.
 
 Simulation results are not a forecast. Quantities and costs stay historical.
 

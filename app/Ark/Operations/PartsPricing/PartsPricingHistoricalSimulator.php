@@ -144,6 +144,13 @@ class PartsPricingHistoricalSimulator
                 $eligibleCost += $extendedCost;
                 $eligibleRevenue += $historicalSell;
                 $eligibleSimulatedRevenue += $historicalSell;
+            } elseif ($historicalSell === 0) {
+                $simulated = $historicalSell;
+                $extendedCost = $this->totals->lineTotalCents($quantity, (int) $costCents);
+                $historicalCost += $extendedCost;
+                $eligibleCost += $extendedCost;
+                $eligibleRevenue += $historicalSell;
+                $eligibleSimulatedRevenue += $historicalSell;
             } else {
                 $draftKey = $draftMatrix['key'] ?? null;
                 $lineKey = $line->pricing_matrix_key ?: ($settings->defaultPartsMatrix()['key'] ?? null);

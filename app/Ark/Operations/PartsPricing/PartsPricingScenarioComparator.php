@@ -425,6 +425,11 @@ class PartsPricingScenarioComparator
                 $eligible = true;
                 $preserved = true;
                 $simulated = $historicalSell;
+            } elseif ($historicalSell === 0) {
+                $extendedCost = $this->totals->lineTotalCents($quantity, (int) $costCents);
+                $eligible = true;
+                $preserved = true;
+                $simulated = $historicalSell;
             } elseif ($applyCategoryPolicies && $this->preservesHistoricalCategory($categoryPolicies[$category] ?? null, $classified, $includeLow)) {
                 $extendedCost = $this->totals->lineTotalCents($quantity, (int) $costCents);
                 $eligible = true;
