@@ -51,7 +51,7 @@ New part lines store `parts_pricing_provenance`: method, matrix, revision, acqui
 
 ## Historical simulation
 
-The owner simulation can use completed sold work or posted sales. Completed sold work includes posted sales and paid closes that are not yet posted, without counting a repair order twice. Posted sales uses the reporting definition based on `posted_at`. The simulation does not write repair orders or invoices.
+The owner simulation can use completed sold work, posted sales, or payment-based collected work. Completed sold work includes posted sales and unposted paid closes (`close_variant_key=paid`), without counting a repair order twice. Unposted paid-close revenue is completed sold work. It is not verified collected revenue. Posted sales uses the reporting definition based on `posted_at`. Payment-based collected work requires `payment_status=paid`. The simulation does not write repair orders or invoices.
 
 Default reference policy:
 
@@ -75,7 +75,7 @@ Parts Pricing settings compare the same historical population and date range acr
 3. Progressive Pricing
 4. Progressive Pricing with commodity-specific exceptions modeled as **existing Parts Matrix** flat-markup rows (spark plugs, batteries, wiper blades) plus the fluids matrix and progressive for general/hardware
 5. Target Gross Margin pricing
-6. Progressive Pricing adjusted toward a configurable blended margin target
+6. Hybrid Progressive Pricing with commodity exceptions, adjusted toward a configurable blended margin target
 
 `php artisan ark:parts-pricing:scenario-compare` runs the same read-only comparison from the command line.
 
@@ -83,7 +83,7 @@ Each scenario uses the same comparison population. It reports total parts revenu
 
 A selected scenario can be saved as an editable draft. Comparison and draft creation never activate pricing or change repair orders. Commodity overlays remain simulation-only; saving that scenario stores the progressive curve.
 
-Commodity overlays use description heuristics when no matrix key exists. Unmatched or ambiguous descriptions stay unclassified; the report discloses that uncertainty and does not fabricate categories. Manual sell overrides remain available in the repair order UI.
+Commodity overlays prefer assigned matrix keys and structured supplier metadata. Description heuristics apply only when those are absent. The filters matrix is an assigned category and does not trigger a fluids overlay. Oil filters, oil lines, oil-filter housings, ignition coils, spark plug wire sets, and other ambiguous descriptions stay unclassified and do not trigger commodity pricing. Manual sell overrides remain available in the repair order UI. Advisors are not required to enter an extra commodity category. Comparison can keep those recorded override prices when historical override repricing is off.
 
 Markup (gross profit ÷ acquisition cost) and gross margin (gross profit ÷ selling price) stay labeled separately in settings and this comparison.
 

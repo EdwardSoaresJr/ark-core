@@ -3,9 +3,9 @@
 namespace App\Ark\Operations\PartsPricing;
 
 /**
- * Heuristic commodity labels for historical simulation overlays.
- * Never invents certainty: unmatched or ambiguous lines stay unclassified.
- * Existing matrix keys (fluids, warranty-no-markup) take precedence over description guesses.
+ * Commodity labels for historical simulation overlays.
+ * Prefer assigned matrix keys and structured supplier metadata.
+ * Ambiguous descriptions stay unclassified and do not trigger commodity pricing.
  */
 final class PartsPricingCommodityClassifier
 {
@@ -24,9 +24,10 @@ final class PartsPricingCommodityClassifier
     public const UNCLASSIFIED = 'unclassified';
 
     /**
-     * @return array{category: string, confidence: 'matrix'|'high'|'low'|'none', reason: string}
+     * @param  array<string, mixed>  $metadata
+     * @return array{category: string, confidence: 'matrix'|'structured'|'high'|'low'|'none', reason: string}
      */
-    public function classify(?string $matrixKey, ?string $description): array
+    public function classify(?string $matrixKey, ?string $description, array $metadata = []): array
     {
         $key = strtolower(trim((string) $matrixKey));
         if ($key === 'fluids') {
@@ -35,10 +36,22 @@ final class PartsPricingCommodityClassifier
         if ($key === 'warranty-no-markup') {
             return ['category' => self::UNCLASSIFIED, 'confidence' => 'matrix', 'reason' => 'warranty-no-markup matrix preserved'];
         }
+        if ($key === 'filters') {
+            return ['category' => self::UNCLASSIFIED, 'confidence' => 'matrix', 'reason' => 'filters matrix is not a commodity overlay'];
+        }
+
+        $structured = $this->structuredCategory($metadata);
+        if ($structured !== null) {
+            return $structured;
+        }
 
         $text = strtolower(trim((string) $description));
         if ($text === '') {
             return ['category' => self::UNCLASSIFIED, 'confidence' => 'none', 'reason' => 'empty description'];
+        }
+
+        if ($this->isAmbiguous($text)) {
+            return ['category' => self::UNCLASSIFIED, 'confidence' => 'none', 'reason' => 'ambiguous commodity description'];
         }
 
         foreach ($this->patterns() as $category => $rules) {
@@ -81,6 +94,75 @@ final class PartsPricingCommodityClassifier
     }
 
     /**
+     * @param  array<string, mixed>  $metadata
+     * @return array{category: string, confidence: 'structured', reason: string}|null
+     */
+    private function structuredCategory(array $metadata): ?array
+    {
+        $candidates = [
+            $metadata['commodity_category'] ?? null,
+            $metadata['part_type'] ?? null,
+            $metadata['category'] ?? null,
+        ];
+
+        $snapshot = $metadata['parts_cart_snapshot'] ?? null;
+        if (is_string($snapshot) && $snapshot !== '') {
+            $decoded = json_decode($snapshot, true);
+            $snapshot = is_array($decoded) ? $decoded : null;
+        }
+        if (is_array($snapshot)) {
+            $candidates[] = $snapshot['commodity_category'] ?? null;
+            $candidates[] = $snapshot['part_type'] ?? null;
+            $candidates[] = $snapshot['category'] ?? null;
+            $candidates[] = $snapshot['product_category'] ?? null;
+        }
+
+        foreach ($candidates as $candidate) {
+            $normalized = $this->normalizeStructured((string) $candidate);
+            if ($normalized !== null) {
+                return [
+                    'category' => $normalized,
+                    'confidence' => 'structured',
+                    'reason' => 'structured supplier metadata',
+                ];
+            }
+        }
+
+        return null;
+    }
+
+    private function normalizeStructured(string $value): ?string
+    {
+        $value = strtolower(trim($value));
+        if ($value === '') {
+            return null;
+        }
+
+        return match (true) {
+            in_array($value, ['fluids', 'fluid', 'lubricant', 'coolant', 'motor oil', 'engine oil'], true) => self::FLUIDS,
+            in_array($value, ['spark_plugs', 'spark plug', 'spark plugs'], true) => self::SPARK_PLUGS,
+            in_array($value, ['batteries', 'battery'], true) => self::BATTERIES,
+            in_array($value, ['wiper_blades', 'wiper', 'wiper blade', 'wiper blades'], true) => self::WIPER_BLADES,
+            in_array($value, ['hardware_seals', 'hardware', 'seal', 'gasket'], true) => self::HARDWARE,
+            default => null,
+        };
+    }
+
+    private function isAmbiguous(string $text): bool
+    {
+        $sparkAccessory = preg_match('/\bspark\s*plugs?\b/', $text) === 1
+            && preg_match('/\b(wires?|coils?|boots?|cables?|sockets?|gap)\b/', $text) === 1;
+        $oilComponent = preg_match('/\boil\b/', $text) === 1
+            && preg_match('/\b(filters?|lines?|housings?|coolers?|pumps?|seals?|gaskets?|pans?|drains?|sensors?|caps?|pressure|switches?)\b/', $text) === 1;
+        $batteryAccessory = preg_match('/\bbatter(?:y|ies)\b/', $text) === 1
+            && preg_match('/\b(cables?|terminals?|trays?|holds?|chargers?|testers?)\b/', $text) === 1;
+        $fluidComponent = preg_match('/\b(coolant|antifreeze|fluid)\b/', $text) === 1
+            && preg_match('/\b(housings?|filters?|lines?|pumps?|caps?|sensors?)\b/', $text) === 1;
+
+        return $sparkAccessory || $oilComponent || $batteryAccessory || $fluidComponent;
+    }
+
+    /**
      * @return array<string, array{high: list<string>, low: list<string>}>
      */
     private function patterns(): array
@@ -103,7 +185,14 @@ final class PartsPricingCommodityClassifier
                 'low' => [],
             ],
             self::FLUIDS => [
-                'high' => ['/\boil\b/', '/\bcoolant\b/', '/\bantifreeze\b/', '/\bfluid\b/', '/\bbrake\s*fluid\b/', '/\btransmission\s*fluid\b/'],
+                'high' => [
+                    '/\b(?:motor|engine|gear|differential)\s+oil\b/',
+                    '/\b(?:transmission|brake|power\s+steering)\s+fluid\b/',
+                    '/\batf\b/',
+                    '/\bcoolant\b/',
+                    '/\bantifreeze\b/',
+                    '/\bbrake\s*fluid\b/',
+                ],
                 'low' => [],
             ],
         ];

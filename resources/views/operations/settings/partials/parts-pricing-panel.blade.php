@@ -171,6 +171,7 @@
             <select id="parts-pricing-population" class="form-select" x-model="population">
                 <option value="completed_sold">Completed sold work</option>
                 <option value="posted_sales">Posted sales</option>
+                <option value="payment_based">Payment-based collected work</option>
             </select>
         </div>
         <div class="col-12 col-md-3 d-flex align-items-end">
@@ -231,6 +232,7 @@
 
     <div class="mt-4" x-show="comparison" x-cloak>
         <div class="small text-secondary mb-2" x-text="comparisonSummary()"></div>
+        <div class="small text-secondary mb-2" x-text="comparison?.population_note || ''"></div>
 
         <dl class="row small mb-3">
             <dt class="col-7">Comparison population</dt>
@@ -245,6 +247,10 @@
             <dd class="col-5" x-text="preservedPopulationLabel()"></dd>
             <dt class="col-7">Known acquisition cost</dt>
             <dd class="col-5" x-text="money(comparison?.comparison_population?.known_acquisition_cost_cents)"></dd>
+            <dt class="col-7">Unposted paid-close work</dt>
+            <dd class="col-5" x-text="unpostedPaidCloseLabel()"></dd>
+            <dt class="col-7">Payment-status paid lines</dt>
+            <dd class="col-5" x-text="paymentStatusPaidLabel()"></dd>
         </dl>
 
         <div class="row g-3 mb-3">
@@ -657,6 +663,14 @@
             preservedPopulationLabel() {
                 const population = this.comparison?.comparison_population || {};
                 return (population.preserved_line_count || 0) + ' lines · ' + this.money(population.preserved_revenue_cents || 0);
+            },
+            unpostedPaidCloseLabel() {
+                const population = this.comparison?.comparison_population || {};
+                return (population.unposted_paid_close_line_count || 0) + ' lines · ' + this.money(population.unposted_paid_close_revenue_cents || 0) + ' completed sold, not verified collected revenue';
+            },
+            paymentStatusPaidLabel() {
+                const population = this.comparison?.comparison_population || {};
+                return (population.payment_status_paid_line_count || 0) + ' lines · ' + this.money(population.payment_status_paid_revenue_cents || 0);
             },
             recommendationSummary() {
                 const recommendation = this.selectedScenario()?.recommendation;

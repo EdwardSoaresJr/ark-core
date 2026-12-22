@@ -168,7 +168,7 @@ class PartsPricingSettingsController
             'from' => ['required', 'date'],
             'to' => ['required', 'date', 'after_or_equal:from'],
             'reprice_overrides' => ['nullable', 'boolean'],
-            'population' => ['nullable', Rule::in(['completed_sold', 'posted_sales'])],
+            'population' => ['nullable', Rule::in(['completed_sold', 'posted_sales', 'payment_based'])],
             'matrix' => ['required', 'array'],
         ]);
 
@@ -192,7 +192,7 @@ class PartsPricingSettingsController
             'from' => ['required', 'date'],
             'to' => ['required', 'date', 'after_or_equal:from'],
             'reprice_overrides' => ['nullable', 'boolean'],
-            'population' => ['nullable', Rule::in(['completed_sold', 'posted_sales'])],
+            'population' => ['nullable', Rule::in(['completed_sold', 'posted_sales', 'payment_based'])],
             'matrix_key' => ['nullable', 'string'],
             'progressive_points' => ['nullable', 'array', 'max:30'],
             'progressive_points.*.cost' => ['nullable', 'numeric', 'min:0'],

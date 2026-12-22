@@ -26,6 +26,12 @@ class PartsPricingHistoricalSimulator
 
     public const RESTRICTED_PROFILES = ['repairpal', 'warranty', 'internal', 'comeback'];
 
+    public const POPULATION_COMPLETED_SOLD = 'completed_sold';
+
+    public const POPULATION_POSTED_SALES = 'posted_sales';
+
+    public const POPULATION_PAYMENT_BASED = 'payment_based';
+
     public function __construct(
         private readonly PartsPricingCalculator $calculator,
         private readonly EstimateTotalsCalculator $totals,
@@ -41,7 +47,7 @@ class PartsPricingHistoricalSimulator
         $settings = ShopSettings::current();
         $repriceOverrides = (bool) ($options['reprice_overrides'] ?? true);
         $preserveRestricted = (bool) ($options['preserve_restricted_channels'] ?? true);
-        $population = ($options['population'] ?? 'completed_sold') === 'posted_sales' ? 'posted_sales' : 'completed_sold';
+        $population = self::normalizePopulation($options['population'] ?? self::POPULATION_COMPLETED_SOLD);
         $lines = $options['lines'] ?? $this->populationLines($from, $to, $population);
 
         if ($lines->count() > self::MAX_LINES) {
@@ -197,9 +203,8 @@ class PartsPricingHistoricalSimulator
         $result = [
             'ok' => true,
             'population' => $population,
-            'population_label' => $population === 'posted_sales'
-                ? 'Posted sales'
-                : 'Completed sold work, including paid closes that are not yet posted',
+            'population_label' => self::populationLabel($population),
+            'population_note' => self::populationNote($population),
             'policy' => $repriceOverrides
                 ? 'Reference scenario: known-cost retail lines are repriced, including historical overrides. Restricted channels keep recorded selling prices. Fluids use the fluids pricing rule. Quantities and acquisition costs stay historical.'
                 : 'Known-cost retail lines are repriced except historical manual overrides, which keep recorded selling prices. Restricted channels keep recorded selling prices. Fluids use the fluids pricing rule.',
@@ -254,9 +259,32 @@ class PartsPricingHistoricalSimulator
      */
     public function populationLines(Carbon $from, Carbon $to, string $population = 'completed_sold')
     {
-        $population = $population === 'posted_sales' ? 'posted_sales' : 'completed_sold';
+        return $this->lines($from, $to, self::normalizePopulation($population));
+    }
 
-        return $this->lines($from, $to, $population);
+    public static function normalizePopulation(?string $population): string
+    {
+        return in_array($population, [self::POPULATION_POSTED_SALES, self::POPULATION_PAYMENT_BASED], true)
+            ? $population
+            : self::POPULATION_COMPLETED_SOLD;
+    }
+
+    public static function populationLabel(string $population): string
+    {
+        return match (self::normalizePopulation($population)) {
+            self::POPULATION_POSTED_SALES => 'Posted sales',
+            self::POPULATION_PAYMENT_BASED => 'Payment-based collected work',
+            default => 'Completed sold work, including unposted paid closes',
+        };
+    }
+
+    public static function populationNote(string $population): string
+    {
+        return match (self::normalizePopulation($population)) {
+            self::POPULATION_POSTED_SALES => 'Posted sales uses the reporting definition based on posted_at. This is not the completed-sold owner baseline.',
+            self::POPULATION_PAYMENT_BASED => 'Payment-based work requires payment_status=paid. This is collected-payment work, not the completed-sold owner baseline.',
+            default => 'Completed sold work includes posted sales and unposted paid closes. Unposted paid-close revenue is completed sold work, not verified collected revenue.',
+        };
     }
 
     /**
@@ -273,8 +301,22 @@ class PartsPricingHistoricalSimulator
                     ->orWhere('repair_orders.close_variant_key', '!=', 'lost');
             });
 
-        if ($population === 'posted_sales') {
+        if ($population === self::POPULATION_POSTED_SALES) {
             $query->tap(fn (Builder $builder): Builder => OperationalReportDateScope::applySalesClosedBetweenOnJoinedRepairOrders($builder, $from, $to));
+        } elseif ($population === self::POPULATION_PAYMENT_BASED) {
+            $query->where('repair_orders.payment_status', 'paid')
+                ->where(function (Builder $scope) use ($from, $to): void {
+                    $scope
+                        ->where(function (Builder $posted) use ($from, $to): void {
+                            $posted->whereNotNull('repair_orders.posted_at')
+                                ->whereBetween('repair_orders.posted_at', [$from, $to]);
+                        })
+                        ->orWhere(function (Builder $paid) use ($from, $to): void {
+                            $paid->whereNull('repair_orders.posted_at')
+                                ->whereNotNull('repair_orders.closed_at')
+                                ->whereBetween('repair_orders.closed_at', [$from, $to]);
+                        });
+                });
         } else {
             $query->where(function (Builder $scope) use ($from, $to): void {
                 $scope
@@ -282,9 +324,10 @@ class PartsPricingHistoricalSimulator
                         $posted->whereNotNull('repair_orders.posted_at')
                             ->whereBetween('repair_orders.posted_at', [$from, $to]);
                     })
-                    ->orWhere(function (Builder $paid) use ($from, $to): void {
-                        $paid->whereNull('repair_orders.posted_at')
-                            ->where('repair_orders.payment_status', 'paid')
+                    ->orWhere(function (Builder $paidClose) use ($from, $to): void {
+                        $paidClose->whereNull('repair_orders.posted_at')
+                            ->where('repair_orders.close_variant_key', 'paid')
+                            ->where('repair_orders.status', 'closed')
                             ->whereNotNull('repair_orders.closed_at')
                             ->whereBetween('repair_orders.closed_at', [$from, $to]);
                     });
@@ -300,13 +343,21 @@ class PartsPricingHistoricalSimulator
                 'repair_order_lines.part_cost_cents',
                 'repair_order_lines.subtotal_cents',
                 'repair_order_lines.pricing_matrix_key',
+                'repair_order_lines.pricing_matrix_name',
                 'repair_order_lines.pricing_mode',
                 'repair_order_lines.is_overridden',
                 'repair_order_lines.quantity',
                 'repair_order_lines.unit_price_cents',
                 'repair_order_lines.part_source',
+                'repair_order_lines.part_number',
+                'repair_order_lines.vendor_name',
+                'repair_order_lines.part_classification',
+                'repair_order_lines.parts_cart_snapshot',
                 'repair_order_lines.description',
                 'repair_order_concerns.billing_posture',
+                'repair_orders.posted_at',
+                'repair_orders.close_variant_key',
+                'repair_orders.payment_status',
             ]);
     }
 

@@ -20,6 +20,7 @@ class PartsPricingScenarioCompareCommand extends Command
         {--include-low-confidence : Apply low-confidence description matches}
         {--target-margin=45.00 : Target gross margin for the Target Gross Margin scenario}
         {--blended-target=40.00 : Blended margin target for the adjusted progressive scenario}
+        {--population=completed_sold : completed_sold, posted_sales, or payment_based}
         {--json : Print JSON only}';
 
     protected $description = 'Compare historical parts pricing scenarios without activating any policy';
@@ -36,6 +37,7 @@ class PartsPricingScenarioCompareCommand extends Command
             'include_low_confidence' => (bool) $this->option('include-low-confidence'),
             'target_gross_margin' => (string) $this->option('target-margin'),
             'blended_target_margin' => (string) $this->option('blended-target'),
+            'population' => (string) $this->option('population'),
         ]);
 
         if ($this->option('json')) {
@@ -52,6 +54,8 @@ class PartsPricingScenarioCompareCommand extends Command
 
         $this->info('Parts pricing scenario comparison (simulation only — nothing activated)');
         $this->line('Period: '.$report['period']['from'].' → '.$report['period']['to'].' ('.$report['line_count'].' part lines)');
+        $this->line((string) ($report['population_label'] ?? ''));
+        $this->line((string) ($report['population_note'] ?? ''));
         $this->newLine();
         $this->warn((string) $report['classification']['uncertainty']);
         $this->newLine();

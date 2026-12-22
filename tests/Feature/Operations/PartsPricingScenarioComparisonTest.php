@@ -70,6 +70,7 @@ function seedComparisonSoldPart(array $overrides = []): RepairOrderLine
         'pricing_mode' => 'matrix',
         'pricing_matrix_key' => $overrides['pricing_matrix_key'] ?? 'aft-parts',
         'matrix_applied' => true,
+        'is_overridden' => (bool) ($overrides['is_overridden'] ?? false),
     ]);
 }
 
@@ -190,6 +191,156 @@ test('saving a compared scenario as a draft does not activate pricing', function
 
     expect(ShopSettings::current()->fresh()->partsMatrixByKey('aft-parts')['pricing_method'] ?? 'matrix')->toBe('matrix')
         ->and(ShopSettings::current()->fresh()->parts_pricing_draft['pricing_method'])->toBe('progressive');
+});
+
+test('completed sold includes unposted paid closes without treating them as collected payment work', function () {
+    $customer = Customer::query()->create([
+        'first_name' => 'Paid',
+        'last_name' => 'Close',
+        'customer_type' => 'Retail',
+    ]);
+    $vehicle = Vehicle::query()->create([
+        'customer_id' => $customer->id,
+        'year' => 2016,
+        'make' => 'Honda',
+        'model' => 'Civic',
+    ]);
+    $repairOrder = RepairOrder::query()->create([
+        'customer_id' => $customer->id,
+        'vehicle_id' => $vehicle->id,
+        'status' => RepairOrderStatus::Closed,
+        'concern_summary' => 'Paid close',
+        'posted_at' => null,
+        'closed_at' => now(),
+        'close_variant_key' => 'paid',
+        'payment_status' => 'unpaid',
+    ]);
+    $concern = RepairOrderConcern::query()->create([
+        'repair_order_id' => $repairOrder->id,
+        'summary' => 'Sold part',
+        'disposition' => RepairOrderConcernDisposition::Approved,
+        'billing_posture' => 'customer_pay',
+    ]);
+    RepairOrderLine::query()->create([
+        'repair_order_id' => $repairOrder->id,
+        'repair_order_concern_id' => $concern->id,
+        'type' => RepairOrderLineType::Part,
+        'description' => 'Radiator',
+        'quantity' => '1.00',
+        'unit_price_cents' => 20000,
+        'part_cost_cents' => 12000,
+        'subtotal_cents' => 20000,
+        'pricing_mode' => 'matrix',
+        'pricing_matrix_key' => 'aft-parts',
+        'matrix_applied' => true,
+    ]);
+
+    $from = now()->subDay()->startOfDay();
+    $to = now()->addDay()->endOfDay();
+    $simulator = app(\App\Ark\Operations\PartsPricing\PartsPricingHistoricalSimulator::class);
+
+    expect($simulator->populationLines($from, $to, 'completed_sold'))->toHaveCount(1)
+        ->and($simulator->populationLines($from, $to, 'payment_based'))->toHaveCount(0)
+        ->and($simulator->populationLines($from, $to, 'posted_sales'))->toHaveCount(0);
+
+    $completed = app(\App\Ark\Operations\PartsPricing\PartsPricingScenarioComparator::class)->compare($from, $to, [
+        'population' => 'completed_sold',
+    ]);
+    $collected = app(\App\Ark\Operations\PartsPricing\PartsPricingScenarioComparator::class)->compare($from, $to, [
+        'population' => 'payment_based',
+    ]);
+
+    expect($completed['line_count'])->toBe(1)
+        ->and($completed['population_note'])->toContain('not verified collected revenue')
+        ->and($completed['comparison_population']['unposted_paid_close_line_count'])->toBe(1)
+        ->and($completed['comparison_population']['unposted_paid_close_revenue_cents'])->toBe(20000)
+        ->and($completed['comparison_population']['payment_status_paid_line_count'])->toBe(0)
+        ->and($collected['line_count'])->toBe(0);
+});
+
+test('posted unpaid sales stay in posted sales and completed sold, not payment-based collected work', function () {
+    $line = seedComparisonSoldPart([
+        'description' => 'Posted unpaid radiator',
+        'unit_price_cents' => 18000,
+        'part_cost_cents' => 11000,
+        'subtotal_cents' => 18000,
+    ]);
+    $line->repairOrder->update(['payment_status' => 'unpaid']);
+
+    $from = now()->subDay()->startOfDay();
+    $to = now()->addDay()->endOfDay();
+    $simulator = app(\App\Ark\Operations\PartsPricing\PartsPricingHistoricalSimulator::class);
+
+    expect($simulator->populationLines($from, $to, 'completed_sold'))->toHaveCount(1)
+        ->and($simulator->populationLines($from, $to, 'posted_sales'))->toHaveCount(1)
+        ->and($simulator->populationLines($from, $to, 'payment_based'))->toHaveCount(0);
+
+    $posted = app(\App\Ark\Operations\PartsPricing\PartsPricingScenarioComparator::class)->compare($from, $to, [
+        'population' => 'posted_sales',
+    ]);
+
+    expect($posted['line_count'])->toBe(1)
+        ->and($posted['population_note'])->toContain('reporting definition')
+        ->and($posted['comparison_population']['unposted_paid_close_line_count'])->toBe(0)
+        ->and($posted['comparison_population']['payment_status_paid_line_count'])->toBe(0);
+});
+
+test('ambiguous commodity descriptions do not receive a commodity overlay', function () {
+    seedComparisonSoldPart([
+        'description' => 'Oil Filter',
+        'unit_price_cents' => 1800,
+        'part_cost_cents' => 800,
+        'subtotal_cents' => 1800,
+    ]);
+    seedComparisonSoldPart([
+        'description' => 'Spark Plug Wire Set',
+        'unit_price_cents' => 4500,
+        'part_cost_cents' => 2200,
+        'subtotal_cents' => 4500,
+    ]);
+    seedComparisonSoldPart([
+        'description' => 'Ignition Coil',
+        'unit_price_cents' => 6200,
+        'part_cost_cents' => 3100,
+        'subtotal_cents' => 6200,
+    ]);
+    seedComparisonSoldPart([
+        'description' => 'NGK Iridium Spark Plug',
+        'unit_price_cents' => 1600,
+        'part_cost_cents' => 900,
+        'subtotal_cents' => 1600,
+    ]);
+
+    $report = app(\App\Ark\Operations\PartsPricing\PartsPricingScenarioComparator::class)->compare(
+        now()->subDay()->startOfDay(),
+        now()->addDay()->endOfDay(),
+    );
+
+    expect($report['ok'])->toBeTrue()
+        ->and($report['scenarios']['progressive_with_commodities']['commodity_lines_applied'])->toBe(1)
+        ->and($report['classification']['counts']['unclassified:none'] ?? 0)->toBe(3)
+        ->and($report['classification']['counts']['spark_plugs:high'] ?? 0)->toBe(1);
+});
+
+test('manual sell overrides stay recorded when historical override repricing is off', function () {
+    $overridden = seedComparisonSoldPart([
+        'description' => 'NGK Iridium Spark Plug',
+        'unit_price_cents' => 2400,
+        'part_cost_cents' => 900,
+        'subtotal_cents' => 2400,
+        'is_overridden' => true,
+    ]);
+
+    $report = app(\App\Ark\Operations\PartsPricing\PartsPricingScenarioComparator::class)->compare(
+        now()->subDay()->startOfDay(),
+        now()->addDay()->endOfDay(),
+        ['reprice_overrides' => false],
+    );
+
+    expect($report['ok'])->toBeTrue()
+        ->and($report['scenarios']['progressive_with_commodities']['parts_revenue_cents'])->toBe(2400)
+        ->and($overridden->fresh()->unit_price_cents)->toBe(2400)
+        ->and($overridden->fresh()->is_overridden)->toBeTrue();
 });
 
 test('comparison defaults the blended scope when the caller omits it', function () {

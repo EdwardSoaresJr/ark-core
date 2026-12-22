@@ -41,7 +41,7 @@ class PartsPricingScenarioComparator
         $active = is_array($stored) ? $stored : [];
         $fluids = $settings->partsMatrixByKey('fluids') ?? collect(ShopSettings::DEFAULT_PARTS_MATRICES)->firstWhere('key', 'fluids');
         $preset = PartsPricingPresets::find(PartsPricingPresets::LUGSNPLUGS_RECOMMENDED);
-        $population = ($options['population'] ?? 'completed_sold') === 'posted_sales' ? 'posted_sales' : 'completed_sold';
+        $population = PartsPricingHistoricalSimulator::normalizePopulation($options['population'] ?? PartsPricingHistoricalSimulator::POPULATION_COMPLETED_SOLD);
         $repriceOverrides = (bool) ($options['reprice_overrides'] ?? true);
         $includeLow = (bool) ($options['include_low_confidence'] ?? false);
         $targetGrossMargin = (string) ($options['target_gross_margin'] ?? ($active['target_gross_margin'] ?? '45.00'));
@@ -179,10 +179,15 @@ class PartsPricingScenarioComparator
 
         $recommend = ['ok' => false, 'message' => $progressiveErrors[0] ?? 'Recommendation unavailable for this population.'];
         if ($progressiveErrors === []) {
-            $recommend = $this->recommender->recommend($from, $to, $progressive, $blendedTarget, $blendedScope, $repriceOverrides, [
-                'population' => $population,
-                'lines' => $lines,
-            ]);
+            $recommend = $this->recommendHybridAdjustment(
+                $lines,
+                $progressive,
+                $fluids,
+                $commodityMatrices,
+                $blendedTarget,
+                $blendedScope,
+                $shared,
+            );
         }
 
         if (($recommend['ok'] ?? false) === true) {
@@ -194,12 +199,13 @@ class PartsPricingScenarioComparator
                 $lines,
                 $adjusted,
                 $fluids,
-                label: 'Progressive Pricing adjusted toward a '.$blendedTarget.'% blended margin target',
-                mode: 'matrix',
-                commodityMatrices: null,
+                label: 'Hybrid Progressive Pricing with commodity exceptions adjusted toward a '.$blendedTarget.'% blended margin target',
+                mode: 'commodity',
+                commodityMatrices: $this->commodityMatricesFor($adjusted, $fluids, $sparkMarkup, $batteryMarkup, $wiperMarkup),
                 options: $shared,
                 draft: $this->draftPayload($adjusted),
             );
+            $scenarios['progressive_toward_target']['draft_note'] = 'Commodity overlays stay in this simulation. Saving a draft stores the progressive curve only.';
             $scenarios['progressive_toward_target']['recommendation'] = [
                 'gross_profit_adjustment' => $recommend['gross_profit_adjustment'] ?? ($adjusted['gross_profit_adjustment'] ?? null),
                 'achieved_margin' => $recommend['achieved_margin'] ?? null,
@@ -207,11 +213,12 @@ class PartsPricingScenarioComparator
                 'scope' => $recommend['scope'] ?? $blendedScope,
                 'scope_label' => $recommend['scope_label'] ?? null,
                 'reason' => $recommend['reason'] ?? null,
+                'achievable_within_range' => $recommend['achievable_within_range'] ?? null,
             ];
         } else {
             $scenarios['progressive_toward_target'] = [
                 'ok' => false,
-                'label' => 'Progressive Pricing adjusted toward a blended margin target',
+                'label' => 'Hybrid Progressive Pricing adjusted toward a blended margin target',
                 'message' => $recommend['message'] ?? 'Recommendation unavailable for this population.',
             ];
         }
@@ -242,9 +249,8 @@ class PartsPricingScenarioComparator
             'policy' => 'RepairPal, warranty, internal, comeback, and warranty-no-markup lines keep recorded selling prices. Fluids use the fluids matrix unless a commodity overlay explicitly models them.',
             'period' => ['from' => $from->toDateString(), 'to' => $to->toDateString()],
             'population' => $population,
-            'population_label' => $population === 'posted_sales'
-                ? 'Posted sales'
-                : 'Completed sold work, including paid closes that are not yet posted',
+            'population_label' => PartsPricingHistoricalSimulator::populationLabel($population),
+            'population_note' => PartsPricingHistoricalSimulator::populationNote($population),
             'line_count' => $lines->count(),
             'repair_order_count' => $historical['repair_order_count'] ?? 0,
             'comparison_population' => [
@@ -258,6 +264,10 @@ class PartsPricingScenarioComparator
                 'excluded_revenue_cents' => $historical['excluded_revenue_cents'] ?? 0,
                 'preserved_revenue_cents' => $historical['preserved_revenue_cents'] ?? 0,
                 'known_acquisition_cost_cents' => $historical['known_acquisition_cost_cents'] ?? ($historical['acquisition_cost_cents'] ?? 0),
+                'unposted_paid_close_line_count' => $lines->filter(fn ($line): bool => $line->posted_at === null && (string) $line->close_variant_key === 'paid')->count(),
+                'unposted_paid_close_revenue_cents' => (int) $lines->filter(fn ($line): bool => $line->posted_at === null && (string) $line->close_variant_key === 'paid')->sum('subtotal_cents'),
+                'payment_status_paid_line_count' => $lines->filter(fn ($line): bool => (string) ($line->payment_status instanceof \BackedEnum ? $line->payment_status->value : $line->payment_status) === 'paid')->count(),
+                'payment_status_paid_revenue_cents' => (int) $lines->filter(fn ($line): bool => (string) ($line->payment_status instanceof \BackedEnum ? $line->payment_status->value : $line->payment_status) === 'paid')->sum('subtotal_cents'),
             ],
             'matrix_key' => $matrixKey,
             'commodity_options' => [
@@ -358,6 +368,7 @@ class PartsPricingScenarioComparator
             $classified = $this->classifier->classify(
                 isset($line->pricing_matrix_key) ? (string) $line->pricing_matrix_key : null,
                 isset($line->description) ? (string) $line->description : null,
+                $this->classificationMetadata($line),
             );
             $category = $classified['category'];
 
@@ -406,7 +417,7 @@ class PartsPricingScenarioComparator
                 if (($line->pricing_matrix_key ?? null) === 'fluids' && is_array($fluidsMatrix)) {
                     $matrix = $fluidsMatrix;
                 } elseif ($mode === 'commodity' && is_array($commodityMatrices)) {
-                    $useCommodity = in_array($classified['confidence'], ['matrix', 'high'], true)
+                    $useCommodity = in_array($classified['confidence'], ['matrix', 'structured', 'high'], true)
                         || ($includeLow && $classified['confidence'] === 'low');
                     if ($useCommodity && isset($commodityMatrices[$category])) {
                         $matrix = $commodityMatrices[$category];
@@ -621,15 +632,148 @@ class PartsPricingScenarioComparator
             $classified = $this->classifier->classify(
                 isset($line->pricing_matrix_key) ? (string) $line->pricing_matrix_key : null,
                 isset($line->description) ? (string) $line->description : null,
+                $this->classificationMetadata($line),
             );
             $key = $classified['category'].':'.$classified['confidence'];
             $counts[$key] = ($counts[$key] ?? 0) + 1;
         }
 
         return [
-            'uncertainty' => 'Historical part names are classified only when the matrix key or a high-confidence description match is present. Unclassified lines stay on the scenario base method.',
+            'uncertainty' => 'Assigned matrix keys and structured supplier metadata take precedence. Ambiguous descriptions stay unclassified and do not trigger commodity pricing. Unclassified lines stay on the scenario base method.',
             'include_low_confidence' => $includeLow,
             'counts' => $counts,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function classificationMetadata(object $line): array
+    {
+        return [
+            'part_number' => $line->part_number ?? null,
+            'vendor_name' => $line->vendor_name ?? null,
+            'part_classification' => $line->part_classification ?? null,
+            'pricing_matrix_name' => $line->pricing_matrix_name ?? null,
+            'parts_cart_snapshot' => $line->parts_cart_snapshot ?? null,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $progressive
+     * @param  array<string, mixed>|null  $fluids
+     * @return array<string, array<string, mixed>>
+     */
+    private function commodityMatricesFor(array $progressive, ?array $fluids, string $sparkMarkup, string $batteryMarkup, string $wiperMarkup): array
+    {
+        return [
+            PartsPricingCommodityClassifier::SPARK_PLUGS => PartsPricingCommodityClassifier::flatMarkupMatrix('commodity-spark-plugs', 'Spark plugs (simulation)', $sparkMarkup),
+            PartsPricingCommodityClassifier::BATTERIES => PartsPricingCommodityClassifier::flatMarkupMatrix('commodity-batteries', 'Batteries (simulation)', $batteryMarkup),
+            PartsPricingCommodityClassifier::WIPER_BLADES => PartsPricingCommodityClassifier::flatMarkupMatrix('commodity-wipers', 'Wiper blades (simulation)', $wiperMarkup),
+            PartsPricingCommodityClassifier::FLUIDS => is_array($fluids) ? $fluids : PartsPricingCommodityClassifier::flatMarkupMatrix('fluids', 'Fluids', '30.00'),
+            PartsPricingCommodityClassifier::HARDWARE => $progressive,
+            PartsPricingCommodityClassifier::GENERAL => $progressive,
+        ];
+    }
+
+    /**
+     * @param  Collection<int, object>  $lines
+     * @param  array<string, mixed>  $progressive
+     * @param  array<string, mixed>|null  $fluids
+     * @param  array<string, array<string, mixed>>  $commodityMatrices
+     * @param  array{includeLow: bool, repriceOverrides: bool}  $options
+     * @return array<string, mixed>
+     */
+    private function recommendHybridAdjustment(
+        Collection $lines,
+        array $progressive,
+        ?array $fluids,
+        array $commodityMatrices,
+        string $targetMargin,
+        string $scope,
+        array $options,
+    ): array {
+        if (! is_numeric($targetMargin) || BigDecimal::of($targetMargin)->isLessThan(0) || BigDecimal::of($targetMargin)->isGreaterThanOrEqualTo(100)) {
+            return ['ok' => false, 'message' => 'Enter a target gross margin below 100%.'];
+        }
+
+        $low = BigDecimal::of(PartsPricingCalculator::ADJUSTMENT_MIN);
+        $high = BigDecimal::of(PartsPricingCalculator::ADJUSTMENT_MAX);
+        $best = null;
+        $bestDistance = null;
+
+        for ($i = 0; $i < 16; $i++) {
+            $mid = $low->plus($high)->dividedBy(2, 2, RoundingMode::HALF_UP);
+            $candidate = [...$progressive, 'gross_profit_adjustment' => $mid->__toString()];
+            $matrices = $this->commodityMatricesFor(
+                $candidate,
+                $fluids,
+                (string) ($commodityMatrices[PartsPricingCommodityClassifier::SPARK_PLUGS]['rows'][0]['markup_percentage'] ?? '20.00'),
+                (string) ($commodityMatrices[PartsPricingCommodityClassifier::BATTERIES]['rows'][0]['markup_percentage'] ?? '20.00'),
+                (string) ($commodityMatrices[PartsPricingCommodityClassifier::WIPER_BLADES]['rows'][0]['markup_percentage'] ?? '20.00'),
+            );
+            $result = $this->runScenario(
+                $lines,
+                $candidate,
+                $fluids,
+                label: 'search',
+                mode: 'commodity',
+                commodityMatrices: $matrices,
+                options: $options,
+                draft: null,
+            );
+            $achieved = $scope === 'repriceable_retail'
+                ? ($result['retail_only_margin'] ?? null)
+                : ($result['weighted_gross_margin'] ?? null);
+
+            if ($achieved === null) {
+                return ['ok' => false, 'message' => 'Unknown costs prevent a reliable recommendation.'];
+            }
+
+            $distance = BigDecimal::of($achieved)->minus($targetMargin)->abs();
+            if ($bestDistance === null || $distance->isLessThan($bestDistance)) {
+                $bestDistance = $distance;
+                $best = ['adjustment' => $mid->__toString(), 'achieved' => $achieved];
+            }
+
+            if (BigDecimal::of($achieved)->isLessThan($targetMargin)) {
+                $low = $mid;
+            } else {
+                $high = $mid;
+            }
+        }
+
+        if ($best === null) {
+            return ['ok' => false, 'message' => 'Insufficient historical transactions are available for a recommendation.'];
+        }
+
+        $achieved = BigDecimal::of($best['achieved']);
+        $target = BigDecimal::of($targetMargin);
+        $reason = null;
+        $achievable = $achieved->minus($target)->abs()->isLessThanOrEqualTo('0.25');
+        if (! $achievable) {
+            $reason = 'Commodity markups, preserved channels, and the 50% to 150% adjustment range constrain the achievable blended margin.';
+        }
+
+        $draft = [
+            ...$progressive,
+            'pricing_method' => PartsPricingMethod::Progressive->value,
+            'gross_profit_adjustment' => $best['adjustment'],
+        ];
+
+        return [
+            'ok' => true,
+            'activated' => false,
+            'scope' => $scope,
+            'scope_label' => $scope === 'repriceable_retail'
+                ? 'Repriceable retail parts'
+                : 'Entire simulated parts population, including preserved channels',
+            'target_margin' => $target->toScale(2, RoundingMode::HALF_UP)->__toString(),
+            'achieved_margin' => $best['achieved'],
+            'gross_profit_adjustment' => $best['adjustment'],
+            'reason' => $reason,
+            'achievable_within_range' => $achievable,
+            'draft' => $draft,
         ];
     }
 
