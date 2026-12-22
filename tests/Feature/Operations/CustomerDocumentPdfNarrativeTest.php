@@ -223,7 +223,7 @@ test('customer pdf closing block is compact and does not trap the whole footer o
     expect($html)
         ->toContain('footer-decision-heading')
         ->toContain('Approved')
-        ->toContain('Approved Total')
+        ->toContain('Approved total')
         ->toContain('$188.20')
         ->toContain('Important:')
         ->toContain('Pricing reflects today')

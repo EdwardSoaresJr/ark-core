@@ -675,6 +675,10 @@
             page-break-inside: avoid;
         }
 
+        .footer-decision-body:has(.totals--status-aware) {
+            grid-template-columns: minmax(0, 1fr) minmax(3.2in, 3.6in);
+        }
+
         .footer-decision-totals .totals {
             border: 0;
             border-left: 1px solid #cbd5e1;
@@ -684,6 +688,30 @@
 
         .footer-decision-totals .totals--with-forecast {
             background: transparent;
+        }
+
+        .footer-decision-totals .totals--status-aware {
+            min-width: 3.2in;
+        }
+
+        .customer-financial-summary--mixed .customer-financial-summary__columns {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.1in;
+            margin: 0 0 0.06in;
+        }
+
+        .customer-financial-summary__column-label {
+            margin: 0 0 0.03in;
+            color: #94a3b8;
+            font-size: 7px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .customer-financial-summary__column .totals-row {
+            font-size: 8.5px;
         }
 
         /* Integrated into Estimate Summary - not a nested dashboard card. */

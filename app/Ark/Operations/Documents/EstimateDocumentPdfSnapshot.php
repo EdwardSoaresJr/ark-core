@@ -2,6 +2,7 @@
 
 namespace App\Ark\Operations\Documents;
 
+use App\Ark\Operations\Financial\CustomerEstimateStatusAwareTotalsPresentation;
 use App\Ark\Operations\RepairOrders\ApprovalForecastProjection;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Operations\RepairOrders\RepairOrderConcern;
@@ -18,6 +19,7 @@ final class EstimateDocumentPdfSnapshot
         private readonly EstimateSnapshotBuilder $snapshotBuilder,
         private readonly InvoicePdfFinancialSnapshot $invoiceFinancialSnapshot,
         private readonly ApprovalForecastProjection $approvalForecast,
+        private readonly CustomerEstimateStatusAwareTotalsPresentation $statusAwareTotals,
     ) {}
 
     /**
@@ -198,6 +200,7 @@ final class EstimateDocumentPdfSnapshot
         }
 
         $snapshot['approval_forecast'] = $this->approvalForecast->for($repairOrder);
+        $snapshot['customer_financial_summary'] = $this->statusAwareTotals->forRepairOrder($repairOrder);
 
         return $snapshot;
     }

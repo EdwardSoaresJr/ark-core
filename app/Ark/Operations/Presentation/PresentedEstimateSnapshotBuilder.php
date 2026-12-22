@@ -6,6 +6,7 @@ use App\Ark\Operations\Documents\CustomerFacingDocumentBoundary;
 use App\Ark\Operations\Documents\DocumentPdfPresenter;
 use App\Ark\Operations\Documents\EstimateDocument;
 use App\Ark\Operations\Documents\EstimateDocumentPdfSnapshot;
+use App\Ark\Operations\Financial\CustomerEstimateStatusAwareTotalsPresentation;
 use App\Ark\Operations\Financial\EstimateTotalsCalculator;
 use App\Ark\Operations\RepairOrders\ApprovedWorkScope;
 use App\Ark\Operations\RepairOrders\BillableWorkReadiness;
@@ -26,6 +27,7 @@ final class PresentedEstimateSnapshotBuilder
         private readonly CustomerFacingDocumentBoundary $boundary,
         private readonly EstimateCommercialFingerprint $fingerprint,
         private readonly BillableWorkReadiness $billableWorkReadiness,
+        private readonly CustomerEstimateStatusAwareTotalsPresentation $statusAwareTotals,
     ) {}
 
     /**
@@ -73,6 +75,7 @@ final class PresentedEstimateSnapshotBuilder
             $snapshot = $this->rebuildPresentedTotals($snapshot);
         }
         $snapshot = $this->rebuildApprovalForecast($snapshot);
+        $snapshot = $this->rebuildCustomerFinancialSummary($repairOrder, $snapshot);
         $snapshot = $this->stripPrivateKeys($snapshot);
         $snapshot['presentation'] = [
             'concern_ids' => array_values($concernIds),
@@ -125,6 +128,7 @@ final class PresentedEstimateSnapshotBuilder
             $snapshot = $this->rebuildPresentedTotals($snapshot);
         }
         $snapshot = $this->rebuildApprovalForecast($snapshot);
+        $snapshot = $this->rebuildCustomerFinancialSummary($repairOrder, $snapshot);
         $snapshot['presentation_revision_id'] = $revision->id;
         $snapshot['presentation_fingerprint'] = $revision->fingerprint;
         $snapshot['presentation_presented_at'] = $revision->presented_at?->toIso8601String();
@@ -285,6 +289,7 @@ final class PresentedEstimateSnapshotBuilder
         $snapshot = $this->overlayAuthorizedHistory($repairOrder, $snapshot);
         $snapshot = $this->rebuildPresentedTotals($snapshot);
         $snapshot = $this->rebuildApprovalForecast($snapshot);
+        $snapshot = $this->rebuildCustomerFinancialSummary($repairOrder, $snapshot);
         $snapshot = $this->hideUnpresentedIntake($repairOrder, $snapshot);
 
         return $this->boundary->sanitize($this->presenter->prepare($snapshot));
@@ -441,6 +446,20 @@ final class PresentedEstimateSnapshotBuilder
             'projected_label' => $formatter->format($projected),
             'breakdown_label' => 'Approved',
         ];
+
+        return $snapshot;
+    }
+
+    /**
+     * @param  array<string, mixed>  $snapshot
+     * @return array<string, mixed>
+     */
+    private function rebuildCustomerFinancialSummary(RepairOrder $repairOrder, array $snapshot): array
+    {
+        $snapshot['customer_financial_summary'] = $this->statusAwareTotals->forRepairOrderConcerns(
+            $repairOrder,
+            $this->snapshotConcernIds($snapshot),
+        );
 
         return $snapshot;
     }

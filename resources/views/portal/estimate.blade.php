@@ -4,18 +4,27 @@
         $shopPhoneTel = preg_replace('/\D+/', '', (string) ($snapshot['shop']['phone'] ?? $shopPhone ?? ''));
         $concerns = \App\Ark\Operations\RepairOrders\RecommendationPresentation::sortedSnapshotConcerns($snapshot['concerns'] ?? []);
         $totals = $snapshot['totals'] ?? [];
-        $totalsBreakdown = \App\Ark\Operations\Financial\CustomerEstimateTotalsPresentation::fromSnapshotTotals(
-            $totals,
-            data_get($snapshot, 'customer.customer_type') ?? $repairOrder->customer?->customer_type,
-        );
-        $totalsBreakdown['total_label'] = data_get($snapshot, 'document_footer.total_label', 'Total');
+        $financialSummary = \App\Ark\Operations\Financial\CustomerEstimateStatusAwareTotalsPresentation::fromSnapshot($snapshot);
+        $totalsBreakdown = is_array($financialSummary['approved'] ?? null)
+            ? $financialSummary['approved']
+            : (is_array($financialSummary['pending'] ?? null)
+                ? $financialSummary['pending']
+                : \App\Ark\Operations\Financial\CustomerEstimateTotalsPresentation::fromSnapshotTotals(
+                    $totals,
+                    data_get($snapshot, 'customer.customer_type') ?? $repairOrder->customer?->customer_type,
+                ));
         $approvalForecast = is_array($snapshot['approval_forecast'] ?? null)
             ? $snapshot['approval_forecast']
             : null;
-        if (($approvalForecast['visible'] ?? false) === true && (int) ($approvalForecast['approved_cents'] ?? 0) > 0) {
-            $totalsBreakdown['total_label'] = $approvalForecast['breakdown_label'] ?? 'Approved';
-            $totalsBreakdown['final_emphasis'] = false;
-        }
+        $mobileTotalLabel = match (true) {
+            (bool) ($financialSummary['show_projected'] ?? false) => $financialSummary['projected_label'] ?? 'Projected total',
+            filled($totalsBreakdown['total_label'] ?? null) => $totalsBreakdown['total_label'],
+            default => 'Total',
+        };
+        $mobileTotalAmount = match (true) {
+            (bool) ($financialSummary['show_projected'] ?? false) => $financialSummary['projected'] ?? ($totalsBreakdown['total'] ?? '-'),
+            default => $totalsBreakdown['total'] ?? '-',
+        };
         $payingRemaining = (bool) ($payingRemaining ?? false);
         $depositAmountCents = (int) ($portalAuthorization['deposit_amount_cents'] ?? $portalAuthorization['approved_amount_cents'] ?? 0);
         $depositAmountLabel = is_array($portalAuthorization)
@@ -303,8 +312,7 @@
 
             <div class="border-t border-slate-100 px-4 py-5 sm:px-6 lg:px-8">
                 @include('portal.partials._estimate-summary-panel', [
-                    'totalsBreakdown' => $totalsBreakdown,
-                    'approvalForecast' => $approvalForecast,
+                    'financialSummary' => $financialSummary,
                 ])
             </div>
 
@@ -320,7 +328,7 @@
                             'customerName' => $customerName,
                             'signatureRequired' => $signatureRequired,
                             'authorizationLanguage' => $authorizationLanguage,
-                            'discountNote' => $totalsBreakdown['discount_note'] ?? null,
+                            'discountNote' => $financialSummary['discount_note'] ?? null,
                             'depositEnabled' => $depositEnabled,
                             'presentationRevisionId' => $presentationRevisionId ?? null,
                             'presentationFingerprint' => $presentationFingerprint ?? null,
@@ -402,8 +410,7 @@
                         <div class="portal-estimate-summary-mobile md:hidden">
                             <div class="customer-panel portal-estimate-summary-wrap w-full">
                                 @include('portal.partials._estimate-summary-panel', [
-                                    'totalsBreakdown' => $totalsBreakdown,
-                                    'approvalForecast' => $approvalForecast,
+                                    'financialSummary' => $financialSummary,
                                 ])
                             </div>
                         </div>
@@ -420,7 +427,7 @@
                                 'customerName' => $customerName,
                                 'signatureRequired' => $signatureRequired,
                                 'authorizationLanguage' => $authorizationLanguage,
-                                'discountNote' => $totalsBreakdown['discount_note'] ?? null,
+                                'discountNote' => $financialSummary['discount_note'] ?? null,
                                 'alpineScope' => 'root',
                                 'depositEnabled' => $depositEnabled,
                                 'presentationRevisionId' => $presentationRevisionId ?? null,
@@ -436,8 +443,7 @@
                 ])>
                     <div class="customer-panel customer-panel--sticky portal-estimate-summary-wrap">
                         @include('portal.partials._estimate-summary-panel', [
-                            'totalsBreakdown' => $totalsBreakdown,
-                            'approvalForecast' => $approvalForecast,
+                            'financialSummary' => $financialSummary,
                         ])
                     </div>
                 </aside>
@@ -454,8 +460,8 @@
                                 <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Approved total</p>
                                 <p class="text-xl font-black tabular-nums tracking-tight text-slate-950" x-text="approvedTotalLabel()"></p>
                             @else
-                                <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">{{ $totalsBreakdown['total_label'] ?? 'Total' }}</p>
-                                <p class="text-xl font-black tabular-nums tracking-tight text-slate-950">{{ $totalsBreakdown['total'] ?? '-' }}</p>
+                                <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">{{ $mobileTotalLabel }}</p>
+                                <p class="text-xl font-black tabular-nums tracking-tight text-slate-950">{{ $mobileTotalAmount }}</p>
                             @endif
                         </div>
                         @if ($showDeposit && filled($depositAmountLabel))
