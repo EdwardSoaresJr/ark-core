@@ -87,7 +87,7 @@
                             @include('operations.documents.partials._customer-estimate-financial-summary', [
                                 'summary' => $financialSummary,
                                 'variant' => 'pdf',
-                                'financial' => $isInvoice ? $financial : null,
+                                'financial' => $financial,
                             ])
                         @else
                             <x-operations.estimate-totals-breakdown :breakdown="$customerTotalsBreakdown" variant="pdf" />

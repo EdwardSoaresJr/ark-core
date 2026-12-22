@@ -266,6 +266,6 @@ test('approval forecast uses plural recommendation wording when multiple recomme
     ])->render();
 
     expect($html)
-        ->toContain('If All Recommendations Are Approved')
-        ->not->toContain('If This Recommendation Is Approved');
+        ->toContain('If all pending work is approved')
+        ->not->toContain('If this recommendation is approved');
 });
