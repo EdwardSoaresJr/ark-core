@@ -125,6 +125,8 @@ final class PortalEstimatePaymentEligibility
             $this->policy->schedulingBlockedByDeposit($repairOrder, $balance),
             $this->policy->requiredBeforeOrderingParts($repairOrder),
             $voluntary,
+            $outstandingDeposit,
+            $requiredCents,
         );
 
         return [
@@ -180,6 +182,8 @@ final class PortalEstimatePaymentEligibility
         bool $schedulingBlocked,
         bool $requiredBeforeOrderingParts,
         bool $voluntary,
+        int $outstandingDepositCents = 0,
+        int $requiredDepositCents = 0,
     ): array {
         return match ($state) {
             'no_deposit_required' => [
@@ -217,16 +221,54 @@ final class PortalEstimatePaymentEligibility
                 'Thank you — this approved estimate is paid in full.',
                 '',
             ],
-            'online_payments_unavailable' => [
-                'Thank you for approving your estimate.',
-                'Online payments are not available. Contact the shop to arrange payment.',
-                '',
-            ],
+            'online_payments_unavailable' => $this->unavailableCopy(
+                $depositLabel,
+                $schedulingBlocked,
+                $requiredBeforeOrderingParts,
+                $outstandingDepositCents,
+                $requiredDepositCents,
+            ),
             default => [
                 'Thank you for approving your estimate.',
                 "We'll be in touch to coordinate your repairs.",
                 '',
             ],
         };
+    }
+
+    /**
+     * @return array{0: string, 1: string, 2: string}
+     */
+    private function unavailableCopy(
+        ?string $depositLabel,
+        bool $schedulingBlocked,
+        bool $requiredBeforeOrderingParts,
+        int $outstandingDepositCents,
+        int $requiredDepositCents,
+    ): array {
+        if ($outstandingDepositCents > 0) {
+            [$headline, $body] = $this->copy(
+                'deposit_requested_outstanding',
+                $depositLabel,
+                null,
+                $schedulingBlocked,
+                $requiredBeforeOrderingParts,
+                false,
+            );
+
+            return [
+                $headline,
+                $body.' Online payments are not available. Contact the shop to arrange payment.',
+                '',
+            ];
+        }
+
+        return [
+            'Thank you for approving your estimate.',
+            $requiredDepositCents > 0
+                ? 'Online payments are not available. Contact the shop to arrange payment.'
+                : "We'll be in touch to coordinate your repairs. Online payments are not available. Contact the shop to arrange payment.",
+            '',
+        ];
     }
 }

@@ -329,7 +329,16 @@ test('online payments unavailable state does not invent a collect restriction', 
     $eligibility = app(PortalEstimatePaymentEligibility::class)->forRepairOrder($repairOrder->fresh());
     expect($eligibility['state'])->toBe('online_payments_unavailable')
         ->and($eligibility['show_payment'])->toBeFalse()
-        ->and($eligibility['required_deposit_cents'])->toBe(0);
+        ->and($eligibility['required_deposit_cents'])->toBe(0)
+        ->and($eligibility['body'])->toContain("We'll be in touch to coordinate your repairs.");
+
+    $this->get(route('portal.estimates.show', ['token' => depositPolicyPlainToken()]))
+        ->assertOk()
+        ->assertSee('Thank you for approving your estimate.')
+        ->assertSee("We'll be in touch to coordinate your repairs.")
+        ->assertDontSee('Thanks - your estimate choices are already with us.')
+        ->assertDontSee('needed before we can schedule')
+        ->assertDontSee('Nothing left to collect. Another payment is already recorded or still in progress.');
 });
 
 test('signed estimate links remain required for authorization and payment', function () {

@@ -118,7 +118,7 @@
                     'title' => 'We have your approval',
                     'intro' => ($authorizationFromSession ?? false)
                         ? $justSubmittedIntro
-                        : 'Thanks - your estimate choices are already with us.',
+                        : null,
                     'class' => 'mt-4',
                 ])
                 @include('portal.partials._authorization-next-steps', [
