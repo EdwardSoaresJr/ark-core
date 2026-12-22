@@ -1728,7 +1728,7 @@ SurfaceRouting::appRoutes(function (): void {
             ->middleware('permission:'.ArkCapability::RepairOrdersCloseout->value)
             ->name('operations.repair-orders.deposit.update');
 
-        Route::patch('/app/repair-orders/{repairOrder}/deposit-policy', RepairOrderDepositPolicyController::class)
+        Route::patch('/app/repair-orders/{repairOrder}/required-deposit-policy', RepairOrderDepositPolicyController::class)
             ->middleware('permission:'.ArkCapability::RepairOrdersCloseout->value)
             ->name('operations.repair-orders.deposit-policy.update');
 

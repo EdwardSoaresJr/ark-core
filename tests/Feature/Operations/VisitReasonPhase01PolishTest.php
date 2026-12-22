@@ -54,7 +54,7 @@ test('portal estimate shows visit reason once, then recommended work', function 
         ->assertDontSee('Until we verify your VIN and inspect the vehicle', false)
         ->assertDontSee('Until we inspect the vehicle', false)
         ->assertDontSee('obtain your approval before performing additional work', false)
-        ->assertSee('Recommended Work', false)
+        ->assertSee('Recommended services', false)
         ->assertSee('Front Brake Service', false)
         ->assertDontSee('>Includes<', false)
         ->assertDontSee('Includes</p>', false)

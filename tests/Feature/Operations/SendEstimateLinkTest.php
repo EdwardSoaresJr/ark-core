@@ -337,7 +337,7 @@ test('portal estimate prepared date uses first estimate sent not latest access t
         ->assertSee('Prepared Jun 26, 2026');
 });
 
-test('portal estimate shows step indicator and collapsible service details', function () {
+test('portal estimate shows recommended services and collapsible service details', function () {
     $repairOrder = estimateLinkRepairOrder();
     $concern = $repairOrder->concerns()->firstOrFail();
     $repairOrder->lines()->create([
@@ -364,8 +364,8 @@ test('portal estimate shows step indicator and collapsible service details', fun
         ->assertSee('Approved total', false)
         ->assertSee('portal-estimate-authorize-shell', false)
         ->assertDontSee('Authorize work', false)
-        ->assertSee('Review')
-        ->assertSee('Recommended Work')
+        ->assertSee('Recommended services')
+        ->assertDontSee('portal-estimate-stepper', false)
         ->assertSee('Water pump replacement')
         ->assertSee('Replace water pump', false)
         ->assertSee('Water Pump', false)
