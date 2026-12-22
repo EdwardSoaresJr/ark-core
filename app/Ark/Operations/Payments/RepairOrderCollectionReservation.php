@@ -166,6 +166,35 @@ final class RepairOrderCollectionReservation
             ->exists();
     }
 
+    public function releaseExpiredPortalEstimateAttempts(RepairOrder $repairOrder): int
+    {
+        $released = 0;
+        $pending = PaymentGatewayAttempt::query()
+            ->where('repair_order_id', $repairOrder->id)
+            ->where('capture_surface', PaymentCaptureSurface::PortalEstimateDeposit)
+            ->where('status', PaymentGatewayAttemptStatus::Pending)
+            ->whereNull('ledger_entry_id')
+            ->get();
+
+        foreach ($pending as $attempt) {
+            $token = $attempt->estimate_access_token_id
+                ? \App\Ark\Operations\Portal\EstimateAccessToken::query()->find($attempt->estimate_access_token_id)
+                : null;
+            if ($token === null || $token->isUsable()) {
+                continue;
+            }
+
+            $attempt->forceFill([
+                'status' => PaymentGatewayAttemptStatus::Canceled,
+                'failure_reason' => 'The estimate payment reservation expired.',
+                'completed_at' => now(),
+            ])->save();
+            $released++;
+        }
+
+        return $released;
+    }
+
     public function reservedCents(
         RepairOrder $repairOrder,
         array $exceptCaptureIds = [],

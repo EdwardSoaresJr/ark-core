@@ -52,6 +52,8 @@ final class PortalEstimatePaymentEligibility
      */
     public function forRepairOrder(RepairOrder $repairOrder, ?int $presentedApprovedCents = null): array
     {
+        $this->reservation->releaseExpiredPortalEstimateAttempts($repairOrder);
+        $repairOrder = $repairOrder->fresh() ?? $repairOrder;
         $balance = $this->balanceDue->forRepairOrder($repairOrder);
         $position = FinancialPositionProjection::for($repairOrder);
         $approvedCents = $this->policy->approvedAmountCents($repairOrder);
@@ -85,8 +87,11 @@ final class PortalEstimatePaymentEligibility
             && in_array($latestAttempt->status, [PaymentGatewayAttemptStatus::Failed, PaymentGatewayAttemptStatus::Canceled], true)
             && ! $processing;
 
-        $voluntary = $outstandingDeposit <= 0 && $availableCollectible > 0;
-        $chargeCents = $outstandingDeposit > 0 ? min($availableDeposit, $availableCollectible) : $availableCollectible;
+        $voluntaryAdvances = \App\Ark\Operations\Settings\ShopSettings::current()->depositVoluntaryAdvancesEnabled();
+        $voluntary = $voluntaryAdvances && $outstandingDeposit <= 0 && $availableCollectible > 0;
+        $chargeCents = $outstandingDeposit > 0
+            ? min($availableDeposit, $availableCollectible)
+            : ($voluntaryAdvances ? $availableCollectible : 0);
         if ($processing && $chargeCents <= 0) {
             $chargeCents = 0;
         }
@@ -195,7 +200,7 @@ final class PortalEstimatePaymentEligibility
             ],
             'deposit_requested_outstanding', 'deposit_partially_paid', 'payment_failed_or_canceled' => [
                 $depositLabel
-                    ? 'A parts deposit of '.$depositLabel.' has been requested for your approved repairs.'
+                    ? 'A deposit of '.$depositLabel.' has been requested for your approved repairs.'
                     : 'A deposit has been requested for your approved repairs.',
                 $schedulingBlocked
                     ? 'This deposit is required before the approved work can be scheduled.'

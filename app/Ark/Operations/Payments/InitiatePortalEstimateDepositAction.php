@@ -39,6 +39,7 @@ final class InitiatePortalEstimateDepositAction
 
         return $this->reservation->transaction(function () use ($repairOrder, $accessToken, $approval, $managed, $idempotencyKey): PaymentGatewayAttempt {
             $this->reservation->lock($repairOrder);
+            $this->reservation->releaseExpiredPortalEstimateAttempts($repairOrder);
             $repairOrder = $repairOrder->fresh() ?? $repairOrder;
             $pending = $this->reservation->resumePendingEstimateAttempt(
                 $repairOrder,

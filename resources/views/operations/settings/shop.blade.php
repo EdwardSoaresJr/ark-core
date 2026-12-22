@@ -720,39 +720,135 @@
                             $depositEnabled = (bool) old('default_deposit_enabled', $settings->defaultDepositEnabled());
                             $depositIncludeDiagnostics = (bool) old('default_deposit_include_diagnostics', $settings->defaultDepositIncludeDiagnostics());
                         @endphp
-                        <form method="POST" action="{{ route('operations.settings.shop.deposits.update') }}" x-data="{ depositEnabled: @js($depositEnabled), depositIncludeDiagnostics: @js($depositIncludeDiagnostics), policyMode: @js(old('deposit_policy_mode', $settings->depositPolicyMode()->value)), amountKind: @js(old('deposit_amount_kind', $settings->depositAmountKind()->value)) }" style="max-width: 48rem" data-settings-deposits>
+                        @php
+                            $collectionMode = old('deposit_policy_mode', $settings->depositCollectionMode()->value);
+                            $amountKind = old('deposit_amount_kind', $settings->depositAmountKind() === \App\Ark\Operations\Financial\ShopDepositAmountKind::Fixed ? 'fixed' : 'percent');
+                            $partsPercent = old('deposit_parts_percent', $settings->depositPartsPercent());
+                            $laborPercent = old('deposit_labor_percent', $settings->depositLaborPercent());
+                            $excludedBillingClasses = old('deposit_excluded_billing_class_keys', $settings->depositExcludedBillingClassKeys());
+                        @endphp
+                        <form method="POST" action="{{ route('operations.settings.shop.deposits.update') }}" x-data="arkDepositPolicySettings({
+                            depositEnabled: @js($depositEnabled),
+                            depositIncludeDiagnostics: @js($depositIncludeDiagnostics),
+                            policyMode: @js($collectionMode),
+                            amountKind: @js($amountKind),
+                            partsPercent: @js((float) $partsPercent),
+                            laborPercent: @js((float) $laborPercent),
+                            fixedAmount: @js((float) old('deposit_fixed', $settings->depositFixedCents() ? $settings->depositFixedCents() / 100 : 0)),
+                            includeTaxAndFees: @js((bool) old('deposit_include_tax_and_fees', $settings->depositIncludeTaxAndFees())),
+                            minApprovedParts: @js((float) old('deposit_min_approved_parts', $settings->depositMinApprovedPartsCents() / 100)),
+                            minApprovedRepair: @js((float) old('deposit_min_approved_repair', $settings->depositMinApprovedRepairCents() / 100)),
+                            minDeposit: @js((float) old('deposit_min_amount', $settings->depositMinAmountCents() / 100)),
+                            maxDeposit: @js((float) old('deposit_max_amount', $settings->depositMaxAmountCents() / 100)),
+                            previewParts: 400,
+                            previewLabor: 250
+                        })" style="max-width: 48rem" data-settings-deposits>
                             @csrf
                             @method('PATCH')
                             <p class="text-secondary small">
                                 Required deposits are separate from appointment scheduling, parts ordering, repair start, and voluntary advance payments.
                             </p>
                             <fieldset class="mb-3">
-                                <legend class="form-label">Required deposit policy</legend>
-                                @foreach (\App\Ark\Operations\Financial\ShopDepositPolicyMode::cases() as $mode)
+                                <legend class="form-label">Deposit collection</legend>
+                                @foreach (\App\Ark\Operations\Financial\ShopDepositPolicyMode::collectionCases() as $mode)
                                     <label class="form-check">
-                                        <input type="radio" name="deposit_policy_mode" value="{{ $mode->value }}" x-model="policyMode" @checked(old('deposit_policy_mode', $settings->depositPolicyMode()->value) === $mode->value) class="form-check-input">
+                                        <input type="radio" name="deposit_policy_mode" value="{{ $mode->value }}" x-model="policyMode" @checked($collectionMode === $mode->value) class="form-check-input">
                                         <span class="form-check-label">{{ $mode->label() }}</span>
                                     </label>
                                 @endforeach
                             </fieldset>
-                            <div x-show="policyMode === 'automatic_parts' || policyMode === 'automatic_total'" x-cloak class="mb-3">
-                                <label class="form-label" for="deposit_amount_kind">Automatic amount</label>
+                            <div x-show="policyMode === 'automatic'" x-cloak class="mb-3">
+                                <h3 class="h4">Automatic calculation</h3>
+                                <label class="form-label" for="deposit_amount_kind">Calculation</label>
                                 <select id="deposit_amount_kind" name="deposit_amount_kind" x-model="amountKind" class="form-select mb-2">
-                                    <option value="full">Full applicable amount</option>
-                                    <option value="percent">Percentage</option>
-                                    <option value="fixed">Fixed amount</option>
+                                    <option value="percent">Percentages of approved parts and labor</option>
+                                    <option value="fixed">Fixed-dollar deposit</option>
                                 </select>
-                                <div x-show="amountKind === 'percent'" x-cloak>
-                                    <label class="form-label" for="deposit_percent">Percent</label>
-                                    <input id="deposit_percent" type="number" min="1" max="100" name="deposit_percent" value="{{ old('deposit_percent', $settings->depositPercent() ?: '') }}" class="form-control">
+                                <div x-show="amountKind !== 'fixed'" x-cloak class="row g-3">
+                                    <div class="col-12 col-md-6">
+                                        <label class="form-label" for="deposit_parts_percent">Approved parts percentage</label>
+                                        <div class="input-group">
+                                            <input id="deposit_parts_percent" type="number" min="0" max="100" step="0.01" name="deposit_parts_percent" x-model.number="partsPercent" class="form-control">
+                                            <span class="input-group-text">%</span>
+                                        </div>
+                                        <div class="btn-group btn-group-sm mt-2" role="group" aria-label="Parts percentage shortcuts">
+                                            <button type="button" class="btn btn-outline-secondary" @click="partsPercent = 0">0%</button>
+                                            <button type="button" class="btn btn-outline-secondary" @click="partsPercent = 50">50%</button>
+                                            <button type="button" class="btn btn-outline-secondary" @click="partsPercent = 100">100%</button>
+                                        </div>
+                                    </div>
+                                    <div class="col-12 col-md-6">
+                                        <label class="form-label" for="deposit_labor_percent">Approved labor percentage</label>
+                                        <div class="input-group">
+                                            <input id="deposit_labor_percent" type="number" min="0" max="100" step="0.01" name="deposit_labor_percent" x-model.number="laborPercent" class="form-control">
+                                            <span class="input-group-text">%</span>
+                                        </div>
+                                        <div class="btn-group btn-group-sm mt-2" role="group" aria-label="Labor percentage shortcuts">
+                                            <button type="button" class="btn btn-outline-secondary" @click="laborPercent = 0">0%</button>
+                                            <button type="button" class="btn btn-outline-secondary" @click="laborPercent = 50">50%</button>
+                                            <button type="button" class="btn btn-outline-secondary" @click="laborPercent = 100">100%</button>
+                                        </div>
+                                    </div>
                                 </div>
                                 <div x-show="amountKind === 'fixed'" x-cloak>
                                     <label class="form-label" for="deposit_fixed">Fixed amount</label>
-                                    <input id="deposit_fixed" type="number" min="0" step="0.01" name="deposit_fixed" value="{{ old('deposit_fixed', $settings->depositFixedCents() ? number_format($settings->depositFixedCents() / 100, 2, '.', '') : '') }}" class="form-control">
+                                    <input id="deposit_fixed" type="number" min="0" step="0.01" name="deposit_fixed" x-model.number="fixedAmount" class="form-control">
+                                </div>
+                                <details class="border rounded p-3 mt-3">
+                                    <summary class="fw-semibold">Advanced</summary>
+                                    <div class="row g-3 mt-1">
+                                        <div class="col-12 col-md-6">
+                                            <label class="form-label" for="deposit_min_approved_parts">Minimum approved parts subtotal</label>
+                                            <input id="deposit_min_approved_parts" type="number" min="0" step="0.01" name="deposit_min_approved_parts" x-model.number="minApprovedParts" class="form-control">
+                                        </div>
+                                        <div class="col-12 col-md-6">
+                                            <label class="form-label" for="deposit_min_approved_repair">Minimum approved repair subtotal</label>
+                                            <input id="deposit_min_approved_repair" type="number" min="0" step="0.01" name="deposit_min_approved_repair" x-model.number="minApprovedRepair" class="form-control">
+                                        </div>
+                                        <div class="col-12 col-md-6">
+                                            <label class="form-label" for="deposit_min_amount">Minimum deposit amount</label>
+                                            <input id="deposit_min_amount" type="number" min="0" step="0.01" name="deposit_min_amount" x-model.number="minDeposit" class="form-control">
+                                        </div>
+                                        <div class="col-12 col-md-6">
+                                            <label class="form-label" for="deposit_max_amount">Maximum automatic deposit amount</label>
+                                            <input id="deposit_max_amount" type="number" min="0" step="0.01" name="deposit_max_amount" x-model.number="maxDeposit" class="form-control">
+                                        </div>
+                                    </div>
+                                    <label class="form-check mt-3">
+                                        <input type="hidden" name="deposit_include_tax_and_fees" value="0">
+                                        <input type="checkbox" name="deposit_include_tax_and_fees" value="1" x-model="includeTaxAndFees" class="form-check-input">
+                                        <span class="form-check-label">Include applicable taxes and fees in the automatic deposit</span>
+                                    </label>
+                                    <fieldset class="mt-3">
+                                        <legend class="form-label">Exclude billing classes</legend>
+                                        @foreach ($settings->customerTypeRows() as $billingClass)
+                                            <label class="form-check">
+                                                <input type="checkbox" name="deposit_excluded_billing_class_keys[]" value="{{ $billingClass['key'] }}" @checked(in_array($billingClass['key'], $excludedBillingClasses, true)) class="form-check-input">
+                                                <span class="form-check-label">{{ $billingClass['name'] }}</span>
+                                            </label>
+                                        @endforeach
+                                    </fieldset>
+                                </details>
+                                <div class="border rounded p-3 mt-3" aria-live="polite">
+                                    <h3 class="h4">Calculation preview</h3>
+                                    <div class="row g-3">
+                                        <div class="col-6">
+                                            <label class="form-label" for="deposit_preview_parts">Hypothetical parts</label>
+                                            <input id="deposit_preview_parts" type="number" min="0" step="0.01" x-model.number="previewParts" class="form-control">
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="form-label" for="deposit_preview_labor">Hypothetical labor</label>
+                                            <input id="deposit_preview_labor" type="number" min="0" step="0.01" x-model.number="previewLabor" class="form-control">
+                                        </div>
+                                    </div>
+                                    <p class="mb-1 mt-3">Calculated deposit: <strong x-text="previewDepositLabel()"></strong></p>
+                                    <p class="mb-1">Remaining balance: <strong x-text="previewRemainingLabel()"></strong></p>
+                                    <p class="text-secondary small mb-0" x-text="previewExplanation()"></p>
                                 </div>
                             </div>
                             <fieldset class="mb-3">
-                                <legend class="form-label">Require the deposit before</legend>
+                                <legend class="form-label">Deposit requirements</legend>
+                                <p class="text-secondary small">These restrictions apply only when an outstanding required deposit exists.</p>
                                 <label class="form-check">
                                     <input type="hidden" name="deposit_required_before_scheduling" value="0">
                                     <input type="checkbox" name="deposit_required_before_scheduling" value="1" @checked((bool) old('deposit_required_before_scheduling', $settings->depositRequiredBeforeScheduling())) class="form-check-input">
@@ -767,6 +863,14 @@
                                     <input type="hidden" name="deposit_required_before_starting_repairs" value="0">
                                     <input type="checkbox" name="deposit_required_before_starting_repairs" value="1" @checked((bool) old('deposit_required_before_starting_repairs', $settings->depositRequiredBeforeStartingRepairs())) class="form-check-input">
                                     <span class="form-check-label">Beginning repairs</span>
+                                </label>
+                            </fieldset>
+                            <fieldset class="mb-3">
+                                <legend class="form-label">Advance payments</legend>
+                                <label class="form-check">
+                                    <input type="hidden" name="deposit_voluntary_advances_enabled" value="0">
+                                    <input type="checkbox" name="deposit_voluntary_advances_enabled" value="1" @checked((bool) old('deposit_voluntary_advances_enabled', $settings->depositVoluntaryAdvancesEnabled())) class="form-check-input">
+                                    <span class="form-check-label">Allow customers to voluntarily pay toward approved repairs independently of required deposits</span>
                                 </label>
                             </fieldset>
                             <p class="text-secondary small">

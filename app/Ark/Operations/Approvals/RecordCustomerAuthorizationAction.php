@@ -109,6 +109,9 @@ final class RecordCustomerAuthorizationAction
 
             $this->recordRepairOrderEstimateMutation($repairOrder, $actor);
 
+            app(\App\Ark\Operations\Financial\RepairOrderDepositPolicy::class)
+                ->freezeRequiredDepositSnapshot($repairOrder->fresh(['customer', 'lines.concern']) ?? $repairOrder);
+
             return $approval;
         });
     }

@@ -147,20 +147,55 @@
             </a>
         @endif
 
+        @php
+            $depositPolicy = app(\App\Ark\Operations\Financial\RepairOrderDepositPolicy::class);
+            $calculatedDepositCents = $depositPolicy->calculatedDepositCents($repairOrder);
+            $requestedDepositCents = $depositPolicy->requiredDepositCents($repairOrder);
+            $receivedDepositCents = $depositPolicy->collectedTowardDepositCents($repairOrder);
+            $outstandingDepositCents = $depositPolicy->outstandingRequiredDepositCents($repairOrder);
+            $remainingCollectibleCents = app(\App\Ark\Operations\Financial\RepairOrderDepositRecordingGuard::class)
+                ->remainingAllowedDepositCents($repairOrder);
+            $money = fn (int $cents): string => \Brick\Money\Money::ofMinor($cents, 'USD')->formatTo('en_US');
+        @endphp
         <details class="border rounded p-2">
             <summary class="small fw-semibold">Deposit policy for this repair order</summary>
-            <form method="POST" action="{{ route('operations.repair-orders.deposit-policy.update', $repairOrder) }}" class="mt-2 d-flex flex-column gap-2">
+            <dl class="row small mt-2 mb-2">
+                <dt class="col-7">Calculated deposit</dt>
+                <dd class="col-5 text-end mb-1">{{ $money($calculatedDepositCents) }}</dd>
+                <dt class="col-7">Requested deposit</dt>
+                <dd class="col-5 text-end mb-1">{{ $money($requestedDepositCents) }}</dd>
+                <dt class="col-7">Amount received</dt>
+                <dd class="col-5 text-end mb-1">{{ $money($receivedDepositCents) }}</dd>
+                <dt class="col-7">Outstanding deposit</dt>
+                <dd class="col-5 text-end mb-1">{{ $money($outstandingDepositCents) }}</dd>
+                <dt class="col-7">Remaining collectible</dt>
+                <dd class="col-5 text-end mb-0">{{ $money($remainingCollectibleCents) }}</dd>
+            </dl>
+            <form method="POST" action="{{ route('operations.repair-orders.deposit-policy.update', $repairOrder) }}" class="mt-2 d-flex flex-column gap-2" x-data="{ action: @js(filled($repairOrder->deposit_parts_percent) || filled($repairOrder->deposit_labor_percent) ? 'custom_percent' : (filled($repairOrder->deposit_policy_override) ? $repairOrder->deposit_policy_override : 'shop')) }">
                 @csrf
                 @method('PATCH')
-                <label class="form-label small mb-0" for="ro-deposit-policy-override">Policy override</label>
-                <select id="ro-deposit-policy-override" name="deposit_policy_override" class="form-select form-select-sm">
-                    <option value="shop" @selected(! filled($repairOrder->deposit_policy_override))>Use shop policy</option>
-                    @foreach (\App\Ark\Operations\Financial\ShopDepositPolicyMode::cases() as $mode)
-                        <option value="{{ $mode->value }}" @selected($repairOrder->deposit_policy_override === $mode->value)>{{ $mode->label() }}</option>
-                    @endforeach
+                <label class="form-label small mb-0" for="ro-deposit-action">Repair order deposit</label>
+                <select id="ro-deposit-action" name="deposit_action" class="form-select form-select-sm" x-model="action">
+                    <option value="shop">Use the shop default policy</option>
+                    <option value="custom_fixed">Request a custom fixed-dollar deposit</option>
+                    <option value="custom_percent">Specify custom parts and labor percentages</option>
+                    <option value="waive">Waive the deposit</option>
+                    <option value="restore">Restore the shop default</option>
                 </select>
-                <label class="form-label small mb-0" for="ro-requested-deposit">Requested deposit</label>
-                <input id="ro-requested-deposit" type="number" min="0" step="0.01" name="requested_deposit" class="form-control form-control-sm" value="{{ $repairOrder->requested_deposit_cents !== null ? number_format($repairOrder->requested_deposit_cents / 100, 2, '.', '') : '' }}">
+                <div x-show="action === 'custom_fixed'" x-cloak>
+                    <label class="form-label small mb-0" for="ro-requested-deposit">Requested deposit</label>
+                    <input id="ro-requested-deposit" type="number" min="0" step="0.01" name="requested_deposit" class="form-control form-control-sm" value="{{ $repairOrder->requested_deposit_cents !== null ? number_format($repairOrder->requested_deposit_cents / 100, 2, '.', '') : '' }}">
+                </div>
+                <div x-show="action === 'custom_percent'" x-cloak class="row g-2">
+                    <div class="col-6">
+                        <label class="form-label small mb-0" for="ro-deposit-parts-percent">Parts %</label>
+                        <input id="ro-deposit-parts-percent" type="number" min="0" max="100" step="0.01" name="deposit_parts_percent" class="form-control form-control-sm" value="{{ $repairOrder->deposit_parts_percent ?? 0 }}">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small mb-0" for="ro-deposit-labor-percent">Labor %</label>
+                        <input id="ro-deposit-labor-percent" type="number" min="0" max="100" step="0.01" name="deposit_labor_percent" class="form-control form-control-sm" value="{{ $repairOrder->deposit_labor_percent ?? 0 }}">
+                    </div>
+                </div>
                 @foreach ([
                     'deposit_required_before_scheduling' => 'Require deposit before scheduling',
                     'deposit_required_before_ordering_parts' => 'Require deposit before ordering parts',

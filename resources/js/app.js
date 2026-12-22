@@ -28,6 +28,7 @@ import { shopOverheadCalculator } from './ark-shop-overhead-calculator';
 import { arkOperationalClock } from './ark-operational-clock';
 import { arkPortalEstimateForm } from './ark-portal-estimate-authorization';
 import { arkPortalEstimatePaymentGate } from './ark-portal-estimate-payment';
+import { arkDepositPolicySettings } from './ark-deposit-policy-settings';
 import { arkPortalSignature } from './ark-portal-signature';
 import { initWorkspaceTabs } from './ark-workspace-tabs';
 import { initJobBoardLayout } from './ark-job-board-layout';
@@ -134,6 +135,7 @@ Alpine.data('shopOverheadCalculator', (config = {}) => shopOverheadCalculator(co
 Alpine.data('arkPortalSignature', (config = {}) => arkPortalSignature(config));
 Alpine.data('arkPortalEstimateForm', (config = {}) => arkPortalEstimateForm(config));
 Alpine.data('arkPortalEstimatePaymentGate', () => arkPortalEstimatePaymentGate());
+Alpine.data('arkDepositPolicySettings', (config = {}) => arkDepositPolicySettings(config));
 Alpine.data('arkCommsInterrupt', arkCommsInterrupt);
 Alpine.data('arkCommsMentionPicker', (staffUrl = '') => arkCommsMentionPicker(staffUrl));
 Alpine.data('arkRoCommsModes', (mode = 'customer') => arkRoCommsModes(mode));

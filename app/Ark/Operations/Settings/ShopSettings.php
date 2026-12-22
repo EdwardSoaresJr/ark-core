@@ -67,6 +67,15 @@ use InvalidArgumentException;
     'deposit_policy_mode',
     'deposit_amount_kind',
     'deposit_percent',
+    'deposit_parts_percent',
+    'deposit_labor_percent',
+    'deposit_include_tax_and_fees',
+    'deposit_min_approved_parts_cents',
+    'deposit_min_approved_repair_cents',
+    'deposit_min_amount_cents',
+    'deposit_max_amount_cents',
+    'deposit_excluded_billing_class_keys',
+    'deposit_voluntary_advances_enabled',
     'deposit_fixed_cents',
     'deposit_required_before_scheduling',
     'deposit_required_before_ordering_parts',
@@ -469,6 +478,15 @@ TEXT;
         'default_deposit_include_diagnostics' => 'boolean',
         'default_deposit_diagnostic_labor_category_keys' => 'array',
         'deposit_percent' => 'integer',
+        'deposit_parts_percent' => 'integer',
+        'deposit_labor_percent' => 'integer',
+        'deposit_include_tax_and_fees' => 'boolean',
+        'deposit_min_approved_parts_cents' => 'integer',
+        'deposit_min_approved_repair_cents' => 'integer',
+        'deposit_min_amount_cents' => 'integer',
+        'deposit_max_amount_cents' => 'integer',
+        'deposit_excluded_billing_class_keys' => 'array',
+        'deposit_voluntary_advances_enabled' => 'boolean',
         'deposit_fixed_cents' => 'integer',
         'deposit_required_before_scheduling' => 'boolean',
         'deposit_required_before_ordering_parts' => 'boolean',
@@ -788,6 +806,15 @@ TEXT;
             'deposit_policy_mode' => null,
             'deposit_amount_kind' => 'full',
             'deposit_percent' => null,
+            'deposit_parts_percent' => null,
+            'deposit_labor_percent' => null,
+            'deposit_include_tax_and_fees' => false,
+            'deposit_min_approved_parts_cents' => null,
+            'deposit_min_approved_repair_cents' => null,
+            'deposit_min_amount_cents' => null,
+            'deposit_max_amount_cents' => null,
+            'deposit_excluded_billing_class_keys' => [],
+            'deposit_voluntary_advances_enabled' => true,
             'deposit_fixed_cents' => null,
             'deposit_required_before_scheduling' => false,
             'deposit_required_before_ordering_parts' => false,
@@ -1459,6 +1486,11 @@ TEXT;
         return $mode ?? \App\Ark\Operations\Financial\ShopDepositPolicyMode::Manual;
     }
 
+    public function depositCollectionMode(): \App\Ark\Operations\Financial\ShopDepositPolicyMode
+    {
+        return $this->depositPolicyMode()->collectionMode();
+    }
+
     public function depositAmountKind(): \App\Ark\Operations\Financial\ShopDepositAmountKind
     {
         return \App\Ark\Operations\Financial\ShopDepositAmountKind::tryFrom((string) ($this->deposit_amount_kind ?? ''))
@@ -1468,6 +1500,82 @@ TEXT;
     public function depositPercent(): int
     {
         return max(0, min(100, (int) ($this->deposit_percent ?? 0)));
+    }
+
+    public function depositPartsPercent(): int
+    {
+        if ($this->deposit_parts_percent !== null) {
+            return max(0, min(100, (int) $this->deposit_parts_percent));
+        }
+
+        return match ($this->depositPolicyMode()) {
+            \App\Ark\Operations\Financial\ShopDepositPolicyMode::AutomaticParts => $this->depositAmountKind() === \App\Ark\Operations\Financial\ShopDepositAmountKind::Percent
+                ? $this->depositPercent()
+                : 100,
+            \App\Ark\Operations\Financial\ShopDepositPolicyMode::AutomaticTotal => $this->depositAmountKind() === \App\Ark\Operations\Financial\ShopDepositAmountKind::Percent
+                ? $this->depositPercent()
+                : 100,
+            default => 0,
+        };
+    }
+
+    public function depositLaborPercent(): int
+    {
+        if ($this->deposit_labor_percent !== null) {
+            return max(0, min(100, (int) $this->deposit_labor_percent));
+        }
+
+        return match ($this->depositPolicyMode()) {
+            \App\Ark\Operations\Financial\ShopDepositPolicyMode::AutomaticTotal => $this->depositAmountKind() === \App\Ark\Operations\Financial\ShopDepositAmountKind::Percent
+                ? $this->depositPercent()
+                : 100,
+            default => 0,
+        };
+    }
+
+    public function depositIncludeTaxAndFees(): bool
+    {
+        if ($this->deposit_include_tax_and_fees !== null) {
+            return (bool) $this->deposit_include_tax_and_fees;
+        }
+
+        return $this->depositPolicyMode() === \App\Ark\Operations\Financial\ShopDepositPolicyMode::AutomaticTotal;
+    }
+
+    public function depositMinApprovedPartsCents(): int
+    {
+        return max(0, (int) ($this->deposit_min_approved_parts_cents ?? 0));
+    }
+
+    public function depositMinApprovedRepairCents(): int
+    {
+        return max(0, (int) ($this->deposit_min_approved_repair_cents ?? 0));
+    }
+
+    public function depositMinAmountCents(): int
+    {
+        return max(0, (int) ($this->deposit_min_amount_cents ?? 0));
+    }
+
+    public function depositMaxAmountCents(): int
+    {
+        return max(0, (int) ($this->deposit_max_amount_cents ?? 0));
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function depositExcludedBillingClassKeys(): array
+    {
+        return collect($this->deposit_excluded_billing_class_keys ?? [])
+            ->filter(fn (mixed $key): bool => is_string($key) && $key !== '')
+            ->values()
+            ->all();
+    }
+
+    public function depositVoluntaryAdvancesEnabled(): bool
+    {
+        return (bool) ($this->deposit_voluntary_advances_enabled ?? true);
     }
 
     public function depositFixedCents(): int

@@ -10,7 +10,6 @@ use App\Ark\Operations\Communications\OperationalCommunicationChannel;
 use App\Ark\Operations\Communications\OperationalCommunicationDirection;
 use App\Ark\Operations\Communications\OperationalCommunicationType;
 use App\Ark\Operations\Financial\EstimateTotalsCalculator;
-use App\Ark\Operations\Financial\RepairOrderDefaultDepositCalculator;
 use App\Ark\Operations\Presentation\CustomerEstimatePresentation;
 use App\Ark\Operations\RepairOrders\BillableWorkReadiness;
 use App\Ark\Operations\RepairOrders\RepairOrder;
@@ -32,7 +31,6 @@ class PortalEstimateAuthorizeController
         PortalEstimateAuthorization $authorization,
         RecordCustomerAuthorizationAction $recordAuthorization,
         EstimateTotalsCalculator $totalsCalculator,
-        RepairOrderDefaultDepositCalculator $defaultDepositCalculator,
         CommunicationEventRecorder $communicationEvents,
         BillableWorkReadiness $billableWorkReadiness,
         CustomerEstimatePresentation $presentation,
@@ -311,10 +309,8 @@ class PortalEstimateAuthorizeController
         $totalsCalculator->recalculateRepairOrder($repairOrder->fresh());
 
         $approvedAmountCents = $approval->approved_amount_cents;
-        $depositAmountCents = $defaultDepositCalculator->portalDepositCents(
-            $repairOrder->fresh(),
-            $approvedAmountCents,
-        );
+        $depositAmountCents = app(\App\Ark\Operations\Financial\RepairOrderDepositPolicy::class)
+            ->requiredDepositCents($repairOrder->fresh());
 
         $communicationEvents->record(
             $repairOrder->fresh(),

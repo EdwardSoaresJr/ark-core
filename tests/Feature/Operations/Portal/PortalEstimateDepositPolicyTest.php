@@ -118,7 +118,7 @@ test('manual parts deposit request is outstanding without blocking scheduling', 
 
     $this->get(route('portal.estimates.show', ['token' => depositPolicyPlainToken()]))
         ->assertOk()
-        ->assertSee('A parts deposit of $150.00 has been requested for your approved repairs.')
+        ->assertSee('A deposit of $150.00 has been requested for your approved repairs.')
         ->assertDontSee('required before the approved work can be scheduled');
 });
 
@@ -581,6 +581,140 @@ test('pending payment page reports processing instead of a catch-all collect err
         ->assertOk()
         ->assertSee('A payment is in progress.')
         ->assertDontSee('Nothing left to collect. Another payment is already recorded or still in progress.');
+});
+
+test('automatic mixed percentages use approved parts and labor independently', function () {
+    ShopSettings::reloadCurrent()->update([
+        'deposit_policy_mode' => ShopDepositPolicyMode::Automatic->value,
+        'deposit_amount_kind' => 'percent',
+        'deposit_parts_percent' => 100,
+        'deposit_labor_percent' => 25,
+        'deposit_include_tax_and_fees' => false,
+    ]);
+    [$repairOrder, , $concern] = depositPolicyRepairOrder(laborCents: 20000, partsCents: 10000);
+    authorizeDepositPolicyEstimate($concern);
+
+    expect(app(RepairOrderDepositPolicy::class)->requiredDepositCents($repairOrder->fresh()))->toBe(15000);
+});
+
+test('minimum deposit does not create a required deposit when the eligible base is zero', function () {
+    ShopSettings::reloadCurrent()->update([
+        'deposit_policy_mode' => ShopDepositPolicyMode::Automatic->value,
+        'deposit_amount_kind' => 'percent',
+        'deposit_parts_percent' => 100,
+        'deposit_labor_percent' => 0,
+        'deposit_min_amount_cents' => 5000,
+    ]);
+    [$repairOrder, , $concern] = depositPolicyRepairOrder(laborCents: 63878);
+    authorizeDepositPolicyEstimate($concern);
+
+    expect(app(RepairOrderDepositPolicy::class)->requiredDepositCents($repairOrder->fresh()))->toBe(0);
+});
+
+test('legacy automatic parts percentage still ignores labor-only estimates', function () {
+    ShopSettings::reloadCurrent()->update([
+        'deposit_policy_mode' => ShopDepositPolicyMode::AutomaticParts->value,
+        'deposit_amount_kind' => 'percent',
+        'deposit_percent' => 50,
+    ]);
+    [$laborOrder] = depositPolicyRepairOrder(laborCents: 63878, token: str_repeat('g', 64), roSuffix: 4);
+    $laborOrder->concerns()->first()->update(['disposition' => RepairOrderConcernDisposition::Approved]);
+    app(EstimateTotalsCalculator::class)->recalculateRepairOrder($laborOrder->fresh());
+
+    expect(app(RepairOrderDepositPolicy::class)->requiredDepositCents($laborOrder->fresh()))->toBe(0);
+});
+
+test('authorization freezes the required deposit against later shop setting changes', function () {
+    ShopSettings::reloadCurrent()->update([
+        'deposit_policy_mode' => ShopDepositPolicyMode::Automatic->value,
+        'deposit_amount_kind' => 'percent',
+        'deposit_parts_percent' => 50,
+        'deposit_labor_percent' => 0,
+    ]);
+    [$repairOrder, , $concern] = depositPolicyRepairOrder(laborCents: 10000, partsCents: 20000);
+    authorizeDepositPolicyEstimate($concern);
+
+    expect($repairOrder->fresh()->required_deposit_snapshot_cents)->toBe(10000);
+
+    ShopSettings::reloadCurrent()->update([
+        'deposit_parts_percent' => 100,
+        'deposit_labor_percent' => 100,
+    ]);
+
+    expect(app(RepairOrderDepositPolicy::class)->requiredDepositCents($repairOrder->fresh()))->toBe(10000);
+});
+
+test('voluntary advances can be turned off without creating a required deposit', function () {
+    fakeHostedPlatformPaymentCapture();
+    ShopSettings::reloadCurrent()->update(['deposit_voluntary_advances_enabled' => false]);
+    [$repairOrder, , $concern] = depositPolicyRepairOrder(laborCents: 63878);
+    authorizeDepositPolicyEstimate($concern);
+
+    $eligibility = app(PortalEstimatePaymentEligibility::class)->forRepairOrder($repairOrder->fresh());
+    expect($eligibility['required_deposit_cents'])->toBe(0)
+        ->and($eligibility['voluntary'])->toBeFalse()
+        ->and($eligibility['charge_cents'])->toBe(0)
+        ->and($eligibility['show_payment'])->toBeFalse();
+});
+
+test('expired estimate payment reservations release collectible capacity', function () {
+    fakeHostedPlatformPaymentCapture();
+    [$repairOrder, $token, $concern] = depositPolicyRepairOrder(laborCents: 63878);
+    authorizeDepositPolicyEstimate($concern);
+    $approval = ApprovalEvent::query()->sole();
+
+    $this->postJson(route('portal.estimates.deposits.store', ['token' => depositPolicyPlainToken()]), [
+        'approval_id' => $approval->id,
+    ])->assertOk();
+
+    $token->forceFill(['expires_at' => now()->subMinute()])->save();
+
+    $eligibility = app(PortalEstimatePaymentEligibility::class)->forRepairOrder($repairOrder->fresh());
+    expect($eligibility['reserved_cents'])->toBe(0)
+        ->and(PaymentGatewayAttempt::query()->sole()->status)->toBe(PaymentGatewayAttemptStatus::Canceled);
+});
+
+test('staff can save mixed repair order deposit percentages', function () {
+    [$repairOrder, , $concern] = depositPolicyRepairOrder(laborCents: 20000, partsCents: 10000);
+    authorizeDepositPolicyEstimate($concern);
+    $this->actingAs(\App\Models\User::factory()->create()->assignRole(\App\Ark\Runtime\Authorization\ArkRole::Admin->value));
+
+    $this->patch(route('operations.repair-orders.deposit-policy.update', $repairOrder), [
+        'deposit_action' => 'custom_percent',
+        'deposit_parts_percent' => 100,
+        'deposit_labor_percent' => 25,
+        'deposit_required_before_scheduling' => 'shop',
+        'deposit_required_before_ordering_parts' => 'shop',
+        'deposit_required_before_starting_repairs' => 'shop',
+    ])->assertRedirect();
+
+    expect($repairOrder->fresh()->deposit_policy_override)->toBe('automatic')
+        ->and(app(RepairOrderDepositPolicy::class)->requiredDepositCents($repairOrder->fresh()))->toBe(15000);
+});
+
+test('saving automatic deposit settings persists parts and labor percentages', function () {
+    $this->actingAs(\App\Models\User::factory()->create()->assignRole(\App\Ark\Runtime\Authorization\ArkRole::Admin->value));
+
+    $this->patch(route('operations.settings.shop.deposits.update'), [
+        'default_deposit_enabled' => '1',
+        'default_deposit_include_parts' => '1',
+        'default_deposit_include_diagnostics' => '0',
+        'deposit_policy_mode' => 'automatic',
+        'deposit_amount_kind' => 'percent',
+        'deposit_parts_percent' => '50',
+        'deposit_labor_percent' => '25',
+        'deposit_required_before_scheduling' => '0',
+        'deposit_required_before_ordering_parts' => '1',
+        'deposit_required_before_starting_repairs' => '0',
+        'deposit_voluntary_advances_enabled' => '1',
+    ])->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    $settings = ShopSettings::reloadCurrent();
+    expect($settings->depositCollectionMode()->value)->toBe('automatic')
+        ->and($settings->depositPartsPercent())->toBe(50)
+        ->and($settings->depositLaborPercent())->toBe(25)
+        ->and($settings->depositRequiredBeforeOrderingParts())->toBeTrue();
 });
 
 test('refunds restore collectible voluntary balance', function () {
