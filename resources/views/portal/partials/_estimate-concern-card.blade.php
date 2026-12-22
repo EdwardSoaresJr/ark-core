@@ -70,7 +70,6 @@
             <div class="mt-3 space-y-3 text-sm leading-6 text-slate-700">
                 @if ($customerStates !== '' && ! $duplicateCustomerStates)
                     <div>
-                        <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">You told us</p>
                         <p class="mt-1 whitespace-pre-line">{{ $customerStates }}</p>
                     </div>
                 @endif
