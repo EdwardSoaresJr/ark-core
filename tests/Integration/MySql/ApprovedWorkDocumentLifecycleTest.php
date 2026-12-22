@@ -20,7 +20,7 @@ test('approval, increase, supplemental approval, deposit, payment and close keep
         'approved_cents' => $approvedFirst,
         'needs_authorization_cents' => $increase,
         'projected_cents' => $afterIncrease,
-        'estimate_pdf_says_approved_total' => false,
+        'estimate_pdf_says_approved_total' => true,
         'estimate_pdf_shows_changes' => true,
         'estimate_pdf_shows_approved' => true,
     ]);

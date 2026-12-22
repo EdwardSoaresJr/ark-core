@@ -15,14 +15,17 @@
         )
         ?? 'Discount';
     $customerTotalsBreakdown = null;
+    $financialSummary = null;
 
-    if ($isPdf) {
+    if ($isPdf && $isInvoice) {
         $customerTotalsBreakdown = \App\Ark\Operations\Financial\CustomerEstimateTotalsPresentation::fromSnapshotTotals(
             $snapshot['totals'] ?? [],
             data_get($snapshot, 'customer.customer_type'),
         );
         $customerTotalsBreakdown['total_label'] = $footerTotalLabel;
-        $customerTotalsBreakdown['is_invoice'] = $isInvoice && is_array($financial);
+        $customerTotalsBreakdown['is_invoice'] = is_array($financial);
+    } elseif ($isPdf) {
+        $financialSummary = \App\Ark\Operations\Financial\CustomerEstimateStatusAwareTotalsPresentation::fromSnapshot($snapshot);
     }
 
     $authorizationText = trim(collect($footer['authorization'] ?? [])->filter()->implode(' '));
@@ -33,18 +36,6 @@
     $pdfTermsDisclosure = $isPdf && ! empty($footer['customer_type_terms']['bullets'] ?? [])
         ? app(\App\Ark\Operations\Documents\DocumentFooterPresenter::class)->pdfImportantInformationDisclosure($footer['customer_type_terms']['bullets'])
         : null;
-    $approvalForecast = is_array($snapshot['approval_forecast'] ?? null)
-        ? $snapshot['approval_forecast']
-        : null;
-    $showApprovalForecast = (bool) ($approvalForecast['visible'] ?? false);
-
-    $forecastBreakdownLabel = (string) ($approvalForecast['breakdown_label'] ?? 'Approved');
-
-    if ($isPdf && $showApprovalForecast && is_array($customerTotalsBreakdown)) {
-        // Forecast owns the destination total; breakdown quietly explains the work it sums.
-        $customerTotalsBreakdown['total_label'] = $forecastBreakdownLabel;
-        $customerTotalsBreakdown['final_emphasis'] = false;
-    }
 @endphp
 
 @if ($isPdf)
@@ -88,41 +79,43 @@
                 </div>
 
                 <div class="footer-decision-totals">
-                    <div class="totals {{ $showApprovalForecast ? 'totals--with-forecast' : '' }}">
-                        @include('operations.repair-orders.partials.repair-order-approval-forecast', [
-                            'approvalForecast' => $approvalForecast,
-                            'variant' => 'pdf',
-                        ])
+                    <div @class([
+                        'totals',
+                        'totals--status-aware' => is_array($financialSummary) && ($financialSummary['show_side_by_side'] ?? false),
+                    ])>
+                        @if (is_array($financialSummary))
+                            @include('operations.documents.partials._customer-estimate-financial-summary', [
+                                'summary' => $financialSummary,
+                                'variant' => 'pdf',
+                                'financial' => $isInvoice ? $financial : null,
+                            ])
+                        @else
+                            <x-operations.estimate-totals-breakdown :breakdown="$customerTotalsBreakdown" variant="pdf" />
 
-                        @if ($showApprovalForecast)
-                            <p class="totals-breakdown-heading">{{ $forecastBreakdownLabel === 'Approved' ? 'Approved Work Breakdown' : 'Estimate Breakdown' }}</p>
-                        @endif
-
-                        <x-operations.estimate-totals-breakdown :breakdown="$customerTotalsBreakdown" variant="pdf" />
-
-                        @if (is_array($financial))
-                            @if (($financial['deposits_applied_cents'] ?? 0) > 0)
-                                <div class="totals-row totals-row--credit"><span>Deposits</span><strong>−{{ $financial['deposits_applied'] }}</strong></div>
-                            @endif
-                            @if (($financial['payments_applied_cents'] ?? 0) > 0)
-                                <div class="totals-row totals-row--credit"><span>Payments</span><strong>−{{ $financial['payments_applied'] }}</strong></div>
-                            @endif
-                            @if (($financial['credits_applied_cents'] ?? 0) > 0)
-                                <div class="totals-row totals-row--credit"><span>Store credit</span><strong>−{{ $financial['credits_applied'] }}</strong></div>
-                            @endif
-                            @if (($financial['write_offs_cents'] ?? 0) > 0)
-                                <div class="totals-row totals-row--credit"><span>Write-offs</span><strong>−{{ $financial['write_offs'] }}</strong></div>
-                            @endif
-                            @if (! empty($financial['collection_waiver_label']))
-                                <p class="footer-waiver-note">{{ $financial['collection_waiver_label'] }}</p>
-                            @endif
-                            @if (($financial['adjustments_cents'] ?? 0) !== 0)
-                                <div class="totals-row"><span>Adjustments</span><strong>{{ $financial['adjustments'] }}</strong></div>
-                            @endif
-                            @if (($financial['overpaid_cents'] ?? 0) > 0)
-                                <div class="totals-row final"><span>Credit due to customer</span><span>{{ $financial['overpaid'] }}</span></div>
-                            @else
-                                <div class="totals-row final"><span>{{ ! empty($financial['estimate_remaining']) ? 'Estimated remaining' : 'Balance due' }}</span><span>{{ $financial['balance_due'] }}</span></div>
+                            @if (is_array($financial))
+                                @if (($financial['deposits_applied_cents'] ?? 0) > 0)
+                                    <div class="totals-row totals-row--credit"><span>Deposits</span><strong>−{{ $financial['deposits_applied'] }}</strong></div>
+                                @endif
+                                @if (($financial['payments_applied_cents'] ?? 0) > 0)
+                                    <div class="totals-row totals-row--credit"><span>Payments</span><strong>−{{ $financial['payments_applied'] }}</strong></div>
+                                @endif
+                                @if (($financial['credits_applied_cents'] ?? 0) > 0)
+                                    <div class="totals-row totals-row--credit"><span>Store credit</span><strong>−{{ $financial['credits_applied'] }}</strong></div>
+                                @endif
+                                @if (($financial['write_offs_cents'] ?? 0) > 0)
+                                    <div class="totals-row totals-row--credit"><span>Write-offs</span><strong>−{{ $financial['write_offs'] }}</strong></div>
+                                @endif
+                                @if (! empty($financial['collection_waiver_label']))
+                                    <p class="footer-waiver-note">{{ $financial['collection_waiver_label'] }}</p>
+                                @endif
+                                @if (($financial['adjustments_cents'] ?? 0) !== 0)
+                                    <div class="totals-row"><span>Adjustments</span><strong>{{ $financial['adjustments'] }}</strong></div>
+                                @endif
+                                @if (($financial['overpaid_cents'] ?? 0) > 0)
+                                    <div class="totals-row final"><span>Credit due to customer</span><span>{{ $financial['overpaid'] }}</span></div>
+                                @else
+                                    <div class="totals-row final"><span>{{ ! empty($financial['estimate_remaining']) ? 'Estimated remaining' : 'Balance due' }}</span><span>{{ $financial['balance_due'] }}</span></div>
+                                @endif
                             @endif
                         @endif
                     </div>
