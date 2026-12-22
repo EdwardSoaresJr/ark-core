@@ -63,6 +63,9 @@ test('ambiguous commodity lookalikes stay unclassified and do not become automat
     'Oil Line',
     'Engine Oil Cooler',
     'Oil Filter Housing Gasket',
+    'HV Battery',
+    'Hybrid Battery',
+    'High Voltage Battery Pack',
 ]);
 
 test('reliable fluid and spark plug descriptions still classify', function () {

@@ -310,6 +310,12 @@ test('ambiguous commodity descriptions do not receive a commodity overlay', func
         'part_cost_cents' => 900,
         'subtotal_cents' => 1600,
     ]);
+    seedComparisonSoldPart([
+        'description' => 'HV Battery',
+        'unit_price_cents' => 234792,
+        'part_cost_cents' => 173920,
+        'subtotal_cents' => 234792,
+    ]);
 
     $report = app(\App\Ark\Operations\PartsPricing\PartsPricingScenarioComparator::class)->compare(
         now()->subDay()->startOfDay(),
@@ -318,8 +324,9 @@ test('ambiguous commodity descriptions do not receive a commodity overlay', func
 
     expect($report['ok'])->toBeTrue()
         ->and($report['scenarios']['progressive_with_commodities']['commodity_lines_applied'])->toBe(1)
-        ->and($report['classification']['counts']['unclassified:none'] ?? 0)->toBe(3)
-        ->and($report['classification']['counts']['spark_plugs:high'] ?? 0)->toBe(1);
+        ->and($report['classification']['counts']['unclassified:none'] ?? 0)->toBe(4)
+        ->and($report['classification']['counts']['spark_plugs:high'] ?? 0)->toBe(1)
+        ->and($report['classification']['counts']['batteries:high'] ?? 0)->toBe(0);
 });
 
 test('manual sell overrides stay recorded when historical override repricing is off', function () {

@@ -156,10 +156,12 @@ final class PartsPricingCommodityClassifier
             && preg_match('/\b(filters?|lines?|housings?|coolers?|pumps?|seals?|gaskets?|pans?|drains?|sensors?|caps?|pressure|switches?)\b/', $text) === 1;
         $batteryAccessory = preg_match('/\bbatter(?:y|ies)\b/', $text) === 1
             && preg_match('/\b(cables?|terminals?|trays?|holds?|chargers?|testers?)\b/', $text) === 1;
+        $highVoltageBattery = preg_match('/\bbatter(?:y|ies)\b/', $text) === 1
+            && preg_match('/\b(hv|hybrid|high[\s-]?voltage|traction)\b/', $text) === 1;
         $fluidComponent = preg_match('/\b(coolant|antifreeze|fluid)\b/', $text) === 1
             && preg_match('/\b(housings?|filters?|lines?|pumps?|caps?|sensors?)\b/', $text) === 1;
 
-        return $sparkAccessory || $oilComponent || $batteryAccessory || $fluidComponent;
+        return $sparkAccessory || $oilComponent || $batteryAccessory || $highVoltageBattery || $fluidComponent;
     }
 
     /**

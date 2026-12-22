@@ -83,7 +83,7 @@ Each scenario uses the same comparison population. It reports total parts revenu
 
 A selected scenario can be saved as an editable draft. Comparison and draft creation never activate pricing or change repair orders. Commodity overlays remain simulation-only; saving that scenario stores the progressive curve.
 
-Commodity overlays prefer assigned matrix keys and structured supplier metadata. Description heuristics apply only when those are absent. The filters matrix is an assigned category and does not trigger a fluids overlay. Oil filters, oil lines, oil-filter housings, ignition coils, spark plug wire sets, and other ambiguous descriptions stay unclassified and do not trigger commodity pricing. Manual sell overrides remain available in the repair order UI. Advisors are not required to enter an extra commodity category. Comparison can keep those recorded override prices when historical override repricing is off.
+Commodity overlays prefer assigned matrix keys and structured supplier metadata. Description heuristics apply only when those are absent. The filters matrix is an assigned category and does not trigger a fluids overlay. Oil filters, oil lines, oil-filter housings, ignition coils, spark plug wire sets, high-voltage or hybrid batteries, and other ambiguous descriptions stay unclassified and do not trigger commodity pricing. Manual sell overrides remain available in the repair order UI. Advisors are not required to enter an extra commodity category. Comparison can keep those recorded override prices when historical override repricing is off.
 
 Markup (gross profit ÷ acquisition cost) and gross margin (gross profit ÷ selling price) stay labeled separately in settings and this comparison.
 
