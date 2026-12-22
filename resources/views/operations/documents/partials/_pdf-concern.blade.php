@@ -37,7 +37,6 @@
         <div class="narrative-stack">
             @if (($concern['customer_states'] ?? null) && ! $duplicateCustomerStates)
                 <div class="narrative-block">
-                    <p class="narrative-label">You told us</p>
                     <p>{{ $concern['customer_states'] }}</p>
                 </div>
             @endif

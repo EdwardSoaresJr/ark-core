@@ -55,6 +55,42 @@ test('customer pdf concern renders findings and charges instead of a complaint t
         ->not->toContain('line-note-label');
 });
 
+test('customer pdf and portal concern cards omit You told us attribution', function (): void {
+    $concern = [
+        'summary' => 'Alternator replacement',
+        'customer_states' => 'Battery light came on after a long trip.',
+        'customer_findings' => 'Alternator output is below spec.',
+        'customer_recommendation' => 'Replace the alternator now.',
+        'disposition' => 'recommended',
+        'disposition_label' => 'Pending',
+        'recommendation_intent' => 'immediate_attention',
+        'charge_lines' => [],
+        'lines' => [],
+    ];
+
+    $pdf = view('operations.documents.partials._pdf-concern', [
+        'snapshot' => ['document_type' => 'estimate'],
+        'concern' => $concern,
+        'duplicateCustomerStates' => false,
+    ])->render();
+
+    $portal = view('portal.partials._estimate-concern-card', [
+        'concern' => $concern,
+        'snapshot' => ['intake' => ['visit_reason' => 'Charging system']],
+        'suppressPendingLabel' => false,
+        'evidenceByConcern' => [],
+    ])->render();
+
+    expect($pdf)
+        ->toContain('Battery light came on after a long trip.')
+        ->toContain('Technician Findings')
+        ->not->toContain('You told us')
+        ->and($portal)
+        ->toContain('Battery light came on after a long trip.')
+        ->toContain('What we found')
+        ->not->toContain('You told us');
+});
+
 test('customer pdf concern prints named discount and net work subtotal for pending work', function (): void {
     $concern = (new CustomerDocumentScopeNarrative)->present([
         'customer' => ['customer_type' => 'Military'],
