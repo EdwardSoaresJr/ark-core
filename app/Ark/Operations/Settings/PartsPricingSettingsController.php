@@ -254,13 +254,19 @@ class PartsPricingSettingsController
 
                     $revision = max(1, (int) ($matrix['pricing_revision'] ?? 1)) + 1;
 
-                    return [
+                    $activated = [
                         ...$matrix,
                         ...PartsPricingConfiguration::methodFields([
                             ...$draft,
                             'pricing_revision' => $revision,
                         ]),
                     ];
+
+                    if (($draft['pricing_method'] ?? null) === PartsPricingMethod::Matrix->value && filled($draft['rows'] ?? null)) {
+                        $activated['rows'] = $draft['rows'];
+                    }
+
+                    return $activated;
                 })
                 ->values()
                 ->all();
@@ -523,7 +529,12 @@ class PartsPricingSettingsController
             'progressive_points.*.cost' => ['nullable', 'numeric', 'min:0'],
             'progressive_points.*.sell' => ['nullable', 'numeric', 'min:0'],
             'gross_profit_adjustment' => ['nullable', 'numeric', 'min:50', 'max:150'],
-            'preset_key' => ['nullable', 'string', Rule::in(array_keys(PartsPricingPresets::all()))],
+            'rows' => ['nullable', 'array'],
+            'rows.*.min_cost' => ['nullable', 'numeric', 'min:0'],
+            'rows.*.max_cost' => ['nullable', 'numeric', 'min:0'],
+            'rows.*.markup_percentage' => ['nullable', 'numeric', 'min:0'],
+            'rows.*.sort_order' => ['nullable', 'integer', 'min:1'],
+            'preset_key' => ['nullable', 'string', Rule::in(PartsPricingPresets::acceptedKeys())],
         ]);
 
         $matrix = ShopSettings::current()->partsMatrixByKey($matrixKey);
@@ -532,6 +543,10 @@ class PartsPricingSettingsController
         if (filled($data['preset_key'] ?? null) && ($data['pricing_method'] ?? null) === PartsPricingMethod::Progressive->value) {
             $preset = PartsPricingPresets::find($data['preset_key']);
             $data['progressive_points'] = $data['progressive_points'] ?? $preset['points'] ?? [];
+        }
+
+        if (($data['pricing_method'] ?? null) === PartsPricingMethod::Matrix->value && empty($data['rows'])) {
+            $data['rows'] = $matrix['rows'] ?? [];
         }
 
         return $this->matrixFromPayload([

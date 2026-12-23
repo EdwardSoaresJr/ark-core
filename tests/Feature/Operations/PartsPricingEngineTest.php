@@ -266,6 +266,11 @@ test('shop settings parts tab shows parts pricing controls', function () {
         ->assertSee('Compare')
         ->assertSee('Review & Activate')
         ->assertSee('Pricing Method')
+        ->assertSee('Balanced General Repair')
+        ->assertSee('Competitive Retail')
+        ->assertSee('Current active matrix')
+        ->assertSee('margin-40')
+        ->assertSee('Higher Service Overhead')
         ->assertSee('Spark plugs')
         ->assertSee('Oil filters')
         ->assertSee('Engines, transmissions, and other high-cost assemblies')
@@ -449,4 +454,40 @@ test('reference point preview keeps a zero-cost row aligned with the pricing cal
         ->and($previews[0]['markup_percentage'])->toBeNull()
         ->and($previews[1]['index'])->toBe(1)
         ->and($previews[1]['suggested_price_cents'])->toBe(19115);
+});
+
+test('saving a matrix preset draft does not change the active matrix brackets', function () {
+    $this->actingAs(partsPricingAdmin());
+    $activeRows = ShopSettings::current()->partsMatrixByKey('aft-parts')['rows'];
+    $preset = PartsPricingPresets::find('matrix-competitive-retail');
+
+    $this->postJson(route('operations.settings.shop.parts-pricing.draft', 'aft-parts'), [
+        'pricing_method' => 'matrix',
+        'rows' => $preset['rows'],
+        'preset_key' => 'matrix-competitive-retail',
+    ])->assertOk();
+
+    $settings = ShopSettings::current()->fresh();
+
+    expect($settings->partsMatrixByKey('aft-parts')['rows'])->toBe($activeRows)
+        ->and($settings->parts_pricing_draft['pricing_method'])->toBe('matrix')
+        ->and($settings->parts_pricing_draft['rows'][0]['markup_percentage'])->toBe('120.00');
+});
+
+test('activating a matrix draft applies the draft brackets to the selected group only', function () {
+    $this->actingAs(partsPricingAdmin());
+    $fluidsRows = ShopSettings::current()->partsMatrixByKey('fluids')['rows'];
+    $preset = PartsPricingPresets::find('matrix-competitive-retail');
+
+    $this->postJson(route('operations.settings.shop.parts-pricing.activate', 'aft-parts'), [
+        'pricing_method' => 'matrix',
+        'rows' => $preset['rows'],
+    ])->assertOk();
+
+    $settings = ShopSettings::current()->fresh();
+
+    expect($settings->partsMatrixByKey('aft-parts')['rows'][0]['markup_percentage'])->toBe('120.00')
+        ->and(collect($settings->partsMatrixByKey('fluids')['rows'])->pluck('markup_percentage')->all())
+        ->toBe(collect($fluidsRows)->pluck('markup_percentage')->all())
+        ->and($settings->parts_pricing_draft)->toBeNull();
 });

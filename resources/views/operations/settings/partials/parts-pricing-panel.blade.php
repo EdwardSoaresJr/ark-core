@@ -9,12 +9,12 @@
         'gross_profit_adjustment' => $matrix['gross_profit_adjustment'] ?? '100.00',
         'rows' => $matrix['rows'] ?? [],
     ])->values();
+    $partsPricingDefaultMatrix = $settings->defaultPartsMatrix();
     $partsPricingDraft = $settings->parts_pricing_draft;
-    $partsPricingPresets = \App\Ark\Operations\PartsPricing\PartsPricingPresets::all();
+    $partsPricingPresets = \App\Ark\Operations\PartsPricing\PartsPricingPresets::catalog($partsPricingDefaultMatrix);
     $partsCategoryPolicies = $settings->categoryPolicies();
     $partsCategoryDraft = $settings->categoryPolicyDraft();
     $partsCategoryDraftSaved = is_array($settings->parts_category_pricing_draft);
-    $partsPricingDefaultMatrix = $settings->defaultPartsMatrix();
     $partsPricingActiveMethod = $partsPricingDefaultMatrix['pricing_method'] ?? 'matrix';
     $partsPricingLearnMore = route('operations.learn.show', ['role' => 'admin', 'article' => 'parts-pricing']);
 @endphp
@@ -241,27 +241,64 @@
                         </select>
                         <div class="form-hint d-block" x-text="methodDescription()"></div>
                     </div>
-                    <div class="col-12 col-md-6" x-show="method === 'progressive'" x-cloak>
+                    <div class="col-12 col-md-6">
                         <label class="form-label" for="parts-pricing-preset">
                             Preset
-                            <x-operations.question-help label="Pricing presets" text="A preset loads reference prices into the draft. Loading a preset does not activate it. Save Draft to keep the proposal." :learn-more="$partsPricingLearnMore" />
+                            <x-operations.question-help label="Pricing presets" text="A preset is an editable starting point for the selected pricing method. Loading it changes only this draft. Save Draft to keep the proposal. It does not activate pricing or change other categories." :learn-more="$partsPricingLearnMore" />
                         </label>
                         <div class="input-group">
                             <select id="parts-pricing-preset" class="form-select" x-model="presetKey">
                                 <option value="">Select a preset</option>
-                                <template x-for="preset in presets" :key="preset.key">
+                                <template x-for="preset in groupPresets()" :key="preset.key">
                                     <option :value="preset.key" x-text="preset.name"></option>
                                 </template>
                             </select>
                             <button type="button" class="btn btn-outline-secondary" @click="loadPreset()">Load</button>
                         </div>
+                        <div class="form-hint" x-show="selectedGroupPreset()" x-cloak>
+                            <div x-text="selectedGroupPreset()?.description"></div>
+                            <div x-text="(selectedGroupPreset()?.category_label || 'Pricing group') + ' · ' + methodLabel(selectedGroupPreset()?.method)"></div>
+                            <div x-text="selectedGroupPreset()?.replaces_label"></div>
+                            <div x-text="presetExampleLabel(selectedGroupPreset())"></div>
+                        </div>
                     </div>
                 </div>
 
                 <p class="small text-secondary mb-2" x-show="method === 'matrix'">
-                    Parts Matrix is the traditional editor. Markup is what you set. Margin is calculated from that markup. Bracket edits save to live matrix policy.
+                    Parts Matrix is the traditional editor. Markup is what you set. Margin is calculated from that markup. The draft brackets below stay unpublished until activation. The pricing-group editor still changes the active matrix.
                     <x-operations.question-help label="Parts Matrix" text="Each bracket sets a markup. A $100 part at 50% markup sells for $150. The displayed margin is calculated from that selling price." :learn-more="$partsPricingLearnMore" />
                 </p>
+
+                <div class="mt-3" x-show="method === 'matrix'" x-cloak>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div class="fw-medium">Draft brackets</div>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" @click="addDraftRow()">Add bracket</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle">
+                            <thead>
+                                <tr>
+                                    <th>From cost</th>
+                                    <th>To cost</th>
+                                    <th>Markup</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <template x-for="(row, index) in draftRows" :key="'draft-row-' + index">
+                                    <tr>
+                                        <td><input class="form-control form-control-sm" inputmode="decimal" x-model="row.min_cost" @input="queuePreview()" :aria-label="'Bracket start ' + (index + 1)"></td>
+                                        <td><input class="form-control form-control-sm" inputmode="decimal" x-model="row.max_cost" @input="queuePreview()" :aria-label="'Bracket end ' + (index + 1)"></td>
+                                        <td><input class="form-control form-control-sm" inputmode="decimal" x-model="row.markup_percentage" @input="queuePreview()" :aria-label="'Bracket markup ' + (index + 1)"></td>
+                                        <td class="text-end">
+                                            <button type="button" class="btn btn-sm btn-outline-secondary" @click="removeDraftRow(index)" :disabled="draftRows.length <= 1">Remove</button>
+                                        </td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
 
                 <div class="row g-3 mt-1" x-show="method === 'target_gross_margin'" x-cloak>
                     <div class="col-12 col-md-5">
@@ -481,6 +518,26 @@
                             <option value="progressive">Progressive Pricing</option>
                             <option value="preserve_historical">Preserve historical prices</option>
                         </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="parts-category-preset">
+                            Category preset
+                            <x-operations.question-help label="Category presets" text="A category preset loads a starting rule for this category only. Other category policies stay unchanged. Save Draft to keep the proposal." :learn-more="$partsPricingLearnMore" />
+                        </label>
+                        <div class="input-group">
+                            <select id="parts-category-preset" class="form-select" x-model="categoryPresetKey">
+                                <option value="">Select a preset</option>
+                                <template x-for="preset in categoryPresets()" :key="preset.key">
+                                    <option :value="preset.key" x-text="preset.name"></option>
+                                </template>
+                            </select>
+                            <button type="button" class="btn btn-outline-secondary" @click="loadCategoryPreset()">Load</button>
+                        </div>
+                        <div class="form-hint" x-show="selectedCategoryPreset()" x-cloak>
+                            <div x-text="selectedCategoryPreset()?.description"></div>
+                            <div x-text="selectedCategoryPreset()?.replaces_label"></div>
+                            <div x-text="presetExampleLabel(selectedCategoryPreset())"></div>
+                        </div>
                     </div>
                     <div class="mb-3">
                         <label class="form-label" for="parts-category-edit-keywords">Classification keywords</label>
@@ -1111,6 +1168,9 @@
             points: [],
             adjustment: '100.00',
             presetKey: '',
+            categoryPresetKey: '',
+            draftRows: [],
+            editorBaseline: '',
             previewCost: '100.00',
             preview: null,
             curve: [],
@@ -1263,6 +1323,8 @@
                 this.targetMargin = matrix.target_gross_margin || '45.00';
                 this.points = (matrix.progressive_points || []).map((point) => ({ ...point }));
                 this.adjustment = matrix.gross_profit_adjustment || '100.00';
+                this.draftRows = (matrix.rows || []).map((row) => ({ ...row }));
+                this.rememberEditorBaseline();
                 this.queuePreview();
             },
             applyDraft(nextDraft) {
@@ -1270,15 +1332,107 @@
                 this.targetMargin = nextDraft.target_gross_margin || this.targetMargin;
                 this.points = (nextDraft.progressive_points || this.points).map((point) => ({ ...point }));
                 this.adjustment = nextDraft.gross_profit_adjustment || this.adjustment;
+                if (Array.isArray(nextDraft.rows) && nextDraft.rows.length) {
+                    this.draftRows = nextDraft.rows.map((row) => ({ ...row }));
+                }
+                this.rememberEditorBaseline();
                 this.queuePreview();
             },
+            groupPresets() {
+                return this.presets.filter((preset) => preset.scope === 'group' && preset.method === this.method);
+            },
+            categoryPresets() {
+                const key = this.editingCategory()?.key;
+                return this.presets.filter((preset) => preset.scope === 'category' && (! preset.category_keys?.length || preset.category_keys.includes(key)));
+            },
+            selectedGroupPreset() {
+                return this.groupPresets().find((preset) => preset.key === this.presetKey) || null;
+            },
+            selectedCategoryPreset() {
+                return this.categoryPresets().find((preset) => preset.key === this.categoryPresetKey) || null;
+            },
+            presetExampleLabel(preset) {
+                const examples = preset?.examples || [];
+                if (! examples.length) return 'Load the preset to preview selling prices.';
+                return examples.map((example) => '$' + example.cost + ' cost sells for $' + example.sell).join(' · ');
+            },
+            editorFingerprint() {
+                return JSON.stringify({
+                    method: this.method,
+                    targetMargin: this.targetMargin,
+                    adjustment: this.adjustment,
+                    points: this.points,
+                    rows: this.draftRows,
+                });
+            },
+            rememberEditorBaseline() {
+                this.editorBaseline = this.editorFingerprint();
+            },
+            confirmPresetLoad(message) {
+                if (this.editorBaseline && this.editorFingerprint() !== this.editorBaseline) {
+                    return window.confirm(message + ' Unsaved changes on this draft will be replaced.');
+                }
+                return window.confirm(message);
+            },
             loadPreset() {
-                const preset = this.presets.find((item) => item.key === this.presetKey);
+                const preset = this.selectedGroupPreset();
                 if (! preset) return;
-                this.method = 'progressive';
-                this.points = preset.points.map((point) => ({ ...point }));
-                this.adjustment = '100.00';
-                this.statusText = 'Preset loaded. Save Draft to keep this proposal.';
+                if (! this.confirmPresetLoad((preset.replaces_label || 'Load this preset?') + ' Active pricing stays unchanged until activation.')) {
+                    return;
+                }
+                this.method = preset.method;
+                if (preset.method === 'progressive') {
+                    this.points = (preset.points || []).map((point) => ({ ...point }));
+                    this.adjustment = preset.gross_profit_adjustment || '100.00';
+                }
+                if (preset.method === 'matrix') {
+                    this.draftRows = (preset.rows || []).map((row) => ({ ...row }));
+                }
+                if (preset.method === 'target_gross_margin') {
+                    this.targetMargin = preset.target_gross_margin || this.targetMargin;
+                }
+                this.rememberEditorBaseline();
+                this.statusText = preset.name + ' loaded into the draft. Save Draft to keep this proposal. Active pricing is unchanged.';
+                this.queuePreview();
+            },
+            loadCategoryPreset() {
+                const preset = this.selectedCategoryPreset();
+                const category = this.editingCategory();
+                if (! preset || ! category) return;
+                const changed = this.editingCategorySnapshot && JSON.stringify(category) !== JSON.stringify(this.editingCategorySnapshot);
+                const message = (preset.replaces_label || 'Load this category preset?') + ' Only ' + category.name + ' changes. Other category policies stay unchanged.';
+                if (! window.confirm(changed ? message + ' Unsaved edits to this category will be replaced.' : message)) {
+                    return;
+                }
+                category.policy = preset.policy;
+                category.enabled = preset.policy !== 'inherit';
+                if (preset.policy === 'matrix') {
+                    category.markup_percentage = preset.markup_percentage || '';
+                    category.rows = (preset.rows || []).map((row) => ({ ...row }));
+                }
+                if (preset.policy === 'progressive') {
+                    category.progressive_points = (preset.points || []).map((point) => ({ ...point }));
+                    category.gross_profit_adjustment = preset.gross_profit_adjustment || '100.00';
+                }
+                if (preset.policy === 'target_gross_margin') {
+                    category.target_gross_margin = preset.target_gross_margin || '';
+                }
+                this.queueCategorySample();
+                this.queueCategoryPointPreview();
+            },
+            addDraftRow() {
+                const last = this.draftRows[this.draftRows.length - 1] || {};
+                this.draftRows.push({
+                    min_cost: last.max_cost ? (Number(last.max_cost) + 0.01).toFixed(2) : '0.00',
+                    max_cost: '',
+                    markup_percentage: last.markup_percentage || '',
+                    sort_order: this.draftRows.length + 1,
+                });
+                this.queuePreview();
+            },
+            removeDraftRow(index) {
+                if (this.draftRows.length <= 1) return;
+                this.draftRows.splice(index, 1);
                 this.queuePreview();
             },
             payload() {
@@ -1286,7 +1440,7 @@
                 return {
                     key: matrix.key,
                     name: matrix.name,
-                    rows: matrix.rows || [],
+                    rows: this.draftRows.length ? this.draftRows : (matrix.rows || []),
                     pricing_method: this.method,
                     target_gross_margin: this.targetMargin,
                     progressive_points: this.points,
@@ -1388,6 +1542,7 @@
                 if (response.ok) {
                     this.draft = payload.draft || this.payload();
                     this.activateGeneral = true;
+                    this.rememberEditorBaseline();
                 }
             },
             async activate() {
@@ -1505,6 +1660,7 @@
             },
             editCategory(key) {
                 this.editingCategoryKey = key;
+                this.categoryPresetKey = '';
                 this.categoryActionConfirm = null;
                 const category = this.editingCategory();
                 this.editingCategorySnapshot = category ? JSON.parse(JSON.stringify(category)) : null;
