@@ -590,7 +590,7 @@
                                 'tax' => 'Tax Rules',
                                 'shop-fees' => 'Shop Fees',
                                 'deposits' => 'Deposits',
-                                'parts' => 'Parts Matrix',
+                                'parts' => 'Parts Pricing',
                             ] as $financialTabKey => $financialTabLabel)
                                 <li class="nav-item" role="presentation">
                                     <button
@@ -929,6 +929,7 @@
                     </div>
 
                     <div class="card-body" id="financial-panel-parts" role="tabpanel" aria-labelledby="financial-tab-parts" x-show="financialTab === 'parts'" x-cloak>
+                        @include('operations.settings.partials.parts-pricing-panel')
                         @include('operations.settings.partials.parts-matrices-panel')
                     </div>
 

@@ -48,6 +48,10 @@ final class PartsCartPricing
             $data['pricing_matrix_explicit'] = true;
         }
 
+        if (filled($row['description'] ?? null)) {
+            $data['description'] = (string) $row['description'];
+        }
+
         $preview = $this->pricing->previewFor($data, $repairOrder);
         $costCents = (int) $preview['part_cost_cents'];
         $sellCents = (int) $preview['unit_price_cents'];

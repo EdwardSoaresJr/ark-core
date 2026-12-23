@@ -73,6 +73,7 @@
             defaultPricingMode: config.defaultPricingMode || 'matrix',
             defaultPartSell: config.defaultPartSell ?? '',
             matrixKey: config.matrixKey || defaultMatrixKey || (matrices.find((matrix) => matrix.is_default)?.key ?? matrices[0]?.key ?? ''),
+            previewPricingMethod: '',
             defaultMatrixKey: defaultMatrixKey || (matrices.find((matrix) => matrix.is_default)?.key ?? matrices[0]?.key ?? ''),
             defaultLaborRate: config.defaultLaborRate || '',
             laborCategories: config.laborCategories || [],
@@ -394,6 +395,7 @@
                 const selection = event?.target?.value ?? this.pricingSelection;
                 this.pricingSelection = selection;
                 this.pricingMode = selection === 'manual' ? 'manual' : 'matrix';
+                this.previewPricingMethod = '';
                 this.releasePersistedSell();
 
                 if (this.pricingMode === 'matrix') {
@@ -866,9 +868,27 @@
 
                 return 'Qty';
             },
+            sellFieldLabel() {
+                if (this.pricingMode !== 'matrix' || this.sellEdited) {
+                    return 'Sell price';
+                }
+
+                const matrix = (matrices || []).find((candidate) => candidate.key === this.matrixKey);
+                const method = this.previewPricingMethod || (matrix && matrix.pricing_method) || 'matrix';
+
+                if (method === 'progressive') {
+                    return 'Sell (progressive)';
+                }
+
+                if (method === 'target_gross_margin') {
+                    return 'Sell (target margin)';
+                }
+
+                return 'Sell (from matrix)';
+            },
             sellPlaceholder() {
                 if (this.type === 'part' && this.pricingMode === 'matrix') {
-                    return 'Matrix sell $';
+                    return 'Suggested sell $';
                 }
 
                 if (this.type === 'labor') {
@@ -1023,6 +1043,9 @@
                 const timeoutId = setTimeout(() => controller.abort(), 8000);
 
                 try {
+                    const description = this.$el?.querySelector?.('[name="description"]')?.value
+                        || this.$el?.closest?.('form')?.querySelector?.('[name="description"]')?.value
+                        || '';
                     const params = {
                         type: this.type,
                         part_cost: this.cost,
@@ -1030,6 +1053,7 @@
                         pricing_matrix_key: this.matrixKey,
                         pricing_matrix_explicit: this.explicitMatrix ? '1' : '0',
                         unit_price_override: this.sellEdited ? '1' : '0',
+                        description,
                     };
 
                     if (this.sellEdited || this.pricingMode === 'manual') {
@@ -1064,6 +1088,7 @@
                     this.marginPercentage = payload.margin_percentage;
                     this.matrixMarginPercentage = payload.matrix_margin_percentage;
                     this.markupPercentage = payload.markup_percentage;
+                    this.previewPricingMethod = payload.pricing_method || payload.parts_pricing_provenance?.pricing_method || '';
                     this.applyMatrixSellFromServer(payload);
 
                     if (this.type === 'sublet' && ! this.sellEdited && ! this.preservePersistedSell && payload.markup_percentage) {

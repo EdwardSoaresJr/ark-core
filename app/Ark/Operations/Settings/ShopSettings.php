@@ -82,6 +82,11 @@ use InvalidArgumentException;
     'deposit_required_before_starting_repairs',
     'parts_matrix',
     'parts_matrices',
+    'parts_pricing_draft',
+    'parts_pricing_revisions',
+    'parts_category_policies',
+    'parts_category_pricing_draft',
+    'parts_category_pricing_revisions',
     'customer_types',
     'estimate_disclaimer',
     'invoice_disclaimer',
@@ -535,6 +540,11 @@ TEXT;
         'shop_fee_cap_cents' => 'integer',
         'parts_matrix' => 'array',
         'parts_matrices' => 'array',
+        'parts_pricing_draft' => 'array',
+        'parts_pricing_revisions' => 'array',
+        'parts_category_policies' => 'array',
+        'parts_category_pricing_draft' => 'array',
+        'parts_category_pricing_revisions' => 'array',
         'labor_categories' => 'array',
         'labor_billing_minimums' => 'array',
         'labor_rounding' => 'array',
@@ -1653,6 +1663,34 @@ TEXT;
     public function partsMatrixRows(): array
     {
         return $this->defaultPartsMatrix()['rows'];
+    }
+
+    /**
+     * Active category policies. Missing storage means every suggested category inherits
+     * the assigned matrix, so live prices stay unchanged until an owner activates a policy.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function categoryPolicies(): array
+    {
+        return \App\Ark\Operations\PartsPricing\PartsPricingCategoryCatalog::normalizePolicies(
+            $this->parts_category_policies,
+        );
+    }
+
+    /**
+     * Draft category policies for owner review. Drafts never change live prices.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function categoryPolicyDraft(): array
+    {
+        $draft = $this->parts_category_pricing_draft;
+        if (is_array($draft) && isset($draft['policies']) && is_array($draft['policies'])) {
+            return \App\Ark\Operations\PartsPricing\PartsPricingCategoryCatalog::normalizePolicies($draft['policies']);
+        }
+
+        return $this->categoryPolicies();
     }
 
     /**
