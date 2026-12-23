@@ -45,6 +45,24 @@
         display: inline-block;
         min-width: 4.5rem;
     }
+    .ops-parts-pricing-adjustment-example {
+        max-width: 28rem;
+    }
+    .ops-parts-pricing-adjustment-example table {
+        margin-bottom: 0.35rem;
+    }
+    .ops-parts-pricing-adjustment-example th,
+    .ops-parts-pricing-adjustment-example td {
+        padding: 0.2rem 0.45rem;
+        white-space: nowrap;
+    }
+    .ops-parts-pricing-adjustment-help .ops-help-tip__content {
+        max-width: 20rem;
+    }
+    .ops-parts-pricing-adjustment-help .ops-help-tip__content ul {
+        margin: 0.4rem 0;
+        padding-left: 1.1rem;
+    }
     .ops-parts-pricing-rules-detail .table-responsive {
         max-width: 100%;
     }
@@ -204,7 +222,7 @@
         <div class="small mt-2">
             <p class="mb-2">A part that costs $100 and sells for $150 has $50 gross profit. Markup is 50% because $50 ÷ $100. Gross margin is 33.33% because $50 ÷ $150. Those percentages differ because markup uses cost and margin uses selling price.</p>
             <p class="mb-2"><strong>Parts Matrix</strong> is the traditional bracket method. Choose it when the shop already prices by cost bands. <strong>Target Gross Margin</strong> aims for one margin on every part. A $100 part at 40% margin sells for $166.67. <strong>Progressive Pricing</strong> follows reference selling prices so nearby costs do not jump at a bracket edge.</p>
-            <p class="mb-2">A 110% gross profit adjustment increases profit dollars by 10%. It does not add 10% to the whole selling price. If baseline profit is $50, adjusted profit is $55 and the $100 part sells for $155.</p>
+            <p class="mb-2">A gross profit adjustment changes only the profit dollars from the selected curve. 100% keeps the original gross profit. 110% increases gross profit by 10%. 90% reduces gross profit by 10%. This percentage is neither markup nor gross margin.</p>
             <p class="mb-2">Use Categories for commodity exceptions such as a 50% battery markup. Compare one part immediately, then run a historical simulation if the shop has closed work. Historical results replay past jobs. They are not a forecast.</p>
             <p class="mb-0">Save Draft keeps a proposal. Activate Pricing changes new work only. Existing repair orders, manual selling-price overrides, and restricted billing channels keep their stored prices. <a href="{{ $partsPricingLearnMore }}">Learn more</a></p>
         </div>
@@ -318,19 +336,65 @@
                         Reference points are example selling prices at selected costs. ARK interpolates between them. They are not brackets.
                         <x-operations.question-help label="Progressive Pricing" text="ARK interpolates selling price between reference points. Costs above the last point continue that point’s selling-price-to-cost ratio." :learn-more="$partsPricingLearnMore" />
                     </p>
-                    <div class="row g-3 align-items-end mb-2">
-                        <div class="col-12 col-md-7">
+                    <div class="row g-3 align-items-start mb-2">
+                        <div class="col-12 col-lg-5">
                             <label class="form-label" for="parts-pricing-adjustment">
                                 Gross profit adjustment
-                                <x-operations.question-help label="Gross profit adjustment" text="A 110% adjustment increases profit dollars by 10%, not the whole selling price. If a $100 part has $50 baseline profit, 110% makes profit $55 and the selling price $155." :learn-more="$partsPricingLearnMore" />
+                                <x-operations.question-help class="ops-parts-pricing-adjustment-help" label="Gross profit adjustment" :learn-more="$partsPricingLearnMore">
+                                    Adjust how much gross profit you earn from your selected pricing curve without changing its reference points.
+                                    <ul>
+                                        <li>100% — Keep the original gross profit.</li>
+                                        <li>110% — Increase gross profit by 10%.</li>
+                                        <li>90% — Reduce gross profit by 10%.</li>
+                                    </ul>
+                                    Only the profit dollars change, not your acquisition cost. This percentage is neither markup nor gross margin.
+                                </x-operations.question-help>
                             </label>
-                            <div class="input-group">
-                                <input id="parts-pricing-adjustment" class="form-control" inputmode="decimal" x-model="adjustment" @input="queuePreview()">
-                                <span class="input-group-text">%</span>
+                            <div class="d-flex flex-wrap gap-2 align-items-center">
+                                <div class="input-group" style="max-width: 10rem;">
+                                    <input id="parts-pricing-adjustment" class="form-control" inputmode="decimal" x-model="adjustment" @input="refreshAdjustmentPreview()">
+                                    <span class="input-group-text">%</span>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" x-show="adjustmentDiffersFromHundred()" x-cloak @click="resetAdjustment()">Reset to 100%</button>
                             </div>
-                            <div class="form-hint" x-text="adjustmentHelp()"></div>
+                            <div class="ops-parts-pricing-adjustment-example mt-2" x-show="adjustmentExample" x-cloak>
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-borderless mb-1">
+                                        <thead>
+                                            <tr>
+                                                <th></th>
+                                                <th class="text-end">Original</th>
+                                                <th class="text-end">Adjusted</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <th scope="row">Acquisition cost</th>
+                                                <td class="text-end" x-text="money(adjustmentExample?.acquisition_cost_cents)"></td>
+                                                <td class="text-end" x-text="money(adjustmentExample?.acquisition_cost_cents)"></td>
+                                            </tr>
+                                            <tr>
+                                                <th scope="row">Selling price</th>
+                                                <td class="text-end" x-text="money(adjustmentExample?.original?.suggested_price_cents)"></td>
+                                                <td class="text-end" x-text="money(adjustmentExample?.adjusted?.suggested_price_cents)"></td>
+                                            </tr>
+                                            <tr>
+                                                <th scope="row">Gross profit</th>
+                                                <td class="text-end" x-text="money(adjustmentExample?.original?.gross_profit_cents)"></td>
+                                                <td class="text-end" x-text="money(adjustmentExample?.adjusted?.gross_profit_cents)"></td>
+                                            </tr>
+                                            <tr>
+                                                <th scope="row">Gross margin</th>
+                                                <td class="text-end" x-text="percent(adjustmentExample?.original?.margin_percentage)"></td>
+                                                <td class="text-end" x-text="percent(adjustmentExample?.adjusted?.margin_percentage)"></td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="form-hint" x-text="adjustmentExampleSummary()"></div>
+                            </div>
                         </div>
-                        <div class="col-12 col-md-5 text-md-end">
+                        <div class="col-12 col-lg-7 text-lg-end">
                             <button type="button" class="btn btn-outline-secondary" @click="addPoint()">Add reference point</button>
                         </div>
                     </div>
@@ -339,7 +403,7 @@
                             <thead>
                                 <tr>
                                     <th>Acquisition cost <x-operations.question-help label="Acquisition cost" text="What the shop paid for the part. A $100 acquisition cost is the starting point for profit, markup, and margin." /></th>
-                                    <th>Baseline sell <x-operations.question-help label="Reference points and interpolation" text="Each row is a reference point. A $50 cost selling for $90 and a $100 cost selling for $150 means a $75 part is priced halfway between those selling prices before any gross profit adjustment." /> <x-operations.question-help label="Baseline selling price" text="The reference selling price before the gross profit adjustment. These cells are editable." /></th>
+                                    <th>Baseline sell <x-operations.question-help label="Baseline selling price" text="Each row is a reference selling price at that acquisition cost. A $50 cost selling for $90 and a $100 cost selling for $150 means a $75 part is priced halfway between those selling prices before any gross profit adjustment. These cells are editable." /></th>
                                     <th>Adjusted sell <x-operations.question-help label="Adjusted selling price" text="Calculated selling price after the gross profit adjustment. This is not typed in." /></th>
                                     <th>Gross profit <x-operations.question-help label="Gross profit dollars" text="Adjusted selling price minus acquisition cost. These figures use the adjusted price." /></th>
                                     <th>Gross margin <x-operations.question-help label="Gross margin percentage" text="Gross profit divided by selling price. These figures use the adjusted price." /></th>
@@ -1177,6 +1241,7 @@
             baselineCurve: [],
             activeCurve: [],
             pointPreviews: [],
+            adjustmentExample: null,
             chartView: 'sell',
             chartRange: 'replacement',
             inspectedPoint: null,
@@ -1484,6 +1549,7 @@
                     this.baselineCurve = [];
                     this.activeCurve = [];
                     this.pointPreviews = [];
+                    this.adjustmentExample = null;
                     return;
                 }
                 this.errors = [];
@@ -1492,6 +1558,7 @@
                 this.baselineCurve = payload.baseline_curve || this.curve;
                 this.activeCurve = payload.active_curve || [];
                 this.pointPreviews = payload.point_previews || [];
+                this.adjustmentExample = payload.adjustment_example || null;
                 this.$nextTick(() => this.renderChartPoints());
             },
             renderChartPoints() {
@@ -2021,22 +2088,31 @@
                 if (value === null || value === undefined || value === '') return '—';
                 return value + '%';
             },
-            adjustmentHelp() {
+            refreshAdjustmentPreview() {
+                clearTimeout(this.previewTimer);
+                this.refreshPreview();
+            },
+            adjustmentDiffersFromHundred() {
                 const value = Number(this.adjustment);
-                if (! Number.isFinite(value)) {
-                    return '100% keeps baseline gross profit dollars. This is not a markup or margin.';
+                return Number.isFinite(value) && value !== 100;
+            },
+            resetAdjustment() {
+                this.adjustment = '100.00';
+                this.refreshAdjustmentPreview();
+            },
+            adjustmentExampleSummary() {
+                const example = this.adjustmentExample;
+                if (! example?.original || ! example?.adjusted) return '';
+                const adjustment = Number(example.adjustment);
+                const delta = Number(example.adjusted.suggested_price_cents) - Number(example.original.suggested_price_cents);
+                if (! Number.isFinite(adjustment) || adjustment === 100 || delta === 0) {
+                    return 'Keeps the original gross profit. This example’s selling price stays ' + this.money(example.original.suggested_price_cents) + '.';
                 }
-                const delta = (value - 100).toFixed(2).replace(/\.00$/, '');
-                const sampleCost = 100;
-                const sampleBaselineSell = 185;
-                const sampleProfit = sampleBaselineSell - sampleCost;
-                const adjustedProfit = sampleProfit * (value / 100);
-                const adjustedSell = sampleCost + adjustedProfit;
-                if (value === 100) {
-                    return '100% keeps baseline gross profit dollars. A $100 part with $85 baseline profit still sells for $185. This is not a markup or margin.';
+                const change = Math.abs(adjustment - 100).toFixed(2).replace(/\.00$/, '');
+                if (delta > 0) {
+                    return 'Increases gross profit by ' + change + '%, adding ' + this.money(delta) + ' to this example’s selling price.';
                 }
-                const direction = value > 100 ? 'adds ' + delta + '%' : 'keeps ' + value + '%';
-                return value + '% ' + direction + ' of baseline gross profit dollars. A $100 part with $85 baseline profit would sell for $' + adjustedSell.toFixed(2) + '. This is not a ' + value + '% markup or margin.';
+                return 'Reduces gross profit by ' + change + '%, subtracting ' + this.money(Math.abs(delta)) + ' from this example’s selling price.';
             },
             adjustedSellValue(point) {
                 const cost = Number(point.cost);

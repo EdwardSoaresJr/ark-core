@@ -287,6 +287,9 @@ test('shop settings parts tab shows parts pricing controls', function () {
         ->assertSee('Unposted paid-close work')
         ->assertSee('Save Draft')
         ->assertSee('Activate Pricing')
+        ->assertSee('Reset to 100%')
+        ->assertSee('Keep the original gross profit.')
+        ->assertSee('This percentage is neither markup nor gross margin.')
         ->assertSee('if (draft && draft.key) {
                     this.matrixKey = draft.key;
                 }
@@ -453,7 +456,60 @@ test('reference point preview keeps a zero-cost row aligned with the pricing cal
         ->and($previews[0]['suggested_price_cents'])->toBe(0)
         ->and($previews[0]['markup_percentage'])->toBeNull()
         ->and($previews[1]['index'])->toBe(1)
-        ->and($previews[1]['suggested_price_cents'])->toBe(19115);
+        ->and($previews[1]['suggested_price_cents'])->toBe(19115)
+        ->and($response->json('adjustment_example.original.suggested_price_cents'))->toBe(18500)
+        ->and($response->json('adjustment_example.adjusted.suggested_price_cents'))->toBe(19115)
+        ->and($response->json('adjustment_example.adjusted.gross_profit_cents'))->toBe(9115)
+        ->and($response->json('adjustment_example.adjusted.margin_percentage'))->toBe('47.69');
+});
+
+test('gross profit adjustment example uses the selected curve and calculator rounding', function (string $adjustment, int $sell, int $profit, string $margin) {
+    $this->actingAs(partsPricingAdmin());
+
+    $response = $this->postJson(route('operations.settings.shop.parts-pricing.preview'), [
+        'acquisition_cost' => '100.00',
+        'matrix' => [
+            'key' => 'aft-parts',
+            'name' => 'AFT Parts',
+            ...progressiveDraftPayload(),
+            'gross_profit_adjustment' => $adjustment,
+            'rows' => ShopSettings::DEFAULT_PARTS_MATRICES[1]['rows'],
+        ],
+    ])->assertOk();
+
+    expect($response->json('adjustment_example.acquisition_cost_cents'))->toBe(10000)
+        ->and($response->json('adjustment_example.original.suggested_price_cents'))->toBe(18500)
+        ->and($response->json('adjustment_example.original.gross_profit_cents'))->toBe(8500)
+        ->and($response->json('adjustment_example.original.margin_percentage'))->toBe('45.95')
+        ->and($response->json('adjustment_example.adjusted.suggested_price_cents'))->toBe($sell)
+        ->and($response->json('adjustment_example.adjusted.gross_profit_cents'))->toBe($profit)
+        ->and($response->json('adjustment_example.adjusted.margin_percentage'))->toBe($margin);
+})->with([
+    ['90.00', 17650, 7650, '43.34'],
+    ['100.00', 18500, 8500, '45.95'],
+    ['107.24', 19115, 9115, '47.69'],
+    ['110.00', 19350, 9350, '48.32'],
+]);
+
+test('gross profit adjustment example follows a different selected curve', function () {
+    $this->actingAs(partsPricingAdmin());
+    $preset = PartsPricingPresets::find('competitive-retail');
+
+    $response = $this->postJson(route('operations.settings.shop.parts-pricing.preview'), [
+        'acquisition_cost' => '25.00',
+        'matrix' => [
+            'key' => 'aft-parts',
+            'name' => 'AFT Parts',
+            'pricing_method' => 'progressive',
+            'progressive_points' => $preset['points'],
+            'gross_profit_adjustment' => '110.00',
+            'rows' => ShopSettings::DEFAULT_PARTS_MATRICES[1]['rows'],
+        ],
+    ])->assertOk();
+
+    expect($response->json('adjustment_example.original.suggested_price_cents'))->toBe(15200)
+        ->and($response->json('adjustment_example.adjusted.suggested_price_cents'))->toBe(15720)
+        ->and($response->json('adjustment_example.adjusted.gross_profit_cents'))->toBe(5720);
 });
 
 test('saving a matrix preset draft does not change the active matrix brackets', function () {

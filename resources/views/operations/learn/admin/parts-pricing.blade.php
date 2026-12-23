@@ -8,7 +8,7 @@
     <h3>Choosing a method</h3>
     <p>Parts Matrix is the traditional bracket editor. Use it when the shop already prices by cost bands.</p>
     <p>Target Gross Margin aims for one margin on every part. A $100 part at 40% margin sells for $166.67.</p>
-    <p>Progressive Pricing follows reference selling prices, so nearby costs do not jump at a bracket edge. A 110% gross profit adjustment increases the profit dollars by 10%. It does not add 10% to the whole selling price. If baseline profit is $50, adjusted profit is $55 and the part sells for $155.</p>
+    <p>Progressive Pricing follows reference selling prices, so nearby costs do not jump at a bracket edge. A gross profit adjustment changes only the profit dollars from the selected curve. 100% keeps the original gross profit. 110% increases gross profit by 10%. 90% reduces gross profit by 10%. This percentage is neither markup nor gross margin.</p>
     <p>Presets are editable starting points for a pricing group or one category. Loading a preset changes the draft only. A line-level gross margin target is not the same as a blended historical margin target.</p>
 
     <h3>Category exceptions</h3>
