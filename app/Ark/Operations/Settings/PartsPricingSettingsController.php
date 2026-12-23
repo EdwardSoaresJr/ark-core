@@ -101,6 +101,7 @@ class PartsPricingSettingsController
             'active_curve' => $activeCurve,
             'chart_range' => $range,
             'point_previews' => $pointPreviews,
+            'adjustment_example' => $this->adjustmentExample($matrix),
         ]);
     }
 
@@ -589,6 +590,46 @@ class PartsPricingSettingsController
             ...$matrix,
             'rows' => $matrix['rows'] ?? $stored['rows'] ?? [],
             ...PartsPricingConfiguration::methodFields([...$stored, ...$matrix]),
+        ];
+    }
+
+    /**
+     * Representative $100 example from the current curve.
+     * Original uses a 100% gross profit adjustment. Adjusted uses the entered adjustment.
+     *
+     * @param  array<string, mixed>  $matrix
+     * @return array<string, mixed>|null
+     */
+    private function adjustmentExample(array $matrix): ?array
+    {
+        if (($matrix['pricing_method'] ?? null) !== PartsPricingMethod::Progressive->value) {
+            return null;
+        }
+
+        $costCents = 10000;
+        $original = $this->calculator->suggest($costCents, [
+            ...$matrix,
+            'gross_profit_adjustment' => '100.00',
+        ]);
+        $adjusted = $this->calculator->suggest($costCents, $matrix);
+
+        if ($original === null || $adjusted === null) {
+            return null;
+        }
+
+        return [
+            'acquisition_cost_cents' => $costCents,
+            'adjustment' => (string) ($matrix['gross_profit_adjustment'] ?? '100.00'),
+            'original' => [
+                'suggested_price_cents' => $original['suggested_price_cents'],
+                'gross_profit_cents' => $original['gross_profit_cents'],
+                'margin_percentage' => $original['margin_percentage'],
+            ],
+            'adjusted' => [
+                'suggested_price_cents' => $adjusted['suggested_price_cents'],
+                'gross_profit_cents' => $adjusted['gross_profit_cents'],
+                'margin_percentage' => $adjusted['margin_percentage'],
+            ],
         ];
     }
 
