@@ -27,6 +27,7 @@ final class CompleteSquareDepositAction
         ?User $actor = null,
         ?Carbon $recordedAt = null,
         ?string $provider = null,
+        array $providerRefs = [],
     ): PaymentGatewayAttempt {
         if ($attempt->status === PaymentGatewayAttemptStatus::Completed) {
             return $attempt;
@@ -40,7 +41,7 @@ final class CompleteSquareDepositAction
             throw new RuntimeException('Square deposit amount does not match the initiated attempt.');
         }
 
-        return DB::transaction(function () use ($attempt, $squarePaymentId, $amountCents, $processingFeeCents, $actor, $recordedAt, $provider): PaymentGatewayAttempt {
+        return DB::transaction(function () use ($attempt, $squarePaymentId, $amountCents, $processingFeeCents, $actor, $recordedAt, $provider, $providerRefs): PaymentGatewayAttempt {
             $attempt = PaymentGatewayAttempt::query()
                 ->whereKey($attempt->id)
                 ->lockForUpdate()
@@ -88,6 +89,7 @@ final class CompleteSquareDepositAction
                 $attempt->refresh(),
                 $squarePaymentId,
                 $provider,
+                $providerRefs,
             );
 
             $this->portalInterrupts->broadcastPayment($repairOrder->fresh(), $attempt->refresh());

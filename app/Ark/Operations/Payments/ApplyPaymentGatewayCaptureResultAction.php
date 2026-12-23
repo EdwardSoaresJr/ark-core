@@ -80,6 +80,7 @@ final class ApplyPaymentGatewayCaptureResultAction
             $amountCents,
             recordedAt: $recordedAt,
             provider: is_string($payload['provider'] ?? null) ? (string) $payload['provider'] : null,
+            providerRefs: is_array($payload['provider_refs'] ?? null) ? $payload['provider_refs'] : [],
         );
     }
 

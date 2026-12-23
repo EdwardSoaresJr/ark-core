@@ -8,6 +8,35 @@ namespace App\Ark\Operations\Payments\Capture;
  */
 final class CaptureOutcome
 {
+    /** @var list<string> */
+    private const UNCERTAIN_REASONS = [
+        'cloud_unavailable',
+        'provider_unavailable',
+        'timeout',
+        'transport_error',
+        'ambiguous',
+        'processor_unavailable',
+        'network_error',
+        'ambiguous_response',
+        'unrecognized_status',
+    ];
+
+    /** @var list<string> */
+    private const UNCERTAIN_STATUSES = [
+        'pending',
+        'accepted',
+        'reconciliation_required',
+        'unknown',
+    ];
+
+    /** @var list<string> */
+    private const DEFINITIVE_FAILURE_STATUSES = [
+        'failed',
+        'declined',
+        'canceled',
+        'cancelled',
+    ];
+
     /**
      * @param  array<string, mixed>  $response
      */
@@ -21,24 +50,25 @@ final class CaptureOutcome
         if (in_array($reason, ['entitlement_unavailable', 'not_entitled'], true)) {
             return false;
         }
-        if (in_array($reason, [
-            'cloud_unavailable',
-            'provider_unavailable',
-            'timeout',
-            'transport_error',
-            'ambiguous',
-            'processor_unavailable',
-        ], true)) {
+        if (in_array($reason, self::UNCERTAIN_REASONS, true)) {
             return true;
         }
 
         $status = self::processorStatus($response);
+        if (in_array($status, self::DEFINITIVE_FAILURE_STATUSES, true)) {
+            return false;
+        }
         if ($status !== '') {
-            return in_array($status, ['pending', 'accepted', 'reconciliation_required', 'unknown'], true)
+            return in_array($status, self::UNCERTAIN_STATUSES, true)
                 && ($response['ok'] ?? false) !== true;
         }
 
-        return ($response['ok'] ?? false) !== true;
+        if (($response['ok'] ?? false) === true) {
+            return false;
+        }
+
+        // A named processor decline without a transport status is still definitive.
+        return $reason === '' || $reason === 'rejected';
     }
 
     /**
@@ -55,7 +85,13 @@ final class CaptureOutcome
             return true;
         }
 
-        return in_array(self::processorStatus($response), ['failed', 'declined', 'canceled', 'cancelled'], true);
+        if (in_array(self::processorStatus($response), self::DEFINITIVE_FAILURE_STATUSES, true)) {
+            return true;
+        }
+
+        return ($response['ok'] ?? false) !== true
+            && $reason !== ''
+            && $reason !== 'rejected';
     }
 
     /**

@@ -14,10 +14,14 @@ use Illuminate\Support\Str;
  */
 final class RecordIntegratedGatewayCaptureIdentityAction
 {
+    /**
+     * @param  array<string, mixed>  $providerRefs
+     */
     public function execute(
         PaymentGatewayAttempt $attempt,
         string $providerPaymentId,
         ?string $provider,
+        array $providerRefs = [],
     ): void {
         $provider = strtolower(trim((string) $provider));
         if ($provider === '' && $attempt->gateway === PaymentGateway::Square) {
@@ -43,7 +47,13 @@ final class RecordIntegratedGatewayCaptureIdentityAction
             : (string) $attempt->idempotency_key;
 
         $capture = PaymentCaptureAttempt::query()
-            ->where('idempotency_key', $key)
+            ->where(function ($query) use ($attempt, $key): void {
+                $query->where('idempotency_key', $key);
+                if (filled($attempt->idempotency_key)) {
+                    $query->orWhere('idempotency_key', $attempt->idempotency_key);
+                }
+            })
+            ->orderByDesc('id')
             ->first();
 
         $attributes = [
@@ -60,6 +70,7 @@ final class RecordIntegratedGatewayCaptureIdentityAction
             'status' => PaymentCaptureAttemptStatus::Succeeded,
             'provider' => $provider === 'vizipay' ? 'forward' : $provider,
             'provider_payment_id' => $providerPaymentId,
+            'provider_refs' => $providerRefs !== [] ? $providerRefs : null,
             'ledger_entry_id' => $ledgerEntryId,
             'customer_payment_receipt_id' => $receiptId > 0 ? $receiptId : null,
             'initiated_by' => $attempt->initiated_by,
@@ -77,6 +88,12 @@ final class RecordIntegratedGatewayCaptureIdentityAction
         }
 
         if ($capture->ledger_entry_id === null || (int) $capture->ledger_entry_id === $ledgerEntryId) {
+            $existingRefs = is_array($capture->provider_refs) ? $capture->provider_refs : [];
+            if ($providerRefs !== []) {
+                $attributes['provider_refs'] = array_merge($existingRefs, $providerRefs);
+            } else {
+                unset($attributes['provider_refs']);
+            }
             $capture->forceFill($attributes)->save();
         }
     }
