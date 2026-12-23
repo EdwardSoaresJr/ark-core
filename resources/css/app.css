@@ -9095,6 +9095,9 @@
     .ops-help-tip--interactive .ops-help-tip__content {
         pointer-events: auto;
         max-width: min(18rem, calc(100vw - 1.5rem));
+        text-transform: none;
+        letter-spacing: normal;
+        font-weight: 400;
     }
 
     .ops-help-tip--interactive.is-open .ops-help-tip__content,
