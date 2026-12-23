@@ -45,6 +45,12 @@
         display: inline-block;
         min-width: 4.5rem;
     }
+    .ops-parts-pricing-rules-detail .table-responsive {
+        max-width: 100%;
+    }
+    .ops-parts-pricing-rules-detail .form-control-sm {
+        min-width: 4.75rem;
+    }
     .ops-parts-pricing-rules-layout .ops-financial-master-detail {
         margin-bottom: 0;
     }
@@ -65,6 +71,7 @@
         .ops-parts-pricing-rules-layout .ops-financial-master-detail__editor,
         .ops-parts-pricing-rules-detail {
             grid-column: 2;
+            min-width: 0;
         }
     }
     .ops-parts-category-drawer {
@@ -326,7 +333,7 @@
                 <div class="mt-3" x-show="curve.length" x-cloak>
                     <div class="d-flex flex-wrap gap-2 mb-2">
                         <label class="form-label mb-0" for="parts-pricing-chart-view">Chart</label>
-                        <select id="parts-pricing-chart-view" class="form-select form-select-sm w-auto" x-model="chartView" @change="queuePreview()">
+                        <select id="parts-pricing-chart-view" class="form-select form-select-sm w-auto" x-model="chartView" @change="queuePreview(); $nextTick(() => renderChartPoints())">
                             <option value="sell">Selling price by acquisition cost</option>
                             <option value="margin">Gross margin by acquisition cost</option>
                             <option value="markup">Markup by acquisition cost</option>
@@ -357,19 +364,7 @@
                         <polyline class="baseline" :points="baselinePolyline"></polyline>
                         <polyline class="adjusted" :points="adjustedPolyline"></polyline>
                         <polyline class="active" :points="activePolyline"></polyline>
-                        <template x-for="(point, index) in curve" :key="'pt-' + index">
-                            <circle
-                                r="4"
-                                fill="currentColor"
-                                :cx="chartX(point)"
-                                :cy="chartY(point)"
-                                tabindex="0"
-                                role="button"
-                                :aria-label="inspectLabel(point)"
-                                @click="inspectedPoint = point"
-                                @focus="inspectedPoint = point"
-                            ></circle>
-                        </template>
+                        <g x-ref="chartPoints"></g>
                     </svg>
                     <div class="small mt-2" x-show="inspectedPoint" x-cloak>
                         Acquisition cost <strong x-text="money(inspectedPoint?.cost_cents)"></strong>
@@ -1343,6 +1338,25 @@
                 this.baselineCurve = payload.baseline_curve || this.curve;
                 this.activeCurve = payload.active_curve || [];
                 this.pointPreviews = payload.point_previews || [];
+                this.$nextTick(() => this.renderChartPoints());
+            },
+            renderChartPoints() {
+                const group = this.$refs.chartPoints;
+                if (! group) return;
+                group.replaceChildren();
+                (this.curve || []).forEach((point) => {
+                    const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                    circle.setAttribute('r', '4');
+                    circle.setAttribute('fill', 'currentColor');
+                    circle.setAttribute('cx', String(this.chartX(point)));
+                    circle.setAttribute('cy', String(this.chartY(point)));
+                    circle.setAttribute('tabindex', '0');
+                    circle.setAttribute('role', 'button');
+                    circle.setAttribute('aria-label', this.inspectLabel(point));
+                    circle.addEventListener('click', () => { this.inspectedPoint = point; });
+                    circle.addEventListener('focus', () => { this.inspectedPoint = point; });
+                    group.appendChild(circle);
+                });
             },
             queuePartPreview() {
                 clearTimeout(this.partPreviewTimer);
