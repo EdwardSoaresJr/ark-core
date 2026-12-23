@@ -96,10 +96,6 @@
                     <p class="mt-1">Some recommended work still needs pricing confirmation before you can review or authorize it. Please contact the shop if you need help.</p>
                     {{-- Do not list internal acquisition-cost or readiness details to customers. --}}
                 </div>
-            @elseif ($canAuthorize)
-                @include('portal.partials._estimate-authorize-instructions', [
-                    'class' => 'mt-5',
-                ])
             @endif
 
             @if (is_array($portalAuthorization))

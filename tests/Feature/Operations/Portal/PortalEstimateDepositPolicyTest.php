@@ -6,6 +6,7 @@ use App\Ark\Operations\Financial\PaymentMethod;
 use App\Ark\Operations\Financial\RecordLedgerEntryAction;
 use App\Ark\Operations\Financial\RepairOrderDepositPolicy;
 use App\Ark\Operations\Financial\ShopDepositPolicyMode;
+use App\Ark\Operations\Payments\Capture\PaymentCaptureReadinessProjection;
 use App\Ark\Operations\Payments\PaymentGatewayAttempt;
 use App\Ark\Operations\Payments\PaymentGatewayAttemptStatus;
 use App\Ark\Operations\Portal\EstimateAccessToken;
@@ -20,6 +21,7 @@ use App\Ark\Operations\Settings\ShopSettings;
 use App\Ark\Operations\Customers\Customer;
 use App\Ark\Operations\Vehicles\Vehicle;
 use Database\Seeders\ArkAuthorizationSeeder;
+use Illuminate\Support\Facades\Http;
 
 beforeEach(function () {
     $this->seed(ArkAuthorizationSeeder::class);
@@ -69,6 +71,50 @@ test('labor-only approved estimate requires no deposit and still allows a volunt
         'approval_id' => $approval->id,
     ])->assertOk()
         ->assertJsonPath('attempt.amount_cents', 63878);
+});
+
+test('approved estimate card capture uses the estimate token session instead of the staff route', function () {
+    enableHostedPlatformPayments();
+    Http::fake(function (Illuminate\Http\Client\Request $request) {
+        if (str_contains($request->url(), '/readiness')) {
+            return Http::response(platformPaymentReadinessPayload([
+                'provider' => 'forward',
+                'supports_terminal' => false,
+                'public_config' => [
+                    'public_key' => 'test_pkey_example',
+                    'environment' => 'sandbox',
+                    'elements_sdk_url' => 'https://sandbox-cdn.pci.getfwd.com/sdk/forward.js',
+                    'elements_session_url' => '/app/payments/forward/elements-session',
+                    'account_id' => 'acct_example',
+                ],
+            ]), 200);
+        }
+
+        if (str_contains($request->url(), '/api/v1/status')) {
+            return Http::response([
+                'ok' => true,
+                'services' => [
+                    ['key' => 'voice', 'label' => 'ARK Voice', 'status' => 'not_enabled', 'status_label' => 'Not enabled', 'detail' => null, 'runtime_owner' => 'core'],
+                ],
+            ], 200);
+        }
+
+        return Http::response(['ok' => false], 500);
+    });
+    PaymentCaptureReadinessProjection::resetMemo();
+
+    [$repairOrder, , $concern] = depositPolicyRepairOrder(laborCents: 63878);
+    authorizeDepositPolicyEstimate($concern);
+
+    $html = $this->get(route('portal.estimates.show', ['token' => depositPolicyPlainToken()]))
+        ->assertOk()
+        ->getContent();
+
+    expect($html)->toContain('elements-session')
+        ->and($html)->toContain(depositPolicyPlainToken())
+        ->and($html)->not->toContain('app/payments/forward/elements-session')
+        ->and($html)->not->toContain('app\\/payments\\/forward\\/elements-session');
+    expect(preg_match('/portal.{0,12}estimates.{0,80}'.depositPolicyPlainToken().'.{0,12}elements-session/', $html))->toBe(1);
 });
 
 test('labor-only estimate does not promise a deposit before authorization', function () {

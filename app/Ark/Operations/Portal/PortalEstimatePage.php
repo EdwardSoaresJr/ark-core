@@ -194,7 +194,7 @@ final class PortalEstimatePage
             'collectionSummary' => $collectionSummary,
             'paymentNotice' => $paymentNotice,
             'paymentEligibility' => $paymentEligibility,
-            'square' => $this->capture->publicConfig(),
+            'square' => $this->portalEstimatePublicConfig($this->capture->publicConfig(), $plainToken),
             'customerName' => $customer?->name ?? 'Customer',
             'customerFirstName' => $customerFirstName !== '' ? $customerFirstName : null,
             'shopDisplayName' => ShopSettings::current()->displayName(),
@@ -206,5 +206,25 @@ final class PortalEstimatePage
             'staffPreview' => $staffPreview,
             'vehicleRecordsLink' => $this->vehicleRecordsLink->forVehicle($portalCustomer, $repairOrder->vehicle),
         ]);
+    }
+
+    /**
+     * Hosted Elements sessions for customers must not call staff /app routes.
+     * When Platform advertises an Elements session URL, scope it to this estimate token.
+     *
+     * @param  array<string, mixed>  $config
+     * @return array<string, mixed>
+     */
+    private function portalEstimatePublicConfig(array $config, ?string $plainToken): array
+    {
+        if (! is_string($plainToken) || $plainToken === '') {
+            return $config;
+        }
+
+        if (filled($config['elementsSessionUrl'] ?? null) || filled($config['elementsSdkUrl'] ?? null)) {
+            $config['elementsSessionUrl'] = '/portal/estimates/'.$plainToken.'/elements-session';
+        }
+
+        return $config;
     }
 }

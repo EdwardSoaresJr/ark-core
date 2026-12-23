@@ -728,7 +728,8 @@ test('portal estimate shows authorize instructions when deposit is enabled', fun
 
     $this->get(route('portal.estimates.show', ['token' => portalAuthorizationPlainToken()]))
         ->assertOk()
-        ->assertSee('How to approve your estimate')
+        ->assertSee('Choose what to approve')
+        ->assertDontSee('How to approve your estimate')
         ->assertDontSee('pay it on the next step')
         ->assertDontSee('Pay deposit')
         ->assertDontSee('portal-estimate-stepper--4', false);
