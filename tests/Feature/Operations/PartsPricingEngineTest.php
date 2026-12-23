@@ -239,12 +239,14 @@ test('shop settings parts tab shows parts pricing controls', function () {
     $this->get(route('operations.settings.shop.edit', ['section' => 'financial', 'financial-tab' => 'parts']))
         ->assertOk()
         ->assertSee('Parts Pricing')
+        ->assertSee('Pricing Rules')
+        ->assertSee('Categories')
+        ->assertSee('Compare')
+        ->assertSee('Review & Activate')
         ->assertSee('Pricing Method')
-        ->assertSee('Category pricing')
         ->assertSee('Spark plugs')
         ->assertSee('Oil filters')
         ->assertSee('Engines, transmissions, and other high-cost assemblies')
-        ->assertSee('Scenario comparison')
         ->assertSee('Compare scenarios')
         ->assertSee('Eligible revenue')
         ->assertSee('Verified profit')
@@ -254,11 +256,12 @@ test('shop settings parts tab shows parts pricing controls', function () {
         ->assertSee('Posted sales')
         ->assertSee('Payment-based collected work')
         ->assertSee('Unposted paid-close work')
+        ->assertSee('Save Draft')
+        ->assertSee('Activate Pricing')
         ->assertSee('if (draft && draft.key) {
                     this.matrixKey = draft.key;
                 }
-                this.loadMatrix();', false)
-        ->assertSee('select.value = this.matrixKey;', false);
+                this.loadMatrix();', false);
 });
 
 test('historical simulation excludes unknown cost and preserves repairpal selling prices', function () {
