@@ -9087,6 +9087,38 @@
         bottom: calc(100% + 0.3125rem);
     }
 
+    .ops-help-tip--interactive .ops-help-tip__trigger {
+        padding: 0;
+        cursor: pointer;
+    }
+
+    .ops-help-tip--interactive .ops-help-tip__content {
+        pointer-events: auto;
+        max-width: min(18rem, calc(100vw - 1.5rem));
+    }
+
+    .ops-help-tip--interactive.is-open .ops-help-tip__content,
+    .ops-help-tip--interactive:focus-within .ops-help-tip__content {
+        display: block;
+    }
+
+    .ops-help-tip__more,
+    .ops-help-tip__close {
+        display: inline-block;
+        margin-top: 0.4375rem;
+        color: rgb(191 219 254);
+        font-size: 0.6875rem;
+        font-weight: 700;
+    }
+
+    .ops-help-tip__close {
+        margin-left: 0.75rem;
+        border: 0;
+        background: transparent;
+        padding: 0;
+        cursor: pointer;
+    }
+
     .ops-deposit-breakdown-modal {
         position: fixed;
         inset: 0;

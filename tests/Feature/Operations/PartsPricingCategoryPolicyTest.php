@@ -234,6 +234,59 @@ test('configured category policies ignore the general progressive gross profit a
         ->and($calculator->suggest(10000, $assigned)['suggested_price_cents'])->not->toBe(14500);
 });
 
+test('saving an archived category draft does not change live prices', function () {
+    $this->actingAs(partsCategoryAdmin());
+
+    $this->postJson(route('operations.settings.shop.parts-pricing.categories.draft'), categoryPolicyPayload([
+        'key' => 'batteries',
+        'archived' => true,
+    ]))->assertOk()->assertJsonPath('committed', true);
+
+    $settings = ShopSettings::current()->fresh();
+    expect($settings->parts_category_policies)->toBeNull()
+        ->and(collect($settings->categoryPolicyDraft())->firstWhere('key', 'batteries')['archived'])->toBeTrue();
+});
+
+test('active custom categories cannot be deleted from the draft payload', function () {
+    $this->actingAs(partsCategoryAdmin());
+    $policies = PartsPricingCategoryCatalog::normalizePolicies([[
+        'key' => 'shop_supplies',
+        'name' => 'Shop supplies',
+        'enabled' => true,
+        'policy' => 'matrix',
+        'custom' => true,
+        'markup_percentage' => '20.00',
+        'classification_keywords' => ['shop towel'],
+    ]]);
+    ShopSettings::current()->update(['parts_category_policies' => $policies]);
+
+    $withoutCustom = collect($policies)->reject(fn (array $policy): bool => $policy['key'] === 'shop_supplies')->values()->all();
+
+    $this->postJson(route('operations.settings.shop.parts-pricing.categories.draft'), [
+        'policies' => $withoutCustom,
+    ])->assertStatus(422);
+
+    expect(collect(ShopSettings::current()->fresh()->categoryPolicies())->firstWhere('key', 'shop_supplies')['name'] ?? null)
+        ->toBe('Shop supplies');
+});
+
+test('owners can preview classification and one part without changing prices', function () {
+    $this->actingAs(partsCategoryAdmin());
+
+    $this->postJson(route('operations.settings.shop.parts-pricing.classify'), [
+        'description' => 'Group 35 AGM battery',
+        'matrix_key' => 'aft-parts',
+    ])->assertOk()->assertJsonPath('classification.category', 'batteries');
+
+    $this->postJson(route('operations.settings.shop.parts-pricing.part-preview'), [
+        'acquisition_cost' => '100.00',
+        'matrix_key' => 'aft-parts',
+        'category_key' => 'batteries',
+    ])->assertOk()->assertJsonPath('ok', true);
+
+    expect(ShopSettings::current()->fresh()->parts_category_policies)->toBeNull();
+});
+
 test('advisor cannot activate category pricing', function () {
     $this->actingAs(User::factory()->create()->assignRole(ArkRole::Advisor->value));
 
