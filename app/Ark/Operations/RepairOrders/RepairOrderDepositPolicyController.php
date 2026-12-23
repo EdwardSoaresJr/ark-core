@@ -45,13 +45,33 @@ class RepairOrderDepositPolicyController
             $amountCents = $requested === null || $requested === ''
                 ? 0
                 : (int) round(((float) $requested) * 100);
+
+            if ($repairOrder->deposit_policy_override === ShopDepositPolicyMode::None->value) {
+                return redirect()
+                    ->route('operations.repair-orders.show', $repairOrder)
+                    ->with('error', 'This repair order has a waived deposit. Restore the deposit before recording a requirement.');
+            }
+
+            if ($amountCents <= 0) {
+                return redirect()
+                    ->route('operations.repair-orders.show', $repairOrder)
+                    ->with('error', 'Enter a deposit amount greater than zero. The customer was not notified, and no payment was collected.');
+            }
+
+            $alreadyRequested = (int) ($repairOrder->requested_deposit_cents ?? 0) > 0;
             $policy->recordRequestedDeposit($repairOrder, $amountCents);
             $repairOrder->refresh();
             $repairOrder->forceFill($workflow)->save();
 
+            $amountLabel = '$'.number_format($amountCents / 100, 2);
+            $status = $alreadyRequested
+                ? 'Deposit requirement updated to '.$amountLabel.'. The customer was not notified, and no payment was collected.'
+                : 'Deposit requirement of '.$amountLabel.' recorded. The customer was not notified, and no payment was collected.';
+
             return redirect()
                 ->route('operations.repair-orders.show', $repairOrder)
-                ->with('status', 'Deposit of $'.number_format($amountCents / 100, 2).' requested.');
+                ->with('status', $status)
+                ->with('status_tone', 'success');
         }
 
         if ($intent === 'save' && $action === 'custom_fixed') {
@@ -121,7 +141,8 @@ class RepairOrderDepositPolicyController
 
             return redirect()
                 ->route('operations.repair-orders.show', $repairOrder)
-                ->with('status', 'Deposit waived for this repair order.');
+                ->with('status', 'Deposit waived for this repair order. The customer was not notified, and no payment was collected.')
+                ->with('status_tone', 'success');
         }
 
         if ($action === 'custom_percent') {
@@ -172,7 +193,8 @@ class RepairOrderDepositPolicyController
     {
         return redirect()
             ->route('operations.repair-orders.show', $repairOrder)
-            ->with('status', 'Deposit policy for this repair order saved.');
+            ->with('status', 'Deposit policy for this repair order saved.')
+            ->with('status_tone', 'success');
     }
 
     private function nullableFlag(mixed $value): ?bool

@@ -9206,6 +9206,34 @@
         background: var(--tblr-bg-surface);
     }
 
+    .ops-deposit-settings__grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 1rem 1.25rem;
+        align-items: start;
+    }
+
+    .ops-deposit-settings__column {
+        display: flex;
+        flex-direction: column;
+        gap: 0.85rem;
+        min-width: 0;
+    }
+
+    .ops-deposit-settings__section {
+        margin: 0;
+    }
+
+    .ops-searchable-multi-select .ops-fin-dropdown__menu {
+        z-index: 8;
+    }
+
+    @media (max-width: 991.98px) {
+        .ops-deposit-settings__grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
     @media (max-width: 767.98px) {
         .ops-deposit-breakdown-modal {
             align-items: stretch;

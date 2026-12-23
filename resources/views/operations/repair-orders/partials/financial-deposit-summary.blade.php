@@ -63,12 +63,19 @@
                 'estimateVersion' => $estimateVersion,
             ])
         @endif
-        <button
-            type="button"
-            class="btn btn-outline-primary btn-sm"
-            data-ops-deposit-manage-open="deposit-manage-template-{{ $repairOrder->repair_order_id }}"
-        >
-            Manage deposit
-        </button>
+        @if ($requestedCents > 0 && ! $waived)
+            @include('operations.repair-orders.partials.financial-deposit-link-actions', [
+                'repairOrder' => $repairOrder,
+                'financial' => $financial,
+            ])
+        @else
+            <button
+                type="button"
+                class="btn btn-outline-primary btn-sm"
+                data-ops-deposit-manage-open="deposit-manage-template-{{ $repairOrder->repair_order_id }}"
+            >
+                Manage deposit
+            </button>
+        @endif
     </div>
 </div>

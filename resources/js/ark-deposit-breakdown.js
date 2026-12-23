@@ -50,6 +50,7 @@ function initDepositBreakdownDialog(mount) {
     const form = dialog.querySelector('[data-deposit-manage-editor]') || dialog;
     const totalElement = dialog.querySelector('[data-deposit-breakdown-total]');
     const requestAmount = dialog.querySelector('[data-deposit-request-amount]');
+    const requestVerb = dialog.querySelector('[data-deposit-request-verb]');
     const requestButton = dialog.querySelector('[data-deposit-request-suggested]');
     const saveButton = dialog.querySelector('[data-deposit-save]');
     const intentField = dialog.querySelector('[data-deposit-intent]');
@@ -85,6 +86,12 @@ function initDepositBreakdownDialog(mount) {
 
         if (requestAmount) {
             requestAmount.textContent = formatDepositCents(totalCents);
+        }
+
+        if (requestVerb) {
+            requestVerb.textContent = requestButton?.getAttribute('data-deposit-requested') === '1'
+                ? 'Update deposit'
+                : 'Request deposit';
         }
 
         if (requestButton) {

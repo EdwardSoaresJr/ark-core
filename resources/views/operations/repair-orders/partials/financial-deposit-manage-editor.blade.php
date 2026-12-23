@@ -19,6 +19,7 @@
     $requestAmount = $requestedCents > 0
         ? number_format($requestedCents / 100, 2, '.', '')
         : ($suggestedCents > 0 ? number_format($suggestedCents / 100, 2, '.', '') : '');
+    $requestVerb = $requestedCents > 0 ? 'Update deposit' : 'Request deposit';
     $fixedAmount = $repairOrder->deposit_fixed_cents !== null
         ? number_format($repairOrder->deposit_fixed_cents / 100, 2, '.', '')
         : $requestAmount;
@@ -171,8 +172,10 @@
                 class="btn btn-primary"
                 data-deposit-request-suggested
                 data-suggested-amount="{{ $requestAmount }}"
+                data-deposit-requested="{{ $requestedCents > 0 ? '1' : '0' }}"
             >
-                Request deposit <span data-deposit-request-amount>{{ $requestAmount !== '' ? '$'.$requestAmount : '' }}</span>
+                <span data-deposit-request-verb>{{ $requestVerb }}</span>
+                <span data-deposit-request-amount>{{ $requestAmount !== '' ? '$'.$requestAmount : '' }}</span>
             </button>
         @endif
     </div>

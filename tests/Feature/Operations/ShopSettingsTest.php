@@ -663,16 +663,28 @@ test('deposit switches are checkboxes that post 0 when off and 1 when on, and re
     $response
         ->assertSee('<input type="hidden" name="default_deposit_include_diagnostics" value="0">', false)
         ->assertSee('type="checkbox" name="default_deposit_include_diagnostics" value="1"', false)
-        ->assertSee('Deposit collection')
+        ->assertSee('Collection method')
         ->assertSee('How the deposit is calculated')
+        ->assertSee('Calculation limits')
+        ->assertSee('Workflow requirements')
+        ->assertSee('Billing class exclusions')
+        ->assertSee('Diagnostic deposit configuration')
+        ->assertSee('Voluntary advance payments')
+        ->assertSee('Live calculation preview')
         ->assertSee('depositIncludeDiagnostics: false', false)
         ->assertSee('policyMode:', false)
         ->assertSee('name="default_deposit_diagnostic_labor_category_keys[]"', false)
+        ->assertSee('name="deposit_excluded_billing_class_keys[]"', false)
         ->assertSee('name="deposit_parts_percent"', false)
-        ->assertSee('name="deposit_labor_percent"', false);
+        ->assertSee('name="deposit_labor_percent"', false)
+        ->assertSee('id="deposit_preview_parts_tax"', false)
+        ->assertSee('id="deposit_preview_labor_fees"', false)
+        ->assertSee('0 means no parts threshold.')
+        ->assertDontSee('Advanced calculation')
+        ->assertDontSee('Full eligible amount');
 
     expect($response->getContent())
-        ->toMatch('/<fieldset x-show="depositIncludeDiagnostics"\s+x-cloak\s+class="border rounded p-3 mt-2">/');
+        ->toContain('x-show="depositIncludeDiagnostics"');
 });
 
 test('saving deposits with each box on or off persists exactly the posted values', function (string $enabled, string $parts, string $diagnostics) {
@@ -1518,7 +1530,7 @@ test('existing shop settings are returned unchanged', function () {
  */
 function shopSettingsInstallDefaults(): array
 {
-    $method = new \ReflectionMethod(ShopSettings::class, 'installDefaults');
+    $method = new ReflectionMethod(ShopSettings::class, 'installDefaults');
     $method->setAccessible(true);
 
     return $method->invoke(null);

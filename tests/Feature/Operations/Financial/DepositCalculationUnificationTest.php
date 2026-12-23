@@ -1,5 +1,6 @@
 <?php
 
+use App\Ark\Operations\Conversations\ConversationMessage;
 use App\Ark\Operations\Customers\Customer;
 use App\Ark\Operations\Events\OperationalEvent;
 use App\Ark\Operations\Events\OperationalEventName;
@@ -12,6 +13,7 @@ use App\Ark\Operations\Financial\RepairOrderDepositPolicy;
 use App\Ark\Operations\Financial\RepairOrderDepositRecordingGuard;
 use App\Ark\Operations\Financial\RepairOrderFinancialPresenter;
 use App\Ark\Operations\Financial\ShopDepositPolicyMode;
+use App\Ark\Operations\Payments\CustomerDocumentAccessToken;
 use App\Ark\Operations\RepairOrders\RecommendationIntent;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Operations\RepairOrders\RepairOrderConcern;
@@ -133,6 +135,7 @@ test('repair order deposit summary distinguishes suggested required and remainin
         ->assertSee('not authorized')
         ->assertSee('100% parts, 0% labor')
         ->assertSee('Request deposit')
+        ->assertDontSee('Update deposit')
         ->assertSee('Collect deposit / advance')
         ->assertDontSee('Remaining collectible')
         ->assertDontSee('data-ops-deposit-breakdown-open', false)
@@ -195,7 +198,8 @@ test('waiving a deposit is explicit and recorded on the repair order timeline', 
         'deposit_required_before_ordering_parts' => 'shop',
         'deposit_required_before_starting_repairs' => 'shop',
     ])->assertRedirect()
-        ->assertSessionHas('status', 'Deposit waived for this repair order.');
+        ->assertSessionHas('status', 'Deposit waived for this repair order. The customer was not notified, and no payment was collected.')
+        ->assertSessionHas('status_tone', 'success');
 
     expect($repairOrder->fresh()->deposit_policy_override)->toBe('none')
         ->and($repairOrder->fresh()->requested_deposit_cents)->toBe(0)
@@ -229,10 +233,85 @@ test('requesting a deposit records the previewed amount without treating it as a
         'deposit_required_before_scheduling' => 'shop',
         'deposit_required_before_ordering_parts' => 'shop',
         'deposit_required_before_starting_repairs' => 'shop',
-    ])->assertRedirect();
+    ])->assertRedirect()
+        ->assertSessionHas('status', 'Deposit requirement of $460.64 recorded. The customer was not notified, and no payment was collected.')
+        ->assertSessionHas('status_tone', 'success');
 
     expect($repairOrder->fresh()->requested_deposit_cents)->toBe(46064)
-        ->and(app(RepairOrderDepositPolicy::class)->requiredDepositCents($repairOrder->fresh()))->toBe(46064);
+        ->and(app(RepairOrderDepositPolicy::class)->requiredDepositCents($repairOrder->fresh()))->toBe(46064)
+        ->and(CustomerDocumentAccessToken::query()->where('repair_order_id', $repairOrder->id)->exists())->toBeFalse()
+        ->and(ConversationMessage::query()->count())->toBe(0);
+
+    $this->get(route('operations.repair-orders.show', $repairOrder))
+        ->assertOk()
+        ->assertSee('Requested deposit')
+        ->assertSee('Update deposit')
+        ->assertSee('data-deposit-requested="1"', false);
+
+    $this->patch(route('operations.repair-orders.deposit-policy.update', $repairOrder), [
+        'deposit_intent' => 'request',
+        'deposit_action' => 'shop',
+        'requested_deposit' => '670.82',
+        'deposit_required_before_scheduling' => 'shop',
+        'deposit_required_before_ordering_parts' => 'shop',
+        'deposit_required_before_starting_repairs' => 'shop',
+    ])->assertRedirect()
+        ->assertSessionHas('status', 'Deposit requirement updated to $670.82. The customer was not notified, and no payment was collected.');
+
+    expect($repairOrder->fresh()->requested_deposit_cents)->toBe(67082);
+});
+
+test('requesting a zero deposit fails without recording a requirement or notifying the customer', function () {
+    $this->seed(ArkAuthorizationSeeder::class);
+    $this->actingAs(User::factory()->create()->assignRole(ArkRole::Advisor->value));
+
+    $repairOrder = clutchDepositRepairOrder();
+
+    $this->patch(route('operations.repair-orders.deposit-policy.update', $repairOrder), [
+        'deposit_intent' => 'request',
+        'deposit_action' => 'shop',
+        'requested_deposit' => '0',
+        'deposit_required_before_scheduling' => 'shop',
+        'deposit_required_before_ordering_parts' => 'shop',
+        'deposit_required_before_starting_repairs' => 'shop',
+    ])->assertRedirect()
+        ->assertSessionHas('error', 'Enter a deposit amount greater than zero. The customer was not notified, and no payment was collected.');
+
+    expect($repairOrder->fresh()->requested_deposit_cents)->toBeNull();
+});
+
+test('copying a deposit payment link requires a recorded request and does not send a message', function () {
+    $this->seed(ArkAuthorizationSeeder::class);
+    $this->actingAs(User::factory()->create()->assignRole(ArkRole::Admin->value));
+
+    $repairOrder = clutchDepositRepairOrder();
+
+    $this->getJson(route('operations.repair-orders.deposit-portal-link', $repairOrder))
+        ->assertStatus(422)
+        ->assertJsonPath('message', 'Record a deposit requirement before copying a payment link.');
+
+    $this->patch(route('operations.repair-orders.deposit-policy.update', $repairOrder), [
+        'deposit_intent' => 'request',
+        'deposit_action' => 'shop',
+        'requested_deposit' => '670.82',
+        'deposit_required_before_scheduling' => 'shop',
+        'deposit_required_before_ordering_parts' => 'shop',
+        'deposit_required_before_starting_repairs' => 'shop',
+    ])->assertRedirect();
+
+    $copy = $this->getJson(route('operations.repair-orders.deposit-portal-link', $repairOrder));
+
+    if ($copy->status() === 422) {
+        $copy->assertJsonPath('message', 'Customer portal payments are not enabled.');
+        expect(CustomerDocumentAccessToken::query()->where('repair_order_id', $repairOrder->id)->exists())->toBeFalse();
+    } else {
+        $copy->assertOk()->assertJsonStructure(['url', 'amount_display']);
+        expect($copy->json('amount_display'))->toBe('$670.82')
+            ->and(CustomerDocumentAccessToken::query()->where('repair_order_id', $repairOrder->id)->where('scope', CustomerDocumentAccessToken::SCOPE_PAY_DEPOSIT)->exists())->toBeTrue();
+    }
+
+    expect(ConversationMessage::query()->count())->toBe(0)
+        ->and($repairOrder->fresh()->requested_deposit_cents)->toBe(67082);
 });
 
 test('previous deposits and refunds change remaining collectible without changing the suggested deposit', function () {

@@ -3,7 +3,7 @@ export function arkDepositPolicySettings(config = {}) {
         depositEnabled: Boolean(config.depositEnabled),
         depositIncludeDiagnostics: Boolean(config.depositIncludeDiagnostics),
         policyMode: config.policyMode || 'manual',
-        amountKind: config.amountKind || 'percent',
+        amountKind: config.amountKind === 'fixed' ? 'fixed' : 'percent',
         partsPercent: Number(config.partsPercent || 0),
         laborPercent: Number(config.laborPercent || 0),
         fixedAmount: Number(config.fixedAmount || 0),
@@ -14,17 +14,22 @@ export function arkDepositPolicySettings(config = {}) {
         maxDeposit: Number(config.maxDeposit || 0),
         previewParts: Number(config.previewParts || 0),
         previewLabor: Number(config.previewLabor || 0),
-        previewTaxFees: Number(config.previewTaxFees || 0),
+        previewPartsTax: Number(config.previewPartsTax || 0),
+        previewPartsFees: Number(config.previewPartsFees || 0),
+        previewLaborTax: Number(config.previewLaborTax || 0),
+        previewLaborFees: Number(config.previewLaborFees || 0),
         money(cents) {
             return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format((cents || 0) / 100);
         },
         preview() {
             const partsCents = Math.max(0, Math.round(Number(this.previewParts || 0) * 100));
             const laborCents = Math.max(0, Math.round(Number(this.previewLabor || 0) * 100));
-            const taxFeesCents = this.includeTaxAndFees
-                ? Math.max(0, Math.round(Number(this.previewTaxFees || 0) * 100))
-                : 0;
-            const totalCents = partsCents + laborCents + taxFeesCents;
+            const partsTaxCents = Math.max(0, Math.round(Number(this.previewPartsTax || 0) * 100));
+            const partsFeeCents = Math.max(0, Math.round(Number(this.previewPartsFees || 0) * 100));
+            const laborTaxCents = Math.max(0, Math.round(Number(this.previewLaborTax || 0) * 100));
+            const laborFeeCents = Math.max(0, Math.round(Number(this.previewLaborFees || 0) * 100));
+            const taxAndFeeCents = partsTaxCents + partsFeeCents + laborTaxCents + laborFeeCents;
+            const totalCents = partsCents + laborCents + taxAndFeeCents;
             const minRepair = Math.max(0, Math.round(Number(this.minApprovedRepair || 0) * 100));
             const minParts = Math.max(0, Math.round(Number(this.minApprovedParts || 0) * 100));
             const minDeposit = Math.max(0, Math.round(Number(this.minDeposit || 0) * 100));
@@ -42,19 +47,16 @@ export function arkDepositPolicySettings(config = {}) {
                 partsBase = 0;
             }
             let laborBase = laborCents;
-            if (this.includeTaxAndFees && taxFeesCents > 0) {
-                if (Number(this.laborPercent || 0) <= 0 || laborCents <= 0) {
-                    partsBase += taxFeesCents;
-                } else if (partsCents + laborCents > 0) {
-                    const partsShare = Math.round(taxFeesCents * (partsCents / (partsCents + laborCents)));
-                    partsBase += partsShare;
-                    laborBase += taxFeesCents - partsShare;
-                }
+            if (this.includeTaxAndFees && taxAndFeeCents > 0 && (partsCents + laborCents) > 0) {
+                const partsShare = Math.round(taxAndFeeCents * (partsCents / (partsCents + laborCents)));
+                partsBase += partsShare;
+                laborBase += taxAndFeeCents - partsShare;
             }
+
             let amount = 0;
             if (this.amountKind === 'fixed') {
                 amount = Math.max(0, Math.round(Number(this.fixedAmount || 0) * 100));
-                if (partsBase <= 0 && laborBase <= 0) {
+                if (partsBase <= 0 && laborBase <= 0 && totalCents <= 0) {
                     amount = 0;
                 }
             } else {
@@ -75,6 +77,9 @@ export function arkDepositPolicySettings(config = {}) {
 
             return { depositCents: amount, remainingCents: Math.max(0, totalCents - amount), totalCents };
         },
+        previewTotalLabel() {
+            return this.money(this.preview().totalCents);
+        },
         previewDepositLabel() {
             return this.money(this.preview().depositCents);
         },
@@ -83,20 +88,17 @@ export function arkDepositPolicySettings(config = {}) {
         },
         previewExplanation() {
             if (this.policyMode === 'none') {
-                return 'Deposit collection is disabled. The preview shows no suggested or required deposit.';
-            }
-            if (this.policyMode === 'manual') {
-                return 'Staff request the suggested deposit. Manual collection uses the same calculation rules as automatic collection.';
+                return 'Deposit collection is disabled.';
             }
             if (this.amountKind === 'fixed') {
-                return 'A fixed-dollar deposit is collected when the eligible approved base is greater than zero, then limited by the approved total and any maximum.';
+                return 'A fixed-dollar deposit applies when the eligible base is greater than zero, then stays within the repair total and any maximum.';
             }
 
             const taxNote = this.includeTaxAndFees
-                ? ' Live repair orders also add applicable taxes and fees to the included bases.'
-                : ' Taxes and fees stay outside the percentage bases unless advanced settings include them.';
+                ? ' Taxes and fees are included in the repair total and allocated across the parts and labor bases.'
+                : ' Taxes and fees stay in the repair total and outside the percentage bases.';
 
-            return `This preview uses ${Number(this.partsPercent || 0)}% of approved parts and ${Number(this.laborPercent || 0)}% of approved labor.${taxNote} A minimum deposit never creates a required deposit when the eligible base is zero.`;
+            return `${Number(this.partsPercent || 0)}% of parts and ${Number(this.laborPercent || 0)}% of labor.${taxNote}`;
         },
     };
 }

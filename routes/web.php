@@ -55,11 +55,11 @@ use App\Ark\Operations\Communications\MarkPlatformConversationReadController;
 use App\Ark\Operations\Communications\OperationalCommunicationStoreController;
 use App\Ark\Operations\Communications\PlatformConversationWorkController;
 use App\Ark\Operations\Communications\ReopenConversationController;
+use App\Ark\Operations\Communications\SendConversationEmailReplyController;
 use App\Ark\Operations\Communications\SendPlatformConversationMessageController;
 use App\Ark\Operations\Communications\StaffNotificationsController;
 use App\Ark\Operations\Communications\StoreCallSessionNoteController;
 use App\Ark\Operations\Communications\StoreCommunicationDeviceController;
-use App\Ark\Operations\Communications\SendConversationEmailReplyController;
 use App\Ark\Operations\Communications\StoreConversationInternalNoteController;
 use App\Ark\Operations\Communications\ToggleSmsIntelligenceCoachingFollowUpController;
 use App\Ark\Operations\Communications\UpdateCommunicationsIncomingRoutingController;
@@ -195,10 +195,13 @@ use App\Ark\Operations\Parts\RepairOrderDealerQuoteCaptureController;
 use App\Ark\Operations\Parts\RepairOrderLinkedPartsQuoteController;
 use App\Ark\Operations\Parts\RepairOrderPartsTechCatalogController;
 use App\Ark\Operations\Parts\RepairOrderPartsTechQuoteImportController;
+use App\Ark\Operations\Payments\Capture\RepairOrderPaymentBalanceController;
 use App\Ark\Operations\Payments\Capture\RepairOrderPaymentCaptureCancelController;
 use App\Ark\Operations\Payments\Capture\RepairOrderPaymentCaptureController;
+use App\Ark\Operations\Payments\Capture\RepairOrderPaymentCaptureReconcileController;
 use App\Ark\Operations\Payments\Capture\RepairOrderPaymentCaptureStatusController;
 use App\Ark\Operations\Portal\PortalCustomerActivityInterruptDismissController;
+use App\Ark\Operations\Portal\RepairOrderDepositPortalLinkController;
 use App\Ark\Operations\Portal\RepairOrderEstimatePortalLinkController;
 use App\Ark\Operations\Portal\RepairOrderInspectionPortalLinkController;
 use App\Ark\Operations\Portal\RepairOrderInspectionPrintController;
@@ -207,6 +210,8 @@ use App\Ark\Operations\Portal\RepairOrderPortalEstimatePreviewController;
 use App\Ark\Operations\Portal\RepairOrderPortalInspectionPreviewController;
 use App\Ark\Operations\Portal\RepairOrderPortalPaymentPreviewController;
 use App\Ark\Operations\Portal\RepairOrderPortalSessionController;
+use App\Ark\Operations\Presentation\PresentRepairOrderEstimateController;
+use App\Ark\Operations\Presentation\RevokeRepairOrderCustomerAccessController;
 use App\Ark\Operations\Printing\KeyTagPrintController;
 use App\Ark\Operations\Printing\OilChangeStickerPrintController;
 use App\Ark\Operations\Printing\PartsLabelPrintController;
@@ -1323,11 +1328,11 @@ SurfaceRouting::appRoutes(function (): void {
             ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)
             ->name('operations.repair-orders.conversation-actions.send-estimate');
 
-        Route::post('/app/api/repair-orders/{repairOrder}/estimate-presentation', \App\Ark\Operations\Presentation\PresentRepairOrderEstimateController::class)
+        Route::post('/app/api/repair-orders/{repairOrder}/estimate-presentation', PresentRepairOrderEstimateController::class)
             ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)
             ->name('operations.repair-orders.estimate-presentation.store');
 
-        Route::post('/app/api/repair-orders/{repairOrder}/customer-access/revoke', \App\Ark\Operations\Presentation\RevokeRepairOrderCustomerAccessController::class)
+        Route::post('/app/api/repair-orders/{repairOrder}/customer-access/revoke', RevokeRepairOrderCustomerAccessController::class)
             ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)
             ->name('operations.repair-orders.customer-access.revoke');
 
@@ -1370,6 +1375,10 @@ SurfaceRouting::appRoutes(function (): void {
         Route::get('/app/api/repair-orders/{repairOrder}/payment-portal-link', RepairOrderPaymentPortalLinkController::class)
             ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)
             ->name('operations.repair-orders.payment-portal-link');
+
+        Route::get('/app/api/repair-orders/{repairOrder}/deposit-portal-link', RepairOrderDepositPortalLinkController::class)
+            ->middleware('permission:'.ArkCapability::RepairOrdersCloseout->value)
+            ->name('operations.repair-orders.deposit-portal-link');
 
         Route::get('/app/repair-orders/{repairOrder}/payment-portal-preview', RepairOrderPortalPaymentPreviewController::class)
             ->middleware('permission:'.ArkCapability::RepairOrdersManage->value)
@@ -1736,7 +1745,7 @@ SurfaceRouting::appRoutes(function (): void {
             ->middleware('permission:'.ArkCapability::RepairOrdersCloseout->value)
             ->name('operations.repair-orders.payment.update');
 
-        Route::get('/app/repair-orders/{repairOrder}/payment-balance', \App\Ark\Operations\Payments\Capture\RepairOrderPaymentBalanceController::class)
+        Route::get('/app/repair-orders/{repairOrder}/payment-balance', RepairOrderPaymentBalanceController::class)
             ->middleware('permission:'.ArkCapability::RepairOrdersCloseout->value)
             ->name('operations.repair-orders.payment-balance.show');
 
@@ -1744,7 +1753,7 @@ SurfaceRouting::appRoutes(function (): void {
             ->middleware('permission:'.ArkCapability::RepairOrdersCloseout->value)
             ->name('operations.repair-orders.payment-capture.store');
 
-        Route::post('/app/repair-orders/{repairOrder}/payment-capture/{attempt}/reconcile', \App\Ark\Operations\Payments\Capture\RepairOrderPaymentCaptureReconcileController::class)
+        Route::post('/app/repair-orders/{repairOrder}/payment-capture/{attempt}/reconcile', RepairOrderPaymentCaptureReconcileController::class)
             ->middleware('permission:'.ArkCapability::RepairOrdersCloseout->value.'|'.ArkCapability::FinancialManage->value)
             ->name('operations.repair-orders.payment-capture.reconcile');
 

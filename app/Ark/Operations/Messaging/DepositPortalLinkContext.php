@@ -3,6 +3,7 @@
 namespace App\Ark\Operations\Messaging;
 
 use App\Ark\Operations\Financial\BalanceDueCalculator;
+use App\Ark\Operations\Financial\RepairOrderDepositPolicy;
 use App\Ark\Operations\Financial\RepairOrderDepositRecordingGuard;
 use App\Ark\Operations\Payments\CardPresentCaptureProjection;
 use App\Ark\Operations\Payments\CreateCustomerDepositPayTokenAction;
@@ -84,7 +85,7 @@ final class DepositPortalLinkContext
         }
 
         $token = $this->depositTokens->execute($repairOrder, $amountCents);
-        app(\App\Ark\Operations\Financial\RepairOrderDepositPolicy::class)
+        app(RepairOrderDepositPolicy::class)
             ->recordRequestedDeposit($repairOrder, $amountCents);
         $url = route('portal.invoice-pay.show', ['token' => $token->plainToken]);
         $amountDisplay = Money::ofMinor($amountCents, 'USD')->formatTo('en_US');
@@ -94,6 +95,59 @@ final class DepositPortalLinkContext
             'url' => $url,
             'amount_cents' => $amountCents,
             'amount_display' => $amountDisplay,
+        ];
+    }
+
+    /**
+     * Issue a payment link for an already recorded deposit requirement.
+     * This does not send a customer message or collect payment.
+     *
+     * @return array{token: CustomerPayTokenResult, url: string, amount_cents: int, amount_display: string}
+     */
+    public function copyForRequestedDeposit(RepairOrder $repairOrder): array
+    {
+        $requestedCents = (int) ($repairOrder->requested_deposit_cents ?? 0);
+
+        if ($requestedCents <= 0) {
+            throw new RuntimeException('Record a deposit requirement before copying a payment link.');
+        }
+
+        $repairOrder->loadMissing('customer');
+
+        if (! $this->capture->portalPayEnabled()) {
+            throw new RuntimeException('Customer portal payments are not enabled.');
+        }
+
+        if ($repairOrder->isTerminal()) {
+            throw new RuntimeException('Closed repair orders cannot copy deposit payment links.');
+        }
+
+        $balance = $this->balanceDue->forRepairOrder($repairOrder);
+
+        if ($balance->hasIssuedInvoice) {
+            throw new RuntimeException('Use the invoice payment link after the final invoice is issued.');
+        }
+
+        $maxCents = $this->maxAmountCents($repairOrder);
+
+        if ($maxCents <= 0) {
+            throw new RuntimeException('Nothing left to collect as a deposit.');
+        }
+
+        if ($requestedCents > $maxCents) {
+            throw new RuntimeException(sprintf(
+                'Deposit amount cannot exceed %s.',
+                Money::ofMinor($maxCents, 'USD')->formatTo('en_US'),
+            ));
+        }
+
+        $token = $this->depositTokens->execute($repairOrder, $requestedCents);
+
+        return [
+            'token' => $token,
+            'url' => route('portal.invoice-pay.show', ['token' => $token->plainToken]),
+            'amount_cents' => $requestedCents,
+            'amount_display' => Money::ofMinor($requestedCents, 'USD')->formatTo('en_US'),
         ];
     }
 }

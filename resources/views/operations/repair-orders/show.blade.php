@@ -1727,7 +1727,8 @@
             @if (session('status'))
                 @php
                     $worksheetStatus = (string) session('status');
-                    $worksheetStatusSuccess = strcasecmp($worksheetStatus, 'Saved') === 0
+                    $worksheetStatusSuccess = session('status_tone') === 'success'
+                        || strcasecmp($worksheetStatus, 'Saved') === 0
                         || str_contains(strtolower($worksheetStatus), 'sent')
                         || str_contains(strtolower($worksheetStatus), 'emailed');
                 @endphp

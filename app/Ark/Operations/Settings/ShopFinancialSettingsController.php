@@ -3,27 +3,30 @@
 namespace App\Ark\Operations\Settings;
 
 use App\Ark\Operations\Documents\EstimateDocumentService;
+use App\Ark\Operations\EstimatePricing\BillingClassDocumentTermsMode;
+use App\Ark\Operations\EstimatePricing\BillingClassWarrantyMode;
+use App\Ark\Operations\EstimatePricing\CommercialPricingProfile;
 use App\Ark\Operations\EstimatePricing\LaborBillingMinimumMode;
 use App\Ark\Operations\EstimatePricing\LaborBillingMinimums;
 use App\Ark\Operations\EstimatePricing\LaborPolicyResolver;
 use App\Ark\Operations\EstimatePricing\LaborRateType;
 use App\Ark\Operations\EstimatePricing\LaborWorkTypeMatrix;
 use App\Ark\Operations\EstimatePricing\OperationClass;
-use App\Ark\Operations\EstimatePricing\CommercialPricingProfile;
 use App\Ark\Operations\EstimatePricing\ShopFeeProfile;
 use App\Ark\Operations\EstimatePricing\ShopTaxCatalog;
-use App\Ark\Operations\EstimatePricing\TaxProfile;
 use App\Ark\Operations\EstimatePricing\SyncStandardCustomerPayLaborRatesAction;
+use App\Ark\Operations\EstimatePricing\TaxProfile;
 use App\Ark\Operations\EstimatePricing\UpsertLaborPolicyAction;
 use App\Ark\Operations\Financial\EstimateTotalsCalculator;
 use App\Ark\Operations\Financial\ManualPaymentMethods;
+use App\Ark\Operations\Financial\RepairOrderDepositPolicy;
+use App\Ark\Operations\Financial\ShopDepositPolicyMode;
 use App\Ark\Operations\Parts\CustomerPartPresentationProfile;
+use App\Ark\Operations\PartsPricing\PartsPricingConfiguration;
 use App\Ark\Operations\RepairOrders\ConcernBillingPosture;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Operations\RepairOrders\RepairOrderStatus;
 use App\Ark\Operations\Settings\Concerns\InteractsWithShopSettingsPersistence;
-use App\Ark\Operations\Settings\Concerns\NormalizesShopPartsMatrices;
-use App\Ark\Operations\Settings\ShopSettings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -35,7 +38,7 @@ use Illuminate\Validation\ValidationException;
 
 class ShopFinancialSettingsController
 {
-    use Concerns\InteractsWithShopSettingsPersistence, Concerns\NormalizesShopPartsMatrices;
+    use Concerns\NormalizesShopPartsMatrices, InteractsWithShopSettingsPersistence;
 
     public function __construct(
         private readonly EstimateDocumentService $estimateDocumentService,
@@ -785,6 +788,7 @@ class ShopFinancialSettingsController
             'default_deposit_diagnostic_labor_category_keys.*' => ['string', Rule::in($allowedCategoryKeys)],
             'deposit_policy_mode' => ['nullable', 'string', Rule::in(['none', 'manual', 'automatic', 'automatic_parts', 'automatic_total'])],
             'deposit_amount_kind' => ['nullable', 'string', Rule::in(['full', 'percent', 'fixed'])],
+            'deposit_settings_submitted' => ['nullable', 'boolean'],
             'deposit_percent' => ['nullable', 'integer', 'min:0', 'max:100'],
             'deposit_parts_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'deposit_labor_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
@@ -812,25 +816,35 @@ class ShopFinancialSettingsController
             ]);
         }
 
-        app(\App\Ark\Operations\Financial\RepairOrderDepositPolicy::class)
+        app(RepairOrderDepositPolicy::class)
             ->freezeOpenRequiredDepositSnapshots($settings);
 
         $postedMode = $data['deposit_policy_mode'] ?? null;
         $storedMode = array_key_exists('deposit_policy_mode', $data)
             ? (
                 $settings->deposit_policy_mode === null
-                && $postedMode === \App\Ark\Operations\Financial\ShopDepositPolicyMode::Manual->value
+                && $postedMode === ShopDepositPolicyMode::Manual->value
                     ? null
                     : $postedMode
             )
             : $settings->deposit_policy_mode;
 
+        $postedKind = $data['deposit_amount_kind'] ?? $settings->depositAmountKind()->value;
         $partsPercent = array_key_exists('deposit_parts_percent', $data)
             ? (int) round((float) $data['deposit_parts_percent'])
             : $settings->depositCalculationPartsPercent();
         $laborPercent = array_key_exists('deposit_labor_percent', $data)
             ? (int) round((float) $data['deposit_labor_percent'])
             : $settings->depositCalculationLaborPercent();
+        if ($postedKind === 'full') {
+            $postedKind = 'percent';
+            if (! array_key_exists('deposit_parts_percent', $data) && $settings->deposit_parts_percent === null) {
+                $partsPercent = 100;
+            }
+            if (! array_key_exists('deposit_labor_percent', $data) && $settings->deposit_labor_percent === null) {
+                $laborPercent = 100;
+            }
+        }
         $includeParts = array_key_exists('default_deposit_include_parts', $data)
             ? (bool) $data['default_deposit_include_parts']
             : $partsPercent > 0;
@@ -852,11 +866,7 @@ class ShopFinancialSettingsController
             'default_deposit_include_diagnostics' => $includeDiagnostics,
             'default_deposit_diagnostic_labor_category_keys' => $diagnosticKeys,
             'deposit_policy_mode' => $storedMode,
-            'deposit_amount_kind' => match ($data['deposit_amount_kind'] ?? $settings->depositAmountKind()->value) {
-                'fixed' => 'fixed',
-                'full' => 'full',
-                default => 'percent',
-            },
+            'deposit_amount_kind' => $postedKind === 'fixed' ? 'fixed' : 'percent',
             'deposit_percent' => $data['deposit_percent'] ?? ($settings->depositPercent() ?: null),
             'deposit_parts_percent' => $preserveUnsavedCalculation
                 ? $settings->deposit_parts_percent
@@ -871,7 +881,11 @@ class ShopFinancialSettingsController
             'deposit_min_approved_repair_cents' => $this->nullableMoneyCents($data['deposit_min_approved_repair'] ?? null, $settings->depositMinApprovedRepairCents()),
             'deposit_min_amount_cents' => $this->nullableMoneyCents($data['deposit_min_amount'] ?? null, $settings->depositMinAmountCents()),
             'deposit_max_amount_cents' => $this->nullableMoneyCents($data['deposit_max_amount'] ?? null, $settings->depositMaxAmountCents()),
-            'deposit_excluded_billing_class_keys' => array_values($data['deposit_excluded_billing_class_keys'] ?? $settings->depositExcludedBillingClassKeys()),
+            'deposit_excluded_billing_class_keys' => array_values(
+                array_key_exists('deposit_excluded_billing_class_keys', $data) || $request->boolean('deposit_settings_submitted')
+                    ? ($data['deposit_excluded_billing_class_keys'] ?? [])
+                    : $settings->depositExcludedBillingClassKeys()
+            ),
             'deposit_voluntary_advances_enabled' => array_key_exists('deposit_voluntary_advances_enabled', $data)
                 ? (bool) $data['deposit_voluntary_advances_enabled']
                 : $settings->depositVoluntaryAdvancesEnabled(),
@@ -899,12 +913,12 @@ class ShopFinancialSettingsController
         return $this->redirectWithStatus('Billing class settings saved.');
     }
 
-    public function showCustomerTypes(): \Illuminate\Http\JsonResponse
+    public function showCustomerTypes(): JsonResponse
     {
         return response()->json($this->persistCustomerBillingClasses->catalog(ShopSettings::current()));
     }
 
-    public function updateCustomerTypeItem(Request $request, string $classKey): \Illuminate\Http\JsonResponse
+    public function updateCustomerTypeItem(Request $request, string $classKey): JsonResponse
     {
         $data = $request->validate($this->singleCustomerTypeValidationRules());
 
@@ -921,7 +935,7 @@ class ShopFinancialSettingsController
         ]);
     }
 
-    public function storeCustomerType(Request $request): \Illuminate\Http\JsonResponse
+    public function storeCustomerType(Request $request): JsonResponse
     {
         $data = $request->validate($this->singleCustomerTypeValidationRules());
 
@@ -937,7 +951,7 @@ class ShopFinancialSettingsController
     public function archiveCustomerTypeItem(
         string $classKey,
         CustomerBillingClassLifecycle $lifecycle,
-    ): \Illuminate\Http\JsonResponse {
+    ): JsonResponse {
         $saved = $lifecycle->archive(ShopSettings::current(), $classKey);
 
         return response()->json([
@@ -950,7 +964,7 @@ class ShopFinancialSettingsController
     public function restoreCustomerTypeItem(
         string $classKey,
         CustomerBillingClassLifecycle $lifecycle,
-    ): \Illuminate\Http\JsonResponse {
+    ): JsonResponse {
         $saved = $lifecycle->restore(ShopSettings::current(), $classKey);
 
         return response()->json([
@@ -963,7 +977,7 @@ class ShopFinancialSettingsController
     public function destroyCustomerTypeItem(
         string $classKey,
         CustomerBillingClassLifecycle $lifecycle,
-    ): \Illuminate\Http\JsonResponse {
+    ): JsonResponse {
         $result = $lifecycle->delete(ShopSettings::current(), $classKey);
 
         return response()->json([
@@ -992,13 +1006,13 @@ class ShopFinancialSettingsController
             'customer_types.*.document_show_part_brand' => ['nullable', 'boolean'],
             'customer_types.*.document_show_vendor' => ['nullable', 'boolean'],
             'customer_types.*.document_presentation_profile' => ['nullable', Rule::enum(CustomerPartPresentationProfile::class)],
-            'customer_types.*.pill_color' => ['nullable', 'string', Rule::in(\App\Ark\Operations\Settings\BillingClassPillColor::keys())],
+            'customer_types.*.pill_color' => ['nullable', 'string', Rule::in(BillingClassPillColor::keys())],
             'customer_types.*.concern_billing_posture' => ['nullable', 'string', Rule::in(array_map(
                 fn (ConcernBillingPosture $posture): string => $posture->value,
                 ConcernBillingPosture::advisorSelectableCases(),
             ))],
             'customer_types.*.is_default' => ['nullable', 'boolean'],
-            'customer_types.*.warranty_mode' => ['nullable', 'string', Rule::in(array_column(\App\Ark\Operations\EstimatePricing\BillingClassWarrantyMode::cases(), 'value'))],
+            'customer_types.*.warranty_mode' => ['nullable', 'string', Rule::in(array_column(BillingClassWarrantyMode::cases(), 'value'))],
             'customer_types.*.warranty' => ['nullable', 'array'],
             'customer_types.*.warranty.months' => ['nullable', 'integer', 'min:0', 'max:120'],
             'customer_types.*.warranty.miles' => ['nullable', 'integer', 'min:0', 'max:1000000'],
@@ -1007,7 +1021,7 @@ class ShopFinancialSettingsController
             'customer_types.*.warranty.description' => ['nullable', 'string', 'max:2000'],
             'customer_types.*.warranty.exclusions' => ['nullable', 'string', 'max:2000'],
             'customer_types.*.warranty.third_party' => ['nullable', 'boolean'],
-            'customer_types.*.document_terms_mode' => ['nullable', 'string', Rule::in(array_column(\App\Ark\Operations\EstimatePricing\BillingClassDocumentTermsMode::cases(), 'value'))],
+            'customer_types.*.document_terms_mode' => ['nullable', 'string', Rule::in(array_column(BillingClassDocumentTermsMode::cases(), 'value'))],
             'customer_types.*.document_terms' => ['nullable', 'string', 'max:5000'],
         ];
     }
@@ -1032,12 +1046,12 @@ class ShopFinancialSettingsController
             'document_presentation_profile' => ['nullable', Rule::enum(CustomerPartPresentationProfile::class)],
             'is_active' => ['nullable', 'boolean'],
             'is_default' => ['nullable', 'boolean'],
-            'pill_color' => ['nullable', 'string', Rule::in(\App\Ark\Operations\Settings\BillingClassPillColor::keys())],
+            'pill_color' => ['nullable', 'string', Rule::in(BillingClassPillColor::keys())],
             'concern_billing_posture' => ['nullable', 'string', Rule::in(array_map(
                 fn (ConcernBillingPosture $posture): string => $posture->value,
                 ConcernBillingPosture::advisorSelectableCases(),
             ))],
-            'warranty_mode' => ['nullable', 'string', Rule::in(array_column(\App\Ark\Operations\EstimatePricing\BillingClassWarrantyMode::cases(), 'value'))],
+            'warranty_mode' => ['nullable', 'string', Rule::in(array_column(BillingClassWarrantyMode::cases(), 'value'))],
             'warranty' => ['nullable', 'array'],
             'warranty.months' => ['nullable', 'integer', 'min:0', 'max:120'],
             'warranty.miles' => ['nullable', 'integer', 'min:0', 'max:1000000'],
@@ -1046,7 +1060,7 @@ class ShopFinancialSettingsController
             'warranty.description' => ['nullable', 'string', 'max:2000'],
             'warranty.exclusions' => ['nullable', 'string', 'max:2000'],
             'warranty.third_party' => ['nullable', 'boolean'],
-            'document_terms_mode' => ['nullable', 'string', Rule::in(array_column(\App\Ark\Operations\EstimatePricing\BillingClassDocumentTermsMode::cases(), 'value'))],
+            'document_terms_mode' => ['nullable', 'string', Rule::in(array_column(BillingClassDocumentTermsMode::cases(), 'value'))],
             'document_terms' => ['nullable', 'string', 'max:5000'],
         ];
     }
@@ -1074,7 +1088,7 @@ class ShopFinancialSettingsController
                 $stored = $storedByKey->get($matrix['key']);
 
                 return is_array($stored)
-                    ? \App\Ark\Operations\PartsPricing\PartsPricingConfiguration::preserveStoredMethod($matrix, $stored)
+                    ? PartsPricingConfiguration::preserveStoredMethod($matrix, $stored)
                     : $matrix;
             })
             ->values()
