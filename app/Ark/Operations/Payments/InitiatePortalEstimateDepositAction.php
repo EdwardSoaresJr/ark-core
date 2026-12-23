@@ -8,6 +8,7 @@ use App\Ark\Operations\Portal\EstimateAccessToken;
 use App\Ark\Operations\Portal\PortalEstimatePaymentEligibility;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Platform\Payments\ManagedPaymentsGate;
+use Brick\Money\Money;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -23,6 +24,7 @@ final class InitiatePortalEstimateDepositAction
         RepairOrder $repairOrder,
         EstimateAccessToken $accessToken,
         ApprovalEvent $approval,
+        ?int $requestedAmountCents = null,
     ): PaymentGatewayAttempt {
         abort_unless($this->capture->portalPayEnabled(), 422, 'Online payments are not available for this shop. Contact the shop to pay.');
 
@@ -37,7 +39,7 @@ final class InitiatePortalEstimateDepositAction
         $managed = ManagedPaymentsGate::platformCapture();
         $idempotencyKey = (string) Str::uuid();
 
-        return $this->reservation->transaction(function () use ($repairOrder, $accessToken, $approval, $managed, $idempotencyKey): PaymentGatewayAttempt {
+        return $this->reservation->transaction(function () use ($repairOrder, $accessToken, $approval, $managed, $idempotencyKey, $requestedAmountCents): PaymentGatewayAttempt {
             $this->reservation->lock($repairOrder);
             $this->reservation->releaseExpiredPortalEstimateAttempts($repairOrder);
             $repairOrder = $repairOrder->fresh() ?? $repairOrder;
@@ -58,9 +60,17 @@ final class InitiatePortalEstimateDepositAction
             }
 
             $state = $this->eligibility->forRepairOrder($repairOrder, $approval->approved_amount_cents);
-            $depositAmountCents = (int) $state['charge_cents'];
+            $maxChargeCents = (int) $state['charge_cents'];
 
-            abort_if($depositAmountCents <= 0, 422, $state['blocking_message'] ?? 'This approved estimate has no remaining collectible balance.');
+            abort_if($maxChargeCents <= 0, 422, $state['blocking_message'] ?? 'This approved estimate has no remaining collectible balance.');
+
+            $depositAmountCents = $requestedAmountCents ?? $maxChargeCents;
+            abort_if($depositAmountCents < 1, 422, 'Enter a payment amount greater than zero.');
+            abort_if(
+                $depositAmountCents > $maxChargeCents,
+                422,
+                'Enter an amount up to '.Money::ofMinor($maxChargeCents, 'USD')->formatTo('en_US').'.',
+            );
 
             try {
                 $this->reservation->assertAvailable($repairOrder, $depositAmountCents, 'deposit');

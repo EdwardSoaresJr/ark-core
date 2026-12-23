@@ -255,6 +255,60 @@ test('scheduling language appears only when shop policy requires a deposit first
         ->assertSee('This deposit is required before the approved work can be scheduled.');
 });
 
+test('customers can start a partial voluntary payment without exceeding the remaining balance', function () {
+    fakeHostedPlatformPaymentCapture();
+    [$repairOrder, , $concern] = depositPolicyRepairOrder(laborCents: 16000);
+    authorizeDepositPolicyEstimate($concern);
+    $approval = ApprovalEvent::query()->sole();
+
+    $this->get(route('portal.estimates.show', ['token' => depositPolicyPlainToken()]))
+        ->assertOk()
+        ->assertSee('Amount to pay')
+        ->assertSee('You can pay up to $160.00.');
+
+    $this->postJson(route('portal.estimates.deposits.store', ['token' => depositPolicyPlainToken()]), [
+        'approval_id' => $approval->id,
+        'amount_cents' => 5000,
+    ])->assertOk()
+        ->assertJsonPath('attempt.amount_cents', 5000);
+
+    $this->postJson(route('portal.estimates.deposits.store', ['token' => depositPolicyPlainToken()]), [
+        'approval_id' => $approval->id,
+        'amount_cents' => 16000,
+    ])->assertOk()
+        ->assertJsonPath('attempt.amount_cents', 5000);
+
+    $this->postJson(route('portal.estimates.deposits.complete', [
+        'token' => depositPolicyPlainToken(),
+        'attempt' => PaymentGatewayAttempt::query()->sole()->id,
+    ]), ['source_id' => 'cnon:portal-partial'])->assertOk()
+        ->assertJsonPath('message', 'Thank you - we received your $50.00 payment.');
+
+    $eligibility = app(PortalEstimatePaymentEligibility::class)->forRepairOrder($repairOrder->fresh());
+    expect($eligibility['collected_cents'])->toBe(5000)
+        ->and($eligibility['charge_cents'])->toBe(11000)
+        ->and($eligibility['voluntary'])->toBeTrue();
+});
+
+test('partial required deposit payments stay within the outstanding deposit', function () {
+    fakeHostedPlatformPaymentCapture();
+    [$repairOrder, , $concern] = depositPolicyRepairOrder(laborCents: 12000, partsCents: 20000);
+    authorizeDepositPolicyEstimate($concern);
+    $repairOrder->forceFill(['requested_deposit_cents' => 20000])->save();
+    $approval = ApprovalEvent::query()->sole();
+
+    $this->postJson(route('portal.estimates.deposits.store', ['token' => depositPolicyPlainToken()]), [
+        'approval_id' => $approval->id,
+        'amount_cents' => 25000,
+    ])->assertStatus(422);
+
+    $this->postJson(route('portal.estimates.deposits.store', ['token' => depositPolicyPlainToken()]), [
+        'approval_id' => $approval->id,
+        'amount_cents' => 7500,
+    ])->assertOk()
+        ->assertJsonPath('attempt.amount_cents', 7500);
+});
+
 test('partial deposit payment leaves the remaining required amount collectible', function () {
     fakeHostedPlatformPaymentCapture();
     [$repairOrder, , $concern] = depositPolicyRepairOrder(laborCents: 10000, partsCents: 20000);

@@ -25,7 +25,7 @@ Automatic deposits use approved estimate totals after standing discounts.
 9. The maximum automatic amount caps a positive calculation.
 10. The result never exceeds the approved collectible total.
 
-Voluntary payments may collect the remaining approved balance after any outstanding required deposit. They never create a required deposit.
+Voluntary payments may collect the remaining approved balance after any outstanding required deposit. They never create a required deposit. Customers may enter a smaller amount, up to the outstanding required deposit or remaining collectible balance. Opening the card form does not create a payment reservation; the reservation starts when the customer submits.
 
 ## Historical amounts
 

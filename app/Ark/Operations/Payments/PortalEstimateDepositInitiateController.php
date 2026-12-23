@@ -26,11 +26,17 @@ class PortalEstimateDepositInitiateController
 
         $data = $request->validate([
             'approval_id' => ['required', 'integer', 'min:1'],
+            'amount_cents' => ['nullable', 'integer', 'min:1'],
         ]);
 
         try {
             $approval = $initiate->resolveApproval($repairOrder, (int) $data['approval_id']);
-            $attempt = $initiate->execute($repairOrder, $accessToken, $approval);
+            $attempt = $initiate->execute(
+                $repairOrder,
+                $accessToken,
+                $approval,
+                isset($data['amount_cents']) ? (int) $data['amount_cents'] : null,
+            );
         } catch (\RuntimeException $exception) {
             return response()->json([
                 'message' => $exception->getMessage(),

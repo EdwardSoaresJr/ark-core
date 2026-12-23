@@ -10,8 +10,11 @@
 @php
     $eligibility = is_array($eligibility) ? $eligibility : [];
     $chargeLabel = $eligibility['charge_label'] ?? ($portalAuthorization['deposit_amount'] ?? null);
+    $chargeCents = (int) ($eligibility['charge_cents'] ?? ($portalAuthorization['deposit_amount_cents'] ?? 0));
     $actionLabel = $eligibility['action_label'] ?? ('Pay '.$chargeLabel);
     $voluntary = (bool) ($eligibility['voluntary'] ?? false);
+    $amountValue = $chargeCents > 0 ? number_format($chargeCents / 100, 2, '.', '') : '';
+    $resumePending = ($eligibility['state'] ?? '') === 'payment_processing';
 @endphp
 
 <section
@@ -51,18 +54,36 @@
                     approvalId: @js($portalAuthorization['approval_id']),
                     square: @js($square),
                     deferStart: true,
+                    resumePending: @js($resumePending),
                 })"
                 @portal-estimate-pay-open.window="start ? start() : boot()"
             >
+                <div class="portal-estimate-pay__amount">
+                    <label for="portal-estimate-pay-amount">Amount to pay</label>
+                    <input
+                        id="portal-estimate-pay-amount"
+                        name="amount"
+                        type="text"
+                        inputmode="decimal"
+                        autocomplete="off"
+                        value="{{ $amountValue }}"
+                        data-max-cents="{{ $chargeCents }}"
+                        @disabled($resumePending)
+                    >
+                    @if (filled($chargeLabel))
+                        <p class="portal-estimate-pay__note">You can pay up to {{ $chargeLabel }}.</p>
+                    @endif
+                </div>
+
                 <div x-ref="cardMount" class="portal-estimate-pay__card"></div>
 
                 <button
                     type="button"
                     class="portal-estimate-pay__submit"
-                    :disabled="busy || ! attempt"
+                    :disabled="busy || ! cardReady"
                     @click="submitPayment()"
                 >
-                    <span x-show="! busy">{{ $actionLabel }} {{ $chargeLabel }}</span>
+                    <span x-show="! busy">{{ $actionLabel }}</span>
                     <span x-show="busy" x-cloak>Processing…</span>
                 </button>
 

@@ -32321,6 +32321,29 @@ html.dark .ops-printing-cmd,
         border: 0;
     }
 
+    .portal-estimate-pay__amount {
+        margin-top: 0.85rem;
+    }
+
+    .portal-estimate-pay__amount label {
+        display: block;
+        margin-bottom: 0.35rem;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        color: var(--public-ink, #1c1917);
+    }
+
+    .portal-estimate-pay__amount input {
+        width: 100%;
+        min-height: 2.75rem;
+        border: 1px solid var(--public-border, #d6d3d1);
+        border-radius: var(--public-radius-control, 0.5rem);
+        background: var(--public-surface-input, #fafaf9);
+        color: var(--public-text, #1c1917);
+        padding: 0.55rem 0.75rem;
+        font-size: 1rem;
+    }
+
     .portal-estimate-pay__card {
         min-height: 3rem;
         margin-top: 0.85rem;

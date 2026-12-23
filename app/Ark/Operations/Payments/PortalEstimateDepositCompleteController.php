@@ -2,6 +2,7 @@
 
 namespace App\Ark\Operations\Payments;
 
+use App\Ark\Operations\Portal\PortalEstimatePaymentEligibility;
 use App\Ark\Operations\Portal\ResolveEstimateAccessTokenAction;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,6 +17,7 @@ class PortalEstimateDepositCompleteController
         CompletePortalKeyedPaymentAction $complete,
         PaymentGatewayAttemptPresenter $presenter,
         CardPresentCaptureProjection $capture,
+        PortalEstimatePaymentEligibility $eligibility,
     ): JsonResponse {
         abort_unless($capture->portalPayEnabled(), 503, 'Online deposits are not enabled.');
 
@@ -24,6 +26,9 @@ class PortalEstimateDepositCompleteController
         abort_unless($accessToken !== null, 404);
         abort_unless($attempt->estimate_access_token_id === $accessToken->id, 404);
         abort_unless($attempt->capture_surface === PaymentCaptureSurface::PortalEstimateDeposit, 404);
+
+        $repairOrder = $accessToken->repairOrder()->firstOrFail();
+        $requiredDepositPayment = (int) $eligibility->forRepairOrder($repairOrder)['outstanding_deposit_cents'] > 0;
 
         $data = $request->validate([
             'source_id' => ['required', 'string', 'max:255'],
@@ -43,8 +48,9 @@ class PortalEstimateDepositCompleteController
         return response()->json([
             'attempt' => $presented,
             'message' => sprintf(
-                'Thank you - we received your %s deposit.',
+                'Thank you - we received your %s %s.',
                 $presented['amount'],
+                $requiredDepositPayment ? 'deposit' : 'payment',
             ),
         ]);
     }

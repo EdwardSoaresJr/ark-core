@@ -517,7 +517,7 @@ test('hosted estimate deposit charges through Platform keyed capture after autho
         'source_id' => 'cnon:go-estimate-deposit',
     ])->assertOk()
         ->assertJsonPath('attempt.status', PaymentGatewayAttemptStatus::Completed->value)
-        ->assertJsonPath('message', 'Thank you - we received your '.$initiate->json('attempt.amount').' deposit.');
+        ->assertJsonPath('message', 'Thank you - we received your '.$initiate->json('attempt.amount').' payment.');
 
     expect(RepairOrderLedgerEntry::query()
         ->where('repair_order_id', $repairOrder->id)
