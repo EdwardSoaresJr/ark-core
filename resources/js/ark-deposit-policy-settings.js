@@ -14,13 +14,17 @@ export function arkDepositPolicySettings(config = {}) {
         maxDeposit: Number(config.maxDeposit || 0),
         previewParts: Number(config.previewParts || 0),
         previewLabor: Number(config.previewLabor || 0),
+        previewTaxFees: Number(config.previewTaxFees || 0),
         money(cents) {
             return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format((cents || 0) / 100);
         },
         preview() {
             const partsCents = Math.max(0, Math.round(Number(this.previewParts || 0) * 100));
             const laborCents = Math.max(0, Math.round(Number(this.previewLabor || 0) * 100));
-            const totalCents = partsCents + laborCents;
+            const taxFeesCents = this.includeTaxAndFees
+                ? Math.max(0, Math.round(Number(this.previewTaxFees || 0) * 100))
+                : 0;
+            const totalCents = partsCents + laborCents + taxFeesCents;
             const minRepair = Math.max(0, Math.round(Number(this.minApprovedRepair || 0) * 100));
             const minParts = Math.max(0, Math.round(Number(this.minApprovedParts || 0) * 100));
             const minDeposit = Math.max(0, Math.round(Number(this.minDeposit || 0) * 100));
@@ -37,7 +41,16 @@ export function arkDepositPolicySettings(config = {}) {
             if (minParts > 0 && partsCents < minParts) {
                 partsBase = 0;
             }
-            const laborBase = laborCents;
+            let laborBase = laborCents;
+            if (this.includeTaxAndFees && taxFeesCents > 0) {
+                if (Number(this.laborPercent || 0) <= 0 || laborCents <= 0) {
+                    partsBase += taxFeesCents;
+                } else if (partsCents + laborCents > 0) {
+                    const partsShare = Math.round(taxFeesCents * (partsCents / (partsCents + laborCents)));
+                    partsBase += partsShare;
+                    laborBase += taxFeesCents - partsShare;
+                }
+            }
             let amount = 0;
             if (this.amountKind === 'fixed') {
                 amount = Math.max(0, Math.round(Number(this.fixedAmount || 0) * 100));

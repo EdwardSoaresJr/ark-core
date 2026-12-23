@@ -25,7 +25,8 @@
     minDeposit: @js((float) old('deposit_min_amount', $settings->depositMinAmountCents() / 100)),
     maxDeposit: @js((float) old('deposit_max_amount', $settings->depositMaxAmountCents() / 100)),
     previewParts: 619.98,
-    previewLabor: 1435.50
+    previewLabor: 1435.50,
+    previewTaxFees: 50.84
 })" data-settings-deposits>
     @csrf
     @method('PATCH')
@@ -177,6 +178,10 @@
                     <div class="col-6">
                         <label class="form-label" for="deposit_preview_labor">Hypothetical labor</label>
                         <input id="deposit_preview_labor" type="number" min="0" step="0.01" x-model.number="previewLabor" class="form-control">
+                    </div>
+                    <div class="col-12" x-show="includeTaxAndFees" x-cloak>
+                        <label class="form-label" for="deposit_preview_tax">Hypothetical tax and fees</label>
+                        <input id="deposit_preview_tax" type="number" min="0" step="0.01" x-model.number="previewTaxFees" class="form-control">
                     </div>
                 </div>
                 <p class="mb-1 mt-3">Suggested deposit: <strong x-text="previewDepositLabel()"></strong></p>
