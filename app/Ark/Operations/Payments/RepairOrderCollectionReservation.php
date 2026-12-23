@@ -10,6 +10,7 @@ use App\Ark\Operations\Payments\Capture\PaymentCaptureAttempt;
 use App\Ark\Operations\Payments\Capture\PaymentCaptureAttemptStatus;
 use App\Ark\Operations\Payments\Capture\PaymentCaptureContextKind;
 use App\Ark\Operations\RepairOrders\RepairOrder;
+use App\Ark\Platform\Payments\ArkPaymentsClient;
 use RuntimeException;
 
 /**
@@ -189,10 +190,80 @@ final class RepairOrderCollectionReservation
                 'failure_reason' => 'The estimate payment reservation expired.',
                 'completed_at' => now(),
             ])->save();
+            $this->releaseExpiredEstimateCapture($attempt);
             $released++;
         }
 
         return $released;
+    }
+
+    private function releaseExpiredEstimateCapture(PaymentGatewayAttempt $attempt): void
+    {
+        $keys = array_values(array_unique(array_filter([
+            (string) $attempt->idempotency_key,
+            (string) $attempt->public_id,
+        ])));
+        if ($keys === []) {
+            return;
+        }
+
+        $capture = PaymentCaptureAttempt::query()
+            ->where(function ($query) use ($keys): void {
+                $query->whereIn('idempotency_key', $keys)->orWhereIn('public_id', $keys);
+            })
+            ->orderByDesc('id')
+            ->first();
+        if ($capture === null || $capture->hasLedgerEntry()) {
+            return;
+        }
+        if (in_array($capture->status, [
+            PaymentCaptureAttemptStatus::Failed,
+            PaymentCaptureAttemptStatus::Cancelled,
+        ], true)) {
+            return;
+        }
+        if ($capture->status === PaymentCaptureAttemptStatus::Succeeded
+            || $capture->status === PaymentCaptureAttemptStatus::ReconciliationRequired) {
+            return;
+        }
+
+        $providerPaymentId = trim((string) ($capture->provider_payment_id ?? ''));
+        if ($providerPaymentId === '') {
+            $capture->forceFill([
+                'status' => PaymentCaptureAttemptStatus::Cancelled,
+                'failure_reason' => 'The estimate payment reservation expired.',
+                'completed_at' => now(),
+            ])->save();
+
+            return;
+        }
+
+        $result = app(ArkPaymentsClient::class)->cancelCapture((string) $capture->idempotency_key);
+        $status = strtolower((string) ($result['status'] ?? ''));
+        if (in_array($status, ['cancelled', 'canceled'], true)) {
+            $capture->forceFill([
+                'status' => PaymentCaptureAttemptStatus::Cancelled,
+                'failure_reason' => 'The estimate payment reservation expired.',
+                'completed_at' => now(),
+            ])->save();
+
+            return;
+        }
+        if ($status === 'failed') {
+            $capture->forceFill([
+                'status' => PaymentCaptureAttemptStatus::Failed,
+                'failure_reason' => (string) ($result['reason_code'] ?? 'The estimate payment reservation expired.'),
+                'completed_at' => now(),
+            ])->save();
+
+            return;
+        }
+
+        $capture->forceFill([
+            'status' => PaymentCaptureAttemptStatus::ReconciliationRequired,
+            'failure_reason' => (string) ($result['reason_code'] ?? 'The estimate payment cancel was not confirmed.'),
+            'completed_at' => null,
+        ])->save();
     }
 
     public function reservedCents(
@@ -207,14 +278,24 @@ final class RepairOrderCollectionReservation
             PaymentCaptureAttemptStatus::Succeeded->value,
         ];
 
-        $captures = PaymentCaptureAttempt::query()
+        $openCaptures = PaymentCaptureAttempt::query()
             ->where('repair_order_id', $repairOrder->id)
             ->where('context_kind', '!=', PaymentCaptureContextKind::AccountsReceivable->value)
             ->whereNull('ledger_entry_id')
             ->whereNull('customer_payment_receipt_id')
             ->whereIn('status', $openCaptureStatuses)
             ->when($exceptCaptureIds !== [], fn ($query) => $query->whereNotIn('id', $exceptCaptureIds))
-            ->sum('amount_cents');
+            ->get(['id', 'amount_cents', 'idempotency_key', 'public_id']);
+
+        $captures = (int) $openCaptures->sum('amount_cents');
+        $countedCaptureKeys = [];
+        foreach ($openCaptures as $openCapture) {
+            foreach ([(string) $openCapture->idempotency_key, (string) $openCapture->public_id] as $key) {
+                if ($key !== '') {
+                    $countedCaptureKeys[$key] = true;
+                }
+            }
+        }
 
         $accountsReceivable = PaymentCaptureAttempt::query()
             ->where('customer_id', $repairOrder->customer_id)
@@ -237,9 +318,23 @@ final class RepairOrderCollectionReservation
                 PaymentGatewayAttemptStatus::Completed->value,
             ])
             ->when($exceptGatewayIds !== [], fn ($query) => $query->whereNotIn('id', $exceptGatewayIds))
-            ->sum('amount_cents');
+            ->get(['amount_cents', 'idempotency_key', 'public_id']);
 
-        return (int) $captures + (int) $gateways;
+        $gatewayCents = 0;
+        foreach ($gateways as $gateway) {
+            $matchedCapture = false;
+            foreach ([(string) $gateway->idempotency_key, (string) $gateway->public_id] as $key) {
+                if ($key !== '' && isset($countedCaptureKeys[$key])) {
+                    $matchedCapture = true;
+                    break;
+                }
+            }
+            if (! $matchedCapture) {
+                $gatewayCents += (int) $gateway->amount_cents;
+            }
+        }
+
+        return (int) $captures + $gatewayCents;
     }
 
     private function accountsReceivableReservedCents(RepairOrder $repairOrder, PaymentCaptureAttempt $attempt): int

@@ -7,8 +7,13 @@ use App\Ark\Operations\Financial\RecordLedgerEntryAction;
 use App\Ark\Operations\Financial\RepairOrderDepositPolicy;
 use App\Ark\Operations\Financial\ShopDepositPolicyMode;
 use App\Ark\Operations\Payments\Capture\PaymentCaptureReadinessProjection;
+use App\Ark\Operations\Payments\Capture\PaymentCaptureAttempt;
+use App\Ark\Operations\Payments\Capture\PaymentCaptureAttemptStatus;
+use App\Ark\Operations\Payments\Capture\PaymentCaptureContextKind;
+use App\Ark\Operations\Payments\Capture\PaymentCaptureMethod;
 use App\Ark\Operations\Payments\PaymentGatewayAttempt;
 use App\Ark\Operations\Payments\PaymentGatewayAttemptStatus;
+use App\Ark\Operations\Payments\RepairOrderCollectionReservation;
 use App\Ark\Operations\Portal\EstimateAccessToken;
 use App\Ark\Operations\Portal\PortalEstimatePaymentEligibility;
 use App\Ark\Operations\RepairOrders\RepairOrder;
@@ -774,6 +779,71 @@ test('expired estimate payment reservations release collectible capacity', funct
     $eligibility = app(PortalEstimatePaymentEligibility::class)->forRepairOrder($repairOrder->fresh());
     expect($eligibility['reserved_cents'])->toBe(0)
         ->and(PaymentGatewayAttempt::query()->sole()->status)->toBe(PaymentGatewayAttemptStatus::Canceled);
+});
+
+test('an in-progress estimate capture and matching gateway attempt reserve the amount once', function () {
+    fakeHostedPlatformPaymentCapture();
+    [$repairOrder, $token, $concern] = depositPolicyRepairOrder(laborCents: 63878);
+    authorizeDepositPolicyEstimate($concern);
+    $approval = ApprovalEvent::query()->sole();
+
+    $this->postJson(route('portal.estimates.deposits.store', ['token' => depositPolicyPlainToken()]), [
+        'approval_id' => $approval->id,
+    ])->assertOk();
+
+    $gateway = PaymentGatewayAttempt::query()->sole();
+    PaymentCaptureAttempt::query()->create([
+        'public_id' => (string) $gateway->public_id,
+        'idempotency_key' => (string) $gateway->idempotency_key,
+        'repair_order_id' => $repairOrder->id,
+        'customer_id' => $repairOrder->customer_id,
+        'amount_cents' => $gateway->amount_cents,
+        'currency' => 'USD',
+        'context_kind' => PaymentCaptureContextKind::Payment,
+        'capture_method' => PaymentCaptureMethod::Keyed,
+        'status' => PaymentCaptureAttemptStatus::Pending,
+        'initiated_at' => now(),
+    ]);
+
+    $reserved = app(RepairOrderCollectionReservation::class)->reservedCents($repairOrder->fresh());
+    $eligibility = app(PortalEstimatePaymentEligibility::class)->forRepairOrder($repairOrder->fresh());
+
+    expect($reserved)->toBe((int) $gateway->amount_cents)
+        ->and($eligibility['state'])->toBe('payment_processing')
+        ->and($eligibility['show_payment'])->toBeTrue()
+        ->and($eligibility['charge_cents'])->toBe((int) $gateway->amount_cents);
+});
+
+test('expired estimate reservations release a pending capture that never reached the processor', function () {
+    fakeHostedPlatformPaymentCapture();
+    [$repairOrder, $token, $concern] = depositPolicyRepairOrder(laborCents: 63878);
+    authorizeDepositPolicyEstimate($concern);
+    $approval = ApprovalEvent::query()->sole();
+
+    $this->postJson(route('portal.estimates.deposits.store', ['token' => depositPolicyPlainToken()]), [
+        'approval_id' => $approval->id,
+    ])->assertOk();
+
+    $gateway = PaymentGatewayAttempt::query()->sole();
+    PaymentCaptureAttempt::query()->create([
+        'public_id' => (string) $gateway->public_id,
+        'idempotency_key' => (string) $gateway->idempotency_key,
+        'repair_order_id' => $repairOrder->id,
+        'customer_id' => $repairOrder->customer_id,
+        'amount_cents' => $gateway->amount_cents,
+        'currency' => 'USD',
+        'context_kind' => PaymentCaptureContextKind::Payment,
+        'capture_method' => PaymentCaptureMethod::Keyed,
+        'status' => PaymentCaptureAttemptStatus::Pending,
+        'initiated_at' => now(),
+    ]);
+
+    $token->forceFill(['expires_at' => now()->subMinute()])->save();
+
+    $eligibility = app(PortalEstimatePaymentEligibility::class)->forRepairOrder($repairOrder->fresh());
+    expect($eligibility['reserved_cents'])->toBe(0)
+        ->and(PaymentGatewayAttempt::query()->sole()->status)->toBe(PaymentGatewayAttemptStatus::Canceled)
+        ->and(PaymentCaptureAttempt::query()->sole()->status)->toBe(PaymentCaptureAttemptStatus::Cancelled);
 });
 
 test('staff can save mixed repair order deposit percentages', function () {
