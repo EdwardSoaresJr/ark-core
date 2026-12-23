@@ -171,7 +171,9 @@ final class RepairOrderDepositPolicy
             return max(0, $balance->collectedCents());
         }
 
-        return max(0, $balance->unappliedDepositsCents + $balance->paymentsAppliedCents - $balance->refundsAppliedCents);
+        // Unapplied deposits already net deposit refunds. Subtracting refunds again
+        // would understate money still held toward the deposit.
+        return max(0, $balance->unappliedDepositsCents + $balance->paymentsAppliedCents);
     }
 
     public function approvedAmountCents(RepairOrder $repairOrder): int

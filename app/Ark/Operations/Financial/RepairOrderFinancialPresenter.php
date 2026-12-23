@@ -12,6 +12,7 @@ use App\Ark\Operations\RepairOrders\EstimateTotals;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Operations\RepairOrders\RepairOrderPosting;
 use App\Ark\Operations\RepairOrders\RepairOrderStatus;
+use App\Ark\Operations\Settings\ShopSettings;
 use App\Models\User;
 use Brick\Money\Money;
 use Illuminate\Support\Carbon;
@@ -70,7 +71,7 @@ final class RepairOrderFinancialPresenter
         $outstandingRequiredDepositCents = $depositPolicy->outstandingRequiredDepositCents($repairOrder, $balance);
         $approvedCollectibleCents = $this->depositGuard->remainingCollectableDepositCents($repairOrder, $balance);
         $recommendedTotalCents = $this->totalsCalculator->recommendedTotalsForRead($repairOrder)->totalCents();
-        $collectedCents = max(0, $balance->unappliedDepositsCents + $balance->paymentsAppliedCents - $balance->refundsAppliedCents);
+        $collectedCents = max(0, $balance->unappliedDepositsCents + $balance->paymentsAppliedCents);
         $approvedWorkTotalCents = $this->totalsCalculator->approvedTotalsForRead($repairOrder)->totalCents();
         $remainingCollectibleBalanceCents = $approvedWorkTotalCents > 0
             ? $approvedCollectibleCents
@@ -295,7 +296,10 @@ final class RepairOrderFinancialPresenter
             'suggestedDepositHint' => $this->suggestedDepositHint($defaultDeposit),
             'suggestedDepositBreakdown' => $this->depositWorkspaceBreakdown($depositWorkspaceLines),
             'depositPolicyLabel' => $depositPolicy->mode($repairOrder)->label(),
-            'depositPolicyInherited' => $repairOrder->deposit_policy_override === null,
+            'depositPolicyInherited' => $repairOrder->deposit_policy_override === null
+                && $repairOrder->deposit_parts_percent === null
+                && $repairOrder->deposit_labor_percent === null,
+            'depositCalculationSummary' => $this->depositCalculationSummary($repairOrder),
             'depositSuggestedCents' => $suggestedDepositCents,
             'depositSuggested' => $this->formatCents($suggestedDepositCents),
             'depositRequestedCents' => $requestedDepositCents,
@@ -341,6 +345,33 @@ final class RepairOrderFinancialPresenter
             ])
             ->values()
             ->all();
+    }
+
+    private function depositCalculationSummary(RepairOrder $repairOrder): string
+    {
+        $settings = ShopSettings::current();
+        $partsPercent = $repairOrder->deposit_parts_percent !== null
+            ? max(0, min(100, (int) $repairOrder->deposit_parts_percent))
+            : $settings->depositCalculationPartsPercent();
+        $laborPercent = $repairOrder->deposit_labor_percent !== null
+            ? max(0, min(100, (int) $repairOrder->deposit_labor_percent))
+            : $settings->depositCalculationLaborPercent();
+        $taxNote = $settings->depositCalculationIncludeTaxAndFees()
+            ? 'applicable tax and fees included'
+            : 'tax and fees excluded';
+        $diagnosticNote = $settings->defaultDepositIncludeDiagnostics()
+            ? ', diagnostic labor included'
+            : '';
+
+        if ($repairOrder->deposit_parts_percent === null
+            && $repairOrder->deposit_labor_percent === null
+            && $settings->depositAmountKind() === ShopDepositAmountKind::Fixed
+            && $settings->depositFixedCents() > 0
+        ) {
+            return 'Fixed '.$this->formatCents($settings->depositFixedCents()).', '.$taxNote.$diagnosticNote;
+        }
+
+        return $partsPercent.'% parts, '.$laborPercent.'% labor, '.$taxNote.$diagnosticNote;
     }
 
     private function depositLineComposition(RepairOrderDefaultDepositLine $line): string

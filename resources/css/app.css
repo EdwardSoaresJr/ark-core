@@ -9097,6 +9097,19 @@
         padding: 1.5rem;
     }
 
+    @media (max-width: 575.98px) {
+        .ops-deposit-breakdown-modal {
+            align-items: flex-end;
+            padding: 0.5rem;
+        }
+
+        .ops-deposit-breakdown-modal [data-deposit-manage-dialog],
+        .ops-deposit-breakdown-modal [data-deposit-breakdown-dialog] {
+            width: 100%;
+            max-height: 92vh;
+        }
+    }
+
     .ops-deposit-breakdown-modal.is-open {
         display: flex;
     }

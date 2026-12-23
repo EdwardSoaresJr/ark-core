@@ -10,6 +10,8 @@ Required deposits, staff suggestions, scheduling gates, and voluntary advance pa
 
 Staff-facing suggested deposits remain conversation prep. They are not portal collection policy. Manual and automatic collection use the same calculation rules. A manual shop may show a nonzero suggested deposit while the required deposit stays zero until staff request one.
 
+Repair-order amounts stay distinct. Suggested is the current calculation. Requested is the required deposit after a staff request or automatic calculation against approved work. Received is money still held after deposit refunds. Outstanding required is requested minus received. Remaining collectible is the approved balance still collectible, or the recommended balance when nothing is approved yet. Unapplied deposits already net refunds, so remaining collectible does not subtract those refunds a second time.
+
 Unsaved shops keep the previous suggested-deposit semantics: parts and diagnostic labor, with line tax and shop fees included. Saving the Deposits form stores the unified percentages, tax-and-fee flag, thresholds, and exclusions.
 
 ## Calculation order

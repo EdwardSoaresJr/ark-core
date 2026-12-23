@@ -1,10 +1,14 @@
 <?php
 
 use App\Ark\Operations\Customers\Customer;
+use App\Ark\Operations\Financial\BalanceDueCalculator;
 use App\Ark\Operations\Financial\EstimateTotalsCalculator;
+use App\Ark\Operations\Financial\PaymentMethod;
+use App\Ark\Operations\Financial\RecordLedgerEntryAction;
 use App\Ark\Operations\Financial\RepairOrderDefaultDepositCalculator;
 use App\Ark\Operations\Financial\RepairOrderDepositPolicy;
 use App\Ark\Operations\Financial\RepairOrderDepositRecordingGuard;
+use App\Ark\Operations\Financial\RepairOrderFinancialPresenter;
 use App\Ark\Operations\Financial\ShopDepositPolicyMode;
 use App\Ark\Operations\RepairOrders\RecommendationIntent;
 use App\Ark\Operations\RepairOrders\RepairOrder;
@@ -122,8 +126,87 @@ test('repair order deposit summary distinguishes suggested required and remainin
         ->assertSee('Not requested')
         ->assertSee('Manage Deposit')
         ->assertSee('Remaining collectible')
+        ->assertSee('100% parts, 0% labor')
+        ->assertSee('Adjust or waive this repair order')
         ->assertDontSee('Calculated deposit')
         ->assertDontSee('Deposit policy for this repair order');
+});
+
+test('previous deposits and refunds change remaining collectible without changing the suggested deposit', function () {
+    ShopSettings::current()->update([
+        'tax_enabled' => true,
+        'shop_fee_enabled' => true,
+        'deposit_policy_mode' => null,
+        'default_deposit_enabled' => true,
+        'default_deposit_include_parts' => true,
+        'default_deposit_include_diagnostics' => true,
+    ]);
+
+    $repairOrder = clutchDepositRepairOrder();
+    $presenter = app(RepairOrderFinancialPresenter::class);
+    $totals = app(EstimateTotalsCalculator::class)->totalsFor($repairOrder);
+    $before = $presenter->for(
+        $repairOrder,
+        $totals,
+        app(BalanceDueCalculator::class)->projectForRepairOrder($repairOrder),
+    );
+
+    app(RecordLedgerEntryAction::class)->recordDeposit($repairOrder, 10000, PaymentMethod::Cash);
+    $repairOrder = $repairOrder->fresh(['lines.concern', 'concerns', 'customer']);
+    $afterDeposit = $presenter->for(
+        $repairOrder,
+        app(EstimateTotalsCalculator::class)->totalsFor($repairOrder),
+        app(BalanceDueCalculator::class)->projectForRepairOrder($repairOrder),
+    );
+
+    app(RecordLedgerEntryAction::class)->recordDepositRefund($repairOrder, 4000);
+    $repairOrder = $repairOrder->fresh(['lines.concern', 'concerns', 'customer']);
+    $afterRefund = $presenter->for(
+        $repairOrder,
+        app(EstimateTotalsCalculator::class)->totalsFor($repairOrder),
+        app(BalanceDueCalculator::class)->projectForRepairOrder($repairOrder),
+    );
+
+    expect($before['depositSuggestedCents'])->toBe(67082)
+        ->and($before['depositRequestedCents'])->toBe(0)
+        ->and($afterDeposit['depositSuggestedCents'])->toBe(67082)
+        ->and($afterDeposit['depositReceivedCents'])->toBe(10000)
+        ->and($afterDeposit['depositRemainingCollectibleCents'])->toBe($before['depositRemainingCollectibleCents'] - 10000)
+        ->and($afterRefund['depositReceivedCents'])->toBe(6000)
+        ->and($afterRefund['depositRemainingCollectibleCents'])->toBe($before['depositRemainingCollectibleCents'] - 6000)
+        ->and($afterRefund['depositRequestedCents'])->toBe(0);
+});
+
+test('partial authorization remaining collectible follows the approved balance', function () {
+    ShopSettings::current()->update([
+        'tax_enabled' => false,
+        'shop_fee_enabled' => false,
+        'deposit_policy_mode' => ShopDepositPolicyMode::Manual->value,
+        'deposit_parts_percent' => 100,
+        'deposit_labor_percent' => 50,
+        'deposit_include_tax_and_fees' => false,
+        'default_deposit_enabled' => true,
+        'default_deposit_include_parts' => true,
+        'default_deposit_include_diagnostics' => false,
+    ]);
+
+    $repairOrder = mixedDepositRepairOrder();
+    $repairOrder->concerns()->first()->update([
+        'disposition' => RepairOrderConcernDisposition::Approved,
+    ]);
+    $repairOrder = $repairOrder->fresh(['lines.concern', 'concerns', 'customer']);
+    $presented = app(RepairOrderFinancialPresenter::class)->for(
+        $repairOrder,
+        app(EstimateTotalsCalculator::class)->totalsFor($repairOrder),
+        app(BalanceDueCalculator::class)->projectForRepairOrder($repairOrder),
+    );
+
+    expect($presented['depositApprovedCents'])->toBe(30000)
+        ->and($presented['depositSuggestedCents'])->toBe(20000)
+        ->and($presented['depositRequestedCents'])->toBe(0)
+        ->and($presented['depositRemainingCollectibleCents'])->toBe(
+            app(RepairOrderDepositRecordingGuard::class)->remainingCollectableDepositCents($repairOrder)
+        );
 });
 
 function clutchDepositRepairOrder(): RepairOrder

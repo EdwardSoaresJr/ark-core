@@ -17,6 +17,9 @@
             <div class="small text-secondary">
                 {{ $policyLabel }}{{ $inherited ? ' · shop default' : ' · this repair order' }}
             </div>
+            @if (! empty($financial['depositCalculationSummary']))
+                <div class="small text-secondary">{{ $financial['depositCalculationSummary'] }}</div>
+            @endif
         </div>
         @if ($suggestedCents > 0)
             <div class="text-end">

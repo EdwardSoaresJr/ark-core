@@ -7,12 +7,6 @@ function formatDepositCents(cents) {
     }).format(cents / 100);
 }
 
-function syncDepositAmountFields(repairOrderId, cents) {
-    document.querySelectorAll(`[data-suggested-deposit-amount="${repairOrderId}"]`).forEach((element) => {
-        element.textContent = formatDepositCents(cents);
-    });
-}
-
 function initDepositBreakdownDialog(mount) {
     const dialog = mount.querySelector('[data-deposit-breakdown-dialog]');
 
@@ -20,7 +14,6 @@ function initDepositBreakdownDialog(mount) {
         return;
     }
 
-    const repairOrderId = dialog.dataset.repairOrderId;
     const totalElement = dialog.querySelector('[data-deposit-breakdown-total]');
     const checkboxes = dialog.querySelectorAll('[data-deposit-line-checkbox]');
 
@@ -40,10 +33,6 @@ function initDepositBreakdownDialog(mount) {
 
         if (totalElement) {
             totalElement.textContent = formatDepositCents(totalCents);
-        }
-
-        if (repairOrderId) {
-            syncDepositAmountFields(repairOrderId, totalCents);
         }
     };
 
