@@ -335,7 +335,7 @@
         <div class="ops-financial-master-detail__nav">
             <nav class="card sticky-lg-top" style="top: 1rem" aria-label="Parts matrices" data-parts-matrix-nav>
                 <div class="card-header py-2">
-                    <div class="subheader">Parts matrices</div>
+                    <div class="subheader">{{ $partsMatricesEmbedded ? 'Pricing groups' : 'Parts matrices' }}</div>
                 </div>
                 <div class="list-group list-group-flush">
                     <template x-for="matrix in matrices" :key="matrix.key">
@@ -353,7 +353,7 @@
                     </template>
                 </div>
             </nav>
-            <p class="small text-secondary mt-2 mb-0 d-lg-none">Select a matrix above, then edit its pricing tiers.</p>
+            <p class="small text-secondary mt-2 mb-0 d-lg-none" data-parts-matrix-mobile-hint>Select a matrix above, then edit its pricing tiers.</p>
         </div>
 
         <div class="ops-financial-master-detail__editor">
