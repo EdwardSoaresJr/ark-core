@@ -14,5 +14,8 @@ final readonly class RepairOrderDefaultDepositLine
         public int $shopFeeCents,
         public int $amountCents,
         public bool $includedByDefault = true,
+        public int $discountCents = 0,
+        public int $percent = 100,
+        public bool $includeTaxAndFees = true,
     ) {}
 }

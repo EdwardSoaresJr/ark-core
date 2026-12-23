@@ -7,6 +7,9 @@ use App\Ark\Operations\Payments\Capture\PaymentCaptureAttempt;
 use App\Ark\Operations\Payments\Capture\PaymentCaptureAttemptStatus;
 use App\Ark\Operations\Payments\Capture\TerminalPaymentProgress;
 use App\Ark\Operations\Payments\CardPresentCaptureProjection;
+use App\Ark\Operations\Payments\PaymentGateway;
+use App\Ark\Operations\Payments\PaymentGatewayAttempt;
+use App\Ark\Operations\Payments\PaymentGatewayAttemptStatus;
 use App\Ark\Operations\Payments\RepairOrderCollectionReservation;
 use App\Ark\Operations\RepairOrders\EstimateTotals;
 use App\Ark\Operations\RepairOrders\RepairOrder;
@@ -236,9 +239,9 @@ final class RepairOrderFinancialPresenter
             'canWaiveBalance' => $this->canWaiveBalance($repairOrder, $balance),
             'waiveDispositionOptions' => collect(RepairOrderCollectionDisposition::waiveOptions())
                 ->map(fn (RepairOrderCollectionDisposition $case): array => [
-                        'value' => $case->value,
-                        'label' => $case->label(),
-                    ])
+                    'value' => $case->value,
+                    'label' => $case->label(),
+                ])
                 ->values()
                 ->all(),
             'canEmailInvoice' => $balance->hasIssuedInvoice,
@@ -298,7 +301,9 @@ final class RepairOrderFinancialPresenter
             'depositPolicyLabel' => $depositPolicy->mode($repairOrder)->label(),
             'depositPolicyInherited' => $repairOrder->deposit_policy_override === null
                 && $repairOrder->deposit_parts_percent === null
-                && $repairOrder->deposit_labor_percent === null,
+                && $repairOrder->deposit_labor_percent === null
+                && $repairOrder->deposit_amount_kind === null
+                && $repairOrder->deposit_fixed_cents === null,
             'depositCalculationSummary' => $this->depositCalculationSummary($repairOrder),
             'depositSuggestedCents' => $suggestedDepositCents,
             'depositSuggested' => $this->formatCents($suggestedDepositCents),
@@ -311,7 +316,19 @@ final class RepairOrderFinancialPresenter
             'depositRemainingCollectibleCents' => $remainingCollectibleBalanceCents,
             'depositRemainingCollectible' => $this->formatCents($remainingCollectibleBalanceCents),
             'depositApprovedCents' => $approvedWorkTotalCents,
+            'depositApproved' => $this->formatCents($approvedWorkTotalCents),
             'depositRecommendedCents' => $recommendedTotalCents,
+            'depositRecommended' => $this->formatCents($recommendedTotalCents),
+            'depositEligibleCollectionCents' => $depositAvailableCents,
+            'depositEligibleCollection' => $this->formatCents($depositAvailableCents),
+            'depositWaived' => $repairOrder->deposit_policy_override === ShopDepositPolicyMode::None->value,
+            'depositStatusLabel' => $this->depositStatusLabel(
+                $repairOrder,
+                $requestedDepositCents,
+                $receivedDepositCents,
+                $outstandingRequiredDepositCents,
+            ),
+            'depositWorkflowRequirements' => $this->depositWorkflowRequirements($repairOrder, $depositPolicy),
             'depositReservedCents' => $reservedCents,
             'canTakePaymentCapture' => $paymentAvailableCents > 0 || $depositAvailableCents > 0 || $terminalWorkspaceHold,
             'paymentCaptureAttempts' => $captureAttempts,
@@ -320,7 +337,7 @@ final class RepairOrderFinancialPresenter
 
     /**
      * @param  list<RepairOrderDefaultDepositLine>  $lines
-     * @return list<array{line_id: int, line_kind: string, description: string, category: string, category_label: string, amount: string, amount_cents: int, included_by_default: bool, sell: string, tax: string|null, shop_fee: string|null, composition: string}>
+     * @return list<array{line_id: int, line_kind: string, description: string, category: string, category_label: string, amount: string, amount_cents: int, included_by_default: bool, sell: string, sell_cents: int, discount: string|null, discount_cents: int, tax: string|null, tax_cents: int, shop_fee: string|null, shop_fee_cents: int, percent: int, include_tax_and_fees: bool, composition: string}>
      */
     private function depositWorkspaceBreakdown(array $lines): array
     {
@@ -339,12 +356,74 @@ final class RepairOrderFinancialPresenter
                 'amount' => $this->formatCents($line->amountCents),
                 'included_by_default' => $line->includedByDefault,
                 'sell' => $this->formatCents($line->sellSubtotalCents),
+                'sell_cents' => $line->sellSubtotalCents,
+                'discount' => $line->discountCents > 0 ? $this->formatCents($line->discountCents) : null,
+                'discount_cents' => $line->discountCents,
                 'tax' => $line->taxCents > 0 ? $this->formatCents($line->taxCents) : null,
+                'tax_cents' => $line->taxCents,
                 'shop_fee' => $line->shopFeeCents > 0 ? $this->formatCents($line->shopFeeCents) : null,
+                'shop_fee_cents' => $line->shopFeeCents,
+                'percent' => $line->percent,
+                'include_tax_and_fees' => $line->includeTaxAndFees,
                 'composition' => $this->depositLineComposition($line),
             ])
             ->values()
             ->all();
+    }
+
+    private function depositStatusLabel(
+        RepairOrder $repairOrder,
+        int $requestedCents,
+        int $receivedCents,
+        int $outstandingCents,
+    ): string {
+        if ($repairOrder->deposit_policy_override === ShopDepositPolicyMode::None->value) {
+            return 'Waived';
+        }
+
+        if ($requestedCents <= 0) {
+            return 'Not requested';
+        }
+
+        if ($outstandingCents <= 0 && $receivedCents > 0) {
+            return 'Received';
+        }
+
+        if ($receivedCents > 0) {
+            return 'Partially received';
+        }
+
+        return 'Requested';
+    }
+
+    /**
+     * @return list<array{field: string, label: string, override: string, effective: bool, inherited: bool}>
+     */
+    private function depositWorkflowRequirements(RepairOrder $repairOrder, RepairOrderDepositPolicy $depositPolicy): array
+    {
+        return [
+            [
+                'field' => 'deposit_required_before_scheduling',
+                'label' => 'Scheduling',
+                'override' => $repairOrder->deposit_required_before_scheduling === null ? 'shop' : ($repairOrder->deposit_required_before_scheduling ? '1' : '0'),
+                'effective' => $depositPolicy->requiredBeforeScheduling($repairOrder),
+                'inherited' => $repairOrder->deposit_required_before_scheduling === null,
+            ],
+            [
+                'field' => 'deposit_required_before_ordering_parts',
+                'label' => 'Ordering parts',
+                'override' => $repairOrder->deposit_required_before_ordering_parts === null ? 'shop' : ($repairOrder->deposit_required_before_ordering_parts ? '1' : '0'),
+                'effective' => $depositPolicy->requiredBeforeOrderingParts($repairOrder),
+                'inherited' => $repairOrder->deposit_required_before_ordering_parts === null,
+            ],
+            [
+                'field' => 'deposit_required_before_starting_repairs',
+                'label' => 'Beginning repairs',
+                'override' => $repairOrder->deposit_required_before_starting_repairs === null ? 'shop' : ($repairOrder->deposit_required_before_starting_repairs ? '1' : '0'),
+                'effective' => $depositPolicy->requiredBeforeStartingRepairs($repairOrder),
+                'inherited' => $repairOrder->deposit_required_before_starting_repairs === null,
+            ],
+        ];
     }
 
     private function depositCalculationSummary(RepairOrder $repairOrder): string
@@ -362,6 +441,12 @@ final class RepairOrderFinancialPresenter
         $diagnosticNote = $settings->defaultDepositIncludeDiagnostics()
             ? ', diagnostic labor included'
             : '';
+
+        if ($repairOrder->deposit_amount_kind === ShopDepositAmountKind::Fixed->value
+            && $repairOrder->deposit_fixed_cents !== null
+        ) {
+            return 'Fixed '.$this->formatCents((int) $repairOrder->deposit_fixed_cents);
+        }
 
         if ($repairOrder->deposit_parts_percent === null
             && $repairOrder->deposit_labor_percent === null
@@ -711,12 +796,12 @@ final class RepairOrderFinancialPresenter
             }
         }
 
-        $gateway = \App\Ark\Operations\Payments\PaymentGatewayAttempt::query()
+        $gateway = PaymentGatewayAttempt::query()
             ->where('ledger_entry_id', $entry->id)
-            ->where('status', \App\Ark\Operations\Payments\PaymentGatewayAttemptStatus::Completed->value)
+            ->where('status', PaymentGatewayAttemptStatus::Completed->value)
             ->orderByDesc('id')
             ->first();
-        if ($gateway?->gateway === \App\Ark\Operations\Payments\PaymentGateway::Square) {
+        if ($gateway?->gateway === PaymentGateway::Square) {
             return 'Square · Card';
         }
 

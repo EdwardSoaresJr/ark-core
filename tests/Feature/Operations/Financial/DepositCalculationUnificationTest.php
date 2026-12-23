@@ -1,6 +1,8 @@
 <?php
 
 use App\Ark\Operations\Customers\Customer;
+use App\Ark\Operations\Events\OperationalEvent;
+use App\Ark\Operations\Events\OperationalEventName;
 use App\Ark\Operations\Financial\BalanceDueCalculator;
 use App\Ark\Operations\Financial\EstimateTotalsCalculator;
 use App\Ark\Operations\Financial\PaymentMethod;
@@ -115,6 +117,7 @@ test('repair order deposit summary distinguishes suggested required and remainin
         'default_deposit_enabled' => true,
         'default_deposit_include_parts' => true,
         'default_deposit_include_diagnostics' => true,
+        'default_deposit_diagnostic_labor_category_keys' => ['diagnostic'],
     ]);
 
     $repairOrder = clutchDepositRepairOrder();
@@ -124,12 +127,112 @@ test('repair order deposit summary distinguishes suggested required and remainin
         ->assertSee('Suggested deposit')
         ->assertSee('$670.82')
         ->assertSee('Not requested')
-        ->assertSee('Manage Deposit')
-        ->assertSee('Remaining collectible')
+        ->assertSee('Manage deposit')
+        ->assertSee('Deposit preview')
+        ->assertSee('Recommended total')
+        ->assertSee('not authorized')
         ->assertSee('100% parts, 0% labor')
-        ->assertSee('Adjust or waive this repair order')
+        ->assertSee('Request deposit')
+        ->assertSee('Collect deposit / advance')
+        ->assertDontSee('Remaining collectible')
+        ->assertDontSee('data-ops-deposit-breakdown-open', false)
+        ->assertDontSee('Deposit line breakdown')
         ->assertDontSee('Calculated deposit')
         ->assertDontSee('Deposit policy for this repair order');
+
+    $workspace = app(RepairOrderDefaultDepositCalculator::class)->workspaceLines($repairOrder);
+    $includedCents = collect($workspace)->where('includedByDefault', true)->sum('amountCents');
+    $withoutFlywheelCents = collect($workspace)
+        ->where('includedByDefault', true)
+        ->reject(fn ($line) => $line->description === 'Clutch flywheel')
+        ->sum('amountCents');
+
+    expect($includedCents)->toBe(67082)
+        ->and($withoutFlywheelCents)->toBe(46064);
+});
+
+test('saving a custom fixed amount does not request the deposit', function () {
+    $this->seed(ArkAuthorizationSeeder::class);
+    $this->actingAs(User::factory()->create()->assignRole(ArkRole::Advisor->value));
+
+    ShopSettings::current()->update([
+        'tax_enabled' => true,
+        'shop_fee_enabled' => true,
+        'deposit_policy_mode' => null,
+        'default_deposit_enabled' => true,
+        'default_deposit_include_parts' => true,
+        'default_deposit_include_diagnostics' => true,
+    ]);
+
+    $repairOrder = clutchDepositRepairOrder();
+
+    $this->patch(route('operations.repair-orders.deposit-policy.update', $repairOrder), [
+        'deposit_intent' => 'save',
+        'deposit_action' => 'custom_fixed',
+        'requested_deposit' => '250.00',
+        'deposit_required_before_scheduling' => 'shop',
+        'deposit_required_before_ordering_parts' => 'shop',
+        'deposit_required_before_starting_repairs' => 'shop',
+    ])->assertRedirect();
+
+    expect($repairOrder->fresh()->deposit_fixed_cents)->toBe(25000)
+        ->and($repairOrder->fresh()->requested_deposit_cents)->toBeNull()
+        ->and(app(RepairOrderDepositPolicy::class)->suggestedDepositCents($repairOrder->fresh(['lines.concern', 'customer'])))->toBe(25000)
+        ->and(app(RepairOrderDepositPolicy::class)->requiredDepositCents($repairOrder->fresh()))->toBe(0);
+});
+
+test('waiving a deposit is explicit and recorded on the repair order timeline', function () {
+    $this->seed(ArkAuthorizationSeeder::class);
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $this->actingAs($advisor);
+
+    $repairOrder = clutchDepositRepairOrder();
+
+    $this->patch(route('operations.repair-orders.deposit-policy.update', $repairOrder), [
+        'deposit_intent' => 'save',
+        'deposit_action' => 'waive',
+        'deposit_required_before_scheduling' => 'shop',
+        'deposit_required_before_ordering_parts' => 'shop',
+        'deposit_required_before_starting_repairs' => 'shop',
+    ])->assertRedirect()
+        ->assertSessionHas('status', 'Deposit waived for this repair order.');
+
+    expect($repairOrder->fresh()->deposit_policy_override)->toBe('none')
+        ->and($repairOrder->fresh()->requested_deposit_cents)->toBe(0)
+        ->and(app(RepairOrderDepositPolicy::class)->requiredDepositCents($repairOrder->fresh()))->toBe(0)
+        ->and(OperationalEvent::query()
+            ->where('event_name', OperationalEventName::RepairOrderDepositWaived->value)
+            ->where('aggregate_id', $repairOrder->id)
+            ->where('actor_user_id', $advisor->id)
+            ->exists())->toBeTrue();
+});
+
+test('requesting a deposit records the previewed amount without treating it as a saved calculation change', function () {
+    $this->seed(ArkAuthorizationSeeder::class);
+    $this->actingAs(User::factory()->create()->assignRole(ArkRole::Advisor->value));
+
+    ShopSettings::current()->update([
+        'tax_enabled' => true,
+        'shop_fee_enabled' => true,
+        'deposit_policy_mode' => null,
+        'default_deposit_enabled' => true,
+        'default_deposit_include_parts' => true,
+        'default_deposit_include_diagnostics' => true,
+    ]);
+
+    $repairOrder = clutchDepositRepairOrder();
+
+    $this->patch(route('operations.repair-orders.deposit-policy.update', $repairOrder), [
+        'deposit_intent' => 'request',
+        'deposit_action' => 'shop',
+        'requested_deposit' => '460.64',
+        'deposit_required_before_scheduling' => 'shop',
+        'deposit_required_before_ordering_parts' => 'shop',
+        'deposit_required_before_starting_repairs' => 'shop',
+    ])->assertRedirect();
+
+    expect($repairOrder->fresh()->requested_deposit_cents)->toBe(46064)
+        ->and(app(RepairOrderDepositPolicy::class)->requiredDepositCents($repairOrder->fresh()))->toBe(46064);
 });
 
 test('previous deposits and refunds change remaining collectible without changing the suggested deposit', function () {

@@ -9097,16 +9097,111 @@
         padding: 1.5rem;
     }
 
-    @media (max-width: 575.98px) {
+    .ops-deposit-breakdown-modal [data-deposit-breakdown-mount] {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        justify-content: center;
+        width: min(96vw, 72rem);
+        max-height: 92vh;
+    }
+
+    .ops-deposit-manage-dialog {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        max-height: 92vh;
+        overflow: hidden;
+    }
+
+    .ops-deposit-manage-dialog__body {
+        display: flex;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: hidden;
+        padding: 0;
+    }
+
+    .ops-deposit-manage-editor {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        min-height: 0;
+        width: 100%;
+    }
+
+    .ops-deposit-manage-editor__grid {
+        display: grid;
+        grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
+        gap: 1rem;
+        flex: 1 1 auto;
+        min-height: 0;
+        padding: 1rem;
+    }
+
+    .ops-deposit-manage-editor__controls,
+    .ops-deposit-manage-editor__preview {
+        min-width: 0;
+        min-height: 0;
+    }
+
+    .ops-deposit-manage-editor__preview {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .ops-deposit-manage-lines {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: auto;
+    }
+
+    .ops-deposit-manage-lines table {
+        min-width: 36rem;
+    }
+
+    .ops-deposit-manage-editor__footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.5rem;
+        flex-shrink: 0;
+        padding: 0.75rem 1rem;
+        border-top: 1px solid var(--tblr-border-color);
+        background: var(--tblr-bg-surface);
+    }
+
+    @media (max-width: 767.98px) {
         .ops-deposit-breakdown-modal {
-            align-items: flex-end;
-            padding: 0.5rem;
+            align-items: stretch;
+            padding: 0;
         }
 
+        .ops-deposit-breakdown-modal [data-deposit-breakdown-mount] {
+            width: 100%;
+            max-height: 100dvh;
+            height: 100dvh;
+        }
+
+        .ops-deposit-manage-dialog,
         .ops-deposit-breakdown-modal [data-deposit-manage-dialog],
         .ops-deposit-breakdown-modal [data-deposit-breakdown-dialog] {
             width: 100%;
-            max-height: 92vh;
+            max-height: 100dvh;
+            height: 100dvh;
+            border-radius: 0;
+        }
+
+        .ops-deposit-manage-editor__grid {
+            grid-template-columns: 1fr;
+            overflow: auto;
+        }
+
+        .ops-deposit-manage-lines {
+            overflow: visible;
+        }
+
+        .ops-deposit-manage-lines table {
+            min-width: 0;
         }
     }
 

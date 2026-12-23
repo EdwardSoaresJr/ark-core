@@ -1,8 +1,8 @@
 <?php
 
 use App\Ark\Operations\Customers\Customer;
-use App\Ark\Operations\Financial\RepairOrderDefaultDepositCalculator;
 use App\Ark\Operations\Financial\EstimateTotalsCalculator;
+use App\Ark\Operations\Financial\RepairOrderDefaultDepositCalculator;
 use App\Ark\Operations\RepairOrders\RecommendationIntent;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Operations\RepairOrders\RepairOrderConcern;
@@ -163,12 +163,12 @@ test('financial rail prefills suggested deposit amount', function () {
     $html = $this->get(route('operations.repair-orders.show', $repairOrder))
         ->assertOk()
         ->assertSee('Suggested deposit', false)
-        ->assertSee('View breakdown', false)
+        ->assertSee('Manage deposit', false)
         ->assertSee('$285.00', false)
         ->assertSee('data-payment-workspace-suggested="285.00"', false)
         ->assertDontSee('Suggested deposit: $285.00', false)
         ->assertSee('data-payment-workspace-keypad', false)
-        ->assertSee('Deposit line breakdown', false)
+        ->assertDontSee('Deposit line breakdown', false)
         ->assertSee('data-deposit-line-checkbox', false)
         ->assertSee('Cooling system diagnostic', false)
         ->assertSee('Thermostat', false)

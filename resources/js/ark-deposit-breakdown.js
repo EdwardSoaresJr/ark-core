@@ -7,6 +7,39 @@ function formatDepositCents(cents) {
     }).format(cents / 100);
 }
 
+function selectedAction(dialog) {
+    return dialog.querySelector('[name="deposit_mode_choice"]:checked')?.value
+        || dialog.querySelector('[data-deposit-action-field]')?.value
+        || 'shop';
+}
+
+function linePercent(checkbox, action, dialog) {
+    if (action === 'custom_percent') {
+        if (checkbox.dataset.lineKind === 'part') {
+            return Math.max(0, Math.min(100, Number(dialog.querySelector('[data-deposit-parts-percent]')?.value || 0)));
+        }
+
+        const laborPercent = Math.max(0, Math.min(100, Number(dialog.querySelector('[data-deposit-labor-percent]')?.value || 0)));
+        if (checkbox.dataset.category === 'diagnostic' && laborPercent <= 0) {
+            return Math.max(0, Math.min(100, Number(checkbox.dataset.percent || 0)));
+        }
+
+        return laborPercent;
+    }
+
+    return Math.max(0, Math.min(100, Number(checkbox.dataset.percent || 0)));
+}
+
+function lineAmountCents(checkbox, action, dialog) {
+    const sell = Number.parseInt(checkbox.dataset.sellCents || '0', 10);
+    const tax = checkbox.dataset.includeTaxAndFees === '1' ? Number.parseInt(checkbox.dataset.taxCents || '0', 10) : 0;
+    const fee = checkbox.dataset.includeTaxAndFees === '1' ? Number.parseInt(checkbox.dataset.feeCents || '0', 10) : 0;
+    const basis = Math.max(0, sell + tax + fee);
+    const percent = linePercent(checkbox, action, dialog);
+
+    return Math.round(basis * (percent / 100));
+}
+
 function initDepositBreakdownDialog(mount) {
     const dialog = mount.querySelector('[data-deposit-breakdown-dialog]');
 
@@ -14,25 +47,57 @@ function initDepositBreakdownDialog(mount) {
         return;
     }
 
+    const form = dialog.querySelector('[data-deposit-manage-editor]') || dialog;
     const totalElement = dialog.querySelector('[data-deposit-breakdown-total]');
+    const requestAmount = dialog.querySelector('[data-deposit-request-amount]');
+    const requestButton = dialog.querySelector('[data-deposit-request-suggested]');
+    const saveButton = dialog.querySelector('[data-deposit-save]');
+    const intentField = dialog.querySelector('[data-deposit-intent]');
+    const actionField = dialog.querySelector('[data-deposit-action-field]');
     const checkboxes = dialog.querySelectorAll('[data-deposit-line-checkbox]');
 
     const recalculate = () => {
+        const action = selectedAction(dialog);
         let totalCents = 0;
 
         checkboxes.forEach((checkbox) => {
-            if (! checkbox.checked) {
-                checkbox.closest('tr')?.classList.add('opacity-50');
-
-                return;
+            const amountCents = checkbox.checked ? lineAmountCents(checkbox, action, dialog) : 0;
+            checkbox.closest('tr')?.classList.toggle('opacity-50', ! checkbox.checked);
+            const amountCell = checkbox.closest('tr')?.querySelector('[data-deposit-line-amount]');
+            if (amountCell) {
+                amountCell.textContent = formatDepositCents(amountCents);
             }
-
-            checkbox.closest('tr')?.classList.remove('opacity-50');
-            totalCents += Number.parseInt(checkbox.dataset.amountCents || '0', 10);
+            totalCents += amountCents;
         });
+
+        if (action === 'custom_fixed') {
+            const fixed = Math.max(0, Math.round(Number(dialog.querySelector('[data-deposit-fixed-amount]')?.value || 0) * 100));
+            totalCents = totalCents > 0 ? fixed : 0;
+        }
+
+        if (action === 'waive') {
+            totalCents = 0;
+        }
 
         if (totalElement) {
             totalElement.textContent = formatDepositCents(totalCents);
+        }
+
+        if (requestAmount) {
+            requestAmount.textContent = formatDepositCents(totalCents);
+        }
+
+        if (requestButton) {
+            requestButton.hidden = action === 'waive' || totalCents <= 0;
+            requestButton.setAttribute('data-suggested-amount', (totalCents / 100).toFixed(2));
+        }
+
+        if (saveButton) {
+            saveButton.textContent = action === 'waive' ? 'Waive deposit' : 'Save changes';
+        }
+
+        if (actionField) {
+            actionField.value = action === 'shop' ? 'shop' : action;
         }
     };
 
@@ -40,27 +105,41 @@ function initDepositBreakdownDialog(mount) {
         checkbox.addEventListener('change', recalculate);
     });
 
-    dialog.querySelector('[data-deposit-request-suggested]')?.addEventListener('click', (event) => {
-        const button = event.currentTarget;
-        const form = button.closest('form');
-        const amount = button.getAttribute('data-suggested-amount') || '';
-        const previewTotal = dialog.querySelector('[data-deposit-breakdown-total]')?.textContent || '';
-        const previewAmount = previewTotal.replace(/[^0-9.]/g, '');
+    dialog.querySelectorAll('[name="deposit_mode_choice"], [data-deposit-parts-percent], [data-deposit-labor-percent], [data-deposit-fixed-amount]').forEach((input) => {
+        input.addEventListener('input', recalculate);
+        input.addEventListener('change', recalculate);
+    });
 
-        if (! form) {
-            return;
+    form.addEventListener('submit', () => {
+        if (intentField && intentField.value !== 'request') {
+            intentField.value = 'save';
+        }
+        if (actionField) {
+            actionField.value = selectedAction(dialog);
+        }
+    });
+
+    requestButton?.addEventListener('click', (event) => {
+        event.preventDefault();
+        const amount = requestButton.getAttribute('data-suggested-amount') || '';
+        const requested = dialog.querySelector('[name="requested_deposit"]');
+
+        if (intentField) {
+            intentField.value = 'request';
         }
 
-        const action = form.querySelector('[name="deposit_action"]');
-        const requested = form.querySelector('[name="requested_deposit"]');
-
-        if (action) {
-            action.value = 'custom_fixed';
-            action.dispatchEvent(new Event('change', { bubbles: true }));
+        if (actionField) {
+            actionField.value = selectedAction(dialog) === 'custom_fixed' ? 'custom_fixed' : selectedAction(dialog);
         }
 
         if (requested) {
-            requested.value = previewAmount || amount;
+            requested.value = amount;
+        } else {
+            const hiddenAmount = document.createElement('input');
+            hiddenAmount.type = 'hidden';
+            hiddenAmount.name = 'requested_deposit';
+            hiddenAmount.value = amount;
+            form.appendChild(hiddenAmount);
         }
 
         form.requestSubmit();
@@ -78,7 +157,7 @@ function depositOverlay() {
         overlay.className = 'ops-deposit-breakdown-modal';
         overlay.setAttribute('aria-hidden', 'true');
         overlay.innerHTML = `
-            <button type="button" class="ops-deposit-breakdown-modal__backdrop" data-ops-deposit-breakdown-close aria-label="Close deposit breakdown"></button>
+            <button type="button" class="ops-deposit-breakdown-modal__backdrop" data-ops-deposit-breakdown-close aria-label="Close deposit manager"></button>
             <div data-deposit-breakdown-mount></div>
         `;
         document.body.appendChild(overlay);
@@ -130,20 +209,14 @@ function openDepositBreakdown(templateId) {
 
 export function initDepositBreakdowns() {
     document.addEventListener('click', (event) => {
-        const manageTrigger = event.target.closest('[data-ops-deposit-manage-open]');
+        const manageTrigger = event.target.closest('[data-ops-deposit-manage-open], [data-ops-deposit-breakdown-open]');
 
         if (manageTrigger) {
             event.preventDefault();
-            openDepositBreakdown(manageTrigger.getAttribute('data-ops-deposit-manage-open'));
-
-            return;
-        }
-
-        const openTrigger = event.target.closest('[data-ops-deposit-breakdown-open]');
-
-        if (openTrigger) {
-            event.preventDefault();
-            openDepositBreakdown(openTrigger.getAttribute('data-ops-deposit-breakdown-open'));
+            const templateId = manageTrigger.getAttribute('data-ops-deposit-manage-open')
+                || manageTrigger.getAttribute('data-ops-deposit-breakdown-open');
+            const manageId = templateId?.replace('deposit-breakdown-template-', 'deposit-manage-template-') || templateId;
+            openDepositBreakdown(document.getElementById(manageId) ? manageId : templateId);
 
             return;
         }

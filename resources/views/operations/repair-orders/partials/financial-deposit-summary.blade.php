@@ -4,10 +4,17 @@
     $requestedCents = (int) ($financial['depositRequestedCents'] ?? 0);
     $receivedCents = (int) ($financial['depositReceivedCents'] ?? 0);
     $outstandingCents = (int) ($financial['depositOutstandingRequiredCents'] ?? 0);
-    $remainingCents = (int) ($financial['depositRemainingCollectibleCents'] ?? 0);
     $approvedCents = (int) ($financial['depositApprovedCents'] ?? 0);
+    $eligibleCents = (int) ($financial['depositEligibleCollectionCents'] ?? 0);
+    $waived = (bool) ($financial['depositWaived'] ?? false);
+    $primaryCents = $requestedCents > 0 ? $requestedCents : $suggestedCents;
+    $primaryLabel = $requestedCents > 0 ? 'Requested deposit' : 'Suggested deposit';
     $policyLabel = (string) ($financial['depositPolicyLabel'] ?? 'Manually requested');
     $inherited = (bool) ($financial['depositPolicyInherited'] ?? true);
+    $showCollect = ($financial['canRecordManualDeposit'] ?? false) || ($financial['canTakePaymentCapture'] ?? false);
+    $collectInDepositSection = $showCollect && ! ($financial['canRecordPayment'] ?? false);
+    $showEligible = $eligibleCents > 0 && $eligibleCents !== $primaryCents;
+    $showDetails = $receivedCents > 0 || $outstandingCents > 0 || $approvedCents > 0 || $showEligible;
 @endphp
 
 <div class="border rounded p-2" data-deposit-summary>
@@ -17,65 +24,51 @@
             <div class="small text-secondary">
                 {{ $policyLabel }}{{ $inherited ? ' · shop default' : ' · this repair order' }}
             </div>
-            @if (! empty($financial['depositCalculationSummary']))
-                <div class="small text-secondary">{{ $financial['depositCalculationSummary'] }}</div>
-            @endif
+            <div class="small text-secondary">{{ $financial['depositStatusLabel'] ?? ($waived ? 'Waived' : 'Not requested') }}</div>
         </div>
-        @if ($suggestedCents > 0)
+        @if ($primaryCents > 0 && ! $waived)
             <div class="text-end">
-                <div class="small text-secondary">Suggested deposit</div>
-                <div class="fw-bold ark-money" data-suggested-deposit-amount="{{ $repairOrder->repair_order_id }}">{{ $money($suggestedCents) }}</div>
+                <div class="small text-secondary">{{ $primaryLabel }}</div>
+                <div class="fw-bold ark-money" data-suggested-deposit-amount="{{ $repairOrder->repair_order_id }}">{{ $money($primaryCents) }}</div>
             </div>
         @endif
     </div>
 
-    <dl class="row small mt-2 mb-2">
-        @if ($requestedCents > 0)
-            <dt class="col-7">Requested deposit</dt>
-            <dd class="col-5 text-end mb-1">{{ $money($requestedCents) }}</dd>
-        @endif
-        @if ($receivedCents > 0)
-            <dt class="col-7">Deposit received</dt>
-            <dd class="col-5 text-end mb-1">{{ $money($receivedCents) }}</dd>
-        @endif
-        @if ($outstandingCents > 0)
-            <dt class="col-7">Outstanding required deposit</dt>
-            <dd class="col-5 text-end mb-1">{{ $money($outstandingCents) }}</dd>
-        @elseif ($requestedCents === 0 && $suggestedCents > 0)
-            <dt class="col-7">Required deposit</dt>
-            <dd class="col-5 text-end mb-1">Not requested</dd>
-        @endif
-        @if ($remainingCents > 0)
-            <dt class="col-7">Remaining collectible</dt>
-            <dd class="col-5 text-end mb-0">{{ $money($remainingCents) }}</dd>
-        @elseif ($approvedCents === 0 && $suggestedCents > 0)
-            <dt class="col-7">Remaining collectible</dt>
-            <dd class="col-5 text-end mb-0">Awaiting approval</dd>
-        @endif
-    </dl>
-
-    @if ($approvedCents === 0 && $remainingCents > 0)
-        <p class="small text-secondary mb-2">Recommended work is not approved yet. Remaining collectible is the recommended balance, not a required deposit.</p>
-    @elseif ($outstandingCents === 0 && $remainingCents > 0)
-        <p class="small text-secondary mb-2">No required deposit is outstanding. The remaining collectible balance is still due for the approved work.</p>
+    @if ($showDetails)
+        <dl class="row small mt-2 mb-2">
+            @if ($receivedCents > 0)
+                <dt class="col-7">Payments received</dt>
+                <dd class="col-5 text-end mb-1">{{ $money($receivedCents) }}</dd>
+            @endif
+            @if ($outstandingCents > 0)
+                <dt class="col-7">Outstanding deposit</dt>
+                <dd class="col-5 text-end mb-1">{{ $money($outstandingCents) }}</dd>
+            @endif
+            @if ($approvedCents > 0)
+                <dt class="col-7">Authorized balance</dt>
+                <dd class="col-5 text-end mb-1">{{ $financial['depositApproved'] ?? $money($approvedCents) }}</dd>
+            @endif
+            @if ($showEligible)
+                <dt class="col-7">Eligible collection</dt>
+                <dd class="col-5 text-end mb-0">{{ $financial['depositEligibleCollection'] ?? $money($eligibleCents) }}</dd>
+            @endif
+        </dl>
     @endif
 
     <div class="d-flex flex-column gap-2">
-        @if (count($financial['suggestedDepositBreakdown'] ?? []) > 0)
-            <button
-                type="button"
-                class="btn btn-outline-secondary btn-sm"
-                data-ops-deposit-breakdown-open="deposit-breakdown-template-{{ $repairOrder->repair_order_id }}"
-            >
-                View breakdown
-            </button>
+        @if ($collectInDepositSection)
+            @include('operations.repair-orders.partials.financial-payment-workspace', [
+                'repairOrder' => $repairOrder,
+                'financial' => $financial,
+                'estimateVersion' => $estimateVersion,
+            ])
         @endif
         <button
             type="button"
-            class="btn btn-primary btn-sm"
+            class="btn btn-outline-primary btn-sm"
             data-ops-deposit-manage-open="deposit-manage-template-{{ $repairOrder->repair_order_id }}"
         >
-            Manage Deposit
+            Manage deposit
         </button>
     </div>
 </div>

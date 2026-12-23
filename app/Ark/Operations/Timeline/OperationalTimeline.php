@@ -131,6 +131,7 @@ class OperationalTimeline
             OperationalEventName::RepairOrderLifecycleChanged => $this->entry($event, 'Vehicle moved to '.$this->statusLabel($payload['to_status'] ?? null), 'Previously '.$this->statusLabel($payload['from_status'] ?? null), 'workflow'),
             OperationalEventName::RepairOrderPaymentReceived => $this->entry($event, EventContract::PaymentReceived->label(), $this->money((int) ($payload['amount_cents'] ?? 0)).' collected before release', 'financial'),
             OperationalEventName::RepairOrderPosted => $this->entry($event, 'Repair order posted', 'Sales posted for operational reporting', 'financial'),
+            OperationalEventName::RepairOrderDepositWaived => $this->entry($event, 'Deposit waived', 'Staff waived the deposit obligation on this repair order', 'financial'),
             OperationalEventName::RepairOrderTechnicianAssigned => $this->entry($event, ($payload['to_technician_name'] ?? null) ? 'Technician assigned' : 'Technician assignment cleared', $payload['to_technician_name'] ?? 'No technician assigned', 'production'),
             OperationalEventName::OperationalCommunicationLogged => $this->entry($event, 'Customer communication logged', $this->communicationDetail($payload), 'communication'),
             OperationalEventName::ConcernCreated => $this->entry($event, 'Concern added', 'Advisor added a concern for estimate review', 'estimate'),

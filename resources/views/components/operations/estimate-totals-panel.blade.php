@@ -17,16 +17,6 @@
     $creditsAppliedCents = $hasFinancial ? (int) ($financial['creditsAppliedCents'] ?? 0) : 0;
     $showPreInvoiceSettlement = $hasFinancial && ! $hasIssuedInvoice && $unappliedDepositsCents > 0;
     $showPostInvoiceSettlement = $hasFinancial && $hasIssuedInvoice;
-    $showSuggestedDeposit = $hasFinancial
-        && ($financial['canRecordDeposit'] ?? false)
-        && count($financial['suggestedDepositBreakdown'] ?? []) > 0;
-    $depositBreakdownTemplateId = $repairOrder
-        ? 'deposit-breakdown-template-'.$repairOrder->repair_order_id
-        : null;
-    $showDepositPartsRow = $showSuggestedDeposit
-        && ($financial['suggestedDepositParts'] ?? null)
-        && ($financial['suggestedDepositDiagnostics'] ?? null);
-    $showDepositDiagnosticsRow = $showDepositPartsRow;
     $linesNeedingAuthorization = collect($linesNeedingAuthorization ?? []);
     $workAuthorization = $repairOrder ? app(\App\Ark\Operations\RepairOrders\WorkCompletionAuthorization::class) : null;
     $approvedBeforeIncrease = $workAuthorization?->approvedSubtotalsBeforeIncrease($repairOrder) ?? [];
@@ -270,38 +260,8 @@
     </div>
 
     <div id="estimate-balance-region" data-continuity-region="totals">
-        @if ($showSuggestedDeposit || $showPreInvoiceSettlement || $showPostInvoiceSettlement)
+        @if ($showPreInvoiceSettlement || $showPostInvoiceSettlement)
             <dl class="card-body border-top mb-0">
-                @if ($showSuggestedDeposit)
-                    @if ($showDepositPartsRow)
-                        <div class="d-flex justify-content-between align-items-baseline gap-3 py-1">
-                            <dt class="fw-normal text-secondary">Deposit · parts</dt>
-                            <dd class="mb-0 fw-semibold ark-money">{{ $financial['suggestedDepositParts'] }}</dd>
-                        </div>
-                    @endif
-                    @if ($showDepositDiagnosticsRow)
-                        <div class="d-flex justify-content-between align-items-baseline gap-3 py-1">
-                            <dt class="fw-normal text-secondary">Deposit · diagnostics</dt>
-                            <dd class="mb-0 fw-semibold ark-money">{{ $financial['suggestedDepositDiagnostics'] }}</dd>
-                        </div>
-                    @endif
-                    <div class="d-flex justify-content-between align-items-baseline gap-3 py-1">
-                        <dt class="fw-normal text-secondary">
-                            Suggested deposit
-                            <span class="d-block small">Shop policy quote - not collected</span>
-                        </dt>
-                        <dd class="mb-0 d-flex align-items-center gap-2 fw-semibold ark-money">
-                            <button
-                                type="button"
-                                class="btn btn-link btn-sm p-0"
-                                data-ops-deposit-breakdown-open="{{ $depositBreakdownTemplateId }}"
-                            >
-                                Breakdown
-                            </button>
-                            <span data-suggested-deposit-amount="{{ $repairOrder->repair_order_id }}">{{ $financial['suggestedDeposit'] }}</span>
-                        </dd>
-                    </div>
-                @endif
                 @if ($showPreInvoiceSettlement)
                     <div class="d-flex justify-content-between align-items-baseline gap-3 py-1">
                         <dt class="fw-normal text-secondary">Deposit on file</dt>
@@ -352,11 +312,4 @@
         </div>
     @endif
 
-    @if ($showSuggestedDeposit && $depositBreakdownTemplateId)
-        @include('operations.repair-orders.partials.financial-suggested-deposit-template', [
-            'financial' => $financial,
-            'depositBreakdownTemplateId' => $depositBreakdownTemplateId,
-            'repairOrder' => $repairOrder,
-        ])
-    @endif
 </div>

@@ -69,9 +69,11 @@
                 <div>Invoice not issued</div>
             </div>
         </div>
-        <p class="small mt-2 mb-0">
-            Issue the final invoice at pickup to lock settlement. The customer can still pay more toward the remaining balance now.
-        </p>
+        @if (! ($financial['invoiceBlockingReason'] ?? null))
+            <p class="small mt-2 mb-0">
+                Issue the final invoice at pickup to lock settlement. The customer can still pay more toward the remaining balance now.
+            </p>
+        @endif
     @elseif ($oweTodayCents > 0)
         <div @class(['d-flex justify-content-between align-items-start gap-3 position-relative', 'ps-3' => $tone])>
             @if ($tone)
@@ -85,8 +87,10 @@
                 <div>Invoice not issued</div>
             </div>
         </div>
-        <p class="small mt-2 mb-0">{{ $financial['workflowHint'] }}</p>
-    @else
+        @if (! ($financial['invoiceBlockingReason'] ?? null) && filled($financial['workflowHint'] ?? null))
+            <p class="small mt-2 mb-0">{{ $financial['workflowHint'] }}</p>
+        @endif
+    @elseif (! ($financial['invoiceBlockingReason'] ?? null) && filled($financial['workflowHint'] ?? null))
         <p class="small mb-0">{{ $financial['workflowHint'] }}</p>
     @endif
     </div>
@@ -133,7 +137,7 @@
             @endif
         @endif
 
-        @if (($financial['canRecordManualDeposit'] ?? false) || ($financial['canRecordPayment'] ?? false) || ($financial['canTakePaymentCapture'] ?? false))
+        @if (($financial['canRecordPayment'] ?? false) || ((($financial['canRecordManualDeposit'] ?? false) || ($financial['canTakePaymentCapture'] ?? false)) && ! ($financial['depositSuggestedCents'] ?? 0) && ! ($financial['depositRequestedCents'] ?? 0)))
             @include('operations.repair-orders.partials.financial-payment-workspace', [
                 'repairOrder' => $repairOrder,
                 'financial' => $financial,
@@ -150,6 +154,7 @@
         @include('operations.repair-orders.partials.financial-deposit-summary', [
             'repairOrder' => $repairOrder,
             'financial' => $financial,
+            'estimateVersion' => $estimateVersion,
         ])
         @include('operations.repair-orders.partials.financial-deposit-manage-modal', [
             'repairOrder' => $repairOrder,

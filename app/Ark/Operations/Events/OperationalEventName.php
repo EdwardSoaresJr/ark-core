@@ -70,4 +70,5 @@ enum OperationalEventName: string
     case InspectionRequirementWaived = 'inspection_requirement_waived';
     case InspectionWaiverCleared = 'inspection_waiver_cleared';
     case InspectionWalkRestarted = 'inspection_walk_restarted';
+    case RepairOrderDepositWaived = 'repair_order_deposit_waived';
 }

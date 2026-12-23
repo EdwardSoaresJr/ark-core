@@ -65,12 +65,25 @@ final class RepairOrderDefaultDepositCalculator
             }
         }
 
+        $candidateTotalCents = $this->candidateTotalCents($repairOrder);
         $totalCents = $this->applyThresholds(
             $partsCents + $diagnosticsCents + $laborCents,
             $partsCents,
-            $this->candidateTotalCents($repairOrder),
+            $candidateTotalCents,
             $settings,
         );
+
+        if ($repairOrder->deposit_policy_override === ShopDepositPolicyMode::None->value) {
+            $totalCents = 0;
+        } elseif ($repairOrder->deposit_amount_kind === ShopDepositAmountKind::Fixed->value
+            && $repairOrder->deposit_fixed_cents !== null
+        ) {
+            $totalCents = $this->fixedAmountCents(
+                max(0, (int) $repairOrder->deposit_fixed_cents),
+                $candidateTotalCents,
+                $settings,
+            );
+        }
 
         return new RepairOrderDefaultDepositResult(
             enabled: true,
@@ -193,7 +206,8 @@ final class RepairOrderDefaultDepositCalculator
         int $percent,
         bool $includeTaxAndFees,
     ): RepairOrderDefaultDepositLine {
-        $sellSubtotalCents = max(0, (int) $line->subtotal_cents - (int) $line->standing_discount_cents);
+        $discountCents = max(0, (int) $line->standing_discount_cents);
+        $sellSubtotalCents = max(0, (int) $line->subtotal_cents - $discountCents);
         $taxCents = (int) $line->tax_cents;
         $shopFeeCents = (int) $line->shop_fee_cents;
         $selectionPercent = $percent > 0 ? $percent : 100;
@@ -215,6 +229,9 @@ final class RepairOrderDefaultDepositCalculator
             shopFeeCents: $includeTaxAndFees ? $shopFeeCents : 0,
             amountCents: $amountCents,
             includedByDefault: $includedByDefault,
+            discountCents: $discountCents,
+            percent: $selectionPercent,
+            includeTaxAndFees: $includeTaxAndFees,
         );
     }
 
@@ -291,5 +308,26 @@ final class RepairOrderDefaultDepositCalculator
         }
 
         return min($amountCents, max($candidateTotalCents, $amountCents));
+    }
+
+    private function fixedAmountCents(int $fixedCents, int $candidateTotalCents, ShopSettings $settings): int
+    {
+        if ($fixedCents <= 0) {
+            return 0;
+        }
+
+        if ($settings->depositMinAmountCents() > 0) {
+            $fixedCents = max($fixedCents, $settings->depositMinAmountCents());
+        }
+
+        if ($settings->depositMaxAmountCents() > 0) {
+            $fixedCents = min($fixedCents, $settings->depositMaxAmountCents());
+        }
+
+        if ($candidateTotalCents > 0) {
+            $fixedCents = min($fixedCents, $candidateTotalCents);
+        }
+
+        return $fixedCents;
     }
 }
