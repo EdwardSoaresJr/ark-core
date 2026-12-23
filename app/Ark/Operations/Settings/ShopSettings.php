@@ -1552,6 +1552,88 @@ TEXT;
         return $this->depositPolicyMode() === \App\Ark\Operations\Financial\ShopDepositPolicyMode::AutomaticTotal;
     }
 
+    /**
+     * True after the shop saved the unified calculation fields.
+     */
+    public function depositCalculationSaved(): bool
+    {
+        return $this->deposit_parts_percent !== null || $this->deposit_labor_percent !== null;
+    }
+
+    /**
+     * Parts percentage used for suggested and required deposit math.
+     * Unsaved Manual shops keep the legacy parts-inclusion rule.
+     */
+    public function depositCalculationPartsPercent(): int
+    {
+        if ($this->deposit_parts_percent !== null) {
+            return max(0, min(100, (int) $this->deposit_parts_percent));
+        }
+
+        if ($this->depositPolicyMode()->isAutomatic()) {
+            return $this->depositPartsPercent();
+        }
+
+        return $this->defaultDepositEnabled() && $this->defaultDepositIncludeParts() ? 100 : 0;
+    }
+
+    /**
+     * Labor percentage used for eligible labor lines.
+     * Unsaved Manual shops keep labor at 0 and include diagnostics separately.
+     */
+    public function depositCalculationLaborPercent(): int
+    {
+        if ($this->deposit_labor_percent !== null) {
+            return max(0, min(100, (int) $this->deposit_labor_percent));
+        }
+
+        if ($this->depositPolicyMode()->isAutomatic()) {
+            return $this->depositLaborPercent();
+        }
+
+        return 0;
+    }
+
+    public function depositCalculationDiagnosticPercent(): int
+    {
+        if (! $this->defaultDepositIncludeDiagnostics()) {
+            return 0;
+        }
+
+        $laborPercent = $this->depositCalculationLaborPercent();
+
+        return $laborPercent > 0 ? $laborPercent : 100;
+    }
+
+    /**
+     * Legacy suggested deposits always included line tax and shop fees.
+     * After the unified calculation is saved, the shop tax-and-fee flag wins.
+     */
+    public function depositCalculationIncludeTaxAndFees(): bool
+    {
+        if ($this->depositCalculationSaved() || $this->depositPolicyMode()->isAutomatic()) {
+            return $this->depositIncludeTaxAndFees();
+        }
+
+        return true;
+    }
+
+    public function depositSuggestionsEnabled(): bool
+    {
+        if ($this->depositCollectionMode() === \App\Ark\Operations\Financial\ShopDepositPolicyMode::None) {
+            return false;
+        }
+
+        if ($this->depositCalculationSaved()) {
+            return $this->depositCalculationPartsPercent() > 0
+                || $this->depositCalculationLaborPercent() > 0
+                || $this->depositCalculationDiagnosticPercent() > 0
+                || $this->depositAmountKind() === \App\Ark\Operations\Financial\ShopDepositAmountKind::Fixed;
+        }
+
+        return $this->defaultDepositEnabled();
+    }
+
     public function depositMinApprovedPartsCents(): int
     {
         return max(0, (int) ($this->deposit_min_approved_parts_cents ?? 0));

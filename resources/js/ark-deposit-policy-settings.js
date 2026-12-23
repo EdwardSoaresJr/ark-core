@@ -26,7 +26,7 @@ export function arkDepositPolicySettings(config = {}) {
             const minDeposit = Math.max(0, Math.round(Number(this.minDeposit || 0) * 100));
             const maxDeposit = Math.max(0, Math.round(Number(this.maxDeposit || 0) * 100));
 
-            if (this.policyMode !== 'automatic') {
+            if (this.policyMode === 'none') {
                 return { depositCents: 0, remainingCents: totalCents, totalCents };
             }
             if (minRepair > 0 && totalCents < minRepair) {
@@ -70,10 +70,10 @@ export function arkDepositPolicySettings(config = {}) {
         },
         previewExplanation() {
             if (this.policyMode === 'none') {
-                return 'Deposit collection is disabled. The preview shows no required deposit.';
+                return 'Deposit collection is disabled. The preview shows no suggested or required deposit.';
             }
             if (this.policyMode === 'manual') {
-                return 'Deposits are requested by staff. The automatic preview stays at zero until a deposit is requested.';
+                return 'Staff request the suggested deposit. Manual collection uses the same calculation rules as automatic collection.';
             }
             if (this.amountKind === 'fixed') {
                 return 'A fixed-dollar deposit is collected when the eligible approved base is greater than zero, then limited by the approved total and any maximum.';

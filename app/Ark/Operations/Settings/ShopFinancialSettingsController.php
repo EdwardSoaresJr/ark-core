@@ -825,43 +825,53 @@ class ShopFinancialSettingsController
             )
             : $settings->deposit_policy_mode;
 
-        $automatic = $postedMode === \App\Ark\Operations\Financial\ShopDepositPolicyMode::Automatic->value
-            || $storedMode === \App\Ark\Operations\Financial\ShopDepositPolicyMode::Automatic->value;
+        $partsPercent = array_key_exists('deposit_parts_percent', $data)
+            ? (int) round((float) $data['deposit_parts_percent'])
+            : $settings->depositCalculationPartsPercent();
+        $laborPercent = array_key_exists('deposit_labor_percent', $data)
+            ? (int) round((float) $data['deposit_labor_percent'])
+            : $settings->depositCalculationLaborPercent();
+        $includeParts = array_key_exists('default_deposit_include_parts', $data)
+            ? (bool) $data['default_deposit_include_parts']
+            : $partsPercent > 0;
+        $includeDiagnostics = (bool) ($data['default_deposit_include_diagnostics'] ?? false);
+        $suggestionsEnabled = array_key_exists('default_deposit_enabled', $data)
+            ? (bool) $data['default_deposit_enabled']
+            : ($partsPercent > 0 || $laborPercent > 0 || $includeDiagnostics);
+        $postedTaxAndFees = array_key_exists('deposit_include_tax_and_fees', $data)
+            ? (bool) $data['deposit_include_tax_and_fees']
+            : $settings->depositCalculationIncludeTaxAndFees();
+        $preserveUnsavedCalculation = ! $settings->depositCalculationSaved()
+            && $partsPercent === $settings->depositCalculationPartsPercent()
+            && $laborPercent === $settings->depositCalculationLaborPercent()
+            && $postedTaxAndFees === $settings->depositCalculationIncludeTaxAndFees();
 
         $settings->update([
-            'default_deposit_enabled' => (bool) ($data['default_deposit_enabled'] ?? false),
-            'default_deposit_include_parts' => (bool) ($data['default_deposit_include_parts'] ?? false),
-            'default_deposit_include_diagnostics' => (bool) ($data['default_deposit_include_diagnostics'] ?? false),
+            'default_deposit_enabled' => $suggestionsEnabled,
+            'default_deposit_include_parts' => $includeParts,
+            'default_deposit_include_diagnostics' => $includeDiagnostics,
             'default_deposit_diagnostic_labor_category_keys' => $diagnosticKeys,
             'deposit_policy_mode' => $storedMode,
-            'deposit_amount_kind' => $automatic
-                ? (($data['deposit_amount_kind'] ?? 'percent') === 'fixed' ? 'fixed' : 'percent')
-                : $settings->depositAmountKind()->value,
+            'deposit_amount_kind' => match ($data['deposit_amount_kind'] ?? $settings->depositAmountKind()->value) {
+                'fixed' => 'fixed',
+                'full' => 'full',
+                default => 'percent',
+            },
             'deposit_percent' => $data['deposit_percent'] ?? ($settings->depositPercent() ?: null),
-            'deposit_parts_percent' => $automatic && array_key_exists('deposit_parts_percent', $data)
-                ? (int) round((float) $data['deposit_parts_percent'])
-                : $settings->deposit_parts_percent,
-            'deposit_labor_percent' => $automatic && array_key_exists('deposit_labor_percent', $data)
-                ? (int) round((float) $data['deposit_labor_percent'])
-                : $settings->deposit_labor_percent,
-            'deposit_include_tax_and_fees' => $automatic && array_key_exists('deposit_include_tax_and_fees', $data)
-                ? (bool) $data['deposit_include_tax_and_fees']
-                : ($settings->deposit_include_tax_and_fees ?? false),
-            'deposit_min_approved_parts_cents' => $automatic
-                ? $this->nullableMoneyCents($data['deposit_min_approved_parts'] ?? null, $settings->depositMinApprovedPartsCents())
-                : $settings->deposit_min_approved_parts_cents,
-            'deposit_min_approved_repair_cents' => $automatic
-                ? $this->nullableMoneyCents($data['deposit_min_approved_repair'] ?? null, $settings->depositMinApprovedRepairCents())
-                : $settings->deposit_min_approved_repair_cents,
-            'deposit_min_amount_cents' => $automatic
-                ? $this->nullableMoneyCents($data['deposit_min_amount'] ?? null, $settings->depositMinAmountCents())
-                : $settings->deposit_min_amount_cents,
-            'deposit_max_amount_cents' => $automatic
-                ? $this->nullableMoneyCents($data['deposit_max_amount'] ?? null, $settings->depositMaxAmountCents())
-                : $settings->deposit_max_amount_cents,
-            'deposit_excluded_billing_class_keys' => $automatic
-                ? array_values($data['deposit_excluded_billing_class_keys'] ?? [])
-                : $settings->deposit_excluded_billing_class_keys,
+            'deposit_parts_percent' => $preserveUnsavedCalculation
+                ? $settings->deposit_parts_percent
+                : ($includeParts ? $partsPercent : 0),
+            'deposit_labor_percent' => $preserveUnsavedCalculation
+                ? $settings->deposit_labor_percent
+                : $laborPercent,
+            'deposit_include_tax_and_fees' => $preserveUnsavedCalculation
+                ? ($settings->deposit_include_tax_and_fees ?? false)
+                : $postedTaxAndFees,
+            'deposit_min_approved_parts_cents' => $this->nullableMoneyCents($data['deposit_min_approved_parts'] ?? null, $settings->depositMinApprovedPartsCents()),
+            'deposit_min_approved_repair_cents' => $this->nullableMoneyCents($data['deposit_min_approved_repair'] ?? null, $settings->depositMinApprovedRepairCents()),
+            'deposit_min_amount_cents' => $this->nullableMoneyCents($data['deposit_min_amount'] ?? null, $settings->depositMinAmountCents()),
+            'deposit_max_amount_cents' => $this->nullableMoneyCents($data['deposit_max_amount'] ?? null, $settings->depositMaxAmountCents()),
+            'deposit_excluded_billing_class_keys' => array_values($data['deposit_excluded_billing_class_keys'] ?? $settings->depositExcludedBillingClassKeys()),
             'deposit_voluntary_advances_enabled' => array_key_exists('deposit_voluntary_advances_enabled', $data)
                 ? (bool) $data['deposit_voluntary_advances_enabled']
                 : $settings->depositVoluntaryAdvancesEnabled(),

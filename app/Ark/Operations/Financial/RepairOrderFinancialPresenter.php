@@ -63,12 +63,26 @@ final class RepairOrderFinancialPresenter
         $postBlockingReason = $this->posting->blockingReason($repairOrder, balance: $balance, invoice: $invoice);
         $canPost = $postBlockingReason === null;
 
+        $depositPolicy = app(RepairOrderDepositPolicy::class);
+        $suggestedDepositCents = $depositPolicy->suggestedDepositCents($repairOrder);
+        $requestedDepositCents = $depositPolicy->requiredDepositCents($repairOrder);
+        $receivedDepositCents = $depositPolicy->collectedTowardDepositCents($repairOrder, $balance);
+        $outstandingRequiredDepositCents = $depositPolicy->outstandingRequiredDepositCents($repairOrder, $balance);
+        $approvedCollectibleCents = $this->depositGuard->remainingCollectableDepositCents($repairOrder, $balance);
+        $recommendedTotalCents = $this->totalsCalculator->recommendedTotalsForRead($repairOrder)->totalCents();
+        $collectedCents = max(0, $balance->unappliedDepositsCents + $balance->paymentsAppliedCents - $balance->refundsAppliedCents);
+        $approvedWorkTotalCents = $this->totalsCalculator->approvedTotalsForRead($repairOrder)->totalCents();
+        $remainingCollectibleBalanceCents = $approvedWorkTotalCents > 0
+            ? $approvedCollectibleCents
+            : max(0, $recommendedTotalCents - $collectedCents);
+
         $remainingSuggestedDepositCents = $this->depositGuard->remainingSuggestedDepositCents(
             $repairOrder,
             $balance,
         );
         $canRecordDeposit = $this->canRecordDeposit($repairOrder, $balance);
         $reservedCents = $this->reservation->reservedCents($repairOrder);
+        $remainingCollectibleBalanceCents = max(0, $remainingCollectibleBalanceCents - $reservedCents);
         $depositAvailableCents = $canRecordDeposit
             ? max(0, $this->depositGuard->remainingAllowedDepositCents($repairOrder, $balance, $position = FinancialPositionProjection::for($repairOrder)) - $reservedCents)
             : 0;
@@ -79,7 +93,6 @@ final class RepairOrderFinancialPresenter
         $suggestedDepositSatisfied = $remainingSuggestedDepositCents !== null
             && $remainingSuggestedDepositCents === 0;
 
-        $approvedWorkTotalCents = $this->totalsCalculator->approvedTotalsForRead($repairOrder)->totalCents();
         $captureAttempts = $this->paymentCaptureAttempts($repairOrder);
         $terminalWorkspaceHold = collect($captureAttempts)->contains(
             fn (array $attempt): bool => ($attempt['terminal']['blocks_form'] ?? false) === true,
@@ -281,6 +294,21 @@ final class RepairOrderFinancialPresenter
             'suggestedDepositSatisfied' => $suggestedDepositSatisfied,
             'suggestedDepositHint' => $this->suggestedDepositHint($defaultDeposit),
             'suggestedDepositBreakdown' => $this->depositWorkspaceBreakdown($depositWorkspaceLines),
+            'depositPolicyLabel' => $depositPolicy->mode($repairOrder)->label(),
+            'depositPolicyInherited' => $repairOrder->deposit_policy_override === null,
+            'depositSuggestedCents' => $suggestedDepositCents,
+            'depositSuggested' => $this->formatCents($suggestedDepositCents),
+            'depositRequestedCents' => $requestedDepositCents,
+            'depositRequested' => $this->formatCents($requestedDepositCents),
+            'depositReceivedCents' => $receivedDepositCents,
+            'depositReceived' => $this->formatCents($receivedDepositCents),
+            'depositOutstandingRequiredCents' => $outstandingRequiredDepositCents,
+            'depositOutstandingRequired' => $this->formatCents($outstandingRequiredDepositCents),
+            'depositRemainingCollectibleCents' => $remainingCollectibleBalanceCents,
+            'depositRemainingCollectible' => $this->formatCents($remainingCollectibleBalanceCents),
+            'depositApprovedCents' => $approvedWorkTotalCents,
+            'depositRecommendedCents' => $recommendedTotalCents,
+            'depositReservedCents' => $reservedCents,
             'canTakePaymentCapture' => $paymentAvailableCents > 0 || $depositAvailableCents > 0 || $terminalWorkspaceHold,
             'paymentCaptureAttempts' => $captureAttempts,
         ];

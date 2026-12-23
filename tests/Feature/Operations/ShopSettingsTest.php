@@ -660,25 +660,19 @@ test('deposit switches are checkboxes that post 0 when off and 1 when on, and re
 
     $response = $this->get(route('operations.settings.shop.edit', ['section' => 'financial', 'financial-tab' => 'deposits']))->assertOk();
 
-    foreach (['default_deposit_enabled', 'default_deposit_include_parts', 'default_deposit_include_diagnostics'] as $field) {
-        $response
-            ->assertSee('<input type="hidden" name="'.$field.'" value="0">', false)
-            ->assertSee('type="checkbox" name="'.$field.'" value="1"', false)
-            ->assertDontSee('<select name="'.$field.'"', false);
-    }
-
     $response
-        ->assertSee('Suggest a default deposit')
-        ->assertSee('Include in the deposit')
-        ->assertSee('depositEnabled: true', false)
+        ->assertSee('<input type="hidden" name="default_deposit_include_diagnostics" value="0">', false)
+        ->assertSee('type="checkbox" name="default_deposit_include_diagnostics" value="1"', false)
+        ->assertSee('Deposit collection')
+        ->assertSee('How the deposit is calculated')
         ->assertSee('depositIncludeDiagnostics: false', false)
         ->assertSee('policyMode:', false)
         ->assertSee('name="default_deposit_diagnostic_labor_category_keys[]"', false)
-        ->assertSee('Square deposit capture');
+        ->assertSee('name="deposit_parts_percent"', false)
+        ->assertSee('name="deposit_labor_percent"', false);
 
     expect($response->getContent())
-        ->toMatch('/<div x-show="depositEnabled"\s*>/')
-        ->toMatch('/<fieldset x-show="depositIncludeDiagnostics"\s+x-cloak\s+class="border rounded p-3">/');
+        ->toMatch('/<fieldset x-show="depositIncludeDiagnostics"\s+x-cloak\s+class="border rounded p-3 mt-2">/');
 });
 
 test('saving deposits with each box on or off persists exactly the posted values', function (string $enabled, string $parts, string $diagnostics) {

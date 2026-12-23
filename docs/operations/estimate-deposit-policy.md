@@ -8,7 +8,9 @@ Required deposits, staff suggestions, scheduling gates, and voluntary advance pa
 - **Manually requested.** A required deposit exists only after staff request one.
 - **Automatically calculated.** The shop sets independent percentages of approved parts and approved labor, or a fixed-dollar amount.
 
-Staff-facing suggested deposits remain conversation prep. They are not portal collection policy.
+Staff-facing suggested deposits remain conversation prep. They are not portal collection policy. Manual and automatic collection use the same calculation rules. A manual shop may show a nonzero suggested deposit while the required deposit stays zero until staff request one.
+
+Unsaved shops keep the previous suggested-deposit semantics: parts and diagnostic labor, with line tax and shop fees included. Saving the Deposits form stores the unified percentages, tax-and-fee flag, thresholds, and exclusions.
 
 ## Calculation order
 

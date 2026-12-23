@@ -18,7 +18,7 @@
             <div class="card-header align-items-start">
                 <div style="min-width: 0">
                     <h2 id="{{ $depositBreakdownTemplateId }}-title" class="card-title">Deposit line breakdown</h2>
-                    <p class="small text-secondary mb-0 mt-1">Customer sell by line. Uncheck parts to exclude; check labor to add. Tax and shop fees included when they apply.</p>
+                    <p class="small text-secondary mb-0 mt-1">Customer sell by line. Uncheck parts to exclude; check labor to add. Percentages, tax, and shop fees follow the shop deposit calculation. This preview does not request a deposit.</p>
                 </div>
                 <button type="button" class="btn-close ms-auto" aria-label="Close" data-ops-deposit-breakdown-close></button>
             </div>

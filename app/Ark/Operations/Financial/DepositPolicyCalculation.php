@@ -111,6 +111,34 @@ final class DepositPolicyCalculation
         return (int) round(max(0, $basisCents) * ($percent / 100));
     }
 
+    public function lineBasisCents(
+        int $sellSubtotalCents,
+        int $taxCents,
+        int $shopFeeCents,
+        bool $includeTaxAndFees,
+    ): int {
+        $basis = max(0, $sellSubtotalCents);
+
+        if ($includeTaxAndFees) {
+            $basis += max(0, $taxCents) + max(0, $shopFeeCents);
+        }
+
+        return $basis;
+    }
+
+    public function lineContributionCents(
+        int $sellSubtotalCents,
+        int $taxCents,
+        int $shopFeeCents,
+        int $percent,
+        bool $includeTaxAndFees,
+    ): int {
+        return $this->percentOf(
+            $this->lineBasisCents($sellSubtotalCents, $taxCents, $shopFeeCents, $includeTaxAndFees),
+            $percent,
+        );
+    }
+
     /**
      * @return array{0: int, 1: int}
      */

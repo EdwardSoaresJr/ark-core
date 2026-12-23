@@ -56,15 +56,14 @@ final class RepairOrderDepositPolicy
         );
     }
 
+    public function suggestedDepositCents(RepairOrder $repairOrder, ?ShopSettings $settings = null): int
+    {
+        return $this->defaultDepositCalculator->forRepairOrder($repairOrder, $settings)->totalCents;
+    }
+
     public function calculatedDepositCents(RepairOrder $repairOrder, ?ShopSettings $settings = null): int
     {
-        return $this->liveCalculatedDepositCents(
-            $repairOrder,
-            $this->approvedAmountCents($repairOrder) > 0
-                ? $this->approvedTotals($repairOrder)
-                : $this->totals->recommendedTotalsForRead($repairOrder),
-            $settings,
-        );
+        return $this->suggestedDepositCents($repairOrder, $settings);
     }
 
     public function freezeRequiredDepositSnapshot(RepairOrder $repairOrder, ?ShopSettings $settings = null): void
@@ -313,9 +312,18 @@ final class RepairOrderDepositPolicy
         ShopSettings $settings,
         int $approvedPartsCents,
     ): int {
-        $suggested = $this->defaultDepositCalculator->forRepairOrder($repairOrder, $settings);
-        if ($suggested->enabled && $suggested->hasAmount()) {
-            return min($suggested->totalCents, max($approvedPartsCents, $suggested->partsCents));
+        $repairOrder->loadMissing(['lines.concern']);
+        $basisCents = 0;
+        foreach ($this->defaultDepositCalculator->workspaceLines($repairOrder, $settings) as $line) {
+            if (! $line->includedByDefault) {
+                continue;
+            }
+
+            $basisCents += $line->sellSubtotalCents + $line->taxCents + $line->shopFeeCents;
+        }
+
+        if ($basisCents > 0) {
+            return min($basisCents, max($approvedPartsCents, $basisCents));
         }
 
         return $approvedPartsCents;

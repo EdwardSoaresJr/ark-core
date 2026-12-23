@@ -51,6 +51,32 @@ function initDepositBreakdownDialog(mount) {
         checkbox.addEventListener('change', recalculate);
     });
 
+    dialog.querySelector('[data-deposit-request-suggested]')?.addEventListener('click', (event) => {
+        const button = event.currentTarget;
+        const form = button.closest('form');
+        const amount = button.getAttribute('data-suggested-amount') || '';
+        const previewTotal = dialog.querySelector('[data-deposit-breakdown-total]')?.textContent || '';
+        const previewAmount = previewTotal.replace(/[^0-9.]/g, '');
+
+        if (! form) {
+            return;
+        }
+
+        const action = form.querySelector('[name="deposit_action"]');
+        const requested = form.querySelector('[name="requested_deposit"]');
+
+        if (action) {
+            action.value = 'custom_fixed';
+            action.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+
+        if (requested) {
+            requested.value = previewAmount || amount;
+        }
+
+        form.requestSubmit();
+    });
+
     recalculate();
 }
 
@@ -101,6 +127,9 @@ function openDepositBreakdown(templateId) {
     }
 
     mount.replaceChildren(template.content.cloneNode(true));
+    if (window.Alpine?.initTree) {
+        window.Alpine.initTree(mount);
+    }
     initDepositBreakdownDialog(mount);
     overlay.classList.add('is-open');
     overlay.setAttribute('aria-hidden', 'false');
@@ -112,6 +141,15 @@ function openDepositBreakdown(templateId) {
 
 export function initDepositBreakdowns() {
     document.addEventListener('click', (event) => {
+        const manageTrigger = event.target.closest('[data-ops-deposit-manage-open]');
+
+        if (manageTrigger) {
+            event.preventDefault();
+            openDepositBreakdown(manageTrigger.getAttribute('data-ops-deposit-manage-open'));
+
+            return;
+        }
+
         const openTrigger = event.target.closest('[data-ops-deposit-breakdown-open]');
 
         if (openTrigger) {
@@ -121,7 +159,7 @@ export function initDepositBreakdowns() {
             return;
         }
 
-        if (event.target.closest('[data-ops-deposit-breakdown-close]')) {
+        if (event.target.closest('[data-ops-deposit-breakdown-close], [data-ops-deposit-manage-close]')) {
             event.preventDefault();
             closeDepositBreakdown();
         }
