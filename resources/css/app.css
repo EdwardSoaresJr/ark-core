@@ -9165,6 +9165,7 @@
     .ops-deposit-manage-editor__grid {
         display: grid;
         grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
+        align-content: start;
         gap: 1rem;
         flex: 1 1 auto;
         min-height: 0;
@@ -9225,7 +9226,13 @@
 
         .ops-deposit-manage-editor__grid {
             grid-template-columns: 1fr;
+            grid-template-rows: auto auto;
             overflow: auto;
+        }
+
+        .ops-deposit-manage-editor__controls,
+        .ops-deposit-manage-editor__preview {
+            min-height: auto;
         }
 
         .ops-deposit-manage-lines {
@@ -9234,6 +9241,14 @@
 
         .ops-deposit-manage-lines table {
             min-width: 0;
+            width: 100%;
+            table-layout: fixed;
+        }
+
+        .ops-deposit-manage-lines th,
+        .ops-deposit-manage-lines td {
+            white-space: normal;
+            word-break: break-word;
         }
     }
 
