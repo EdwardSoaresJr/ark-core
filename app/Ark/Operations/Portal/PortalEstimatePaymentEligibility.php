@@ -7,6 +7,7 @@ use App\Ark\Operations\Financial\FinancialPositionProjection;
 use App\Ark\Operations\Financial\RepairOrderDepositPolicy;
 use App\Ark\Operations\Financial\RepairOrderDepositRecordingGuard;
 use App\Ark\Operations\Payments\CardPresentCaptureProjection;
+use App\Ark\Operations\Payments\PaymentCaptureSurface;
 use App\Ark\Operations\Payments\PaymentGatewayAttempt;
 use App\Ark\Operations\Payments\PaymentGatewayAttemptStatus;
 use App\Ark\Operations\Payments\RepairOrderCollectionReservation;
@@ -80,6 +81,15 @@ final class PortalEstimatePaymentEligibility
             ->where('repair_order_id', $repairOrder->id)
             ->orderByDesc('id')
             ->first();
+        $pendingEstimateAttempt = PaymentGatewayAttempt::query()
+            ->where('repair_order_id', $repairOrder->id)
+            ->where('capture_surface', PaymentCaptureSurface::PortalEstimateDeposit)
+            ->where('status', PaymentGatewayAttemptStatus::Pending)
+            ->whereNull('ledger_entry_id')
+            ->orderByDesc('id')
+            ->first();
+        $resumableEstimatePayment = $pendingEstimateAttempt instanceof PaymentGatewayAttempt
+            && $reserved === (int) $pendingEstimateAttempt->amount_cents;
 
         $paidInFull = $collectible <= 0 && $collectedCents > 0 && $outstandingDeposit <= 0;
         $processing = $reserved > 0;
@@ -88,11 +98,13 @@ final class PortalEstimatePaymentEligibility
             && ! $processing;
 
         $voluntaryAdvances = \App\Ark\Operations\Settings\ShopSettings::current()->depositVoluntaryAdvancesEnabled();
-        $voluntary = $voluntaryAdvances && $outstandingDeposit <= 0 && $availableCollectible > 0;
+        $voluntary = $voluntaryAdvances && $outstandingDeposit <= 0 && ($availableCollectible > 0 || $resumableEstimatePayment);
         $chargeCents = $outstandingDeposit > 0
             ? min($availableDeposit, $availableCollectible)
             : ($voluntaryAdvances ? $availableCollectible : 0);
-        if ($processing && $chargeCents <= 0) {
+        if ($resumableEstimatePayment) {
+            $chargeCents = (int) $pendingEstimateAttempt->amount_cents;
+        } elseif ($processing && $chargeCents <= 0) {
             $chargeCents = 0;
         }
 
@@ -117,7 +129,8 @@ final class PortalEstimatePaymentEligibility
 
         $showPayment = $online
             && $chargeCents > 0
-            && ! in_array($state, ['paid_in_full', 'online_payments_unavailable', 'payment_processing'], true);
+            && ! in_array($state, ['paid_in_full', 'online_payments_unavailable'], true)
+            && ($state !== 'payment_processing' || $resumableEstimatePayment);
         $chargeLabel = $chargeCents > 0 ? Money::ofMinor($chargeCents, 'USD')->formatTo('en_US') : null;
         $depositLabel = $outstandingDeposit > 0
             ? Money::ofMinor($outstandingDeposit, 'USD')->formatTo('en_US')
@@ -218,8 +231,10 @@ final class PortalEstimatePaymentEligibility
             ],
             'payment_processing' => [
                 'A payment is in progress.',
-                'Please wait for the current payment to finish before starting another.',
-                '',
+                $chargeLabel
+                    ? 'You can finish the payment that is already open for this estimate.'
+                    : 'Please wait for the current payment to finish before starting another.',
+                $chargeLabel ? 'Continue payment '.$chargeLabel : '',
             ],
             'paid_in_full' => [
                 'Payment received.',

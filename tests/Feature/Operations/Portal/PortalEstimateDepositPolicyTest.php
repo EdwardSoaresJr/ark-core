@@ -626,6 +626,8 @@ test('pending payment page reports processing instead of a catch-all collect err
     $this->get(route('portal.estimates.show', ['token' => depositPolicyPlainToken()]))
         ->assertOk()
         ->assertSee('A payment is in progress.')
+        ->assertSee('Continue payment')
+        ->assertSee('portal-estimate-deposit', false)
         ->assertDontSee('Nothing left to collect. Another payment is already recorded or still in progress.');
 });
 
