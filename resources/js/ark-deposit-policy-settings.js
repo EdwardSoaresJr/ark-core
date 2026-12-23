@@ -47,10 +47,11 @@ export function arkDepositPolicySettings(config = {}) {
                 partsBase = 0;
             }
             let laborBase = laborCents;
-            if (this.includeTaxAndFees && taxAndFeeCents > 0 && (partsCents + laborCents) > 0) {
-                const partsShare = Math.round(taxAndFeeCents * (partsCents / (partsCents + laborCents)));
-                partsBase += partsShare;
-                laborBase += taxAndFeeCents - partsShare;
+            if (this.includeTaxAndFees) {
+                if (partsBase > 0) {
+                    partsBase += partsTaxCents + partsFeeCents;
+                }
+                laborBase += laborTaxCents + laborFeeCents;
             }
 
             let amount = 0;
@@ -95,7 +96,7 @@ export function arkDepositPolicySettings(config = {}) {
             }
 
             const taxNote = this.includeTaxAndFees
-                ? ' Taxes and fees are included in the repair total and allocated across the parts and labor bases.'
+                ? ' Taxes and fees are included in the repair total and stay with the parts and labor amounts they belong to.'
                 : ' Taxes and fees stay in the repair total and outside the percentage bases.';
 
             return `${Number(this.partsPercent || 0)}% of parts and ${Number(this.laborPercent || 0)}% of labor.${taxNote}`;

@@ -12,10 +12,6 @@
     );
     $partsPercent = old('deposit_parts_percent', $settings->depositCalculationPartsPercent());
     $laborPercent = old('deposit_labor_percent', $settings->depositCalculationLaborPercent());
-    if ($storedKind === \App\Ark\Operations\Financial\ShopDepositAmountKind::Full && old('deposit_parts_percent') === null && old('deposit_labor_percent') === null) {
-        $partsPercent = $settings->deposit_parts_percent === null ? 100 : $partsPercent;
-        $laborPercent = $settings->deposit_labor_percent === null ? 100 : $laborPercent;
-    }
     $includeTaxAndFees = (bool) old('deposit_include_tax_and_fees', $settings->depositCalculationIncludeTaxAndFees());
     $excludedBillingClasses = old('deposit_excluded_billing_class_keys', $settings->depositExcludedBillingClassKeys());
     $billingClassOptions = collect($settings->customerTypeRows())->map(fn ($row) => ['key' => $row['key'], 'name' => $row['name']])->all();

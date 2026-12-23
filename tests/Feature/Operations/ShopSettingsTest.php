@@ -656,6 +656,10 @@ test('deposit switches are checkboxes that post 0 when off and 1 when on, and re
         'default_deposit_enabled' => true,
         'default_deposit_include_parts' => true,
         'default_deposit_include_diagnostics' => false,
+        'deposit_policy_mode' => null,
+        'deposit_amount_kind' => null,
+        'deposit_parts_percent' => null,
+        'deposit_labor_percent' => null,
     ]);
 
     $response = $this->get(route('operations.settings.shop.edit', ['section' => 'financial', 'financial-tab' => 'deposits']))->assertOk();
@@ -684,7 +688,63 @@ test('deposit switches are checkboxes that post 0 when off and 1 when on, and re
         ->assertDontSee('Full eligible amount');
 
     expect($response->getContent())
+        ->toContain('partsPercent: 100')
+        ->toContain('laborPercent: 0');
+
+    expect($response->getContent())
         ->toContain('x-show="depositIncludeDiagnostics"');
+});
+
+test('saving unsaved manual deposit settings keeps the parts-only calculation', function () {
+    $this->seed(ArkAuthorizationSeeder::class);
+    $this->actingAs(User::factory()->create()->assignRole(ArkRole::Admin->value));
+
+    ShopSettings::current()->update([
+        'deposit_policy_mode' => null,
+        'deposit_amount_kind' => null,
+        'deposit_parts_percent' => null,
+        'deposit_labor_percent' => null,
+        'deposit_include_tax_and_fees' => false,
+        'default_deposit_enabled' => true,
+        'default_deposit_include_parts' => true,
+        'default_deposit_include_diagnostics' => true,
+        'default_deposit_diagnostic_labor_category_keys' => ['diagnostic'],
+    ]);
+
+    $settings = ShopSettings::reloadCurrent();
+    expect($settings->depositCalculationPartsPercent())->toBe(100)
+        ->and($settings->depositCalculationLaborPercent())->toBe(0)
+        ->and($settings->depositCalculationIncludeTaxAndFees())->toBeTrue();
+
+    $this->patch(route('operations.settings.shop.deposits.update'), [
+        'deposit_settings_submitted' => '1',
+        'default_deposit_enabled' => '1',
+        'default_deposit_include_parts' => '1',
+        'default_deposit_include_diagnostics' => '1',
+        'default_deposit_diagnostic_labor_category_keys' => ['diagnostic'],
+        'deposit_policy_mode' => 'manual',
+        'deposit_amount_kind' => 'percent',
+        'deposit_parts_percent' => '100',
+        'deposit_labor_percent' => '0',
+        'deposit_include_tax_and_fees' => '1',
+        'deposit_min_approved_parts' => '0',
+        'deposit_min_approved_repair' => '0',
+        'deposit_min_amount' => '0',
+        'deposit_max_amount' => '0',
+        'deposit_required_before_scheduling' => '0',
+        'deposit_required_before_ordering_parts' => '0',
+        'deposit_required_before_starting_repairs' => '0',
+        'deposit_voluntary_advances_enabled' => '1',
+    ])->assertRedirect(route('operations.settings.shop.edit'))
+        ->assertSessionHasNoErrors();
+
+    $settings = ShopSettings::reloadCurrent();
+
+    expect($settings->deposit_parts_percent)->toBeNull()
+        ->and($settings->deposit_labor_percent)->toBeNull()
+        ->and($settings->depositCalculationPartsPercent())->toBe(100)
+        ->and($settings->depositCalculationLaborPercent())->toBe(0)
+        ->and($settings->depositCalculationIncludeTaxAndFees())->toBeTrue();
 });
 
 test('saving deposits with each box on or off persists exactly the posted values', function (string $enabled, string $parts, string $diagnostics) {
