@@ -119,6 +119,7 @@
                 ])
                 @include('portal.partials._authorization-next-steps', [
                     'eligibility' => $paymentEligibility,
+                    'paymentNotice' => $paymentNotice ?? null,
                 ])
             @elseif ($latestRecordedApproval && ! $canAuthorize)
                 @include('portal.partials._authorization-record', [
@@ -129,6 +130,7 @@
                 ])
                 @include('portal.partials._authorization-next-steps', [
                     'eligibility' => $paymentEligibility,
+                    'paymentNotice' => $paymentNotice ?? null,
                 ])
             @elseif ($presentedWorkIsFullyApproved && ! $canAuthorize)
                 <div class="mt-6 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
@@ -137,6 +139,7 @@
                 </div>
                 @include('portal.partials._authorization-next-steps', [
                     'eligibility' => $paymentEligibility,
+                    'paymentNotice' => $paymentNotice ?? null,
                 ])
             @endif
 
@@ -393,7 +396,7 @@
                     <div class="portal-estimate-mobile-bar__inner flex items-center justify-between gap-4">
                         <div class="min-w-0">
                             @if ($showDeposit && filled($depositAmountLabel))
-                                <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">{{ ($paymentEligibility['voluntary'] ?? false) ? 'Advance payment' : 'Amount available' }}</p>
+                                <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">{{ ($paymentEligibility['voluntary'] ?? false) ? 'Advance payment' : 'Deposit due' }}</p>
                                 <p class="text-xl font-black tabular-nums tracking-tight text-slate-950">{{ $depositAmountLabel }}</p>
                             @elseif ($canAuthorize)
                                 <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Approved total</p>

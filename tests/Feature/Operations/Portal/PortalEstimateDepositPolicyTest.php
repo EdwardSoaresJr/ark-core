@@ -686,6 +686,60 @@ test('ordering parts is blocked only when policy requires an outstanding deposit
         ->partsOrderingBlockedReason($repairOrder->fresh()))->toBeNull();
 });
 
+test('partial and paid portal pages keep one payment status instead of repeating approval copy', function () {
+    fakeHostedPlatformPaymentCapture();
+    [$repairOrder, , $concern] = depositPolicyRepairOrder(laborCents: 16000);
+    authorizeDepositPolicyEstimate($concern);
+
+    $this->get(route('portal.estimates.show', ['token' => depositPolicyPlainToken()]))
+        ->assertOk()
+        ->assertSee('Thank you for approving your estimate.')
+        ->assertSee('Advance payment', false)
+        ->assertDontSee('Deposit due', false);
+
+    app(RecordLedgerEntryAction::class)->recordDeposit(
+        $repairOrder->fresh(),
+        5000,
+        PaymentMethod::Cash,
+    );
+
+    $this->get(route('portal.estimates.show', ['token' => depositPolicyPlainToken()]))
+        ->assertOk()
+        ->assertSee('Partial payment received')
+        ->assertSee('$110.00 remaining')
+        ->assertDontSee('Thank you for approving your estimate.')
+        ->assertDontSee('No deposit is required. You may make an advance payment toward your approved repairs.');
+
+    app(RecordLedgerEntryAction::class)->recordDeposit(
+        $repairOrder->fresh(),
+        11000,
+        PaymentMethod::Cash,
+    );
+
+    $html = $this->get(route('portal.estimates.show', ['token' => depositPolicyPlainToken()]))
+        ->assertOk()
+        ->assertSee('Payment received')
+        ->assertSee('we received your $160.00 payment')
+        ->assertSee('has your approval and payment')
+        ->assertDontSee('Thank you — this approved estimate is paid in full.')
+        ->getContent();
+
+    expect(substr_count($html, 'Payment received'))->toBe(1);
+});
+
+test('required deposit mobile bar labels the outstanding amount as deposit due', function () {
+    fakeHostedPlatformPaymentCapture();
+    [$repairOrder, , $concern] = depositPolicyRepairOrder(laborCents: 12000, partsCents: 20000);
+    authorizeDepositPolicyEstimate($concern);
+    $repairOrder->forceFill(['requested_deposit_cents' => 20000])->save();
+
+    $this->get(route('portal.estimates.show', ['token' => depositPolicyPlainToken()]))
+        ->assertOk()
+        ->assertSee('Deposit due', false)
+        ->assertSee('Pay requested deposit')
+        ->assertDontSee('Amount available', false);
+});
+
 test('approved portal layout keeps one contact panel and no stepper', function () {
     fakeHostedPlatformPaymentCapture();
     [, , $concern] = depositPolicyRepairOrder(laborCents: 63878);
