@@ -341,6 +341,30 @@ test('satisfied deposit still allows voluntary payment of the remaining approved
         ->and($eligibility['charge_cents'])->toBe(10000);
 });
 
+test('a reissued estimate link does not resume another token pending payment', function () {
+    fakeHostedPlatformPaymentCapture();
+    [$repairOrder, $token, $concern] = depositPolicyRepairOrder(laborCents: 63878);
+    authorizeDepositPolicyEstimate($concern);
+    $approval = ApprovalEvent::query()->sole();
+
+    $this->postJson(route('portal.estimates.deposits.store', ['token' => depositPolicyPlainToken()]), [
+        'approval_id' => $approval->id,
+    ])->assertOk();
+
+    $replacement = EstimateAccessToken::createForPlainToken($repairOrder, str_repeat('c', 64));
+    $eligibility = app(PortalEstimatePaymentEligibility::class)->forRepairOrder(
+        $repairOrder->fresh(),
+        accessTokenId: $replacement->id,
+    );
+
+    expect($eligibility['state'])->toBe('payment_processing')
+        ->and($eligibility['show_payment'])->toBeFalse();
+
+    $this->postJson(route('portal.estimates.deposits.store', ['token' => str_repeat('c', 64)]), [
+        'approval_id' => $approval->id,
+    ])->assertStatus(422);
+});
+
 test('pending estimate payment resumes instead of reporting nothing left to collect', function () {
     fakeHostedPlatformPaymentCapture();
     [$repairOrder, $token, $concern] = depositPolicyRepairOrder(laborCents: 63878);
@@ -376,6 +400,12 @@ test('failed and canceled attempts do not consume the collectible balance', func
     PaymentGatewayAttempt::query()->whereKey($first->json('attempt.id'))->update([
         'status' => $status->value,
     ]);
+
+    $eligibility = app(PortalEstimatePaymentEligibility::class)->forRepairOrder($repairOrder->fresh());
+    expect($eligibility['state'])->toBe('payment_failed_or_canceled')
+        ->and($eligibility['headline'])->toBe('The last payment did not complete.')
+        ->and($eligibility['action_label'])->toContain('Pay toward approved repairs')
+        ->and($eligibility['action_label'])->not->toContain('Pay deposit');
 
     $retry = $this->postJson(route('portal.estimates.deposits.store', ['token' => depositPolicyPlainToken()]), [
         'approval_id' => $approval->id,

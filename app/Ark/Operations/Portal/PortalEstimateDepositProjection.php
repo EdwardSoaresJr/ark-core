@@ -48,14 +48,14 @@ final class PortalEstimateDepositProjection
         ?array $sessionFlash,
     ): array {
         $balance = $repairOrder->balanceDue();
-        $eligibility = $this->paymentEligibility->forRepairOrder($repairOrder);
+        $eligibility = $this->paymentEligibility->forRepairOrder($repairOrder, accessTokenId: $accessToken?->id);
         $unappliedDeposits = $balance->unappliedDepositsCents;
         $payingRemainingBase = $eligibility['outstanding_deposit_cents'] <= 0 && $unappliedDeposits > 0;
         $paymentNotice = $this->paymentNotice($repairOrder, $balance);
         $collectionSummary = $this->legacyCollectionSummary($paymentNotice);
 
         if (is_array($sessionFlash) && isset($sessionFlash['approval_id'])) {
-            $payload = $this->withLiveCharge($repairOrder, $sessionFlash);
+            $payload = $this->withLiveCharge($repairOrder, $sessionFlash, $accessToken);
             $fullyCollected = $this->fullyCollected($payload);
 
             return [
@@ -92,7 +92,7 @@ final class PortalEstimateDepositProjection
             ];
         }
 
-        $payload = $this->withLiveCharge($repairOrder, $this->authorizationPayload($repairOrder, $approval));
+        $payload = $this->withLiveCharge($repairOrder, $this->authorizationPayload($repairOrder, $approval), $accessToken);
         $fullyCollected = $this->fullyCollected($payload);
 
         return [
@@ -114,10 +114,10 @@ final class PortalEstimateDepositProjection
      * @param  array<string, mixed>  $payload
      * @return array<string, mixed>
      */
-    private function withLiveCharge(RepairOrder $repairOrder, array $payload): array
+    private function withLiveCharge(RepairOrder $repairOrder, array $payload, ?EstimateAccessToken $accessToken): array
     {
         $approvedCents = (int) ($payload['approved_amount_cents'] ?? 0);
-        $eligibility = $this->paymentEligibility->forRepairOrder($repairOrder, $approvedCents);
+        $eligibility = $this->paymentEligibility->forRepairOrder($repairOrder, $approvedCents, $accessToken?->id);
         $chargeCents = (int) $eligibility['charge_cents'];
         $payload['payment_state'] = $eligibility['state'];
         $payload['required_deposit_cents'] = $eligibility['required_deposit_cents'];

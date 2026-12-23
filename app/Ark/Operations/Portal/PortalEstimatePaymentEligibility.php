@@ -51,7 +51,7 @@ final class PortalEstimatePaymentEligibility
      *     charge_label: ?string,
      * }
      */
-    public function forRepairOrder(RepairOrder $repairOrder, ?int $presentedApprovedCents = null): array
+    public function forRepairOrder(RepairOrder $repairOrder, ?int $presentedApprovedCents = null, ?int $accessTokenId = null): array
     {
         $this->reservation->releaseExpiredPortalEstimateAttempts($repairOrder);
         $repairOrder = $repairOrder->fresh() ?? $repairOrder;
@@ -89,7 +89,8 @@ final class PortalEstimatePaymentEligibility
             ->orderByDesc('id')
             ->first();
         $resumableEstimatePayment = $pendingEstimateAttempt instanceof PaymentGatewayAttempt
-            && $reserved === (int) $pendingEstimateAttempt->amount_cents;
+            && $reserved === (int) $pendingEstimateAttempt->amount_cents
+            && ($accessTokenId === null || (int) $pendingEstimateAttempt->estimate_access_token_id === $accessTokenId);
 
         $paidInFull = $collectible <= 0 && $collectedCents > 0 && $outstandingDeposit <= 0;
         $processing = $reserved > 0;
@@ -211,7 +212,7 @@ final class PortalEstimatePaymentEligibility
                     : "We'll be in touch to coordinate your repairs.",
                 $voluntary && $chargeLabel ? 'Pay toward approved repairs' : '',
             ],
-            'deposit_requested_outstanding', 'deposit_partially_paid', 'payment_failed_or_canceled' => [
+            'deposit_requested_outstanding', 'deposit_partially_paid' => [
                 $depositLabel
                     ? 'A deposit of '.$depositLabel.' has been requested for your approved repairs.'
                     : 'A deposit has been requested for your approved repairs.',
@@ -222,6 +223,24 @@ final class PortalEstimatePaymentEligibility
                         : 'You can pay the requested deposit now, or contact the shop with questions.'),
                 $chargeLabel ? 'Pay deposit '.$chargeLabel : 'Pay deposit',
             ],
+            'payment_failed_or_canceled' => $outstandingDepositCents > 0
+                ? [
+                    $depositLabel
+                        ? 'A deposit of '.$depositLabel.' has been requested for your approved repairs.'
+                        : 'A deposit has been requested for your approved repairs.',
+                    'The last deposit payment did not complete. You can try again, or contact the shop with questions.',
+                    $chargeLabel ? 'Pay deposit '.$chargeLabel : 'Pay deposit',
+                ]
+                : [
+                    'The last payment did not complete.',
+                    $voluntary
+                        ? 'You can try the advance payment again, or contact the shop with questions.'
+                        : 'Contact the shop with questions.',
+                    $voluntary && $chargeLabel
+                        ? (($requiredDepositCents > 0 ? 'Pay remaining balance ' : 'Pay toward approved repairs '))
+                            .$chargeLabel
+                        : '',
+                ],
             'deposit_satisfied', 'approved_balance_outstanding' => [
                 'Thank you for approving your estimate.',
                 $voluntary

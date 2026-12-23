@@ -59,7 +59,7 @@ final class InitiatePortalEstimateDepositAction
                 return $pending;
             }
 
-            $state = $this->eligibility->forRepairOrder($repairOrder, $approval->approved_amount_cents);
+            $state = $this->eligibility->forRepairOrder($repairOrder, $approval->approved_amount_cents, $accessToken->id);
             $maxChargeCents = (int) $state['charge_cents'];
 
             abort_if($maxChargeCents <= 0, 422, $state['blocking_message'] ?? 'This approved estimate has no remaining collectible balance.');
