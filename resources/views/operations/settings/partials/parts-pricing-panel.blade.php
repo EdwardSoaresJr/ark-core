@@ -51,9 +51,15 @@
     }
     [data-parts-pricing-method="progressive"] [data-parts-matrix-brackets],
     [data-parts-pricing-method="progressive"] [data-parts-matrix-bracket-actions],
+    [data-parts-pricing-method="progressive"] [data-parts-matrix-mobile-hint],
     [data-parts-pricing-method="target_gross_margin"] [data-parts-matrix-brackets],
-    [data-parts-pricing-method="target_gross_margin"] [data-parts-matrix-bracket-actions] {
+    [data-parts-pricing-method="target_gross_margin"] [data-parts-matrix-bracket-actions],
+    [data-parts-pricing-method="target_gross_margin"] [data-parts-matrix-mobile-hint] {
         display: none;
+    }
+    [data-parts-pricing-method="progressive"] [data-parts-matrix-editor] .card,
+    [data-parts-pricing-method="target_gross_margin"] [data-parts-matrix-editor] .card {
+        min-height: 0;
     }
 </style>
 
@@ -118,6 +124,10 @@
     <section id="parts-pricing-panel-rules" role="tabpanel" aria-labelledby="parts-pricing-tab-rules" x-show="pricingTab === 'rules'" data-parts-pricing-rules>
         <p class="text-secondary small">Select a pricing group, then choose its method. Only the controls for that method are shown.</p>
 
+        <div class="mb-3">
+            @include('operations.settings.partials.parts-matrices-panel', ['partsMatricesEmbedded' => true])
+        </div>
+
         <div class="row g-3 mb-3">
             <div class="col-12 col-md-4">
                 <label class="form-label" for="parts-pricing-method">Pricing Method</label>
@@ -142,9 +152,6 @@
         </div>
 
         <p class="small text-secondary mb-2" x-show="method === 'matrix'">Parts Matrix is the traditional editor. Markup is what you set. Margin is calculated from that markup. Bracket edits save to live matrix policy.</p>
-        <div class="mb-3">
-            @include('operations.settings.partials.parts-matrices-panel', ['partsMatricesEmbedded' => true])
-        </div>
 
         <div class="row g-3 mt-1" x-show="method === 'target_gross_margin'" x-cloak>
             <div class="col-12 col-md-4">
@@ -211,8 +218,10 @@
                     <line class="axis" x1="52" y1="16" x2="52" y2="236"></line>
                     <line class="axis" x1="52" y1="236" x2="540" y2="236"></line>
                     <text x="8" y="20" x-text="chartMaxSellLabel()"></text>
+                    <text x="8" y="128" x-text="chartMidSellLabel()"></text>
                     <text x="8" y="236">$0</text>
                     <text x="52" y="258">$0</text>
+                    <text x="286" y="258" x-text="chartMidCostLabel()"></text>
                     <text x="500" y="258" x-text="chartMaxCostLabel()"></text>
                     <text x="250" y="274">Acquisition cost</text>
                     <text transform="translate(14 160) rotate(-90)">Selling price</text>
@@ -302,19 +311,39 @@
                 </template>
                 <template x-if="editingCategory()?.policy === 'progressive'">
                     <div class="mb-3">
-                        <div class="form-hint mb-2">Dedicated reference points for this category. These stay independent of the general progressive adjustment unless you change them here.</div>
-                        <template x-for="(point, pointIndex) in (editingCategory()?.progressive_points || [])" :key="'edit-point-' + pointIndex">
-                            <div class="row g-2 mb-2">
-                                <div class="col-6">
-                                    <label class="form-label" :for="'parts-category-edit-cost-' + pointIndex">Acquisition cost</label>
-                                    <input class="form-control" :id="'parts-category-edit-cost-' + pointIndex" inputmode="decimal" :value="point.cost" @input="updateEditingPoint(pointIndex, 'cost', $event.target.value)">
-                                </div>
-                                <div class="col-6">
-                                    <label class="form-label" :for="'parts-category-edit-sell-' + pointIndex">Selling price</label>
-                                    <input class="form-control" :id="'parts-category-edit-sell-' + pointIndex" inputmode="decimal" :value="point.sell" @input="updateEditingPoint(pointIndex, 'sell', $event.target.value)">
-                                </div>
+                        <div class="form-hint mb-2">Dedicated reference points stay with this category. The general progressive adjustment does not rewrite them.</div>
+                        <div class="mb-3">
+                            <label class="form-label" for="parts-category-edit-adjustment">Gross profit adjustment</label>
+                            <div class="input-group">
+                                <input id="parts-category-edit-adjustment" class="form-control" inputmode="decimal" :value="editingCategory()?.gross_profit_adjustment || '100.00'" @input="updateEditingCategory('gross_profit_adjustment', $event.target.value)">
+                                <span class="input-group-text">%</span>
                             </div>
-                        </template>
+                            <div class="form-hint" x-text="categoryAdjustmentHelp()"></div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>Acquisition cost</th>
+                                        <th>Baseline sell</th>
+                                        <th>Adjusted sell</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <template x-for="(point, pointIndex) in (editingCategory()?.progressive_points || [])" :key="'edit-point-' + pointIndex">
+                                        <tr>
+                                            <td><input class="form-control form-control-sm" :id="'parts-category-edit-cost-' + pointIndex" inputmode="decimal" :value="point.cost" @input="updateEditingPoint(pointIndex, 'cost', $event.target.value)" :aria-label="'Acquisition cost ' + (pointIndex + 1)"></td>
+                                            <td><input class="form-control form-control-sm" :id="'parts-category-edit-sell-' + pointIndex" inputmode="decimal" :value="point.sell" @input="updateEditingPoint(pointIndex, 'sell', $event.target.value)" :aria-label="'Baseline selling price ' + (pointIndex + 1)"></td>
+                                            <td x-text="categoryAdjustedSell(point)"></td>
+                                            <td class="text-end">
+                                                <button type="button" class="btn btn-sm btn-outline-secondary" @click="removeEditingPoint(pointIndex)" :disabled="(editingCategory()?.progressive_points || []).length <= 2">Remove</button>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
                         <button type="button" class="btn btn-sm btn-outline-secondary" @click="addEditingPoint()">Add reference point</button>
                     </div>
                 </template>
@@ -745,8 +774,7 @@
         </div>
 
         <div class="d-flex flex-wrap gap-2">
-            <button type="button" class="btn btn-outline-secondary" @click="saveDraft()">Save Draft</button>
-            <button type="button" class="btn btn-outline-secondary" @click="saveCategoryDraft()">Save category draft</button>
+            <button type="button" class="btn btn-outline-secondary" @click="saveReviewedDrafts()">Save Draft</button>
             <button type="button" class="btn btn-primary" @click="activateReviewed()" :disabled="!activateGeneral && !activateCategories">Activate Pricing</button>
         </div>
     </section>
@@ -808,7 +836,7 @@
             scenarioOrder: [
                 { key: 'actual_historical', short: 'Historical actual' },
                 { key: 'current_matrix', short: 'Active pricing' },
-                { key: 'progressive', short: 'Progressive' },
+                { key: 'progressive', short: 'Draft general' },
                 { key: 'category_strategy', short: 'Draft categories' },
                 { key: 'category_strategy_preserve_overrides', short: 'Keep overrides' },
                 { key: 'target_gross_margin', short: 'Target margin' },
@@ -1113,6 +1141,35 @@
                 this.customCategoryName = '';
                 this.customCategoryKeywords = '';
             },
+            async saveReviewedDrafts() {
+                await this.saveDraft();
+                if (this.errors.length) return;
+                await this.saveCategoryDraft();
+            },
+            categoryAdjustmentHelp() {
+                const value = Number(this.editingCategory()?.gross_profit_adjustment || '100.00');
+                if (! Number.isFinite(value)) {
+                    return '100% keeps baseline gross profit dollars. This is not a markup or margin.';
+                }
+                const delta = (value - 100).toFixed(2).replace(/\.00$/, '');
+                if (value === 100) {
+                    return '100% keeps this category’s baseline gross profit dollars. This is not a markup or margin.';
+                }
+                const direction = value > 100 ? 'adds ' + delta + '%' : 'keeps ' + value + '%';
+                return value + '% ' + direction + ' of this category’s baseline gross profit dollars. This is not a ' + value + '% markup or margin.';
+            },
+            categoryAdjustedSell(point) {
+                const cost = Number(point.cost);
+                const sell = Number(point.sell);
+                const adjustment = Number(this.editingCategory()?.gross_profit_adjustment || '100.00');
+                if (! Number.isFinite(cost) || ! Number.isFinite(sell) || ! Number.isFinite(adjustment)) return '—';
+                return '$' + (cost + ((sell - cost) * (adjustment / 100))).toFixed(2);
+            },
+            removeEditingPoint(index) {
+                const category = this.editingCategory();
+                if (! category || (category.progressive_points || []).length <= 2) return;
+                category.progressive_points.splice(index, 1);
+            },
             async saveCategoryDraft() {
                 const { response, payload } = await this.post('/app/settings/shop/parts-pricing/categories/draft', {
                     policies: this.categoryPayload(),
@@ -1326,6 +1383,12 @@
             },
             chartMaxSellLabel() {
                 return this.money(this.chartScale().maxSell);
+            },
+            chartMidCostLabel() {
+                return this.money(Math.round(this.chartScale().maxCost / 2));
+            },
+            chartMidSellLabel() {
+                return this.money(Math.round(this.chartScale().maxSell / 2));
             },
             get baselinePolyline() {
                 return this.polylineFor(this.baselineCurve || []);
