@@ -38,6 +38,12 @@ final class LearnArkAdminArticles
                 'view' => 'operations.learn.admin.financial-rules',
             ],
             [
+                'slug' => 'parts-pricing',
+                'title' => 'Parts pricing',
+                'summary' => 'Pricing groups, category rules, comparison, and activation.',
+                'view' => 'operations.learn.admin.parts-pricing',
+            ],
+            [
                 'slug' => 'workflow-defaults',
                 'title' => 'Workflow defaults',
                 'summary' => 'Recommendation intent, note privacy, visit mode labels.',

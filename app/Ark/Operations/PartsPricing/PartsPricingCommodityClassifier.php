@@ -42,6 +42,19 @@ final class PartsPricingCommodityClassifier
      */
     public function classify(?string $matrixKey, ?string $description, array $metadata = [], array $categoryPolicies = []): array
     {
+        return $this->withoutArchived(
+            $this->matchCategory($matrixKey, $description, $metadata, $categoryPolicies),
+            $categoryPolicies,
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $metadata
+     * @param  list<array<string, mixed>>  $categoryPolicies
+     * @return array{category: string, confidence: 'matrix'|'structured'|'high'|'low'|'none', reason: string}
+     */
+    private function matchCategory(?string $matrixKey, ?string $description, array $metadata, array $categoryPolicies): array
+    {
         $key = strtolower(trim((string) $matrixKey));
         if ($key === 'fluids') {
             return ['category' => self::FLUIDS, 'confidence' => 'matrix', 'reason' => 'pricing_matrix_key=fluids'];
@@ -109,6 +122,38 @@ final class PartsPricingCommodityClassifier
         }
 
         return ['category' => self::UNCLASSIFIED, 'confidence' => 'none', 'reason' => 'no commodity pattern matched'];
+    }
+
+    /**
+     * @param  array<string, mixed>  $metadata
+     * @param  list<array<string, mixed>>  $categoryPolicies
+     * @return array{category: string, confidence: string, reason: string, overlaps: list<array{category: string, reason: string}>}
+     */
+    public function explain(?string $matrixKey, ?string $description, array $metadata = [], array $categoryPolicies = []): array
+    {
+        $matched = $this->classify($matrixKey, $description, $metadata, $categoryPolicies);
+        $overlaps = [];
+        $text = strtolower(trim((string) $description));
+
+        foreach ($categoryPolicies as $policy) {
+            if (! is_array($policy) || ($policy['archived'] ?? false) === true) {
+                continue;
+            }
+            foreach ($policy['classification_keywords'] ?? [] as $keyword) {
+                $keyword = strtolower(trim((string) $keyword));
+                if ($keyword !== '' && $text !== '' && str_contains($text, $keyword) && ($policy['key'] ?? '') !== $matched['category']) {
+                    $overlaps[] = [
+                        'category' => (string) $policy['key'],
+                        'reason' => 'keyword "'.$keyword.'" also matches, but '.$matched['reason'].' takes precedence',
+                    ];
+                }
+            }
+        }
+
+        return [
+            ...$matched,
+            'overlaps' => $overlaps,
+        ];
     }
 
     /**
@@ -283,7 +328,7 @@ final class PartsPricingCommodityClassifier
         }
 
         foreach ($categoryPolicies as $policy) {
-            if (! is_array($policy)) {
+            if (! is_array($policy) || ($policy['archived'] ?? false) === true) {
                 continue;
             }
             $keys = $policy['match_matrix_keys'] ?? [];
@@ -306,7 +351,7 @@ final class PartsPricingCommodityClassifier
     private function customKeywordCategory(string $text, array $categoryPolicies): ?array
     {
         foreach ($categoryPolicies as $policy) {
-            if (! is_array($policy) || ($policy['custom'] ?? false) !== true) {
+            if (! is_array($policy) || ($policy['archived'] ?? false) === true) {
                 continue;
             }
             foreach ($policy['classification_keywords'] ?? [] as $keyword) {
@@ -315,13 +360,35 @@ final class PartsPricingCommodityClassifier
                     return [
                         'category' => (string) $policy['key'],
                         'confidence' => 'high',
-                        'reason' => 'custom category keyword',
+                        'reason' => (($policy['custom'] ?? false) === true ? 'custom category keyword' : 'category keyword').' "'.$keyword.'"',
                     ];
                 }
             }
         }
 
         return null;
+    }
+
+    /**
+     * @param  array{category: string, confidence: string, reason: string}  $classified
+     * @param  list<array<string, mixed>>  $categoryPolicies
+     * @return array{category: string, confidence: string, reason: string}
+     */
+    private function withoutArchived(array $classified, array $categoryPolicies): array
+    {
+        if ($classified['category'] === self::UNCLASSIFIED) {
+            return $classified;
+        }
+
+        if (PartsPricingCategoryCatalog::isArchived($classified['category'], $categoryPolicies)) {
+            return [
+                'category' => self::UNCLASSIFIED,
+                'confidence' => 'none',
+                'reason' => $classified['category'].' is archived, so the assigned pricing group applies',
+            ];
+        }
+
+        return $classified;
     }
 
     /**

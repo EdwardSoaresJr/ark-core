@@ -8,6 +8,7 @@
             'key' => $matrix['key'],
             'name' => $matrix['name'],
             'is_default' => ($matrix['key'] === $defaultPartsMatrixKey) || (bool) ($matrix['is_default'] ?? false),
+            'pricing_method' => $matrix['pricing_method'] ?? 'matrix',
             'index' => $index,
             'rows' => collect($matrix['rows'] ?? [])
                 ->values()
@@ -349,6 +350,12 @@
                         >
                             <span class="ops-financial-master-detail__nav-label" x-text="matrix.name"></span>
                             <span class="badge bg-secondary-lt" x-show="matrix.key === defaultPartsMatrixKey" x-cloak>Default</span>
+                            @if ($partsMatricesEmbedded)
+                                <span class="small text-secondary mt-1" style="display:block" x-text="'Active: ' + ({ matrix: 'Parts Matrix', target_gross_margin: 'Target Gross Margin', progressive: 'Progressive Pricing' }[matrix.pricing_method] || 'Parts Matrix')"></span>
+                                @if (is_array($settings->parts_pricing_draft) && filled($settings->parts_pricing_draft['key'] ?? null))
+                                    <span class="small" style="display:block" x-show="matrix.key === @js($settings->parts_pricing_draft['key'])" x-cloak>Draft: {{ ['matrix' => 'Parts Matrix', 'target_gross_margin' => 'Target Gross Margin', 'progressive' => 'Progressive Pricing'][$settings->parts_pricing_draft['pricing_method'] ?? 'matrix'] ?? 'Parts Matrix' }}</span>
+                                @endif
+                            @endif
                         </button>
                     </template>
                 </div>

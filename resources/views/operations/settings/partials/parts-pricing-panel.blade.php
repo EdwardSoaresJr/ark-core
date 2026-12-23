@@ -16,6 +16,7 @@
     $partsCategoryDraftSaved = is_array($settings->parts_category_pricing_draft);
     $partsPricingDefaultMatrix = $settings->defaultPartsMatrix();
     $partsPricingActiveMethod = $partsPricingDefaultMatrix['pricing_method'] ?? 'matrix';
+    $partsPricingLearnMore = route('operations.learn.show', ['role' => 'admin', 'article' => 'parts-pricing']);
 @endphp
 
 <style>
@@ -27,12 +28,75 @@
     }
     .ops-parts-pricing-chart {
         width: 100%;
+        max-width: 42rem;
         height: auto;
+        max-height: 16.5rem;
         color: var(--tblr-primary, #206bc4);
     }
     .ops-parts-pricing-chart text {
         fill: var(--tblr-secondary);
-        font-size: 11px;
+        font-size: 12px;
+    }
+    .ops-parts-pricing-calculated {
+        background: var(--tblr-bg-surface-secondary, #f6f8fb);
+        color: var(--tblr-secondary);
+        border-radius: 0.25rem;
+        padding: 0.25rem 0.4rem;
+        display: inline-block;
+        min-width: 4.5rem;
+    }
+    .ops-parts-pricing-rules-layout .ops-financial-master-detail {
+        margin-bottom: 0;
+    }
+    @media (min-width: 992px) {
+        .ops-parts-pricing-rules-layout {
+            display: grid;
+            grid-template-columns: 240px minmax(0, 1fr);
+            gap: 1rem;
+            align-items: start;
+        }
+        .ops-parts-pricing-rules-layout .ops-financial-master-detail {
+            display: contents;
+        }
+        .ops-parts-pricing-rules-layout .ops-financial-master-detail__nav {
+            grid-column: 1;
+            grid-row: 1 / span 12;
+        }
+        .ops-parts-pricing-rules-layout .ops-financial-master-detail__editor,
+        .ops-parts-pricing-rules-detail {
+            grid-column: 2;
+        }
+    }
+    .ops-parts-category-drawer {
+        position: fixed;
+        inset: 0;
+        z-index: 1050;
+    }
+    .ops-parts-category-drawer__backdrop {
+        position: absolute;
+        inset: 0;
+        background: rgb(15 23 42 / 0.35);
+    }
+    .ops-parts-category-drawer__panel {
+        position: absolute;
+        top: 0;
+        right: 0;
+        height: 100%;
+        width: min(36rem, 100%);
+        background: var(--tblr-bg-surface, #fff);
+        box-shadow: -8px 0 24px rgb(15 23 42 / 0.16);
+        display: flex;
+        flex-direction: column;
+    }
+    .ops-parts-category-drawer__body {
+        overflow: auto;
+        padding: 1rem;
+        flex: 1 1 auto;
+    }
+    @media (max-width: 767.98px) {
+        .ops-parts-category-drawer__panel {
+            width: 100%;
+        }
     }
     .ops-parts-pricing-chart .axis {
         stroke: var(--tblr-border-color);
@@ -48,6 +112,22 @@
         fill: none;
         stroke: currentColor;
         stroke-width: 2.5;
+    }
+    .ops-parts-pricing-legend {
+        display: inline-block;
+        width: 1.25rem;
+        height: 0;
+        border-top: 2px solid currentColor;
+        margin-right: 0.35rem;
+        vertical-align: middle;
+    }
+    .ops-parts-pricing-legend.baseline {
+        border-top-style: dashed;
+        color: var(--tblr-secondary);
+    }
+    .ops-parts-pricing-legend.active {
+        border-top-style: dotted;
+        color: var(--tblr-secondary);
     }
     [data-parts-pricing-method="progressive"] [data-parts-matrix-brackets],
     [data-parts-pricing-method="progressive"] [data-parts-matrix-bracket-actions],
@@ -108,10 +188,12 @@
 
     <details class="mb-3">
         <summary class="fw-medium">How parts pricing works</summary>
-        <div class="small text-secondary mt-2">
-            <p class="mb-2">Markup is gross profit divided by acquisition cost. Margin is gross profit divided by selling price. A part that costs $100 and sells for $150 has a 50% markup and a 33.3% margin.</p>
-            <p class="mb-2">Parts Matrix uses cost brackets. Target Gross Margin aims for one margin on every part. Progressive Pricing follows reference prices, so nearby costs do not jump at a bracket edge.</p>
-            <p class="mb-0">Save Draft keeps a proposal. Activate Pricing changes new work only. Existing repair orders keep their stored prices. Traditional matrix shops can stay on Pricing Rules and ignore Categories and Compare.</p>
+        <div class="small mt-2">
+            <p class="mb-2">A part that costs $100 and sells for $150 has $50 gross profit. Markup is 50% because $50 ÷ $100. Gross margin is 33.33% because $50 ÷ $150. Those percentages differ because markup uses cost and margin uses selling price.</p>
+            <p class="mb-2"><strong>Parts Matrix</strong> is the traditional bracket method. Choose it when the shop already prices by cost bands. <strong>Target Gross Margin</strong> aims for one margin on every part. A $100 part at 40% margin sells for $166.67. <strong>Progressive Pricing</strong> follows reference selling prices so nearby costs do not jump at a bracket edge.</p>
+            <p class="mb-2">A 110% gross profit adjustment increases profit dollars by 10%. It does not add 10% to the whole selling price. If baseline profit is $50, adjusted profit is $55 and the $100 part sells for $155.</p>
+            <p class="mb-2">Use Categories for commodity exceptions such as a 50% battery markup. Compare one part immediately, then run a historical simulation if the shop has closed work. Historical results replay past jobs. They are not a forecast.</p>
+            <p class="mb-0">Save Draft keeps a proposal. Activate Pricing changes new work only. Existing repair orders, manual selling-price overrides, and restricted billing channels keep their stored prices. <a href="{{ $partsPricingLearnMore }}">Learn more</a></p>
         </div>
     </details>
 
@@ -122,131 +204,197 @@
     </div>
 
     <section id="parts-pricing-panel-rules" role="tabpanel" aria-labelledby="parts-pricing-tab-rules" x-show="pricingTab === 'rules'" data-parts-pricing-rules>
-        <p class="text-secondary small">Select a pricing group, then choose its method. Only the controls for that method are shown.</p>
+        <p class="text-secondary small">Select a pricing group, then configure that group. Only the controls for the selected method are shown.</p>
 
-        <div class="mb-3">
+        <div class="ops-parts-pricing-rules-layout mb-3">
             @include('operations.settings.partials.parts-matrices-panel', ['partsMatricesEmbedded' => true])
-        </div>
 
-        <div class="row g-3 mb-3">
-            <div class="col-12 col-md-4">
-                <label class="form-label" for="parts-pricing-method">Pricing Method</label>
-                <select id="parts-pricing-method" class="form-select" x-model="method" @change="queuePreview()">
-                    <option value="matrix">Parts Matrix</option>
-                    <option value="target_gross_margin">Target Gross Margin</option>
-                    <option value="progressive">Progressive Pricing</option>
-                </select>
-            </div>
-            <div class="col-12 col-md-4" x-show="method === 'progressive'" x-cloak>
-                <label class="form-label" for="parts-pricing-preset">Preset</label>
-                <div class="input-group">
-                    <select id="parts-pricing-preset" class="form-select" x-model="presetKey">
-                        <option value="">Select a preset</option>
-                        <template x-for="preset in presets" :key="preset.key">
-                            <option :value="preset.key" x-text="preset.name"></option>
-                        </template>
-                    </select>
-                    <button type="button" class="btn btn-outline-secondary" @click="loadPreset()">Load</button>
+            <div class="ops-parts-pricing-rules-detail">
+                <div class="small text-secondary mb-2">
+                    Active method: <strong x-text="methodLabel(currentMatrix()?.pricing_method || 'matrix')"></strong>
+                    · Proposed draft: <strong x-text="methodLabel(method)"></strong>
                 </div>
-            </div>
-        </div>
 
-        <p class="small text-secondary mb-2" x-show="method === 'matrix'">Parts Matrix is the traditional editor. Markup is what you set. Margin is calculated from that markup. Bracket edits save to live matrix policy.</p>
-
-        <div class="row g-3 mt-1" x-show="method === 'target_gross_margin'" x-cloak>
-            <div class="col-12 col-md-4">
-                <label class="form-label" for="parts-pricing-target-margin">Target Gross Margin</label>
-                <div class="input-group">
-                    <input id="parts-pricing-target-margin" class="form-control" inputmode="decimal" x-model="targetMargin" @input="queuePreview()">
-                    <span class="input-group-text">%</span>
-                </div>
-                <div class="form-hint">A $100 part at 40% margin sells for $166.67. Margin is not markup.</div>
-            </div>
-        </div>
-
-        <div class="mt-3" x-show="method === 'progressive'" x-cloak>
-            <p class="small text-secondary">Reference points are example selling prices at selected costs. ARK interpolates between them. They are not brackets.</p>
-            <div class="row g-3 align-items-end mb-2">
-                <div class="col-12 col-md-7">
-                    <label class="form-label" for="parts-pricing-adjustment">Gross profit adjustment</label>
-                    <div class="input-group">
-                        <input id="parts-pricing-adjustment" class="form-control" inputmode="decimal" x-model="adjustment" @input="queuePreview()">
-                        <span class="input-group-text">%</span>
+                <div class="row g-3 mb-3">
+                    <div class="col-12 col-md-6">
+                        <label class="form-label" for="parts-pricing-method">
+                            Pricing Method
+                            <x-operations.question-help label="Pricing methods" text="Parts Matrix uses cost brackets. Target Gross Margin aims for one margin. Progressive Pricing follows reference selling prices. A $100 part sold for $150 has 50% markup and 33.33% margin." :learn-more="$partsPricingLearnMore" />
+                        </label>
+                        <select id="parts-pricing-method" class="form-select" x-model="method" @change="queuePreview()">
+                            <option value="matrix">Parts Matrix</option>
+                            <option value="target_gross_margin">Target Gross Margin</option>
+                            <option value="progressive">Progressive Pricing</option>
+                        </select>
+                        <div class="form-hint d-block" x-text="methodDescription()"></div>
                     </div>
-                    <div class="form-hint" x-text="adjustmentHelp()"></div>
+                    <div class="col-12 col-md-6" x-show="method === 'progressive'" x-cloak>
+                        <label class="form-label" for="parts-pricing-preset">
+                            Preset
+                            <x-operations.question-help label="Pricing presets" text="A preset loads reference prices into the draft. Loading a preset does not activate it. Save Draft to keep the proposal." :learn-more="$partsPricingLearnMore" />
+                        </label>
+                        <div class="input-group">
+                            <select id="parts-pricing-preset" class="form-select" x-model="presetKey">
+                                <option value="">Select a preset</option>
+                                <template x-for="preset in presets" :key="preset.key">
+                                    <option :value="preset.key" x-text="preset.name"></option>
+                                </template>
+                            </select>
+                            <button type="button" class="btn btn-outline-secondary" @click="loadPreset()">Load</button>
+                        </div>
+                    </div>
                 </div>
-                <div class="col-12 col-md-5 text-md-end">
-                    <button type="button" class="btn btn-outline-secondary" @click="addPoint()">Add reference point</button>
-                </div>
-            </div>
-            <div class="table-responsive">
-                <table class="table table-sm align-middle">
-                    <thead>
-                        <tr>
-                            <th>Acquisition cost</th>
-                            <th>Baseline sell</th>
-                            <th>Adjusted sell</th>
-                            <th>Gross profit</th>
-                            <th>Gross margin</th>
-                            <th>Markup</th>
-                            <th></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <template x-for="(point, index) in points" :key="index">
-                            <tr>
-                                <td><input class="form-control form-control-sm" inputmode="decimal" x-model="point.cost" @input="queuePreview()" :aria-label="'Acquisition cost ' + (index + 1)"></td>
-                                <td><input class="form-control form-control-sm" inputmode="decimal" x-model="point.sell" @input="queuePreview()" :aria-label="'Baseline selling price ' + (index + 1)"></td>
-                                <td x-text="adjustedSell(point)"></td>
-                                <td x-text="adjustedProfit(point)"></td>
-                                <td x-text="adjustedMargin(point)"></td>
-                                <td x-text="adjustedMarkup(point)"></td>
-                                <td class="text-end">
-                                    <button type="button" class="btn btn-sm btn-outline-secondary" @click="removePoint(index)" :disabled="points.length <= 2">Remove</button>
-                                </td>
-                            </tr>
-                        </template>
-                    </tbody>
-                </table>
-            </div>
-            <div class="mt-3" x-show="curve.length" x-cloak>
-                <div class="d-flex flex-wrap justify-content-between gap-2 small mb-1">
-                    <span>Selling price by acquisition cost</span>
-                    <span class="text-secondary">Dashed line is the baseline curve. Solid line is the adjusted selling price.</span>
-                </div>
-                <svg class="ops-parts-pricing-chart" viewBox="0 0 560 280" role="img" aria-label="Progressive selling price chart with acquisition cost and selling price axes">
-                    <line class="axis" x1="52" y1="16" x2="52" y2="236"></line>
-                    <line class="axis" x1="52" y1="236" x2="540" y2="236"></line>
-                    <text x="8" y="20" x-text="chartMaxSellLabel()"></text>
-                    <text x="8" y="128" x-text="chartMidSellLabel()"></text>
-                    <text x="8" y="236">$0</text>
-                    <text x="52" y="258">$0</text>
-                    <text x="286" y="258" x-text="chartMidCostLabel()"></text>
-                    <text x="500" y="258" x-text="chartMaxCostLabel()"></text>
-                    <text x="250" y="274">Acquisition cost</text>
-                    <text transform="translate(14 160) rotate(-90)">Selling price</text>
-                    <polyline class="baseline" :points="baselinePolyline"></polyline>
-                    <polyline class="adjusted" :points="adjustedPolyline"></polyline>
-                </svg>
-            </div>
-        </div>
 
-        <div class="d-flex flex-wrap gap-2 mt-3">
-            <button type="button" class="btn btn-outline-secondary" @click="saveDraft()">Save Draft</button>
-            <button type="button" class="btn btn-outline-primary" @click="setPricingTab('review')">Review & Activate</button>
+                <p class="small text-secondary mb-2" x-show="method === 'matrix'">
+                    Parts Matrix is the traditional editor. Markup is what you set. Margin is calculated from that markup. Bracket edits save to live matrix policy.
+                    <x-operations.question-help label="Parts Matrix" text="Each bracket sets a markup. A $100 part at 50% markup sells for $150. The displayed margin is calculated from that selling price." :learn-more="$partsPricingLearnMore" />
+                </p>
+
+                <div class="row g-3 mt-1" x-show="method === 'target_gross_margin'" x-cloak>
+                    <div class="col-12 col-md-5">
+                        <label class="form-label" for="parts-pricing-target-margin">
+                            Target Gross Margin
+                            <x-operations.question-help label="Target Gross Margin" text="Selling price = acquisition cost ÷ (1 − margin). A $100 part at 40% margin sells for $166.67. Margin is not markup." :learn-more="$partsPricingLearnMore" />
+                        </label>
+                        <div class="input-group">
+                            <input id="parts-pricing-target-margin" class="form-control" inputmode="decimal" x-model="targetMargin" @input="queuePreview()">
+                            <span class="input-group-text">%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-3" x-show="method === 'progressive'" x-cloak>
+                    <p class="small text-secondary">
+                        Reference points are example selling prices at selected costs. ARK interpolates between them. They are not brackets.
+                        <x-operations.question-help label="Progressive Pricing" text="ARK interpolates selling price between reference points. Costs above the last point continue that point’s selling-price-to-cost ratio." :learn-more="$partsPricingLearnMore" />
+                    </p>
+                    <div class="row g-3 align-items-end mb-2">
+                        <div class="col-12 col-md-7">
+                            <label class="form-label" for="parts-pricing-adjustment">
+                                Gross profit adjustment
+                                <x-operations.question-help label="Gross profit adjustment" text="A 110% adjustment increases profit dollars by 10%, not the whole selling price. If a $100 part has $50 baseline profit, 110% makes profit $55 and the selling price $155." :learn-more="$partsPricingLearnMore" />
+                            </label>
+                            <div class="input-group">
+                                <input id="parts-pricing-adjustment" class="form-control" inputmode="decimal" x-model="adjustment" @input="queuePreview()">
+                                <span class="input-group-text">%</span>
+                            </div>
+                            <div class="form-hint" x-text="adjustmentHelp()"></div>
+                        </div>
+                        <div class="col-12 col-md-5 text-md-end">
+                            <button type="button" class="btn btn-outline-secondary" @click="addPoint()">Add reference point</button>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Acquisition cost <x-operations.question-help label="Acquisition cost" text="What the shop paid for the part. A $100 acquisition cost is the starting point for profit, markup, and margin." /></th>
+                                    <th>Baseline sell <x-operations.question-help label="Baseline selling price" text="The reference selling price before the gross profit adjustment. These cells are editable." /></th>
+                                    <th>Adjusted sell <x-operations.question-help label="Adjusted selling price" text="Calculated selling price after the gross profit adjustment. This is not typed in." /></th>
+                                    <th>Gross profit <x-operations.question-help label="Gross profit dollars" text="Adjusted selling price minus acquisition cost. These figures use the adjusted price." /></th>
+                                    <th>Gross margin <x-operations.question-help label="Gross margin percentage" text="Gross profit divided by selling price. These figures use the adjusted price." /></th>
+                                    <th>Markup <x-operations.question-help label="Markup percentage" text="Gross profit divided by acquisition cost. These figures use the adjusted price." /></th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <template x-for="(point, index) in points" :key="index">
+                                    <tr>
+                                        <td><input class="form-control form-control-sm" inputmode="decimal" x-model="point.cost" @input="queuePreview()" :aria-label="'Acquisition cost ' + (index + 1)"></td>
+                                        <td><input class="form-control form-control-sm" inputmode="decimal" x-model="point.sell" @input="queuePreview()" :aria-label="'Baseline selling price ' + (index + 1)"></td>
+                                        <td><span class="ops-parts-pricing-calculated" x-text="adjustedSell(point, index)"></span></td>
+                                        <td><span class="ops-parts-pricing-calculated" x-text="adjustedProfit(point, index)"></span></td>
+                                        <td><span class="ops-parts-pricing-calculated" x-text="adjustedMargin(point, index)"></span></td>
+                                        <td><span class="ops-parts-pricing-calculated" x-text="adjustedMarkup(point, index)"></span></td>
+                                        <td class="text-end">
+                                            <button type="button" class="btn btn-sm btn-outline-secondary" @click="removePoint(index)" :disabled="points.length <= 2">Remove</button>
+                                        </td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="small text-secondary mt-1">Gross profit, margin, and markup above use the adjusted selling price.</p>
+                </div>
+
+                <div class="mt-3" x-show="curve.length" x-cloak>
+                    <div class="d-flex flex-wrap gap-2 mb-2">
+                        <label class="form-label mb-0" for="parts-pricing-chart-view">Chart</label>
+                        <select id="parts-pricing-chart-view" class="form-select form-select-sm w-auto" x-model="chartView" @change="queuePreview()">
+                            <option value="sell">Selling price by acquisition cost</option>
+                            <option value="margin">Gross margin by acquisition cost</option>
+                            <option value="markup">Markup by acquisition cost</option>
+                        </select>
+                        <select id="parts-pricing-chart-range" class="form-select form-select-sm w-auto" x-model="chartRange" @change="queuePreview()" aria-label="Cost range">
+                            <option value="inexpensive">Inexpensive parts</option>
+                            <option value="replacement">General replacement parts</option>
+                            <option value="expensive">Expensive assemblies</option>
+                            <option value="all">All sampled costs</option>
+                        </select>
+                    </div>
+                    <div class="d-flex flex-wrap gap-3 small text-secondary mb-1">
+                        <span x-show="method === 'progressive'"><span class="ops-parts-pricing-legend baseline"></span> Baseline</span>
+                        <span><span class="ops-parts-pricing-legend adjusted"></span> Proposed</span>
+                        <span x-show="activeCurve.length"><span class="ops-parts-pricing-legend active"></span> Active</span>
+                    </div>
+                    <svg class="ops-parts-pricing-chart" viewBox="0 0 640 250" role="img" aria-label="Pricing chart by acquisition cost">
+                        <line class="axis" x1="78" y1="16" x2="78" y2="196"></line>
+                        <line class="axis" x1="78" y1="196" x2="612" y2="196"></line>
+                        <text x="4" y="20" x-text="chartMaxValueLabel()"></text>
+                        <text x="4" y="108" x-text="chartMidValueLabel()"></text>
+                        <text x="4" y="196" x-text="chartMinValueLabel()"></text>
+                        <text x="78" y="216" x-text="chartMinCostLabel()"></text>
+                        <text x="320" y="216" x-text="chartMidCostLabel()"></text>
+                        <text x="548" y="216" x-text="chartMaxCostLabel()"></text>
+                        <text x="300" y="240">Acquisition cost</text>
+                        <text transform="translate(14 150) rotate(-90)" x-text="chartViewLabel()"></text>
+                        <polyline class="baseline" :points="baselinePolyline"></polyline>
+                        <polyline class="adjusted" :points="adjustedPolyline"></polyline>
+                        <polyline class="baseline" stroke-dasharray="2 3" :points="activePolyline"></polyline>
+                        <template x-for="(point, index) in curve" :key="'pt-' + index">
+                            <circle
+                                r="4"
+                                fill="currentColor"
+                                :cx="chartX(point)"
+                                :cy="chartY(point)"
+                                tabindex="0"
+                                role="button"
+                                :aria-label="inspectLabel(point)"
+                                @click="inspectedPoint = point"
+                                @focus="inspectedPoint = point"
+                            ></circle>
+                        </template>
+                    </svg>
+                    <div class="small mt-2" x-show="inspectedPoint" x-cloak>
+                        Acquisition cost <strong x-text="money(inspectedPoint?.cost_cents)"></strong>
+                        · Selling price <strong x-text="money(inspectedPoint?.sell_cents)"></strong>
+                        · Gross profit <strong x-text="money(inspectedPoint?.gross_profit_cents)"></strong>
+                        · Markup <strong x-text="percent(inspectedPoint?.markup)"></strong>
+                        · Gross margin <strong x-text="percent(inspectedPoint?.margin)"></strong>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                    <button type="button" class="btn btn-outline-secondary" @click="saveDraft()">Save Draft</button>
+                    <button type="button" class="btn btn-outline-primary" @click="setPricingTab('review')">Review & Activate</button>
+                </div>
+            </div>
         </div>
     </section>
 
     <section id="parts-pricing-panel-categories" role="tabpanel" aria-labelledby="parts-pricing-tab-categories" x-show="pricingTab === 'categories'" x-cloak>
         <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
-            <p class="text-secondary small mb-0">Inherited categories follow the assigned pricing group. Dedicated rules override that group for matching parts.</p>
-            <button type="button" class="btn btn-sm btn-outline-secondary" @click="classificationHelp = !classificationHelp" :aria-expanded="classificationHelp.toString()">How classification works</button>
-        </div>
-        <div class="alert alert-info" x-show="classificationHelp" x-cloak>
-            ARK classifies parts from the assigned matrix, supplier details, and the part description already on the line. Advisors do not enter a category. Unconfigured categories keep the assigned group’s pricing.
+            <p class="text-secondary small mb-0">
+                Categories that use the assigned pricing rule follow the selected pricing group. Dedicated rules override that group for matching parts.
+                <x-operations.question-help label="Inherited versus dedicated category rules" text="Use assigned pricing rule keeps the group method. A dedicated rule prices only matching parts. A battery at 50% markup is a flat markup, not a full bracket matrix." :learn-more="$partsPricingLearnMore" />
+            </p>
+            <label class="form-check mb-0">
+                <input class="form-check-input" type="checkbox" x-model="showArchivedCategories">
+                <span class="form-check-label">Show archived</span>
+            </label>
         </div>
 
-        <div class="table-responsive mb-3" x-show="!editingCategoryKey">
+        <div class="table-responsive mb-3">
             <table class="table table-sm align-middle">
                 <caption class="visually-hidden">Category pricing policies</caption>
                 <thead>
@@ -258,13 +406,17 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <template x-for="category in categoryDraft" :key="category.key">
-                        <tr>
-                            <td x-text="category.name"></td>
+                    <template x-for="category in visibleCategories()" :key="category.key">
+                        <tr :class="editingCategoryKey === category.key ? 'table-active' : ''">
+                            <td>
+                                <span x-text="category.name"></span>
+                                <span class="badge bg-secondary-lt ms-1" x-text="category.system || !category.custom ? 'System' : 'Shop'"></span>
+                                <span class="badge bg-warning-lt ms-1" x-show="category.archived" x-cloak>Archived</span>
+                            </td>
                             <td x-text="activeCategoryLabel(category.key)"></td>
                             <td>
                                 <span x-text="draftCategoryLabel(category)"></span>
-                                <span class="badge bg-secondary-lt ms-1" x-text="category.policy === 'inherit' || !category.enabled ? 'Inherited' : 'Dedicated'"></span>
+                                <span class="badge bg-secondary-lt ms-1" x-text="category.archived ? 'Archived' : (category.policy === 'inherit' || !category.enabled ? 'Assigned rule' : 'Dedicated')"></span>
                             </td>
                             <td class="text-end">
                                 <button type="button" class="btn btn-sm btn-outline-secondary" @click="editCategory(category.key)">Edit</button>
@@ -275,91 +427,16 @@
             </table>
         </div>
 
-        <div class="card card-sm mb-3" x-show="editingCategory()" x-cloak>
-            <div class="card-header">
-                <div class="fw-medium" x-text="editingCategory()?.name"></div>
-            </div>
-            <div class="card-body">
-                <div class="mb-3">
-                    <label class="form-label" for="parts-category-edit-policy">Draft rule</label>
-                    <select id="parts-category-edit-policy" class="form-select" :value="editingCategory()?.policy" @change="updateEditingCategory('policy', $event.target.value)">
-                        <option value="inherit">Inherit assigned matrix</option>
-                        <option value="matrix">Parts Matrix</option>
-                        <option value="target_gross_margin">Target Gross Margin</option>
-                        <option value="progressive">Progressive Pricing</option>
-                        <option value="preserve_historical">Preserve historical prices</option>
-                    </select>
-                </div>
-                <template x-if="editingCategory()?.policy === 'matrix'">
-                    <div class="mb-3">
-                        <label class="form-label" for="parts-category-edit-markup">Markup</label>
-                        <div class="input-group">
-                            <input id="parts-category-edit-markup" class="form-control" inputmode="decimal" :value="editingCategory()?.markup_percentage" @input="updateEditingCategory('markup_percentage', $event.target.value)">
-                            <span class="input-group-text">%</span>
-                        </div>
-                        <div class="form-hint">Leave blank to keep the assigned matrix brackets.</div>
-                    </div>
-                </template>
-                <template x-if="editingCategory()?.policy === 'target_gross_margin'">
-                    <div class="mb-3">
-                        <label class="form-label" for="parts-category-edit-margin">Target gross margin</label>
-                        <div class="input-group">
-                            <input id="parts-category-edit-margin" class="form-control" inputmode="decimal" :value="editingCategory()?.target_gross_margin" @input="updateEditingCategory('target_gross_margin', $event.target.value)">
-                            <span class="input-group-text">%</span>
-                        </div>
-                    </div>
-                </template>
-                <template x-if="editingCategory()?.policy === 'progressive'">
-                    <div class="mb-3">
-                        <div class="form-hint mb-2">Dedicated reference points stay with this category. The general progressive adjustment does not rewrite them.</div>
-                        <div class="mb-3">
-                            <label class="form-label" for="parts-category-edit-adjustment">Gross profit adjustment</label>
-                            <div class="input-group">
-                                <input id="parts-category-edit-adjustment" class="form-control" inputmode="decimal" :value="editingCategory()?.gross_profit_adjustment || '100.00'" @input="updateEditingCategory('gross_profit_adjustment', $event.target.value)">
-                                <span class="input-group-text">%</span>
-                            </div>
-                            <div class="form-hint" x-text="categoryAdjustmentHelp()"></div>
-                        </div>
-                        <div class="table-responsive">
-                            <table class="table table-sm align-middle">
-                                <thead>
-                                    <tr>
-                                        <th>Acquisition cost</th>
-                                        <th>Baseline sell</th>
-                                        <th>Adjusted sell</th>
-                                        <th></th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <template x-for="(point, pointIndex) in (editingCategory()?.progressive_points || [])" :key="'edit-point-' + pointIndex">
-                                        <tr>
-                                            <td><input class="form-control form-control-sm" :id="'parts-category-edit-cost-' + pointIndex" inputmode="decimal" :value="point.cost" @input="updateEditingPoint(pointIndex, 'cost', $event.target.value)" :aria-label="'Acquisition cost ' + (pointIndex + 1)"></td>
-                                            <td><input class="form-control form-control-sm" :id="'parts-category-edit-sell-' + pointIndex" inputmode="decimal" :value="point.sell" @input="updateEditingPoint(pointIndex, 'sell', $event.target.value)" :aria-label="'Baseline selling price ' + (pointIndex + 1)"></td>
-                                            <td x-text="categoryAdjustedSell(point)"></td>
-                                            <td class="text-end">
-                                                <button type="button" class="btn btn-sm btn-outline-secondary" @click="removeEditingPoint(pointIndex)" :disabled="(editingCategory()?.progressive_points || []).length <= 2">Remove</button>
-                                            </td>
-                                        </tr>
-                                    </template>
-                                </tbody>
-                            </table>
-                        </div>
-                        <button type="button" class="btn btn-sm btn-outline-secondary" @click="addEditingPoint()">Add reference point</button>
-                    </div>
-                </template>
-                <div class="d-flex flex-wrap gap-2">
-                    <button type="button" class="btn btn-outline-secondary" @click="editingCategoryKey = null">Done</button>
-                </div>
-            </div>
-        </div>
-
         <div class="row g-3 mb-3">
             <div class="col-12 col-md-4">
                 <label class="form-label" for="parts-category-custom-name">Add a category</label>
                 <input id="parts-category-custom-name" class="form-control" x-model="customCategoryName" placeholder="Category name">
             </div>
             <div class="col-12 col-md-5">
-                <label class="form-label" for="parts-category-custom-keywords">Classification keywords</label>
+                <label class="form-label" for="parts-category-custom-keywords">
+                    Classification keywords
+                    <x-operations.question-help label="Classification keywords" text="ARK matches these words in the part description already on the line. Advisors do not enter a category. Built-in matches still take precedence." :learn-more="$partsPricingLearnMore" />
+                </label>
                 <input id="parts-category-custom-keywords" class="form-control" x-model="customCategoryKeywords" placeholder="Optional keywords, comma separated">
             </div>
             <div class="col-12 col-md-3 d-flex align-items-end">
@@ -370,35 +447,213 @@
             <button type="button" class="btn btn-outline-secondary" @click="saveCategoryDraft()">Save Draft</button>
             <button type="button" class="btn btn-outline-primary" @click="setPricingTab('review')">Review & Activate</button>
         </div>
+
+        <div class="ops-parts-category-drawer" x-show="editingCategory()" x-cloak @keydown.escape.window="cancelCategoryEdit()">
+            <div class="ops-parts-category-drawer__backdrop" @click="cancelCategoryEdit()"></div>
+            <div class="ops-parts-category-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="parts-category-editor-title">
+                <div class="d-flex justify-content-between align-items-center border-bottom p-3">
+                    <h2 class="h3 mb-0" id="parts-category-editor-title" x-text="editingCategory()?.name"></h2>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" @click="cancelCategoryEdit()">Close</button>
+                </div>
+                <div class="ops-parts-category-drawer__body">
+                    <div class="mb-3">
+                        <label class="form-label" for="parts-category-edit-name">Category name</label>
+                        <input id="parts-category-edit-name" class="form-control" :value="editingCategory()?.name" @input="updateEditingCategory('name', $event.target.value)">
+                    </div>
+                    <dl class="row small mb-3">
+                        <dt class="col-5">Active pricing rule</dt>
+                        <dd class="col-7" x-text="activeCategoryLabel(editingCategory()?.key)"></dd>
+                        <dt class="col-5">Proposed pricing rule</dt>
+                        <dd class="col-7" x-text="draftCategoryLabel(editingCategory())"></dd>
+                        <dt class="col-5">Inherited method</dt>
+                        <dd class="col-7" x-text="inheritedMethodLabel()"></dd>
+                    </dl>
+                    <div class="mb-3">
+                        <label class="form-label" for="parts-category-edit-policy">
+                            Draft rule
+                            <x-operations.question-help label="Use assigned pricing rule" text="Use assigned pricing rule follows the pricing group method. Dedicated rules apply only to matching parts." :learn-more="$partsPricingLearnMore" />
+                        </label>
+                        <select id="parts-category-edit-policy" class="form-select" :value="editingCategory()?.policy" @change="updateEditingCategory('policy', $event.target.value)">
+                            <option value="inherit">Use assigned pricing rule</option>
+                            <option value="matrix">Parts Matrix</option>
+                            <option value="target_gross_margin">Target Gross Margin</option>
+                            <option value="progressive">Progressive Pricing</option>
+                            <option value="preserve_historical">Preserve historical prices</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="parts-category-edit-keywords">Classification keywords</label>
+                        <input id="parts-category-edit-keywords" class="form-control" :value="keywordText(editingCategory())" @input="updateEditingCategory('classification_keywords', $event.target.value)">
+                        <div class="form-hint" x-text="editingCategory()?.notes || 'System categories also keep their built-in matching.'"></div>
+                    </div>
+                    <template x-if="editingCategory()?.policy === 'matrix'">
+                        <div class="mb-3">
+                            <label class="form-label" for="parts-category-edit-markup">Markup</label>
+                            <div class="input-group">
+                                <input id="parts-category-edit-markup" class="form-control" inputmode="decimal" :value="editingCategory()?.markup_percentage" @input="updateEditingCategory('markup_percentage', $event.target.value)">
+                                <span class="input-group-text">%</span>
+                            </div>
+                            <div class="form-hint">A single markup is a flat percentage, not a full bracket matrix.</div>
+                        </div>
+                    </template>
+                    <template x-if="editingCategory()?.policy === 'target_gross_margin'">
+                        <div class="mb-3">
+                            <label class="form-label" for="parts-category-edit-margin">Target gross margin</label>
+                            <div class="input-group">
+                                <input id="parts-category-edit-margin" class="form-control" inputmode="decimal" :value="editingCategory()?.target_gross_margin" @input="updateEditingCategory('target_gross_margin', $event.target.value)">
+                                <span class="input-group-text">%</span>
+                            </div>
+                        </div>
+                    </template>
+                    <template x-if="editingCategory()?.policy === 'progressive'">
+                        <div class="mb-3">
+                            <div class="form-hint mb-2">Dedicated reference points stay with this category. The general progressive adjustment does not rewrite them.</div>
+                            <div class="mb-3">
+                                <label class="form-label" for="parts-category-edit-adjustment">Gross profit adjustment</label>
+                                <div class="input-group">
+                                    <input id="parts-category-edit-adjustment" class="form-control" inputmode="decimal" :value="editingCategory()?.gross_profit_adjustment || '100.00'" @input="updateEditingCategory('gross_profit_adjustment', $event.target.value)">
+                                    <span class="input-group-text">%</span>
+                                </div>
+                                <div class="form-hint" x-text="categoryAdjustmentHelp()"></div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-sm align-middle">
+                                    <thead>
+                                        <tr>
+                                            <th>Acquisition cost</th>
+                                            <th>Baseline sell</th>
+                                            <th>Adjusted sell</th>
+                                            <th></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <template x-for="(point, pointIndex) in (editingCategory()?.progressive_points || [])" :key="'edit-point-' + pointIndex">
+                                            <tr>
+                                                <td><input class="form-control form-control-sm" inputmode="decimal" :value="point.cost" @input="updateEditingPoint(pointIndex, 'cost', $event.target.value)" :aria-label="'Acquisition cost ' + (pointIndex + 1)"></td>
+                                                <td><input class="form-control form-control-sm" inputmode="decimal" :value="point.sell" @input="updateEditingPoint(pointIndex, 'sell', $event.target.value)" :aria-label="'Baseline selling price ' + (pointIndex + 1)"></td>
+                                                <td><span class="ops-parts-pricing-calculated" x-text="categoryAdjustedSell(point)"></span></td>
+                                                <td class="text-end">
+                                                    <button type="button" class="btn btn-sm btn-outline-secondary" @click="removeEditingPoint(pointIndex)" :disabled="(editingCategory()?.progressive_points || []).length <= 2">Remove</button>
+                                                </td>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" @click="addEditingPoint()">Add reference point</button>
+                        </div>
+                    </template>
+
+                    <div class="border rounded p-3 mb-3">
+                        <div class="fw-medium mb-2">Sample price</div>
+                        <div class="input-group mb-2">
+                            <span class="input-group-text">$</span>
+                            <input class="form-control" inputmode="decimal" x-model="categorySampleCost" @input="queueCategorySample()">
+                        </div>
+                        <div class="small" x-text="categorySampleLabel()"></div>
+                    </div>
+
+                    <div class="border rounded p-3 mb-3">
+                        <div class="fw-medium mb-2">
+                            Classification preview
+                            <x-operations.question-help label="Classification preview" text="Type a representative part description. ARK uses the same classifier as live pricing and reports why a rule matched." :learn-more="$partsPricingLearnMore" />
+                        </div>
+                        <input class="form-control mb-2" x-model="classificationSample" @input="queueClassificationPreview()" placeholder="Example: Group 35 AGM battery">
+                        <div class="small" x-text="classificationPreviewLabel()"></div>
+                        <ul class="small mb-0 mt-2" x-show="(classificationPreview?.overlaps || []).length">
+                            <template x-for="overlap in classificationPreview?.overlaps || []" :key="overlap.category + overlap.reason">
+                                <li x-text="overlap.reason"></li>
+                            </template>
+                        </ul>
+                    </div>
+
+                    <div class="alert alert-warning" x-show="categoryActionConfirm" x-cloak>
+                        <div x-text="categoryActionConfirm?.message"></div>
+                        <div class="d-flex gap-2 mt-2">
+                            <button type="button" class="btn btn-sm btn-danger" @click="confirmCategoryAction()">Confirm</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" @click="categoryActionConfirm = null">Cancel</button>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="button" class="btn btn-primary" @click="saveCategoryDraft()">Save Draft</button>
+                        <button type="button" class="btn btn-outline-secondary" @click="cancelCategoryEdit()">Cancel</button>
+                        <button type="button" class="btn btn-outline-secondary" @click="resetEditingCategory()">Reset to assigned rule</button>
+                        <button type="button" class="btn btn-outline-danger" x-show="editingCategory()?.custom && !editingCategory()?.archived" @click="requestDeleteCategory()">Delete</button>
+                        <button type="button" class="btn btn-outline-danger" x-show="!editingCategory()?.archived" @click="requestArchiveCategory()">Archive</button>
+                        <button type="button" class="btn btn-outline-secondary" x-show="editingCategory()?.archived" @click="restoreEditingCategory()">Restore</button>
+                    </div>
+                </div>
+            </div>
+        </div>
     </section>
 
     <section id="parts-pricing-panel-compare" role="tabpanel" aria-labelledby="parts-pricing-tab-compare" x-show="pricingTab === 'compare'" x-cloak>
+        <div class="fw-medium mb-2">Part calculator</div>
+        <p class="small text-secondary">Compare one part before running a historical simulation. Shops without history can still use this calculator.</p>
         <div class="row g-3 mb-3">
-            <div class="col-12 col-md-4">
-                <label class="form-label" for="parts-pricing-preview-cost">Price Preview</label>
+            <div class="col-12 col-md-3">
+                <label class="form-label" for="parts-pricing-preview-cost">Acquisition cost</label>
                 <div class="input-group">
                     <span class="input-group-text">$</span>
-                    <input id="parts-pricing-preview-cost" class="form-control" inputmode="decimal" x-model="previewCost" @input="queuePreview()">
+                    <input id="parts-pricing-preview-cost" class="form-control" inputmode="decimal" x-model="previewCost" @input="queuePartPreview()">
                 </div>
             </div>
-            <div class="col-12 col-md-8">
-                <dl class="row mb-0 small">
-                    <dt class="col-6 col-md-4">Acquisition cost</dt>
-                    <dd class="col-6 col-md-8" x-text="money(preview?.acquisition_cost_cents)"></dd>
-                    <dt class="col-6 col-md-4">Selling price</dt>
-                    <dd class="col-6 col-md-8" x-text="money(preview?.suggested_price_cents)"></dd>
-                    <dt class="col-6 col-md-4">Gross profit</dt>
-                    <dd class="col-6 col-md-8" x-text="money(preview?.gross_profit_cents)"></dd>
-                    <dt class="col-6 col-md-4">Gross margin</dt>
-                    <dd class="col-6 col-md-8" x-text="percent(preview?.margin_percentage)"></dd>
-                    <dt class="col-6 col-md-4">Markup</dt>
-                    <dd class="col-6 col-md-8" x-text="percent(preview?.markup_percentage)"></dd>
-                    <dt class="col-6 col-md-4">Pricing configuration</dt>
-                    <dd class="col-6 col-md-8" x-text="configurationLabel()"></dd>
-                </dl>
+            <div class="col-12 col-md-4">
+                <label class="form-label" for="parts-pricing-preview-category">Pricing group or category</label>
+                <select id="parts-pricing-preview-category" class="form-select" x-model="previewCategoryKey" @change="queuePartPreview()">
+                    <option value="">Assigned pricing group</option>
+                    <template x-for="category in visibleCategories()" :key="'preview-' + category.key">
+                        <option :value="category.key" x-text="category.name"></option>
+                    </template>
+                </select>
+            </div>
+            <div class="col-12 col-md-5">
+                <label class="form-label" for="parts-pricing-preview-description">Optional part description</label>
+                <input id="parts-pricing-preview-description" class="form-control" x-model="previewDescription" @input="queuePartPreview()" placeholder="Used only to classify this sample">
             </div>
         </div>
+        <div class="table-responsive mb-4">
+            <table class="table table-sm align-middle">
+                <caption class="visually-hidden">Current and proposed price for one part</caption>
+                <thead>
+                    <tr>
+                        <th></th>
+                        <th>Current</th>
+                        <th>Proposed</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <th>Selling price</th>
+                        <td x-text="money(partPreview?.current?.suggested_price_cents)"></td>
+                        <td x-text="money(partPreview?.proposed?.suggested_price_cents)"></td>
+                    </tr>
+                    <tr>
+                        <th>Gross profit</th>
+                        <td x-text="money(partPreview?.current?.gross_profit_cents)"></td>
+                        <td x-text="money(partPreview?.proposed?.gross_profit_cents)"></td>
+                    </tr>
+                    <tr>
+                        <th>Gross margin</th>
+                        <td x-text="percent(partPreview?.current?.margin_percentage)"></td>
+                        <td x-text="percent(partPreview?.proposed?.margin_percentage)"></td>
+                    </tr>
+                    <tr>
+                        <th>Rule</th>
+                        <td x-text="partPreview?.current?.rule || '—'"></td>
+                        <td x-text="partPreview?.proposed?.rule || '—'"></td>
+                    </tr>
+                </tbody>
+            </table>
+            <div class="small" x-text="partPreviewDeltaLabel()"></div>
+        </div>
 
+        <div class="fw-medium mb-2">Historical business impact</div>
+        <p class="small text-secondary">
+            Historical comparison replays closed work. It is not a guaranteed forecast of future revenue.
+            <x-operations.question-help label="Historical comparison populations" text="Completed sold work includes posted sales and unposted paid closes. Posted sales uses posted dates. Payment-based collected work requires paid status." :learn-more="$partsPricingLearnMore" />
+        </p>
         <div class="row g-3">
             <div class="col-6 col-md-3">
                 <label class="form-label" for="parts-pricing-from">From</label>
@@ -424,7 +679,10 @@
                 <div class="col-12 col-md-4">
                     <label class="form-check mb-2">
                         <input class="form-check-input" type="checkbox" x-model="repriceOverrides">
-                        <span class="form-check-label">Reprice historical overrides</span>
+                        <span class="form-check-label">
+                            Reprice historical overrides
+                            <x-operations.question-help label="Historical manual overrides" text="When this is off, recorded manual selling prices stay as sold. When it is on, those lines are repriced with the proposed rule." />
+                        </span>
                     </label>
                 </div>
                 <div class="col-6 col-md-4">
@@ -435,7 +693,10 @@
                     </div>
                 </div>
                 <div class="col-6 col-md-4">
-                    <label class="form-label" for="parts-pricing-recommend-margin">Blended margin target</label>
+                    <label class="form-label" for="parts-pricing-recommend-margin">
+                        Blended margin target
+                        <x-operations.question-help label="Blended margin targets" text="A blended target searches a gross profit adjustment that moves the historical weighted margin toward the chosen percentage. It does not activate pricing." />
+                    </label>
                     <div class="input-group">
                         <input id="parts-pricing-recommend-margin" class="form-control" inputmode="decimal" x-model="targetBlend" placeholder="Optional">
                         <span class="input-group-text">%</span>
@@ -465,6 +726,7 @@
         <div class="mt-4" x-show="comparison" x-cloak>
             <div class="small text-secondary mb-2" x-text="comparisonSummary()"></div>
             <div class="small text-secondary mb-2" x-text="comparison?.population_note || ''"></div>
+            <p class="small">These figures describe historical work under each rule. They are not a forecast of future revenue.</p>
 
             <dl class="row small mb-3">
                 <dt class="col-7">Comparison population</dt>
@@ -733,36 +995,57 @@
     </section>
 
     <section id="parts-pricing-panel-review" role="tabpanel" aria-labelledby="parts-pricing-tab-review" x-show="pricingTab === 'review'" x-cloak>
-        <p class="text-secondary small">Review the proposed strategy before anything goes live. Saving a draft does not change prices.</p>
+        <p class="text-secondary small">
+            Review the proposed strategy before anything goes live. Saving a draft does not change prices.
+            <x-operations.question-help label="Draft saving and activation" text="Save Draft stores a proposal. Activate Pricing applies the selected scope to new work only. Existing repair orders keep stored prices." :learn-more="$partsPricingLearnMore" />
+        </p>
+        <div class="table-responsive mb-3">
+            <table class="table table-sm align-middle">
+                <caption class="visually-hidden">Before and after pricing configuration</caption>
+                <thead>
+                    <tr>
+                        <th>Item</th>
+                        <th>Current active configuration</th>
+                        <th>Proposed saved configuration</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <th>General pricing</th>
+                        <td x-text="activeStrategyLabel()"></td>
+                        <td x-text="proposedStrategyLabel()"></td>
+                    </tr>
+                    <template x-for="row in reviewChangeRows()" :key="row.key">
+                        <tr>
+                            <th x-text="row.name"></th>
+                            <td x-text="row.active"></td>
+                            <td x-text="row.proposed"></td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+
         <dl class="row small mb-3">
-            <dt class="col-sm-4">Active general pricing</dt>
-            <dd class="col-sm-8" x-text="activeStrategyLabel()"></dd>
-            <dt class="col-sm-4">Proposed general pricing</dt>
-            <dd class="col-sm-8" x-text="proposedStrategyLabel()"></dd>
             <dt class="col-sm-4">Saved general draft</dt>
             <dd class="col-sm-8" x-text="draft ? 'Saved. Active pricing is unchanged.' : 'No saved general draft.'"></dd>
-            <dt class="col-sm-4">Category exceptions</dt>
-            <dd class="col-sm-8" x-text="categoryReviewLabel()"></dd>
+            <dt class="col-sm-4">Unpublished changes</dt>
+            <dd class="col-sm-8" x-text="unpublishedChangeLabel()"></dd>
             <dt class="col-sm-4">Activation scope</dt>
-            <dd class="col-sm-8">New work only. Existing repair orders keep stored prices. RepairPal, warranty, and other restricted channels keep their billing rules.</dd>
+            <dd class="col-sm-8">
+                New work only. Existing repair orders keep stored prices. Manual selling-price overrides remain available. RepairPal, warranty, and other restricted channels keep recorded selling prices.
+                <x-operations.question-help label="Restricted billing channels" text="RepairPal, warranty, internal, comeback, and warranty-no-markup lines keep their recorded selling prices." />
+            </dd>
         </dl>
 
-        <div class="mb-3">
-            <div class="fw-medium mb-2">Dedicated category rules in this proposal</div>
-            <ul class="small mb-0" x-show="dedicatedDraftCategories().length">
-                <template x-for="category in dedicatedDraftCategories()" :key="'review-' + category.key">
-                    <li><span x-text="category.name"></span>: <span x-text="draftCategoryLabel(category)"></span></li>
-                </template>
-            </ul>
-            <div class="small text-secondary" x-show="!dedicatedDraftCategories().length">No dedicated category rules. Categories inherit the assigned pricing group.</div>
-        </div>
-
-        <div class="mb-3" x-show="comparison?.scenarios?.progressive_toward_target?.ok || comparison?.scenarios?.category_strategy?.ok">
-            <div class="fw-medium mb-1">Latest comparison</div>
+        <div class="mb-3" x-show="comparisonMatchesDraft()">
+            <div class="fw-medium mb-1">Matching draft simulation</div>
             <div class="small" x-text="reviewImpactLabel()"></div>
         </div>
+        <div class="small text-secondary mb-3" x-show="comparison && !comparisonMatchesDraft()" x-cloak>The last comparison does not match this edited draft. Run Compare again before using those figures.</div>
 
         <div class="mb-3">
+            <div class="fw-medium mb-2">Changes included in activation</div>
             <label class="form-check">
                 <input class="form-check-input" type="checkbox" x-model="activateGeneral">
                 <span class="form-check-label">Activate general pricing for <span x-text="currentMatrix()?.name || 'the selected group'"></span></span>
@@ -771,6 +1054,7 @@
                 <input class="form-check-input" type="checkbox" x-model="activateCategories">
                 <span class="form-check-label">Activate category policies</span>
             </label>
+            <p class="small text-secondary mb-0">Leaving a scope unchecked keeps that saved draft unpublished. Category rules that depend on a new general method should be activated together.</p>
         </div>
 
         <div class="d-flex flex-wrap gap-2">
@@ -781,6 +1065,28 @@
 </div>
 
 <script>
+    if (typeof window.opsQuestionHelp !== 'function') {
+        window.opsQuestionHelp = function opsQuestionHelp() {
+            return {
+                open: false,
+                pinned: false,
+                panelStyle: '',
+                show() { this.open = true; this.$nextTick(() => this.place()); },
+                close() { this.open = false; this.pinned = false; },
+                toggle() { if (this.open && this.pinned) { this.close(); return; } this.pinned = true; this.show(); },
+                hideUnlessPinned() { if (! this.pinned) this.open = false; },
+                place() {
+                    const panel = this.$refs.content;
+                    if (! panel) return;
+                    const rect = panel.getBoundingClientRect();
+                    let shiftX = 0;
+                    if (rect.right > window.innerWidth - 8) shiftX = window.innerWidth - 8 - rect.right;
+                    if (rect.left + shiftX < 8) shiftX = 8 - rect.left;
+                    this.panelStyle = 'left:' + shiftX + 'px;right:auto;';
+                },
+            };
+        };
+    }
     window.partsPricingPanel = function partsPricingPanel(matrices, draft, presets, activeCategoryPolicies, categoryDraft, categoryDraftSaved, strategy) {
         const today = new Date();
         const start = new Date(today.getFullYear(), 0, 1);
@@ -808,6 +1114,25 @@
             preview: null,
             curve: [],
             baselineCurve: [],
+            activeCurve: [],
+            pointPreviews: [],
+            chartView: 'sell',
+            chartRange: 'replacement',
+            inspectedPoint: null,
+            partPreview: null,
+            previewCategoryKey: '',
+            previewDescription: '',
+            partPreviewTimer: null,
+            comparisonFingerprint: '',
+            showArchivedCategories: false,
+            categorySampleCost: '100.00',
+            categorySample: null,
+            classificationSample: '',
+            classificationPreview: null,
+            categoryActionConfirm: null,
+            editingCategorySnapshot: null,
+            classificationTimer: null,
+            categorySampleTimer: null,
             errors: [],
             statusText: '',
             comparison: null,
@@ -869,6 +1194,7 @@
                     if (tab) tab.click();
                 });
                 this.queuePreview();
+                this.queuePartPreview();
             },
             setPricingTab(tab) {
                 this.pricingTab = tab;
@@ -878,6 +1204,17 @@
             },
             methodLabel(method) {
                 return { matrix: 'Parts Matrix', target_gross_margin: 'Target Gross Margin', progressive: 'Progressive Pricing' }[method] || method;
+            },
+            methodDescription() {
+                return {
+                    matrix: 'Parts Matrix uses cost brackets. Choose it when the shop already prices by cost bands.',
+                    target_gross_margin: 'Target Gross Margin aims for one margin on every part. A $100 part at 40% margin sells for $166.67.',
+                    progressive: 'Progressive Pricing follows reference selling prices so nearby costs do not jump at a bracket edge.',
+                }[this.method] || '';
+            },
+            inheritedMethodLabel() {
+                const matrix = this.currentMatrix();
+                return (matrix?.name || 'Pricing group') + ' · ' + this.methodLabel(matrix?.pricing_method || 'matrix');
             },
             activeStrategyLabel() {
                 const matrix = this.matrices.find((item) => item.key === (this.strategy.defaultKey || this.matrixKey)) || this.currentMatrix();
@@ -958,28 +1295,50 @@
             },
             async refreshPreview() {
                 const { response, payload } = await this.post('/app/settings/shop/parts-pricing/preview', {
-                    acquisition_cost: this.previewCost,
+                    acquisition_cost: this.previewCost || '100.00',
                     matrix: this.payload(),
+                    chart_range: this.chartRange,
+                    include_active: true,
+                    reference_points: this.points,
                 });
                 if (! response.ok) {
                     this.errors = payload.errors || [payload.message || 'Preview could not be calculated.'];
                     this.preview = null;
                     this.curve = [];
                     this.baselineCurve = [];
+                    this.activeCurve = [];
+                    this.pointPreviews = [];
                     return;
                 }
                 this.errors = [];
                 this.preview = payload.preview;
                 this.curve = payload.curve || [];
-                if (this.method === 'progressive' && String(this.adjustment) !== '100.00' && String(this.adjustment) !== '100') {
-                    const baseline = await this.post('/app/settings/shop/parts-pricing/preview', {
-                        acquisition_cost: this.previewCost,
-                        matrix: { ...this.payload(), gross_profit_adjustment: '100.00' },
-                    });
-                    this.baselineCurve = baseline.response.ok ? (baseline.payload.curve || []) : this.curve;
-                } else {
-                    this.baselineCurve = this.curve;
-                }
+                this.baselineCurve = payload.baseline_curve || this.curve;
+                this.activeCurve = payload.active_curve || [];
+                this.pointPreviews = payload.point_previews || [];
+            },
+            queuePartPreview() {
+                clearTimeout(this.partPreviewTimer);
+                this.partPreviewTimer = setTimeout(() => this.refreshPartPreview(), 250);
+            },
+            async refreshPartPreview() {
+                const { response, payload } = await this.post('/app/settings/shop/parts-pricing/part-preview', {
+                    acquisition_cost: this.previewCost || '100.00',
+                    matrix_key: this.matrixKey,
+                    category_key: this.previewCategoryKey || null,
+                    description: this.previewDescription || null,
+                    proposed_matrix: this.payload(),
+                    category_policies: this.categoryPayload(),
+                });
+                this.partPreview = response.ok ? payload : null;
+            },
+            partPreviewDeltaLabel() {
+                if (! this.partPreview) return '';
+                const delta = this.signedMoney(this.partPreview.delta_cents);
+                const percent = this.partPreview.delta_percent === null || this.partPreview.delta_percent === undefined
+                    ? ''
+                    : ' · ' + this.partPreview.delta_percent + '%';
+                return 'Difference: ' + delta + percent + '. Current rule: ' + (this.partPreview.current?.rule || '—') + '. Proposed rule: ' + (this.partPreview.proposed?.rule || '—') + '.';
             },
             async saveDraft() {
                 const { response, payload } = await this.post(`/app/settings/shop/parts-pricing/${this.matrixKey}/draft`, this.payload());
@@ -1016,6 +1375,7 @@
                 const { response, payload } = await this.post('/app/settings/shop/parts-pricing/compare', body);
                 this.comparing = false;
                 this.comparison = response.ok ? payload : null;
+                this.comparisonFingerprint = response.ok ? this.draftFingerprint() : '';
                 this.errors = response.ok ? [] : [payload.message || 'Comparison could not run.'];
                 if (response.ok) {
                     this.statusText = 'Comparison complete. Active pricing is unchanged.';
@@ -1045,7 +1405,9 @@
                     if (payload.policy === 'matrix' && payload.markup_percentage) {
                         payload.rows = [{ min_cost: '0.00', max_cost: null, markup_percentage: payload.markup_percentage, sort_order: 1 }];
                     }
-                    if (payload.policy === 'inherit') {
+                    if (payload.archived) {
+                        payload.enabled = false;
+                    } else if (payload.policy === 'inherit') {
                         payload.enabled = false;
                     } else {
                         payload.enabled = true;
@@ -1054,11 +1416,15 @@
                 });
             },
             policyDetail(policy) {
-                if (! policy || ! policy.enabled || policy.policy === 'inherit') {
-                    return 'Inherit assigned matrix';
+                if (! policy) return 'Use assigned pricing rule';
+                if (policy.archived) return 'Archived · falls back to assigned pricing rule';
+                if (! policy.enabled || policy.policy === 'inherit') {
+                    return 'Assigned rule · ' + this.methodLabel(this.currentMatrix()?.pricing_method || 'matrix');
                 }
                 if (policy.policy === 'matrix') {
                     const markup = policy.markup_percentage || policy.rows?.[0]?.markup_percentage;
+                    const rows = policy.rows || [];
+                    if (markup && rows.length <= 1) return markup + '% markup';
                     return markup ? 'Parts Matrix · ' + markup + '% markup' : 'Parts Matrix';
                 }
                 if (policy.policy === 'target_gross_margin') {
@@ -1086,13 +1452,119 @@
                 if (! dedicated.length) return this.categoryDraftSaved ? 'Draft saved. All categories inherit.' : 'No category draft.';
                 return dedicated.length + ' dedicated rule' + (dedicated.length === 1 ? '' : 's') + (this.categoryDraftSaved ? ' in the saved draft.' : ' not yet saved.');
             },
+            visibleCategories() {
+                return this.categoryDraft.filter((category) => this.showArchivedCategories || ! category.archived);
+            },
+            keywordText(category) {
+                const keywords = category?.classification_keywords || [];
+                return Array.isArray(keywords) ? keywords.join(', ') : String(keywords || '');
+            },
             editCategory(key) {
                 this.editingCategoryKey = key;
+                this.categoryActionConfirm = null;
                 const category = this.editingCategory();
+                this.editingCategorySnapshot = category ? JSON.parse(JSON.stringify(category)) : null;
                 if (category && category.policy === 'progressive' && !(category.progressive_points || []).length) {
                     category.progressive_points = this.points.map((point) => ({ ...point }));
                     category.gross_profit_adjustment = category.gross_profit_adjustment || '100.00';
                 }
+                this.queueCategorySample();
+            },
+            cancelCategoryEdit() {
+                if (this.editingCategorySnapshot && this.editingCategoryKey) {
+                    const index = this.categoryDraft.findIndex((category) => category.key === this.editingCategoryKey);
+                    if (index >= 0) this.categoryDraft[index] = JSON.parse(JSON.stringify(this.editingCategorySnapshot));
+                }
+                this.editingCategoryKey = null;
+                this.editingCategorySnapshot = null;
+                this.categoryActionConfirm = null;
+            },
+            resetEditingCategory() {
+                this.updateEditingCategory('policy', 'inherit');
+                this.updateEditingCategory('enabled', false);
+            },
+            requestArchiveCategory() {
+                const category = this.editingCategory();
+                if (! category) return;
+                const active = this.activeCategoryLabel(category.key);
+                this.categoryActionConfirm = {
+                    type: 'archive',
+                    message: 'Archive ' + category.name + '? Matching parts will fall back to ' + this.inheritedMethodLabel() + '. Active rule: ' + active + '. This stays in draft until activation. Historical repair orders keep stored prices.',
+                };
+            },
+            requestDeleteCategory() {
+                const category = this.editingCategory();
+                if (! category || ! category.custom) return;
+                const active = this.activeCategoryPolicies.find((item) => item.key === category.key);
+                if (active) {
+                    this.categoryActionConfirm = {
+                        type: 'archive',
+                        message: category.name + ' is an active shop category. Archive it instead of deleting it so historical references stay intact. Matching parts will fall back to ' + this.inheritedMethodLabel() + '.',
+                    };
+                    return;
+                }
+                this.categoryActionConfirm = {
+                    type: 'delete',
+                    message: 'Delete unused shop category ' + category.name + '? Classification keywords and any draft pricing rule for this category will be removed. Save Draft to keep the change. Active pricing is unchanged until activation.',
+                };
+            },
+            confirmCategoryAction() {
+                const category = this.editingCategory();
+                if (! category || ! this.categoryActionConfirm) return;
+                if (this.categoryActionConfirm.type === 'delete') {
+                    this.categoryDraft = this.categoryDraft.filter((item) => item.key !== category.key);
+                    this.editingCategoryKey = null;
+                } else {
+                    category.archived = true;
+                    category.enabled = false;
+                }
+                this.categoryActionConfirm = null;
+            },
+            restoreEditingCategory() {
+                const category = this.editingCategory();
+                if (! category) return;
+                category.archived = false;
+            },
+            queueCategorySample() {
+                clearTimeout(this.categorySampleTimer);
+                this.categorySampleTimer = setTimeout(() => this.refreshCategorySample(), 250);
+            },
+            async refreshCategorySample() {
+                const category = this.editingCategory();
+                if (! category) return;
+                const { response, payload } = await this.post('/app/settings/shop/parts-pricing/part-preview', {
+                    acquisition_cost: this.categorySampleCost || '100.00',
+                    matrix_key: this.matrixKey,
+                    category_key: category.key,
+                    proposed_matrix: this.payload(),
+                    category_policies: this.categoryPayload(),
+                });
+                this.categorySample = response.ok ? payload : null;
+            },
+            categorySampleLabel() {
+                if (! this.categorySample) return 'Enter a sample acquisition cost.';
+                return 'Proposed selling price ' + this.money(this.categorySample.proposed?.suggested_price_cents) + ' from ' + (this.categorySample.proposed?.rule || 'the assigned rule') + '.';
+            },
+            queueClassificationPreview() {
+                clearTimeout(this.classificationTimer);
+                this.classificationTimer = setTimeout(() => this.refreshClassificationPreview(), 250);
+            },
+            async refreshClassificationPreview() {
+                if (! String(this.classificationSample || '').trim()) {
+                    this.classificationPreview = null;
+                    return;
+                }
+                const { response, payload } = await this.post('/app/settings/shop/parts-pricing/classify', {
+                    description: this.classificationSample,
+                    matrix_key: this.matrixKey,
+                    category_policies: this.categoryPayload(),
+                });
+                this.classificationPreview = response.ok ? payload : null;
+            },
+            classificationPreviewLabel() {
+                if (! this.classificationPreview) return 'Enter a part description to test matching.';
+                const classification = this.classificationPreview.classification || {};
+                return (this.classificationPreview.category_name || classification.category) + ' · ' + (classification.reason || '') + ' · Fallback or rule: ' + (this.classificationPreview.fallback_rule || '');
             },
             editingCategory() {
                 return this.categoryDraft.find((category) => category.key === this.editingCategoryKey) || null;
@@ -1140,6 +1612,32 @@
                 });
                 this.customCategoryName = '';
                 this.customCategoryKeywords = '';
+                this.editCategory(key);
+            },
+            draftFingerprint() {
+                return JSON.stringify({
+                    method: this.method,
+                    adjustment: this.adjustment,
+                    targetMargin: this.targetMargin,
+                    points: this.points,
+                    categories: this.categoryPayload(),
+                });
+            },
+            comparisonMatchesDraft() {
+                return Boolean(this.comparison) && this.comparisonFingerprint === this.draftFingerprint();
+            },
+            reviewChangeRows() {
+                return this.categoryDraft.map((category) => ({
+                    key: category.key,
+                    name: category.name,
+                    active: this.activeCategoryLabel(category.key),
+                    proposed: this.draftCategoryLabel(category),
+                })).filter((row) => row.active !== row.proposed || this.categoryDraft.find((category) => category.key === row.key)?.archived);
+            },
+            unpublishedChangeLabel() {
+                const rows = this.reviewChangeRows();
+                if (! this.draft && ! this.categoryDraftSaved && ! rows.length) return 'No unpublished changes.';
+                return (this.draft ? 'General draft saved. ' : '') + (this.categoryDraftSaved ? 'Category draft saved. ' : '') + (rows.length ? rows.length + ' category change' + (rows.length === 1 ? '' : 's') + ' in this proposal.' : 'Category policies match the last saved or active set.');
             },
             async saveReviewedDrafts() {
                 await this.saveDraft();
@@ -1321,27 +1819,26 @@
                 if (! Number.isFinite(cost) || ! Number.isFinite(sell) || ! Number.isFinite(adjustment)) return null;
                 return cost + ((sell - cost) * (adjustment / 100));
             },
-            adjustedSell(point) {
-                const value = this.adjustedSellValue(point);
-                return value === null ? '—' : '$' + value.toFixed(2);
+            pointPreview(index) {
+                return this.pointPreviews.find((item) => Number(item.index) === Number(index))
+                    || this.pointPreviews[index]
+                    || null;
             },
-            adjustedProfit(point) {
-                const cost = Number(point.cost);
-                const sell = this.adjustedSellValue(point);
-                if (! Number.isFinite(cost) || sell === null) return '—';
-                return '$' + (sell - cost).toFixed(2);
+            adjustedSell(point, index) {
+                const preview = this.pointPreview(index);
+                return preview ? this.money(preview.suggested_price_cents) : '—';
             },
-            adjustedMargin(point) {
-                const cost = Number(point.cost);
-                const sell = this.adjustedSellValue(point);
-                if (sell === null || sell <= 0) return '—';
-                return (((sell - cost) / sell) * 100).toFixed(1) + '%';
+            adjustedProfit(point, index) {
+                const preview = this.pointPreview(index);
+                return preview ? this.money(preview.gross_profit_cents) : '—';
             },
-            adjustedMarkup(point) {
-                const cost = Number(point.cost);
-                const sell = this.adjustedSellValue(point);
-                if (! Number.isFinite(cost) || cost <= 0 || sell === null) return '—';
-                return (((sell - cost) / cost) * 100).toFixed(1) + '%';
+            adjustedMargin(point, index) {
+                const preview = this.pointPreview(index);
+                return preview ? this.percent(preview.margin_percentage) : '—';
+            },
+            adjustedMarkup(point, index) {
+                const preview = this.pointPreview(index);
+                return preview ? this.percent(preview.markup_percentage) : '—';
             },
             configurationLabel() {
                 const matrix = this.currentMatrix();
@@ -1363,38 +1860,70 @@
                     value: (item?.count || 0) + ' lines · ' + this.money(item?.revenue_cents || 0),
                 }));
             },
+            chartValue(point) {
+                if (this.chartView === 'margin') return Number(point.margin || 0);
+                if (this.chartView === 'markup') return Number(point.markup || 0);
+                return Number(point.sell_cents || 0);
+            },
             chartScale() {
-                const points = [...(this.baselineCurve || []), ...(this.curve || [])];
-                const maxCost = Math.max(...points.map((point) => Number(point.cost_cents || 0)), 1);
-                const maxSell = Math.max(...points.map((point) => Number(point.sell_cents || 0)), 1);
-                return { maxCost, maxSell };
+                const points = [...(this.baselineCurve || []), ...(this.curve || []), ...(this.activeCurve || [])];
+                const costs = points.map((point) => Number(point.cost_cents || 0));
+                const values = points.map((point) => this.chartValue(point));
+                const minCost = Math.min(...costs);
+                const maxCost = Math.max(...costs, minCost + 1);
+                const minValue = Math.min(...values, 0);
+                const maxValue = Math.max(...values, 1);
+                return { minCost, maxCost, minValue, maxValue };
+            },
+            chartX(point) {
+                const { minCost, maxCost } = this.chartScale();
+                const span = Math.max(maxCost - minCost, 1);
+                return 78 + (((Number(point.cost_cents || 0) - minCost) / span) * 534);
+            },
+            chartY(point) {
+                const { minValue, maxValue } = this.chartScale();
+                const span = Math.max(maxValue - minValue, 1);
+                return 196 - (((this.chartValue(point) - minValue) / span) * 180);
             },
             polylineFor(points) {
                 if (! points.length) return '';
-                const { maxCost, maxSell } = this.chartScale();
-                return points.map((point) => {
-                    const x = 52 + ((Number(point.cost_cents || 0) / maxCost) * 488);
-                    const y = 236 - ((Number(point.sell_cents || 0) / maxSell) * 220);
-                    return x + ',' + y;
-                }).join(' ');
+                return points.map((point) => this.chartX(point) + ',' + this.chartY(point)).join(' ');
+            },
+            chartViewLabel() {
+                return { sell: 'Selling price', margin: 'Gross margin', markup: 'Markup' }[this.chartView] || 'Selling price';
+            },
+            chartMinCostLabel() {
+                return this.money(this.chartScale().minCost);
             },
             chartMaxCostLabel() {
                 return this.money(this.chartScale().maxCost);
             },
-            chartMaxSellLabel() {
-                return this.money(this.chartScale().maxSell);
-            },
             chartMidCostLabel() {
-                return this.money(Math.round(this.chartScale().maxCost / 2));
+                const { minCost, maxCost } = this.chartScale();
+                return this.money(Math.round((minCost + maxCost) / 2));
             },
-            chartMidSellLabel() {
-                return this.money(Math.round(this.chartScale().maxSell / 2));
+            chartMinValueLabel() {
+                return this.chartView === 'sell' ? this.money(this.chartScale().minValue) : this.chartScale().minValue.toFixed(1) + '%';
+            },
+            chartMaxValueLabel() {
+                return this.chartView === 'sell' ? this.money(this.chartScale().maxValue) : this.chartScale().maxValue.toFixed(1) + '%';
+            },
+            chartMidValueLabel() {
+                const { minValue, maxValue } = this.chartScale();
+                const mid = (minValue + maxValue) / 2;
+                return this.chartView === 'sell' ? this.money(Math.round(mid)) : mid.toFixed(1) + '%';
+            },
+            inspectLabel(point) {
+                return 'Cost ' + this.money(point.cost_cents) + ', sell ' + this.money(point.sell_cents);
             },
             get baselinePolyline() {
                 return this.polylineFor(this.baselineCurve || []);
             },
             get adjustedPolyline() {
                 return this.polylineFor(this.curve || []);
+            },
+            get activePolyline() {
+                return this.polylineFor(this.activeCurve || []);
             },
         };
     };

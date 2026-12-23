@@ -5,6 +5,7 @@ namespace App\Ark\Operations\Settings;
 use App\Ark\Operations\Financial\EstimateTotalsCalculator;
 use App\Ark\Operations\PartsPricing\PartsPricingCalculator;
 use App\Ark\Operations\PartsPricing\PartsPricingCategoryCatalog;
+use App\Ark\Operations\PartsPricing\PartsPricingCommodityClassifier;
 use App\Ark\Operations\PartsPricing\PartsPricingConfiguration;
 use App\Ark\Operations\PartsPricing\PartsPricingHistoricalSimulator;
 use App\Ark\Operations\PartsPricing\PartsPricingMethod;
@@ -29,6 +30,7 @@ class PartsPricingSettingsController
         private readonly PartsPricingScenarioComparator $comparator,
         private readonly ShopFinancialSettingsController $financialSettings,
         private readonly EstimateTotalsCalculator $totals,
+        private readonly PartsPricingCommodityClassifier $classifier,
     ) {}
 
     public function preview(Request $request): JsonResponse
@@ -42,6 +44,10 @@ class PartsPricingSettingsController
 
         $cost = $request->validate([
             'acquisition_cost' => ['required', 'numeric', 'min:0', 'max:999999.99'],
+            'chart_range' => ['nullable', Rule::in(['inexpensive', 'replacement', 'expensive', 'all'])],
+            'include_active' => ['nullable', 'boolean'],
+            'reference_points' => ['nullable', 'array', 'max:30'],
+            'reference_points.*.cost' => ['nullable', 'numeric', 'min:0'],
         ]);
         $costCents = $this->totals->unitPriceCents($cost['acquisition_cost']);
         $suggestion = $this->calculator->suggest($costCents, $matrix);
@@ -53,14 +59,35 @@ class PartsPricingSettingsController
             ], 422);
         }
 
-        $curve = [];
-        foreach ([100, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000] as $sample) {
-            $point = $this->calculator->suggest($sample, $matrix);
-            if ($point !== null) {
-                $curve[] = [
-                    'cost_cents' => $sample,
-                    'sell_cents' => $point['suggested_price_cents'],
-                    'margin' => $point['margin_percentage'],
+        $range = $cost['chart_range'] ?? 'replacement';
+        $curve = $this->chartCurve($matrix, $range);
+        $baseline = $curve;
+        if (($matrix['pricing_method'] ?? null) === PartsPricingMethod::Progressive->value
+            && (string) ($matrix['gross_profit_adjustment'] ?? '100.00') !== '100.00') {
+            $baseline = $this->chartCurve([
+                ...$matrix,
+                'gross_profit_adjustment' => '100.00',
+            ], $range);
+        }
+
+        $activeCurve = [];
+        if ($request->boolean('include_active')) {
+            $active = ShopSettings::current()->partsMatrixByKey($matrix['key'] ?? null);
+            if (is_array($active)) {
+                $activeCurve = $this->chartCurve($active, $range);
+            }
+        }
+
+        $pointPreviews = [];
+        foreach (array_values($cost['reference_points'] ?? []) as $index => $point) {
+            if (! filled($point['cost'] ?? null)) {
+                continue;
+            }
+            $pointSuggestion = $this->calculator->suggest($this->totals->unitPriceCents($point['cost']), $matrix);
+            if ($pointSuggestion !== null) {
+                $pointPreviews[] = [
+                    'index' => $index,
+                    ...$pointSuggestion,
                 ];
             }
         }
@@ -69,6 +96,108 @@ class PartsPricingSettingsController
             'ok' => true,
             'preview' => $suggestion,
             'curve' => $curve,
+            'baseline_curve' => $baseline,
+            'active_curve' => $activeCurve,
+            'chart_range' => $range,
+            'point_previews' => $pointPreviews,
+        ]);
+    }
+
+    public function classifyPreview(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'description' => ['required', 'string', 'max:240'],
+            'matrix_key' => ['nullable', 'string', 'max:80'],
+            'category_policies' => ['nullable', 'array'],
+        ]);
+
+        $policies = isset($data['category_policies'])
+            ? PartsPricingCategoryCatalog::normalizePolicies($data['category_policies'])
+            : ShopSettings::current()->categoryPolicyDraft();
+
+        $explained = $this->classifier->explain(
+            $data['matrix_key'] ?? null,
+            $data['description'],
+            [],
+            $policies,
+        );
+        $explained['reason'] = $this->classificationReasonLabel((string) ($explained['reason'] ?? ''));
+        $explained['overlaps'] = collect($explained['overlaps'] ?? [])
+            ->map(function (array $overlap): array {
+                $overlap['reason'] = $this->classificationReasonLabel((string) ($overlap['reason'] ?? ''));
+
+                return $overlap;
+            })
+            ->all();
+
+        $policy = PartsPricingCategoryCatalog::keyed($policies)[$explained['category']] ?? null;
+        $assigned = ShopSettings::current()->partsMatrixByKey($data['matrix_key'] ?? null)
+            ?? ShopSettings::current()->defaultPartsMatrix();
+
+        return response()->json([
+            'ok' => true,
+            'classification' => $explained,
+            'category_name' => is_array($policy) ? ($policy['name'] ?? $explained['category']) : 'Unclassified',
+            'fallback_rule' => is_array($policy) && PartsPricingCategoryCatalog::appliesOverlay($policy)
+                ? $this->policyRuleLabel($policy, $assigned)
+                : $this->matrixRuleLabel($assigned),
+        ]);
+    }
+
+    public function partPreview(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'acquisition_cost' => ['required', 'numeric', 'min:0.01', 'max:999999.99'],
+            'matrix_key' => ['nullable', 'string', 'max:80'],
+            'category_key' => ['nullable', 'string', 'max:80'],
+            'description' => ['nullable', 'string', 'max:240'],
+            'proposed_matrix' => ['nullable', 'array'],
+            'category_policies' => ['nullable', 'array'],
+        ]);
+
+        $settings = ShopSettings::current();
+        $matrixKey = $data['matrix_key'] ?? $settings->defaultPartsMatrix()['key'];
+        $activeMatrix = $settings->partsMatrixByKey($matrixKey) ?? $settings->defaultPartsMatrix();
+        $proposedMatrix = isset($data['proposed_matrix'])
+            ? $this->matrixFromPayload($data['proposed_matrix'])
+            : ($settings->parts_pricing_draft && ($settings->parts_pricing_draft['key'] ?? null) === $matrixKey
+                ? $this->matrixFromPayload([...$activeMatrix, ...$settings->parts_pricing_draft])
+                : $activeMatrix);
+
+        $costCents = $this->totals->unitPriceCents($data['acquisition_cost']);
+        $activePolicies = $settings->categoryPolicies();
+        $draftPolicies = isset($data['category_policies'])
+            ? PartsPricingCategoryCatalog::normalizePolicies($data['category_policies'])
+            : $settings->categoryPolicyDraft();
+
+        $description = $data['description'] ?? null;
+        $categoryKey = $data['category_key'] ?? null;
+        if ($categoryKey === null && filled($description)) {
+            $categoryKey = $this->classifier->classify($matrixKey, $description, [], $draftPolicies)['category'];
+        }
+
+        $current = $this->pricedPart($costCents, $activeMatrix, $categoryKey, $description, $activePolicies);
+        $proposed = $this->pricedPart($costCents, $proposedMatrix, $categoryKey, $description, $draftPolicies);
+
+        if ($current === null || $proposed === null) {
+            return response()->json([
+                'ok' => false,
+                'errors' => ['Enter a positive acquisition cost to compare this part.'],
+            ], 422);
+        }
+
+        $delta = $proposed['suggested_price_cents'] - $current['suggested_price_cents'];
+        $percent = $current['suggested_price_cents'] > 0
+            ? number_format(($delta / $current['suggested_price_cents']) * 100, 2, '.', '')
+            : null;
+
+        return response()->json([
+            'ok' => true,
+            'category' => $categoryKey,
+            'current' => $current,
+            'proposed' => $proposed,
+            'delta_cents' => $delta,
+            'delta_percent' => $percent,
         ]);
     }
 
@@ -340,9 +469,22 @@ class PartsPricingSettingsController
             'policies.*.progressive_points' => ['nullable', 'array', 'max:30'],
             'policies.*.gross_profit_adjustment' => ['nullable', 'numeric', 'min:50', 'max:150'],
             'policies.*.custom' => ['nullable', 'boolean'],
+            'policies.*.archived' => ['nullable', 'boolean'],
+            'policies.*.system' => ['nullable', 'boolean'],
         ]);
 
         $policies = PartsPricingCategoryCatalog::normalizePolicies($data['policies']);
+        $incomingKeys = collect($policies)->pluck('key')->all();
+        foreach (ShopSettings::current()->categoryPolicies() ?? [] as $activePolicy) {
+            if (($activePolicy['custom'] ?? false) !== true) {
+                continue;
+            }
+            if (! in_array($activePolicy['key'], $incomingKeys, true)) {
+                throw ValidationException::withMessages([
+                    'parts_category_pricing' => [($activePolicy['name'] ?? $activePolicy['key']).' is an active shop category. Archive it instead of deleting it so historical references stay intact.'],
+                ]);
+            }
+        }
         $errors = [];
         foreach ($policies as $policy) {
             if (! PartsPricingCategoryCatalog::appliesOverlay($policy)) {
@@ -432,5 +574,183 @@ class PartsPricingSettingsController
             'rows' => $matrix['rows'] ?? $stored['rows'] ?? [],
             ...PartsPricingConfiguration::methodFields([...$stored, ...$matrix]),
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $matrix
+     * @return list<array<string, mixed>>
+     */
+    private function chartCurve(array $matrix, string $range): array
+    {
+        $curve = [];
+        foreach ($this->chartSamples($matrix, $range) as $sample) {
+            $point = $this->calculator->suggest($sample, $matrix);
+            if ($point === null) {
+                continue;
+            }
+            $curve[] = [
+                'cost_cents' => $sample,
+                'sell_cents' => $point['suggested_price_cents'],
+                'gross_profit_cents' => $point['gross_profit_cents'],
+                'margin' => $point['margin_percentage'],
+                'markup' => $point['markup_percentage'],
+            ];
+        }
+
+        return $curve;
+    }
+
+    /**
+     * @param  array<string, mixed>  $matrix
+     * @return list<int>
+     */
+    private function chartSamples(array $matrix, string $range): array
+    {
+        [$min, $max, $steps] = match ($range) {
+            'inexpensive' => [100, 2500, 24],
+            'expensive' => [25000, 500000, 24],
+            'all' => [100, 500000, 36],
+            default => [2500, 25000, 24],
+        };
+
+        $samples = [];
+        for ($index = 0; $index <= $steps; $index++) {
+            $samples[] = (int) round($min + (($max - $min) * ($index / $steps)));
+        }
+
+        foreach ($matrix['rows'] ?? [] as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+            foreach (['min_cost', 'max_cost'] as $field) {
+                if (! filled($row[$field] ?? null)) {
+                    continue;
+                }
+                $cents = $this->totals->unitPriceCents($row[$field]);
+                if ($cents >= $min && $cents <= $max) {
+                    $samples[] = $cents;
+                    if ($field === 'max_cost' && $cents + 1 <= $max) {
+                        $samples[] = $cents + 1;
+                    }
+                }
+            }
+        }
+
+        foreach ($matrix['progressive_points'] ?? [] as $point) {
+            if (! is_array($point) || ! filled($point['cost'] ?? null)) {
+                continue;
+            }
+            $cents = $this->totals->unitPriceCents($point['cost']);
+            if ($cents >= $min && $cents <= $max && $cents > 0) {
+                $samples[] = $cents;
+            }
+        }
+
+        $samples = array_values(array_unique(array_filter($samples, fn (int $cents): bool => $cents > 0)));
+        sort($samples);
+
+        return $samples;
+    }
+
+    /**
+     * @param  array<string, mixed>  $matrix
+     * @param  list<array<string, mixed>>  $policies
+     * @return array<string, mixed>|null
+     */
+    private function pricedPart(
+        int $costCents,
+        array $matrix,
+        ?string $categoryKey,
+        ?string $description,
+        array $policies,
+    ): ?array {
+        $resolvedMatrix = $matrix;
+        $rule = $this->matrixRuleLabel($matrix);
+        $applied = false;
+
+        if (! filled($categoryKey) && filled($description)) {
+            $categoryKey = $this->classifier->classify(
+                isset($matrix['key']) ? (string) $matrix['key'] : null,
+                $description,
+                [],
+                $policies,
+            )['category'];
+        }
+
+        if (filled($categoryKey) && $categoryKey !== PartsPricingCommodityClassifier::UNCLASSIFIED) {
+            $policy = PartsPricingCategoryCatalog::keyed($policies)[$categoryKey] ?? null;
+            if (is_array($policy) && PartsPricingCategoryCatalog::appliesOverlay($policy)
+                && ($policy['policy'] ?? '') !== PartsPricingCategoryCatalog::POLICY_PRESERVE_HISTORICAL) {
+                $resolvedMatrix = PartsPricingCategoryCatalog::calculatorMatrix($policy, $matrix);
+                $rule = $this->policyRuleLabel($policy, $matrix);
+                $applied = true;
+            }
+        }
+
+        $suggestion = $this->calculator->suggest($costCents, $resolvedMatrix);
+        if ($suggestion === null) {
+            return null;
+        }
+
+        return [
+            ...$suggestion,
+            'category_policy_applied' => $applied,
+            'rule' => $rule,
+        ];
+    }
+
+    private function classificationReasonLabel(string $reason): string
+    {
+        if (str_starts_with($reason, '/') || str_contains($reason, '\\b')) {
+            return 'the part description matched this category';
+        }
+
+        return match ($reason) {
+            'pricing_matrix_key=fluids' => 'the part is assigned to the fluids pricing group',
+            'pricing_matrix_key=filters' => 'the part is assigned to the filters pricing group',
+            'filters matrix is not a fluids overlay' => 'the filters group does not treat this as a fluid',
+            'warranty-no-markup matrix preserved' => 'warranty pricing stays on the assigned group',
+            'structured supplier metadata' => 'supplier details identified this category',
+            'filter description' => 'the description identifies a filter',
+            'high-cost assembly description' => 'the description identifies a high-cost assembly',
+            'ambiguous commodity description' => 'the description is ambiguous, so no category rule applies',
+            'empty description' => 'no description was entered',
+            'no commodity pattern matched' => 'no category rule matched this description',
+            'custom category matrix assignment' => 'a shop category is assigned to this pricing group',
+            default => $reason,
+        };
+    }
+
+    /**
+     * @param  array<string, mixed>  $matrix
+     */
+    private function matrixRuleLabel(array $matrix): string
+    {
+        $method = $matrix['pricing_method'] ?? PartsPricingMethod::Matrix->value;
+        $name = $matrix['name'] ?? 'Pricing group';
+
+        return match ($method) {
+            PartsPricingMethod::TargetGrossMargin->value => $name.' · Target Gross Margin'.(filled($matrix['target_gross_margin'] ?? null) ? ' · '.$matrix['target_gross_margin'].'%' : ''),
+            PartsPricingMethod::Progressive->value => $name.' · Progressive Pricing'.(filled($matrix['gross_profit_adjustment'] ?? null) ? ' · '.$matrix['gross_profit_adjustment'].'% gross profit adjustment' : ''),
+            default => $name.' · Parts Matrix',
+        };
+    }
+
+    /**
+     * @param  array<string, mixed>  $policy
+     * @param  array<string, mixed>  $assignedMatrix
+     */
+    private function policyRuleLabel(array $policy, array $assignedMatrix): string
+    {
+        $name = $policy['name'] ?? $policy['key'] ?? 'Category';
+        $method = $policy['policy'] ?? PartsPricingCategoryCatalog::POLICY_INHERIT;
+
+        return match ($method) {
+            PartsPricingCategoryCatalog::POLICY_MATRIX => $name.' · '.(($policy['rows'][0]['markup_percentage'] ?? $policy['markup_percentage'] ?? null) ? (($policy['rows'][0]['markup_percentage'] ?? $policy['markup_percentage']).'% markup') : 'Parts Matrix'),
+            PartsPricingCategoryCatalog::POLICY_TARGET_GROSS_MARGIN => $name.' · Target Gross Margin'.(filled($policy['target_gross_margin'] ?? null) ? ' · '.$policy['target_gross_margin'].'%' : ''),
+            PartsPricingCategoryCatalog::POLICY_PROGRESSIVE => $name.' · Progressive Pricing'.(filled($policy['gross_profit_adjustment'] ?? null) ? ' · '.$policy['gross_profit_adjustment'].'% gross profit adjustment' : ''),
+            PartsPricingCategoryCatalog::POLICY_PRESERVE_HISTORICAL => $name.' · Preserve historical prices',
+            default => $name.' · Use assigned pricing rule · '.$this->matrixRuleLabel($assignedMatrix),
+        };
     }
 }

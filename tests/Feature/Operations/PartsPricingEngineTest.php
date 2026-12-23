@@ -230,7 +230,29 @@ test('progressive preview returns the reference selling price', function () {
             'rows' => ShopSettings::DEFAULT_PARTS_MATRICES[1]['rows'],
         ],
     ])->assertOk()->assertJsonPath('preview.suggested_price_cents', 18500)
-        ->assertJsonPath('preview.pricing_method', 'progressive');
+        ->assertJsonPath('preview.pricing_method', 'progressive')
+        ->assertJsonPath('preview.gross_profit_cents', 8500);
+});
+
+test('preview chart samples come from the pricing calculator', function () {
+    $this->actingAs(partsPricingAdmin());
+
+    $response = $this->postJson(route('operations.settings.shop.parts-pricing.preview'), [
+        'acquisition_cost' => '100.00',
+        'chart_range' => 'inexpensive',
+        'include_active' => true,
+        'matrix' => [
+            'key' => 'aft-parts',
+            'name' => 'AFT Parts',
+            ...progressiveDraftPayload(),
+            'rows' => ShopSettings::DEFAULT_PARTS_MATRICES[1]['rows'],
+        ],
+    ])->assertOk();
+
+    $curve = $response->json('curve');
+    expect($curve)->not->toBeEmpty()
+        ->and($curve[0]['cost_cents'])->toBeGreaterThanOrEqual(100)
+        ->and($curve[0])->toHaveKeys(['sell_cents', 'gross_profit_cents', 'margin', 'markup']);
 });
 
 test('shop settings parts tab shows parts pricing controls', function () {
@@ -251,7 +273,9 @@ test('shop settings parts tab shows parts pricing controls', function () {
         ->assertSee('Eligible revenue')
         ->assertSee('Verified profit')
         ->assertSee('Parts Matrix')
-        ->assertSee('Price Preview')
+        ->assertSee('Part calculator')
+        ->assertSee('Use assigned pricing rule')
+        ->assertSee('How parts pricing works')
         ->assertSee('Completed sold work')
         ->assertSee('Posted sales')
         ->assertSee('Payment-based collected work')

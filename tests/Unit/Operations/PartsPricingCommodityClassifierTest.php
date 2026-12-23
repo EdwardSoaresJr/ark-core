@@ -156,6 +156,18 @@ test('part classification is not treated as a commodity category', function () {
     ]);
 });
 
+test('archived categories fall back instead of matching', function () {
+    $classifier = new PartsPricingCommodityClassifier;
+
+    expect($classifier->classify(null, 'Group 35 battery', [], [[
+        'key' => 'batteries',
+        'archived' => true,
+    ]]))->toMatchArray([
+        'category' => 'unclassified',
+        'confidence' => 'none',
+    ]);
+});
+
 test('custom category keywords classify only after built-in categories miss', function () {
     $classifier = new PartsPricingCommodityClassifier;
 

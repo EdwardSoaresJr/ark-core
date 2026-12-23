@@ -45,7 +45,7 @@ class PartsPricingCategoryResolver
 
         if (is_array($policies) && ($assignedMatrix['key'] ?? null) !== 'warranty-no-markup') {
             $policy = PartsPricingCategoryCatalog::keyed($policies)[$classified['category']] ?? null;
-            if (is_array($policy) && PartsPricingCategoryCatalog::appliesOverlay($policy) && $this->confidenceApplies($classified, $policy)) {
+            if (is_array($policy) && ($policy['archived'] ?? false) !== true && PartsPricingCategoryCatalog::appliesOverlay($policy) && $this->confidenceApplies($classified, $policy)) {
                 if (($policy['policy'] ?? '') === PartsPricingCategoryCatalog::POLICY_PRESERVE_HISTORICAL) {
                     $policy = null;
                 } else {

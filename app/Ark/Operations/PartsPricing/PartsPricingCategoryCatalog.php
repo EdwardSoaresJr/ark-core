@@ -129,8 +129,14 @@ final class PartsPricingCategoryCatalog
             'classification_keywords' => self::stringList($policy['classification_keywords'] ?? []),
             'include_low_confidence' => (bool) ($policy['include_low_confidence'] ?? false),
             'custom' => (bool) ($policy['custom'] ?? false),
+            'system' => in_array(self::normalizeKey((string) ($policy['key'] ?? '')), self::suggestedKeys(), true),
+            'archived' => (bool) ($policy['archived'] ?? false),
             'notes' => filled($policy['notes'] ?? null) ? (string) $policy['notes'] : null,
         ];
+
+        if ($normalized['archived'] === true) {
+            $normalized['enabled'] = false;
+        }
 
         if ($method === self::POLICY_MATRIX) {
             $normalized['rows'] = collect($policy['rows'] ?? [])
@@ -179,8 +185,24 @@ final class PartsPricingCategoryCatalog
 
     public static function appliesOverlay(array $policy): bool
     {
-        return ($policy['enabled'] ?? false) === true
+        return ($policy['archived'] ?? false) !== true
+            && ($policy['enabled'] ?? false) === true
             && ($policy['policy'] ?? self::POLICY_INHERIT) !== self::POLICY_INHERIT;
+    }
+
+    public static function isSystemKey(string $key): bool
+    {
+        return in_array(self::normalizeKey($key), self::suggestedKeys(), true);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $policies
+     */
+    public static function isArchived(string $key, array $policies): bool
+    {
+        $policy = self::keyed($policies)[self::normalizeKey($key)] ?? null;
+
+        return is_array($policy) && ($policy['archived'] ?? false) === true;
     }
 
     /**
