@@ -89,7 +89,7 @@ test('financial rules is a tabler card outside the legacy island with every tab 
         ->and($xpath->query('.//*['.financialSettingsHasClass('ark-legacy').']', $card)->length)->toBe(0)
         ->and($xpath->query('//*['.financialSettingsHasClass('ark-legacy').']//*[@x-show="active === \'financial\'"]')->length)->toBe(0);
 
-    $tabs = $xpath->query('.//button[@role="tab"]', $card);
+    $tabs = $xpath->query('.//ul[@aria-label="Financial Rules"]//button[@role="tab"]', $card);
     $keys = [];
 
     foreach ($tabs as $tab) {

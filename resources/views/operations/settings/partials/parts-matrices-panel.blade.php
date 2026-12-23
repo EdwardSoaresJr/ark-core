@@ -1,4 +1,5 @@
 @php
+    $partsMatricesEmbedded = (bool) ($partsMatricesEmbedded ?? false);
     $partsMatrices = $settings->partsMatrices();
     $defaultPartsMatrixKey = $settings->defaultPartsMatrix()['key'];
     $partsMatricesPayload = collect($partsMatrices)
@@ -98,6 +99,8 @@
                 } catch (error) {
                     // Ignore storage failures; selection still works for the session.
                 }
+
+                window.dispatchEvent(new CustomEvent('ark:parts-matrix-selected', { detail: { key } }));
             },
             canDelete(matrix) {
                 return this.matrices.length > 1 && matrix.key !== this.defaultPartsMatrixKey;
@@ -285,6 +288,7 @@
     data-settings-parts-matrices
     x-data="partsMatricesPanel(@js($partsMatricesPayload), @js($defaultPartsMatrixKey))"
 >
+    @unless ($partsMatricesEmbedded)
     <div class="row g-2 mb-3">
         <div class="col-12 col-md-4">
             <div class="card card-sm h-100">
@@ -320,6 +324,7 @@
         <a href="{{ route('operations.owner.parts-matrix-tune') }}" class="fw-medium">Matrix tune assistant</a>
         - simulate tier changes from closed part-line history before saving live policy.
     </p>
+    @endunless
 
     @error('parts_matrices')
         <div class="alert alert-danger" role="alert">{{ $message }}</div>
@@ -400,7 +405,7 @@
                                     </div>
                                 </div>
 
-                                <div class="table-responsive">
+                                <div class="table-responsive" data-parts-matrix-brackets>
                                     <table class="table table-vcenter card-table mb-0">
                                         <thead>
                                             <tr>
@@ -463,7 +468,7 @@
                                     </table>
                                 </div>
 
-                                <div class="card-footer">
+                                <div class="card-footer" data-parts-matrix-bracket-actions>
                                     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
                                         <div class="d-flex flex-wrap align-items-center gap-2">
                                             <button type="button" @click="addRow(matrixIndex)" class="btn btn-sm">Add Row</button>

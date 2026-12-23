@@ -930,7 +930,6 @@
 
                     <div class="card-body" id="financial-panel-parts" role="tabpanel" aria-labelledby="financial-tab-parts" x-show="financialTab === 'parts'" x-cloak>
                         @include('operations.settings.partials.parts-pricing-panel')
-                        @include('operations.settings.partials.parts-matrices-panel')
                     </div>
 
                     {{-- Shared Billing Classes modals for Labor Class Settings / Manage (#180). No separate Financial tab. --}}
