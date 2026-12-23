@@ -16,13 +16,13 @@
             @checked($line['included_by_default'])
         >
     </td>
-    <td>
+    <td data-label="Line">
         {{ $line['description'] }}
         <div class="small text-secondary">{{ $line['category_label'] }}</div>
     </td>
-    <td class="text-end ark-money">{{ $line['sell'] }}</td>
-    <td class="text-end ark-money">{{ $line['discount'] ?? '-' }}</td>
-    <td class="text-end ark-money">{{ $line['tax'] ?? '-' }}</td>
-    <td class="text-end ark-money">{{ $line['shop_fee'] ?? '-' }}</td>
-    <td class="text-end fw-bold ark-money" data-deposit-line-amount>{{ $line['amount'] }}</td>
+    <td class="text-end ark-money" data-label="Sell">{{ $line['sell'] }}</td>
+    <td class="text-end ark-money" data-label="Discount">{{ $line['discount'] ?? '-' }}</td>
+    <td class="text-end ark-money" data-label="Tax">{{ $line['tax'] ?? '-' }}</td>
+    <td class="text-end ark-money" data-label="Fee">{{ $line['shop_fee'] ?? '-' }}</td>
+    <td class="text-end fw-bold ark-money" data-label="Deposit" data-deposit-line-amount>{{ $line['amount'] }}</td>
 </tr>
