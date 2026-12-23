@@ -108,6 +108,12 @@
         stroke-width: 2;
         stroke-dasharray: 4 3;
     }
+    .ops-parts-pricing-chart .active {
+        fill: none;
+        stroke: #6c757d;
+        stroke-width: 2;
+        stroke-dasharray: 2 3;
+    }
     .ops-parts-pricing-chart .adjusted {
         fill: none;
         stroke: currentColor;
@@ -289,7 +295,7 @@
                             <thead>
                                 <tr>
                                     <th>Acquisition cost <x-operations.question-help label="Acquisition cost" text="What the shop paid for the part. A $100 acquisition cost is the starting point for profit, markup, and margin." /></th>
-                                    <th>Baseline sell <x-operations.question-help label="Baseline selling price" text="The reference selling price before the gross profit adjustment. These cells are editable." /></th>
+                                    <th>Baseline sell <x-operations.question-help label="Reference points and interpolation" text="Each row is a reference point. A $50 cost selling for $90 and a $100 cost selling for $150 means a $75 part is priced halfway between those selling prices before any gross profit adjustment." /> <x-operations.question-help label="Baseline selling price" text="The reference selling price before the gross profit adjustment. These cells are editable." /></th>
                                     <th>Adjusted sell <x-operations.question-help label="Adjusted selling price" text="Calculated selling price after the gross profit adjustment. This is not typed in." /></th>
                                     <th>Gross profit <x-operations.question-help label="Gross profit dollars" text="Adjusted selling price minus acquisition cost. These figures use the adjusted price." /></th>
                                     <th>Gross margin <x-operations.question-help label="Gross margin percentage" text="Gross profit divided by selling price. These figures use the adjusted price." /></th>
@@ -340,17 +346,17 @@
                     <svg class="ops-parts-pricing-chart" viewBox="0 0 640 250" role="img" aria-label="Pricing chart by acquisition cost">
                         <line class="axis" x1="78" y1="16" x2="78" y2="196"></line>
                         <line class="axis" x1="78" y1="196" x2="612" y2="196"></line>
-                        <text x="4" y="20" x-text="chartMaxValueLabel()"></text>
-                        <text x="4" y="108" x-text="chartMidValueLabel()"></text>
-                        <text x="4" y="196" x-text="chartMinValueLabel()"></text>
+                        <text x="72" y="20" text-anchor="end" x-text="chartMaxValueLabel()"></text>
+                        <text x="72" y="108" text-anchor="end" x-text="chartMidValueLabel()"></text>
+                        <text x="72" y="196" text-anchor="end" x-text="chartMinValueLabel()"></text>
                         <text x="78" y="216" x-text="chartMinCostLabel()"></text>
-                        <text x="320" y="216" x-text="chartMidCostLabel()"></text>
-                        <text x="548" y="216" x-text="chartMaxCostLabel()"></text>
+                        <text x="345" y="216" text-anchor="middle" x-text="chartMidCostLabel()"></text>
+                        <text x="612" y="216" text-anchor="end" x-text="chartMaxCostLabel()"></text>
                         <text x="300" y="240">Acquisition cost</text>
                         <text transform="translate(14 150) rotate(-90)" x-text="chartViewLabel()"></text>
                         <polyline class="baseline" :points="baselinePolyline"></polyline>
                         <polyline class="adjusted" :points="adjustedPolyline"></polyline>
-                        <polyline class="baseline" stroke-dasharray="2 3" :points="activePolyline"></polyline>
+                        <polyline class="active" :points="activePolyline"></polyline>
                         <template x-for="(point, index) in curve" :key="'pt-' + index">
                             <circle
                                 r="4"
@@ -1871,8 +1877,10 @@
                 const values = points.map((point) => this.chartValue(point));
                 const minCost = Math.min(...costs);
                 const maxCost = Math.max(...costs, minCost + 1);
-                const minValue = Math.min(...values, 0);
-                const maxValue = Math.max(...values, 1);
+                const rawMin = Math.min(...values);
+                const rawMax = Math.max(...values);
+                const minValue = this.chartView === 'sell' ? Math.min(rawMin, 0) : Math.max(0, rawMin - Math.max((rawMax - rawMin) * 0.08, 1));
+                const maxValue = Math.max(rawMax + Math.max((rawMax - rawMin) * 0.08, 1), minValue + 1);
                 return { minCost, maxCost, minValue, maxValue };
             },
             chartX(point) {

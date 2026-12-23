@@ -336,7 +336,12 @@
         <div class="ops-financial-master-detail__nav">
             <nav class="card sticky-lg-top" style="top: 1rem" aria-label="Parts matrices" data-parts-matrix-nav>
                 <div class="card-header py-2">
-                    <div class="subheader">{{ $partsMatricesEmbedded ? 'Pricing groups' : 'Parts matrices' }}</div>
+                    <div class="subheader">
+                        {{ $partsMatricesEmbedded ? 'Pricing groups' : 'Parts matrices' }}
+                        @if ($partsMatricesEmbedded)
+                            <x-operations.question-help label="Pricing groups" text="A pricing group prices parts assigned to it. Select a group to see its active method and the draft you are proposing. A $100 part sold for $150 has $50 profit, 50% markup, and 33.33% margin." />
+                        @endif
+                    </div>
                 </div>
                 <div class="list-group list-group-flush">
                     <template x-for="matrix in matrices" :key="matrix.key">
@@ -352,8 +357,16 @@
                             <span class="badge bg-secondary-lt" x-show="matrix.key === defaultPartsMatrixKey" x-cloak>Default</span>
                             @if ($partsMatricesEmbedded)
                                 <span class="small text-secondary mt-1" style="display:block" x-text="'Active: ' + ({ matrix: 'Parts Matrix', target_gross_margin: 'Target Gross Margin', progressive: 'Progressive Pricing' }[matrix.pricing_method] || 'Parts Matrix')"></span>
-                                @if (is_array($settings->parts_pricing_draft) && filled($settings->parts_pricing_draft['key'] ?? null))
-                                    <span class="small" style="display:block" x-show="matrix.key === @js($settings->parts_pricing_draft['key'])" x-cloak>Draft: {{ ['matrix' => 'Parts Matrix', 'target_gross_margin' => 'Target Gross Margin', 'progressive' => 'Progressive Pricing'][$settings->parts_pricing_draft['pricing_method'] ?? 'matrix'] ?? 'Parts Matrix' }}</span>
+                                @php
+                                    $draftGroupKey = is_array($settings->parts_pricing_draft) ? ($settings->parts_pricing_draft['key'] ?? null) : null;
+                                    $draftGroupMethod = is_array($settings->parts_pricing_draft) ? ($settings->parts_pricing_draft['pricing_method'] ?? 'matrix') : null;
+                                    $draftMethodLabels = ['matrix' => 'Parts Matrix', 'target_gross_margin' => 'Target Gross Margin', 'progressive' => 'Progressive Pricing'];
+                                @endphp
+                                @if (filled($draftGroupKey))
+                                    <span class="small" style="display:block" x-show="matrix.key === @js($draftGroupKey)" x-cloak>Proposed: {{ $draftMethodLabels[$draftGroupMethod] ?? 'Parts Matrix' }}</span>
+                                    <span class="small text-secondary" style="display:block" x-show="matrix.key !== @js($draftGroupKey)" x-cloak>Proposed: same as active</span>
+                                @else
+                                    <span class="small text-secondary" style="display:block">Proposed: same as active</span>
                                 @endif
                             @endif
                         </button>
@@ -407,6 +420,9 @@
                                                     class="form-check-input"
                                                 >
                                                 <span class="form-check-label">Default</span>
+                                                @if ($partsMatricesEmbedded)
+                                                    <x-operations.question-help label="Default pricing group" text="Parts without a more specific group assignment use the default group. Changing the default does not reprice existing repair orders." />
+                                                @endif
                                             </label>
                                         </div>
                                     </div>
