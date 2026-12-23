@@ -118,6 +118,10 @@
     <section id="parts-pricing-panel-rules" role="tabpanel" aria-labelledby="parts-pricing-tab-rules" x-show="pricingTab === 'rules'" data-parts-pricing-rules>
         <p class="text-secondary small">Select a pricing group, then choose its method. Only the controls for that method are shown.</p>
 
+        <div class="mb-3">
+            @include('operations.settings.partials.parts-matrices-panel', ['partsMatricesEmbedded' => true])
+        </div>
+
         <div class="row g-3 mb-3">
             <div class="col-12 col-md-4">
                 <label class="form-label" for="parts-pricing-method">Pricing Method</label>
@@ -142,9 +146,6 @@
         </div>
 
         <p class="small text-secondary mb-2" x-show="method === 'matrix'">Parts Matrix is the traditional editor. Markup is what you set. Margin is calculated from that markup. Bracket edits save to live matrix policy.</p>
-        <div class="mb-3">
-            @include('operations.settings.partials.parts-matrices-panel', ['partsMatricesEmbedded' => true])
-        </div>
 
         <div class="row g-3 mt-1" x-show="method === 'target_gross_margin'" x-cloak>
             <div class="col-12 col-md-4">
