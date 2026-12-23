@@ -210,7 +210,9 @@ window.opsQuestionHelp = function opsQuestionHelp() {
             }
             let top = 'calc(100% + 0.3125rem)';
             let bottom = 'auto';
-            if (rect.bottom > window.innerHeight - pad) {
+            const trigger = this.$el.querySelector('.ops-help-tip__trigger');
+            const triggerRect = trigger ? trigger.getBoundingClientRect() : rect;
+            if (rect.bottom > window.innerHeight - pad || triggerRect.top > window.innerHeight * 0.45) {
                 top = 'auto';
                 bottom = 'calc(100% + 0.3125rem)';
             }

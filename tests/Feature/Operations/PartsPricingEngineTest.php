@@ -422,3 +422,31 @@ test('target recommendation saves a draft and does not activate', function () {
     expect(ShopSettings::current()->fresh()->partsMatrixByKey('aft-parts')['pricing_method'] ?? 'matrix')->toBe('matrix')
         ->and(ShopSettings::current()->fresh()->parts_pricing_draft['gross_profit_adjustment'])->not->toBeNull();
 });
+
+test('reference point preview keeps a zero-cost row aligned with the pricing calculator', function () {
+    $this->actingAs(partsPricingAdmin());
+
+    $response = $this->postJson(route('operations.settings.shop.parts-pricing.preview'), [
+        'acquisition_cost' => '100.00',
+        'matrix' => [
+            'key' => 'aft-parts',
+            'name' => 'AFT Parts',
+            ...progressiveDraftPayload(),
+            'gross_profit_adjustment' => '107.24',
+            'rows' => ShopSettings::DEFAULT_PARTS_MATRICES[1]['rows'],
+        ],
+        'reference_points' => [
+            ['cost' => '0.00', 'sell' => '0.00'],
+            ['cost' => '100.00', 'sell' => '185.00'],
+        ],
+    ])->assertOk();
+
+    $previews = $response->json('point_previews');
+
+    expect($previews)->toHaveCount(2)
+        ->and($previews[0]['index'])->toBe(0)
+        ->and($previews[0]['suggested_price_cents'])->toBe(0)
+        ->and($previews[0]['markup_percentage'])->toBeNull()
+        ->and($previews[1]['index'])->toBe(1)
+        ->and($previews[1]['suggested_price_cents'])->toBe(19115);
+});

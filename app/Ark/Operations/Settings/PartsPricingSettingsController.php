@@ -48,6 +48,7 @@ class PartsPricingSettingsController
             'include_active' => ['nullable', 'boolean'],
             'reference_points' => ['nullable', 'array', 'max:30'],
             'reference_points.*.cost' => ['nullable', 'numeric', 'min:0'],
+            'reference_points.*.sell' => ['nullable', 'numeric', 'min:0'],
         ]);
         $costCents = $this->totals->unitPriceCents($cost['acquisition_cost']);
         $suggestion = $this->calculator->suggest($costCents, $matrix);
@@ -80,10 +81,10 @@ class PartsPricingSettingsController
 
         $pointPreviews = [];
         foreach (array_values($cost['reference_points'] ?? []) as $index => $point) {
-            if (! filled($point['cost'] ?? null)) {
+            if (! is_array($point) || ! is_numeric($point['cost'] ?? null)) {
                 continue;
             }
-            $pointSuggestion = $this->calculator->suggest($this->totals->unitPriceCents($point['cost']), $matrix);
+            $pointSuggestion = $this->referencePointPreview($point, $matrix);
             if ($pointSuggestion !== null) {
                 $pointPreviews[] = [
                     'index' => $index,
@@ -696,6 +697,43 @@ class PartsPricingSettingsController
             ...$suggestion,
             'category_policy_applied' => $applied,
             'rule' => $rule,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $point
+     * @param  array<string, mixed>  $matrix
+     * @return array<string, mixed>|null
+     */
+    private function referencePointPreview(array $point, array $matrix): ?array
+    {
+        $costCents = $this->totals->unitPriceCents($point['cost']);
+        $suggestion = $this->calculator->suggest($costCents, $matrix);
+        if ($suggestion !== null) {
+            return $suggestion;
+        }
+
+        if ($costCents !== 0 || ! is_numeric($point['sell'] ?? null)) {
+            return null;
+        }
+
+        $baselineSellCents = $this->totals->unitPriceCents($point['sell']);
+        $sellCents = $this->calculator->applyGrossProfitAdjustment(
+            0,
+            $baselineSellCents,
+            (string) ($matrix['gross_profit_adjustment'] ?? '100.00'),
+        );
+
+        return [
+            'matrix_key' => (string) ($matrix['key'] ?? ''),
+            'matrix_name' => (string) ($matrix['name'] ?? ''),
+            'pricing_method' => (string) ($matrix['pricing_method'] ?? PartsPricingMethod::Matrix->value),
+            'pricing_revision' => (int) ($matrix['pricing_revision'] ?? 1),
+            'markup_percentage' => null,
+            'margin_percentage' => $sellCents > 0 ? round((($sellCents - $costCents) / $sellCents) * 100, 2) : null,
+            'suggested_price_cents' => $sellCents,
+            'gross_profit_cents' => $sellCents - $costCents,
+            'acquisition_cost_cents' => $costCents,
         ];
     }
 

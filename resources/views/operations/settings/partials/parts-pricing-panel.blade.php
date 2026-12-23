@@ -419,8 +419,8 @@
                                 <span class="badge bg-secondary-lt ms-1" x-text="category.system || !category.custom ? 'System' : 'Shop'"></span>
                                 <span class="badge bg-warning-lt ms-1" x-show="category.archived" x-cloak>Archived</span>
                             </td>
-                            <td x-text="activeCategoryLabel(category.key)"></td>
-                            <td>
+                            <td class="text-nowrap" x-text="activeCategoryLabel(category.key)"></td>
+                            <td class="text-nowrap">
                                 <span x-text="draftCategoryLabel(category)"></span>
                                 <span class="badge bg-secondary-lt ms-1" x-text="category.archived ? 'Archived' : (category.policy === 'inherit' || !category.enabled ? 'Assigned rule' : 'Dedicated')"></span>
                             </td>
@@ -537,7 +537,7 @@
                                             <tr>
                                                 <td><input class="form-control form-control-sm" inputmode="decimal" :value="point.cost" @input="updateEditingPoint(pointIndex, 'cost', $event.target.value)" :aria-label="'Acquisition cost ' + (pointIndex + 1)"></td>
                                                 <td><input class="form-control form-control-sm" inputmode="decimal" :value="point.sell" @input="updateEditingPoint(pointIndex, 'sell', $event.target.value)" :aria-label="'Baseline selling price ' + (pointIndex + 1)"></td>
-                                                <td><span class="ops-parts-pricing-calculated" x-text="categoryAdjustedSell(point)"></span></td>
+                                                <td><span class="ops-parts-pricing-calculated" x-text="categoryAdjustedSell(point, pointIndex)"></span></td>
                                                 <td class="text-end">
                                                     <button type="button" class="btn btn-sm btn-outline-secondary" @click="removeEditingPoint(pointIndex)" :disabled="(editingCategory()?.progressive_points || []).length <= 2">Remove</button>
                                                 </td>
@@ -1133,6 +1133,7 @@
             showArchivedCategories: false,
             categorySampleCost: '100.00',
             categorySample: null,
+            categoryPointPreviews: [],
             classificationSample: '',
             classificationPreview: null,
             categoryActionConfirm: null,
@@ -1219,8 +1220,25 @@
                 }[this.method] || '';
             },
             inheritedMethodLabel() {
-                const matrix = this.currentMatrix();
-                return (matrix?.name || 'Pricing group') + ' · ' + this.methodLabel(matrix?.pricing_method || 'matrix');
+                return this.assignedRuleLabel(this.editingCategory(), true).replace(/^Assigned rule · /, '');
+            },
+            assignedMatrixFor(category) {
+                const key = category?.assigned_matrix_key || this.strategy.defaultKey || this.matrixKey;
+                return this.matrices.find((matrix) => matrix.key === key) || this.currentMatrix();
+            },
+            assignedRuleLabel(category, proposed) {
+                const matrix = this.assignedMatrixFor(category);
+                const method = proposed && this.draft && this.draft.key === matrix?.key
+                    ? (this.draft.pricing_method || matrix?.pricing_method || 'matrix')
+                    : (matrix?.pricing_method || 'matrix');
+                let label = 'Assigned rule · ' + (matrix?.name || 'Pricing group') + ' · ' + this.methodLabel(method);
+                if (method === 'matrix' && (matrix?.rows || []).length === 1 && matrix.rows[0]?.markup_percentage) {
+                    label += ' · ' + matrix.rows[0].markup_percentage + '% markup';
+                }
+                if (proposed && method === 'progressive' && this.draft?.key === matrix?.key && this.draft?.gross_profit_adjustment) {
+                    label += ' · ' + this.draft.gross_profit_adjustment + '% gross profit adjustment';
+                }
+                return label;
             },
             activeStrategyLabel() {
                 const matrix = this.matrices.find((item) => item.key === (this.strategy.defaultKey || this.matrixKey)) || this.currentMatrix();
@@ -1235,7 +1253,10 @@
                 return 'None';
             },
             proposedStrategyLabel() {
-                return (this.currentMatrix()?.name || 'Pricing') + ' · ' + this.methodLabel(this.method);
+                const label = (this.currentMatrix()?.name || 'Pricing') + ' · ' + this.methodLabel(this.method);
+                return this.method === 'progressive' && this.adjustment
+                    ? label + ' · ' + this.adjustment + '% gross profit adjustment'
+                    : label;
             },
             currentMatrix() {
                 return this.matrices.find((matrix) => matrix.key === this.matrixKey) || this.matrices[0];
@@ -1421,11 +1442,11 @@
                     return payload;
                 });
             },
-            policyDetail(policy) {
-                if (! policy) return 'Use assigned pricing rule';
-                if (policy.archived) return 'Archived · falls back to assigned pricing rule';
+            policyDetail(policy, proposed = false) {
+                if (! policy) return this.assignedRuleLabel(null, proposed);
+                if (policy.archived) return 'Archived · falls back to ' + this.assignedRuleLabel(policy, proposed).replace(/^Assigned rule · /, '');
                 if (! policy.enabled || policy.policy === 'inherit') {
-                    return 'Assigned rule · ' + this.methodLabel(this.currentMatrix()?.pricing_method || 'matrix');
+                    return this.assignedRuleLabel(policy, proposed);
                 }
                 if (policy.policy === 'matrix') {
                     const markup = policy.markup_percentage || policy.rows?.[0]?.markup_percentage;
@@ -1445,10 +1466,13 @@
                 return policy.policy;
             },
             activeCategoryLabel(key) {
-                return this.policyDetail(this.activeCategoryPolicies.find((item) => item.key === key));
+                const active = this.activeCategoryPolicies.find((item) => item.key === key);
+                if (active) return this.policyDetail(active, false);
+                const known = this.categoryDraft.find((item) => item.key === key);
+                return this.assignedRuleLabel(known || null, false);
             },
             draftCategoryLabel(category) {
-                return this.policyDetail(category);
+                return this.policyDetail(category, true);
             },
             dedicatedDraftCategories() {
                 return this.categoryDraft.filter((category) => category.enabled && category.policy !== 'inherit');
@@ -1475,6 +1499,7 @@
                     category.gross_profit_adjustment = category.gross_profit_adjustment || '100.00';
                 }
                 this.queueCategorySample();
+                this.queueCategoryPointPreview();
             },
             cancelCategoryEdit() {
                 if (this.editingCategorySnapshot && this.editingCategoryKey) {
@@ -1579,6 +1604,7 @@
                 const category = this.editingCategory();
                 if (! category) return;
                 category[field] = value;
+                if (field === 'gross_profit_adjustment' || field === 'policy') this.queueCategoryPointPreview();
                 if (field === 'policy') {
                     category.enabled = value !== 'inherit';
                     if (value === 'progressive' && !(category.progressive_points || []).length) {
@@ -1596,11 +1622,13 @@
                 const category = this.editingCategory();
                 if (! category || ! category.progressive_points?.[index]) return;
                 category.progressive_points[index][field] = value;
+                this.queueCategoryPointPreview();
             },
             addEditingPoint() {
                 const category = this.editingCategory();
                 if (! category) return;
                 category.progressive_points = [...(category.progressive_points || []), { cost: '', sell: '' }];
+                this.queueCategoryPointPreview();
             },
             addCustomCategory() {
                 const name = String(this.customCategoryName || '').trim();
@@ -1662,17 +1690,39 @@
                 const direction = value > 100 ? 'adds ' + delta + '%' : 'keeps ' + value + '%';
                 return value + '% ' + direction + ' of this category’s baseline gross profit dollars. This is not a ' + value + '% markup or margin.';
             },
-            categoryAdjustedSell(point) {
-                const cost = Number(point.cost);
-                const sell = Number(point.sell);
-                const adjustment = Number(this.editingCategory()?.gross_profit_adjustment || '100.00');
-                if (! Number.isFinite(cost) || ! Number.isFinite(sell) || ! Number.isFinite(adjustment)) return '—';
-                return '$' + (cost + ((sell - cost) * (adjustment / 100))).toFixed(2);
+            categoryAdjustedSell(point, index) {
+                const preview = (this.categoryPointPreviews || []).find((item) => Number(item.index) === Number(index));
+                return preview ? this.money(preview.suggested_price_cents) : '—';
+            },
+            queueCategoryPointPreview() {
+                clearTimeout(this.categoryPointTimer);
+                this.categoryPointTimer = setTimeout(() => this.refreshCategoryPointPreviews(), 250);
+            },
+            async refreshCategoryPointPreviews() {
+                const category = this.editingCategory();
+                if (! category || category.policy !== 'progressive') {
+                    this.categoryPointPreviews = [];
+                    return;
+                }
+                const { response, payload } = await this.post('/app/settings/shop/parts-pricing/preview', {
+                    acquisition_cost: this.categorySampleCost || '100.00',
+                    matrix: {
+                        key: category.key,
+                        name: category.name,
+                        pricing_method: 'progressive',
+                        progressive_points: category.progressive_points || [],
+                        gross_profit_adjustment: category.gross_profit_adjustment || '100.00',
+                        rows: this.currentMatrix()?.rows || [],
+                    },
+                    reference_points: category.progressive_points || [],
+                });
+                this.categoryPointPreviews = response.ok ? (payload.point_previews || []) : [];
             },
             removeEditingPoint(index) {
                 const category = this.editingCategory();
                 if (! category || (category.progressive_points || []).length <= 2) return;
                 category.progressive_points.splice(index, 1);
+                this.queueCategoryPointPreview();
             },
             async saveCategoryDraft() {
                 const { response, payload } = await this.post('/app/settings/shop/parts-pricing/categories/draft', {
@@ -1826,9 +1876,7 @@
                 return cost + ((sell - cost) * (adjustment / 100));
             },
             pointPreview(index) {
-                return this.pointPreviews.find((item) => Number(item.index) === Number(index))
-                    || this.pointPreviews[index]
-                    || null;
+                return this.pointPreviews.find((item) => Number(item.index) === Number(index)) || null;
             },
             adjustedSell(point, index) {
                 const preview = this.pointPreview(index);
@@ -1844,7 +1892,9 @@
             },
             adjustedMarkup(point, index) {
                 const preview = this.pointPreview(index);
-                return preview ? this.percent(preview.markup_percentage) : '—';
+                return preview && preview.markup_percentage !== null && preview.markup_percentage !== undefined
+                    ? this.percent(preview.markup_percentage)
+                    : '—';
             },
             configurationLabel() {
                 const matrix = this.currentMatrix();
