@@ -41,7 +41,7 @@ The following are gone from the authenticated staff application:
 
 ## Remaining presentation notes
 
-`staff-behavior.css` still carries operational hooks that JavaScript and regression tests use (`data-*`, worksheet layout, channel behavior). Those hooks are application behavior, not a second staff theme.
+`staff-behavior.css` still carries operational hooks that JavaScript and regression tests use (`data-*`, worksheet layout, channel behavior). Those hooks are application behavior, not a second staff theme. Conversation queue rows keep `ops-queue-row` hooks and render Tabler badges, list items, and buttons. Estimate document bodies keep independently branded markup; staff chrome around those documents stays Tabler.
 
 Communications contract labels such as `Needs attention`, `Staff only`, and `Internal note` stay as specified by the communications workstream. Staff chrome around those labels uses Tabler.
 

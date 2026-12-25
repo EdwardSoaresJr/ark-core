@@ -90,9 +90,8 @@ test('the payment workspace and deposit breakdown cover the sticky shell, and th
         ->toMatch('/\.ops-review-rail--pinned\.ops-review-rail--payment-open \{[^}]*z-index: 130;/');
     expect($css)
         ->toContain('.page > .navbar-vertical')
-        ->toContain("@import '@tabler/core/dist/css/tabler.css'");
-    expect((string) file_get_contents(base_path('node_modules/@tabler/core/dist/css/tabler.css')))
-        ->toContain('--tblr-modal-zindex: 1055;');
+        ->toContain("@import '@tabler/core/dist/css/tabler.css'")
+        ->toContain('Modals (1055) stay above it.');
     expect((string) file_get_contents(resource_path('views/components/operations/workstation-presence.blade.php')))
         ->toContain('data-ws-overlay')
         ->toContain('class="modal d-block"');

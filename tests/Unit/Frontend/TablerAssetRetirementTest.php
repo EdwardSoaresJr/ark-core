@@ -39,3 +39,17 @@ test('staff behavior CSS does not ship Tailwind utilities or preflight', functio
         ->and($css)->not->toMatch('/^@layer /m')
         ->and($css)->toContain('TABLER_LEGACY_ASSET_RETIREMENT');
 });
+
+test('conversation queue rows keep behavior hooks and use Tabler controls', function () {
+    $row = file_get_contents(resource_path('views/components/operations/queue-row.blade.php'));
+    $procurement = file_get_contents(resource_path('views/operations/repair-orders/partials/repair-order-part-procurement-actions.blade.php'));
+
+    expect($row)
+        ->toContain('list-group-item')
+        ->toContain('ops-queue-row')
+        ->toContain('btn btn-sm')
+        ->toContain('badge ')
+        ->and($procurement)
+        ->toContain('form-select form-select-sm')
+        ->not->toContain('ops-chip');
+});
