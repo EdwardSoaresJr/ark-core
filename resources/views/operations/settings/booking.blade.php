@@ -135,7 +135,7 @@
                                 </div>
                                 <div class="col-sm-6">
                                     <label class="form-label" for="booking-concurrent">Appointments at the Same Time (Confirmed Mode)</label>
-                                    <input id="booking-concurrent" type="number" min="1" max="50" name="concurrent_appointments" class="form-control" value="{{ old('concurrent_appointments', $booking['limits']['concurrent_appointments']) }}" placeholder="One per Bay">
+                                    <input id="booking-concurrent" type="number" min="1" max="50" name="concurrent_appointments" class="form-control" value="{{ old('concurrent_appointments', $booking['limits']['concurrent_appointments']) }}" placeholder="One per bay">
                                     <div class="form-hint">Leave empty to allow one per schedulable bay (at least one). A one-bay or one-van shop uses 1.</div>
                                 </div>
                             </div>

@@ -42,7 +42,7 @@
                 name="q"
                 value="{{ $jobBoardListPage->query }}"
                 class="form-control"
-                placeholder="Search RO #, Customer, Vehicle, Concern"
+                placeholder="Search RO #, customer, vehicle, concern"
                 aria-label="Search Shop Board"
                 autocomplete="off"
                 spellcheck="false"

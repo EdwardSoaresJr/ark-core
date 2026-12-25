@@ -21,7 +21,7 @@
             @if ($tombstone['can_request_purge'] ?? false)
                 <form method="POST" action="{{ route('operations.conversations.messages.purge-request', ['conversation' => $message->conversation_id, 'message' => $message->id]) }}" class="d-flex flex-wrap gap-1 align-items-center">
                     @csrf
-                    <input type="text" name="reason" class="form-control form-control-sm" style="min-width: 12rem" placeholder="Permanent Deletion Reason" required maxlength="2000">
+                    <input type="text" name="reason" class="form-control form-control-sm" style="min-width: 12rem" placeholder="Permanent deletion reason" required maxlength="2000">
                     <button type="submit" class="btn btn-sm btn-outline-danger">Request Permanent Deletion</button>
                 </form>
             @endif

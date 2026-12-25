@@ -52,7 +52,7 @@ Do not remove `app.css` from Tabler pages while these remain:
 - Printable estimate bodies, repair-order print helpers, and the PartsTech toolbar group stay in islands so printing and catalog colors do not change.
 - Unreachable legacy views (`operations/intake/index`, conversation reply, communications attention, communications workboard, briefing, advisor triage) are not staff destinations. Remove them in a cleanup change rather than migrating them.
 - Customer portal, public website, installer, guest sign-in, wall displays, and the ARKademy print sheet are independently branded.
-- Communications lane labels such as `Needs attention` stay in the communications workstream contract, including mobile projections and lane comparisons. Staff chrome around those lanes still uses the Tabler shell.
+- Communications lane labels such as `Needs attention`, the internal-note badge `Staff only`, and composer labels such as `Internal note` stay in the communications workstream contract, including mobile projections and lane comparisons. Staff chrome around those lanes still uses the Tabler shell.
 - Report and briefing metric labels such as `Car count` and `Invoice total` stay in the reporting projections. Estimate and invoice rail figures such as `Invoice total`, `Estimate total`, `Owe today`, and `Suggested deposit` keep those metric names. Report section headings and staff table headers around those figures use Title Case.
 
 `StaffUiConsistencyTest` fails when a reachable staff view omits `ui="tabler"`, when ARKademy leaves the Tabler shell, or when a stylesheet forces Title Case with `text-transform`.

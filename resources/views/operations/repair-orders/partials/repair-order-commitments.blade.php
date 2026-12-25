@@ -59,7 +59,7 @@
                     rows="2"
                     required
                     maxlength="500"
-                    placeholder="Warranty Callback Promised"
+                    placeholder="Warranty callback promised"
                     class="form-control"
                 >{{ old('reason') }}</textarea>
             </div>

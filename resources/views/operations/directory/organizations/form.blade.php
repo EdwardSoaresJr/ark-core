@@ -44,7 +44,7 @@
                         </div>
                         <div class="col-12">
                             <label class="form-label" for="org-tags">Tags</label>
-                            <input id="org-tags" name="tags" value="{{ is_array($tagsValue) ? implode(', ', $tagsValue) : $tagsValue }}" class="form-control" placeholder="Comma Separated">
+                            <input id="org-tags" name="tags" value="{{ is_array($tagsValue) ? implode(', ', $tagsValue) : $tagsValue }}" class="form-control" placeholder="Comma separated">
                         </div>
                         <div class="col-12">
                             <label class="form-label" for="org-notes">Internal Notes</label>

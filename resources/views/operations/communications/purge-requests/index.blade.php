@@ -57,7 +57,7 @@
                                         </form>
                                         <form method="POST" action="{{ route('operations.communications.purge-requests.reject', $row['id']) }}" class="d-flex gap-1">
                                             @csrf
-                                            <input type="text" name="review_reason" class="form-control form-control-sm" placeholder="Reject Reason" required>
+                                            <input type="text" name="review_reason" class="form-control form-control-sm" placeholder="Reject reason" required>
                                             <button type="submit" class="btn btn-sm btn-outline-secondary">Reject</button>
                                         </form>
                                         @can(\App\Ark\Runtime\Authorization\ArkCapability::CommunicationsExecutePurge->value)

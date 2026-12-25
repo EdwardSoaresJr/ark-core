@@ -381,7 +381,7 @@
                                     </div>
                                     <div class="col-12 col-md-3">
                                         <label class="form-label" for="tax-profile-zips-{{ $profile['key'] }}">ZIP Codes</label>
-                                        <input id="tax-profile-zips-{{ $profile['key'] }}" class="form-control" name="tax_profiles[{{ $profileIndex }}][zip_codes]" value="{{ implode(', ', $profile['zip_codes'] ?? []) }}" placeholder="Suggestive Only">
+                                        <input id="tax-profile-zips-{{ $profile['key'] }}" class="form-control" name="tax_profiles[{{ $profileIndex }}][zip_codes]" value="{{ implode(', ', $profile['zip_codes'] ?? []) }}" placeholder="Suggestive only">
                                     </div>
                                     <div class="col-12">
                                         <label class="form-label" for="tax-profile-area-{{ $profile['key'] }}">Service Area Notes</label>

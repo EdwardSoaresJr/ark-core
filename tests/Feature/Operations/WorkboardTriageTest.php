@@ -85,7 +85,7 @@ test('advisor home board renders table with shop lane tabs', function () {
     $this->actingAs($advisor)
         ->get(route('operations.index'))
         ->assertOk()
-        ->assertSee('Search RO #, Customer, Vehicle, Concern', false)
+        ->assertSee('Search RO #, customer, vehicle, concern', false)
         ->assertDontSee('ops-advisor-home-cockpit', false)
         ->assertSee('Estimates', false)
         ->assertSee('Waiting Approval', false)

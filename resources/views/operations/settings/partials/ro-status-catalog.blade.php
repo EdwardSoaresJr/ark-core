@@ -155,7 +155,7 @@
                             name="create[slug]"
                             value="{{ old('create.slug') }}"
                             maxlength="32"
-                            placeholder="Sublet_pending"
+                            placeholder="sublet_pending"
                             @class(['form-control font-monospace', 'is-invalid' => $errors->has('create.slug')])
                         >
                         <div class="form-hint">Lowercase letters, numbers, underscores.</div>

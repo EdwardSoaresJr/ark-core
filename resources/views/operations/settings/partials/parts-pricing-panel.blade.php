@@ -711,7 +711,7 @@
             </label>
         </div>
         <div class="d-flex flex-wrap gap-2 mb-3">
-            <input class="form-control" style="max-width: 16rem;" placeholder="Search Categories" x-model="categoryQuery" aria-label="Search Categories">
+            <input class="form-control" style="max-width: 16rem;" placeholder="Search categories" x-model="categoryQuery" aria-label="Search Categories">
             <select class="form-select" style="max-width: 14rem;" x-model="categoryFilter" aria-label="Category Filter">
                 <option value="all">All Categories</option>
                 <option value="dedicated">Dedicated Draft Rules</option>

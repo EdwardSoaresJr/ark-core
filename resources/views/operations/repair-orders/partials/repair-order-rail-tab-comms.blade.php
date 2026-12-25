@@ -71,7 +71,7 @@
         @if ($canPostInternalNote)
             <div class="card card-sm border-yellow">
                 <div class="card-header py-2">
-                    <span class="badge bg-yellow text-yellow-fg me-1">Staff Only</span>
+                    <span class="badge bg-yellow text-yellow-fg me-1">Staff only</span>
                     <span class="small text-secondary">Never sent to the customer</span>
                 </div>
                 <form

@@ -30,7 +30,7 @@
                 </div>
                 <div class="col-6 col-md-2">
                     <label class="form-label @if ($i > 0) d-md-none @endif" for="endpoint-label-{{ $i }}">Label</label>
-                    <input id="endpoint-label-{{ $i }}" name="endpoints[{{ $i }}][label]" value="{{ $row['label'] ?? '' }}" class="form-control" placeholder="Work, Mobile, Claims">
+                    <input id="endpoint-label-{{ $i }}" name="endpoints[{{ $i }}][label]" value="{{ $row['label'] ?? '' }}" class="form-control" placeholder="work, mobile, claims">
                 </div>
                 <div class="col-12 col-md">
                     <label class="form-label @if ($i > 0) d-md-none @endif" for="endpoint-value-{{ $i }}">Value</label>

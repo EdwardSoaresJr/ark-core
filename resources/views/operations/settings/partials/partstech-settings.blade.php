@@ -240,7 +240,7 @@
                             name="create[label]"
                             value="{{ old('create.label') }}"
                             maxlength="64"
-                            placeholder="O'reilly Pro"
+                            placeholder="O’Reilly Pro"
                             class="form-control"
                         >
                     </div>

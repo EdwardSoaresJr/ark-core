@@ -16,7 +16,7 @@
             autocapitalize="characters"
             autocomplete="off"
             enterkeyhint="go"
-            placeholder="VIN or Plate"
+            placeholder="VIN or plate"
             class="form-control"
             @keydown.enter.prevent="submit()"
         >

@@ -52,7 +52,7 @@
         <details class="mt-2" x-data="{ type: 'person', query: '', results: [], picked: null, async search() { if (this.query.length < 2) { this.results = []; return; } const r = await fetch(@js(route('operations.directory.search')) + '?q=' + encodeURIComponent(this.query), { headers: { Accept: 'application/json' } }); const j = await r.json(); this.results = j.results ?? j.data ?? j; } }">
             <summary class="small text-primary" role="button">Link a Contact or Organization</summary>
             <div class="mt-2">
-                <input type="search" class="form-control form-control-sm mb-1" placeholder="Search Directory" x-model="query" @input.debounce.300ms="search()" autocomplete="off">
+                <input type="search" class="form-control form-control-sm mb-1" placeholder="Search directory" x-model="query" @input.debounce.300ms="search()" autocomplete="off">
                 <template x-for="row in results" :key="row.type + row.id">
                     <form method="post" action="{{ route('operations.directory.contact-links.store', $linkConversation->id) }}" class="d-flex align-items-center gap-2 mb-1 small">
                         @csrf

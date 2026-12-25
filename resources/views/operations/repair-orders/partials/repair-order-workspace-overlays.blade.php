@@ -57,7 +57,7 @@
                                 <button type="button" class="btn btn-sm" :class="{ 'btn-primary': scope === 'vehicle' }" @click="setScope('vehicle')" data-history-scope="vehicle">This Vehicle</button>
                                 <button type="button" class="btn btn-sm" :class="{ 'btn-primary': scope === 'customer' }" @click="setScope('customer')" data-history-scope="customer">Customer Account (Fleet)</button>
                             </div>
-                            <input type="search" class="form-control form-control-sm" style="width: 14rem;" placeholder="Search This Tab" aria-label="Search History" x-model="q" @input="searchChanged()">
+                            <input type="search" class="form-control form-control-sm" style="width: 14rem;" placeholder="Search this tab" aria-label="Search History" x-model="q" @input="searchChanged()">
                             <button type="button" class="btn-close" aria-label="Close History" @click="close()"></button>
                         </div>
                     </div>

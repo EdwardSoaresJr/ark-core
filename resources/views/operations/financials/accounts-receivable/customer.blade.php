@@ -216,7 +216,7 @@
                                                     style="width: 11rem;"
                                                     maxlength="191"
                                                     required
-                                                    placeholder="Check # / Cash Till Proof"
+                                                    placeholder="Check # / cash till proof"
                                                 >
                                                 <button type="submit" class="btn btn-sm btn-outline-warning">Confirm Manual Return</button>
                                             </form>

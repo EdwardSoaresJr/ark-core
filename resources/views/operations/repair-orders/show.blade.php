@@ -526,41 +526,41 @@
                     sublet: 'e.g. Alignment at tire shop',
                 };
                 const labels = {
-                    labor: 'Labor description',
-                    part: 'Part description',
-                    note: 'Note for this scope',
-                    fee: 'Fee description',
-                    sublet: 'Sublet description',
+                    labor: 'Labor Description',
+                    part: 'Part Description',
+                    note: 'Note for This Scope',
+                    fee: 'Fee Description',
+                    sublet: 'Sublet Description',
                 };
 
-                return `${labels[this.type] || 'Line description'}${this.scopeHint()} - ${examples[this.type] || 'required'}`;
+                return `${labels[this.type] || 'Line Description'}${this.scopeHint()} - ${examples[this.type] || 'required'}`;
             },
             descriptionFieldLabel() {
                 const labels = {
-                    labor: 'Labor description',
-                    note: 'Note for this scope',
-                    fee: 'Fee description',
-                    sublet: 'Sublet description',
+                    labor: 'Labor Description',
+                    note: 'Note for This Scope',
+                    fee: 'Fee Description',
+                    sublet: 'Sublet Description',
                 };
 
                 return labels[this.type] || 'Description';
             },
             pricingHeading() {
                 const headings = {
-                    labor: 'Labor rate',
-                    fee: 'Fee amount',
-                    sublet: 'Sublet pricing',
+                    labor: 'Labor Rate',
+                    fee: 'Fee Amount',
+                    sublet: 'Sublet Pricing',
                 };
 
                 return headings[this.type] || 'Pricing';
             },
             sellFieldLabel() {
                 if (this.type === 'labor') {
-                    return 'Labor rate';
+                    return 'Labor Rate';
                 }
 
                 if (this.type === 'sublet') {
-                    return 'Sublet rate';
+                    return 'Sublet Rate';
                 }
 
                 return 'Amount';
@@ -870,53 +870,53 @@
             },
             sellFieldLabel() {
                 if (this.pricingMode !== 'matrix' || this.sellEdited) {
-                    return 'Sell price';
+                    return 'Sell Price';
                 }
 
                 const matrix = (matrices || []).find((candidate) => candidate.key === this.matrixKey);
                 const method = this.previewPricingMethod || (matrix && matrix.pricing_method) || 'matrix';
 
                 if (method === 'progressive') {
-                    return 'Sell (progressive)';
+                    return 'Sell (Progressive)';
                 }
 
                 if (method === 'target_gross_margin') {
-                    return 'Sell (target margin)';
+                    return 'Sell (Target Margin)';
                 }
 
-                return 'Sell (from matrix)';
+                return 'Sell (From Matrix)';
             },
             sellPlaceholder() {
                 if (this.type === 'part' && this.pricingMode === 'matrix') {
-                    return 'Suggested sell $';
+                    return 'Suggested Sell $';
                 }
 
                 if (this.type === 'labor') {
-                    return 'Labor rate $';
+                    return 'Labor Rate $';
                 }
 
                 if (this.type === 'sublet') {
-                    return 'Sell price $';
+                    return 'Sell Price $';
                 }
 
                 if (this.type === 'fee') {
-                    return 'Fee amount $';
+                    return 'Fee Amount $';
                 }
 
                 if (this.type === 'note') {
-                    return 'No charge';
+                    return 'No Charge';
                 }
 
                 return 'Sell $';
             },
             costPlaceholder() {
-                return 'Your cost $';
+                return 'Your Cost $';
             },
             vendorPlaceholder() {
                 return 'Vendor - e.g. Worldpac, NAPA';
             },
             partNumberPlaceholder() {
-                return 'Manufacturer part #';
+                return 'Manufacturer Part #';
             },
             sourcingPlaceholder() {
                 return 'Source, ETA, or order note';
