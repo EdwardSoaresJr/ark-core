@@ -9,18 +9,28 @@
     $productUrl = fn (string $route): ?string => \Illuminate\Support\Facades\Route::has($route) ? route($route) : null;
     $saasProviderSettings = \App\Ark\Platform\SaasProviderConfigurationGate::allowsCommunicationsProviderSettings();
     $hostedShop = \App\Ark\Runtime\HostedRuntime::isHostedProduct();
-    // Lightweight Basic / Optional / Advanced grouping. Keys, routes, and permissions are unchanged.
+    $financialChildren = [
+        ['tab' => 'labor', 'label' => 'Labor Rates'],
+        ['tab' => 'tax', 'label' => 'Tax Rules'],
+        ['tab' => 'shop-fees', 'label' => 'Shop Fees'],
+        ['tab' => 'deposits', 'label' => 'Deposits'],
+        ['tab' => 'parts', 'label' => 'Parts Pricing'],
+    ];
+    $financialHref = fn (string $tab): string => route('operations.settings.shop.edit', ['section' => 'financial', 'financial-tab' => $tab]);
+    // Keys, routes, and permissions are unchanged. Financial Rules expands into its existing destinations.
     $settingsNav = [
-        'Basic' => [
+        'General' => [
             ['key' => 'general', 'label' => 'Shop Identity'],
             ['key' => 'hours', 'label' => 'Business Hours'],
             ['key' => 'operations', 'label' => 'Appointments & Setup'],
             ['key' => 'staff', 'label' => 'Staff', 'can' => App\Ark\Runtime\Authorization\ArkCapability::StaffManage->value],
-            ['key' => 'financial', 'label' => 'Financial Rules'],
+        ],
+        'Shop operations' => [
+            ['key' => 'financial', 'label' => 'Financial Rules', 'children' => $financialChildren],
             ['key' => 'vendors', 'label' => 'Vendors', 'href' => route('operations.settings.vendors.index')],
             ['key' => 'estimates', 'label' => 'Documents / Disclaimers'],
         ],
-        'Optional' => [
+        'Optional features' => [
             ['key' => 'website', 'label' => 'Website', 'href' => $productUrl('sites.settings.index'), 'hidden' => $productUrl('sites.settings.index') === null, 'can' => App\Ark\Runtime\Authorization\ArkCapability::SettingsManage->value],
             ['key' => 'booking-builder', 'label' => 'Booking Builder', 'href' => $productUrl('booking.builder'), 'hidden' => $productUrl('booking.builder') === null, 'can' => App\Ark\Runtime\Authorization\ArkCapability::SettingsManage->value],
             ['key' => 'booking', 'label' => 'Booking Settings', 'href' => route('operations.settings.booking')],
@@ -42,7 +52,6 @@
             ['key' => 'excellence', 'label' => 'Owner Targets & Reporting'],
             ['key' => 'workflow', 'label' => 'Workflow Defaults'],
             ['key' => 'printing', 'label' => 'Label Printing'],
-            // Hosted shops configure phones in ARK Shop / Communications — not a Core Stations hub.
             ['key' => 'stations', 'label' => 'Stations & Phones', 'href' => route('operations.shop.communications'), 'hidden' => $hostedShop],
         ],
     ];
@@ -52,16 +61,76 @@
     )), $settingsNav);
     $settingsNav = array_filter($settingsNav);
     $linkTo = fn (array $item): string => $item['href'] ?? route('operations.settings.shop.edit', ['section' => $item['key']]);
+    $requestedFinancialTab = request()->query('financial-tab');
 @endphp
 
+<style>
+    .ops-settings-nav .ops-settings-nav__group {
+        letter-spacing: .04em;
+        font-weight: 600;
+    }
+    .ops-settings-nav .ops-settings-nav__parent {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        gap: .5rem;
+        font-weight: 600;
+    }
+    .ops-settings-nav .ops-settings-nav__child {
+        padding-left: 1.6rem;
+        font-size: .875rem;
+    }
+    .ops-settings-nav .ops-settings-nav__child.active,
+    .ops-settings-nav .list-group-item.active {
+        box-shadow: inset 3px 0 var(--tblr-primary, #206bc4);
+    }
+    @media (max-width: 991.98px) {
+        .ops-settings-nav-drawer {
+            position: fixed;
+            inset: 0;
+            z-index: 1040;
+        }
+        .ops-settings-nav-drawer__backdrop {
+            position: absolute;
+            inset: 0;
+            background: rgb(15 23 42 / .35);
+        }
+        .ops-settings-nav-drawer__panel {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            width: min(18rem, 92vw);
+            overflow: auto;
+            background: var(--tblr-bg-surface, #fff);
+            box-shadow: 8px 0 24px rgb(15 23 42 / .16);
+        }
+    }
+</style>
+
 <div class="col-12 d-lg-none">
+    @if ($current === null)
+        <button type="button" class="btn btn-outline-secondary w-100 mb-2" @click="settingsNavOpen = true" aria-controls="settings-nav-drawer" :aria-expanded="settingsNavOpen.toString()">Settings menu</button>
+    @endif
     <label for="settings-section" class="form-label">Section</label>
     @if ($current === null)
-        <select id="settings-section" class="form-select" :value="active" @change="$event.target.selectedOptions[0].dataset.href ? window.location.assign($event.target.selectedOptions[0].dataset.href) : setActive($event.target.value)">
+        <select id="settings-section" class="form-select" :value="active === 'financial' ? ('financial:' + financialTab) : active" @change="
+            const option = $event.target.selectedOptions[0];
+            if (option.dataset.href) { window.location.assign(option.dataset.href); return; }
+            if (option.dataset.financialTab) { setFinancialSection(option.dataset.financialTab); return; }
+            setActive($event.target.value);
+        ">
             @foreach ($settingsNav as $group => $items)
                 <optgroup label="{{ $group }}">
                     @foreach ($items as $item)
-                        <option value="{{ $item['key'] }}" @isset($item['href']) data-href="{{ $item['href'] }}" @endisset>{{ $item['label'] }}</option>
+                        @if (! empty($item['children']))
+                            @foreach ($item['children'] as $child)
+                                <option value="financial:{{ $child['tab'] }}" data-financial-tab="{{ $child['tab'] }}">{{ $item['label'] }} · {{ $child['label'] }}</option>
+                            @endforeach
+                        @else
+                            <option value="{{ $item['key'] }}" @isset($item['href']) data-href="{{ $item['href'] }}" @endisset>{{ $item['label'] }}</option>
+                        @endif
                     @endforeach
                 </optgroup>
             @endforeach
@@ -71,7 +140,13 @@
             @foreach ($settingsNav as $group => $items)
                 <optgroup label="{{ $group }}">
                     @foreach ($items as $item)
-                        <option value="{{ $linkTo($item) }}" @selected($item['key'] === $current)>{{ $item['label'] }}</option>
+                        @if (! empty($item['children']))
+                            @foreach ($item['children'] as $child)
+                                <option value="{{ $financialHref($child['tab']) }}" @selected($current === 'financial' && $requestedFinancialTab === $child['tab'])>{{ $item['label'] }} · {{ $child['label'] }}</option>
+                            @endforeach
+                        @else
+                            <option value="{{ $linkTo($item) }}" @selected($item['key'] === $current)>{{ $item['label'] }}</option>
+                        @endif
                     @endforeach
                 </optgroup>
             @endforeach
@@ -79,32 +154,29 @@
     @endif
 </div>
 <div class="col-12 col-lg-3 col-xxl-2 d-none d-lg-block">
-    <nav class="card sticky-lg-top" style="top: 1rem" aria-label="Shop settings sections">
-        @foreach ($settingsNav as $group => $items)
-            <div class="card-header py-2">
-                <div class="subheader text-uppercase fw-semibold" style="font-weight: 600; letter-spacing: .04em;">{{ $group }}</div>
-            </div>
-            <div class="list-group list-group-flush">
-                @foreach ($items as $item)
-                    @if ($current !== null)
-                        <a
-                            href="{{ $linkTo($item) }}"
-                            @class(['list-group-item', 'list-group-item-action', 'active' => $item['key'] === $current])
-                            @if ($item['key'] === $current) aria-current="page" @endif
-                        >{{ $item['label'] }}</a>
-                    @elseif (isset($item['href']))
-                        <a href="{{ $item['href'] }}" class="list-group-item list-group-item-action">{{ $item['label'] }}</a>
-                    @else
-                        <button
-                            type="button"
-                            class="list-group-item list-group-item-action"
-                            :class="{ 'active': active === @js($item['key']) }"
-                            :aria-current="active === @js($item['key']) ? 'page' : null"
-                            @click="setActive(@js($item['key']))"
-                        >{{ $item['label'] }}</button>
-                    @endif
-                @endforeach
-            </div>
-        @endforeach
+    <nav class="card sticky-lg-top ops-settings-nav" style="top: 1rem" aria-label="Shop settings sections">
+        @include('operations.settings.partials.section-nav-items', [
+            'settingsNav' => $settingsNav,
+            'current' => $current,
+            'linkTo' => $linkTo,
+            'financialHref' => $financialHref,
+        ])
     </nav>
 </div>
+@if ($current === null)
+    <div class="ops-settings-nav-drawer d-lg-none" id="settings-nav-drawer" x-show="settingsNavOpen" x-cloak @keydown.escape.window="settingsNavOpen = false">
+        <div class="ops-settings-nav-drawer__backdrop" @click="settingsNavOpen = false"></div>
+        <nav class="ops-settings-nav-drawer__panel ops-settings-nav" aria-label="Shop settings sections menu" @click="if ($event.target.closest('button.list-group-item, a.list-group-item')) settingsNavOpen = false">
+            <div class="d-flex justify-content-between align-items-center p-3 border-bottom">
+                <div class="fw-semibold">Shop Settings</div>
+                <button type="button" class="btn btn-sm btn-outline-secondary" @click="settingsNavOpen = false">Close</button>
+            </div>
+            @include('operations.settings.partials.section-nav-items', [
+                'settingsNav' => $settingsNav,
+                'current' => $current,
+                'linkTo' => $linkTo,
+                'financialHref' => $financialHref,
+            ])
+        </nav>
+    </div>
+@endif
