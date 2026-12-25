@@ -242,7 +242,7 @@ test('revision history lists every version with its PDF actions', function () {
     $this->get(route('operations.repair-orders.show', $repairOrder))
         ->assertOk()
         ->assertSee('data-invoice-revision-history', false)
-        ->assertSee('Revision history (2 versions)', false)
+        ->assertSee('Revision History (2 Versions)', false)
         ->assertSee('Revision 2 · current · $75.00', false)
         ->assertSee('Revision 1 · $150.00', false)
         ->assertSee('by Synthetic Advisor', false)

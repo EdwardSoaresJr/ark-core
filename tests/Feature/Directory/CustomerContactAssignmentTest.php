@@ -197,7 +197,7 @@ test('a suggested recipient is used only when explicitly requested and statement
 
     // The suggested AP address is previewed on the statement page; delivery still refuses unrelated addresses.
     $this->get(route('operations.financials.accounts-receivable.statement.show', $customer))->assertOk()
-        ->assertSee('Email to Alex Contact (Billing / AP) ap@example.test', false);
+        ->assertSee('Email To Alex Contact (Billing / AP) ap@example.test', false);
 
     expect(fn () => app(CustomerAccountStatementEmailDelivery::class)->send($customer, $this->advisor, 'stranger@example.test'))
         ->toThrow(ValidationException::class, 'Statements may only be emailed');

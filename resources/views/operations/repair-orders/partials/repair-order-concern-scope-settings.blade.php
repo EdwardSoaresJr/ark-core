@@ -233,7 +233,7 @@
                                     x-show="! confirmDelete"
                                     class="dropdown-item text-danger"
                                     aria-label="Delete Concern"
-                                    title="Remove this unlinked concern (requires confirmation)"
+                                    title="Remove This Unlinked Concern (Requires Confirmation)"
                                     @click="armDelete()"
                                 >
                                     Delete Concern

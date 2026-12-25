@@ -125,7 +125,7 @@ test('advisor can schedule a customer without a vehicle', function () {
     $this->actingAs($advisor)
         ->get(route('operations.schedule', ['customer' => $customer->id]))
         ->assertOk()
-        ->assertSee('Vehicle Not Set Yet', false)
+        ->assertSee('Vehicle not set yet', false)
         ->assertSee('leave unset until they arrive', false);
 
     $this->actingAs($advisor)
@@ -148,7 +148,7 @@ test('advisor can schedule a customer without a vehicle', function () {
     $this->actingAs($advisor)
         ->get(route('operations.appointments.show', $appointment))
         ->assertOk()
-        ->assertSee('Vehicle Not Set Yet', false);
+        ->assertSee('Vehicle not set yet', false);
 
     Carbon::setTestNow();
 });
@@ -567,7 +567,7 @@ test('advisor can open schedule create from a repair order', function () {
         ]))
         ->assertOk()
         ->assertSee('Comeback noise', false)
-        ->assertSee('labor hours - used for daily shop capacity', false)
+        ->assertSee('Automatically matches appointment length unless you override it.', false)
         ->assertDontSee('name="technician_user_id"', false)
         ->assertSee('name="starts_time"', false)
         ->assertSee('name="duration_minutes"', false)

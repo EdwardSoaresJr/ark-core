@@ -10,7 +10,7 @@
         };
     @endphp
 
-    <x-tabler.page layout="fluid" title="Simulate parts matrix changes from closed truth" pretitle="Matrix Tune Assistant">
+    <x-tabler.page layout="fluid" title="Simulate Parts Matrix Changes from Closed Truth" pretitle="Matrix Tune Assistant">
         <div class="card mb-3" data-matrix-tune-sample>
             <div class="card-header">
                 <div>
