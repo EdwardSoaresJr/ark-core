@@ -149,6 +149,7 @@ test('financial forms keep their routes, field names, and draft-only parts prici
         ->toContain('window.partsPricingPanel = function partsPricingPanel')
         ->toContain('saveDraft()')
         ->toContain('selectGroup(key)')
+        ->toContain('x-effect="$el.value = matrixKey"')
         ->toContain('sticky-lg-top')
         ->toContain('ops-financial-master-detail')
         ->toContain('data-tax-profile-nav')
