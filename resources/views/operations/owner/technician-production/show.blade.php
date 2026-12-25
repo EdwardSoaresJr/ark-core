@@ -7,7 +7,7 @@
     <x-tabler.page
         layout="fluid"
         :title="$technician->name"
-        :breadcrumbs="[['label' => 'Technician production', 'url' => route('operations.owner.technician-production.index')]]"
+        :breadcrumbs="[['label' => 'Technician Production', 'url' => route('operations.owner.technician-production.index')]]"
         :subtitle="$from.' → '.$to"
         actions-label="Technician Shortcuts"
     >
@@ -52,7 +52,7 @@
 
         @if ($a['history_unavailable'])
             <div class="alert alert-info mb-3" data-technician-history-unavailable>
-                <h4 class="alert-title">Production History Unavailable for This Period</h4>
+                <h4 class="alert-title">Production history unavailable for this period</h4>
                 <div class="small">{{ $a['history_unavailable_reason'] }}</div>
                 <div class="small text-secondary mt-2">Zero and unknown are different. ARK will not pretend recognized flag was 0.0 before recognition authority existed.</div>
             </div>

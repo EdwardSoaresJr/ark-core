@@ -613,8 +613,8 @@
                                 <div>
                                     <span x-text="line.description"></span>
                                     <span x-text="' × ' + line.quantity"></span>
-                                    <span class="text-secondary" x-show="line.unknown_cost"> · Cost unknown</span>
-                                    <span class="text-secondary" x-show="line.unresolved_sell"> · Sell price unresolved</span>
+                                    <span class="text-secondary" x-show="line.unknown_cost"> · Cost Unknown</span>
+                                    <span class="text-secondary" x-show="line.unresolved_sell"> · Sell Price Unresolved</span>
                                 </div>
                             </template>
                         </div>

@@ -192,18 +192,18 @@ final class CommunicationsWorkspaceContextBuilder
             'primary_ro' => null,
             'actions' => array_values(array_filter([
                 $lead->conversation_id !== null
-                    ? ['type' => 'link', 'label' => 'Open conversation', 'url' => CommunicationsNeedsYou::url(['conversation' => $lead->conversation_id])]
+                    ? ['type' => 'link', 'label' => 'Open Conversation', 'url' => CommunicationsNeedsYou::url(['conversation' => $lead->conversation_id])]
                     : null,
                 $lead->isOpen()
                     ? ['type' => 'link', 'label' => 'Check In', 'url' => route('operations.leads.intake', $lead)]
                     : null,
                 IngressCreateContactUrl::forLead($lead) !== null
-                    ? ['type' => 'link', 'label' => 'Create contact', 'url' => IngressCreateContactUrl::forLead($lead)]
+                    ? ['type' => 'link', 'label' => 'Create Contact', 'url' => IngressCreateContactUrl::forLead($lead)]
                     : null,
                 $lead->isOpen() && $lead->state !== LeadState::Contacted
                     ? [
                         'type' => 'form',
-                        'label' => 'Mark contacted',
+                        'label' => 'Mark Contacted',
                         'method' => 'POST',
                         'url' => route('operations.leads.state', $lead),
                         'fields' => ['_method' => 'PATCH', 'state' => LeadState::Contacted->value],
@@ -258,7 +258,7 @@ final class CommunicationsWorkspaceContextBuilder
         if ($playback['show_play_recording_action'] && filled($playback['recording_url'])) {
             $recordingActions[] = [
                 'type' => 'link',
-                'label' => 'Play recording',
+                'label' => 'Play Recording',
                 'url' => $playback['recording_url'],
                 'target' => '_blank',
             ];
@@ -267,7 +267,7 @@ final class CommunicationsWorkspaceContextBuilder
         if ($playback['show_play_voicemail_action'] && filled($playback['voicemail_url'])) {
             $recordingActions[] = [
                 'type' => 'link',
-                'label' => 'Play voicemail',
+                'label' => 'Play Voicemail',
                 'url' => $playback['voicemail_url'],
                 'target' => '_blank',
             ];
@@ -308,12 +308,12 @@ final class CommunicationsWorkspaceContextBuilder
             'actions' => array_values(array_filter(array_merge(
                 $recordingActions,
                 [
-                    ['type' => 'link', 'label' => 'Find customer', 'url' => route('operations.customers.search', ['q' => $phone])],
-                    ['type' => 'link', 'label' => 'Caller lookup', 'url' => route('operations.caller-lookup', ['phone' => $phone])],
+                    ['type' => 'link', 'label' => 'Find Customer', 'url' => route('operations.customers.search', ['q' => $phone])],
+                    ['type' => 'link', 'label' => 'Caller Lookup', 'url' => route('operations.caller-lookup', ['phone' => $phone])],
                     $customer === null && $phone !== ''
-                        ? ['type' => 'link', 'label' => 'Create contact', 'url' => IngressCreateContactUrl::forPhone($phone, callSessionId: $session->id)]
+                        ? ['type' => 'link', 'label' => 'Create Contact', 'url' => IngressCreateContactUrl::forPhone($phone, callSessionId: $session->id)]
                         : null,
-                    ['type' => 'link', 'label' => 'Start intake', 'url' => route('operations.intake.create', IntakeEntryQuery::fromInboundPhoneMessage($phone, ''))],
+                    ['type' => 'link', 'label' => 'Start Intake', 'url' => route('operations.intake.create', IntakeEntryQuery::fromInboundPhoneMessage($phone, ''))],
                 ],
             ))),
             'assignable_advisors' => [],
@@ -365,7 +365,7 @@ final class CommunicationsWorkspaceContextBuilder
         if ($lead !== null && $lead->conversation_id !== null && $lead->conversation_id !== $conversation->id) {
             $actions[] = [
                 'type' => 'link',
-                'label' => 'Open active thread',
+                'label' => 'Open Active Thread',
                 'url' => CommunicationsNeedsYou::url(['conversation' => $lead->conversation_id]),
             ];
         }
@@ -378,7 +378,7 @@ final class CommunicationsWorkspaceContextBuilder
             if ($lead->state !== LeadState::Contacted) {
                 $actions[] = [
                     'type' => 'form',
-                    'label' => 'Mark contacted',
+                    'label' => 'Mark Contacted',
                     'method' => 'POST',
                     'url' => route('operations.leads.state', $lead),
                     'fields' => ['_method' => 'PATCH', 'state' => LeadState::Contacted->value],
@@ -408,13 +408,13 @@ final class CommunicationsWorkspaceContextBuilder
         }
 
         if ($customer !== null) {
-            $actions[] = ['type' => 'link', 'label' => 'Open customer', 'url' => route('operations.customers.show', $customer)];
+            $actions[] = ['type' => 'link', 'label' => 'Open Customer', 'url' => route('operations.customers.show', $customer)];
         } else {
-            $actions[] = ['type' => 'link', 'label' => 'Find customer', 'url' => route('operations.customers.search', ['q' => $phone ?? ''])];
+            $actions[] = ['type' => 'link', 'label' => 'Find Customer', 'url' => route('operations.customers.search', ['q' => $phone ?? ''])];
             if ($phone !== null && $phone !== '') {
                 $createContactUrl = IngressCreateContactUrl::forPhone($phone, conversationId: $conversation->id);
                 if ($createContactUrl !== null) {
-                    $actions[] = ['type' => 'link', 'label' => 'Create contact', 'url' => $createContactUrl];
+                    $actions[] = ['type' => 'link', 'label' => 'Create Contact', 'url' => $createContactUrl];
                 }
                 if ($lead === null) {
                     $actions[] = ['type' => 'link', 'label' => 'Check In', 'url' => route('operations.intake.create', IntakeEntryQuery::fromInboundPhoneMessage($phone, ''))];
@@ -426,7 +426,7 @@ final class CommunicationsWorkspaceContextBuilder
             $actions[] = ['type' => 'link', 'label' => 'Open RO', 'url' => route('operations.repair-orders.show', $primaryRo)];
         }
 
-        $actions[] = ['type' => 'form', 'label' => 'Assign to me', 'method' => 'POST', 'url' => route('operations.communications.conversations.assign', $conversation), 'fields' => ['assign_to' => 'me']];
+        $actions[] = ['type' => 'form', 'label' => 'Assign to Me', 'method' => 'POST', 'url' => route('operations.communications.conversations.assign', $conversation), 'fields' => ['assign_to' => 'me']];
 
         if ($conversation->owned_by_user_id !== null) {
             $actions[] = ['type' => 'form', 'label' => 'Unassign', 'method' => 'POST', 'url' => route('operations.communications.conversations.assign', $conversation), 'fields' => ['assign_to' => 'unassign']];
@@ -435,9 +435,9 @@ final class CommunicationsWorkspaceContextBuilder
         if ($conversation->status === ConversationStatus::Resolved) {
             $actions[] = ['type' => 'form', 'label' => 'Reopen', 'method' => 'POST', 'url' => route('operations.communications.conversations.reopen', $conversation)];
         } else {
-            $actions[] = ['type' => 'form', 'label' => 'Follow-up', 'method' => 'POST', 'url' => route('operations.communications.conversations.follow-up', $conversation)];
+            $actions[] = ['type' => 'form', 'label' => 'Follow-Up', 'method' => 'POST', 'url' => route('operations.communications.conversations.follow-up', $conversation)];
             $actions[] = ['type' => 'form', 'label' => 'Resolve', 'method' => 'POST', 'url' => route('operations.conversations.resolve', $conversation)];
-            $actions[] = ['type' => 'form', 'label' => 'Mark handled', 'method' => 'POST', 'url' => route('operations.communications.conversations.mark-handled', $conversation)];
+            $actions[] = ['type' => 'form', 'label' => 'Mark Handled', 'method' => 'POST', 'url' => route('operations.communications.conversations.mark-handled', $conversation)];
         }
 
         return $actions;

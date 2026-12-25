@@ -9,7 +9,7 @@
 
 <section class="ops-comms-nudge" aria-label="Suggested Next Step">
     <div class="ops-comms-nudge__header">
-        <p class="ops-comms-nudge__eyebrow">Suggested next step</p>
+        <p class="ops-comms-nudge__eyebrow">Suggested Next Step</p>
         <h4 class="ops-comms-nudge__headline">{{ $nudge['headline'] ?? 'Follow up' }}</h4>
     </div>
 

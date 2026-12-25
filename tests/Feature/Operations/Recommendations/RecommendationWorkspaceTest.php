@@ -83,7 +83,7 @@ test('recommendations workspace tab lists open vehicle recommendations', functio
         ->assertSee('Add to Estimate')
         ->assertSee('Present')
         ->assertSee('Decision')
-        ->assertSee('Follow-up')
+        ->assertSee('Follow-Up')
         ->assertSee('Resolve')
         ->assertSee('History')
         ->assertSee('Record Recommendation')

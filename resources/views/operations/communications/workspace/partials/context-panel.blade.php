@@ -4,7 +4,7 @@
     $work = is_array($context['work'] ?? null) ? $context['work'] : null;
     $visits = is_array($context['recent_visits'] ?? null) ? $context['recent_visits'] : [];
     $actions = is_array($context['actions'] ?? null) ? $context['actions'] : [];
-    $match = collect($actions)->first(fn ($action): bool => in_array($action['label'] ?? '', ['Find customer', 'Create contact', 'Create customer'], true));
+    $match = collect($actions)->first(fn ($action): bool => in_array($action['label'] ?? '', ['Find Customer', 'Create Contact', 'Create Customer'], true));
 @endphp
 
 <div class="card flex-fill overflow-hidden" data-comms-context-card>

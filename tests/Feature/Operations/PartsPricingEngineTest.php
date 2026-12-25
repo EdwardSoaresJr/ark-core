@@ -99,8 +99,8 @@ test('activating progressive pricing prices a new part line and leaves repairpal
     $this->get(route('operations.repair-orders.show', $repairOrder))
         ->assertOk()
         ->assertSee('sellFieldLabel()', false)
-        ->assertSee('Sell (progressive)', false)
-        ->assertSee('Sell (target margin)', false);
+        ->assertSee('Sell (Progressive)', false)
+        ->assertSee('Sell (Target Margin)', false);
 
     $fluids = app(RepairOrderLinePricing::class)->previewFor([
         'type' => RepairOrderLineType::Part->value,

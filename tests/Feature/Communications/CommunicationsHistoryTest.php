@@ -23,7 +23,7 @@ test('advisor can open communications history workspace', function (): void {
         ->assertOk()
         ->assertSee('History', false)
         ->assertSee('data-comms-history-filters', false)
-        ->assertSee('Phone or Customer Name', false)
+        ->assertSee('Phone or customer name', false)
         ->assertSee('threadOpen: false', false)
         ->getContent();
 
@@ -44,7 +44,7 @@ test('working queue does not render history search controls', function (): void 
         ->get(route('operations.communications.inbox', ['filter' => 'needs']))
         ->assertOk()
         ->assertDontSee('data-comms-history-filters', false)
-        ->assertDontSee('Phone or Customer Name', false)
+        ->assertDontSee('Phone or customer name', false)
         ->assertSee('threadOpen: false', false);
 });
 
@@ -158,7 +158,7 @@ test('history recorded filter shows the recording on file and a customer match f
         ->assertSee('Recording on file', false)
         ->assertSee('data-comms-call-media-note', false)
         ->assertSee('(719) 555-4343', false)
-        ->assertSee('Find customer', false)
+        ->assertSee('Find Customer', false)
         ->assertDontSee('Play recording', false);
 });
 

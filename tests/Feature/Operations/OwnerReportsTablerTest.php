@@ -414,7 +414,7 @@ test('technician production detail renders on tabler with its figures, hours for
     $assist = $response->viewData('assist');
     $picture = ownerReportsTexts($xpath, '//*[@data-technician-production-picture]')[0] ?? '';
     expect($picture)->toContain(number_format((float) $assist['clock_hours'], 1))
-        ->and(ownerReportsTexts($xpath, '//*[@data-technician-compensation-assist]')[0] ?? '')->toContain('Base compensation assist')
+        ->and(ownerReportsTexts($xpath, '//*[@data-technician-compensation-assist]')[0] ?? '')->toContain('Base Compensation Assist')
         ->and($xpath->query('//details[@data-technician-audit-trail][@open]['.ownerReportsClass('card').']')->length)->toBe(1);
 });
 

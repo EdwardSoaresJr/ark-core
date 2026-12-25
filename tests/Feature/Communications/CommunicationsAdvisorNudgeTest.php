@@ -44,9 +44,9 @@ test('attention workspace shows mark handled nudge for unhandled completed call'
     $this->actingAs($advisor)
         ->get(CommunicationsInbox::url(['call' => $session->id]))
         ->assertOk()
-        ->assertSee('Suggested next step', false)
-        ->assertSee('Mark call handled', false)
-        ->assertSee('Mark handled', false)
+        ->assertSee('Suggested Next Step', false)
+        ->assertSee('Mark Call Handled', false)
+        ->assertSee('Mark Handled', false)
         ->assertSee(route('operations.communications.calls.mark-handled', $session), false);
 });
 
@@ -85,7 +85,7 @@ test('advisor can dismiss attention nudge', function (): void {
     $this->actingAs($advisor)
         ->get(CommunicationsInbox::url(['conversation' => $session->conversation_id]))
         ->assertOk()
-        ->assertDontSee('Mark call handled', false);
+        ->assertDontSee('Mark Call Handled', false);
 });
 
 test('advisor can mark call handled from nudge action and log response', function (): void {
@@ -254,7 +254,7 @@ test('dismissed nudge stays hidden for eight hours then reappears', function ():
     $this->actingAs($advisor)
         ->get(CommunicationsInbox::url(['call' => $session->id]))
         ->assertOk()
-        ->assertDontSee('Mark call handled', false);
+        ->assertDontSee('Mark Call Handled', false);
 
     Carbon::setTestNow($now->copy()->addHours(7));
     $session->update(['started_at' => now()->subMinutes(10)]);
@@ -262,7 +262,7 @@ test('dismissed nudge stays hidden for eight hours then reappears', function ():
     $this->actingAs($advisor)
         ->get(CommunicationsInbox::url(['call' => $session->id]))
         ->assertOk()
-        ->assertDontSee('Mark call handled', false);
+        ->assertDontSee('Mark Call Handled', false);
 
     Carbon::setTestNow($now->copy()->addHours(9));
     $session->update(['started_at' => now()->subMinutes(10)]);
@@ -270,7 +270,7 @@ test('dismissed nudge stays hidden for eight hours then reappears', function ():
     $this->actingAs($advisor)
         ->get(CommunicationsInbox::url(['call' => $session->id]))
         ->assertOk()
-        ->assertSee('Mark call handled', false);
+        ->assertSee('Mark Call Handled', false);
 
     Carbon::setTestNow();
 });
@@ -299,7 +299,7 @@ test('missed call shows mark handled nudge with higher priority than completed c
     $this->actingAs($advisor)
         ->get(CommunicationsInbox::url(['call' => $session->id]))
         ->assertOk()
-        ->assertSee('Mark call handled', false)
+        ->assertSee('Mark Call Handled', false)
         ->assertSee('Missed', false)
         ->assertSee('Call insight', false)
         ->assertSee('Sorry we missed you - still need help with the brakes?', false);

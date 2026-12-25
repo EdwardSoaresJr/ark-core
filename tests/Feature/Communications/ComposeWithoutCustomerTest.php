@@ -124,8 +124,8 @@ test('new message form is available without a customer', function (): void {
         ->get(route('operations.communications.compose.create'))
         ->assertOk()
         ->assertSee('New Message', false)
-        ->assertSee('Phone number', false)
-        ->assertSee('Email address', false);
+        ->assertSee('Phone Number', false)
+        ->assertSee('Email Address', false);
 });
 
 test('compose still opens a customer conversation when customer_id is provided', function (): void {
@@ -166,7 +166,7 @@ test('compose GET prefills phone for call-to-text without creating a conversatio
         ]))
         ->assertOk()
         ->assertSee('value="7195558806"', false)
-        ->assertSee('Open conversation', false);
+        ->assertSee('Open Conversation', false);
 
     expect(app(ConversationResolver::class)->findForPhone('7195558806'))->toBeNull();
 });
