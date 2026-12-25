@@ -27,9 +27,9 @@
     $historyTabs = [
         'repairs' => ['label' => 'Repairs', 'count' => 'repairs'],
         'deferred' => ['label' => 'Deferred', 'count' => 'deferred'],
-        'notes' => ['label' => 'Vehicle notes', 'count' => 'notes'],
+        'notes' => ['label' => 'Vehicle Notes', 'count' => 'notes'],
         'inspections' => ['label' => 'Inspections', 'count' => 'inspections'],
-        'other' => ['label' => 'Warranty history', 'count' => 'warranty'],
+        'other' => ['label' => 'Warranty History', 'count' => 'warranty'],
     ];
 @endphp
 

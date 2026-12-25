@@ -1001,9 +1001,9 @@ test('concerns carry compact diagnostic narrative into the estimate workspace', 
 
     $this->get(route('operations.repair-orders.show', $repairOrder))
         ->assertOk()
-        ->assertSee('Customer states')
+        ->assertSee('Customer States')
         ->assertSee('Truck shakes uphill under acceleration.')
-        ->assertSee('Verified findings')
+        ->assertSee('Verified Findings')
         ->assertSee('P0303 current')
         ->assertSee('Replace failed ignition coil and retest system.');
 });

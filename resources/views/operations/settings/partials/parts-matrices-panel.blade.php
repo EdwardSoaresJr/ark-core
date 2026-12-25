@@ -337,7 +337,7 @@
             <nav class="card sticky-lg-top" style="top: 1rem" aria-label="Parts Matrices" data-parts-matrix-nav>
                 <div class="card-header py-2">
                     <div class="subheader">
-                        {{ $partsMatricesEmbedded ? 'Pricing groups' : 'Parts matrices' }}
+                        {{ $partsMatricesEmbedded ? 'Pricing Groups' : 'Parts Matrices' }}
                         @if ($partsMatricesEmbedded)
                             <x-operations.question-help label="Pricing Groups" text="A pricing group prices parts assigned to it. Select a group to see its active method and the draft you are proposing. A $100 part sold for $150 has $50 profit, 50% markup, and 33.33% margin." />
                         @endif

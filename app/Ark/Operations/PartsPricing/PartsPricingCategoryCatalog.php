@@ -24,18 +24,18 @@ final class PartsPricingCategoryCatalog
     public static function suggested(): array
     {
         return [
-            ['key' => 'spark_plugs', 'name' => 'Spark plugs', 'assigned_matrix_key' => null, 'notes' => 'Ignition plugs. Wire sets and coils stay unclassified.'],
-            ['key' => 'brake_pads', 'name' => 'Brake pads', 'assigned_matrix_key' => null, 'notes' => 'Friction pads. Brake fluid stays in fluids.'],
-            ['key' => 'brake_rotors', 'name' => 'Brake rotors', 'assigned_matrix_key' => null, 'notes' => 'Rotors and discs.'],
+            ['key' => 'spark_plugs', 'name' => 'Spark Plugs', 'assigned_matrix_key' => null, 'notes' => 'Ignition plugs. Wire sets and coils stay unclassified.'],
+            ['key' => 'brake_pads', 'name' => 'Brake Pads', 'assigned_matrix_key' => null, 'notes' => 'Friction pads. Brake fluid stays in fluids.'],
+            ['key' => 'brake_rotors', 'name' => 'Brake Rotors', 'assigned_matrix_key' => null, 'notes' => 'Rotors and discs.'],
             ['key' => 'batteries', 'name' => 'Batteries', 'assigned_matrix_key' => null, 'notes' => 'Conventional starting batteries. High-voltage packs are assemblies.'],
-            ['key' => 'wiper_blades', 'name' => 'Wiper blades', 'assigned_matrix_key' => null, 'notes' => 'Windshield wiper blades and inserts.'],
-            ['key' => 'oil_filters', 'name' => 'Oil filters', 'assigned_matrix_key' => 'filters', 'notes' => 'Oil filters. Housings, lines, and coolers stay unclassified.'],
-            ['key' => 'air_filters', 'name' => 'Air filters', 'assigned_matrix_key' => 'filters', 'notes' => 'Engine air filters.'],
-            ['key' => 'cabin_filters', 'name' => 'Cabin filters', 'assigned_matrix_key' => 'filters', 'notes' => 'Cabin air filters.'],
+            ['key' => 'wiper_blades', 'name' => 'Wiper Blades', 'assigned_matrix_key' => null, 'notes' => 'Windshield wiper blades and inserts.'],
+            ['key' => 'oil_filters', 'name' => 'Oil Filters', 'assigned_matrix_key' => 'filters', 'notes' => 'Oil filters. Housings, lines, and coolers stay unclassified.'],
+            ['key' => 'air_filters', 'name' => 'Air Filters', 'assigned_matrix_key' => 'filters', 'notes' => 'Engine air filters.'],
+            ['key' => 'cabin_filters', 'name' => 'Cabin Filters', 'assigned_matrix_key' => 'filters', 'notes' => 'Cabin air filters.'],
             ['key' => 'fluids', 'name' => 'Fluids', 'assigned_matrix_key' => 'fluids', 'notes' => 'Assigned fluids matrix takes precedence over description heuristics.'],
-            ['key' => 'hardware_seals', 'name' => 'Hardware, seals, and gaskets', 'assigned_matrix_key' => null, 'notes' => 'Hardware, seals, gaskets, and similar small parts.'],
-            ['key' => 'general_replacement', 'name' => 'General replacement parts', 'assigned_matrix_key' => null, 'notes' => 'Reliable replacement parts that are not a more specific category.'],
-            ['key' => 'high_cost_assemblies', 'name' => 'Engines, transmissions, and other high-cost assemblies', 'assigned_matrix_key' => null, 'notes' => 'Engines, transmissions, transfer cases, and high-voltage battery assemblies.'],
+            ['key' => 'hardware_seals', 'name' => 'Hardware, Seals, and Gaskets', 'assigned_matrix_key' => null, 'notes' => 'Hardware, seals, gaskets, and similar small parts.'],
+            ['key' => 'general_replacement', 'name' => 'General Replacement Parts', 'assigned_matrix_key' => null, 'notes' => 'Reliable replacement parts that are not a more specific category.'],
+            ['key' => 'high_cost_assemblies', 'name' => 'Engines, Transmissions, and Other High-Cost Assemblies', 'assigned_matrix_key' => null, 'notes' => 'Engines, transmissions, transfer cases, and high-voltage battery assemblies.'],
         ];
     }
 
@@ -84,9 +84,12 @@ final class PartsPricingCategoryCatalog
                 ...$suggested,
                 ...($incoming[$suggested['key']] ?? []),
                 'key' => $suggested['key'],
-                'name' => filled($incoming[$suggested['key']]['name'] ?? null)
-                    ? (string) $incoming[$suggested['key']]['name']
-                    : $suggested['name'],
+                'name' => self::staffCategoryName(
+                    $suggested['key'],
+                    filled($incoming[$suggested['key']]['name'] ?? null)
+                        ? (string) $incoming[$suggested['key']]['name']
+                        : $suggested['name'],
+                ),
             ]);
             unset($incoming[$suggested['key']]);
         }
@@ -119,7 +122,10 @@ final class PartsPricingCategoryCatalog
 
         $normalized = [
             'key' => self::normalizeKey((string) ($policy['key'] ?? '')),
-            'name' => trim((string) ($policy['name'] ?? $policy['key'] ?? '')),
+            'name' => self::staffCategoryName(
+                self::normalizeKey((string) ($policy['key'] ?? '')),
+                trim((string) ($policy['name'] ?? $policy['key'] ?? '')),
+            ),
             'enabled' => (bool) ($policy['enabled'] ?? false),
             'policy' => $method,
             'assigned_matrix_key' => filled($policy['assigned_matrix_key'] ?? null)
@@ -247,6 +253,18 @@ final class PartsPricingCategoryCatalog
         $key = preg_replace('/[^a-z0-9_]+/', '_', $key) ?? '';
 
         return trim($key, '_');
+    }
+
+    private static function staffCategoryName(string $key, string $name): string
+    {
+        $suggested = collect(self::suggested())->firstWhere('key', $key);
+        if (! is_array($suggested)) {
+            return $name;
+        }
+
+        return strcasecmp($name, (string) $suggested['name']) === 0
+            ? (string) $suggested['name']
+            : $name;
     }
 
     /**
