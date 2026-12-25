@@ -89,23 +89,23 @@ test('financial rules is a tabler card outside the legacy island with every tab 
         ->and($xpath->query('.//*['.financialSettingsHasClass('ark-legacy').']', $card)->length)->toBe(0)
         ->and($xpath->query('//*['.financialSettingsHasClass('ark-legacy').']//*[@x-show="active === \'financial\'"]')->length)->toBe(0);
 
-    $tabs = $xpath->query('.//ul[@aria-label="Financial Rules"]//button[@role="tab"]', $card);
-    $keys = [];
+    $nav = $xpath->query('//nav[@aria-label="Shop settings sections"]')->item(0);
+    $labels = [];
 
-    foreach ($tabs as $tab) {
-        $panelId = $tab->getAttribute('aria-controls');
-        $panel = $xpath->query('.//*[@id="'.$panelId.'"][@role="tabpanel"]', $card)->item(0);
-
-        expect($panel)->toBeInstanceOf(DOMElement::class, "{$panelId} is missing")
-            ->and($panel->getAttribute('aria-labelledby'))->toBe($tab->getAttribute('id'));
-
-        $keys[] = substr($panelId, strlen('financial-panel-'));
+    foreach ($xpath->query('.//button[contains(@class, "ops-settings-nav__child")]', $nav) as $tab) {
+        $labels[] = trim($tab->textContent);
     }
 
-    expect($keys)->toBe(['labor', 'tax', 'shop-fees', 'deposits', 'parts']);
+    expect($xpath->query('.//ul[@aria-label="Financial Rules"]')->length)->toBe(0)
+        ->and($labels)->toBe(['Labor Rates', 'Tax Rules', 'Shop Fees', 'Deposits', 'Parts Pricing']);
+
+    foreach (['labor', 'tax', 'shop-fees', 'deposits', 'parts'] as $panelKey) {
+        $panel = $xpath->query('.//*[@id="financial-panel-'.$panelKey.'"][@role="tabpanel"]', $card)->item(0);
+        expect($panel)->toBeInstanceOf(DOMElement::class, "financial-panel-{$panelKey} is missing");
+    }
 });
 
-test('financial forms keep their routes, field names, and parts matrix autosave hooks', function (): void {
+test('financial forms keep their routes, field names, and draft-only parts pricing editor', function (): void {
     $this->actingAs(User::factory()->create()->assignRole(ArkRole::Admin->value));
 
     $settings = ShopSettings::current();
@@ -124,13 +124,12 @@ test('financial forms keep their routes, field names, and parts matrix autosave 
         }
     }
 
-    $partsUpdateAction = route('operations.settings.shop.parts-matrices.update', $settings->defaultPartsMatrix()['key']);
-
-    expect($xpath->query($section.'//form[@id="parts-matrix-form"]')->length)->toBe(1)
-        ->and($xpath->query($section.'//form[@id="parts-matrix-form"][@action="'.$partsUpdateAction.'"]')->length)->toBe(1)
-        ->and($xpath->query($section.'//*[@data-parts-matrix-nav]')->length)->toBe(1)
-        ->and($xpath->query($section.'//*[@data-parts-matrix-editor]')->length)->toBe(1)
-        ->and($xpath->query($section.'//*[@data-settings-parts-matrices]')->length)->toBe(1)
+    expect($xpath->query($section.'//form[@id="parts-matrix-form"]')->length)->toBe(0)
+        ->and($xpath->query($section.'//*[@data-parts-matrix-nav]')->length)->toBe(0)
+        ->and($xpath->query($section.'//*[@data-parts-matrix-editor]')->length)->toBe(0)
+        ->and($xpath->query($section.'//*[@data-settings-parts-matrices]')->length)->toBe(0)
+        ->and($xpath->query($section.'//*[@data-settings-parts-pricing]')->length)->toBe(1)
+        ->and($xpath->query($section.'//*[@id="parts-pricing-group"]')->length)->toBe(1)
         ->and($xpath->query($section.'//*[@data-labor-matrix]')->length)->toBe(1)
         ->and($xpath->query($section.'//*[@data-billing-classes-shared]')->length)->toBe(1)
         ->and($xpath->query($section.'//*[@id="financial-tab-billing-classes" or @id="financial-panel-billing-classes"]')->length)->toBe(0)
@@ -143,28 +142,19 @@ test('financial forms keep their routes, field names, and parts matrix autosave 
         ->and($html)->toContain('data-labor-class-settings')
         ->and(preg_match('/labor-matrix\\\\+\/rate/', $html))->toBe(1)
         ->and(preg_match('/labor-matrix\\\\+\/minimum/', $html))->toBe(1)
-        ->and(substr_count($html, 'data-matrix-name-input'))->toBe(1);
+        ->and($html)->not->toContain('Autosaves edits')
+        ->and($html)->not->toContain('window.partsMatricesPanel');
 
     expect($html)
-        ->toContain('window.partsMatricesPanel = function partsMatricesPanel')
-        ->toContain('buildPartsMatrixFormData()')
-        ->toContain('parseAutosaveCommit(response, payload)')
-        ->toContain('payload.committed === true')
-        ->toContain('enqueueAutosave()')
-        ->toContain('performAutosave()')
-        ->toContain('fetch(`/app/settings/shop/parts-matrices/${matrixKey}`, {')
-        ->toContain("'Accept': 'application/json',")
-        ->toContain("response.type === 'opaqueredirect'") // rejected as failure, never success
-        ->not->toContain("redirect: 'manual',")
+        ->toContain('window.partsPricingPanel = function partsPricingPanel')
+        ->toContain('saveDraft()')
+        ->toContain('selectGroup(key)')
         ->toContain('sticky-lg-top')
         ->toContain('ops-financial-master-detail')
-        ->toContain('ops-financial-master-detail__nav-item')
         ->toContain('data-tax-profile-nav')
         ->toContain('data-tax-add-profile')
         ->toContain('data-tax-add-component')
-        ->toContain('tax_document_presentation')
-        ->toContain('fd.append(`parts_matrices[${matrixIndex}][rows][${rowIndex}][markup_percentage]`')
-        ->toContain('localStorage.setItem(storageKey, key)');
+        ->toContain('tax_document_presentation');
 });
 
 test('submitting each rendered financial form unchanged keeps every stored value', function (): void {
