@@ -3,7 +3,7 @@
     'routeName',
     'filterQuery' => [],
     'columns' => [],
-    'label' => 'Sort list',
+    'label' => 'Sort List',
 ])
 
 @php

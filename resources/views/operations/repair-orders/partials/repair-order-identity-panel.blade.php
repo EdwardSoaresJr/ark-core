@@ -284,11 +284,11 @@
                     $historyCounts = $serviceHistory['counts'];
                     // Mirror every history-overlay tab, including Warranty history.
                     $historyRows = [
-                        ['tab' => 'repairs', 'label' => 'Previous repairs', 'count' => $historyCounts['repairs']],
-                        ['tab' => 'deferred', 'label' => 'Deferred services', 'count' => $historyCounts['deferred']],
-                        ['tab' => 'notes', 'label' => 'Vehicle notes', 'count' => $historyCounts['notes']],
+                        ['tab' => 'repairs', 'label' => 'Previous Repairs', 'count' => $historyCounts['repairs']],
+                        ['tab' => 'deferred', 'label' => 'Deferred Services', 'count' => $historyCounts['deferred']],
+                        ['tab' => 'notes', 'label' => 'Vehicle Notes', 'count' => $historyCounts['notes']],
                         ['tab' => 'inspections', 'label' => 'Inspections', 'count' => $historyCounts['inspections']],
-                        ['tab' => 'other', 'label' => 'Warranty history', 'count' => $historyCounts['warranty']],
+                        ['tab' => 'other', 'label' => 'Warranty History', 'count' => $historyCounts['warranty']],
                     ];
                 @endphp
                 <dl class="row g-0 small mt-1 mb-1" data-service-history-counts>

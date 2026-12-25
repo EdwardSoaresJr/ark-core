@@ -7,6 +7,7 @@
         'target_gross_margin' => $matrix['target_gross_margin'] ?? '45.00',
         'progressive_points' => $matrix['progressive_points'] ?? \App\Ark\Operations\PartsPricing\PartsPricingPresets::find('lugsnplugs-recommended')['points'],
         'gross_profit_adjustment' => $matrix['gross_profit_adjustment'] ?? '100.00',
+        'is_default' => (bool) ($matrix['is_default'] ?? false),
         'rows' => $matrix['rows'] ?? [],
     ])->values();
     $partsPricingDefaultMatrix = $settings->defaultPartsMatrix();
@@ -1463,7 +1464,7 @@
                 { key: 'review', label: 'Review & Activate' },
             ],
             pricingTab: ['rules', 'categories', 'compare', 'review'].includes(initialTab) ? initialTab : 'rules',
-            matrixKey: (draft && draft.key) ? draft.key : (matrices[0]?.key || ''),
+            matrixKey: (draft && draft.key) ? draft.key : (((strategy || {}).defaultKey) || (matrices.find((matrix) => matrix.is_default)?.key) || (matrices[0]?.key || '')),
             method: 'matrix',
             targetMargin: '45.00',
             points: [],
@@ -1545,6 +1546,8 @@
                 ];
                 if (draft && draft.key) {
                     this.matrixKey = draft.key;
+                } else if (this.strategy.defaultKey) {
+                    this.matrixKey = this.strategy.defaultKey;
                 }
                 this.loadMatrix();
                 if (draft && draft.key) {
@@ -2052,7 +2055,7 @@
                     return 'Progressive Pricing';
                 }
                 if (policy.policy === 'preserve_historical') {
-                    return 'Preserve historical prices';
+                    return 'Preserve Historical Prices';
                 }
                 return policy.policy;
             },

@@ -268,12 +268,12 @@ test('shop settings parts tab shows parts pricing controls', function () {
         ->assertSee('Pricing Method')
         ->assertSee('Balanced General Repair')
         ->assertSee('Competitive Retail')
-        ->assertSee('Current active matrix')
+        ->assertSee('Current Active Matrix')
         ->assertSee('margin-40')
         ->assertSee('Higher Service Overhead')
-        ->assertSee('Spark plugs')
-        ->assertSee('Oil filters')
-        ->assertSee('Engines, transmissions, and other high-cost assemblies')
+        ->assertSee('Spark Plugs')
+        ->assertSee('Oil Filters')
+        ->assertSee('Engines, Transmissions, and Other High-Cost Assemblies')
         ->assertSee('Compare Scenarios')
         ->assertSee('Eligible Revenue')
         ->assertSee('Verified Profit')
@@ -292,8 +292,99 @@ test('shop settings parts tab shows parts pricing controls', function () {
         ->assertSee('This percentage is neither markup nor gross margin.')
         ->assertSee('if (draft && draft.key) {
                     this.matrixKey = draft.key;
+                } else if (this.strategy.defaultKey) {
+                    this.matrixKey = this.strategy.defaultKey;
                 }
                 this.loadMatrix();', false);
+});
+
+test('parts pricing opens on the configured default group when no draft is saved', function () {
+    $this->actingAs(partsPricingAdmin());
+
+    ShopSettings::current()->update([
+        'parts_matrices' => [
+            [
+                'key' => 'fluids',
+                'name' => 'Fluids',
+                'is_default' => false,
+                'rows' => [
+                    ['min_cost' => '0.00', 'max_cost' => null, 'markup_percentage' => '30.00', 'sort_order' => 1],
+                ],
+            ],
+            [
+                'key' => 'aft-parts',
+                'name' => 'Parts',
+                'is_default' => true,
+                'rows' => [
+                    ['min_cost' => '0.00', 'max_cost' => null, 'markup_percentage' => '50.00', 'sort_order' => 1],
+                ],
+            ],
+            [
+                'key' => 'warranty-no-markup',
+                'name' => 'Warranty (No Markup)',
+                'is_default' => false,
+                'rows' => [
+                    ['min_cost' => '0.00', 'max_cost' => null, 'markup_percentage' => '0.00', 'sort_order' => 1],
+                ],
+            ],
+        ],
+        'parts_pricing_draft' => null,
+    ]);
+
+    $matrices = ShopSettings::current()->fresh()->partsMatrices();
+    expect($matrices[0]['key'])->toBe('fluids')
+        ->and(ShopSettings::current()->fresh()->defaultPartsMatrix()['key'])->toBe('aft-parts');
+
+    $html = $this->get(route('operations.settings.shop.edit', ['section' => 'financial', 'financial-tab' => 'parts']))
+        ->assertOk()
+        ->assertSee('\u0022defaultKey\u0022:\u0022aft-parts\u0022', false)
+        ->getContent();
+
+    expect($html)->toContain('matrixKey: (draft && draft.key) ? draft.key : (((strategy || {}).defaultKey)')
+        ->and($html)->not->toContain('matrixKey: (draft && draft.key) ? draft.key : (matrices[0]?.key || \'\')');
+});
+
+test('parts pricing opens on a configured default group other than parts', function () {
+    $this->actingAs(partsPricingAdmin());
+
+    $matrices = collect(ShopSettings::DEFAULT_PARTS_MATRICES)
+        ->map(function (array $matrix): array {
+            $matrix['is_default'] = $matrix['key'] === 'fluids';
+
+            return $matrix;
+        })
+        ->all();
+
+    ShopSettings::current()->update([
+        'parts_matrices' => $matrices,
+        'parts_pricing_draft' => null,
+    ]);
+
+    expect(ShopSettings::current()->fresh()->defaultPartsMatrix()['key'])->toBe('fluids');
+
+    $this->get(route('operations.settings.shop.edit', ['section' => 'financial', 'financial-tab' => 'parts']))
+        ->assertOk()
+        ->assertSee('\u0022defaultKey\u0022:\u0022fluids\u0022', false);
+});
+
+test('parts pricing opens on the saved draft group', function () {
+    $this->actingAs(partsPricingAdmin());
+
+    $this->postJson(route('operations.settings.shop.parts-pricing.draft', 'fluids'), progressiveDraftPayload())
+        ->assertOk();
+
+    $draft = ShopSettings::current()->fresh()->parts_pricing_draft;
+    expect($draft['key'] ?? null)->toBe('fluids');
+
+    $html = $this->get(route('operations.settings.shop.edit', ['section' => 'financial', 'financial-tab' => 'parts']))
+        ->assertOk()
+        ->assertSee('\u0022defaultKey\u0022:\u0022aft-parts\u0022', false)
+        ->getContent();
+
+    expect($html)->toContain('\u0022key\u0022:\u0022fluids\u0022')
+        ->and($html)->toContain('if (draft && draft.key) {
+                    this.matrixKey = draft.key;
+                }');
 });
 
 test('historical simulation excludes unknown cost and preserves repairpal selling prices', function () {
