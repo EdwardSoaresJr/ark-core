@@ -32,9 +32,11 @@
     @keydown.escape.window="onEscape($event)"
 >
     <span class="form-label" id="{{ $controlId }}-label">{{ $label }}</span>
-    <template x-for="key in selected" :key="key">
-        <input type="hidden" name="{{ $name }}[]" :value="key">
-    </template>
+    <div hidden data-searchable-multi-select-inputs data-name="{{ $name }}">
+        @foreach ($normalizedSelected as $key)
+            <input type="hidden" name="{{ $name }}[]" value="{{ $key }}">
+        @endforeach
+    </div>
     <button
         type="button"
         class="ops-fin-dropdown__trigger"

@@ -8,6 +8,26 @@ export function arkSearchableMultiSelect(config = {}) {
         activeIndex: 0,
         options,
         selected,
+        init() {
+            this.syncInputs();
+            this.$watch('selected', () => this.syncInputs());
+        },
+        syncInputs() {
+            const root = this.$root.querySelector('[data-searchable-multi-select-inputs]');
+            if (! root) {
+                return;
+            }
+
+            const name = root.getAttribute('data-name');
+            root.replaceChildren();
+            this.selected.forEach((key) => {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = `${name}[]`;
+                input.value = key;
+                root.appendChild(input);
+            });
+        },
         get filtered() {
             const needle = this.query.trim().toLowerCase();
 
