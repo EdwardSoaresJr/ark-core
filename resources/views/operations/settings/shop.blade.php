@@ -53,12 +53,33 @@
 
                 return localStorage.getItem('ark:shop-settings:workflow-tab') || 'defaults';
             })(),
+            financialNavOpen: true,
+            settingsNavOpen: false,
             nextCustomerTypeIndex: {{ count($settings->customerTypeRows()) }},
             setActive(section) {
                 this.active = section;
                 localStorage.setItem('ark:shop-settings:section', section);
                 const url = new URL(window.location.href);
                 url.searchParams.set('section', section);
+                if (section !== 'financial') {
+                    url.searchParams.delete('financial-tab');
+                    url.searchParams.delete('parts-tab');
+                }
+                window.history.replaceState({}, '', url);
+            },
+            toggleFinancialNav() {
+                this.financialNavOpen = ! this.financialNavOpen;
+                if (this.active !== 'financial') {
+                    this.setFinancialSection(this.financialTab || 'labor');
+                    this.financialNavOpen = true;
+                }
+            },
+            setFinancialSection(tab) {
+                this.active = 'financial';
+                localStorage.setItem('ark:shop-settings:section', 'financial');
+                this.setFinancialTab(tab);
+                const url = new URL(window.location.href);
+                url.searchParams.set('section', 'financial');
                 window.history.replaceState({}, '', url);
             },
             init() {
@@ -71,6 +92,7 @@
                     window.history.replaceState({}, '', url);
                     localStorage.setItem('ark:shop-settings:financial-tab', 'labor');
                 }
+                this.financialNavOpen = this.active === 'financial';
             },
             setFinancialTab(tab) {
                 if (tab === 'billing-classes' || tab === 'customer-types' || tab === 'customer-tags') {
@@ -122,7 +144,7 @@
                 </ul>
             </div>
         @endif
-        <p class="text-secondary small">Labor rates and the Parts Matrix save as you edit. Tax, Shop Fees, Deposits, and Class Settings use their own Save buttons.</p>
+        <p class="text-secondary small">Labor rates save as you edit. Parts Pricing uses Save Draft and Review &amp; Activate. Tax, Shop Fees, Deposits, and Class Settings use their own Save buttons.</p>
 
         <div class="row g-3">
             @include('operations.settings.partials.section-nav')
@@ -579,46 +601,23 @@
                     <div class="card-header">
                         <div>
                             <div class="subheader">Financial Rules</div>
-                            <h2 class="card-title">How estimates are priced</h2>
-                            <div class="card-subtitle">These rules flow into line pricing, tax, shop supplies, totals, and estimate snapshots.</div>
+                            <h2 class="card-title" x-text="{ labor: 'Labor Rates', tax: 'Tax Rules', 'shop-fees': 'Shop Fees', deposits: 'Deposits', parts: 'Parts Pricing' }[financialTab] || 'How estimates are priced'">How estimates are priced</h2>
+                            <div class="card-subtitle" x-show="financialTab !== 'parts'">These rules flow into line pricing, tax, shop supplies, totals, and estimate snapshots.</div>
+                            <div class="card-subtitle" x-show="financialTab === 'parts'" x-cloak>Set selling-price rules, check profitability, and review changes before they go live.</div>
                         </div>
-                    </div>
-                    <div class="card-header">
-                        <ul class="nav nav-tabs card-header-tabs" role="tablist" aria-label="Financial Rules">
-                            @foreach ([
-                                'labor' => 'Labor',
-                                'tax' => 'Tax Rules',
-                                'shop-fees' => 'Shop Fees',
-                                'deposits' => 'Deposits',
-                                'parts' => 'Parts Pricing',
-                            ] as $financialTabKey => $financialTabLabel)
-                                <li class="nav-item" role="presentation">
-                                    <button
-                                        type="button"
-                                        class="nav-link"
-                                        role="tab"
-                                        id="financial-tab-{{ $financialTabKey }}"
-                                        aria-controls="financial-panel-{{ $financialTabKey }}"
-                                        :class="{ 'active': financialTab === @js($financialTabKey) }"
-                                        :aria-selected="(financialTab === @js($financialTabKey)).toString()"
-                                        @click="setFinancialTab(@js($financialTabKey))"
-                                    >{{ $financialTabLabel }}</button>
-                                </li>
-                            @endforeach
-                        </ul>
                     </div>
 
                     @include('operations.settings.partials.financial-master-detail-styles')
 
-                    <div class="card-body" id="financial-panel-labor" role="tabpanel" aria-labelledby="financial-tab-labor" x-show="financialTab === 'labor'" data-settings-labor>
+                    <div class="card-body" id="financial-panel-labor" role="tabpanel" x-show="financialTab === 'labor'" data-settings-labor>
                         @include('operations.settings.partials.labor-work-type-matrix')
                     </div>
 
-                    <div class="card-body" id="financial-panel-tax" role="tabpanel" aria-labelledby="financial-tab-tax" x-show="financialTab === 'tax'" x-cloak>
+                    <div class="card-body" id="financial-panel-tax" role="tabpanel" x-show="financialTab === 'tax'" x-cloak>
                         @include('operations.settings.partials.tax-profiles-panel')
                     </div>
 
-                    <div class="card-body" id="financial-panel-shop-fees" role="tabpanel" aria-labelledby="financial-tab-shop-fees" x-show="financialTab === 'shop-fees'" x-cloak>
+                    <div class="card-body" id="financial-panel-shop-fees" role="tabpanel" x-show="financialTab === 'shop-fees'" x-cloak>
                         @php
                             $shopFeeEnabled = (bool) old('shop_fee_enabled', $settings->shop_fee_enabled);
                             $shopFeeMode = old('shop_fee_mode', $settings->shopFeeMode());
@@ -711,7 +710,7 @@
                         </form>
                     </div>
 
-                    <div class="card-body" id="financial-panel-deposits" role="tabpanel" aria-labelledby="financial-tab-deposits" x-show="financialTab === 'deposits'" x-cloak>
+                    <div class="card-body" id="financial-panel-deposits" role="tabpanel" x-show="financialTab === 'deposits'" x-cloak>
                         @php
                             $selectedDiagnosticKeys = old(
                                 'default_deposit_diagnostic_labor_category_keys',
@@ -778,7 +777,7 @@
                         </form>
                     </div>
 
-                    <div class="card-body" id="financial-panel-parts" role="tabpanel" aria-labelledby="financial-tab-parts" x-show="financialTab === 'parts'" x-cloak>
+                    <div class="card-body" id="financial-panel-parts" role="tabpanel" x-show="financialTab === 'parts'" x-cloak>
                         @include('operations.settings.partials.parts-pricing-panel')
                     </div>
 
