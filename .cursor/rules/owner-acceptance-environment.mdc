@@ -1,0 +1,8 @@
+---
+description: Owner-facing acceptance is staging only; engineering owns QA
+alwaysApply: true
+---
+
+## Owner acceptance — staging only
+
+Follow the [ARK Engineering Governance Owner Acceptance Environment Policy](https://github.com/EdwardSoaresJr/ark-engineering-governance/blob/main/docs/OWNER_ACCEPTANCE_ENVIRONMENT_POLICY.md). **Staging is the sole default owner-facing acceptance environment** (hosted ARK: https://staging.arksms.com; mobile/non-browser: approved review build against staging). Local, Alpha and Bravo are engineering-only by default. Never ask the owner to log into them, reproduce routine defects, gather routine logs/screenshots or perform engineering QA. Independently verify the authorized staging candidate and exercise the changed behavior before presenting it for owner acceptance; provide the serving revision, evidence and a verified staging link. If staging or authorization is unavailable, report the blocker rather than redirect the owner. Only an explicit owner instruction for a named review permits an exception. Preserve existing safeguards; staging acceptance never authorizes production deployment.
