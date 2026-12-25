@@ -4,7 +4,7 @@
 @endphp
 
 <div class="ops-lead-row-actions">
-    <a href="{{ route('operations.leads.intake', $lead) }}" class="ops-page-link ops-page-link--primary text-xs">Check In</a>
+    <a href="{{ route('operations.leads.intake', $lead) }}" class="btn btn-sm btn-primary">Check In</a>
 
     <div
         class="ops-comms-menu ops-lead-row-actions__menu"
@@ -14,7 +14,7 @@
         <button
             type="button"
             x-ref="menuTrigger"
-            class="ops-page-link text-xs ops-lead-row-actions__more"
+            class="btn btn-sm btn-outline-secondary ops-lead-row-actions__more"
             @click.stop="toggleMenu()"
             :aria-expanded="menuOpen"
             aria-haspopup="menu"

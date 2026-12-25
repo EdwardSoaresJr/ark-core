@@ -49,7 +49,7 @@
                         class="ops-today-commitments__fulfill"
                     >
                         @csrf
-                        <button type="submit" class="ops-btn ops-btn--secondary ops-btn--sm">Done</button>
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">Done</button>
                     </form>
                 </li>
             @endforeach

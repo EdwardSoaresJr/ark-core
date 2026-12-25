@@ -6,7 +6,7 @@ Tabler is the sole design system for authenticated staff screens. This document 
 
 Authenticated staff pages, including ARKademy and the inspection tablet, load:
 
-1. `resources/css/staff-behavior.css` (operational hooks and remaining behavior CSS; no Tailwind utilities or preflight)
+1. `resources/css/staff-behavior.css` (ARK operational layout and behavior hooks Tabler does not provide; no Tailwind utilities or preflight)
 2. `resources/css/tabler.css` (Tabler and ARK Tabler overlays)
 3. `resources/js/app.js`
 4. `resources/js/tabler.js`
@@ -37,11 +37,21 @@ The following are gone from the authenticated staff application:
 - Legacy left-rail layout and `worksheet-island`
 - Preline (`npm uninstall preline`)
 
-`StaffUiConsistencyTest` and `TablerAssetRetirementTest` fail if a reachable staff view omits the Tabler shell, if staff Vite entries load `app.css`, if Preline returns, or if retired views reappear.
+`StaffUiConsistencyTest` and `TablerAssetRetirementTest` fail if a reachable staff view omits the Tabler shell, if staff Vite entries load `app.css`, if Preline returns, if retired views reappear, or if `staff-behavior.css` still carries branded or unused legacy presentation selectors.
 
-## Remaining presentation notes
+## Retained custom styling
 
-`staff-behavior.css` still carries operational hooks that JavaScript and regression tests use (`data-*`, worksheet layout, channel behavior). Those hooks are application behavior, not a second staff theme. Conversation queue rows keep `ops-queue-row` hooks and render Tabler badges, list items, and buttons. Estimate document bodies keep independently branded markup; staff chrome around those documents stays Tabler.
+`staff-behavior.css` keeps styling Tabler does not provide:
+
+- Repair-order worksheet and financial rail geometry, including `--ops-estimate-rail-width`
+- Workspace modal stacking used by estimate editing
+- Communications workspace layout and conversation behavior hooks such as `ops-queue-row` and `data-comms-switch`
+- PartsTech, payment, inspection, VIN readback, and other specialized operational components
+- ARK accent tokens consumed by the Tabler shell
+
+Independently branded surfaces keep `app.css`. Estimate document bodies keep `document.css`. Staff pages do not load those presentation rules.
+
+Conversation queue rows keep `ops-queue-row` hooks and render Tabler badges, list items, and buttons. Estimate document bodies keep independently branded markup; staff chrome around those documents stays Tabler.
 
 Communications contract labels such as `Needs attention`, `Staff only`, and `Internal note` stay as specified by the communications workstream. Staff chrome around those labels uses Tabler.
 

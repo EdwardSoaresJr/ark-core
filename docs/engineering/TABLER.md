@@ -15,7 +15,7 @@ Staff pages do not load `app.css`. 159 class names exist in both `app.css` and T
 ## The shell
 
 - Same component, `components.operations.app`. ARK Shop's view composer and the `commercial-scripts` stack keep working.
-- The account menu mirrors `components/operations/user-menu.blade.php`, including the `data-ark-workstation-*` hooks.
+- The account menu is `components/operations/shell/tabler-user-menu.blade.php`, including the `data-ark-workstation-*` hooks.
 - The Communications link keeps `data-ops-comms-nav-link`. `ark-comms-nav-pressure.js` updates its Tabler badge live.
 - The header is `navbar-expand`, so its dropdowns float at every width. A header that collapses (`navbar-expand-md`) renders `.navbar-nav` dropdowns in the page flow on phones.
 - The channel strip is one **Inbox** menu at every width (icon, "Inbox" from `lg` up, and the "All" count): a dropdown of the same channels and links with how many need attention in each, plus Search conversations. Counts are neutral; the badge is red only while a call is live. It sits on the right of the header with the station and account menus, on every staff page including Communications, where the inbox adds its own channel filter next to the lanes. `TablerShellTest` checks the six destinations. This is presentation only: the same `$commsChannelTabs`, counts, and URLs.
