@@ -29,7 +29,7 @@ test('desktop financial sidebar stays 360px until 1440px then locks 380px on the
         ->toContain('overflow-y: auto');
 
     expect($css)->toMatch(
-        '/:root \{\s*--ops-workspace-max: 1680px;\s*--ops-left-rail-width: 13rem;\s*--ops-estimate-rail-width: 360px;/'
+        '/:root \{\s*--ops-workspace-max: 1680px;\s*--ops-estimate-rail-width: 360px;/'
     );
 
     expect($css)->toMatch(

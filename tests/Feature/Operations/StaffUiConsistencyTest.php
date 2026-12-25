@@ -99,6 +99,14 @@ test('retired legacy staff views stay deleted', function (): void {
         'components/ark-command-bar.blade.php',
         'components/ark-queue-row.blade.php',
         'components/ark-financial-rail.blade.php',
+        'components/operations/user-menu.blade.php',
+        'operations/workboard/partials/home-cockpit-strip.blade.php',
+        'operations/workboard/partials/home-hot-queue.blade.php',
+        'operations/workboard/partials/home-column.blade.php',
+        'operations/workboard/partials/home-card.blade.php',
+        'components/operations/line-item/status-chip.blade.php',
+        'components/operations/line-item/supplier-chip.blade.php',
+        'components/operations/line-item/part-flag-chip.blade.php',
     ] as $relative) {
         expect(file_exists(resource_path('views/'.$relative)))->toBeFalse();
     }

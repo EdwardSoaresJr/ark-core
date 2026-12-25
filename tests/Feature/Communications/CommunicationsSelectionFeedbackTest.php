@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Http;
 
 test('conversation switching shows a short header cue and ignores stale completions', function () {
     $js = (string) file_get_contents(resource_path('js/ark-comms-workspace.js'));
-    $css = (string) file_get_contents(resource_path('css/staff-behavior.css'));
+    $thread = (string) file_get_contents(resource_path('views/operations/communications/workspace/partials/thread-panel.blade.php'));
     $open = substr($js, (int) strpos($js, 'const openSelection'));
 
     expect($js)->toContain('const SELECTION_FEEDBACK_MS = 180;')
@@ -36,11 +36,14 @@ test('conversation switching shows a short header cue and ignores stale completi
         ->and(strpos($afterWait, "return 'stale'"))->toBeLessThan(strpos($afterWait, 'setSelectionSwitching(false)'))
         ->and(strpos($afterWait, 'setSelectionSwitching(false)'))->toBeLessThan(strpos($afterWait, 'applyPayload(payload'));
 
-    expect($css)
-        ->toContain('.ops-comms-workspace__switch {')
-        ->toContain('position: fixed;')
-        ->toContain('.ops-comms-workspace__thread.is-switching .ops-comms-workspace__switch { display: flex; }')
-        ->not->toContain('.ops-comms-workspace.is-switching');
+    expect($js)
+        ->toContain("thread.classList.toggle('is-switching', active)")
+        ->toContain("thread.querySelector('[data-comms-switch]')?.classList.toggle('d-none', ! active)")
+        ->and($thread)
+        ->toContain('data-comms-switch')
+        ->toContain('position-fixed')
+        ->toContain('d-none')
+        ->not->toContain('ops-comms-workspace__switch');
 });
 
 test('communications actions show the switch bubble while they run', function () {

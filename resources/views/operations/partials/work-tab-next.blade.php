@@ -27,7 +27,7 @@
 
             @if ($moreRecommendations > 0)
                 <p class="ops-morning-brief__more">
-                    <a href="{{ route('operations.workboard') }}" class="ops-page-link">
+                    <a href="{{ route('operations.workboard') }}" class="btn btn-sm btn-outline-secondary">
                         {{ $moreRecommendations }} more on workboard →
                     </a>
                 </p>
