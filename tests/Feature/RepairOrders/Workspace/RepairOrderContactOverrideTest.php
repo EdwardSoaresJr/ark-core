@@ -295,8 +295,8 @@ test('appointment purpose suggests the scheduling contact, then the repair order
     configureAppointmentEmail();
     $this->get(route('operations.appointments.show', $linked))->assertOk()
         ->assertSee('data-appointment-email-confirmation', false)
-        ->assertSee('Booking email: casey@example.test')
-        ->assertSee('Suggested scheduling contact: Fleet Override (This repair order) fleet@example.test');
+        ->assertSee('Booking Email: casey@example.test')
+        ->assertSee('Suggested Scheduling Contact: Fleet Override (This repair order) fleet@example.test');
 });
 
 test('appointment confirmation email goes to the booking email unless the suggested contact is chosen', function () {

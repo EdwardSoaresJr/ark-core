@@ -520,7 +520,7 @@ test('repair order picker markup supports canned job keyboard and stacked mobile
         ->assertOk()
         ->assertSee('Canned Job', false)
         ->assertSee('Search Canned Jobs', false)
-        ->assertSee('Job Title, Part, or Note', false)
+        ->assertSee('Job title, part, or note', false)
         ->assertSee('aria-label="Canned Jobs"', false)
         ->assertSee('onSearchKey', false)
         ->assertSee('workspace-saved-work-category', false)

@@ -431,7 +431,7 @@ test('send is blocked when every concern on the estimate is still draft', functi
         ]))
         ->assertOk()
         ->assertSee(RepairOrder::ESTIMATE_SEND_DRAFT_ONLY_MESSAGE, false)
-        ->assertSee('Review concerns', false)
+        ->assertSee('Review Concerns', false)
         ->assertSee('#estimate-lines', false);
 });
 

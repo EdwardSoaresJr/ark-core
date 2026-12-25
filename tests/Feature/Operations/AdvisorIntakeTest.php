@@ -348,7 +348,7 @@ test('advisor intake vehicle step shows search filter for large fleets', functio
         ->assertOk()
         ->assertSee('5 vehicles on file')
         ->assertSee('Find Vehicle')
-        ->assertSee('Year, Make, Model, Plate, or VIN')
+        ->assertSee('Year, make, model, plate, or VIN')
         ->assertSee('arkIntakeVehicleSelect', false);
 });
 
