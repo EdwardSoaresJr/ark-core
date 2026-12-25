@@ -6,12 +6,14 @@ Staff pages use the Tabler shell and ARK branding. Customer portal pages, public
 
 ## Layout
 
-Every reachable staff page opts in:
+Every reachable staff page uses the Tabler shell. `ui="tabler"` remains the explicit declaration:
 
 ```blade
 <x-operations.app title="Customers" ui="tabler">
     <x-tabler.page layout="fluid" title="Customers">
 ```
+
+The shell always renders Tabler. Staff pages load `staff-behavior.css` and `tabler.css`. They do not load `app.css`.
 
 Use the workspace layouts in [TABLER.md](TABLER.md): `fluid`, `focused`, `split`, or `canvas`. Put the page title and actions in `<x-tabler.page>`. Do not add a second heading row above the content.
 
@@ -46,13 +48,9 @@ ARKademy pages use the same Tabler shell. A deep link such as `/app/learn/admin/
 
 ## Remaining exceptions
 
-Do not remove `app.css` from Tabler pages while these remain:
-
-- Shop Settings Communications body and conversation event rows, owned by the communications workstream, still render in `.ark-legacy` islands.
-- Printable estimate bodies, repair-order print helpers, and the PartsTech toolbar group stay in islands so printing and catalog colors do not change.
-- Unreachable legacy views (`operations/intake/index`, conversation reply, communications attention, communications workboard, briefing, advisor triage) are not staff destinations. Remove them in a cleanup change rather than migrating them.
-- Customer portal, public website, installer, guest sign-in, wall displays, and the ARKademy print sheet are independently branded.
+- Printable estimate bodies keep independently branded document markup inside `[data-document-surface]` and load `document.css`.
+- Customer portal, public website, installer, guest sign-in, wall displays, and the ARKademy print sheet are independently branded and keep `app.css`.
 - Communications lane labels such as `Needs attention`, the internal-note badge `Staff only`, and composer labels such as `Internal note` stay in the communications workstream contract, including mobile projections and lane comparisons. Staff chrome around those lanes still uses the Tabler shell.
 - Report and briefing metric labels such as `Car count` and `Invoice total` stay in the reporting projections. Estimate and invoice rail figures such as `Invoice total`, `Estimate total`, `Owe today`, and `Suggested deposit` keep those metric names. Report section headings and staff table headers around those figures use Title Case.
 
-`StaffUiConsistencyTest` fails when a reachable staff view omits `ui="tabler"`, when ARKademy leaves the Tabler shell, or when a stylesheet forces Title Case with `text-transform`.
+`StaffUiConsistencyTest` fails when a reachable staff view omits `ui="tabler"`, when a staff page loads `app.css`, when `.ark-legacy` returns, when ARKademy leaves the Tabler shell, or when a stylesheet forces Title Case with `text-transform`.

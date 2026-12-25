@@ -44,7 +44,8 @@ beforeEach(function (): void {
 function dailyOpsTablerMain(TestResponse $response): string
 {
     $html = $response->assertOk()
-        ->assertSee('<!-- vite: resources/css/app.css,resources/css/tabler.css,resources/js/app.js,resources/js/tabler.js -->', false)
+        ->assertSee('<!-- vite: resources/css/staff-behavior.css,resources/css/tabler.css,resources/js/app.js,resources/js/tabler.js -->', false)
+        ->assertDontSee('resources/css/app.css', false)
         ->assertSee('navbar navbar-vertical', false)
         ->assertDontSee('class="ops-left-rail"', false)
         ->getContent();
@@ -267,7 +268,8 @@ test('the inspection point walk renders in the Tabler shell with its evidence an
 function inspectionTabletBody(TestResponse $response): string
 {
     $html = $response->assertOk()
-        ->assertSee('<!-- vite: resources/css/app.css,resources/css/tabler.css,resources/js/app.js,resources/js/tabler.js -->', false)
+        ->assertSee('<!-- vite: resources/css/staff-behavior.css,resources/css/tabler.css,resources/js/app.js,resources/js/tabler.js -->', false)
+        ->assertDontSee('resources/css/app.css', false)
         ->assertSee('data-inspection-tablet-shell', false)
         ->assertSee('name="ark-display-theme"', false)
         ->assertSee("document.documentElement.setAttribute('data-bs-theme'", false)

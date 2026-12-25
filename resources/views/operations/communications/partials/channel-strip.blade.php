@@ -58,45 +58,4 @@
         </div>
     </div>
 </nav>
-@else
-<section @class([
-    'ops-home-band ops-home-band--comms' => $variant === 'band',
-    'ops-topbar-comms' => $variant === 'topbar',
-]) aria-label="Communications by Channel">
-    <h3 class="sr-only">Communications</h3>
-
-    <div class="ops-comms-channel-strip">
-        <div class="ops-comms-channel-strip-metrics">
-            @foreach ($comms_channel_tabs as $tab)
-                <a
-                    href="{{ $tab['url'] }}"
-                    @class([
-                        'ops-board-snapshot-metric',
-                        'ops-board-snapshot-metric--'.($channelTones[$tab['slug']] ?? 'move'),
-                        'hover:bg-slate-50',
-                        'ops-comms-channel-strip-metric--empty' => $tab['count'] === 0,
-                    ])
-                >
-                    <div class="ops-board-snapshot-metric-head">
-                        <p class="ops-board-snapshot-label">{{ $tab['label'] }}</p>
-                        <p class="ops-board-snapshot-value {{ $tab['count'] > 0 ? 'ops-board-snapshot-value--active' : '' }}">{{ $tab['count'] }}</p>
-                    </div>
-                    <p class="ops-board-snapshot-hint">
-                        @if ($variant === 'topbar')
-                            @if ($tab['count'] > 0)
-                                Attention
-                            @else
-                                -
-                            @endif
-                        @elseif ($tab['slug'] === 'all')
-                            {{ $tab['count'] > 0 ? 'Needs attention' : 'Open Queue' }}
-                        @else
-                            {{ $tab['count'] > 0 ? 'Needs attention' : 'Clear' }}
-                        @endif
-                    </p>
-                </a>
-            @endforeach
-        </div>
-    </div>
-</section>
 @endif

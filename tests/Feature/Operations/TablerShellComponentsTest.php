@@ -157,21 +157,17 @@ test('the Tabler shell no longer wraps the guide preview in an island', function
         ->not->toContain('unexpected');
 });
 
-test('the workspace tabs mount renders in Tabler mode on a Tabler page and legacy mode on the legacy shell', function (): void {
+test('the workspace tabs mount renders in Tabler mode on the staff shell', function (): void {
     session([WorkstationPresence::SESSION_BIND_DISMISSED => true]);
     $admin = User::factory()->create()->assignRole(ArkRole::Admin->value);
 
     $tabler = shellComponentsXpath($this->actingAs($admin)->get(route('operations.customers.search'))->assertOk()->getContent());
-    $legacy = shellComponentsXpath(Blade::render('<x-operations.app>body</x-operations.app>'));
 
     $tablerMount = $tabler->query('//*[@id="ops-workspace-tabs"]');
-    $legacyMount = $legacy->query('//*[@id="ops-workspace-tabs"]');
 
-    expect($tablerMount->length)->toBe(1)
-        ->and($legacyMount->length)->toBe(1);
+    expect($tablerMount->length)->toBe(1);
 
     $tablerMount = $tablerMount->item(0);
-    $legacyMount = $legacyMount->item(0);
 
     expect($tablerMount->getAttribute('data-workspace-tabs-ui'))->toBe('tabler')
         ->and($tablerMount->hasAttribute('data-workspace-tabs'))->toBeTrue()
@@ -179,11 +175,7 @@ test('the workspace tabs mount renders in Tabler mode on a Tabler page and legac
         ->and($tablerMount->getAttribute('class'))->toBe('ark-workspace-tabs d-none d-print-none border-bottom bg-surface')
         ->and($tablerMount->getAttribute('aria-hidden'))->toBe('true')
         ->and($tablerMount->getAttribute('aria-label'))->toBe('Workspaces')
-        ->and($tabler->query('ancestor::*[contains(concat(" ", normalize-space(@class), " "), " page-wrapper ")]', $tablerMount)->length)->toBe(1)
-        ->and($legacyMount->getAttribute('data-workspace-tabs-ui'))->toBe('legacy')
-        ->and($legacyMount->getAttribute('class'))->toBe('ops-workspace-tabs')
-        ->and($legacyMount->getAttribute('aria-hidden'))->toBe('true')
-        ->and($legacy->query('ancestor-or-self::*['.shellComponentsHasClass('ark-legacy').']', $legacyMount)->length)->toBe(0);
+        ->and($tabler->query('ancestor::*[contains(concat(" ", normalize-space(@class), " "), " page-wrapper ")]', $tablerMount)->length)->toBe(1);
 });
 
 test('an ARKademy page uses the Tabler shell components', function (): void {
@@ -208,7 +200,7 @@ test('an ARKademy page uses the Tabler shell components', function (): void {
         ->and(substr_count($html, 'x-data="arkLearnGuideModal()"'))->toBe(1);
 });
 
-test('the comms pressure bar is a red Tabler alert for a live call only, and the legacy bar is unchanged', function (bool $live): void {
+test('the comms pressure bar is a red Tabler alert for a live call only', function (bool $live): void {
     $pressure = [
         'count' => 2,
         'summary' => ['breakdown_label' => '2 SMS'],
@@ -216,11 +208,7 @@ test('the comms pressure bar is a red Tabler alert for a live call only, and the
         'has_live_calls' => $live,
     ];
 
-    $tabler = (string) $this->blade('<x-operations.comms-pressure-bar ui="tabler" :pressure="$pressure" />', ['pressure' => $pressure]);
-    $legacy = (string) $this->blade('<x-operations.comms-pressure-bar :pressure="$pressure" />', ['pressure' => $pressure]);
-
-    expect($legacy)->toContain('ops-comms-pressure-bar '.($live ? 'ops-comms-pressure-bar--live' : 'ops-comms-pressure-bar--attention'))
-        ->not->toContain('alert');
+    $tabler = (string) $this->blade('<x-operations.comms-pressure-bar :pressure="$pressure" />', ['pressure' => $pressure]);
 
     if (! $live) {
         // Ordinary attention is already in the header Inbox and the sidebar count.

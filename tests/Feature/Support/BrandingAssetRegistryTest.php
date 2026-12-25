@@ -42,8 +42,8 @@ test('guest and operations layouts reference branding authority', function () {
     $operationsHtml = Blade::render('<x-operations.app>test</x-operations.app>');
 
     expect($operationsHtml)
-        ->toContain(Branding::sidebarLogo())
-        ->toContain('ops-rail-brand-logo')
+        ->toContain(Branding::logo('full_white'))
+        ->toContain('ark-sidebar-brand')
         ->not->toContain('ops-rail-version">v2</span>')
         ->toContain('<title>'.Branding::tabTitle().'</title>')
         ->toContain(Branding::favicon('32'));

@@ -126,9 +126,9 @@
                                         </ul>
 
                                         <div class="d-flex flex-wrap gap-3 small mb-2">
-                                            <span>Active reading: <strong class="tabular-nums" x-text="activeSeconds"></strong>s</span>
+                                            <span>Active reading: <strong style="font-variant-numeric: tabular-nums" x-text="activeSeconds"></strong>s</span>
                                             <span x-show="remainingActiveSeconds() > 0">
-                                                Need <strong class="tabular-nums" x-text="remainingActiveSeconds()"></strong>s more active time
+                                                Need <strong style="font-variant-numeric: tabular-nums" x-text="remainingActiveSeconds()"></strong>s more active time
                                             </span>
                                         </div>
 
@@ -218,7 +218,7 @@
                         <div class="card-body">
                             <div class="d-flex justify-content-between small mb-2">
                                 <span>Track Progress</span>
-                                <span class="tabular-nums">{{ $trainingSummary['completed'] }}/{{ $trainingSummary['required'] }}</span>
+                                <span style="font-variant-numeric: tabular-nums">{{ $trainingSummary['completed'] }}/{{ $trainingSummary['required'] }}</span>
                             </div>
                             <div class="progress" role="progressbar" aria-valuenow="{{ $trainingSummary['percent'] }}" aria-valuemin="0" aria-valuemax="100">
                                 <div class="progress-bar" style="width: {{ $trainingSummary['percent'] }}%"></div>

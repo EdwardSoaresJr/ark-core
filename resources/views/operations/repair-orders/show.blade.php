@@ -2077,12 +2077,14 @@
                 ])
 
                 @if (($operationalJourney ?? null) !== null)
-                    <x-operations.worksheet-island stack>
-                        @include('operations.repair-orders.partials.operational-journey-card', [
-                            'operationalJourney' => $operationalJourney,
-                            'journeyComparison' => $journeyComparison ?? null,
-                        ])
-                    </x-operations.worksheet-island>
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            @include('operations.repair-orders.partials.operational-journey-card', [
+                                'operationalJourney' => $operationalJourney,
+                                'journeyComparison' => $journeyComparison ?? null,
+                            ])
+                        </div>
+                    </div>
                 @endif
 
                 @if (($openFollowUps ?? []) !== [] || ($openTasks ?? []) !== [])

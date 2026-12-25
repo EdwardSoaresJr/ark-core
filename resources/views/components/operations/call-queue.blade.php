@@ -1,4 +1,4 @@
-@props(['pollerOnly' => false, 'ui' => 'legacy'])
+@props(['pollerOnly' => false, 'ui' => 'tabler'])
 
 @can(App\Ark\Runtime\Authorization\ArkCapability::OperationsAccess->value)
     @php
@@ -45,7 +45,6 @@
         ];
     @endphp
     <script type="application/json" id="ark-call-queue-bootstrap">@json($callQueueBootstrap)</script>
-    @if ($ui === 'tabler' && $pollerOnly)
     <div
         data-call-queue-root
         x-data="arkCallQueue()"
@@ -53,121 +52,4 @@
         class="d-none"
         aria-hidden="true"
     ></div>
-    @else
-    <div
-        data-call-queue-root
-        x-data="arkCallQueue()"
-        @click.outside="open = false"
-        @class([
-            'ops-call-queue',
-            'ops-call-queue--poller-only' => $pollerOnly,
-        ])
-        @if ($pollerOnly) aria-hidden="true" @endif
-    >
-        @unless ($pollerOnly)
-        <button
-            type="button"
-            x-ref="trigger"
-            class="ops-call-queue__trigger {{ $callQueueTriggerClass }}"
-            :class="{
-                'ops-call-queue__trigger--idle': urgency === 'idle',
-                'ops-call-queue__trigger--attention': urgency === 'attention',
-                'ops-call-queue__trigger--live': urgency === 'live',
-            }"
-            @click.stop="toggle()"
-            :aria-expanded="open"
-            :title="triggerTitle()"
-            title="{{ $callQueueTriggerTitle }}"
-            aria-haspopup="true"
-        >
-            <span class="ops-call-queue__trigger-copy">
-                <span class="ops-call-queue__label">Attention</span>
-                <span
-                    class="ops-call-queue__trigger-meta"
-                    x-text="summary.trigger_label"
-                    @unless ($callQueueCount > 0) x-show="count > 0" x-cloak @endunless
-                >{{ $callQueueCount > 0 ? ($callQueueSummary['trigger_label'] ?? '') : '' }}</span>
-                <span
-                    class="ops-call-queue__trigger-detail"
-                    x-show="count > 0 && summary.breakdown_label"
-                    x-text="summary.breakdown_label"
-                    @unless ($callQueueCount > 0 || ($callQueueSummary['breakdown_label'] ?? '') === '') x-cloak @endunless
-                >{{ $callQueueCount > 0 ? ($callQueueSummary['breakdown_label'] ?? '') : '' }}</span>
-            </span>
-            <span
-                class="ops-call-queue__count {{ $callQueueCountClass }}"
-                :class="countToneClass()"
-                x-text="count"
-                @unless ($callQueueCount > 0) x-show="count > 0" x-cloak @endunless
-            >{{ $callQueueCount > 0 ? $callQueueCount : '' }}</span>
-        </button>
-        @endunless
-
-        @unless ($pollerOnly)
-        <div
-            x-show="open"
-            x-cloak
-            :style="panelStyle"
-            class="ops-call-queue__panel"
-            role="dialog"
-            aria-label="Attention Queue"
-            @click.stop
-        >
-            <div
-                class="ops-call-queue__panel-head"
-                :class="{
-                    'ops-call-queue__panel-head--idle': urgency === 'idle',
-                    'ops-call-queue__panel-head--attention': urgency === 'attention',
-                    'ops-call-queue__panel-head--live': urgency === 'live',
-                }"
-            >
-                <div>
-                    <div class="ops-call-queue__panel-title-row">
-                        <p class="ops-call-queue__panel-title">Attention</p>
-                        <span
-                            class="ops-call-queue__panel-count"
-                            :class="countToneClass()"
-                            x-show="count > 0"
-                            x-text="count"
-                            x-cloak
-                        ></span>
-                    </div>
-                    <p
-                        class="ops-call-queue__panel-note"
-                        x-show="count > 0 && summary.trigger_label"
-                        x-text="summary.trigger_label"
-                        x-cloak
-                    ></p>
-                    <p
-                        class="ops-call-queue__panel-note"
-                        x-show="count > 0 && summary.breakdown_label"
-                        x-text="summary.breakdown_label"
-                        x-cloak
-                    ></p>
-                    <p
-                        class="ops-call-queue__panel-note ops-call-queue__panel-note--shift"
-                        x-show="count > 0 && summary.since_last_shift_count > 0"
-                        x-text="`${summary.since_last_shift_count} since your last shift`"
-                        x-cloak
-                    ></p>
-                </div>
-                <p class="ops-call-queue__panel-note ops-call-queue__panel-note--status" x-show="loading" x-cloak>Refreshing…</p>
-            </div>
-
-            <div x-ref="itemsRoot" class="ops-call-queue__items">
-                @include('operations.communications.partials.call-queue-items-list', [
-                    'items' => $callQueuePayload['items'] ?? [],
-                ])
-            </div>
-
-            <div class="ops-call-queue__panel-foot">
-                <a
-                    :href="queueUrl || '{{ \App\Ark\Operations\Communications\CommunicationsNeedsYou::url() }}'"
-                    class="ops-call-queue__panel-link"
-                >View Full Queue</a>
-            </div>
-        </div>
-        @endunless
-    </div>
-    @endif
 @endcan

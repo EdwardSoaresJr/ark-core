@@ -5,59 +5,47 @@
 @endphp
 
 @if ($journey !== null && $journey->hasStory)
-    <div
-        class="border border-slate-200 bg-white"
-        x-data="{ openMilestone: null, identityOpen: false }"
-    >
-        <div class="border-b border-slate-100 px-3 py-2">
-            <p class="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400">Operational Journey</p>
-            <p class="mt-0.5 text-xs text-slate-500">Explain why this repair order exists</p>
+    <div x-data="{ openMilestone: null, identityOpen: false }">
+        <div class="mb-2">
+            <div class="subheader">Operational Journey</div>
+            <p class="text-secondary small mb-0">Explain why this repair order exists</p>
         </div>
 
         @if ($identity !== null)
-            <div class="border-b border-slate-100 px-3 py-2 text-xs">
+            <div class="border-bottom pb-2 mb-2">
                 <button
                     type="button"
-                    class="flex w-full items-center justify-between gap-2 text-left"
+                    class="btn btn-link p-0 d-flex w-100 justify-content-between"
                     @click="identityOpen = ! identityOpen"
                 >
-                    <span class="font-bold text-slate-700">
+                    <span>
                         Identity Confidence
-                        <span class="tabular-nums text-slate-900">{{ $identity->score }}%</span>
+                        <span class="fw-bold">{{ $identity->score }}%</span>
                     </span>
-                    <span
-                        class="text-[10px] font-bold uppercase tracking-wide text-slate-400"
-                        x-text="identityOpen ? 'Hide' : 'Why?'"
-                    ></span>
+                    <span class="text-secondary small" x-text="identityOpen ? 'Hide' : 'Why?'"></span>
                 </button>
 
-                <div x-show="identityOpen" x-cloak class="mt-2 space-y-2">
-                    <p class="text-[11px] text-slate-600">{{ $identity->reason }}</p>
+                <div x-show="identityOpen" x-cloak class="mt-2">
+                    <p class="small text-secondary">{{ $identity->reason }}</p>
 
                     @if ($identity->signals !== [])
-                        <ul class="space-y-1">
+                        <ul class="list-unstyled mb-2">
                             @foreach ($identity->signals as $signal)
-                                <li class="flex items-start gap-1.5 text-[11px]">
-                                    <span @class([
-                                        'font-bold',
-                                        'text-emerald-700' => $signal['satisfied'],
-                                        'text-slate-400' => ! $signal['satisfied'],
-                                    ])>{{ $signal['satisfied'] ? '✓' : '·' }}</span>
-                                    <span class="text-slate-700">{{ $signal['label'] }}</span>
+                                <li class="small">
+                                    <span class="{{ $signal['satisfied'] ? 'text-success' : 'text-secondary' }}">{{ $signal['satisfied'] ? '✓' : '·' }}</span>
+                                    {{ $signal['label'] }}
                                 </li>
                             @endforeach
                         </ul>
                     @endif
 
                     @if ($identity->facts !== [])
-                        <div class="rounded-sm border border-slate-200 bg-slate-50 px-2 py-1.5">
-                            <p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Confidence evidence</p>
-                            <dl class="mt-1 space-y-0.5">
+                        <div class="bg-surface-secondary rounded p-2">
+                            <div class="subheader">Confidence Evidence</div>
+                            <dl class="row mb-0 small">
                                 @foreach ($identity->facts as $fact)
-                                    <div class="grid grid-cols-[5rem_1fr] gap-2">
-                                        <dt class="text-slate-500">{{ $fact['label'] }}</dt>
-                                        <dd class="font-semibold text-slate-800">{{ $fact['value'] }}</dd>
-                                    </div>
+                                    <dt class="col-4 text-secondary fw-normal">{{ $fact['label'] }}</dt>
+                                    <dd class="col-8">{{ $fact['value'] }}</dd>
                                 @endforeach
                             </dl>
                         </div>
@@ -66,86 +54,82 @@
             </div>
         @endif
 
-        <dl class="divide-y divide-slate-100 text-xs">
+        <dl class="row mb-0">
             @foreach ($journey->summaryCards as $card)
-                <div class="px-3 py-2">
-                    <div class="grid grid-cols-[7rem_1fr] gap-2">
-                        <dt class="font-bold text-slate-500">{{ $card['label'] }}</dt>
-                        <dd>
-                            <div class="flex items-start justify-between gap-2">
-                                <div>
-                                    <p class="font-semibold text-slate-900">{{ $card['value'] }}</p>
-                                    @if ($card['meta'])
-                                        <p class="mt-0.5 text-[11px] text-slate-500">{{ $card['meta'] }}</p>
-                                    @endif
-                                </div>
-                                @if (($card['expandable'] ?? false) && ($card['evidence_items'] ?? []) !== [])
-                                    <button
-                                        type="button"
-                                        class="shrink-0 text-[10px] font-bold uppercase tracking-wide text-sky-700 hover:text-sky-900"
-                                        @click="openMilestone = openMilestone === '{{ $card['milestone_key'] }}' ? null : '{{ $card['milestone_key'] }}'"
-                                    >
-                                        <span x-text="openMilestone === '{{ $card['milestone_key'] }}' ? 'Hide' : 'Evidence'"></span>
-                                    </button>
-                                @endif
-                            </div>
-
-                            @if (($card['expandable'] ?? false) && ($card['evidence_items'] ?? []) !== [])
-                                <div
-                                    x-show="openMilestone === '{{ $card['milestone_key'] }}'"
-                                    x-cloak
-                                    class="mt-2 rounded-sm border border-slate-200 bg-slate-50 px-2 py-1.5"
-                                >
-                                    <p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Evidence</p>
-                                    <ul class="mt-1 space-y-1.5">
-                                        @foreach ($card['evidence_items'] as $item)
-                                            <li class="text-[11px]">
-                                                <p class="font-semibold text-slate-800">
-                                                    <span class="text-slate-500">{{ $item['occurred_label'] }}</span>
-                                                    · {{ $item['summary'] }}
-                                                </p>
-                                                @if ($item['detail'])
-                                                    <p class="mt-0.5 text-slate-600">{{ $item['detail'] }}</p>
-                                                @endif
-                                            </li>
-                                        @endforeach
-                                    </ul>
-                                </div>
+                <dt class="col-4 text-secondary fw-normal">{{ $card['label'] }}</dt>
+                <dd class="col-8">
+                    <div class="d-flex justify-content-between gap-2">
+                        <div>
+                            <div class="fw-medium">{{ $card['value'] }}</div>
+                            @if ($card['meta'])
+                                <div class="small text-secondary">{{ $card['meta'] }}</div>
                             @endif
-                        </dd>
+                        </div>
+                        @if (($card['expandable'] ?? false) && ($card['evidence_items'] ?? []) !== [])
+                            <button
+                                type="button"
+                                class="btn btn-link btn-sm p-0"
+                                @click="openMilestone = openMilestone === '{{ $card['milestone_key'] }}' ? null : '{{ $card['milestone_key'] }}'"
+                            >
+                                <span x-text="openMilestone === '{{ $card['milestone_key'] }}' ? 'Hide' : 'Evidence'"></span>
+                            </button>
+                        @endif
                     </div>
-                </div>
+
+                    @if (($card['expandable'] ?? false) && ($card['evidence_items'] ?? []) !== [])
+                        <div
+                            x-show="openMilestone === '{{ $card['milestone_key'] }}'"
+                            x-cloak
+                            class="mt-2 bg-surface-secondary rounded p-2"
+                        >
+                            <div class="subheader">Evidence</div>
+                            <ul class="list-unstyled mb-0">
+                                @foreach ($card['evidence_items'] as $item)
+                                    <li class="small mb-1">
+                                        <div class="fw-medium">
+                                            <span class="text-secondary">{{ $item['occurred_label'] }}</span>
+                                            · {{ $item['summary'] }}
+                                        </div>
+                                        @if ($item['detail'])
+                                            <div class="text-secondary">{{ $item['detail'] }}</div>
+                                        @endif
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
+                </dd>
             @endforeach
         </dl>
 
         @if ($comparison !== null && ($comparison['customer_path'] ?? []) !== [])
-            <div class="border-t border-slate-100 px-3 py-2 text-[11px] text-slate-600">
-                <p class="font-bold text-slate-700">Journey comparison</p>
-                <div class="mt-1 grid gap-2 sm:grid-cols-2">
-                    <div>
-                        <p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Average</p>
-                        <p class="mt-0.5">{{ implode(' → ', $comparison['average_path'] ?? []) }}</p>
+            <div class="border-top pt-2 mt-2 small">
+                <div class="fw-medium">Journey Comparison</div>
+                <div class="row g-2 mt-1">
+                    <div class="col-md-6">
+                        <div class="subheader">Average</div>
+                        <div>{{ implode(' → ', $comparison['average_path'] ?? []) }}</div>
                         @if ($comparison['average_duration_days'] ?? null)
-                            <p class="text-slate-500">{{ $comparison['average_duration_days'] }} days</p>
+                            <div class="text-secondary">{{ $comparison['average_duration_days'] }} days</div>
                         @endif
                     </div>
-                    <div>
-                        <p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">This customer</p>
-                        <p class="mt-0.5">{{ implode(' → ', $comparison['customer_path'] ?? []) }}</p>
+                    <div class="col-md-6">
+                        <div class="subheader">This Customer</div>
+                        <div>{{ implode(' → ', $comparison['customer_path'] ?? []) }}</div>
                         @if ($comparison['customer_duration_days'] ?? null)
-                            <p class="text-slate-500">{{ $comparison['customer_duration_days'] }} days</p>
+                            <div class="text-secondary">{{ $comparison['customer_duration_days'] }} days</div>
                         @endif
                     </div>
                 </div>
                 @if ($comparison['narrative'] ?? null)
-                    <p class="mt-2 text-slate-500">{{ $comparison['narrative'] }}</p>
+                    <p class="text-secondary mt-2 mb-0">{{ $comparison['narrative'] }}</p>
                 @endif
             </div>
         @endif
     </div>
 @elseif ($journey !== null && ! $journey->hasStory)
-    <div class="border border-dashed border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-500">
-        <p class="font-bold text-slate-600">Operational Journey</p>
-        <p class="mt-0.5">No journey story is available for this repair order yet.</p>
+    <div class="text-secondary small">
+        <div class="fw-medium">Operational Journey</div>
+        <p class="mb-0">No journey story is available for this repair order yet.</p>
     </div>
 @endif

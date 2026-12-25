@@ -29,9 +29,13 @@ test('phone navigation reuses the Tabler sidebar', function (): void {
 });
 
 test('mobile navigation stays closed until the menu breakpoint', function (): void {
-    $css = file_get_contents(resource_path('css/app.css'));
+    $css = file_get_contents(resource_path('css/tabler.css'));
+    $shell = file_get_contents(resource_path('views/components/operations/shell/tabler.blade.php'));
 
-    expect($css)->toContain('@media (max-width: 767px)')
-        ->and($css)->toContain('.ops-shell.is-mobile-nav-open .ops-left-rail')
-        ->and($css)->toContain('body.ops-mobile-nav-lock');
+    expect($css)->toContain('@media (max-width: 767.98px)')
+        ->and($css)->toContain('.page > .navbar-vertical')
+        ->and($shell)->toContain('aria-controls="ark-sidebar-menu"')
+        ->and($shell)->toContain('navbar navbar-vertical')
+        ->and($shell)->not->toContain('ops-left-rail')
+        ->and($shell)->not->toContain('data-ops-mobile-nav-open');
 });
