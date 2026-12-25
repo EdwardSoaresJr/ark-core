@@ -71,7 +71,7 @@ final class WorkTemplateApplyLock
 
     public function useCurrentReads(): bool
     {
-        if (DB::connection()->getDriverName() !== 'mysql' || DB::transactionLevel() > 0) {
+        if (! $this->resolvedDefaultConnectionIsMysql() || DB::transactionLevel() > 0) {
             return false;
         }
 
@@ -82,10 +82,23 @@ final class WorkTemplateApplyLock
 
     public function restoreDefaultReads(): void
     {
-        if (DB::connection()->getDriverName() !== 'mysql' || DB::transactionLevel() > 0) {
+        if (! $this->resolvedDefaultConnectionIsMysql() || DB::transactionLevel() > 0) {
             return;
         }
 
         DB::statement('SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+    }
+
+    private function resolvedDefaultConnectionIsMysql(): bool
+    {
+        $manager = DB::getFacadeRoot();
+        $connections = $manager->getConnections();
+        $default = $manager->getDefaultConnection();
+
+        if (! isset($connections[$default])) {
+            return false;
+        }
+
+        return $connections[$default]->getDriverName() === 'mysql';
     }
 }
