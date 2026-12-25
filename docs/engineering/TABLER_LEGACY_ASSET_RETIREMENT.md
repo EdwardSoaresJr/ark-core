@@ -1,93 +1,58 @@
 # Tabler legacy asset retirement
 
-Tabler is the sole design system for staff screens. Fully migrated Tabler pages must eventually stop loading unnecessary legacy ARK CSS, JavaScript, and competing framework dependencies.
+Tabler is the sole design system for authenticated staff screens. This document records the retirement of the legacy ARK staff theme. It does not restate the product boundary.
 
-This document is the living inventory, precedence rules, and phased backlog. It does not restate the product boundary.
+## Staff load path
 
-## Current load path (verified)
+Authenticated staff pages, including ARKademy and the inspection tablet, load:
 
-`ui="tabler"` → `components/operations/app.blade.php` Vite entries, in order:
+1. `resources/css/staff-behavior.css` (operational hooks and remaining behavior CSS; no Tailwind utilities or preflight)
+2. `resources/css/tabler.css` (Tabler and ARK Tabler overlays)
+3. `resources/js/app.js`
+4. `resources/js/tabler.js`
 
-1. `resources/css/app.css` (legacy Tailwind + ops islands)
-2. `resources/css/tabler.css` (Tabler + ARK Tabler overlays; PostCSS excludes `.ark-legacy *`)
-3. `resources/js/app.js` (Alpine + shared ops initializers)
-4. `resources/js/tabler.js` (`@tabler/core` + page-context)
+Estimate document pages also load `resources/css/document.css`. That stylesheet is a Tailwind build scoped to `[data-document-surface]` by `resources/css/postcss-scope-document-surface.js`, so printable estimate markup stays independently branded.
 
-Legacy (non-`ui="tabler"`) shells load only `app.css` + `app.js`. Guest / customer portal use their own Vite lists (`components/customer/shell.blade.php`, `layouts/guest.blade.php`).
+`components/operations/app.blade.php` always renders the Tabler shell. There is no legacy staff layout fallback.
 
-**Do not stop loading `app.css` on Tabler pages while any `.ark-legacy` island remains on those pages.** Remaining islands are listed in [UI_STANDARDS.md](UI_STANDARDS.md). The guide modal no longer wraps article preview in an island.
+## Independently branded surfaces
 
-## Bundle baseline → first cleanup (main `9cc85289`)
+These surfaces keep `resources/css/app.css`:
 
-Measured with `npm run build`, `public/hot` absent:
+- Guest sign-in and account setup
+- Customer portal and public website
+- Wall and customer displays
+- ARKademy printable sheet (`layouts.learn-print`)
+- Cloud funnel
+- Welcome page
 
-| Asset | Before (bytes) | After (bytes) | Notes |
-|-------|----------------|---------------|-------|
-| `tabler.css` | 864,738 | 864,738 | unchanged |
-| `app.js` | 534,688 | 533,087 | Preline import removed |
-| `app.css` | 427,914 | 422,587 | Preline dropped from Tailwind content scan |
-| Preline `dist-*.js` | 373,037 | **0** | dynamic chunk eliminated |
-| `tabler.js` | 147,973 | 147,973 | unchanged |
-| **Total shipped entries** | **2,348,856** | **1,968,891** | **−379,965 (~16%)** |
+Printable estimate and invoice PDFs keep their own document markup. Staff chrome around an estimate document uses Tabler; the document body uses `data-document-surface`.
 
-Gzip (Vite report): Preline chunk was ~83.8 KB gzip; that network cost is gone on every staff page.
+## Retired coexistence
 
-## Evidence: Preline
+The following are gone from the authenticated staff application:
 
-| Check | Result |
-|-------|--------|
-| Blade `hs-*` / `data-hs-*` widgets | None outside unused `ark-disclosure` |
-| `x-ark-disclosure` consumers | **Zero** |
-| `HSStaticMethods` / Preline APIs in JS | Only former `app.js` autoInit |
-| Tests referencing Preline | None |
-| Runtime on Job Board (browser) | No `dist-*.js` request after cleanup |
+- `.ark-legacy` islands
+- `postcss-exclude-legacy-islands`
+- Legacy left-rail layout and `worksheet-island`
+- Preline (`npm uninstall preline`)
 
-Preline remains in `package.json` until a dedicated uninstall PR (soak + SaaS confirmation). It is no longer imported or scanned.
+`StaffUiConsistencyTest` and `TablerAssetRetirementTest` fail if a reachable staff view omits the Tabler shell, if staff Vite entries load `app.css`, if Preline returns, or if retired views reappear.
 
-## Tabler pages vs legacy islands
+## Remaining presentation notes
 
-- **~66** staff views opt into `ui="tabler"`.
-- **Direct `.ark-legacy` wrappers still required for:**
-  - Repair order worksheet islands (`worksheet-island` on RO show / estimate editor)
-  - Print helpers when `:printing="true"`
-  - Estimate document printable `<article>`
-  - Customer hub operational journey card (when rendered)
-- Communications telephony settings / event-bubble rows: still styled by legacy classes via includes; treat as communications-owned migration (see `TABLER.md` inventory).
+`staff-behavior.css` still carries operational hooks that JavaScript and regression tests use (`data-*`, worksheet layout, channel behavior). Those hooks are application behavior, not a second staff theme.
 
-Job Board, Customers index, Vehicles index, Repair Orders index, and ARKademy blades themselves have **no** page-local `.ark-legacy`. **`app.css` stays** while any documented island remains on Tabler pages.
+Communications contract labels such as `Needs attention`, `Staff only`, and `Internal note` stay as specified by the communications workstream. Staff chrome around those labels uses Tabler.
 
-## `app.js` initializers (all pages)
+## Safeguards
 
-Many `init*` calls already no-op when their DOM hooks are absent (e.g. `initMobileNav` requires `[data-ops-mobile-nav]`, which Tabler does not render). Static imports still ship their code. Splitting a Tabler shell entry vs legacy/RO entry is a later PR (large surface).
+Run:
 
-## First safe cleanup (this PR)
+```bash
+node --test resources/css/postcss-scope-document-surface.test.js
+php artisan test --filter=StaffUiConsistencyTest
+php artisan test --filter=TablerAssetRetirementTest
+```
 
-1. Stop dynamic `import('preline')` in `app.js`.
-2. Remove Preline from Tailwind `content` scan.
-3. Delete unused `resources/views/components/ark-disclosure.blade.php`.
-4. Drop obsolete `.hs-dropdown-open` guard in keyboard shortcuts (use ARIA instead).
-
-**Not in this PR:** removing `app.css` from Tabler Vite lists, rewriting RO worksheet CSS, Job Board design, or Customers/Vehicles/RO List/Card feature branches.
-
-## Phased backlog
-
-| Phase | Work | Gate |
-|-------|------|------|
-| A (done here) | Drop unused Preline runtime + dead disclosure | Bundle −Preline; smoke Tabler pages |
-| B (done) | Migrate guide-modal prose off `.ark-legacy` and move ARKademy onto the Tabler shell | Guide preview uses Tabler article styles |
-| C | Split `app.js` into `ops-shell.js` + page islands (RO, intake, comms) | Code-split with route/manifest evidence |
-| D | Migrate worksheet / print / journey / telephony islands | Per-island PRs; keep coexistence plugin until last island |
-| E | Stop loading `app.css` on Tabler pages with zero islands | Delete `postcss-exclude-legacy-islands` when unused |
-| F | `npm uninstall preline` after soak | Confirm SaaS/public surfaces |
-
-## SaaS risks
-
-- Hosted shops inherit Core Vite entries; dropping Preline is safe if they do not inject Preline markup (none found in Core).
-- Do not change the SaaS Core pin in this workstream.
-- Keep coexistence PostCSS plugin until islands are gone — shared class names still collide.
-
-## Related open work (do not collide)
-
-- #254 / #256 Job Board UX
-- #257 collection List/Cards
-- #258 layout preferences / appearance
+Do not reintroduce `app.css` on Tabler staff pages, `.ark-legacy` wrappers, or a legacy staff layout.

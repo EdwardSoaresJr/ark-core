@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Http;
 
 test('conversation switching shows a short header cue and ignores stale completions', function () {
     $js = (string) file_get_contents(resource_path('js/ark-comms-workspace.js'));
-    $css = (string) file_get_contents(resource_path('css/app.css'));
+    $css = (string) file_get_contents(resource_path('css/staff-behavior.css'));
     $open = substr($js, (int) strpos($js, 'const openSelection'));
 
     expect($js)->toContain('const SELECTION_FEEDBACK_MS = 180;')

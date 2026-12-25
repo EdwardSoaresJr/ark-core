@@ -36,7 +36,7 @@
                             <tr>
                                 <td>{{ $row['user']->name }}</td>
                                 <td>{{ $row['role_label'] }}</td>
-                                <td class="tabular-nums">
+                                <td style="font-variant-numeric: tabular-nums">
                                     {{ $row['summary']['completed'] }}/{{ $row['summary']['required'] }}
                                     @if ($row['summary']['required'] > 0)
                                         <span class="text-secondary">({{ $row['summary']['percent'] }}%)</span>

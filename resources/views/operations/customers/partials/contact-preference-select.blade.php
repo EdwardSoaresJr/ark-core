@@ -4,8 +4,8 @@
     $selected = old('contact_preference', $selected ?? null);
     $inputId = $inputId ?? 'contact_preference';
     $inputName = $inputName ?? 'contact_preference';
-    $labelClass = $labelClass ?? 'block text-xs font-medium text-slate-500';
-    $selectClass = $selectClass ?? 'mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm';
+    $labelClass = $labelClass ?? 'form-label';
+    $selectClass = $selectClass ?? 'form-select';
     $xModel = $xModel ?? null;
 @endphp
 

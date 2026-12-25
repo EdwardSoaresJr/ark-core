@@ -517,7 +517,7 @@ function arkToastrWizardPrintingHint(bodyText, title) {
         (url
             ? ' <a href="' +
               url.replace(/"/g, '&quot;') +
-              '" class="font-weight-bold text-decoration-underline ml-1">Set Up Printing</a>'
+              '" class="fw-bold text-decoration-underline ms-1">Set Up Printing</a>'
             : '');
     if (window.toastr && typeof window.toastr.warning === 'function') {
         window.toastr.warning(html, title || 'Printing', { timeOut: 17000, escapeHtml: false, tapToDismiss: true });
@@ -1946,7 +1946,7 @@ function arkRenderPrintQueue() {
                 '<small class="d-block text-break">' +
                 arkQueueEscapeHtml(item.label || '') +
                 '</small>' +
-                '<span class="badge badge-' +
+                '<span class="badge bg-' +
                 col +
                 '">' +
                 arkQueueEscapeHtml(st) +

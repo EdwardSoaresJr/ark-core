@@ -4,7 +4,7 @@
         ? \App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition::from($concern['disposition'])
         : $concern->disposition);
     $concernRegionId = is_object($concern) ? $concern->id : null;
-    $ui = $ui ?? 'legacy';
+    $ui = $ui ?? 'tabler';
 @endphp
 
 @if ($concernRegionId !== null)

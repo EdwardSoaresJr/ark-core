@@ -150,9 +150,6 @@ test('a section with no destination for the user is left out of both shells', fu
 
     expect(navigationKeys($user))->toBe(['System' => ['stations', 'settings']]);
 
-    expect(Blade::render('<x-operations.app>body</x-operations.app>'))
-        ->toContain('<p class="ops-rail-section__label">System</p>')
-        ->not->toContain('<p class="ops-rail-section__label">Business</p>');
     expect(Blade::render('<x-operations.app ui="tabler">body</x-operations.app>'))
         ->toContain('<div class="nav-section-title">System</div>')
         ->not->toContain('<div class="nav-section-title">Business</div>');
@@ -194,19 +191,12 @@ test('the destination for the current route is the only active one', function (s
 test('both shells render exactly the shared sections', function (callable $makeUser): void {
     $user = $makeUser();
     $this->actingAs($user);
-    $legacyHtml = Blade::render('<x-operations.app>body</x-operations.app>');
-    preg_match('/href="([^"]+)"\s+data-ops-comms-nav-link/', $legacyHtml, $communications);
+    $tablerHtml = Blade::render('<x-operations.app ui="tabler">body</x-operations.app>');
+    preg_match('/href="([^"]+)"[^>]*data-ops-comms-nav-link/', $tablerHtml, $communications);
     $expected = modelNavigation($user, html_entity_decode($communications[1] ?? ''));
 
-    $legacy = renderedNavigation(
-        $legacyHtml,
-        '<nav aria-label="Primary Operations" class="ops-rail-nav">',
-        '</nav>',
-        '<p class="ops-rail-section__label">(?<section>[^<]+)<\/p>',
-        '<a\s+href="(?<url>[^"]+)"[^>]*class="ops-rail-link[^"]*"\s*>.*?<span(?: class="ops-rail-link__label")?>(?<label>[^<]+)<\/span>',
-    );
     $tabler = renderedNavigation(
-        Blade::render('<x-operations.app ui="tabler">body</x-operations.app>'),
+        $tablerHtml,
         'id="ark-sidebar-menu"',
         '</ul>',
         '<div class="nav-section-title">(?<section>[^<]+)<\/div>',
@@ -214,8 +204,8 @@ test('both shells render exactly the shared sections', function (callable $makeU
     );
 
     expect($expected)->not->toBeEmpty()
-        ->and($legacy)->toBe($expected)
-        ->and($tabler)->toBe($expected);
+        ->and($tabler)->toBe($expected)
+        ->and($tablerHtml)->not->toContain('ops-rail-nav');
 })->with([
     'admin' => fn () => User::factory()->create()->assignRole(ArkRole::Admin->value),
     'advisor' => fn () => User::factory()->create()->assignRole(ArkRole::Advisor->value),
@@ -241,20 +231,24 @@ test('each shell marks the current destination', function (): void {
         ->assertSeeInOrder(['<li class="nav-item active">', 'href="'.route('operations.customers.search').'"', 'aria-current="page"'], false);
 });
 
-test('every destination has a legacy rail icon', function (): void {
+test('every destination has a Tabler sidebar icon', function (): void {
     config(['ark.arkademy_in_navigation' => true]);
 
-    $keys = collect([ArkRole::Admin, ArkRole::Technician])
-        ->flatMap(fn (ArkRole $role): array => array_merge(...array_values(navigationKeys(User::factory()->create()->assignRole($role->value)))))
-        ->unique();
+    $admin = User::factory()->create()->assignRole(ArkRole::Admin->value);
+    $this->actingAs($admin);
 
-    expect($keys)->toHaveCount(20);
+    $keys = collect(navigationKeys($admin))->flatten()->unique();
 
-    foreach ($keys as $key) {
-        expect(Blade::render('<x-operations.rail-icon :name="$name" />', ['name' => $key]))->toContain('<svg');
+    expect($keys)->not->toBeEmpty();
+
+    $html = Blade::render('<x-operations.app ui="tabler">body</x-operations.app>');
+
+    foreach (StaffNavigation::sections($admin, request(), 'https://shop.test/attention') as $section) {
+        foreach ($section['items'] as $item) {
+            expect($item['icon'] ?? null)->not->toBeEmpty();
+            expect($html)->toContain('nav-link-icon');
+        }
     }
-
-    expect(fn () => Blade::render('<x-operations.rail-icon name="unknown" />'))->toThrow(Exception::class);
 });
 
 test('both account menus render the shared entries', function (): void {
@@ -267,7 +261,7 @@ test('both account menus render the shared entries', function (): void {
 
     expect(array_column($entries, 'key'))->toBe(['change-pin', 'profile', 'theme', 'dev-role', 'sign-out']);
 
-    foreach (['<x-operations.app>body</x-operations.app>', '<x-operations.app ui="tabler">body</x-operations.app>'] as $shell) {
+    foreach (['<x-operations.app ui="tabler">body</x-operations.app>'] as $shell) {
         $html = Blade::render($shell);
 
         expect($html)
@@ -328,9 +322,6 @@ test('a request-scoped augmentor can insert destinations without Core learning t
 
     expect(navigationKeys($advisor)['Operations'])
         ->toBe(['job-board', 'work-queues', 'schedule', 'my-day', 'communications']);
-
-    expect(Blade::render('<x-operations.rail-icon name="my-day" />'))->toContain('<svg');
-    expect(Blade::render('<x-operations.rail-icon name="field-queue" />'))->toContain('<svg');
 });
 
 test('advisors and technicians see the repair order board under one name', function (): void {

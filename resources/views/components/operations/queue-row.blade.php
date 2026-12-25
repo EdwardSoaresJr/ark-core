@@ -91,13 +91,13 @@
                     <span class="ops-call-queue__chip ops-call-queue__chip--channel">{{ $channelLabel }}</span>
                 @endif
                 @if (! empty($row['has_attachment']))
-                    <span class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Attachment</span>
+                    <span class="badge bg-secondary-lt">Attachment</span>
                 @endif
                 @if (! empty($row['has_voicemail']))
-                    <span class="text-[10px] font-bold uppercase tracking-wide text-amber-800">Voicemail</span>
+                    <span class="badge bg-yellow-lt">Voicemail</span>
                 @endif
                 @if (! empty($row['has_recording']))
-                    <span class="text-[10px] font-bold uppercase tracking-wide text-violet-700">Recording</span>
+                    <span class="badge bg-purple-lt">Recording</span>
                 @endif
             </div>
         @endif
@@ -112,11 +112,11 @@
 
         <p class="ops-queue-row__context">
             @if ($showTimestamp && ! empty($row['occurred_at_label']))
-                <span class="font-semibold text-slate-700">{{ $row['occurred_at_label'] }}</span>
+                <span class="fw-semibold">{{ $row['occurred_at_label'] }}</span>
                 <span class="ops-call-queue__dot">·</span>
             @endif
             @if (! empty($row['snippet']))
-                <span class="ops-queue-row__snippet text-slate-700">"{{ $row['snippet'] }}"</span>
+                <span class="ops-queue-row__snippet">"{{ $row['snippet'] }}"</span>
                 <span class="ops-call-queue__dot">·</span>
             @endif
             <span>{{ $row['context_summary'] ?? '' }}</span>

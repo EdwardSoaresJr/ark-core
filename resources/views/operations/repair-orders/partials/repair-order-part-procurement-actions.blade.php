@@ -20,7 +20,7 @@
         ->all();
     $canManage = auth()->user()?->can(ArkCapability::RepairOrdersManage->value) ?? false;
     $isInteractive = $canManage && count($selectOptions) > 1;
-    $ui = $ui ?? 'legacy';
+    $ui = $ui ?? 'tabler';
     $statusColor = RepairOrderLineItemPresentation::procurementTablerColor($statusChipTone);
 @endphp
 
