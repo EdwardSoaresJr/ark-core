@@ -336,9 +336,15 @@
                         Pricing group
                         <x-operations.question-help label="Pricing groups" text="A pricing group prices parts assigned to it. Select a group to edit that group’s draft. Dedicated category rules can replace the assigned group for matching parts." :learn-more="$partsPricingLearnMore" />
                     </label>
-                    <select id="parts-pricing-group" class="form-select" :value="matrixKey" @change="selectGroup($event.target.value)">
+                    <select
+                        id="parts-pricing-group"
+                        class="form-select"
+                        x-init="$nextTick(() => { $el.value = matrixKey })"
+                        x-effect="$el.value = matrixKey"
+                        @change="selectGroup($event.target.value); $event.target.value = matrixKey"
+                    >
                         <template x-for="matrix in matrices" :key="matrix.key">
-                            <option :value="matrix.key" x-text="matrix.name + (matrix.key === strategy.defaultKey ? ' (Default)' : '')"></option>
+                            <option :value="matrix.key" :selected="matrix.key === matrixKey" x-text="matrix.name + (matrix.key === strategy.defaultKey ? ' (Default)' : '')"></option>
                         </template>
                     </select>
                 </div>
