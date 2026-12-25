@@ -871,8 +871,8 @@ class ShopFinancialSettingsController
                 ? 'fixed'
                 : (
                     $storedKind === \App\Ark\Operations\Financial\ShopDepositAmountKind::Full
-                    && $partsPercent === 100
-                    && $laborPercent === 100
+                    && $partsPercent === $settings->depositCalculationPartsPercent()
+                    && $laborPercent === $settings->depositCalculationLaborPercent()
                         ? 'full'
                         : 'percent'
                 ),
