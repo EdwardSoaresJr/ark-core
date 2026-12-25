@@ -20,7 +20,6 @@
         ->all();
     $canManage = auth()->user()?->can(ArkCapability::RepairOrdersManage->value) ?? false;
     $isInteractive = $canManage && count($selectOptions) > 1;
-    $ui = $ui ?? 'tabler';
     $statusColor = RepairOrderLineItemPresentation::procurementTablerColor($statusChipTone);
 @endphp
 
@@ -32,7 +31,7 @@
         data-line-card-ignore
         data-refresh-scope="worksheet"
         data-continuity-focus="#line-{{ $line->id }}"
-        @class(['ops-chip-form inline-flex' => $ui !== 'tabler', 'd-inline-flex' => $ui === 'tabler'])
+        class="d-inline-flex"
     >
         @csrf
         @method('PATCH')
@@ -48,12 +47,8 @@
             name="procurement_state"
             data-procurement-select
             data-current-state="{{ $currentState->value }}"
-            @if ($ui === 'tabler')
-                class="form-select form-select-sm border-{{ $statusColor }} text-{{ $statusColor }}"
-                style="width: auto"
-            @else
-                class="ops-chip ops-chip--status ops-chip--select ops-chip--{{ $statusChipTone }}"
-            @endif
+            class="form-select form-select-sm border-{{ $statusColor }} text-{{ $statusColor }}"
+            style="width: auto"
         >
             @foreach ($selectOptions as $state)
                 <option value="{{ $state->value }}" @selected($state === $currentState)>
@@ -62,11 +57,6 @@
             @endforeach
         </select>
     </form>
-@elseif ($ui === 'tabler')
-    <span class="badge bg-{{ $statusColor }}-lt">{{ $line->procurementStateLabel() }}</span>
 @else
-    <x-operations.line-item.status-chip
-        :label="$line->procurementStateLabel()"
-        :tone="$statusChipTone"
-    />
+    <span class="badge bg-{{ $statusColor }}-lt">{{ $line->procurementStateLabel() }}</span>
 @endif

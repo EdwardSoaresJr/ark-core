@@ -17,7 +17,7 @@
                 {{ $disposition->decisionLabel() }}
             </span>
         @else
-            <span class="ops-scope-header-decision {{ $disposition->scopeHeaderDecisionClass() }}">
+            <span class="ops-scope-header-decision {{ $disposition->scopeHeaderDecisionClass() }}" data-concern-decision="{{ $disposition->value }}">
                 @if ($disposition->decisionMark() !== '')
                     <span class="ops-scope-header-decision-mark">{{ $disposition->decisionMark() }}</span>
                 @endif
