@@ -59,8 +59,8 @@
                 <h3 class="form-label">Calculation</h3>
                 <label class="form-label" for="deposit_amount_kind">How the Deposit Is Calculated</label>
                 <select id="deposit_amount_kind" name="deposit_amount_kind" x-model="amountKind" class="form-select mb-2">
-                    <option value="percent">Percentage</option>
-                    <option value="fixed">Fixed-Dollar Amount</option>
+                    <option value="percent" @selected($amountKind === 'percent')>Percentage</option>
+                    <option value="fixed" @selected($amountKind === 'fixed')>Fixed-Dollar Amount</option>
                 </select>
                 <div x-show="amountKind !== 'fixed'" x-cloak class="row g-2">
                     <div class="col-6">

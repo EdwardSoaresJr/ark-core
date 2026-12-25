@@ -33,9 +33,11 @@
 >
     <span class="form-label" id="{{ $controlId }}-label">{{ $label }}</span>
     <div hidden data-searchable-multi-select-inputs data-name="{{ $name }}">
-        @foreach ($normalizedSelected as $key)
+        @forelse ($normalizedSelected as $key)
             <input type="hidden" name="{{ $name }}[]" value="{{ $key }}">
-        @endforeach
+        @empty
+            <input type="hidden" name="{{ $name }}[]" value="" disabled>
+        @endforelse
     </div>
     <button
         type="button"

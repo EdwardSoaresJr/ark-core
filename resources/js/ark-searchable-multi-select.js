@@ -20,6 +20,17 @@ export function arkSearchableMultiSelect(config = {}) {
 
             const name = root.getAttribute('data-name');
             root.replaceChildren();
+            if (this.selected.length === 0) {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = `${name}[]`;
+                input.value = '';
+                input.disabled = true;
+                root.appendChild(input);
+
+                return;
+            }
+
             this.selected.forEach((key) => {
                 const input = document.createElement('input');
                 input.type = 'hidden';

@@ -845,6 +845,7 @@ class ShopFinancialSettingsController
                 $laborPercent = 100;
             }
         }
+        $storedKind = $settings->depositAmountKind();
         $includeParts = array_key_exists('default_deposit_include_parts', $data)
             ? (bool) $data['default_deposit_include_parts']
             : $partsPercent > 0;
@@ -866,7 +867,15 @@ class ShopFinancialSettingsController
             'default_deposit_include_diagnostics' => $includeDiagnostics,
             'default_deposit_diagnostic_labor_category_keys' => $diagnosticKeys,
             'deposit_policy_mode' => $storedMode,
-            'deposit_amount_kind' => $postedKind === 'fixed' ? 'fixed' : 'percent',
+            'deposit_amount_kind' => $postedKind === 'fixed'
+                ? 'fixed'
+                : (
+                    $storedKind === \App\Ark\Operations\Financial\ShopDepositAmountKind::Full
+                    && $partsPercent === 100
+                    && $laborPercent === 100
+                        ? 'full'
+                        : 'percent'
+                ),
             'deposit_percent' => $data['deposit_percent'] ?? ($settings->depositPercent() ?: null),
             'deposit_parts_percent' => $preserveUnsavedCalculation
                 ? $settings->deposit_parts_percent
