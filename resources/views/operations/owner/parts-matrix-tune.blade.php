@@ -10,11 +10,11 @@
         };
     @endphp
 
-    <x-tabler.page layout="fluid" title="Simulate parts matrix changes from closed truth" pretitle="Matrix tune assistant">
+    <x-tabler.page layout="fluid" title="Simulate parts matrix changes from closed truth" pretitle="Matrix Tune Assistant">
         <div class="card mb-3" data-matrix-tune-sample>
             <div class="card-header">
                 <div>
-                    <h3 class="card-title">Closed sample</h3>
+                    <h3 class="card-title">Closed Sample</h3>
                     <div class="card-subtitle">
                         Matrix sets price. Review a closed sample before changing live policy.
                         Simulation never writes to shop settings; apply manually after review.
@@ -41,7 +41,7 @@
                         </select>
                     </div>
                     <div class="col-12 col-md-auto">
-                        <button type="submit" class="btn w-100">Refresh sample</button>
+                        <button type="submit" class="btn w-100">Refresh Sample</button>
                     </div>
                 </div>
             </form>
@@ -75,7 +75,7 @@
                         </div>
                     @endforeach
                     <div class="col-12 col-sm-6 col-lg-3">
-                        <div class="subheader">Parts / labor mix (closed)</div>
+                        <div class="subheader">Parts / Labor Mix (Closed)</div>
                         <div class="h2 mb-0 ark-money">
                             @if ($posture['mix']['parts_percent'] !== null)
                                 {{ $posture['mix']['parts_percent'] }}% / {{ $posture['mix']['labor_percent'] }}%
@@ -104,7 +104,7 @@
 
             <div class="card-header">
                 <div>
-                    <h3 class="card-title">Tier simulation</h3>
+                    <h3 class="card-title">Tier Simulation</h3>
                     <div class="card-subtitle">Adjust proposed markup % per cost band. Overrides stay at actual sell; non-overridden lines repriced through {{ $analysis['matrix_name'] }} tiers.</div>
                 </div>
             </div>
@@ -113,12 +113,12 @@
                 <table class="table card-table table-vcenter">
                     <thead>
                         <tr>
-                            <th>Cost band</th>
+                            <th>Cost Band</th>
                             <th>Sample</th>
-                            <th>Actual margin</th>
-                            <th>Current markup</th>
-                            <th>Proposed markup</th>
-                            <th>Simulated margin</th>
+                            <th>Actual Margin</th>
+                            <th>Current Markup</th>
+                            <th>Proposed Markup</th>
+                            <th>Simulated Margin</th>
                             <th>Note</th>
                         </tr>
                     </thead>
@@ -182,7 +182,7 @@
                         @endif
                     </div>
                     <div class="col-12 col-md-auto">
-                        <button type="submit" class="btn btn-primary w-100">Simulate proposed markups</button>
+                        <button type="submit" class="btn btn-primary w-100">Simulate Proposed Markups</button>
                     </div>
                 </div>
             </div>
@@ -191,9 +191,9 @@
         <div class="btn-list" data-matrix-tune-links>
             <a href="{{ route('operations.owner.day-review') }}" class="btn">Day Review</a>
             <a href="{{ route('operations.reports.operational', ['tab' => 'margin-health', 'from' => $analysis['from'], 'to' => $analysis['to']]) }}" class="btn">Margin Health</a>
-            <a href="{{ route('operations.settings.shop.edit', ['section' => 'financial', 'financialTab' => 'parts']) }}" class="btn">Parts Matrix settings</a>
+            <a href="{{ route('operations.settings.shop.edit', ['section' => 'financial', 'financialTab' => 'parts']) }}" class="btn">Parts Matrix Settings</a>
             <a href="{{ route('operations.settings.shop.edit', ['section' => 'excellence']) }}" class="btn">Owner Targets</a>
-            <a href="{{ route('operations.learn.show', ['role' => 'owner', 'article' => 'quarterly-target-review']) }}" class="btn">Quarterly review guide</a>
+            <a href="{{ route('operations.learn.show', ['role' => 'owner', 'article' => 'quarterly-target-review']) }}" class="btn">Quarterly Review Guide</a>
         </div>
     </x-tabler.page>
 </x-operations.app>

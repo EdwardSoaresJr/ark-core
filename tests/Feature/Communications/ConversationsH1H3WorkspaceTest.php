@@ -102,7 +102,7 @@ test('h3 compose anywhere opens conversation thread for customer', function (): 
         ->assertSee('Molly Compose', false)
         ->assertSee('(719) 555-2002', false)
         ->assertSee('molly.compose@example.com', false)
-        ->assertSee('aria-label="Conversation work"', false)
+        ->assertSee('aria-label="Conversation Work"', false)
         ->assertSee('Assign to me', false)
         ->assertSee('Follow-up', false)
         ->assertSee('Resolve', false)

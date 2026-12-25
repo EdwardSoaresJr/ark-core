@@ -125,7 +125,7 @@ test('advisor can schedule a customer without a vehicle', function () {
     $this->actingAs($advisor)
         ->get(route('operations.schedule', ['customer' => $customer->id]))
         ->assertOk()
-        ->assertSee('Vehicle not set yet', false)
+        ->assertSee('Vehicle Not Set Yet', false)
         ->assertSee('leave unset until they arrive', false);
 
     $this->actingAs($advisor)
@@ -148,7 +148,7 @@ test('advisor can schedule a customer without a vehicle', function () {
     $this->actingAs($advisor)
         ->get(route('operations.appointments.show', $appointment))
         ->assertOk()
-        ->assertSee('Vehicle not set yet', false);
+        ->assertSee('Vehicle Not Set Yet', false);
 
     Carbon::setTestNow();
 });
@@ -159,7 +159,7 @@ test('schedule search can create a customer and continue without a vehicle', fun
     $this->actingAs($advisor)
         ->get(route('operations.schedule', ['q' => '555-0199']))
         ->assertOk()
-        ->assertSee('Add customer &amp; schedule', false)
+        ->assertSee('Add Customer &amp; Schedule', false)
         ->assertSee('Customer and vehicle can wait until arrival', false);
 
     $response = $this->actingAs($advisor)
@@ -253,7 +253,7 @@ test('work surface shows schedule under tasks when appointments are enabled', fu
         ->assertSee('Michael Higashi')
         ->assertSee('Oil change')
         ->assertSee('Today', false)
-        ->assertSee('Full schedule', false)
+        ->assertSee('Full Schedule', false)
         ->assertDontSee("Today's Appointments", false);
 
     $projection = app(UpcomingScheduleProjection::class)->resolve(viewer: $advisor);
@@ -584,7 +584,7 @@ test('advisor can open schedule create from a repair order', function () {
     $this->actingAs($advisor)
         ->get(route('operations.repair-orders.show', $repairOrder))
         ->assertOk()
-        ->assertSee('Schedule Follow-up', false)
+        ->assertSee('Schedule Follow-Up', false)
         ->assertSee('/app/schedule?repair_order='.$repairOrder->id, false);
 });
 

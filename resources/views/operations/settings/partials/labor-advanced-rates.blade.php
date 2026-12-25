@@ -49,7 +49,7 @@
                         <div class="small text-secondary">{{ $posture['description'] ?? '' }}</div>
                     </div>
                     <div class="col-12 col-md-4 col-lg-3">
-                        <label for="{{ $field }}-mode" class="form-label">Rate source</label>
+                        <label for="{{ $field }}-mode" class="form-label">Rate Source</label>
                         <select
                             id="{{ $field }}-mode"
                             name="advanced_rates[{{ $posture['value'] }}][mode]"
@@ -62,7 +62,7 @@
                         </select>
                     </div>
                     <div class="col-6 col-md-4 col-lg-3">
-                        <label for="{{ $field }}-rate" class="form-label">Hourly rate</label>
+                        <label for="{{ $field }}-rate" class="form-label">Hourly Rate</label>
                         <div class="input-group">
                             <span class="input-group-text">$</span>
                             <input
@@ -79,7 +79,7 @@
                         <div class="form-hint" x-show="mode === 'zero'" x-cloak>No customer charge</div>
                     </div>
                     <div class="col-6 col-md-4 col-lg-3">
-                        <div class="subheader mb-1">Effective now</div>
+                        <div class="subheader mb-1">Effective Now</div>
                         <div class="font-monospace" data-advanced-effective>
                             {{ $cell['rate_display'] ?? '—' }}
                             <span class="text-secondary">/hr</span>

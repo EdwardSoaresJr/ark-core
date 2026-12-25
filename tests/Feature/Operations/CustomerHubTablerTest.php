@@ -53,7 +53,7 @@ test('the customer hub renders in the Tabler shell with its tabs and profile', f
         ->assertOk()
         ->assertSee('navbar navbar-vertical', false)
         ->assertSee('class="page-title">Hub Tabler</h2>', false)
-        ->assertSee('role="group" aria-label="Customer commands"', false)
+        ->assertSee('role="group" aria-label="Customer Commands"', false)
         ->assertSee('nav nav-tabs card-header-tabs', false)
         ->assertSee('x-on:click="selectTab(\'documents\')"', false)
         ->assertSee('hub.tabler@example.test')

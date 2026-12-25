@@ -39,15 +39,15 @@
                             <input id="org-website" name="website" value="{{ old('website', $organization->website) }}" class="form-control" maxlength="255">
                         </div>
                         <div class="col-12 col-md-6">
-                            <label class="form-label" for="org-account">Account reference</label>
+                            <label class="form-label" for="org-account">Account Reference</label>
                             <input id="org-account" name="account_reference" value="{{ old('account_reference', $organization->account_reference) }}" class="form-control" maxlength="120" placeholder="Our account number with them">
                         </div>
                         <div class="col-12">
                             <label class="form-label" for="org-tags">Tags</label>
-                            <input id="org-tags" name="tags" value="{{ is_array($tagsValue) ? implode(', ', $tagsValue) : $tagsValue }}" class="form-control" placeholder="Comma separated">
+                            <input id="org-tags" name="tags" value="{{ is_array($tagsValue) ? implode(', ', $tagsValue) : $tagsValue }}" class="form-control" placeholder="Comma Separated">
                         </div>
                         <div class="col-12">
-                            <label class="form-label" for="org-notes">Internal notes</label>
+                            <label class="form-label" for="org-notes">Internal Notes</label>
                             <textarea id="org-notes" name="internal_notes" rows="3" class="form-control" maxlength="5000">{{ old('internal_notes', $organization->internal_notes) }}</textarea>
                         </div>
                     </div>
@@ -57,7 +57,7 @@
             @include('operations.directory.partials.endpoint-fields', ['existing' => $editing ? $organization->endpoints : collect()])
 
             <div class="d-flex gap-2">
-                <button type="submit" class="btn btn-primary">{{ $editing ? 'Save changes' : 'Create organization' }}</button>
+                <button type="submit" class="btn btn-primary">{{ $editing ? 'Save Changes' : 'Create Organization' }}</button>
                 <a href="{{ $editing ? route('operations.directory.organizations.show', $organization) : route('operations.directory.index') }}" class="btn">Cancel</a>
             </div>
         </form>

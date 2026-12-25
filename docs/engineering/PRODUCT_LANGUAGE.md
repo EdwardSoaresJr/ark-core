@@ -59,8 +59,9 @@ Public Core stays **provider-neutral**. This file is the shared baseline for use
 ## Established names and casing
 
 - Keep established product names and casing already shipped (Shop Board, ARK Pay when intentionally shown).
-- Prefer sentence case for new ordinary buttons and helper text.
-- Do not mass-rewrite localized strings solely to normalize case.
+- Staff UI labels, navigation, buttons, field labels, tabs, and section headings use Title Case. See [UI_STANDARDS.md](UI_STANDARDS.md).
+- Explanatory prose, customer-portal copy, and helper text stay in sentence case.
+- Do not apply CSS `text-transform` to force capitalization.
 
 ## Must remain (do not “clean up”)
 

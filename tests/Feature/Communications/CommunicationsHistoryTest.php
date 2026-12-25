@@ -23,7 +23,7 @@ test('advisor can open communications history workspace', function (): void {
         ->assertOk()
         ->assertSee('History', false)
         ->assertSee('data-comms-history-filters', false)
-        ->assertSee('Phone or customer name', false)
+        ->assertSee('Phone or Customer Name', false)
         ->assertSee('threadOpen: false', false)
         ->getContent();
 
@@ -44,7 +44,7 @@ test('working queue does not render history search controls', function (): void 
         ->get(route('operations.communications.inbox', ['filter' => 'needs']))
         ->assertOk()
         ->assertDontSee('data-comms-history-filters', false)
-        ->assertDontSee('Phone or customer name', false)
+        ->assertDontSee('Phone or Customer Name', false)
         ->assertSee('threadOpen: false', false);
 });
 
@@ -196,7 +196,7 @@ test('history back to list keeps the search and page without the open call', fun
             'page' => 3,
         ]))
         ->assertOk()
-        ->assertSee('Back to list', false)
+        ->assertSee('Back to List', false)
         ->assertSee('data-comms-context-toggle', false)
         ->assertSee('threadOpen: true', false)
         ->assertSee('data-comms-history-filters', false)

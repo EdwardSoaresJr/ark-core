@@ -34,12 +34,12 @@
 
             <div class="d-flex flex-column gap-3" data-line-entry-simple data-line-entry-type="sublet">
                 <label class="d-block">
-                    <span class="form-label">Sublet description</span>
+                    <span class="form-label">Sublet Description</span>
                     <input
                         name="description"
                         value="{{ $line->description }}"
                         required
-                        placeholder="Vendor work description"
+                        placeholder="Vendor Work Description"
                         class="form-control"
                     >
                 </label>
@@ -53,10 +53,10 @@
                 </div>
 
                 <fieldset class="form-fieldset mb-0">
-                    <legend class="subheader mb-2">Sublet pricing</legend>
+                    <legend class="subheader mb-2">Sublet Pricing</legend>
                     <div class="row g-2">
                         <label class="col-6 col-md-3">
-                            <span class="form-label">Vendor cost</span>
+                            <span class="form-label">Vendor Cost</span>
                             <input
                                 name="part_cost"
                                 x-model="cost"
@@ -78,7 +78,7 @@
                             >
                         </label>
                         <label class="col-6 col-md-3">
-                            <span class="form-label">Sell price</span>
+                            <span class="form-label">Sell Price</span>
                             <input
                                 name="unit_price"
                                 x-model="sell"

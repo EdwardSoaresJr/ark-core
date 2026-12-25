@@ -26,21 +26,21 @@
                     @method('PATCH')
                     <input type="hidden" name="status" value="arrived">
                     <input type="hidden" name="redirect" value="{{ url()->current() }}">
-                    <button class="h-7 rounded-sm border border-slate-300 bg-white px-2 text-[11px] font-semibold">Mark arrived</button>
+                    <button class="h-7 rounded-sm border border-slate-300 bg-white px-2 text-[11px] font-semibold">Mark Arrived</button>
                 </form>
                 <form method="POST" action="{{ route('operations.appointments.status', $arrivalPosture->appointmentId) }}">
                     @csrf
                     @method('PATCH')
                     <input type="hidden" name="status" value="no_show">
                     <input type="hidden" name="redirect" value="{{ url()->current() }}">
-                    <button class="h-7 rounded-sm border border-slate-300 bg-white px-2 text-[11px] font-semibold">No show</button>
+                    <button class="h-7 rounded-sm border border-slate-300 bg-white px-2 text-[11px] font-semibold">No Show</button>
                 </form>
                 <form method="POST" action="{{ route('operations.appointments.status', $arrivalPosture->appointmentId) }}">
                     @csrf
                     @method('PATCH')
                     <input type="hidden" name="status" value="canceled">
                     <input type="hidden" name="redirect" value="{{ url()->current() }}">
-                    <button class="h-7 rounded-sm border border-slate-300 bg-white px-2 text-[11px] font-semibold">Cancel appointment</button>
+                    <button class="h-7 rounded-sm border border-slate-300 bg-white px-2 text-[11px] font-semibold">Cancel Appointment</button>
                 </form>
             </div>
         @endif
@@ -58,7 +58,7 @@
                 Minutes
                 <input type="number" name="duration_minutes" value="60" min="15" max="480" class="mt-0.5 block h-8 w-16 rounded-sm border border-slate-300 px-2 text-xs">
             </label>
-            <button type="submit" class="h-8 rounded-sm border border-slate-800 bg-slate-900 px-2 text-[11px] font-semibold text-white">Save appointment</button>
+            <button type="submit" class="h-8 rounded-sm border border-slate-800 bg-slate-900 px-2 text-[11px] font-semibold text-white">Save Appointment</button>
         </div>
         <p class="text-[10px] text-slate-500">Does not change repair status.</p>
     </form>

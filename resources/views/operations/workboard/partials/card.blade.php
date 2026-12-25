@@ -45,7 +45,7 @@
                 <span class="ops-workboard-card__customer">{{ $customerName !== '' ? $customerName : 'Unknown customer' }}</span>
             @endif
             @if ($textUrl)
-                <a href="{{ $textUrl }}" class="ops-workboard-card__phone" title="Open communications">{{ $customerPhone }}</a>
+                <a href="{{ $textUrl }}" class="ops-workboard-card__phone" title="Open Communications">{{ $customerPhone }}</a>
             @elseif (filled($customerPhone))
                 <span class="ops-workboard-card__phone">{{ $customerPhone }}</span>
             @endif

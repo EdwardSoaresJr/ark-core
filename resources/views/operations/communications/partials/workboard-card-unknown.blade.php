@@ -24,7 +24,7 @@
         @if (($row['show_mark_read_action'] ?? false) && filled($row['conversation_id'] ?? null))
             <form method="POST" action="{{ route('operations.conversations.read', ['conversation' => $row['conversation_id']]) }}" class="inline">
                 @csrf
-                <button type="submit" class="ops-page-link text-xs text-slate-500">Mark read</button>
+                <button type="submit" class="ops-page-link text-xs text-slate-500">Mark Read</button>
             </form>
         @endif
     </div>

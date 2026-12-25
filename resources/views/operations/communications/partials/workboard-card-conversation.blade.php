@@ -42,7 +42,7 @@
             <a href="{{ $row['intake_url'] }}" class="ops-page-link text-xs">Check In</a>
         @endif
         @if (($row['show_link_customer_action'] ?? false) && filled($row['link_customer_url'] ?? null))
-            <a href="{{ $row['link_customer_url'] }}" class="ops-page-link text-xs">Link customer</a>
+            <a href="{{ $row['link_customer_url'] }}" class="ops-page-link text-xs">Link Customer</a>
         @endif
     </div>
 </article>

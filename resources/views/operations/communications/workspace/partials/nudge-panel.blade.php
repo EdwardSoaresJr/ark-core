@@ -7,7 +7,7 @@
     $draftReply = trim((string) ($nudge['draft_reply'] ?? ''));
 @endphp
 
-<section class="ops-comms-nudge" aria-label="Suggested next step">
+<section class="ops-comms-nudge" aria-label="Suggested Next Step">
     <div class="ops-comms-nudge__header">
         <p class="ops-comms-nudge__eyebrow">Suggested next step</p>
         <h4 class="ops-comms-nudge__headline">{{ $nudge['headline'] ?? 'Follow up' }}</h4>
@@ -80,7 +80,7 @@
             <input type="hidden" name="entity_key" value="{{ $nudge['entity_key'] ?? '' }}">
             <input type="hidden" name="nudge_key" value="{{ $nudge['key'] ?? '' }}">
             <input type="hidden" name="section" value="{{ $section }}">
-            <button type="submit" class="ops-comms-nudge__dismiss">Not now</button>
+            <button type="submit" class="ops-comms-nudge__dismiss">Not Now</button>
         </form>
     </div>
 </section>

@@ -1,7 +1,7 @@
-<x-operations.app title="Permanent deletion requests" ui="tabler">
+<x-operations.app title="Permanent Deletion Requests" ui="tabler">
     <x-tabler.page
         layout="fluid"
-        title="Permanent deletion requests"
+        title="Permanent Deletion Requests"
         subtitle="Review soft-deleted messages before ARK permanently removes their content. External provider copies may still exist."
     >
         @if (session('status'))
@@ -57,7 +57,7 @@
                                         </form>
                                         <form method="POST" action="{{ route('operations.communications.purge-requests.reject', $row['id']) }}" class="d-flex gap-1">
                                             @csrf
-                                            <input type="text" name="review_reason" class="form-control form-control-sm" placeholder="Reject reason" required>
+                                            <input type="text" name="review_reason" class="form-control form-control-sm" placeholder="Reject Reason" required>
                                             <button type="submit" class="btn btn-sm btn-outline-secondary">Reject</button>
                                         </form>
                                         @can(\App\Ark\Runtime\Authorization\ArkCapability::CommunicationsExecutePurge->value)

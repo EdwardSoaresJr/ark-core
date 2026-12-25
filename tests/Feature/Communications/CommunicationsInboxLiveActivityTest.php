@@ -206,7 +206,7 @@ test('historical and filtered conversations remain discoverable from the shared 
         ->get(route('operations.communications.inbox', ['filter' => 'resolved']))
         ->assertOk()
         ->assertSee('(719) 555-8140', false)
-        ->assertSee('Clear filters / Show all', false);
+        ->assertSee('Clear Filters / Show All', false);
 
     $this->actingAs($advisor)
         ->get(route('operations.communications.inbox', ['filter' => 'all']))

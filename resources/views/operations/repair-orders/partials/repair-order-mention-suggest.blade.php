@@ -3,7 +3,7 @@
     x-show="open && matches.length > 0"
     x-cloak
     role="listbox"
-    aria-label="Previous visits"
+    aria-label="Previous Visits"
 >
     <template x-for="(row, index) in matches" :key="row.number">
         <button

@@ -28,7 +28,7 @@
                             @if ($canReceivePayment)
                                 <form method="POST" action="{{ route('operations.financials.accounts-receivable.captures.reconcile', [$customer, $capture]) }}">
                                     @csrf
-                                    <button type="submit" class="btn btn-sm btn-warning">Retry allocation</button>
+                                    <button type="submit" class="btn btn-sm btn-warning">Retry Allocation</button>
                                 </form>
                             @endif
                         </li>
@@ -41,7 +41,7 @@
             <div class="col-sm-4">
                 <div class="card card-sm">
                     <div class="card-body">
-                        <div class="subheader">Account balance</div>
+                        <div class="subheader">Account Balance</div>
                         <div class="h2 mb-0">{{ $money($dashboard['total_outstanding_cents']) }}</div>
                     </div>
                 </div>
@@ -49,7 +49,7 @@
             <div class="col-sm-4">
                 <div class="card card-sm">
                     <div class="card-body">
-                        <div class="subheader">Past due</div>
+                        <div class="subheader">Past Due</div>
                         <div class="h2 mb-0 text-danger">{{ $money($dashboard['past_due_cents']) }}</div>
                     </div>
                 </div>
@@ -57,7 +57,7 @@
             <div class="col-sm-4">
                 <div class="card card-sm">
                     <div class="card-body">
-                        <div class="subheader">Open invoices</div>
+                        <div class="subheader">Open Invoices</div>
                         <div class="h2 mb-0">{{ count($dashboard['invoices']) }}</div>
                         @if ((int) ($customer->store_credit_balance_cents ?? 0) > 0)
                             <div class="small text-secondary mt-1">Store credit {{ $money((int) $customer->store_credit_balance_cents) }}</div>
@@ -69,16 +69,16 @@
 
         <div class="d-flex flex-wrap gap-2 mb-3">
             @if ($canReceivePayment && count($dashboard['invoices']) > 0)
-                <a href="{{ route('operations.financials.accounts-receivable.receive-payment.create', $customer) }}" class="btn btn-primary">Receive payment</a>
+                <a href="{{ route('operations.financials.accounts-receivable.receive-payment.create', $customer) }}" class="btn btn-primary">Receive Payment</a>
             @endif
             <a href="{{ route('operations.financials.accounts-receivable.statement.show', $customer) }}" class="btn btn-ghost-secondary">Statement</a>
-            <a href="{{ route('operations.financials.accounts-receivable.statement.label', $customer) }}" class="btn btn-ghost-secondary" target="_blank">Address label</a>
-            <a href="{{ route('operations.customers.show', $customer) }}" class="btn btn-ghost-secondary">Customer profile</a>
+            <a href="{{ route('operations.financials.accounts-receivable.statement.label', $customer) }}" class="btn btn-ghost-secondary" target="_blank">Address Label</a>
+            <a href="{{ route('operations.customers.show', $customer) }}" class="btn btn-ghost-secondary">Customer Profile</a>
         </div>
 
         <div class="card">
             <div class="card-header">
-                <h3 class="card-title">Outstanding invoices</h3>
+                <h3 class="card-title">Outstanding Invoices</h3>
             </div>
             <div class="table-responsive">
                 <table class="table table-vcenter card-table">
@@ -133,7 +133,7 @@
 
         <div class="card mt-3">
             <div class="card-header">
-                <h3 class="card-title">Payment receipts</h3>
+                <h3 class="card-title">Payment Receipts</h3>
             </div>
             <div class="table-responsive">
                 <table class="table table-vcenter card-table">
@@ -216,9 +216,9 @@
                                                     style="width: 11rem;"
                                                     maxlength="191"
                                                     required
-                                                    placeholder="Check # / cash till proof"
+                                                    placeholder="Check # / Cash Till Proof"
                                                 >
-                                                <button type="submit" class="btn btn-sm btn-outline-warning">Confirm manual return</button>
+                                                <button type="submit" class="btn btn-sm btn-outline-warning">Confirm Manual Return</button>
                                             </form>
                                         @endif
                                         @if (
@@ -233,7 +233,7 @@
                                                 onsubmit="return confirm('Request a verified processor refund for this pending amount?');"
                                             >
                                                 @csrf
-                                                <button type="submit" class="btn btn-sm btn-outline-primary">Settle processor refund</button>
+                                                <button type="submit" class="btn btn-sm btn-outline-primary">Settle Processor Refund</button>
                                             </form>
                                         @endif
                                         @if ($canVoidPayment && ! $receipt->isVoided())

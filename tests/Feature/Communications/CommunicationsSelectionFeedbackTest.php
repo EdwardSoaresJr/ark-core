@@ -105,7 +105,7 @@ test('detail fragments include the centered switch overlay', function () {
         ->json('thread');
 
     expect($empty)->toContain('data-comms-switch')
-        ->and($empty)->toContain('Back to list')
+        ->and($empty)->toContain('Back to List')
         ->and($empty)->toContain('filter=waiting')
         ->and($open)->toContain('Dana Wait')
         ->and($open)->toContain('Customer')

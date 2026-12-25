@@ -28,7 +28,7 @@
 
 @if ($variant === 'menu')
     {{-- Tablet and phone: the most common action stays one tap away; the rest are in a labelled menu. --}}
-    <div class="btn-list flex-nowrap" role="group" aria-label="Conversation work" data-comms-work-actions="menu">
+    <div class="btn-list flex-nowrap" role="group" aria-label="Conversation Work" data-comms-work-actions="menu">
         @if ($lane === 'resolved')
             <form method="POST" action="{{ $url }}" class="d-inline-flex">
                 @csrf
@@ -49,7 +49,7 @@
             </form>
         @endif
         <div class="dropdown">
-            <button type="button" class="btn btn-sm dropdown-toggle" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="Conversation actions" title="Conversation actions">
+            <button type="button" class="btn btn-sm dropdown-toggle" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="Conversation Actions" title="Conversation Actions">
                 <x-tabler.icon name="dots" />
                 <span class="ark-comms-action-label">Actions</span>
             </button>
@@ -58,7 +58,7 @@
                     @csrf
                     {!! $hidden('assign') !!}
                     <input type="hidden" name="assign_to" value="me">
-                    <button type="submit" class="btn btn-sm w-100 mb-2">Assign to me</button>
+                    <button type="submit" class="btn btn-sm w-100 mb-2">Assign to Me</button>
                 </form>
                 @if ($ownerId !== null)
                     <form method="POST" action="{{ $url }}">
@@ -72,7 +72,7 @@
                     @csrf
                     {!! $hidden('assign') !!}
                     <input type="hidden" name="assign_to" value="user">
-                    <label class="form-label small mb-1" for="{{ $assignId }}">Assign to</label>
+                    <label class="form-label small mb-1" for="{{ $assignId }}">Assign To</label>
                     <div class="input-group input-group-sm">
                         <select id="{{ $assignId }}" name="user_id" class="form-select" required>
                             <option value="" disabled @selected($ownerId === null)>Choose…</option>
@@ -86,7 +86,7 @@
                 <form method="POST" action="{{ $url }}">
                     @csrf
                     {!! $hidden('follow_up') !!}
-                    <label class="form-label small mb-1" for="{{ $dueId }}">Follow up on</label>
+                    <label class="form-label small mb-1" for="{{ $dueId }}">Follow Up On</label>
                     <div class="input-group input-group-sm">
                         <input id="{{ $dueId }}" type="datetime-local" name="due_at" value="{{ $defaultDue }}" required class="form-control">
                         <button type="submit" class="btn">Set</button>
@@ -99,7 +99,7 @@
                         {!! $hidden('wait') !!}
                         <button type="submit" class="dropdown-item">
                             <x-tabler.icon name="clock" class="me-2" />
-                            Waiting on the customer
+                            Waiting on the Customer
                         </button>
                     </form>
                 @endif
@@ -108,7 +108,7 @@
                     {!! $hidden('unread') !!}
                     <button type="submit" class="dropdown-item" data-comms-work-unread>
                         <x-tabler.icon name="mail" class="me-2" />
-                        Mark unread
+                        Mark Unread
                     </button>
                 </form>
                 @if ($canOrganize || $canPinPersonal || $canPinShop)
@@ -129,7 +129,7 @@
     </div>
 @else
     {{-- The context lane: every work control, labelled. --}}
-    <div class="ark-comms-work-grid" role="group" aria-label="Conversation work" data-comms-work-actions="rail">
+    <div class="ark-comms-work-grid" role="group" aria-label="Conversation Work" data-comms-work-actions="rail">
         @if ($lane === 'resolved')
             <form method="POST" action="{{ $url }}" class="d-flex">
                 @csrf
@@ -159,7 +159,7 @@
                     @csrf
                     {!! $hidden('assign') !!}
                     <input type="hidden" name="assign_to" value="me">
-                    <button type="submit" class="btn btn-sm w-100 mb-2">Assign to me</button>
+                    <button type="submit" class="btn btn-sm w-100 mb-2">Assign to Me</button>
                 </form>
                 @if ($ownerId !== null)
                     <form method="POST" action="{{ $url }}">
@@ -173,7 +173,7 @@
                     @csrf
                     {!! $hidden('assign') !!}
                     <input type="hidden" name="assign_to" value="user">
-                    <label class="form-label small mb-1" for="{{ $assignId }}">Assign to</label>
+                    <label class="form-label small mb-1" for="{{ $assignId }}">Assign To</label>
                     <div class="input-group input-group-sm">
                         <select id="{{ $assignId }}" name="user_id" class="form-select" required>
                             <option value="" disabled @selected($ownerId === null)>Choose…</option>
@@ -189,13 +189,13 @@
         <div class="dropdown">
             <button type="button" class="btn btn-sm dropdown-toggle w-100" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false">
                 <x-tabler.icon name="calendar-time" />
-                Follow-up
+                Follow-Up
             </button>
             <div class="dropdown-menu dropdown-menu-end p-2" style="min-width: 16rem">
                 <form method="POST" action="{{ $url }}">
                     @csrf
                     {!! $hidden('follow_up') !!}
-                    <label class="form-label small mb-1" for="{{ $dueId }}">Follow up on</label>
+                    <label class="form-label small mb-1" for="{{ $dueId }}">Follow Up On</label>
                     <div class="input-group input-group-sm">
                         <input id="{{ $dueId }}" type="datetime-local" name="due_at" value="{{ $defaultDue }}" required class="form-control">
                         <button type="submit" class="btn">Set</button>
@@ -207,7 +207,7 @@
             <form method="POST" action="{{ $url }}" class="d-flex">
                 @csrf
                 {!! $hidden('wait') !!}
-                <button type="submit" class="btn btn-sm w-100" title="Waiting on the customer">
+                <button type="submit" class="btn btn-sm w-100" title="Waiting on the Customer">
                     <x-tabler.icon name="clock" />
                     Waiting
                 </button>
@@ -231,12 +231,12 @@
             {!! $hidden('unread') !!}
             <button type="submit" class="btn btn-sm w-100" data-comms-work-unread>
                 <x-tabler.icon name="mail" />
-                Mark unread
+                Mark Unread
             </button>
         </form>
         @if ($canOrganize || $canPinPersonal || $canPinShop)
             <div class="dropdown">
-                <button type="button" class="btn btn-sm dropdown-toggle w-100" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="Organize conversation">
+                <button type="button" class="btn btn-sm dropdown-toggle w-100" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="Organize Conversation">
                     <x-tabler.icon name="folder" />
                     Organize
                 </button>

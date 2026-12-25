@@ -27,8 +27,8 @@
 
 <section>
     <div class="mb-3">
-        <div class="subheader">Estimate toolbar</div>
-        <h2 class="h3 mb-1">Parts catalogs</h2>
+        <div class="subheader">Estimate Toolbar</div>
+        <h2 class="h3 mb-1">Parts Catalogs</h2>
         <p class="text-secondary mb-0">
             Default catalog for new repair orders, plus extra catalog buttons and new-tab links. PartsTech is managed by ARK Platform and cannot be edited here.
         </p>
@@ -39,7 +39,7 @@
         @method('patch')
 
         <div>
-            <label for="profile-default-parts-catalog" class="form-label">Default catalog</label>
+            <label for="profile-default-parts-catalog" class="form-label">Default Catalog</label>
             <select
                 id="profile-default-parts-catalog"
                 name="default_parts_catalog"
@@ -81,7 +81,7 @@
                         @enderror
                     </div>
                     <div class="col-12 col-md-4">
-                        <label for="profile-repairlink-color" class="form-label">Button color</label>
+                        <label for="profile-repairlink-color" class="form-label">Button Color</label>
                         <select id="profile-repairlink-color" name="repairlink_color" class="form-select">
                             @foreach ($colorLabels as $colorKey => $colorLabel)
                                 <option value="{{ $colorKey }}" @selected(old('repairlink_color', $userRepairLinkColor) === $colorKey)>{{ $colorLabel }}</option>
@@ -116,7 +116,7 @@
                         @enderror
                     </div>
                     <div class="col-12 col-md-4">
-                        <label for="profile-nexpart-color" class="form-label">Button color</label>
+                        <label for="profile-nexpart-color" class="form-label">Button Color</label>
                         <select id="profile-nexpart-color" name="nexpart_color" class="form-select">
                             @foreach ($colorLabels as $colorKey => $colorLabel)
                                 <option value="{{ $colorKey }}" @selected(old('nexpart_color', $userNexpartColor) === $colorKey)>{{ $colorLabel }}</option>
@@ -131,7 +131,7 @@
         </div>
 
         <div>
-            <div class="subheader">My catalog links</div>
+            <div class="subheader">My Catalog Links</div>
             <p class="small text-secondary">O’Reilly Pro, First Call, AutoZone Pro, or any other https:// catalog. Catalog sits on the estimate button. Link opens in a new tab. These are only on your estimate toolbar.</p>
 
             @error('catalog_links')
@@ -173,12 +173,12 @@
                                 <div class="col-6 col-lg-2">
                                     <label for="profile-link-{{ $index }}-mode" class="form-label">Type</label>
                                     <select id="profile-link-{{ $index }}-mode" name="links[{{ $index }}][mode]" class="form-select">
-                                        <option value="{{ PartsCatalogLinks::MODE_LINK }}" @selected($linkMode === PartsCatalogLinks::MODE_LINK)>Link (new tab)</option>
+                                        <option value="{{ PartsCatalogLinks::MODE_LINK }}" @selected($linkMode === PartsCatalogLinks::MODE_LINK)>Link (New Tab)</option>
                                         <option value="{{ PartsCatalogLinks::MODE_CATALOG }}" @selected($linkMode === PartsCatalogLinks::MODE_CATALOG)>Catalog</option>
                                     </select>
                                 </div>
                                 <div class="col-6 col-lg-2">
-                                    <label for="profile-link-{{ $index }}-color" class="form-label">Button color</label>
+                                    <label for="profile-link-{{ $index }}-color" class="form-label">Button Color</label>
                                     <select id="profile-link-{{ $index }}-color" name="links[{{ $index }}][color]" class="form-select">
                                         @foreach ($colorLabels as $colorKey => $colorLabel)
                                             <option value="{{ $colorKey }}" @selected($linkColor === $colorKey)>{{ $colorLabel }}</option>
@@ -204,14 +204,14 @@
                     <div class="card-body">
                         <div class="row g-2">
                             <div class="col-12 col-sm-6 col-lg-3">
-                                <label for="profile-create-label" class="form-label">Add name</label>
+                                <label for="profile-create-label" class="form-label">Add Name</label>
                                 <input
                                     type="text"
                                     id="profile-create-label"
                                     name="create[label]"
                                     value="{{ old('create.label') }}"
                                     maxlength="64"
-                                    placeholder="O’Reilly Pro"
+                                    placeholder="O'reilly Pro"
                                     class="form-control"
                                 >
                             </div>
@@ -230,12 +230,12 @@
                             <div class="col-6 col-lg-2">
                                 <label for="profile-create-mode" class="form-label">Type</label>
                                 <select id="profile-create-mode" name="create[mode]" class="form-select">
-                                    <option value="{{ PartsCatalogLinks::MODE_LINK }}" @selected($createMode === PartsCatalogLinks::MODE_LINK)>Link (new tab)</option>
+                                    <option value="{{ PartsCatalogLinks::MODE_LINK }}" @selected($createMode === PartsCatalogLinks::MODE_LINK)>Link (New Tab)</option>
                                     <option value="{{ PartsCatalogLinks::MODE_CATALOG }}" @selected($createMode === PartsCatalogLinks::MODE_CATALOG)>Catalog</option>
                                 </select>
                             </div>
                             <div class="col-6 col-lg-3">
-                                <label for="profile-create-color" class="form-label">Button color</label>
+                                <label for="profile-create-color" class="form-label">Button Color</label>
                                 <select id="profile-create-color" name="create[color]" class="form-select">
                                     <option value="" @selected($createColor === '' || $createColor === null)>Automatic</option>
                                     @foreach ($colorLabels as $colorKey => $colorLabel)
@@ -251,7 +251,7 @@
 
         <div>
             <button type="submit" class="btn btn-primary">
-                Save catalogs
+                Save Catalogs
             </button>
         </div>
     </form>

@@ -113,7 +113,7 @@ test('explicit open still loads the composer without changing queue architecture
         ->assertSee('id="comms-thread-composer"', false)
         ->assertSee('data-comms-thread-visit', false)
         ->assertSee('Conversation')
-        ->assertSee('Vehicle & visit');
+        ->assertSee('Vehicle & Visit');
 });
 
 test('empty fragment still returns the same workspace landmarks', function (): void {
@@ -156,5 +156,5 @@ test('fragment open returns thread and context without requiring a second queue 
         ->and($payload['thread'] ?? '')->toContain('id="comms-thread-composer"')
         ->and($payload['context'] ?? '')->toContain('Customer')
         ->and($payload['context'] ?? '')->toContain('Conversation')
-        ->and($payload['context'] ?? '')->toContain('Vehicle &amp; visit');
+        ->and($payload['context'] ?? '')->toContain('Vehicle &amp; Visit');
 });

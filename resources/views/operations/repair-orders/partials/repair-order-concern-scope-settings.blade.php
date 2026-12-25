@@ -57,7 +57,7 @@
                     aria-label="Tax and shop fee for {{ $concern->summary }}"
                     title="{{ $concernTaxChipLabel }}"
                 >
-                    <span class="fw-medium">Tax &amp; fee</span>
+                    <span class="fw-medium">Tax &amp; Fee</span>
                 </button>
                 <div class="dropdown-menu dropdown-menu-card p-3" style="min-width: min(28rem, 92vw); width: min(32rem, 92vw); max-width: 92vw;">
                     <form
@@ -79,7 +79,7 @@
                             'controlId' => 'concern-fin-'.$concern->id,
                         ])
                         <div class="d-flex justify-content-end mt-2">
-                            <button type="submit" class="btn btn-sm btn-primary">Apply to concern</button>
+                            <button type="submit" class="btn btn-sm btn-primary">Apply to Concern</button>
                         </div>
                     </form>
                 </div>
@@ -107,7 +107,7 @@
                     ? (partstechCatalogOpening || partstechPullLoading || ! partsCatalogSelected()?.can_open)
                     : ! partsCatalogSelected()?.can_open"
                 :title="partsCatalogSelected()
-                    ? ('Open ' + partsCatalogSelected().label + ' for this scope.')
+                    ? ('Open ' + partsCatalogSelected().label + ' for This Scope.')
                     : ''"
             >
                 <span x-text="partsCatalogSelected()?.label">{{ $selectedPartsCatalog['label'] ?? '' }}</span>
@@ -120,7 +120,7 @@
                 data-bs-toggle="dropdown"
                 data-bs-auto-close="outside"
                 aria-expanded="false"
-                aria-label="More concern actions"
+                aria-label="More Concern Actions"
                 title="Move, reorder, or delete this concern"
             >
                 <x-tabler.icon name="dots" />
@@ -132,7 +132,7 @@
                     <input type="hidden" name="{{ App\Ark\Operations\RepairOrders\RepairOrderConcurrency::FIELD }}" value="{{ $estimateVersion }}">
                     <input type="hidden" name="direction" value="up">
                     <button type="submit" name="move-up" @disabled($scopePositionLoop->first) class="dropdown-item" @disabled($scopePositionLoop->first)>
-                        Move up
+                        Move Up
                     </button>
                 </form>
                 <form method="POST" action="{{ route('operations.repair-orders.concerns.move', [$repairOrder, $concern]) }}" data-refresh-scope="worksheet" data-continuity-focus="#concern-{{ $concern->id }} [data-concern-overflow-menu]" @submit.prevent="submitWorksheetForm($event)">
@@ -141,7 +141,7 @@
                     <input type="hidden" name="{{ App\Ark\Operations\RepairOrders\RepairOrderConcurrency::FIELD }}" value="{{ $estimateVersion }}">
                     <input type="hidden" name="direction" value="down">
                     <button type="submit" name="move-down" @disabled($scopePositionLoop->last) class="dropdown-item">
-                        Move down
+                        Move Down
                     </button>
                 </form>
                 @if (($canMoveScopeToNewRo ?? false) && ! $isTerminal)
@@ -154,7 +154,7 @@
                             @csrf
                             <input type="hidden" name="{{ App\Ark\Operations\RepairOrders\RepairOrderConcurrency::FIELD }}" value="{{ $estimateVersion }}">
                             <button type="submit" class="dropdown-item" title="Move this complete scope onto a new draft repair order">
-                                Move to new RO
+                                Move to New RO
                             </button>
                         </form>
                     @endcan
@@ -232,27 +232,27 @@
                                     type="button"
                                     x-show="! confirmDelete"
                                     class="dropdown-item text-danger"
-                                    aria-label="Delete concern"
+                                    aria-label="Delete Concern"
                                     title="Remove this unlinked concern (requires confirmation)"
                                     @click="armDelete()"
                                 >
-                                    Delete concern
+                                    Delete Concern
                                 </button>
                                 <button
                                     type="submit"
                                     x-show="confirmDelete"
                                     x-cloak
                                     class="dropdown-item text-danger fw-bold"
-                                    aria-label="Confirm delete concern"
+                                    aria-label="Confirm Delete Concern"
                                 >
-                                    Confirm delete
+                                    Confirm Delete
                                 </button>
                                 <button
                                     type="button"
                                     x-show="confirmDelete"
                                     x-cloak
                                     class="dropdown-item"
-                                    aria-label="Cancel delete concern"
+                                    aria-label="Cancel Delete Concern"
                                     @click="cancelDelete()"
                                 >
                                     Cancel
@@ -265,10 +265,10 @@
                             class="dropdown-item disabled"
                             disabled
                             aria-disabled="true"
-                            aria-label="Cannot delete concern"
+                            aria-label="Cannot Delete Concern"
                             title="{{ $concernDeletionBlockedReason }}"
                         >
-                            Cannot delete
+                            Cannot Delete
                         </button>
                     @endif
                 @endcan

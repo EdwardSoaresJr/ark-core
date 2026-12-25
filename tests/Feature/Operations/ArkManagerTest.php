@@ -103,7 +103,7 @@ test('work page renders ark manager brief instead of coming soon', function () {
     $this->actingAs(actingAsLearnCurrentAdvisor())
         ->get(route('operations.index'))
         ->assertOk()
-        ->assertSee('ARK Manager brief')
+        ->assertSee('ARK Manager Brief')
         ->assertSee('Read-only brief')
         ->assertSee('Good morning')
         ->assertSee('Focus')

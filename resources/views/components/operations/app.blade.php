@@ -108,7 +108,7 @@ use App\Ark\Runtime\Authorization\DevRolePretend;
             <aside id="ops-mobile-nav" class="ops-left-rail" data-ops-mobile-nav-drawer>
                 <div class="ops-rail-drawer-head">
                     <p class="ops-rail-drawer-head__label">Close</p>
-                    <button type="button" class="ops-rail-drawer-head__close" data-ops-mobile-nav-close aria-label="Close navigation">
+                    <button type="button" class="ops-rail-drawer-head__close" data-ops-mobile-nav-close aria-label="Close Navigation">
                         <span aria-hidden="true">&times;</span>
                     </button>
                 </div>
@@ -131,7 +131,7 @@ use App\Ark\Runtime\Authorization\DevRolePretend;
                     </span>
                 </a>
 
-                <nav aria-label="Primary operations" class="ops-rail-nav">
+                <nav aria-label="Primary Operations" class="ops-rail-nav">
                     @foreach ($navSections as $section)
                         <div class="ops-rail-section">
                             @if ($section['label'] !== null)
@@ -168,7 +168,7 @@ use App\Ark\Runtime\Authorization\DevRolePretend;
                 @auth
                     <form method="POST" action="{{ route('logout') }}" class="ops-rail-drawer-signout">
                         @csrf
-                        <button type="submit">Sign out</button>
+                        <button type="submit">Sign Out</button>
                     </form>
                 @endauth
             </aside>
@@ -197,7 +197,7 @@ use App\Ark\Runtime\Authorization\DevRolePretend;
                         data-ops-mobile-nav-open
                         aria-controls="ops-mobile-nav"
                         aria-expanded="false"
-                        aria-label="Open navigation"
+                        aria-label="Open Navigation"
                     >
                         <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
                             <path d="M3.5 5h13M3.5 10h13M3.5 15h13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
@@ -255,12 +255,12 @@ use App\Ark\Runtime\Authorization\DevRolePretend;
                             <span>
                                 Required training snoozed until <strong>{{ $learnTrainingSnooze['snoozed_until_label'] }}</strong>.
                             </span>
-                            <a href="{{ \App\Ark\Operations\Learn\ArkademyUrls::staffNavUrl() }}">Resume guides</a>
+                            <a href="{{ \App\Ark\Operations\Learn\ArkademyUrls::staffNavUrl() }}">Resume Guides</a>
                             @if ($canSnoozeTraining ?? false)
                                 <form method="POST" action="{{ route('operations.learn.progress.snooze') }}" class="ops-learn-snooze-form ops-learn-snooze-form--inline">
                                     @csrf
                                     <button type="submit" class="ops-learn-snooze-form__btn ops-learn-snooze-form__btn--compact">
-                                        Snooze {{ \App\Ark\Operations\Learn\LearnArkCurriculum::SNOOZE_HOURS }}h more
+                                        Snooze {{ \App\Ark\Operations\Learn\LearnArkCurriculum::SNOOZE_HOURS }}H More
                                     </button>
                                 </form>
                             @endif
@@ -270,7 +270,7 @@ use App\Ark\Runtime\Authorization\DevRolePretend;
                             <span>
                                 Training snoozed for {{ session('learn_snoozed.hours') }} hours - back at <strong>{{ session('learn_snoozed.until_label') }}</strong>.
                             </span>
-                            <a href="{{ \App\Ark\Operations\Learn\ArkademyUrls::staffNavUrl() }}">Resume guides</a>
+                            <a href="{{ \App\Ark\Operations\Learn\ArkademyUrls::staffNavUrl() }}">Resume Guides</a>
                         </div>
                     @endif
 

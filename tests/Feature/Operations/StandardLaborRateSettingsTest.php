@@ -34,7 +34,7 @@ test('labor settings show vertical matrix with Mechanical Retail as the visible 
             'financial-tab' => 'labor',
         ]))
         ->assertOk()
-        ->assertSee('Labor rate matrix')
+        ->assertSee('Labor Rate Matrix')
         ->assertSee('Default Work Type')
         ->assertSee('Rates for')
         ->assertSee('Hourly Rate')

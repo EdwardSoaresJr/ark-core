@@ -294,7 +294,7 @@
         <div class="col-12 col-md-4">
             <div class="card card-sm h-100">
                 <div class="card-body">
-                    <div class="subheader">You set</div>
+                    <div class="subheader">You Set</div>
                     <div class="h3 mb-0">Markup %</div>
                     <div class="small text-secondary">Changes sell price policy</div>
                 </div>
@@ -322,7 +322,7 @@
 
     <p class="text-secondary small">
         Markup is the editable pricing policy. Margin is calculated visibility for parts GP health. Matrices affect new part sell pricing; line overrides remain operational exceptions, not hidden settings behavior.
-        <a href="{{ route('operations.owner.parts-matrix-tune') }}" class="fw-medium">Matrix tune assistant</a>
+        <a href="{{ route('operations.owner.parts-matrix-tune') }}" class="fw-medium">Matrix Tune Assistant</a>
         - simulate tier changes from closed part-line history before saving live policy.
     </p>
     @endunless
@@ -334,12 +334,12 @@
     {{-- Shared Financial Rules master-detail (~240px nav) with Labor and Tax. --}}
     <div class="ops-financial-master-detail">
         <div class="ops-financial-master-detail__nav">
-            <nav class="card sticky-lg-top" style="top: 1rem" aria-label="Parts matrices" data-parts-matrix-nav>
+            <nav class="card sticky-lg-top" style="top: 1rem" aria-label="Parts Matrices" data-parts-matrix-nav>
                 <div class="card-header py-2">
                     <div class="subheader">
                         {{ $partsMatricesEmbedded ? 'Pricing groups' : 'Parts matrices' }}
                         @if ($partsMatricesEmbedded)
-                            <x-operations.question-help label="Pricing groups" text="A pricing group prices parts assigned to it. Select a group to see its active method and the draft you are proposing. A $100 part sold for $150 has $50 profit, 50% markup, and 33.33% margin." />
+                            <x-operations.question-help label="Pricing Groups" text="A pricing group prices parts assigned to it. Select a group to see its active method and the draft you are proposing. A $100 part sold for $150 has $50 profit, 50% markup, and 33.33% margin." />
                         @endif
                     </div>
                 </div>
@@ -364,9 +364,9 @@
                                 @endphp
                                 @if (filled($draftGroupKey))
                                     <span class="small" style="display:block" x-show="matrix.key === @js($draftGroupKey)" x-cloak>Proposed: {{ $draftMethodLabels[$draftGroupMethod] ?? 'Parts Matrix' }}</span>
-                                    <span class="small text-secondary" style="display:block" x-show="matrix.key !== @js($draftGroupKey)" x-cloak>Proposed: same as active</span>
+                                    <span class="small text-secondary" style="display:block" x-show="matrix.key !== @js($draftGroupKey)" x-cloak>Proposed: Same as Active</span>
                                 @else
-                                    <span class="small text-secondary" style="display:block">Proposed: same as active</span>
+                                    <span class="small text-secondary" style="display:block">Proposed: Same as Active</span>
                                 @endif
                             @endif
                         </button>
@@ -396,7 +396,7 @@
                                     <div class="row g-2 align-items-center flex-fill">
                                         <div class="col">
                                             <input type="hidden" :name="`parts_matrices[${matrixIndex}][key]`" :value="matrix.key">
-                                            <label class="form-label visually-hidden" :for="'parts-matrix-name-'+matrix.key">Matrix name</label>
+                                            <label class="form-label visually-hidden" :for="'parts-matrix-name-'+matrix.key">Matrix Name</label>
                                             <input
                                                 :id="'parts-matrix-name-'+matrix.key"
                                                 data-matrix-name-input
@@ -405,7 +405,7 @@
                                                 @input="queueAutosave()"
                                                 required
                                                 maxlength="64"
-                                                aria-label="Matrix name"
+                                                aria-label="Matrix Name"
                                                 class="form-control fw-medium"
                                             >
                                         </div>
@@ -421,7 +421,7 @@
                                                 >
                                                 <span class="form-check-label">Default</span>
                                                 @if ($partsMatricesEmbedded)
-                                                    <x-operations.question-help label="Default pricing group" text="Parts without a more specific group assignment use the default group. Changing the default does not reprice existing repair orders." />
+                                                    <x-operations.question-help label="Default Pricing Group" text="Parts without a more specific group assignment use the default group. Changing the default does not reprice existing repair orders." />
                                                 @endif
                                             </label>
                                         </div>
@@ -432,8 +432,8 @@
                                     <table class="table table-vcenter card-table mb-0">
                                         <thead>
                                             <tr>
-                                                <th scope="col">Cost from</th>
-                                                <th scope="col">Cost to</th>
+                                                <th scope="col">Cost From</th>
+                                                <th scope="col">Cost To</th>
                                                 <th scope="col">Markup %</th>
                                                 <th scope="col">Margin</th>
                                                 <th scope="col" class="w-1">Action</th>
@@ -457,7 +457,7 @@
                                                             :name="`parts_matrices[${matrixIndex}][rows][${rowIndex}][max_cost]`"
                                                             x-model="row.max_cost"
                                                             inputmode="decimal"
-                                                            placeholder="No upper limit"
+                                                            placeholder="No Upper Limit"
                                                             :aria-label="`Cost to, row ${rowIndex + 1}`"
                                                             class="form-control font-monospace"
                                                         >
@@ -501,9 +501,7 @@
                                                     x-show="! deleteConfirming"
                                                     @click="openDeleteConfirm(matrix)"
                                                     class="btn btn-sm btn-ghost-secondary"
-                                                >
-                                                    Delete matrix…
-                                                </button>
+                                                >Delete Matrix…</button>
                                             </template>
                                             <template x-if="! canDelete(matrix) && matrix.key === defaultPartsMatrixKey && matrices.length > 1">
                                                 <span class="small text-secondary">Default matrix</span>
@@ -524,7 +522,7 @@
                                     </p>
                                     <div class="row g-2 align-items-end">
                                         <div class="col-12 col-sm">
-                                            <label :for="'parts-matrix-delete-confirm-'+matrix.key" class="form-label">Confirm matrix name</label>
+                                            <label :for="'parts-matrix-delete-confirm-'+matrix.key" class="form-label">Confirm Matrix Name</label>
                                             <input
                                                 :id="'parts-matrix-delete-confirm-'+matrix.key"
                                                 x-model="deleteTypedName"
@@ -542,7 +540,7 @@
                                                 @click="submitDelete()"
                                                 class="btn btn-danger"
                                             >
-                                                Delete permanently
+                                                Delete Permanently
                                             </button>
                                         </div>
                                     </div>

@@ -72,7 +72,7 @@
                 </div>
             @endif
             @if ($actionsMenu || $scheduleHref || filled($callHref) || $canSend)
-                <div class="d-flex flex-wrap align-items-center gap-2 px-3 py-2 border-top" role="group" aria-label="Conversation commands">
+                <div class="d-flex flex-wrap align-items-center gap-2 px-3 py-2 border-top" role="group" aria-label="Conversation Commands">
                     @if ($actionsMenu)
                         <details
                             class="position-relative"
@@ -97,7 +97,7 @@
                                 @if ($canSend)
                                     <label class="dropdown-item">
                                         <x-tabler.icon name="paperclip" class="dropdown-item-icon" />
-                                        Attach file
+                                        Attach File
                                         <input
                                             x-ref="attachmentInput"
                                             type="file"
@@ -127,7 +127,7 @@
                         @if ($canSend)
                             <label class="btn btn-sm">
                                 <x-tabler.icon name="paperclip" />
-                                Attach file
+                                Attach File
                                 <input
                                     x-ref="attachmentInput"
                                     type="file"

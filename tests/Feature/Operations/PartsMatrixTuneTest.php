@@ -83,8 +83,8 @@ test('admin can open parts matrix tune tool and advisor cannot', function () {
     $this->actingAs($admin)
         ->get(route('operations.owner.parts-matrix-tune'))
         ->assertOk()
-        ->assertSee('Matrix tune assistant')
-        ->assertSee('Simulate parts matrix changes');
+        ->assertSee('Matrix Tune Assistant')
+        ->assertSee('Simulate Parts Matrix Changes');
 
     $this->actingAs($advisor)
         ->get(route('operations.owner.parts-matrix-tune'))

@@ -43,6 +43,6 @@
     @endforeach
 
     @if ($column->hiddenCount > 0 && $column->viewAllUrl)
-        <a href="{{ $column->viewAllUrl }}" class="btn btn-ghost-secondary w-100">+{{ $column->hiddenCount }} more</a>
+        <a href="{{ $column->viewAllUrl }}" class="btn btn-ghost-secondary w-100">+{{ $column->hiddenCount }} More</a>
     @endif
 </section>

@@ -90,7 +90,7 @@ test('raising the price of an approved line leaves the increase pending until on
 
     $this->get(route('operations.repair-orders.show', $repairOrder))
         ->assertOk()
-        ->assertSee('Increase needs authorization', false)
+        ->assertSee('Increase Needs Authorization', false)
         ->assertSee('data-line-pending-increase="'.$labor->id.'"', false)
         ->assertSee('data-line-approved-ceiling="'.$labor->id.'"', false)
         ->assertSee('data-approved-line-increase="'.$labor->id.'"', false)

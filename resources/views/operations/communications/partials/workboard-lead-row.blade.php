@@ -21,7 +21,7 @@
         @endif
         <a href="{{ $row['intake_url'] ?? '#' }}" class="ops-page-link text-xs">Check In</a>
         @if (filled($row['create_contact_url'] ?? null))
-            <a href="{{ $row['create_contact_url'] }}" class="ops-page-link text-xs">Create contact</a>
+            <a href="{{ $row['create_contact_url'] }}" class="ops-page-link text-xs">Create Contact</a>
         @endif
         @if (filled($row['lead_id'] ?? null))
             <form method="POST" action="{{ route('operations.leads.state', ['lead' => $row['lead_id']]) }}" class="inline">

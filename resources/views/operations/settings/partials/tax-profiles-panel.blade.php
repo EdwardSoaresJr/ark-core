@@ -110,7 +110,7 @@
 
     <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-3">
         <div>
-            <h3 class="mb-1">Tax groups</h3>
+            <h3 class="mb-1">Tax Groups</h3>
             <p class="text-secondary small mb-0">
                 Tax groups are reusable selections of jurisdictions (components). Advisors pick a group on a repair order, concern, or line.
                 New repair orders stamp the <strong>default</strong> group (TaxProfile schema 2+). Changing these settings
@@ -120,13 +120,13 @@
         <label class="form-check form-switch mb-0">
             <input type="hidden" name="tax_enabled" value="0">
             <input type="checkbox" name="tax_enabled" value="1" x-model="taxEnabled" @checked($taxEnabled) class="form-check-input">
-            <span class="form-check-label">Charge sales tax</span>
+            <span class="form-check-label">Charge Sales Tax</span>
         </label>
     </div>
 
     <div class="card card-sm mb-3" data-settings-tax-presentation>
         <div class="card-body">
-            <div class="subheader mb-1">Customer document presentation</div>
+            <div class="subheader mb-1">Customer Document Presentation</div>
             <p class="text-secondary small">
                 Shop-wide preference for how tax appears on estimates and invoices. Same underlying cents either way.
                 Itemized document rendering lands in a later slice; the preference is stored now without rewriting issued documents.
@@ -134,11 +134,11 @@
             <div class="d-flex flex-wrap gap-3">
                 <label class="form-check mb-0">
                     <input type="radio" class="form-check-input" name="tax_document_presentation" value="combined" x-model="presentation" @checked($presentation === 'combined')>
-                    <span class="form-check-label">Combined — one Sales Tax line</span>
+                    <span class="form-check-label">Combined — One Sales Tax Line</span>
                 </label>
                 <label class="form-check mb-0">
                     <input type="radio" class="form-check-input" name="tax_document_presentation" value="itemized" x-model="presentation" @checked($presentation === 'itemized')>
-                    <span class="form-check-label">Itemized — named components</span>
+                    <span class="form-check-label">Itemized — Named Components</span>
                 </label>
             </div>
         </div>
@@ -176,7 +176,7 @@
                             <th>Name</th>
                             <th style="width: 7rem">Rate %</th>
                             <th style="width: 9rem">Type</th>
-                            <th>Reporting code</th>
+                            <th>Reporting Code</th>
                             <th class="w-1">Active</th>
                             <th class="w-1"></th>
                         </tr>
@@ -258,7 +258,7 @@
             <div class="card-footer py-3">
                 <div class="row g-2 align-items-end">
                     <div class="col-12 col-md-3">
-                        <label class="form-label" for="tax-new-jurisdiction-name">New jurisdiction</label>
+                        <label class="form-label" for="tax-new-jurisdiction-name">New Jurisdiction</label>
                         <input id="tax-new-jurisdiction-name" form="tax-add-jurisdiction" class="form-control form-control-sm" name="name" maxlength="64" required placeholder="Name">
                     </div>
                     <div class="col-6 col-md-2">
@@ -274,7 +274,7 @@
                         </select>
                     </div>
                     <div class="col-12 col-md-3">
-                        <label class="form-label" for="tax-new-jurisdiction-code">Reporting code</label>
+                        <label class="form-label" for="tax-new-jurisdiction-code">Reporting Code</label>
                         <input id="tax-new-jurisdiction-code" form="tax-add-jurisdiction" class="form-control form-control-sm" name="reporting_code" maxlength="64" placeholder="Optional">
                     </div>
                     <div class="col-12 col-md-2">
@@ -287,9 +287,9 @@
 
         <div class="ops-financial-master-detail">
             <div class="ops-financial-master-detail__nav">
-                <nav class="card sticky-lg-top" style="top: 1rem" aria-label="Tax profiles" data-tax-profile-nav>
+                <nav class="card sticky-lg-top" style="top: 1rem" aria-label="Tax Profiles" data-tax-profile-nav>
                     <div class="card-header py-2">
-                        <div class="subheader">Tax profiles</div>
+                        <div class="subheader">Tax Profiles</div>
                     </div>
                     <div class="list-group list-group-flush">
                         @foreach ($profiles as $profile)
@@ -318,7 +318,7 @@
                             @disabled(! $canAddProfile)
                             data-tax-add-profile-button
                         >
-                            + Add tax profile
+                            + Add Tax Profile
                         </button>
                     </div>
                 </nav>
@@ -340,7 +340,7 @@
                             <div class="card-header">
                                 <div class="row g-2 align-items-center flex-fill">
                                     <div class="col">
-                                        <label class="form-label visually-hidden" for="tax-profile-name-{{ $profile['key'] }}">Profile name</label>
+                                        <label class="form-label visually-hidden" for="tax-profile-name-{{ $profile['key'] }}">Profile Name</label>
                                         <input
                                             id="tax-profile-name-{{ $profile['key'] }}"
                                             class="form-control fw-medium"
@@ -380,32 +380,32 @@
                                         <input id="tax-profile-cities-{{ $profile['key'] }}" class="form-control" name="tax_profiles[{{ $profileIndex }}][cities]" value="{{ implode(', ', $profile['cities'] ?? []) }}" placeholder="Comma-separated">
                                     </div>
                                     <div class="col-12 col-md-3">
-                                        <label class="form-label" for="tax-profile-zips-{{ $profile['key'] }}">ZIP codes</label>
-                                        <input id="tax-profile-zips-{{ $profile['key'] }}" class="form-control" name="tax_profiles[{{ $profileIndex }}][zip_codes]" value="{{ implode(', ', $profile['zip_codes'] ?? []) }}" placeholder="Suggestive only">
+                                        <label class="form-label" for="tax-profile-zips-{{ $profile['key'] }}">ZIP Codes</label>
+                                        <input id="tax-profile-zips-{{ $profile['key'] }}" class="form-control" name="tax_profiles[{{ $profileIndex }}][zip_codes]" value="{{ implode(', ', $profile['zip_codes'] ?? []) }}" placeholder="Suggestive Only">
                                     </div>
                                     <div class="col-12">
-                                        <label class="form-label" for="tax-profile-area-{{ $profile['key'] }}">Service area notes</label>
+                                        <label class="form-label" for="tax-profile-area-{{ $profile['key'] }}">Service Area Notes</label>
                                         <input id="tax-profile-area-{{ $profile['key'] }}" class="form-control" maxlength="255" name="tax_profiles[{{ $profileIndex }}][service_area_description]" value="{{ $profile['service_area_description'] }}" placeholder="Optional — not used for automatic rate selection">
                                     </div>
                                 </div>
 
                                 <fieldset>
-                                    <legend class="form-label">Apply this profile’s tax to</legend>
+                                    <legend class="form-label">Apply This Profile’s Tax To</legend>
                                     <div class="d-flex flex-wrap gap-4">
                                         <label class="form-check mb-0">
                                             <input type="hidden" name="tax_profiles[{{ $profileIndex }}][taxable_labor]" value="0">
                                             <input type="checkbox" class="form-check-input" name="tax_profiles[{{ $profileIndex }}][taxable_labor]" value="1" @checked($profile['taxable_labor'])>
-                                            <span class="form-check-label">Tax labor</span>
+                                            <span class="form-check-label">Tax Labor</span>
                                         </label>
                                         <label class="form-check mb-0">
                                             <input type="hidden" name="tax_profiles[{{ $profileIndex }}][taxable_parts]" value="0">
                                             <input type="checkbox" class="form-check-input" name="tax_profiles[{{ $profileIndex }}][taxable_parts]" value="1" @checked($profile['taxable_parts'])>
-                                            <span class="form-check-label">Tax parts</span>
+                                            <span class="form-check-label">Tax Parts</span>
                                         </label>
                                         <label class="form-check mb-0">
                                             <input type="hidden" name="tax_profiles[{{ $profileIndex }}][taxable_shop_fees]" value="0">
                                             <input type="checkbox" class="form-check-input" name="tax_profiles[{{ $profileIndex }}][taxable_shop_fees]" value="1" @checked($profile['taxable_shop_fees'])>
-                                            <span class="form-check-label">Tax shop fees</span>
+                                            <span class="form-check-label">Tax Shop Fees</span>
                                         </label>
                                     </div>
                                 </fieldset>
@@ -413,7 +413,7 @@
                                 <div>
                                     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
                                         <div>
-                                            <div class="subheader mb-0">Tax components</div>
+                                            <div class="subheader mb-0">Tax Components</div>
                                             <div class="small text-secondary">Combined rate: <strong>{{ ShopTaxCatalog::combinedRate($profile) }}%</strong></div>
                                         </div>
                                         <button
@@ -424,7 +424,7 @@
                                             data-tax-add-component-button
                                             data-tax-profile-key="{{ $profile['key'] }}"
                                         >
-                                            + Add component
+                                            + Add Component
                                         </button>
                                     </div>
                                     <div class="table-responsive border rounded">
@@ -434,7 +434,7 @@
                                                     <th>Jurisdiction</th>
                                                     <th style="width: 7rem">Rate %</th>
                                                     <th style="width: 9rem">Type</th>
-                                                    <th>Reporting code</th>
+                                                    <th>Reporting Code</th>
                                                     <th class="w-1">Active</th>
                                                 </tr>
                                             </thead>
@@ -459,7 +459,7 @@
                                                                 @change="applyJurisdictionToRow($event.target)"
                                                                 @disabled($jurisdictions === [])
                                                             >
-                                                                <option value="" @selected($selectedJurisdictionId === null || $selectedJurisdictionId === '')>Choose jurisdiction</option>
+                                                                <option value="" @selected($selectedJurisdictionId === null || $selectedJurisdictionId === '')>Choose Jurisdiction</option>
                                                                 @foreach ($jurisdictions as $jurisdictionOption)
                                                                     <option
                                                                         value="{{ $jurisdictionOption['id'] }}"

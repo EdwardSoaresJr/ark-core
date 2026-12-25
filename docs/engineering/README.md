@@ -17,6 +17,7 @@
 | [ACCESSIBILITY_MANUAL_CHECKLIST.md](ACCESSIBILITY_MANUAL_CHECKLIST.md) | Repeatable manual a11y verification |
 | [ACCESSIBILITY_RELEASE.md](ACCESSIBILITY_RELEASE.md) | Accessibility release acceptance and regression policy |
 | [TABLER.md](TABLER.md) | Tabler UI: opt-in shell, conventions, and the per-view migration log |
+| [UI_STANDARDS.md](UI_STANDARDS.md) | Canonical staff layout, components, Title Case, and remaining theme exceptions |
 | [PARTS_PRICING.md](PARTS_PRICING.md) | Canonical parts pricing methods, simulation, and activation |
 
 Confirm this tree with `./scripts/assert-canonical-core-repo.sh`. Production images require `SOURCE_COMMIT`.

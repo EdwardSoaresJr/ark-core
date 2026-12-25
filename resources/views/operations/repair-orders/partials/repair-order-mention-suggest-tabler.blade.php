@@ -4,7 +4,7 @@
     x-show="open && matches.length > 0"
     x-cloak
     role="listbox"
-    aria-label="Previous visits"
+    aria-label="Previous Visits"
     data-ro-mention-menu
 >
     <template x-for="(row, index) in matches" :key="row.number">

@@ -7,7 +7,7 @@
 <x-operations.app title="Call & SMS Intelligence" ui="tabler">
     <x-tabler.page
         layout="fluid"
-        title="Call & SMS intelligence"
+        title="Call & SMS Intelligence"
         pretitle="Owner"
         subtitle="Recorded calls and SMS threads with AI summary, empathy scoring, missed-upsell flags, and advisor coaching. Owner-only - not advisor workflow."
     >
@@ -54,26 +54,26 @@
                                 <label class="form-label" for="call-intelligence-channel">Channel</label>
                                 <select id="call-intelligence-channel" name="channel" class="form-select">
                                     <option value="all" @selected($filters['channel'] === 'all')>Calls & SMS</option>
-                                    <option value="calls" @selected($filters['channel'] === 'calls')>Calls only</option>
-                                    <option value="sms" @selected($filters['channel'] === 'sms')>SMS only</option>
+                                    <option value="calls" @selected($filters['channel'] === 'calls')>Calls Only</option>
+                                    <option value="sms" @selected($filters['channel'] === 'sms')>SMS Only</option>
                                 </select>
                             </div>
                             <div class="col-12 col-md-4">
                                 <label class="form-label" for="call-intelligence-media">Media</label>
                                 <select id="call-intelligence-media" name="media" class="form-select">
-                                    <option value="" @selected($filters['media'] === '')>All calls</option>
-                                    <option value="recorded" @selected($filters['media'] === 'recorded')>Recorded / voicemail</option>
+                                    <option value="" @selected($filters['media'] === '')>All Calls</option>
+                                    <option value="recorded" @selected($filters['media'] === 'recorded')>Recorded / Voicemail</option>
                                 </select>
                             </div>
                             <div class="col-12 col-md-4">
                                 <label class="form-label" for="call-intelligence-analysis">Analysis</label>
                                 <select id="call-intelligence-analysis" name="analysis" class="form-select">
-                                    <option value="" @selected($filters['analysis'] === '')>Any status</option>
-                                    <option value="ready" @selected($filters['analysis'] === 'ready')>Analysis ready</option>
-                                    <option value="follow_up" @selected($filters['analysis'] === 'follow_up')>Follow-up flagged</option>
-                                    <option value="missed_upsell" @selected($filters['analysis'] === 'missed_upsell')>Missed upsell</option>
-                                    <option value="coaching" @selected($filters['analysis'] === 'coaching')>Needs coaching</option>
-                                    <option value="pinned" @selected($filters['analysis'] === 'pinned')>Pinned follow-up</option>
+                                    <option value="" @selected($filters['analysis'] === '')>Any Status</option>
+                                    <option value="ready" @selected($filters['analysis'] === 'ready')>Analysis Ready</option>
+                                    <option value="follow_up" @selected($filters['analysis'] === 'follow_up')>Follow-Up Flagged</option>
+                                    <option value="missed_upsell" @selected($filters['analysis'] === 'missed_upsell')>Missed Upsell</option>
+                                    <option value="coaching" @selected($filters['analysis'] === 'coaching')>Needs Coaching</option>
+                                    <option value="pinned" @selected($filters['analysis'] === 'pinned')>Pinned Follow-Up</option>
                                 </select>
                             </div>
                         </div>
@@ -154,7 +154,7 @@
                                     <span class="badge bg-secondary-lt">{{ $topic }}</span>
                                 @endforeach
                                 @if (count($row['topics']) > 4)
-                                    <span class="badge badge-outline text-secondary">+{{ count($row['topics']) - 4 }} more</span>
+                                    <span class="badge badge-outline text-secondary">+{{ count($row['topics']) - 4 }} More</span>
                                 @endif
                             </div>
                         @endif
@@ -175,7 +175,7 @@
 
         <div class="btn-list" data-call-intelligence-links>
             <a href="{{ route('operations.owner.day-review') }}" class="btn">Day Review</a>
-            <a href="{{ route('operations.reports.operational') }}" class="btn">Operational report</a>
+            <a href="{{ route('operations.reports.operational') }}" class="btn">Operational Report</a>
         </div>
     </x-tabler.page>
 </x-operations.app>

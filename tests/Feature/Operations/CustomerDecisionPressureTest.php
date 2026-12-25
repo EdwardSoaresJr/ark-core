@@ -223,7 +223,7 @@ test('closed lost repair order shows lost reason on review surface', function ()
 
     $this->get(route('operations.repair-orders.show', $repairOrder->fresh()))
         ->assertOk()
-        ->assertSee('Closed lost')
+        ->assertSee('Closed Lost')
         ->assertSee('Went elsewhere')
         ->assertSee('Customer chose another shop.');
 });

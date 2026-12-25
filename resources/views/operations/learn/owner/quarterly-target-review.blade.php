@@ -1,8 +1,8 @@
 <div class="ops-learn-prose">
-    <h3>Quarterly target review</h3>
+    <h3>Quarterly Target Review</h3>
     <p>Industry benchmarks live in doctrine docs. <strong>Your</strong> bands live in <strong>Settings → Owner Targets &amp; Reporting</strong> - ARK report hints and owner digest read from shop settings. Review quarterly so green/amber on Margin Health stays honest as the shop grows.</p>
 
-    <h3>When to run it</h3>
+    <h3>When to Run It</h3>
     <ul>
         <li>End of each fiscal quarter, or after a major change (new bay, rate increase, new billing class).</li>
         <li>Pair with your accountant’s P&amp;L - ARK Sales Posted should directionally match revenue.</li>
@@ -19,7 +19,7 @@
         <li><strong>Digest schedule</strong> - confirm <code>owner_digest_time</code> and recipients match when you run Day Review.</li>
     </ol>
 
-    <h3>After you edit targets</h3>
+    <h3>After You Edit Targets</h3>
     <ol>
         <li>Set <code>last_target_review</code> to today (YYYY-MM-DD) in the same file.</li>
         <li>Open <a href="{{ route('operations.reports.operational', ['tab' => 'margin-health']) }}">Margin Health</a> for the last 30 days - do bands feel right?</li>
@@ -27,5 +27,5 @@
         <li>Pick <strong>one</strong> implementation commitment for next quarter (rate step, matrix row, inspection standard).</li>
     </ol>
 
-    <p>Weekly rhythm: <a href="{{ route('operations.learn.show', ['role' => 'owner', 'article' => 'weekly-owner-review']) }}">Weekly owner review</a>. Daily habit: <a href="{{ route('operations.owner.day-review') }}">Day Review</a>.</p>
+    <p>Weekly rhythm: <a href="{{ route('operations.learn.show', ['role' => 'owner', 'article' => 'weekly-owner-review']) }}">Weekly Owner Review</a>. Daily habit: <a href="{{ route('operations.owner.day-review') }}">Day Review</a>.</p>
 </div>

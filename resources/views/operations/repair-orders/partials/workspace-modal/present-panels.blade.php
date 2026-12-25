@@ -22,7 +22,7 @@
         @csrf
         @method('PATCH')
         <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
-        <label class="form-label" for="workspace-visit-reason">Reason for visit</label>
+        <label class="form-label" for="workspace-visit-reason">Reason for Visit</label>
         <div
             class="position-relative"
             x-data="arkRoMention(@js(($priorVisitMentions['suggestions'] ?? [])))"
@@ -92,12 +92,12 @@
                 <div class="border rounded px-3 py-2 text-secondary" style="white-space: pre-wrap" x-text="originalText"></div>
             </div>
             <div class="mb-3">
-                <div class="subheader mb-1">Dragon proposal</div>
+                <div class="subheader mb-1">Dragon Proposal</div>
                 <template x-if="!editing">
                     <div class="border rounded px-3 py-2" style="white-space: pre-wrap" x-text="assist?.proposal"></div>
                 </template>
                 <template x-if="editing">
-                    <textarea x-model="editedProposal" rows="6" class="form-control" aria-label="Edited proposal"></textarea>
+                    <textarea x-model="editedProposal" rows="6" class="form-control" aria-label="Edited Proposal"></textarea>
                 </template>
             </div>
             <div class="btn-list">
@@ -159,12 +159,12 @@
                 <div class="border rounded px-3 py-2 text-secondary" style="white-space: pre-wrap" x-text="originalText"></div>
             </div>
             <div class="mb-3">
-                <div class="subheader mb-1">Dragon proposal</div>
+                <div class="subheader mb-1">Dragon Proposal</div>
                 <template x-if="!editing">
                     <div class="border rounded px-3 py-2" style="white-space: pre-wrap" x-text="assist?.proposal"></div>
                 </template>
                 <template x-if="editing">
-                    <textarea x-model="editedProposal" rows="6" class="form-control" aria-label="Edited proposal"></textarea>
+                    <textarea x-model="editedProposal" rows="6" class="form-control" aria-label="Edited Proposal"></textarea>
                 </template>
             </div>
             <div class="btn-list">
@@ -248,13 +248,13 @@
             </template>
             <template x-if="assist?.customer_readiness">
                 <div class="mb-3">
-                    <div class="subheader mb-1">Customer readiness</div>
+                    <div class="subheader mb-1">Customer Readiness</div>
                     <div style="white-space: pre-wrap" x-text="assist.customer_readiness"></div>
                 </div>
             </template>
             <template x-if="(assist?.suggested_actions || []).length">
                 <div class="mb-3">
-                    <div class="subheader mb-1">Suggested actions</div>
+                    <div class="subheader mb-1">Suggested Actions</div>
                     <ul class="mb-0 ps-3" style="list-style: disc">
                         <template x-for="item in assist.suggested_actions" :key="item">
                             <li x-text="item"></li>
@@ -275,7 +275,7 @@
 
             <template x-if="(assist?.proposals || []).length">
                 <div class="border-top pt-3 mb-3">
-                    <div class="subheader mb-2">Proposed rewrites</div>
+                    <div class="subheader mb-2">Proposed Rewrites</div>
                     <template x-for="p in assist.proposals" :key="proposalKey(p)">
                         <div class="card card-sm mb-2" x-show="! proposalState(p).skipped">
                             <div class="card-body">
@@ -317,7 +317,7 @@
                                                     x-model="proposalState(p).editedText"
                                                     rows="4"
                                                     class="form-control form-control-sm"
-                                                    aria-label="Edited proposal"
+                                                    aria-label="Edited Proposal"
                                                 ></textarea>
                                             </template>
                                         </div>
@@ -356,7 +356,7 @@
             </template>
 
             <p class="small text-secondary">Nothing changes until you Apply a proposal.</p>
-            <button type="button" class="btn" @click="reset()">Review again</button>
+            <button type="button" class="btn" @click="reset()">Review Again</button>
         </div>
     </template>
 </div>
@@ -411,7 +411,7 @@
                     ])
                 </div>
                 <div class="col-12 col-md-6">
-                    <label class="form-label" for="workspace-concern-intent-{{ $concern->id }}">Work type</label>
+                    <label class="form-label" for="workspace-concern-intent-{{ $concern->id }}">Work Type</label>
                     @include('operations.repair-orders.partials.recommendation-intent-select', [
                         'selected' => old('recommendation_intent', $concern->recommendationIntent()?->value),
                         'inputId' => 'workspace-concern-intent-'.$concern->id,
@@ -419,11 +419,11 @@
                     ])
                 </div>
                 <div class="col-12 col-md-6">
-                    <label class="form-label" for="workspace-concern-customer-states-{{ $concern->id }}">Customer states</label>
+                    <label class="form-label" for="workspace-concern-customer-states-{{ $concern->id }}">Customer States</label>
                     <textarea id="workspace-concern-customer-states-{{ $concern->id }}" name="customer_states" rows="3" class="form-control" placeholder="What the customer reported…">{{ old('customer_states', $concern->customer_states) }}</textarea>
                 </div>
                 <div class="col-12 col-md-6">
-                    <label class="form-label" for="workspace-concern-verified-findings-{{ $concern->id }}">Verified findings</label>
+                    <label class="form-label" for="workspace-concern-verified-findings-{{ $concern->id }}">Verified Findings</label>
                     <textarea id="workspace-concern-verified-findings-{{ $concern->id }}" name="verified_findings" rows="3" class="form-control" placeholder="What was verified…">{{ old('verified_findings', $concern->verified_findings) }}</textarea>
                     @include('operations.repair-orders.partials.finding-from-verified-findings-nudge', [
                         'repairOrder' => $repairOrder,
@@ -432,7 +432,7 @@
                     ])
                 </div>
                 <div class="col-12 col-md-6">
-                    <label class="form-label" for="workspace-concern-dtcs-{{ $concern->id }}">DTCs, if present</label>
+                    <label class="form-label" for="workspace-concern-dtcs-{{ $concern->id }}">DTCs, If Present</label>
                     <textarea id="workspace-concern-dtcs-{{ $concern->id }}" name="dtcs_summary" rows="2" class="form-control" placeholder="e.g. P0303 current">{{ old('dtcs_summary', $concern->dtcs_summary) }}</textarea>
                 </div>
                 <div class="col-12 col-md-6">
@@ -534,12 +534,12 @@
                     <div class="border rounded px-3 py-2 text-secondary" style="white-space: pre-wrap" x-text="originalText"></div>
                 </div>
                 <div class="mb-3">
-                    <div class="subheader mb-1">Dragon proposal</div>
+                    <div class="subheader mb-1">Dragon Proposal</div>
                     <template x-if="!editing">
                         <div class="border rounded px-3 py-2" style="white-space: pre-wrap" x-text="assist?.proposal"></div>
                     </template>
                     <template x-if="editing">
-                        <textarea x-model="editedProposal" rows="6" class="form-control" aria-label="Edited proposal"></textarea>
+                        <textarea x-model="editedProposal" rows="6" class="form-control" aria-label="Edited Proposal"></textarea>
                     </template>
                 </div>
                 <div class="btn-list">

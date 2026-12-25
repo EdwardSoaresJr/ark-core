@@ -7,7 +7,7 @@
         <div class="card-header">
             <h3 class="card-title" x-text="panelLabel"></h3>
             <div class="card-actions">
-                <button type="button" x-show="isEditing" x-cloak @click="clearSelectedCustomer()" class="btn btn-ghost-secondary">New customer</button>
+                <button type="button" x-show="isEditing" x-cloak @click="clearSelectedCustomer()" class="btn btn-ghost-secondary">New Customer</button>
             </div>
         </div>
         <form method="POST" :action="formAction" class="card-body p-2 p-md-3">
@@ -23,7 +23,7 @@
 
             <div class="row g-3">
                 <div class="col-sm-6">
-                    <label for="intake-customer-first-name" class="form-label">First name</label>
+                    <label for="intake-customer-first-name" class="form-label">First Name</label>
                     <input
                         id="intake-customer-first-name"
                         name="first_name"
@@ -36,7 +36,7 @@
                     @error('first_name')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
                 <div class="col-sm-6">
-                    <label for="intake-customer-last-name" class="form-label">Last name</label>
+                    <label for="intake-customer-last-name" class="form-label">Last Name</label>
                     <input
                         id="intake-customer-last-name"
                         name="last_name"
@@ -76,11 +76,11 @@
                 </div>
                 <div class="col-sm-8">
                     <label for="intake-customer-address-line-1" class="form-label">Address</label>
-                    <input id="intake-customer-address-line-1" name="address_line_1" x-model="addressLine1" @class(['form-control', 'is-invalid' => $fieldError('address_line_1')]) placeholder="Street address">
+                    <input id="intake-customer-address-line-1" name="address_line_1" x-model="addressLine1" @class(['form-control', 'is-invalid' => $fieldError('address_line_1')]) placeholder="Street Address">
                     @error('address_line_1')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
                 <div class="col-sm-4">
-                    <label for="intake-customer-address-line-2" class="form-label">Apt / unit / suite</label>
+                    <label for="intake-customer-address-line-2" class="form-label">Apt / Unit / Suite</label>
                     <input id="intake-customer-address-line-2" name="address_line_2" x-model="addressLine2" @class(['form-control', 'is-invalid' => $fieldError('address_line_2')]) placeholder="Unit 4B, Apt 12, Suite 200">
                     @error('address_line_2')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
@@ -100,9 +100,9 @@
                     @error('postal_code')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
                 <div class="col-sm-6">
-                    <label for="intake-customer-referral-source" class="form-label">How they heard about us</label>
+                    <label for="intake-customer-referral-source" class="form-label">How They Heard About Us</label>
                     <select id="intake-customer-referral-source" name="referral_source" x-model="referralSource" @class(['form-select', 'is-invalid' => $fieldError('referral_source')])>
-                        <option value="">Choose one</option>
+                        <option value="">Choose One</option>
                         @foreach ($referralSources as $value => $label)
                             <option value="{{ $value }}">{{ $label }}</option>
                         @endforeach
@@ -111,8 +111,8 @@
                 </div>
                 <div class="col-sm-6">
                     <div class="d-flex align-items-center gap-1 mb-2">
-                        <label for="intake-customer-type" class="form-label mb-0">Billing class</label>
-                        <x-tabler.help-tip label="Billing class help" :text="$billingClassHelp" />
+                        <label for="intake-customer-type" class="form-label mb-0">Billing Class</label>
+                        <x-tabler.help-tip label="Billing Class Help" :text="$billingClassHelp" />
                     </div>
                     <select id="intake-customer-type" name="customer_type" x-model="customerType" class="form-select">
                         @foreach ($customerTypes as $type)

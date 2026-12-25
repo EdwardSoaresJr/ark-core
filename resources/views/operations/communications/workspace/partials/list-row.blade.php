@@ -85,7 +85,7 @@
                     <span class="badge bg-secondary-lt">{{ $sourceLabel }}</span>
                 @endif
                 @if ($liveCall)
-                    <span class="badge bg-red-lt" data-comms-row-urgent>Live call</span>
+                    <span class="badge bg-red-lt" data-comms-row-urgent>Live Call</span>
                 @endif
                 @if ($showBadge)
                     <span class="badge {{ $badgeClass }}" @if ($badgeTone === 'urgent') data-comms-row-urgent @endif>{{ $badge }}</span>

@@ -14,7 +14,7 @@
                         data-ops-lightbox="{{ $attachment['url'] }}"
                         data-ops-lightbox-alt="Photo"
                         class="btn btn-ghost-secondary p-0"
-                        aria-label="Open photo"
+                        aria-label="Open Photo"
                     >
                         <img src="{{ $attachment['url'] }}" alt="Photo" class="rounded border object-cover" width="96" height="96">
                     </button>

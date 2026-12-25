@@ -80,7 +80,7 @@ final class TodayOperationalComposer
         if ($assigned['visible'] !== []) {
             $sections[] = $this->cappedSection(
                 'assigned_work',
-                'Assigned work',
+                'Assigned Work',
                 $assigned['all'],
                 self::TECH_SECTION_CAP,
                 $workboardUrl,
@@ -98,7 +98,7 @@ final class TodayOperationalComposer
         if ($blocked['visible'] !== []) {
             $sections[] = $this->cappedSection(
                 'blocked_jobs',
-                'Blocked jobs',
+                'Blocked Jobs',
                 $blocked['all'],
                 self::TECH_SECTION_CAP,
                 $workboardUrl,
@@ -116,7 +116,7 @@ final class TodayOperationalComposer
         if ($ready['visible'] !== []) {
             $sections[] = $this->cappedSection(
                 'parts_received',
-                'Parts received',
+                'Parts Received',
                 $ready['all'],
                 self::TECH_SECTION_CAP,
                 $workboardUrl,
@@ -134,7 +134,7 @@ final class TodayOperationalComposer
         if ($qc['visible'] !== []) {
             $sections[] = $this->cappedSection(
                 'inspection_followups',
-                'Inspection follow-ups',
+                'Inspection Follow-Ups',
                 $qc['all'],
                 self::TECH_SECTION_CAP,
                 $workboardUrl,
@@ -265,7 +265,7 @@ final class TodayOperationalComposer
         array $actions,
         int $cap,
         string $viewAllUrl,
-        string $viewAllLabel = 'View all',
+        string $viewAllLabel = 'View All',
     ): TodaySection {
         $total = count($actions);
 

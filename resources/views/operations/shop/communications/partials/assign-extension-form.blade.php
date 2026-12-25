@@ -45,6 +45,6 @@
     </div>
 
     <button type="submit" class="inline-flex min-h-10 items-center justify-center rounded-sm bg-slate-950 px-5 text-sm font-semibold text-white hover:bg-slate-800">
-        Use at {{ $workstation->name }}
+        Use At {{ $workstation->name }}
     </button>
 </form>

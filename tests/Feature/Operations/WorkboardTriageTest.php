@@ -85,7 +85,7 @@ test('advisor home board renders table with shop lane tabs', function () {
     $this->actingAs($advisor)
         ->get(route('operations.index'))
         ->assertOk()
-        ->assertSee('Search RO #, customer, vehicle, concern', false)
+        ->assertSee('Search RO #, Customer, Vehicle, Concern', false)
         ->assertDontSee('ops-advisor-home-cockpit', false)
         ->assertSee('Estimates', false)
         ->assertSee('Waiting Approval', false)
@@ -423,7 +423,7 @@ test('repair order index supports needs attention inventory filter', function ()
         ->get(route('operations.repair-orders.index', ['attention' => 'needs_attention']))
         ->assertOk()
         ->assertSee('Needs attention queue')
-        ->assertSee('Shop Board triage')
+        ->assertSee('Shop Board Triage')
         ->assertSee(route('operations.index', ['queue' => 'needs_attention']), false);
 
     expect($response->getContent())->toContain('NEEDS-ATTENTION-RO-AAA')
@@ -438,7 +438,7 @@ test('repair order index links back to workboard triage for lane queues', functi
     $this->actingAs($advisor)
         ->get(route('operations.repair-orders.index', ['lane' => 'shop_floor']))
         ->assertOk()
-        ->assertSee('Shop Board triage')
+        ->assertSee('Shop Board Triage')
         ->assertSee(route('operations.index', ['queue' => 'shop_floor']), false);
 });
 

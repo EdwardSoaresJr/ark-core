@@ -6,7 +6,7 @@
 
 <div class="d-flex flex-column gap-3" data-line-entry-part>
     <label class="d-block">
-        <span class="form-label">Part description</span>
+        <span class="form-label">Part Description</span>
         <input
             name="description"
             value="{{ $description ?? '' }}"
@@ -19,7 +19,7 @@
 
     @if (\App\Ark\Operations\Settings\ShopSettings::current()->customerPartAllowDescriptionOverride())
         <label class="d-block">
-            <span class="form-label">Customer description</span>
+            <span class="form-label">Customer Description</span>
             <input
                 name="customer_description"
                 value="{{ $customerDescription ?? '' }}"
@@ -34,7 +34,7 @@
         <legend class="subheader mb-2">Pricing</legend>
         <div class="row g-2">
             <label class="col-6 col-md-3">
-                <span class="form-label">Your cost</span>
+                <span class="form-label">Your Cost</span>
                 <input
                     name="part_cost"
                     x-model="cost"
@@ -46,7 +46,7 @@
                 >
             </label>
             <label class="col-6 col-md-3">
-                <span class="form-label">Parts matrix</span>
+                <span class="form-label">Parts Matrix</span>
                 <select
                     x-model="pricingSelection"
                     @change="onPricingSelectionChange($event)"
@@ -56,7 +56,7 @@
                     @foreach ($partsMatrices as $matrix)
                         <option value="{{ $matrix['key'] }}">{{ $matrix['name'] }}</option>
                     @endforeach
-                    <option value="manual">Manual price</option>
+                    <option value="manual">Manual Price</option>
                 </select>
             </label>
             <label class="col-6 col-md-3">
@@ -97,11 +97,11 @@
                 ])
             </div>
             <label class="col-sm-6">
-                <span class="form-label">Part number</span>
+                <span class="form-label">Part Number</span>
                 <input name="part_number" value="{{ $partNumber ?? '' }}" placeholder="Manufacturer or catalog #" class="form-control">
             </label>
             <label class="col-12">
-                <span class="form-label">Order note</span>
+                <span class="form-label">Order Note</span>
                 <input name="sourcing_notes" value="{{ $sourcingNotes ?? '' }}" placeholder="ETA, source, backorder, will-call…" class="form-control">
             </label>
             <div class="col-12">
@@ -115,12 +115,12 @@
                 <label class="form-check mb-0">
                     <input type="hidden" name="has_core" value="0">
                     <input type="checkbox" name="has_core" value="1" @checked((bool) ($hasCore ?? false)) @change="onCoreChargeToggle()" class="form-check-input">
-                    <span class="form-check-label">Core charge</span>
+                    <span class="form-check-label">Core Charge</span>
                 </label>
                 <label class="form-check mb-0">
                     <input type="hidden" name="save_old_part" value="0">
                     <input type="checkbox" name="save_old_part" value="1" @checked((bool) (($saveOldPart ?? false) || ($hasCore ?? false))) @change="onSaveOldPartToggle($event)" class="form-check-input">
-                    <span class="form-check-label">Save old part</span>
+                    <span class="form-check-label">Save Old Part</span>
                 </label>
             </div>
         </div>

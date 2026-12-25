@@ -64,7 +64,7 @@
                 },
             }"
         >
-            <div class="subheader">Payment portal link</div>
+            <div class="subheader">Payment Portal Link</div>
             <p class="small text-secondary mb-2">
                 Issued invoice balance only. Send from Comms on the RO or Customer Hub - preview here before texting.
             </p>
@@ -76,7 +76,7 @@
                         :disabled="copying"
                         @click="copyPortalLink()"
                     >
-                        <span x-show="! copying && ! copied">Copy payment link</span>
+                        <span x-show="! copying && ! copied">Copy Payment Link</span>
                         <span x-show="copying" x-cloak>Copying…</span>
                         <span x-show="copied" x-cloak>Copied</span>
                     </button>
@@ -85,9 +85,7 @@
                         target="_blank"
                         rel="noopener noreferrer"
                         class="btn btn-sm"
-                    >
-                        Preview customer payment
-                    </a>
+                    >Preview Customer Payment</a>
                 @elseif (filled($portalSendBlockedReason))
                     <div class="alert alert-warning mb-0 w-100">
                         <div class="fw-bold">Payment link unavailable</div>

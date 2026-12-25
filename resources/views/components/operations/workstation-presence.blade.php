@@ -56,10 +56,10 @@
                             @csrf
                             <div class="modal-status bg-primary"></div>
                             <div class="modal-body">
-                                <h2 class="modal-title mb-1" id="ws-bind-title">Where are you working?</h2>
+                                <h2 class="modal-title mb-1" id="ws-bind-title">Where Are You Working?</h2>
                                 <p class="text-secondary mb-3">Choose the station for this browser.</p>
                                 <select name="workstation_id" required class="form-select" aria-label="Station">
-                                    <option value="">Choose station…</option>
+                                    <option value="">Choose Station…</option>
                                     @foreach ($workstations as $workstation)
                                         <option value="{{ $workstation->id }}">
                                             {{ $workstation->applianceStationLabel() }}
@@ -68,7 +68,7 @@
                                 </select>
                             </div>
                             <div class="modal-footer">
-                                <button type="button" class="btn" data-ws-action="dismiss-bind">Not now</button>
+                                <button type="button" class="btn" data-ws-action="dismiss-bind">Not Now</button>
                                 <button type="submit" class="btn btn-primary">Continue</button>
                             </div>
                         </form>
@@ -86,7 +86,7 @@
                         <div class="modal-status bg-primary"></div>
                         <div class="modal-header">
                             <div class="overflow-hidden">
-                                <h2 class="modal-title" id="ws-change-pin-title">Change station PIN</h2>
+                                <h2 class="modal-title" id="ws-change-pin-title">Change Station PIN</h2>
                                 <div class="small text-secondary text-truncate">{{ auth()->user()?->name }}</div>
                             </div>
                             <button type="button" class="btn-close" data-ws-action="close-overlay" aria-label="Close"></button>
@@ -94,7 +94,7 @@
                         <div class="modal-body">
                             <p class="text-secondary">Choose a new 4-digit PIN. Confirm with your ARK password.</p>
                             <div class="mb-3">
-                                <label class="form-label" for="ws-change-pin-password">Current password</label>
+                                <label class="form-label" for="ws-change-pin-password">Current Password</label>
                                 <input
                                     id="ws-change-pin-password"
                                     type="password"
@@ -160,7 +160,7 @@
                         <div class="modal-status bg-primary"></div>
                         <div class="modal-header">
                             <div>
-                                <h2 class="modal-title" id="ws-switch-station-title">Switch station</h2>
+                                <h2 class="modal-title" id="ws-switch-station-title">Switch Station</h2>
                                 <div class="small text-secondary">Where are you working?</div>
                             </div>
                             <button type="button" class="btn-close" data-ws-action="close-overlay" aria-label="Close"></button>
@@ -182,7 +182,7 @@
                             </div>
                         </div>
                         <div class="modal-footer">
-                            <button type="submit" class="btn btn-primary w-100">Switch station</button>
+                            <button type="submit" class="btn btn-primary w-100">Switch Station</button>
                         </div>
                     </form>
                 </div>
@@ -227,7 +227,7 @@
                     <form data-ws-bind-form class="ws-presence-bind__form">
                         @csrf
                         <select name="workstation_id" required class="ws-presence-bind__select">
-                            <option value="">Choose station…</option>
+                            <option value="">Choose Station…</option>
                             @foreach ($workstations as $workstation)
                                 <option value="{{ $workstation->id }}">
                                     {{ $workstation->applianceStationLabel() }}
@@ -236,7 +236,7 @@
                         </select>
                         <div class="ws-presence-bind__actions">
                             <button type="submit" class="ws-presence-bar__btn ws-presence-bar__btn--primary ws-presence-bar__btn--ark">Continue</button>
-                            <button type="button" class="ws-presence-bar__btn" data-ws-action="dismiss-bind">Not now</button>
+                            <button type="button" class="ws-presence-bar__btn" data-ws-action="dismiss-bind">Not Now</button>
                         </div>
                     </form>
                 </div>
@@ -339,7 +339,7 @@
                             </li>
                         @endforeach
                     </ul>
-                    <button type="submit" class="ws-presence-bar__btn ws-presence-bar__btn--primary ws-presence-bar__btn--ark mt-3 w-full">Switch station</button>
+                    <button type="submit" class="ws-presence-bar__btn ws-presence-bar__btn--primary ws-presence-bar__btn--ark mt-3 w-full">Switch Station</button>
                 </form>
             </div>
         </div>

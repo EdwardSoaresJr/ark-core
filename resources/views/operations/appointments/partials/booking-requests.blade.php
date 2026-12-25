@@ -6,7 +6,7 @@
 @if ($rows !== [])
     <details class="card" data-schedule-booking-requests @if (($bookingRequests['for_day'] ?? 0) > 0 || count($rows) <= 5) open @endif>
         <summary class="card-header d-flex align-items-center gap-2" style="cursor: pointer; list-style: none">
-            <h3 class="card-title mb-0">Appointment requests</h3>
+            <h3 class="card-title mb-0">Appointment Requests</h3>
             <span class="badge bg-orange text-orange-fg" data-booking-request-count>{{ $bookingRequests['count'] }}</span>
             @if (($bookingRequests['for_day'] ?? 0) > 0)
                 <span class="text-secondary small">{{ $bookingRequests['for_day'] }} for this day</span>
@@ -26,10 +26,10 @@
                                     <span class="badge bg-azure-lt">{{ $row['location'] }}</span>
                                 @endif
                                 @if ($row['past_due'])
-                                    <span class="badge bg-red-lt">Preferred day has passed</span>
+                                    <span class="badge bg-red-lt">Preferred Day Has Passed</span>
                                 @endif
                                 @if ($row['unchecked'] !== [])
-                                    <span class="badge bg-yellow-lt" data-booking-request-unchecked>Not checked online: {{ implode(', ', $row['unchecked']) }}</span>
+                                    <span class="badge bg-yellow-lt" data-booking-request-unchecked>Not Checked Online: {{ implode(', ', $row['unchecked']) }}</span>
                                 @endif
                             </div>
                             <div class="small mt-1"><span class="fw-medium">Wants:</span> {{ $row['preference'] }} <span class="text-secondary">· received {{ $row['received'] }}</span></div>
@@ -45,7 +45,7 @@
                             @endforeach
                         </div>
                         <div class="col-12 col-lg-auto d-flex flex-wrap gap-2 align-items-start">
-                            <a href="{{ $row['schedule_url'] }}" class="btn btn-primary btn-sm" data-booking-request-schedule>Pick a time</a>
+                            <a href="{{ $row['schedule_url'] }}" class="btn btn-primary btn-sm" data-booking-request-schedule>Pick a Time</a>
                             <details class="dropdown" data-booking-request-decline>
                                 <summary class="btn btn-sm" style="list-style: none">Decline</summary>
                                 <div class="card card-sm position-absolute end-0 mt-1 shadow" style="z-index: 5; min-width: 18rem">
@@ -54,9 +54,9 @@
                                         @if (filled($focusDate))
                                             <input type="hidden" name="day" value="{{ $focusDate }}">
                                         @endif
-                                        <label class="form-label" for="decline-reason-{{ $row['id'] }}">Reason (staff only)</label>
+                                        <label class="form-label" for="decline-reason-{{ $row['id'] }}">Reason (Staff Only)</label>
                                         <input id="decline-reason-{{ $row['id'] }}" name="reason" maxlength="255" class="form-control form-control-sm" placeholder="Fully booked, outside service area…">
-                                        <button type="submit" class="btn btn-sm btn-danger mt-2 w-100">Decline request</button>
+                                        <button type="submit" class="btn btn-sm btn-danger mt-2 w-100">Decline Request</button>
                                     </form>
                                 </div>
                             </details>

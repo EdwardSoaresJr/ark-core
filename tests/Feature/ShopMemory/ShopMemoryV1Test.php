@@ -144,7 +144,7 @@ test('repair order edit renders add work workspace modal entry when surface enab
         ->assertOk()
         ->assertSee('+ Add Work', false)
         ->assertSee('Customer Concern', false)
-        ->assertSee('What would you like to add?', false)
+        ->assertSee('What Would You Like to Add?', false)
         ->assertSee('id="workspace-modal-host"', false)
         ->assertDontSee('ops-worksheet-entry-intake__trigger', false);
 });

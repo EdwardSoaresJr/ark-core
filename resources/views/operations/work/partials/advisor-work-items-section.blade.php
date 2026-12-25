@@ -35,7 +35,7 @@
                                         @endif
                                     </div>
                                 @elseif (! $isFollowUp)
-                                    <div class="subheader {{ $toneText }}">Shop task</div>
+                                    <div class="subheader {{ $toneText }}">Shop Task</div>
                                 @endif
                                 <div class="fw-medium">{{ $row['notes'] }}</div>
                                 <div class="small text-secondary">

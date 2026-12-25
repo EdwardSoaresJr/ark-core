@@ -16,7 +16,7 @@
 @endphp
 
 <div class="card mb-3">
-    <div class="card-header"><h3 class="card-title">Phone, email, address, website</h3></div>
+    <div class="card-header"><h3 class="card-title">Phone, Email, Address, Website</h3></div>
     <div class="card-body">
         @foreach ($rows as $i => $row)
             <div class="row g-2 mb-2 align-items-end" data-directory-endpoint-row>
@@ -30,7 +30,7 @@
                 </div>
                 <div class="col-6 col-md-2">
                     <label class="form-label @if ($i > 0) d-md-none @endif" for="endpoint-label-{{ $i }}">Label</label>
-                    <input id="endpoint-label-{{ $i }}" name="endpoints[{{ $i }}][label]" value="{{ $row['label'] ?? '' }}" class="form-control" placeholder="work, mobile, claims">
+                    <input id="endpoint-label-{{ $i }}" name="endpoints[{{ $i }}][label]" value="{{ $row['label'] ?? '' }}" class="form-control" placeholder="Work, Mobile, Claims">
                 </div>
                 <div class="col-12 col-md">
                     <label class="form-label @if ($i > 0) d-md-none @endif" for="endpoint-value-{{ $i }}">Value</label>

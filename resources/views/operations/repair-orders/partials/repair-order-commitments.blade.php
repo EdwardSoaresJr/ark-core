@@ -52,14 +52,14 @@
             <input type="hidden" name="type" value="{{ CommitmentType::CustomerUpdate->value }}">
 
             <div class="mb-3">
-                <label class="form-label" for="commitment-reason-{{ $repairOrder->repair_order_id }}">What we promised</label>
+                <label class="form-label" for="commitment-reason-{{ $repairOrder->repair_order_id }}">What We Promised</label>
                 <textarea
                     id="commitment-reason-{{ $repairOrder->repair_order_id }}"
                     name="reason"
                     rows="2"
                     required
                     maxlength="500"
-                    placeholder="Warranty callback promised"
+                    placeholder="Warranty Callback Promised"
                     class="form-control"
                 >{{ old('reason') }}</textarea>
             </div>
@@ -89,7 +89,7 @@
                 </div>
             </div>
 
-            <button type="submit" class="btn btn-primary">Record commitment</button>
+            <button type="submit" class="btn btn-primary">Record Commitment</button>
         </form>
     @endif
 </section>

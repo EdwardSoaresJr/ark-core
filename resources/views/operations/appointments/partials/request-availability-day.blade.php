@@ -12,7 +12,7 @@
     <div class="card card-sm" data-schedule-request-availability>
         <div class="card-body d-flex flex-wrap align-items-start justify-content-between gap-3">
             <div class="min-w-0">
-                <div class="subheader">Appointment requests</div>
+                <div class="subheader">Appointment Requests</div>
                 <div class="fw-medium">
                     @if ($requestable)
                         Accepting public requests this day
@@ -45,7 +45,7 @@
                             <input type="hidden" name="view" value="{{ $boardView }}">
                         @endif
                         <div>
-                            <label class="form-label small mb-1" for="schedule-request-reason">Reason (optional)</label>
+                            <label class="form-label small mb-1" for="schedule-request-reason">Reason (Optional)</label>
                             <input
                                 id="schedule-request-reason"
                                 type="text"
@@ -55,7 +55,7 @@
                                 class="form-control form-control-sm"
                             >
                         </div>
-                        <button type="submit" class="btn btn-sm btn-warning">Disable appointment requests</button>
+                        <button type="submit" class="btn btn-sm btn-warning">Disable Appointment Requests</button>
                     </form>
                 @else
                     <form method="POST" action="{{ route('operations.appointments.request-availability') }}">
@@ -68,7 +68,7 @@
                         @if ($boardView)
                             <input type="hidden" name="view" value="{{ $boardView }}">
                         @endif
-                        <button type="submit" class="btn btn-sm btn-success">Accept appointment requests this day</button>
+                        <button type="submit" class="btn btn-sm btn-success">Accept Appointment Requests This Day</button>
                     </form>
                 @endif
 
@@ -83,7 +83,7 @@
                         @if ($boardView)
                             <input type="hidden" name="view" value="{{ $boardView }}">
                         @endif
-                        <button type="submit" class="btn btn-sm">Clear override</button>
+                        <button type="submit" class="btn btn-sm">Clear Override</button>
                     </form>
                 @endif
             </div>

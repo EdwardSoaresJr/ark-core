@@ -40,7 +40,7 @@
                 Not saved until you create the concern. Refreshing now discards typed text.
             </p>
         @endunless
-        <label class="visually-hidden" for="scope-entry-summary">Add concern</label>
+        <label class="visually-hidden" for="scope-entry-summary">Add Concern</label>
         <div class="position-relative">
             <textarea
                 id="scope-entry-summary"
@@ -63,7 +63,7 @@
                 class="dropdown-menu w-100 top-100 start-0 mt-1"
                 :class="{ show: mentionOpen && mentionMatches.length > 0 }"
                 role="listbox"
-                aria-label="Previous visits"
+                aria-label="Previous Visits"
                 data-scope-entry-mentions
             >
                 <template x-for="(row, index) in mentionMatches" :key="row.number">
@@ -85,12 +85,12 @@
                 :class="{ show: suggestionsOpen && hasMatches }"
                 @click.outside="suggestionsOpen = false; activeSuggestionIndex = -1"
                 role="listbox"
-                aria-label="Shop Memory suggestions"
+                aria-label="Shop Memory Suggestions"
                 data-scope-entry-suggestions
             >
                 <template x-if="featured?.summary">
                     <div>
-                        <h6 class="dropdown-header">Most common at your shop</h6>
+                        <h6 class="dropdown-header">Most Common at Your Shop</h6>
                         <button
                             type="button"
                             class="dropdown-item text-wrap fw-medium"

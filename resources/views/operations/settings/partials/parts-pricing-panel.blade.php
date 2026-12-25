@@ -258,18 +258,18 @@
         </div>
         <div class="d-flex flex-wrap gap-2 align-items-center">
             <div class="small text-secondary" x-text="statusText" role="status"></div>
-            <a href="{{ $partsPricingLearnMore }}" class="btn btn-sm btn-outline-secondary">Pricing guide</a>
+            <a href="{{ $partsPricingLearnMore }}" class="btn btn-sm btn-outline-secondary">Pricing Guide</a>
         </div>
     </div>
 
     <div class="ops-parts-pricing-status" role="status">
         <div class="ops-parts-pricing-status__cell">
-            <div class="ops-parts-pricing-status__label"><span class="ops-parts-pricing-dot" aria-hidden="true"></span>Active pricing · <span x-text="strategy.defaultName || 'Parts'"></span></div>
+            <div class="ops-parts-pricing-status__label"><span class="ops-parts-pricing-dot" aria-hidden="true"></span>Active Pricing · <span x-text="strategy.defaultName || 'Parts'"></span></div>
             <strong x-text="activeStrategyLabel()"></strong>
             <div class="small text-secondary">Used on new part lines today</div>
         </div>
         <div class="ops-parts-pricing-status__cell">
-            <div class="ops-parts-pricing-status__label"><span class="ops-parts-pricing-dot" :class="hasUnsavedEdits() ? 'is-unsaved' : 'is-draft'" aria-hidden="true"></span><span x-text="hasUnsavedEdits() ? 'Unsaved changes' : 'Saved draft'"></span> · <span x-text="strategy.defaultName || 'Parts'"></span></div>
+            <div class="ops-parts-pricing-status__label"><span class="ops-parts-pricing-dot" :class="hasUnsavedEdits() ? 'is-unsaved' : 'is-draft'" aria-hidden="true"></span><span x-text="hasUnsavedEdits() ? 'Unsaved Changes' : 'Saved Draft'"></span> · <span x-text="strategy.defaultName || 'Parts'"></span></div>
             <strong x-text="draftStrategyLabel()"></strong>
             <div class="small text-secondary" x-text="hasUnsavedEdits() ? 'Unsaved edits are not stored until Save Draft.' : 'Drafts do not change live prices.'"></div>
         </div>
@@ -298,7 +298,7 @@
     </ul>
 
     <details class="mb-3">
-        <summary class="fw-medium">How parts pricing works</summary>
+        <summary class="fw-medium">How Parts Pricing Works</summary>
         <div class="small mt-2">
             <p class="mb-2">A part that costs $100 and sells for $150 has $50 gross profit. Markup is 50% because $50 ÷ $100. Gross margin is 33.33% because $50 ÷ $150. Those percentages differ because markup uses cost and margin uses selling price.</p>
             <p class="mb-2"><strong>Parts Matrix</strong> is the traditional bracket method. Choose it when the shop already prices by cost bands. <strong>Target Gross Margin</strong> aims for one margin on every part. A $100 part at 40% margin sells for $166.67. <strong>Progressive Pricing</strong> follows reference selling prices so nearby costs do not jump at a bracket edge.</p>
@@ -325,7 +325,7 @@
         <div class="ops-parts-pricing-rules-detail">
             <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
                 <div>
-                    <h3 class="h3 mb-1">Configure pricing rules</h3>
+                    <h3 class="h3 mb-1">Configure Pricing Rules</h3>
                     <p class="text-secondary small mb-0">Choose the pricing group, then configure its draft method. Only the controls for that method are shown.</p>
                 </div>
             </div>
@@ -333,8 +333,8 @@
             <div class="ops-parts-pricing-groupbar">
                 <div>
                     <label class="form-label" for="parts-pricing-group">
-                        Pricing group
-                        <x-operations.question-help label="Pricing groups" text="A pricing group prices parts assigned to it. Select a group to edit that group’s draft. Dedicated category rules can replace the assigned group for matching parts." :learn-more="$partsPricingLearnMore" />
+                        Pricing Group
+                        <x-operations.question-help label="Pricing Groups" text="A pricing group prices parts assigned to it. Select a group to edit that group’s draft. Dedicated category rules can replace the assigned group for matching parts." :learn-more="$partsPricingLearnMore" />
                     </label>
                     <select
                         id="parts-pricing-group"
@@ -348,7 +348,7 @@
                         </template>
                     </select>
                 </div>
-                <button type="button" class="btn btn-outline-secondary" @click="openManageGroups()">Manage groups</button>
+                <button type="button" class="btn btn-outline-secondary" @click="openManageGroups()">Manage Groups</button>
                 <div class="ms-lg-auto small text-secondary">
                     Selected group: <strong x-text="currentMatrix()?.name || 'Pricing group'"></strong><br>
                     Active: <strong x-text="methodLabel(currentMatrix()?.pricing_method || 'matrix')"></strong>
@@ -361,7 +361,7 @@
                     <div class="mb-3">
                         <label class="form-label" for="parts-pricing-method">
                             Pricing Method
-                            <x-operations.question-help label="Pricing methods" text="Parts Matrix uses cost brackets. Target Gross Margin aims for one margin. Progressive Pricing follows reference selling prices. A $100 part sold for $150 has 50% markup and 33.33% margin." :learn-more="$partsPricingLearnMore" />
+                            <x-operations.question-help label="Pricing Methods" text="Parts Matrix uses cost brackets. Target Gross Margin aims for one margin. Progressive Pricing follows reference selling prices. A $100 part sold for $150 has 50% markup and 33.33% margin." :learn-more="$partsPricingLearnMore" />
                         </label>
                         <select id="parts-pricing-method" class="form-select" x-model="method" @change="queuePreview()">
                             <option value="matrix">Parts Matrix</option>
@@ -373,11 +373,11 @@
                     <div class="mb-3">
                         <label class="form-label" for="parts-pricing-preset">
                             Preset
-                            <x-operations.question-help label="Pricing presets" text="A preset is an editable starting point for the selected pricing method and group. Loading it changes only this draft. Save Draft to keep the proposal. It does not activate pricing or change other categories." :learn-more="$partsPricingLearnMore" />
+                            <x-operations.question-help label="Pricing Presets" text="A preset is an editable starting point for the selected pricing method and group. Loading it changes only this draft. Save Draft to keep the proposal. It does not activate pricing or change other categories." :learn-more="$partsPricingLearnMore" />
                         </label>
                         <div class="input-group">
                             <select id="parts-pricing-preset" class="form-select" x-model="presetKey">
-                                <option value="">Select a preset</option>
+                                <option value="">Select a Preset</option>
                                 <template x-for="preset in groupPresets()" :key="preset.key">
                                     <option :value="preset.key" x-text="preset.name"></option>
                                 </template>
@@ -410,8 +410,8 @@
 
                     <div x-show="method === 'progressive'" x-cloak>
                         <label class="form-label" for="parts-pricing-adjustment">
-                            Gross profit adjustment
-                            <x-operations.question-help class="ops-parts-pricing-adjustment-help" label="Gross profit adjustment" :learn-more="$partsPricingLearnMore">
+                            Gross Profit Adjustment
+                            <x-operations.question-help class="ops-parts-pricing-adjustment-help" label="Gross Profit Adjustment" :learn-more="$partsPricingLearnMore">
                                 Adjust how much gross profit you earn from your selected pricing curve without changing its reference points.
                                 <ul>
                                     <li>100% — Keep the original gross profit.</li>
@@ -435,8 +435,8 @@
                 <div class="ops-parts-pricing-surface">
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                         <div class="fw-medium">
-                            Live price preview
-                            <x-operations.question-help label="Live price preview" text="Uses the selected pricing group and the current draft. Category-specific policies are shown under Categories." :learn-more="$partsPricingLearnMore" />
+                            Live Price Preview
+                            <x-operations.question-help label="Live Price Preview" text="Uses the selected pricing group and the current draft. Category-specific policies are shown under Categories." :learn-more="$partsPricingLearnMore" />
                         </div>
                         <label class="d-flex align-items-center gap-2 mb-0 small" for="parts-pricing-rules-cost">
                             Cost ($)
@@ -445,11 +445,11 @@
                     </div>
                     <div class="ops-parts-pricing-kpis">
                         <div>
-                            <div class="small text-secondary">Active selling price</div>
+                            <div class="small text-secondary">Active Selling Price</div>
                             <strong x-text="money(partPreview?.current?.suggested_price_cents)"></strong>
                         </div>
                         <div>
-                            <div class="small text-secondary">Draft selling price</div>
+                            <div class="small text-secondary">Draft Selling Price</div>
                             <strong x-text="money(preview?.suggested_price_cents)"></strong>
                             <div class="small" x-text="previewDeltaLabel()"></div>
                         </div>
@@ -458,24 +458,24 @@
                         <table class="table table-sm mb-2">
                             <thead>
                                 <tr>
-                                    <th>Per part</th>
+                                    <th>Per Part</th>
                                     <th class="text-end">Active</th>
                                     <th class="text-end">Draft</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <tr>
-                                    <th scope="row">Acquisition cost</th>
+                                    <th scope="row">Acquisition Cost</th>
                                     <td class="text-end" x-text="moneyFromDollars(previewCost)"></td>
                                     <td class="text-end" x-text="moneyFromDollars(previewCost)"></td>
                                 </tr>
                                 <tr>
-                                    <th scope="row">Gross profit</th>
+                                    <th scope="row">Gross Profit</th>
                                     <td class="text-end" x-text="money(partPreview?.current?.gross_profit_cents)"></td>
                                     <td class="text-end" x-text="money(preview?.gross_profit_cents)"></td>
                                 </tr>
                                 <tr>
-                                    <th scope="row">Gross margin</th>
+                                    <th scope="row">Gross Margin</th>
                                     <td class="text-end" x-text="percent(partPreview?.current?.margin_percentage)"></td>
                                     <td class="text-end" x-text="percent(preview?.margin_percentage)"></td>
                                 </tr>
@@ -499,12 +499,12 @@
                                 </thead>
                                 <tbody>
                                     <tr>
-                                        <th scope="row">Selling price</th>
+                                        <th scope="row">Selling Price</th>
                                         <td class="text-end" x-text="money(adjustmentExample?.original?.suggested_price_cents)"></td>
                                         <td class="text-end" x-text="money(adjustmentExample?.adjusted?.suggested_price_cents)"></td>
                                     </tr>
                                     <tr>
-                                        <th scope="row">Gross profit</th>
+                                        <th scope="row">Gross Profit</th>
                                         <td class="text-end" x-text="money(adjustmentExample?.original?.gross_profit_cents)"></td>
                                         <td class="text-end" x-text="money(adjustmentExample?.adjusted?.gross_profit_cents)"></td>
                                     </tr>
@@ -520,20 +520,20 @@
             <div class="ops-parts-pricing-surface mb-3" x-show="curve.length" x-cloak>
                 <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
                     <div>
-                        <div class="fw-medium">Pricing curve</div>
+                        <div class="fw-medium">Pricing Curve</div>
                         <div class="small text-secondary">Active versus draft for <span x-text="currentMatrix()?.name || 'the selected group'"></span></div>
                     </div>
                     <div class="d-flex flex-wrap gap-2">
-                        <select id="parts-pricing-chart-view" class="form-select form-select-sm w-auto" x-model="chartView" @change="queuePreview(); $nextTick(() => renderChartPoints())" aria-label="Chart view">
-                            <option value="sell">Selling price by acquisition cost</option>
-                            <option value="margin">Gross margin by acquisition cost</option>
-                            <option value="markup">Markup by acquisition cost</option>
+                        <select id="parts-pricing-chart-view" class="form-select form-select-sm w-auto" x-model="chartView" @change="queuePreview(); $nextTick(() => renderChartPoints())" aria-label="Chart View">
+                            <option value="sell">Selling Price by Acquisition Cost</option>
+                            <option value="margin">Gross Margin by Acquisition Cost</option>
+                            <option value="markup">Markup by Acquisition Cost</option>
                         </select>
-                        <select id="parts-pricing-chart-range" class="form-select form-select-sm w-auto" x-model="chartRange" @change="queuePreview()" aria-label="Cost range">
-                            <option value="inexpensive">Inexpensive parts</option>
-                            <option value="replacement">General replacement parts</option>
-                            <option value="expensive">Expensive assemblies</option>
-                            <option value="all">All sampled costs</option>
+                        <select id="parts-pricing-chart-range" class="form-select form-select-sm w-auto" x-model="chartRange" @change="queuePreview()" aria-label="Cost Range">
+                            <option value="inexpensive">Inexpensive Parts</option>
+                            <option value="replacement">General Replacement Parts</option>
+                            <option value="expensive">Expensive Assemblies</option>
+                            <option value="all">All Sampled Costs</option>
                         </select>
                     </div>
                 </div>
@@ -542,7 +542,7 @@
                     <span><span class="ops-parts-pricing-legend adjusted"></span> Draft</span>
                     <span x-show="activeCurve.length"><span class="ops-parts-pricing-legend active"></span> Active</span>
                 </div>
-                <svg class="ops-parts-pricing-chart" viewBox="0 0 640 250" role="img" :aria-label="'Pricing chart for ' + (currentMatrix()?.name || 'the selected group')">
+                <svg class="ops-parts-pricing-chart" viewBox="0 0 640 250" role="img" :aria-label="'Pricing Chart for ' + (currentMatrix()?.name || 'The Selected Group')">
                     <line class="axis" x1="78" y1="16" x2="78" y2="196"></line>
                     <line class="axis" x1="78" y1="196" x2="612" y2="196"></line>
                     <text x="72" y="20" text-anchor="end" x-text="chartMaxValueLabel()"></text>
@@ -551,7 +551,7 @@
                     <text x="78" y="216" x-text="chartMinCostLabel()"></text>
                     <text x="345" y="216" text-anchor="middle" x-text="chartMidCostLabel()"></text>
                     <text x="612" y="216" text-anchor="end" x-text="chartMaxCostLabel()"></text>
-                    <text x="300" y="240">Acquisition cost</text>
+                    <text x="300" y="240">Acquisition Cost</text>
                     <text transform="translate(14 150) rotate(-90)" x-text="chartViewLabel()"></text>
                     <polyline class="baseline" :points="baselinePolyline"></polyline>
                     <polyline class="adjusted" :points="adjustedPolyline"></polyline>
@@ -559,7 +559,7 @@
                     <g x-ref="chartPoints"></g>
                 </svg>
                 <div class="small mt-2" x-show="inspectedPoint" x-cloak>
-                    Acquisition cost <strong x-text="money(inspectedPoint?.cost_cents)"></strong>
+                    Acquisition Cost <strong x-text="money(inspectedPoint?.cost_cents)"></strong>
                     · Selling price <strong x-text="money(inspectedPoint?.sell_cents)"></strong>
                     · Gross profit <strong x-text="money(inspectedPoint?.gross_profit_cents)"></strong>
                     · Markup <strong x-text="percent(inspectedPoint?.markup)"></strong>
@@ -568,28 +568,28 @@
             </div>
 
             <details class="ops-parts-pricing-surface mb-3" x-show="method === 'matrix'" x-cloak open>
-                <summary class="fw-medium">Draft cost brackets</summary>
+                <summary class="fw-medium">Draft Cost Brackets</summary>
                 <p class="small text-secondary mt-2">Markup is what you set. Margin is calculated from that markup. These brackets stay unpublished until activation.</p>
                 <div class="d-flex justify-content-end mb-2">
-                    <button type="button" class="btn btn-sm btn-outline-secondary" @click="addDraftRow()">Add bracket</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" @click="addDraftRow()">Add Bracket</button>
                 </div>
                 <div class="table-responsive">
                     <table class="table table-sm align-middle">
                         <thead>
                             <tr>
-                                <th>From cost</th>
-                                <th>To cost</th>
+                                <th>From Cost</th>
+                                <th>To Cost</th>
                                 <th>Markup</th>
-                                <th>Gross margin</th>
+                                <th>Gross Margin</th>
                                 <th></th>
                             </tr>
                         </thead>
                         <tbody>
                             <template x-for="(row, index) in draftRows" :key="'draft-row-' + index">
                                 <tr>
-                                    <td><input class="form-control form-control-sm" inputmode="decimal" x-model="row.min_cost" @input="queuePreview()" :aria-label="'Bracket start ' + (index + 1)"></td>
-                                    <td><input class="form-control form-control-sm" inputmode="decimal" x-model="row.max_cost" @input="queuePreview()" :aria-label="'Bracket end ' + (index + 1)"></td>
-                                    <td><input class="form-control form-control-sm" inputmode="decimal" x-model="row.markup_percentage" @input="queuePreview()" :aria-label="'Bracket markup ' + (index + 1)"></td>
+                                    <td><input class="form-control form-control-sm" inputmode="decimal" x-model="row.min_cost" @input="queuePreview()" :aria-label="'Bracket Start ' + (index + 1)"></td>
+                                    <td><input class="form-control form-control-sm" inputmode="decimal" x-model="row.max_cost" @input="queuePreview()" :aria-label="'Bracket End ' + (index + 1)"></td>
+                                    <td><input class="form-control form-control-sm" inputmode="decimal" x-model="row.markup_percentage" @input="queuePreview()" :aria-label="'Bracket Markup ' + (index + 1)"></td>
                                     <td><span class="ops-parts-pricing-calculated" x-text="bracketMargin(row)"></span></td>
                                     <td class="text-end">
                                         <button type="button" class="btn btn-sm btn-outline-secondary" @click="removeDraftRow(index)" :disabled="draftRows.length <= 1">Remove</button>
@@ -602,32 +602,32 @@
             </details>
 
             <details class="ops-parts-pricing-surface mb-3" x-show="method === 'progressive'" x-cloak open>
-                <summary class="fw-medium">Reference points</summary>
+                <summary class="fw-medium">Reference Points</summary>
                 <p class="small text-secondary mt-2">
                     Reference points are example selling prices at selected costs. ARK interpolates between them. They are not brackets.
                     <x-operations.question-help label="Progressive Pricing" text="ARK interpolates selling price between reference points. Costs above the last point continue that point’s selling-price-to-cost ratio." :learn-more="$partsPricingLearnMore" />
                 </p>
                 <div class="d-flex justify-content-end mb-2">
-                    <button type="button" class="btn btn-sm btn-outline-secondary" @click="addPoint()">Add reference point</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" @click="addPoint()">Add Reference Point</button>
                 </div>
                 <div class="table-responsive">
                     <table class="table table-sm align-middle">
                         <thead>
                             <tr>
-                                <th>Acquisition cost <x-operations.question-help label="Acquisition cost" text="What the shop paid for the part. A $100 acquisition cost is the starting point for profit, markup, and margin." /></th>
-                                <th>Baseline sell <x-operations.question-help label="Baseline selling price" text="Each row is a reference selling price at that acquisition cost. A $50 cost selling for $90 and a $100 cost selling for $150 means a $75 part is priced halfway between those selling prices before any gross profit adjustment. These cells are editable." /></th>
-                                <th>Adjusted sell <x-operations.question-help label="Adjusted selling price" text="Calculated selling price after the gross profit adjustment. This is not typed in." /></th>
-                                <th>Gross profit <x-operations.question-help label="Gross profit dollars" text="Adjusted selling price minus acquisition cost. These figures use the adjusted price." /></th>
-                                <th>Gross margin <x-operations.question-help label="Gross margin percentage" text="Gross profit divided by selling price. These figures use the adjusted price." /></th>
-                                <th>Markup <x-operations.question-help label="Markup percentage" text="Gross profit divided by acquisition cost. These figures use the adjusted price." /></th>
+                                <th>Acquisition Cost <x-operations.question-help label="Acquisition Cost" text="What the shop paid for the part. A $100 acquisition cost is the starting point for profit, markup, and margin." /></th>
+                                <th>Baseline Sell <x-operations.question-help label="Baseline Selling Price" text="Each row is a reference selling price at that acquisition cost. A $50 cost selling for $90 and a $100 cost selling for $150 means a $75 part is priced halfway between those selling prices before any gross profit adjustment. These cells are editable." /></th>
+                                <th>Adjusted Sell <x-operations.question-help label="Adjusted Selling Price" text="Calculated selling price after the gross profit adjustment. This is not typed in." /></th>
+                                <th>Gross Profit <x-operations.question-help label="Gross Profit Dollars" text="Adjusted selling price minus acquisition cost. These figures use the adjusted price." /></th>
+                                <th>Gross Margin <x-operations.question-help label="Gross Margin Percentage" text="Gross profit divided by selling price. These figures use the adjusted price." /></th>
+                                <th>Markup <x-operations.question-help label="Markup Percentage" text="Gross profit divided by acquisition cost. These figures use the adjusted price." /></th>
                                 <th></th>
                             </tr>
                         </thead>
                         <tbody>
                             <template x-for="(point, index) in points" :key="index">
                                 <tr>
-                                    <td><input class="form-control form-control-sm" inputmode="decimal" x-model="point.cost" @input="queuePreview()" :aria-label="'Acquisition cost ' + (index + 1)"></td>
-                                    <td><input class="form-control form-control-sm" inputmode="decimal" x-model="point.sell" @input="queuePreview()" :aria-label="'Baseline selling price ' + (index + 1)"></td>
+                                    <td><input class="form-control form-control-sm" inputmode="decimal" x-model="point.cost" @input="queuePreview()" :aria-label="'Acquisition Cost ' + (index + 1)"></td>
+                                    <td><input class="form-control form-control-sm" inputmode="decimal" x-model="point.sell" @input="queuePreview()" :aria-label="'Baseline Selling Price ' + (index + 1)"></td>
                                     <td><span class="ops-parts-pricing-calculated" x-text="adjustedSell(point, index)"></span></td>
                                     <td><span class="ops-parts-pricing-calculated" x-text="adjustedProfit(point, index)"></span></td>
                                     <td><span class="ops-parts-pricing-calculated" x-text="adjustedMargin(point, index)"></span></td>
@@ -657,7 +657,7 @@
         <div class="ops-parts-category-drawer__backdrop" @click="manageGroupsOpen = false"></div>
         <div class="ops-parts-category-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="parts-manage-groups-title">
             <div class="d-flex justify-content-between align-items-center border-bottom p-3">
-                <h2 class="h3 mb-0" id="parts-manage-groups-title">Manage pricing groups</h2>
+                <h2 class="h3 mb-0" id="parts-manage-groups-title">Manage Pricing Groups</h2>
                 <button type="button" class="btn btn-sm btn-outline-secondary" @click="manageGroupsOpen = false">Close</button>
             </div>
             <div class="ops-parts-category-drawer__body">
@@ -668,22 +668,22 @@
                             <strong x-text="matrix.name"></strong>
                             <span class="badge bg-secondary-lt" x-show="matrix.key === strategy.defaultKey" x-cloak>Default</span>
                         </div>
-                        <label class="form-label" :for="'parts-group-name-' + matrix.key">Group name</label>
+                        <label class="form-label" :for="'parts-group-name-' + matrix.key">Group Name</label>
                         <input class="form-control mb-2" maxlength="64" :id="'parts-group-name-' + matrix.key" x-model="matrix.name">
                         <p class="small mb-2">
                             Active: <span x-text="methodLabel(matrix.pricing_method || 'matrix')"></span>
                             · Draft: <span x-text="groupDraftMethodLabel(matrix)"></span>
                         </p>
                         <div class="d-flex flex-wrap gap-2">
-                            <button type="button" class="btn btn-sm btn-outline-secondary" @click="makeDefaultGroup(matrix.key)" :disabled="matrix.key === strategy.defaultKey">Make default</button>
-                            <button type="button" class="btn btn-sm btn-outline-danger" x-show="canDeleteGroup(matrix)" x-cloak @click="openGroupDelete(matrix)">Delete group…</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" @click="makeDefaultGroup(matrix.key)" :disabled="matrix.key === strategy.defaultKey">Make Default</button>
+                            <button type="button" class="btn btn-sm btn-outline-danger" x-show="canDeleteGroup(matrix)" x-cloak @click="openGroupDelete(matrix)">Delete Group…</button>
                         </div>
                         <div class="mt-2" x-show="deleteGroupKey === matrix.key" x-cloak>
                             <p class="small mb-2">Type <strong x-text="matrix.name"></strong> to permanently delete this group. Billing classes using it fall back to the shop default. Existing part lines keep stored pricing.</p>
-                            <input class="form-control mb-2" x-model="deleteGroupTypedName" autocomplete="off" :aria-label="'Confirm delete ' + matrix.name">
+                            <input class="form-control mb-2" x-model="deleteGroupTypedName" autocomplete="off" :aria-label="'Confirm Delete ' + matrix.name">
                             <div class="d-flex gap-2">
                                 <button type="button" class="btn btn-sm" @click="cancelGroupDelete()">Cancel</button>
-                                <button type="button" class="btn btn-sm btn-danger" :disabled="deleteGroupTypedName.trim() !== (matrix.name || '').trim()" @click="submitGroupDelete()">Delete permanently</button>
+                                <button type="button" class="btn btn-sm btn-danger" :disabled="deleteGroupTypedName.trim() !== (matrix.name || '').trim()" @click="submitGroupDelete()">Delete Permanently</button>
                             </div>
                         </div>
                     </div>
@@ -691,7 +691,7 @@
             </div>
             <div class="border-top p-3 d-flex justify-content-end gap-2">
                 <button type="button" class="btn btn-outline-secondary" @click="manageGroupsOpen = false">Cancel</button>
-                <button type="button" class="btn btn-primary" @click="saveGroupMetadata()">Save group names</button>
+                <button type="button" class="btn btn-primary" @click="saveGroupMetadata()">Save Group Names</button>
             </div>
         </div>
     </div>
@@ -699,34 +699,34 @@
     <section id="parts-pricing-panel-categories" role="tabpanel" aria-labelledby="parts-pricing-tab-categories" x-show="pricingTab === 'categories'" x-cloak>
         <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
             <div>
-                <h3 class="h3 mb-1">Category pricing</h3>
+                <h3 class="h3 mb-1">Category Pricing</h3>
                 <p class="text-secondary small mb-0">
                     Keep the assigned pricing rule or set a dedicated policy for matching parts. Other categories inherit their assigned group.
-                    <x-operations.question-help label="Inherited versus dedicated category rules" text="Use assigned pricing rule keeps the group method. A dedicated rule prices only matching parts. A battery at 50% markup is a flat markup, not a full bracket matrix." :learn-more="$partsPricingLearnMore" />
+                    <x-operations.question-help label="Inherited Versus Dedicated Category Rules" text="Use assigned pricing rule keeps the group method. A dedicated rule prices only matching parts. A battery at 50% markup is a flat markup, not a full bracket matrix." :learn-more="$partsPricingLearnMore" />
                 </p>
             </div>
             <label class="form-check mb-0">
                 <input class="form-check-input" type="checkbox" x-model="showArchivedCategories">
-                <span class="form-check-label">Show archived</span>
+                <span class="form-check-label">Show Archived</span>
             </label>
         </div>
         <div class="d-flex flex-wrap gap-2 mb-3">
-            <input class="form-control" style="max-width: 16rem;" placeholder="Search categories" x-model="categoryQuery" aria-label="Search categories">
-            <select class="form-select" style="max-width: 14rem;" x-model="categoryFilter" aria-label="Category filter">
-                <option value="all">All categories</option>
-                <option value="dedicated">Dedicated draft rules</option>
-                <option value="inherited">Inherited rules</option>
+            <input class="form-control" style="max-width: 16rem;" placeholder="Search Categories" x-model="categoryQuery" aria-label="Search Categories">
+            <select class="form-select" style="max-width: 14rem;" x-model="categoryFilter" aria-label="Category Filter">
+                <option value="all">All Categories</option>
+                <option value="dedicated">Dedicated Draft Rules</option>
+                <option value="inherited">Inherited Rules</option>
             </select>
         </div>
 
         <div class="table-responsive mb-3">
             <table class="table table-sm align-middle">
-                <caption class="visually-hidden">Category pricing policies</caption>
+                <caption class="visually-hidden">Category Pricing Policies</caption>
                 <thead>
                     <tr>
                         <th>Category</th>
-                        <th>Active rule</th>
-                        <th>Draft rule</th>
+                        <th>Active Rule</th>
+                        <th>Draft Rule</th>
                         <th></th>
                     </tr>
                 </thead>
@@ -754,18 +754,18 @@
 
         <div class="row g-3 mb-3">
             <div class="col-12 col-md-4">
-                <label class="form-label" for="parts-category-custom-name">Add a category</label>
-                <input id="parts-category-custom-name" class="form-control" x-model="customCategoryName" placeholder="Category name">
+                <label class="form-label" for="parts-category-custom-name">Add a Category</label>
+                <input id="parts-category-custom-name" class="form-control" x-model="customCategoryName" placeholder="Category Name">
             </div>
             <div class="col-12 col-md-5">
                 <label class="form-label" for="parts-category-custom-keywords">
-                    Classification keywords
-                    <x-operations.question-help label="Classification keywords" text="ARK matches these words in the part description already on the line. Advisors do not enter a category. Built-in matches still take precedence." :learn-more="$partsPricingLearnMore" />
+                    Classification Keywords
+                    <x-operations.question-help label="Classification Keywords" text="ARK matches these words in the part description already on the line. Advisors do not enter a category. Built-in matches still take precedence." :learn-more="$partsPricingLearnMore" />
                 </label>
                 <input id="parts-category-custom-keywords" class="form-control" x-model="customCategoryKeywords" placeholder="Optional keywords, comma separated">
             </div>
             <div class="col-12 col-md-3 d-flex align-items-end">
-                <button type="button" class="btn btn-outline-secondary" @click="addCustomCategory()">Add category</button>
+                <button type="button" class="btn btn-outline-secondary" @click="addCustomCategory()">Add Category</button>
             </div>
         </div>
         <div class="d-flex flex-wrap gap-2">
@@ -782,38 +782,38 @@
                 </div>
                 <div class="ops-parts-category-drawer__body">
                     <div class="mb-3">
-                        <label class="form-label" for="parts-category-edit-name">Category name</label>
+                        <label class="form-label" for="parts-category-edit-name">Category Name</label>
                         <input id="parts-category-edit-name" class="form-control" :value="editingCategory()?.name" @input="updateEditingCategory('name', $event.target.value)">
                     </div>
                     <dl class="row small mb-3">
-                        <dt class="col-5">Active pricing rule</dt>
+                        <dt class="col-5">Active Pricing Rule</dt>
                         <dd class="col-7" x-text="activeCategoryLabel(editingCategory()?.key)"></dd>
-                        <dt class="col-5">Proposed pricing rule</dt>
+                        <dt class="col-5">Proposed Pricing Rule</dt>
                         <dd class="col-7" x-text="draftCategoryLabel(editingCategory())"></dd>
-                        <dt class="col-5">Inherited method</dt>
+                        <dt class="col-5">Inherited Method</dt>
                         <dd class="col-7" x-text="inheritedMethodLabel()"></dd>
                     </dl>
                     <div class="mb-3">
                         <label class="form-label" for="parts-category-edit-policy">
-                            Draft rule
-                            <x-operations.question-help label="Use assigned pricing rule" text="Use assigned pricing rule follows the pricing group method. Dedicated rules apply only to matching parts." :learn-more="$partsPricingLearnMore" />
+                            Draft Rule
+                            <x-operations.question-help label="Use Assigned Pricing Rule" text="Use assigned pricing rule follows the pricing group method. Dedicated rules apply only to matching parts." :learn-more="$partsPricingLearnMore" />
                         </label>
                         <select id="parts-category-edit-policy" class="form-select" :value="editingCategory()?.policy" @change="updateEditingCategory('policy', $event.target.value)">
-                            <option value="inherit">Use assigned pricing rule</option>
+                            <option value="inherit">Use Assigned Pricing Rule</option>
                             <option value="matrix">Parts Matrix</option>
                             <option value="target_gross_margin">Target Gross Margin</option>
                             <option value="progressive">Progressive Pricing</option>
-                            <option value="preserve_historical">Preserve historical prices</option>
+                            <option value="preserve_historical">Preserve Historical Prices</option>
                         </select>
                     </div>
                     <div class="mb-3">
                         <label class="form-label" for="parts-category-preset">
-                            Category preset
-                            <x-operations.question-help label="Category presets" text="A category preset loads a starting rule for this category only. Other category policies stay unchanged. Save Draft to keep the proposal." :learn-more="$partsPricingLearnMore" />
+                            Category Preset
+                            <x-operations.question-help label="Category Presets" text="A category preset loads a starting rule for this category only. Other category policies stay unchanged. Save Draft to keep the proposal." :learn-more="$partsPricingLearnMore" />
                         </label>
                         <div class="input-group">
                             <select id="parts-category-preset" class="form-select" x-model="categoryPresetKey">
-                                <option value="">Select a preset</option>
+                                <option value="">Select a Preset</option>
                                 <template x-for="preset in categoryPresets()" :key="preset.key">
                                     <option :value="preset.key" x-text="preset.name"></option>
                                 </template>
@@ -827,7 +827,7 @@
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label" for="parts-category-edit-keywords">Classification keywords</label>
+                        <label class="form-label" for="parts-category-edit-keywords">Classification Keywords</label>
                         <input id="parts-category-edit-keywords" class="form-control" :value="keywordText(editingCategory())" @input="updateEditingCategory('classification_keywords', $event.target.value)">
                         <div class="form-hint" x-text="editingCategory()?.notes || 'System categories also keep their built-in matching.'"></div>
                     </div>
@@ -843,7 +843,7 @@
                     </template>
                     <template x-if="editingCategory()?.policy === 'target_gross_margin'">
                         <div class="mb-3">
-                            <label class="form-label" for="parts-category-edit-margin">Target gross margin</label>
+                            <label class="form-label" for="parts-category-edit-margin">Target Gross Margin</label>
                             <div class="input-group">
                                 <input id="parts-category-edit-margin" class="form-control" inputmode="decimal" :value="editingCategory()?.target_gross_margin" @input="updateEditingCategory('target_gross_margin', $event.target.value)">
                                 <span class="input-group-text">%</span>
@@ -854,7 +854,7 @@
                         <div class="mb-3">
                             <div class="form-hint mb-2">Dedicated reference points stay with this category. The general progressive adjustment does not rewrite them.</div>
                             <div class="mb-3">
-                                <label class="form-label" for="parts-category-edit-adjustment">Gross profit adjustment</label>
+                                <label class="form-label" for="parts-category-edit-adjustment">Gross Profit Adjustment</label>
                                 <div class="input-group">
                                     <input id="parts-category-edit-adjustment" class="form-control" inputmode="decimal" :value="editingCategory()?.gross_profit_adjustment || '100.00'" @input="updateEditingCategory('gross_profit_adjustment', $event.target.value)">
                                     <span class="input-group-text">%</span>
@@ -865,17 +865,17 @@
                                 <table class="table table-sm align-middle">
                                     <thead>
                                         <tr>
-                                            <th>Acquisition cost</th>
-                                            <th>Baseline sell</th>
-                                            <th>Adjusted sell</th>
+                                            <th>Acquisition Cost</th>
+                                            <th>Baseline Sell</th>
+                                            <th>Adjusted Sell</th>
                                             <th></th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         <template x-for="(point, pointIndex) in (editingCategory()?.progressive_points || [])" :key="'edit-point-' + pointIndex">
                                             <tr>
-                                                <td><input class="form-control form-control-sm" inputmode="decimal" :value="point.cost" @input="updateEditingPoint(pointIndex, 'cost', $event.target.value)" :aria-label="'Acquisition cost ' + (pointIndex + 1)"></td>
-                                                <td><input class="form-control form-control-sm" inputmode="decimal" :value="point.sell" @input="updateEditingPoint(pointIndex, 'sell', $event.target.value)" :aria-label="'Baseline selling price ' + (pointIndex + 1)"></td>
+                                                <td><input class="form-control form-control-sm" inputmode="decimal" :value="point.cost" @input="updateEditingPoint(pointIndex, 'cost', $event.target.value)" :aria-label="'Acquisition Cost ' + (pointIndex + 1)"></td>
+                                                <td><input class="form-control form-control-sm" inputmode="decimal" :value="point.sell" @input="updateEditingPoint(pointIndex, 'sell', $event.target.value)" :aria-label="'Baseline Selling Price ' + (pointIndex + 1)"></td>
                                                 <td><span class="ops-parts-pricing-calculated" x-text="categoryAdjustedSell(point, pointIndex)"></span></td>
                                                 <td class="text-end">
                                                     <button type="button" class="btn btn-sm btn-outline-secondary" @click="removeEditingPoint(pointIndex)" :disabled="(editingCategory()?.progressive_points || []).length <= 2">Remove</button>
@@ -885,12 +885,12 @@
                                     </tbody>
                                 </table>
                             </div>
-                            <button type="button" class="btn btn-sm btn-outline-secondary" @click="addEditingPoint()">Add reference point</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" @click="addEditingPoint()">Add Reference Point</button>
                         </div>
                     </template>
 
                     <div class="border rounded p-3 mb-3">
-                        <div class="fw-medium mb-2">Sample price</div>
+                        <div class="fw-medium mb-2">Sample Price</div>
                         <div class="input-group mb-2">
                             <span class="input-group-text">$</span>
                             <input class="form-control" inputmode="decimal" x-model="categorySampleCost" @input="queueCategorySample()">
@@ -900,8 +900,8 @@
 
                     <div class="border rounded p-3 mb-3">
                         <div class="fw-medium mb-2">
-                            Classification preview
-                            <x-operations.question-help label="Classification preview" text="Type a representative part description. ARK uses the same classifier as live pricing and reports why a rule matched." :learn-more="$partsPricingLearnMore" />
+                            Classification Preview
+                            <x-operations.question-help label="Classification Preview" text="Type a representative part description. ARK uses the same classifier as live pricing and reports why a rule matched." :learn-more="$partsPricingLearnMore" />
                         </div>
                         <input class="form-control mb-2" x-model="classificationSample" @input="queueClassificationPreview()" placeholder="Example: Group 35 AGM battery">
                         <div class="small" x-text="classificationPreviewLabel()"></div>
@@ -921,9 +921,9 @@
                     </div>
 
                     <div class="d-flex flex-wrap gap-2">
-                        <button type="button" class="btn btn-primary" @click="saveCategoryDraft()">Apply to draft</button>
+                        <button type="button" class="btn btn-primary" @click="saveCategoryDraft()">Apply to Draft</button>
                         <button type="button" class="btn btn-outline-secondary" @click="cancelCategoryEdit()">Cancel</button>
-                        <button type="button" class="btn btn-outline-secondary" @click="resetEditingCategory()">Reset to assigned rule</button>
+                        <button type="button" class="btn btn-outline-secondary" @click="resetEditingCategory()">Reset to Assigned Rule</button>
                         <button type="button" class="btn btn-outline-danger" x-show="editingCategory()?.custom && !editingCategory()?.archived" @click="requestDeleteCategory()">Delete</button>
                         <button type="button" class="btn btn-outline-danger" x-show="!editingCategory()?.archived" @click="requestArchiveCategory()">Archive</button>
                         <button type="button" class="btn btn-outline-secondary" x-show="editingCategory()?.archived" @click="restoreEditingCategory()">Restore</button>
@@ -936,38 +936,38 @@
     <section id="parts-pricing-panel-compare" role="tabpanel" aria-labelledby="parts-pricing-tab-compare" x-show="pricingTab === 'compare'" x-cloak>
         <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
             <div>
-                <h3 class="h3 mb-1">Compare pricing strategies</h3>
+                <h3 class="h3 mb-1">Compare Pricing Strategies</h3>
                 <p class="text-secondary small mb-0">Replay the same completed sold work with alternative pricing rules. Historical results are not a forecast.</p>
             </div>
         </div>
         <details class="mb-3">
-            <summary class="fw-medium">Part calculator</summary>
+            <summary class="fw-medium">Part Calculator</summary>
         <p class="small text-secondary mt-2">Compare one part before running a historical simulation. Shops without history can still use this calculator.</p>
         <div class="row g-3 mb-3">
             <div class="col-12 col-md-3">
-                <label class="form-label" for="parts-pricing-preview-cost">Acquisition cost</label>
+                <label class="form-label" for="parts-pricing-preview-cost">Acquisition Cost</label>
                 <div class="input-group">
                     <span class="input-group-text">$</span>
                     <input id="parts-pricing-preview-cost" class="form-control" inputmode="decimal" x-model="previewCost" @input="queuePartPreview()">
                 </div>
             </div>
             <div class="col-12 col-md-4">
-                <label class="form-label" for="parts-pricing-preview-category">Pricing group or category</label>
+                <label class="form-label" for="parts-pricing-preview-category">Pricing Group or Category</label>
                 <select id="parts-pricing-preview-category" class="form-select" x-model="previewCategoryKey" @change="queuePartPreview()">
-                    <option value="">Assigned pricing group</option>
+                    <option value="">Assigned Pricing Group</option>
                     <template x-for="category in visibleCategories()" :key="'preview-' + category.key">
                         <option :value="category.key" x-text="category.name"></option>
                     </template>
                 </select>
             </div>
             <div class="col-12 col-md-5">
-                <label class="form-label" for="parts-pricing-preview-description">Optional part description</label>
+                <label class="form-label" for="parts-pricing-preview-description">Optional Part Description</label>
                 <input id="parts-pricing-preview-description" class="form-control" x-model="previewDescription" @input="queuePartPreview()" placeholder="Used only to classify this sample">
             </div>
         </div>
         <div class="table-responsive mb-4">
             <table class="table table-sm align-middle">
-                <caption class="visually-hidden">Current and proposed price for one part</caption>
+                <caption class="visually-hidden">Current and Proposed Price for One Part</caption>
                 <thead>
                     <tr>
                         <th></th>
@@ -977,17 +977,17 @@
                 </thead>
                 <tbody>
                     <tr>
-                        <th>Selling price</th>
+                        <th>Selling Price</th>
                         <td x-text="money(partPreview?.current?.suggested_price_cents)"></td>
                         <td x-text="money(partPreview?.proposed?.suggested_price_cents)"></td>
                     </tr>
                     <tr>
-                        <th>Gross profit</th>
+                        <th>Gross Profit</th>
                         <td x-text="money(partPreview?.current?.gross_profit_cents)"></td>
                         <td x-text="money(partPreview?.proposed?.gross_profit_cents)"></td>
                     </tr>
                     <tr>
-                        <th>Gross margin</th>
+                        <th>Gross Margin</th>
                         <td x-text="percent(partPreview?.current?.margin_percentage)"></td>
                         <td x-text="percent(partPreview?.proposed?.margin_percentage)"></td>
                     </tr>
@@ -1002,10 +1002,10 @@
         </div>
         </details>
 
-        <div class="fw-medium mb-2">Historical business impact</div>
+        <div class="fw-medium mb-2">Historical Business Impact</div>
         <p class="small text-secondary">
             Historical comparison replays closed work. It is not a guaranteed forecast of future revenue.
-            <x-operations.question-help label="Historical comparison populations" text="Completed sold work includes posted sales and unposted paid closes. Posted sales uses posted dates. Payment-based collected work requires paid status." :learn-more="$partsPricingLearnMore" />
+            <x-operations.question-help label="Historical Comparison Populations" text="Completed sold work includes posted sales and unposted paid closes. Posted sales uses posted dates. Payment-based collected work requires paid status." :learn-more="$partsPricingLearnMore" />
         </p>
         <div class="row g-3">
             <div class="col-6 col-md-3">
@@ -1019,27 +1019,27 @@
             <div class="col-12 col-md-3">
                 <label class="form-label" for="parts-pricing-population">Population</label>
                 <select id="parts-pricing-population" class="form-select" x-model="population">
-                    <option value="completed_sold">Completed sold work</option>
-                    <option value="posted_sales">Posted sales</option>
-                    <option value="payment_based">Payment-based collected work</option>
+                    <option value="completed_sold">Completed Sold Work</option>
+                    <option value="posted_sales">Posted Sales</option>
+                    <option value="payment_based">Payment-Based Collected Work</option>
                 </select>
             </div>
         </div>
 
         <details class="mt-3">
-            <summary>Advanced comparison controls</summary>
+            <summary>Advanced Comparison Controls</summary>
             <div class="row g-3 mt-1">
                 <div class="col-12 col-md-4">
                     <label class="form-check mb-2">
                         <input class="form-check-input" type="checkbox" x-model="repriceOverrides">
                         <span class="form-check-label">
-                            Reprice historical overrides
-                            <x-operations.question-help label="Historical manual overrides" text="When this is off, recorded manual selling prices stay as sold. When it is on, those lines are repriced with the proposed rule." />
+                            Reprice Historical Overrides
+                            <x-operations.question-help label="Historical Manual Overrides" text="When this is off, recorded manual selling prices stay as sold. When it is on, those lines are repriced with the proposed rule." />
                         </span>
                     </label>
                 </div>
                 <div class="col-6 col-md-4">
-                    <label class="form-label" for="parts-pricing-compare-target-margin">Target gross margin</label>
+                    <label class="form-label" for="parts-pricing-compare-target-margin">Target Gross Margin</label>
                     <div class="input-group">
                         <input id="parts-pricing-compare-target-margin" class="form-control" inputmode="decimal" x-model="targetMargin">
                         <span class="input-group-text">%</span>
@@ -1047,8 +1047,8 @@
                 </div>
                 <div class="col-6 col-md-4">
                     <label class="form-label" for="parts-pricing-recommend-margin">
-                        Blended margin target
-                        <x-operations.question-help label="Blended margin targets" text="A blended target searches a gross profit adjustment that moves the historical weighted margin toward the chosen percentage. It does not activate pricing." />
+                        Blended Margin Target
+                        <x-operations.question-help label="Blended Margin Targets" text="A blended target searches a gross profit adjustment that moves the historical weighted margin toward the chosen percentage. It does not activate pricing." />
                     </label>
                     <div class="input-group">
                         <input id="parts-pricing-recommend-margin" class="form-control" inputmode="decimal" x-model="targetBlend" placeholder="Optional">
@@ -1056,14 +1056,14 @@
                     </div>
                 </div>
                 <div class="col-12 col-md-4">
-                    <label class="form-label" for="parts-pricing-recommend-scope">Blended target applies to</label>
+                    <label class="form-label" for="parts-pricing-recommend-scope">Blended Target Applies To</label>
                     <select id="parts-pricing-recommend-scope" class="form-select" x-model="targetScope">
-                        <option value="repriceable_retail">Repriceable retail parts</option>
-                        <option value="entire_population">Entire simulated population</option>
+                        <option value="repriceable_retail">Repriceable Retail Parts</option>
+                        <option value="entire_population">Entire Simulated Population</option>
                     </select>
                 </div>
                 <div class="col-12">
-                    <a href="{{ route('operations.owner.parts-matrix-tune') }}">Matrix tune assistant</a>
+                    <a href="{{ route('operations.owner.parts-matrix-tune') }}">Matrix Tune Assistant</a>
                     <span class="small text-secondary"> reviews traditional bracket changes from closed part-line history.</span>
                 </div>
             </div>
@@ -1071,9 +1071,9 @@
 
         <div class="d-flex flex-wrap gap-2 mt-3">
             <button type="button" class="btn btn-primary" @click="compare()" :disabled="comparing">
-                <span x-text="comparing ? 'Comparing…' : 'Compare scenarios'"></span>
+                <span x-text="comparing ? 'Comparing…' : 'Compare Scenarios'"></span>
             </button>
-            <button type="button" class="btn btn-outline-secondary" @click="saveSelectedDraft()" :disabled="!selectedScenario()?.draftable">Save selected as draft</button>
+            <button type="button" class="btn btn-outline-secondary" @click="saveSelectedDraft()" :disabled="!selectedScenario()?.draftable">Save Selected as Draft</button>
         </div>
 
         <div class="mt-4" x-show="comparison" x-cloak>
@@ -1082,21 +1082,21 @@
             <p class="small">These figures describe historical work under each rule. They are not a forecast of future revenue.</p>
 
             <dl class="row small mb-3">
-                <dt class="col-7">Comparison population</dt>
+                <dt class="col-7">Comparison Population</dt>
                 <dd class="col-5" x-text="populationCountLabel()"></dd>
-                <dt class="col-7">Total parts revenue</dt>
+                <dt class="col-7">Total Parts Revenue</dt>
                 <dd class="col-5" x-text="money(comparison?.comparison_population?.total_revenue_cents)"></dd>
-                <dt class="col-7">Eligible revenue</dt>
+                <dt class="col-7">Eligible Revenue</dt>
                 <dd class="col-5" x-text="money(comparison?.comparison_population?.eligible_revenue_cents)"></dd>
-                <dt class="col-7">Excluded revenue</dt>
+                <dt class="col-7">Excluded Revenue</dt>
                 <dd class="col-5" x-text="money(comparison?.comparison_population?.excluded_revenue_cents)"></dd>
-                <dt class="col-7">Preserved selling prices</dt>
+                <dt class="col-7">Preserved Selling Prices</dt>
                 <dd class="col-5" x-text="preservedPopulationLabel()"></dd>
-                <dt class="col-7">Known acquisition cost</dt>
+                <dt class="col-7">Known Acquisition Cost</dt>
                 <dd class="col-5" x-text="money(comparison?.comparison_population?.known_acquisition_cost_cents)"></dd>
-                <dt class="col-7">Unposted paid-close work</dt>
+                <dt class="col-7">Unposted Paid-Close Work</dt>
                 <dd class="col-5" x-text="unpostedPaidCloseLabel()"></dd>
-                <dt class="col-7">Payment-status paid lines</dt>
+                <dt class="col-7">Payment-Status Paid Lines</dt>
                 <dd class="col-5" x-text="paymentStatusPaidLabel()"></dd>
             </dl>
 
@@ -1123,16 +1123,16 @@
 
             <div class="table-responsive">
                 <table class="table table-sm align-middle">
-                    <caption class="visually-hidden">Profitability on the eligible comparison population</caption>
+                    <caption class="visually-hidden">Profitability on the Eligible Comparison Population</caption>
                     <thead>
                         <tr>
                             <th>Scenario</th>
-                            <th>Eligible revenue</th>
-                            <th>Known cost</th>
-                            <th>Verified profit</th>
-                            <th>Gross margin</th>
-                            <th>Vs historical</th>
-                            <th>Vs active</th>
+                            <th>Eligible Revenue</th>
+                            <th>Known Cost</th>
+                            <th>Verified Profit</th>
+                            <th>Gross Margin</th>
+                            <th>Vs Historical</th>
+                            <th>Vs Active</th>
                             <th>RO +/−/=</th>
                         </tr>
                     </thead>
@@ -1158,14 +1158,14 @@
 
             <div class="table-responsive mt-2">
                 <table class="table table-sm align-middle">
-                    <caption class="visually-hidden">Total, eligible, excluded, and preserved revenue by scenario</caption>
+                    <caption class="visually-hidden">Total, Eligible, Excluded, and Preserved Revenue by Scenario</caption>
                     <thead>
                         <tr>
                             <th>Scenario</th>
-                            <th>Total revenue</th>
-                            <th>Eligible revenue</th>
-                            <th>Excluded revenue</th>
-                            <th>Preserved sales</th>
+                            <th>Total Revenue</th>
+                            <th>Eligible Revenue</th>
+                            <th>Excluded Revenue</th>
+                            <th>Preserved Sales</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -1189,42 +1189,42 @@
                 </div>
                 <div class="small text-secondary mb-2" x-show="selectedScenario()?.recommendation" x-text="recommendationSummary()"></div>
                 <dl class="row small mb-3">
-                    <dt class="col-7">Total parts revenue</dt>
+                    <dt class="col-7">Total Parts Revenue</dt>
                     <dd class="col-5" x-text="money(selectedScenario()?.total_revenue_cents)"></dd>
-                    <dt class="col-7">Eligible revenue</dt>
+                    <dt class="col-7">Eligible Revenue</dt>
                     <dd class="col-5" x-text="money(selectedScenario()?.eligible_revenue_cents)"></dd>
-                    <dt class="col-7">Excluded revenue</dt>
+                    <dt class="col-7">Excluded Revenue</dt>
                     <dd class="col-5" x-text="money(selectedScenario()?.excluded_revenue_cents)"></dd>
-                    <dt class="col-7">Preserved selling prices</dt>
+                    <dt class="col-7">Preserved Selling Prices</dt>
                     <dd class="col-5" x-text="money(selectedScenario()?.preserved_revenue_cents)"></dd>
-                    <dt class="col-7">Known acquisition cost</dt>
+                    <dt class="col-7">Known Acquisition Cost</dt>
                     <dd class="col-5" x-text="money(selectedScenario()?.known_acquisition_cost_cents)"></dd>
-                    <dt class="col-7">Verified gross profit</dt>
+                    <dt class="col-7">Verified Gross Profit</dt>
                     <dd class="col-5" x-text="money(selectedScenario()?.verified_gross_profit_cents)"></dd>
-                    <dt class="col-7">Weighted gross margin</dt>
+                    <dt class="col-7">Weighted Gross Margin</dt>
                     <dd class="col-5" x-text="percent(selectedScenario()?.weighted_gross_margin)"></dd>
-                    <dt class="col-7">Average repair order impact</dt>
+                    <dt class="col-7">Average Repair Order Impact</dt>
                     <dd class="col-5" x-text="signedMoney(selectedScenario()?.average_repair_order_delta_cents)"></dd>
-                    <dt class="col-7">Median repair order impact</dt>
+                    <dt class="col-7">Median Repair Order Impact</dt>
                     <dd class="col-5" x-text="signedMoney(selectedScenario()?.median_repair_order_delta_cents)"></dd>
-                    <dt class="col-7">Repair orders increased</dt>
+                    <dt class="col-7">Repair Orders Increased</dt>
                     <dd class="col-5" x-text="selectedScenario()?.repair_orders_more_expensive"></dd>
-                    <dt class="col-7">Repair orders decreased</dt>
+                    <dt class="col-7">Repair Orders Decreased</dt>
                     <dd class="col-5" x-text="selectedScenario()?.repair_orders_cheaper"></dd>
-                    <dt class="col-7">Repair orders unchanged</dt>
+                    <dt class="col-7">Repair Orders Unchanged</dt>
                     <dd class="col-5" x-text="selectedScenario()?.repair_orders_unchanged"></dd>
                 </dl>
 
                 <div class="table-responsive mb-3" x-show="(selectedScenario()?.by_category || []).length">
                     <table class="table table-sm align-middle">
-                        <caption class="visually-hidden">Category performance for the selected scenario</caption>
+                        <caption class="visually-hidden">Category Performance for the Selected Scenario</caption>
                         <thead>
                             <tr>
                                 <th>Category</th>
                                 <th>Lines</th>
-                                <th>Simulated revenue</th>
-                                <th>Verified profit</th>
-                                <th>Vs historical</th>
+                                <th>Simulated Revenue</th>
+                                <th>Verified Profit</th>
+                                <th>Vs Historical</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -1256,7 +1256,7 @@
                                     <span x-text="bucketLabel(bucket.bucket)"></span>
                                     <span x-text="bucket.count"></span>
                                 </div>
-                                <div class="progress" style="height: 8px;" role="img" :aria-label="bucketLabel(bucket.bucket) + ': ' + bucket.count + ' repair orders'">
+                                <div class="progress" style="height: 8px;" role="img" :aria-label="bucketLabel(bucket.bucket) + ': ' + bucket.count + ' Repair Orders'">
                                     <div class="progress-bar bg-primary" :style="'width:' + bucketWidth(bucket.count) + '%'"></div>
                                 </div>
                             </div>
@@ -1270,7 +1270,7 @@
                                     <span x-text="range.label"></span>
                                     <span x-text="signedMoney(range.delta_cents)"></span>
                                 </div>
-                                <div class="progress" style="height: 8px;" role="img" :aria-label="range.label + ' change ' + signedMoney(range.delta_cents)">
+                                <div class="progress" style="height: 8px;" role="img" :aria-label="range.label + ' Change ' + signedMoney(range.delta_cents)">
                                     <div class="progress-bar" :class="range.delta_cents < 0 ? 'bg-azure' : 'bg-primary'" :style="'width:' + rangeWidth(range.delta_cents) + '%'"></div>
                                 </div>
                             </div>
@@ -1286,8 +1286,8 @@
                             <tr>
                                 <th>Channel</th>
                                 <th>Lines</th>
-                                <th>Historical sales</th>
-                                <th>Scenario sales</th>
+                                <th>Historical Sales</th>
+                                <th>Scenario Sales</th>
                                 <th>Difference</th>
                             </tr>
                         </thead>
@@ -1350,27 +1350,27 @@
     <section id="parts-pricing-panel-review" role="tabpanel" aria-labelledby="parts-pricing-tab-review" x-show="pricingTab === 'review'" x-cloak>
         <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
             <div>
-                <h3 class="h3 mb-1">Review proposed changes</h3>
+                <h3 class="h3 mb-1">Review Proposed Changes</h3>
                 <p class="text-secondary small mb-0">
                     Confirm the rules that would change for new work before activating. Saving a draft does not change prices.
-                    <x-operations.question-help label="Draft saving and activation" text="Save Draft stores a proposal. Activate Pricing applies the selected scope to new work only. Existing repair orders keep stored prices." :learn-more="$partsPricingLearnMore" />
+                    <x-operations.question-help label="Draft Saving and Activation" text="Save Draft stores a proposal. Activate Pricing applies the selected scope to new work only. Existing repair orders keep stored prices." :learn-more="$partsPricingLearnMore" />
                 </p>
             </div>
-            <span class="badge bg-warning-lt">Not activated</span>
+            <span class="badge bg-warning-lt">Not Activated</span>
         </div>
         <div class="table-responsive mb-3">
             <table class="table table-sm align-middle">
-                <caption class="visually-hidden">Before and after pricing configuration</caption>
+                <caption class="visually-hidden">Before and After Pricing Configuration</caption>
                 <thead>
                     <tr>
                         <th>Item</th>
-                        <th>Current active configuration</th>
-                        <th>Proposed saved configuration</th>
+                        <th>Current Active Configuration</th>
+                        <th>Proposed Saved Configuration</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr>
-                        <th>General pricing</th>
+                        <th>General Pricing</th>
                         <td x-text="activeStrategyLabel()"></td>
                         <td x-text="proposedStrategyLabel()"></td>
                     </tr>
@@ -1386,32 +1386,32 @@
         </div>
 
         <dl class="row small mb-3">
-            <dt class="col-sm-4">Saved general draft</dt>
+            <dt class="col-sm-4">Saved General Draft</dt>
             <dd class="col-sm-8" x-text="draft ? 'Saved. Active pricing is unchanged.' : 'No saved general draft.'"></dd>
-            <dt class="col-sm-4">Unpublished changes</dt>
+            <dt class="col-sm-4">Unpublished Changes</dt>
             <dd class="col-sm-8" x-text="unpublishedChangeLabel()"></dd>
-            <dt class="col-sm-4">Activation scope</dt>
+            <dt class="col-sm-4">Activation Scope</dt>
             <dd class="col-sm-8">
                 New work only. Existing repair orders keep stored prices. Manual selling-price overrides remain available. RepairPal, warranty, and other restricted channels keep recorded selling prices.
-                <x-operations.question-help label="Restricted billing channels" text="RepairPal, warranty, internal, comeback, and warranty-no-markup lines keep their recorded selling prices." />
+                <x-operations.question-help label="Restricted Billing Channels" text="RepairPal, warranty, internal, comeback, and warranty-no-markup lines keep their recorded selling prices." />
             </dd>
         </dl>
 
         <div class="mb-3" x-show="comparisonMatchesDraft()">
-            <div class="fw-medium mb-1">Matching draft simulation</div>
+            <div class="fw-medium mb-1">Matching Draft Simulation</div>
             <div class="small" x-text="reviewImpactLabel()"></div>
         </div>
         <div class="small text-secondary mb-3" x-show="comparison && !comparisonMatchesDraft()" x-cloak>The last comparison does not match this edited draft. Run Compare again before using those figures.</div>
 
         <div class="mb-3">
-            <div class="fw-medium mb-2">Changes included in activation</div>
+            <div class="fw-medium mb-2">Changes Included in Activation</div>
             <label class="form-check">
                 <input class="form-check-input" type="checkbox" x-model="activateGeneral">
-                <span class="form-check-label">Activate general pricing for <span x-text="currentMatrix()?.name || 'the selected group'"></span></span>
+                <span class="form-check-label">Activate General Pricing For <span x-text="currentMatrix()?.name || 'the selected group'"></span></span>
             </label>
             <label class="form-check">
                 <input class="form-check-input" type="checkbox" x-model="activateCategories">
-                <span class="form-check-label">Activate category policies</span>
+                <span class="form-check-label">Activate Category Policies</span>
             </label>
             <p class="small text-secondary mb-0">Leaving a scope unchecked keeps that saved draft unpublished. Category rules that depend on a new general method should be activated together.</p>
         </div>
@@ -1528,20 +1528,20 @@
             customCategoryName: '',
             customCategoryKeywords: '',
             scenarioOrder: [
-                { key: 'actual_historical', short: 'Historical actual' },
-                { key: 'current_matrix', short: 'Active pricing' },
-                { key: 'progressive', short: 'Draft general' },
-                { key: 'category_strategy', short: 'Draft categories' },
-                { key: 'category_strategy_preserve_overrides', short: 'Keep overrides' },
-                { key: 'target_gross_margin', short: 'Target margin' },
-                { key: 'progressive_toward_target', short: 'Blended target' },
+                { key: 'actual_historical', short: 'Historical Actual' },
+                { key: 'current_matrix', short: 'Active Pricing' },
+                { key: 'progressive', short: 'Draft General' },
+                { key: 'category_strategy', short: 'Draft Categories' },
+                { key: 'category_strategy_preserve_overrides', short: 'Keep Overrides' },
+                { key: 'target_gross_margin', short: 'Target Margin' },
+                { key: 'progressive_toward_target', short: 'Blended Target' },
             ],
             chartMetrics: [],
             init() {
                 this.chartMetrics = [
-                    { key: 'revenue', label: 'Eligible parts revenue', format: (scenario) => this.money(scenario?.eligible_revenue_cents), width: (scenario) => this.metricWidth(scenario?.eligible_revenue_cents, 'eligible_revenue_cents') },
-                    { key: 'profit', label: 'Verified gross profit', format: (scenario) => this.money(scenario?.verified_gross_profit_cents), width: (scenario) => this.metricWidth(scenario?.verified_gross_profit_cents, 'verified_gross_profit_cents') },
-                    { key: 'margin', label: 'Weighted gross margin', format: (scenario) => this.percent(scenario?.weighted_gross_margin), width: (scenario) => this.metricWidth(scenario?.weighted_gross_margin, 'weighted_gross_margin') },
+                    { key: 'revenue', label: 'Eligible Parts Revenue', format: (scenario) => this.money(scenario?.eligible_revenue_cents), width: (scenario) => this.metricWidth(scenario?.eligible_revenue_cents, 'eligible_revenue_cents') },
+                    { key: 'profit', label: 'Verified Gross Profit', format: (scenario) => this.money(scenario?.verified_gross_profit_cents), width: (scenario) => this.metricWidth(scenario?.verified_gross_profit_cents, 'verified_gross_profit_cents') },
+                    { key: 'margin', label: 'Weighted Gross Margin', format: (scenario) => this.percent(scenario?.weighted_gross_margin), width: (scenario) => this.metricWidth(scenario?.weighted_gross_margin, 'weighted_gross_margin') },
                 ];
                 if (draft && draft.key) {
                     this.matrixKey = draft.key;

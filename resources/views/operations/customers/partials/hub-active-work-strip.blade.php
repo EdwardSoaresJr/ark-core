@@ -8,7 +8,7 @@
                 <div class="text-secondary small">{{ $openAttentionCount }} open {{ Str::plural('repair order', $openAttentionCount) }} {{ $openAttentionCount === 1 ? 'needs' : 'need' }} attention</div>
             </div>
             <div class="card-actions">
-                <button type="button" class="btn btn-sm" x-on:click="selectTab('work')">View all</button>
+                <button type="button" class="btn btn-sm" x-on:click="selectTab('work')">View All</button>
             </div>
         </div>
         <div class="list-group list-group-flush">
@@ -34,7 +34,7 @@
                     class="list-group-item list-group-item-action fw-medium text-orange"
                     x-on:click="selectTab('work')"
                 >
-                    +{{ $callContext->openRepairOrders->count() - 3 }} more on Work tab
+                    +{{ $callContext->openRepairOrders->count() - 3 }} More on Work Tab
                 </button>
             @endif
         </div>

@@ -13,7 +13,7 @@
 @endphp
 
 {{-- Compact actionable alert only. No message excerpt or generic "what to do" synopsis. --}}
-<section class="alert {{ $alertTone }} m-2 mb-0 py-2 small" aria-label="Follow-up" data-comms-decision="{{ $tone }}">
+<section class="alert {{ $alertTone }} m-2 mb-0 py-2 small" aria-label="Follow-Up" data-comms-decision="{{ $tone }}">
     <div class="fw-bold">
         {{ $title }}
         @if ($age !== '' && $tone === 'overdue')

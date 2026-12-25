@@ -8,7 +8,7 @@
         <p class="empty-title">{{ $slot }}</p>
         @if ($clearUrl !== null)
             <div class="empty-action">
-                <a href="{{ $clearUrl }}" class="btn">Clear search</a>
+                <a href="{{ $clearUrl }}" class="btn">Clear Search</a>
             </div>
         @endif
     </div>

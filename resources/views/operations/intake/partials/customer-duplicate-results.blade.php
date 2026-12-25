@@ -1,6 +1,6 @@
 @if ($duplicateMatches->isNotEmpty())
     <div class="alert alert-warning mt-3 mb-0" role="status" aria-live="polite" data-intake-duplicates>
-        <h4 class="alert-title">Similar customers on file</h4>
+        <h4 class="alert-title">Similar Customers on File</h4>
         <div class="text-secondary mb-2">Possible matches while you're adding someone new. Use one below if it's the same person - otherwise continue and add them.</div>
         <div class="list-group">
             @foreach ($duplicateMatches as $match)
@@ -33,7 +33,7 @@
                             </div>
                         </div>
                         <div class="col-12 col-sm-auto">
-                            <button type="button" data-intake-customer-id="{{ $customer->id }}" class="btn w-100">Use this customer</button>
+                            <button type="button" data-intake-customer-id="{{ $customer->id }}" class="btn w-100">Use This Customer</button>
                         </div>
                     </div>
                 </div>

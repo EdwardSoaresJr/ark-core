@@ -10,7 +10,7 @@
 <div class="card-body" data-settings-partstech>
     <div style="max-width: 48rem">
         <div class="subheader">PartsTech</div>
-        <h3 class="mb-1">Parts catalog</h3>
+        <h3 class="mb-1">Parts Catalog</h3>
         @if ($platformPartsCatalog)
             <p class="text-secondary small">
                 The shop PartsTech account is managed by ARK Shop. Optional personal seats stay on each person’s profile (avatar menu → Profile).
@@ -35,7 +35,7 @@
             </div>
             <div class="d-flex justify-content-end border-top pt-3 mt-3">
                 <button type="submit" class="btn btn-primary">
-                    Save button color
+                    Save Button Color
                 </button>
             </div>
         </form>
@@ -48,7 +48,7 @@
         @method('PATCH')
 
         <div class="subheader">RepairLink</div>
-        <h3 class="mb-1">New-tab catalog link</h3>
+        <h3 class="mb-1">New-Tab Catalog Link</h3>
         <p class="text-secondary small">
             Opens RepairLink in a new tab from the estimate toolbar. It does not replace PartsTech on the main catalog button. ARK does not sign in, pull a cart, or send vehicle data in the URL. VIN is copied to the clipboard when present.
         </p>
@@ -64,7 +64,7 @@
         <label class="form-check form-switch">
             <input type="hidden" name="repairlink_enabled" value="0">
             <input type="checkbox" name="repairlink_enabled" value="1" @checked(old('repairlink_enabled', $settings->repairlink_enabled ?? false)) class="form-check-input">
-            <span class="form-check-label">Show RepairLink on the estimate toolbar</span>
+            <span class="form-check-label">Show RepairLink on the Estimate Toolbar</span>
         </label>
 
         <div class="row g-3">
@@ -92,9 +92,7 @@
         </div>
 
         <div class="d-flex justify-content-end border-top pt-3 mt-3">
-            <button type="submit" class="btn btn-primary">
-                Save RepairLink settings
-            </button>
+            <button type="submit" class="btn btn-primary">Save Repairlink Settings</button>
         </div>
     </form>
 </div>
@@ -105,7 +103,7 @@
         @method('PATCH')
 
         <div class="subheader">Nexpart</div>
-        <h3 class="mb-1">Catalog or new-tab link</h3>
+        <h3 class="mb-1">Catalog or New-Tab Link</h3>
         <p class="text-secondary small">
             @if (\App\Ark\Runtime\DemoInstall::isDemo())
                 Nexpart opens in a new tab like RepairLink. ARK does not sign in or pull a Nexpart cart.
@@ -125,7 +123,7 @@
         <label class="form-check form-switch">
             <input type="hidden" name="nexpart_enabled" value="0">
             <input type="checkbox" name="nexpart_enabled" value="1" @checked(old('nexpart_enabled', $settings->nexpart_enabled ?? false)) class="form-check-input">
-            <span class="form-check-label">Enable Nexpart for this shop</span>
+            <span class="form-check-label">Enable Nexpart for This Shop</span>
         </label>
 
         <div class="row g-3">
@@ -154,7 +152,7 @@
 
         <div class="d-flex justify-content-end border-top pt-3 mt-3">
             <button type="submit" class="btn btn-primary">
-                Save Nexpart settings
+                Save Nexpart Settings
             </button>
         </div>
     </form>
@@ -169,8 +167,8 @@
         @csrf
         @method('PATCH')
 
-        <div class="subheader">More catalogs</div>
-        <h3 class="mb-1">Shop catalog links</h3>
+        <div class="subheader">More Catalogs</div>
+        <h3 class="mb-1">Shop Catalog Links</h3>
         <p class="text-secondary small" style="max-width: 48rem">
             Add O’Reilly Pro, First Call, AutoZone Pro, or any other https:// catalog. Choose Catalog to put it on the estimate button like PartsTech, or Link to open it in a new tab. PartsTech cannot be added or edited here.
         </p>
@@ -235,14 +233,14 @@
             <div class="card-body">
                 <div class="row g-2 align-items-end">
                     <div class="col-12 col-sm-6 col-lg-3">
-                        <label for="settings-catalog-link-create-label" class="form-label">Add name</label>
+                        <label for="settings-catalog-link-create-label" class="form-label">Add Name</label>
                         <input
                             id="settings-catalog-link-create-label"
                             type="text"
                             name="create[label]"
                             value="{{ old('create.label') }}"
                             maxlength="64"
-                            placeholder="O’Reilly Pro"
+                            placeholder="O'reilly Pro"
                             class="form-control"
                         >
                     </div>
@@ -277,7 +275,7 @@
 
         <div class="d-flex justify-content-end border-top pt-3 mt-3">
             <button type="submit" class="btn btn-primary">
-                Save catalog links
+                Save Catalog Links
             </button>
         </div>
     </form>

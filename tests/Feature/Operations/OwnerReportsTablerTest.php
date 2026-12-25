@@ -110,7 +110,7 @@ test('scoreboard tab renders on tabler with the dashboard pills, period filter, 
         ->get(route('operations.owner.scoreboard', ['period' => 'last_7']))
         ->assertOk()
         ->getContent();
-    $xpath = ownerReportsAssertTablerPage($html, 'Shop scoreboard');
+    $xpath = ownerReportsAssertTablerPage($html, 'Shop Scoreboard');
 
     $active = $xpath->query('//nav[@aria-label="Dashboard"]['.ownerReportsClass('nav-pills').']//a['.ownerReportsClass('active').']')->item(0);
     expect($active)->toBeInstanceOf(DOMElement::class)
@@ -127,7 +127,7 @@ test('scoreboard tab renders on tabler with the dashboard pills, period filter, 
         ->and($xpath->query('//*[@data-scoreboard-authorized]//a[contains(@href, "focus=authorized")]')->length)->toBe(1)
         ->and($xpath->query('//*[@data-scoreboard-queues]//a[contains(@href, "focus=follow_up")]')->length)->toBe(1)
         ->and($xpath->query('//*[@data-scoreboard-cycle]//a[contains(@href, "focus=aging")][contains(@href, "days=2")]')->length)->toBe(1)
-        ->and($html)->toContain('How dollar close is counted')
+        ->and($html)->toContain('How Dollar Close Is Counted')
         ->and($html)->not->toContain('href="'.route('operations.settings.shop.edit', ['section' => 'excellence']).'"');
 });
 
@@ -138,7 +138,7 @@ test('scoreboard drill-down renders as a tabler card with its close link', funct
         ->get(route('operations.owner.scoreboard', ['period' => 'last_7', 'focus' => 'aging', 'days' => 5]))
         ->assertOk()
         ->getContent();
-    $xpath = ownerReportsAssertTablerPage($html, 'Shop scoreboard');
+    $xpath = ownerReportsAssertTablerPage($html, 'Shop Scoreboard');
 
     expect($xpath->query('//form[@data-scoreboard-period-form]//input[@type="hidden"][@name="focus"][@value="aging"]')->length)->toBe(1)
         ->and($xpath->query('//form[@data-scoreboard-period-form]//input[@type="hidden"][@name="days"][@value="5"]')->length)->toBe(1)
@@ -166,7 +166,7 @@ test('scoreboard stays forbidden to technicians and keeps the operational-only v
     ]);
 
     $html = $this->actingAs($operational)->get(route('operations.owner.scoreboard'))->assertOk()->getContent();
-    $xpath = ownerReportsAssertTablerPage($html, 'Shop scoreboard');
+    $xpath = ownerReportsAssertTablerPage($html, 'Shop Scoreboard');
 
     expect($xpath->query('//*[@data-scoreboard-money]')->length)->toBe(0)
         ->and($xpath->query('//*[@data-scoreboard-now]')->length)->toBe(1);
@@ -203,7 +203,7 @@ test('reports catalog renders on tabler with every report card link', function (
     completeRequiredLearnFor($advisor);
 
     $response = $this->actingAs($advisor)->get(route('operations.reports.index'))->assertOk();
-    $xpath = ownerReportsAssertTablerPage($response->getContent(), 'Pick a report');
+    $xpath = ownerReportsAssertTablerPage($response->getContent(), 'Pick a Report');
 
     $cards = collect($response->viewData('sections'))->flatMap(fn (array $section): array => $section['cards']);
     expect($cards)->not->toBeEmpty();
@@ -368,7 +368,7 @@ test('technician production index renders on tabler with the week filter, figure
     $response = $this->actingAs($admin)
         ->get(route('operations.owner.technician-production.index', ['from' => '2026-07-27', 'to' => '2026-08-02']))
         ->assertOk();
-    $xpath = ownerReportsAssertTablerPage($response->getContent(), 'Technician production');
+    $xpath = ownerReportsAssertTablerPage($response->getContent(), 'Technician Production');
     $from = $response->viewData('from');
     $to = $response->viewData('to');
 

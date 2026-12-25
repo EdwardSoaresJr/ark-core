@@ -33,7 +33,7 @@
     @endphp
 
     <div x-data="arkCustomerHubTabs(@js($initialHubTab))" x-init="init()">
-        <x-tabler.page layout="fluid" :title="$customer->name" :breadcrumbs="[['label' => 'Customers', 'url' => route('operations.customers.search')]]" actions-label="Customer commands">
+        <x-tabler.page layout="fluid" :title="$customer->name" :breadcrumbs="[['label' => 'Customers', 'url' => route('operations.customers.search')]]" actions-label="Customer Commands">
             @can(App\Ark\Runtime\Authorization\ArkCapability::CustomersManage->value)
                 <x-slot:actions>
                     @if ($hubCallHref)
@@ -121,7 +121,7 @@
                                                 <span class="badge bg-azure-lt">{{ $customer->contact_preference->outreachLabel() }}</span>
                                             @endif
                                             @if ($activeRepairOrders->count() > 0)
-                                                <span class="badge bg-orange-lt">{{ $activeRepairOrders->count() }} active {{ Str::plural('RO', $activeRepairOrders->count()) }}</span>
+                                                <span class="badge bg-orange-lt">{{ $activeRepairOrders->count() }} Active {{ Str::plural('RO', $activeRepairOrders->count()) }}</span>
                                             @endif
                                         </div>
                                     @endif
@@ -129,7 +129,7 @@
 
                                 @if ($customer->notes)
                                     <div class="card-body border-top" x-data="{ expanded: false }">
-                                        <div class="subheader mb-1">Customer notes</div>
+                                        <div class="subheader mb-1">Customer Notes</div>
                                         @if (strlen($customer->notes) > 320)
                                             <p class="mb-0" x-show="! expanded">{!! nl2br(e(Str::limit($customer->notes, 320))) !!}</p>
                                             <p class="mb-0" x-show="expanded" x-cloak>{!! nl2br(e($customer->notes)) !!}</p>
@@ -138,7 +138,7 @@
                                                 class="btn btn-link btn-sm px-0 mt-1"
                                                 x-on:click="expanded = ! expanded"
                                                 x-text="expanded ? 'Show less' : 'Show all notes'"
-                                            >Show all notes</button>
+                                            >Show All Notes</button>
                                         @else
                                             <p class="mb-0">{!! nl2br(e($customer->notes)) !!}</p>
                                         @endif
@@ -170,7 +170,7 @@
 
                     <div class="card">
                         <div class="card-header">
-                            <ul class="nav nav-tabs card-header-tabs" aria-label="Customer hub sections">
+                            <ul class="nav nav-tabs card-header-tabs" aria-label="Customer Hub Sections">
                                 @foreach ($hubTabs as $tabKey => $hubTab)
                                     <li class="nav-item">
                                         <button
@@ -214,7 +214,7 @@
                                         aria-controls="customer-operational-timeline"
                                     >
                                         Operational Timeline
-                                        <span class="text-secondary ms-2">{{ $timelineEntryCount }} events</span>
+                                        <span class="text-secondary ms-2">{{ $timelineEntryCount }} Events</span>
                                     </button>
                                     <div class="collapse show" id="customer-operational-timeline">
                                         @include('operations.customers.partials.hub-tab-timeline')

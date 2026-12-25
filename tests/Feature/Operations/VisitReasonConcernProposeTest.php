@@ -55,7 +55,7 @@ test('advisor can accept visit reason proposals into concerns without changing v
     $this->get(route('operations.repair-orders.show', $repairOrder))
         ->assertOk()
         ->assertSee('Reason for Visit')
-        ->assertSee('Suggested concerns')
+        ->assertSee('Suggested Concerns')
         ->assertSee('Front Brake Inspection')
         ->assertSee('Rear Brake Inspection')
         ->assertSee("'visit-reason'", false);
@@ -86,7 +86,7 @@ test('advisor can accept visit reason proposals into concerns without changing v
     $this->get(route('operations.repair-orders.show', $repairOrder))
         ->assertOk()
         ->assertSee($reason, false)
-        ->assertDontSee('Suggested concerns');
+        ->assertDontSee('Suggested Concerns');
 });
 
 test('advisor can edit suggested concern title before accept', function () {

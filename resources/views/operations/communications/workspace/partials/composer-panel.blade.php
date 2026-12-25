@@ -84,7 +84,7 @@
                     <div class="small text-secondary text-truncate mt-1" x-show="attachmentLabel" x-text="attachmentLabel" x-cloak></div>
                     <div class="small text-danger fw-medium mt-1" x-show="error !== ''" x-text="error" x-cloak></div>
                 </div>
-                <div class="d-flex align-items-center justify-content-between gap-2 px-3 py-2 border-top" role="group" aria-label="Conversation commands">
+                <div class="d-flex align-items-center justify-content-between gap-2 px-3 py-2 border-top" role="group" aria-label="Conversation Commands">
                     <details
                         class="position-relative"
                         x-ref="actionsMenu"
@@ -107,7 +107,7 @@
                             @endif
                             <label class="dropdown-item">
                                 <x-tabler.icon name="paperclip" class="dropdown-item-icon" />
-                                Attach file
+                                Attach File
                                 <input
                                     x-ref="attachmentInput"
                                     type="file"
@@ -201,7 +201,7 @@
             };
         @endphp
         <div x-data="{ tab: @js($defaultTab) }" data-comms-composer-tabs>
-            <ul class="nav nav-tabs px-2 pt-1" role="tablist" aria-label="Reply, email, or note">
+            <ul class="nav nav-tabs px-2 pt-1" role="tablist" aria-label="Reply, Email, or Note">
                 @foreach ($tabs as $tab)
                     <li class="nav-item" role="presentation">
                         <button
@@ -271,7 +271,7 @@
                         <div class="px-3 pt-2 small text-secondary" data-comms-compose-destination="sms">{{ $smsDestinationLabel }}</div>
                     @endif
                     <div class="px-3 py-2" data-comms-sms-unavailable-input id="comms-thread-composer">
-                        <label class="visually-hidden" for="comms-sms-unavailable-body">SMS unavailable</label>
+                        <label class="visually-hidden" for="comms-sms-unavailable-body">SMS Unavailable</label>
                         <textarea
                             id="comms-sms-unavailable-body"
                             class="form-control bg-dark text-light border-0"
@@ -390,7 +390,7 @@
                             <div class="d-flex justify-content-end px-3 py-2 border-top">
                                 <button type="submit" class="btn btn-primary">
                                     <x-tabler.icon name="mail" />
-                                    Send email
+                                    Send Email
                                 </button>
                             </div>
                         </form>
@@ -426,7 +426,7 @@
                             </span>
                         </template>
                     </div>
-                    <label class="visually-hidden" for="comms-internal-note-body">Internal note</label>
+                    <label class="visually-hidden" for="comms-internal-note-body">Internal Note</label>
                     <div class="position-relative">
                         <textarea
                             id="comms-internal-note-body"
@@ -476,7 +476,7 @@
                 <div class="d-flex justify-content-end px-3 py-2 border-top">
                     <button type="submit" class="btn btn-yellow">
                         <x-tabler.icon name="file-text" />
-                        Add internal note
+                        Add Internal Note
                     </button>
                 </div>
             </form>
@@ -492,7 +492,7 @@
             <input type="hidden" name="entity_key" value="{{ $composer['entity_key'] ?? ('call:'.($composer['call_session_id'] ?? '')) }}">
             <input type="hidden" name="nudge_key" value="{{ $composer['nudge_key'] ?? 'call.log_note' }}">
             <div class="px-3 py-2">
-                <label class="form-label" for="comms-call-note-body">Call note</label>
+                <label class="form-label" for="comms-call-note-body">Call Note</label>
                 <textarea
                     id="comms-call-note-body"
                     name="body"
@@ -504,7 +504,7 @@
                 ></textarea>
             </div>
             <div class="d-flex justify-content-end px-3 py-2 border-top">
-                <button type="submit" class="btn btn-primary btn-sm">Log call note</button>
+                <button type="submit" class="btn btn-primary btn-sm">Log Call Note</button>
             </div>
         </form>
     @endif

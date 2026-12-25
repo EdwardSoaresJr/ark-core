@@ -181,7 +181,7 @@
                     {{ $occurredLabel }}
                 @elseif ($direction === 'internal')
                     {{-- Match Add internal note (btn-yellow): solid amber + high-contrast fg --}}
-                    <span class="badge bg-yellow text-yellow-fg me-1" data-comms-internal-badge>Staff only</span>
+                    <span class="badge bg-yellow text-yellow-fg me-1" data-comms-internal-badge>Staff Only</span>
                     <span data-comms-internal-kind>{{ $kindLabel ?? 'Internal note' }}</span>
                     · {{ $occurredLabel }}
                     · by <span data-comms-internal-author>{{ $authorLabel }}</span>

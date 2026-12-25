@@ -9,7 +9,7 @@
     method="get"
     action="{{ route('operations.index') }}"
     class="row g-2 align-items-end ark-job-board-toolbar"
-    aria-label="Shop Board filters"
+    aria-label="Shop Board Filters"
     role="search"
     data-job-board-filters
     data-job-board-list-search
@@ -31,7 +31,7 @@
     @endif
 
     <div class="col-12 col-lg">
-        <label class="form-label visually-hidden" for="job-board-search">Search shop board</label>
+        <label class="form-label visually-hidden" for="job-board-search">Search Shop Board</label>
         <div class="input-icon">
             <span class="input-icon-addon" aria-hidden="true">
                 <x-tabler.icon name="search" />
@@ -42,8 +42,8 @@
                 name="q"
                 value="{{ $jobBoardListPage->query }}"
                 class="form-control"
-                placeholder="Search RO #, customer, vehicle, concern"
-                aria-label="Search shop board"
+                placeholder="Search RO #, Customer, Vehicle, Concern"
+                aria-label="Search Shop Board"
                 autocomplete="off"
                 spellcheck="false"
             >
@@ -59,7 +59,7 @@
             aria-label="Employee"
             onchange="this.form.submit()"
         >
-            <option value="">All employees</option>
+            <option value="">All Employees</option>
             @foreach ($homeBoardTechnicians as $technician)
                 <option value="{{ $technician->id }}" @selected((string) $jobBoardListPage->techId === (string) $technician->id)>{{ $technician->name }}</option>
             @endforeach
@@ -75,7 +75,7 @@
             <div
                 class="nav nav-segmented justify-content-stretch ark-job-board-layout-toggle"
                 role="group"
-                aria-label="Shop Board layout"
+                aria-label="Shop Board Layout"
                 data-job-board-layout-toggle
             >
                 <button

@@ -38,7 +38,7 @@
         @endif
     </div>
 
-    <div class="btn-group w-100" role="tablist" aria-label="Communications mode">
+    <div class="btn-group w-100" role="tablist" aria-label="Communications Mode">
         <button type="button" class="btn" :class="mode === 'customer' ? 'btn-primary' : ''" role="tab" :aria-selected="mode === 'customer'" @click="setMode('customer')" data-ro-comms-mode-tab="customer">Customer</button>
         <button type="button" class="btn" :class="mode === 'team' ? 'btn-yellow' : ''" role="tab" :aria-selected="mode === 'team'" @click="setMode('team')" data-ro-comms-mode-tab="team">Team</button>
         <button type="button" class="btn" :class="mode === 'all' ? 'btn-secondary' : ''" role="tab" :aria-selected="mode === 'all'" @click="setMode('all')" data-ro-comms-mode-tab="all">All Activity</button>
@@ -71,7 +71,7 @@
         @if ($canPostInternalNote)
             <div class="card card-sm border-yellow">
                 <div class="card-header py-2">
-                    <span class="badge bg-yellow text-yellow-fg me-1">Staff only</span>
+                    <span class="badge bg-yellow text-yellow-fg me-1">Staff Only</span>
                     <span class="small text-secondary">Never sent to the customer</span>
                 </div>
                 <form
@@ -97,7 +97,7 @@
                                 </span>
                             </template>
                         </div>
-                        <label class="visually-hidden" for="ro-team-note-body">Internal note</label>
+                        <label class="visually-hidden" for="ro-team-note-body">Internal Note</label>
                         <div class="position-relative">
                             <textarea
                                 id="ro-team-note-body"

@@ -33,7 +33,7 @@ test('builder continuity config always includes totals panel authority', functio
         ->assertSee('submitWorksheetForm', false)
         ->assertSee('+ Add Work', false)
         ->assertSee('id="workspace-modal-host"', false)
-        ->assertSee('What would you like to add?', false)
+        ->assertSee('What Would You Like to Add?', false)
         ->assertDontSee('Not saved until you create the concern', false);
 });
 

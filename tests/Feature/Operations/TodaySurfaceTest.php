@@ -1,8 +1,10 @@
 <?php
 
 use App\Ark\Operations\Business\BusinessWorkspaceAccess;
+use App\Ark\Operations\RepairOrders\RepairActionOwnerType;
 use App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition;
 use App\Ark\Operations\RepairOrders\RepairOrderStatus;
+use App\Ark\Operations\RepairOrders\RepairOrderWorkGroup;
 use App\Ark\Operations\Staff\StaffFrontDoor;
 use App\Ark\Operations\Today\Surface\TodayLens;
 use App\Ark\Operations\Today\Surface\TodayProjectionBuilder;
@@ -102,6 +104,13 @@ test('technician lens still surfaces assigned work lanes', function () {
 
     $repairOrder = repairOrderForCommunication(RepairOrderStatus::InProgress, 'Tech Customer');
     $repairOrder->forceFill(['assigned_technician_id' => $technician->id])->save();
+    RepairOrderWorkGroup::query()->create([
+        'repair_order_concern_id' => $repairOrder->concerns()->first()->id,
+        'title' => 'Assigned production',
+        'position' => 1,
+        'owner_type' => RepairActionOwnerType::Technician,
+        'owner_user_id' => $technician->id,
+    ]);
 
     $projection = app(TodayProjectionBuilder::class)->forUser($technician);
 
@@ -110,12 +119,12 @@ test('technician lens still surfaces assigned work lanes', function () {
 
     $titles = array_map(static fn ($section) => $section->title, $projection->nonEmptySections());
 
-    expect($titles)->toContain('Assigned work');
+    expect($titles)->toContain('Assigned Work');
 
     $this->actingAs($technician)
         ->get(route('operations.today'))
         ->assertOk()
-        ->assertSee('Assigned work')
+        ->assertSee('Assigned Work')
         ->assertDontSee('Shop Dashboard')
         ->assertSee(route('operations.repair-orders.show', $repairOrder), false);
 });
@@ -262,15 +271,15 @@ test('shop dashboard chart ranks volume first and marks the peak cluster', funct
         ->get(route('operations.today'))
         ->assertOk()
         ->assertSee('5 open repair orders by current status')
-        ->assertSee('Repair order workflow')
-        ->assertSee('Estimates to finish')
-        ->assertSee('Awaiting decision')
-        ->assertSee('Approved work')
-        ->assertSee('Ready for pickup')
-        ->assertSee('Open estimates')
-        ->assertSee('Review approvals')
-        ->assertSee('View approved jobs')
-        ->assertSee('View pickup queue')
+        ->assertSee('Repair Order Workflow')
+        ->assertSee('Estimates to Finish')
+        ->assertSee('Awaiting Decision')
+        ->assertSee('Approved Work')
+        ->assertSee('Ready for Pickup')
+        ->assertSee('Open Estimates')
+        ->assertSee('Review Approvals')
+        ->assertSee('View Approved Jobs')
+        ->assertSee('View Pickup Queue')
         ->assertSee('Recommendations awaiting estimates')
         ->assertSee('Pending customer recommendations')
         ->assertSee('Not an amount due')
@@ -278,7 +287,7 @@ test('shop dashboard chart ranks volume first and marks the peak cluster', funct
         ->assertDontSee('The cards split in-shop work from pickup')
         ->assertSee('data-dashboard-card="estimate"', false)
         ->assertSee('data-flow=', false)
-        ->assertSee('Sales by status')
+        ->assertSee('Sales by Status')
         ->assertSee('Approved / RO')
         ->assertDontSee('Average RO')
         ->assertDontSee('Awaiting customer decision')

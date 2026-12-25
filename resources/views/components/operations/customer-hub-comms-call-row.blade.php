@@ -34,7 +34,7 @@
         </div>
         <div class="d-flex flex-wrap gap-2">
             @if ($recordingUrl)
-                <audio controls preload="none" class="mw-100" aria-label="Call recording">
+                <audio controls preload="none" class="mw-100" aria-label="Call Recording">
                     <source src="{{ $recordingUrl }}" type="audio/mpeg">
                 </audio>
             @elseif ($callSession->hasRecording())

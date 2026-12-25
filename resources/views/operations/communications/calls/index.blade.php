@@ -19,7 +19,7 @@
         title-id="ops-call-library"
         :title-count="$paginator->total()"
         subtitle="Inbound and outbound phone calls - listen to voicemails and recordings here."
-        actions-label="Calls commands"
+        actions-label="Calls Commands"
     >
         <x-slot:actions>
             <x-tabler.page-action :href="\App\Ark\Operations\Communications\CommunicationsNeedsYou::url()" icon="message" label="Comms" />
@@ -31,7 +31,7 @@
 
             <div class="card mb-3">
                 <div class="card-body p-2 p-md-3">
-                    <form method="get" action="{{ route('operations.communications.calls') }}" role="search" aria-label="Filter calls">
+                    <form method="get" action="{{ route('operations.communications.calls') }}" role="search" aria-label="Filter Calls">
                         <div class="row g-2 align-items-end">
                             <div class="col-12 d-md-none order-3">
                                 <button
@@ -54,17 +54,17 @@
                                     <div class="col-6 col-md-3">
                                         <label class="form-label" for="calls-filter-show">Show</label>
                                         <select id="calls-filter-show" name="filter" class="form-select">
-                                            <option value="all" @selected($filters['filter'] === 'all')>All calls</option>
-                                            <option value="voicemail" @selected($filters['filter'] === 'voicemail')>With voicemail ({{ $counts['voicemail'] }})</option>
-                                            <option value="recording" @selected($filters['filter'] === 'recording')>With recording ({{ $counts['recording'] }})</option>
-                                            <option value="missed" @selected($filters['filter'] === 'missed')>Missed / no answer</option>
+                                            <option value="all" @selected($filters['filter'] === 'all')>All Calls</option>
+                                            <option value="voicemail" @selected($filters['filter'] === 'voicemail')>With Voicemail ({{ $counts['voicemail'] }})</option>
+                                            <option value="recording" @selected($filters['filter'] === 'recording')>With Recording ({{ $counts['recording'] }})</option>
+                                            <option value="missed" @selected($filters['filter'] === 'missed')>Missed / No Answer</option>
                                         </select>
                                     </div>
                                     <div class="col-6 col-md-3">
                                         <label class="form-label" for="calls-filter-handled">Handled</label>
                                         <select id="calls-filter-handled" name="handled" class="form-select">
                                             <option value="all" @selected($filters['handled'] === 'all')>Any</option>
-                                            <option value="unhandled" @selected($filters['handled'] === 'unhandled')>Needs review</option>
+                                            <option value="unhandled" @selected($filters['handled'] === 'unhandled')>Needs Review</option>
                                             <option value="handled" @selected($filters['handled'] === 'handled')>Handled</option>
                                         </select>
                                     </div>
@@ -88,7 +88,7 @@
                                         name="q"
                                         value="{{ $filters['q'] }}"
                                         placeholder="Phone or customer name"
-                                        aria-label="Search calls"
+                                        aria-label="Search Calls"
                                         class="form-control"
                                     >
                                 </div>

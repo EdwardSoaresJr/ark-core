@@ -52,9 +52,9 @@ test('recommendations empty state is a single sentence without a zero count', fu
             'tab' => 'recommendations',
         ]))
         ->assertOk()
-        ->assertSee('What this vehicle still needs')
+        ->assertSee('What This Vehicle Still Needs')
         ->assertSee('No open recommendations for this vehicle.')
-        ->assertSee('Record recommendation')
+        ->assertSee('Record Recommendation')
         ->assertDontSee('0 open');
 });
 
@@ -77,7 +77,7 @@ test('recommendations workspace tab lists open vehicle recommendations', functio
             'tab' => 'recommendations',
         ]))
         ->assertOk()
-        ->assertSee('What this vehicle still needs')
+        ->assertSee('What This Vehicle Still Needs')
         ->assertSee('Replace LF outer tie rod')
         ->assertSee('Safety')
         ->assertSee('Add to Estimate')
@@ -86,7 +86,7 @@ test('recommendations workspace tab lists open vehicle recommendations', functio
         ->assertSee('Follow-up')
         ->assertSee('Resolve')
         ->assertSee('History')
-        ->assertSee('Record recommendation')
+        ->assertSee('Record Recommendation')
         ->assertSee(route('operations.repair-orders.recommendations.present', [$repairOrder, $recommendation]), false)
         ->assertSee(route('operations.repair-orders.recommendations.decision', [$repairOrder, $recommendation]), false)
         ->assertSee(route('operations.repair-orders.recommendations.follow-up', [$repairOrder, $recommendation]), false)
@@ -102,7 +102,7 @@ test('legacy portal and auth tab endpoints still render', function () {
         ->get(route('operations.repair-orders.workspace-tabs.show', ['repairOrder' => $repairOrder, 'tab' => 'portal']))
         ->assertOk()
         ->assertSee('Customer Portal')
-        ->assertSee('Preview customer estimate');
+        ->assertSee('Preview Customer Estimate');
 
     $this->actingAs($actor)
         ->get(route('operations.repair-orders.workspace-tabs.show', ['repairOrder' => $repairOrder, 'tab' => 'auth']))

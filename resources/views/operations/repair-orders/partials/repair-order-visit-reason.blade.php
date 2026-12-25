@@ -54,13 +54,13 @@
                     ->all();
             @endphp
             <div class="mt-3 pt-3 border-top" x-data="{ proposals: @js($visitReasonProposalState) }">
-                <h3 class="subheader mb-1">Suggested concerns</h3>
+                <h3 class="subheader mb-1">Suggested Concerns</h3>
                 <p class="small text-secondary mb-2">From the reason for visit. Accept to create concerns - the visit reason stays unchanged.</p>
                 <div class="list-group mb-2">
                     @foreach ($visitReasonProposals as $index => $proposal)
                         <div class="list-group-item d-flex flex-wrap align-items-center gap-2 py-2">
                             <div class="flex-fill" style="min-width: 0">
-                                <label class="visually-hidden" for="visit-reason-proposal-{{ $index }}">Suggested concern {{ $index + 1 }}</label>
+                                <label class="visually-hidden" for="visit-reason-proposal-{{ $index }}">Suggested Concern {{ $index + 1 }}</label>
                                 <input
                                     id="visit-reason-proposal-{{ $index }}"
                                     type="text"
@@ -100,7 +100,7 @@
                             <input type="hidden" name="proposals[{{ $index }}][scope_entry_kind]" value="{{ $proposal['scope_entry_kind'] }}">
                         @endforeach
                         <button type="submit" class="btn btn-sm">
-                            Accept all
+                            Accept All
                         </button>
                     </form>
                     <form

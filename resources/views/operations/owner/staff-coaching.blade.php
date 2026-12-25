@@ -1,5 +1,5 @@
 <x-operations.app :title="$staffMember->name . ' · Coaching'" ui="tabler">
-    <x-tabler.page layout="fluid" :title="$staffMember->name" pretitle="Owner · Team coaching">
+    <x-tabler.page layout="fluid" :title="$staffMember->name" pretitle="Owner · Team Coaching">
         <section class="card mb-3" data-staff-coaching-profile>
             <div class="card-body p-2 p-md-3">
                 <div class="text-secondary">
@@ -21,7 +21,7 @@
 
         <section class="card mb-3" data-staff-coaching-logs>
             <div class="card-header">
-                <h3 class="card-title">Coaching debriefs</h3>
+                <h3 class="card-title">Coaching Debriefs</h3>
             </div>
             <div class="list-group list-group-flush">
                 @forelse ($coachingLogs as $log)
@@ -37,12 +37,12 @@
                                 @if ($log['call_started_at_label'])
                                     Call {{ $log['call_started_at_label'] }}
                                 @else
-                                    Linked call
+                                    Linked Call
                                 @endif
                                 @if ($log['customer_name'])
                                     · {{ $log['customer_name'] }}
                                 @endif
-                                · <a href="{{ $log['call_url'] }}">Open call</a>
+                                · <a href="{{ $log['call_url'] }}">Open Call</a>
                             </div>
                             @if ($log['call_summary'])
                                 <div class="small text-secondary mt-1">{{ $log['call_summary'] }}</div>
@@ -51,14 +51,14 @@
                         <p class="mt-2 mb-0" style="white-space: pre-wrap">{{ $log['notes'] }}</p>
                     </article>
                 @empty
-                    <div class="list-group-item text-secondary">No coaching debriefs logged for {{ $staffMember->name }} yet. Log one from a call on Call intelligence.</div>
+                    <div class="list-group-item text-secondary">No coaching debriefs logged for {{ $staffMember->name }} yet. Log one from a call on Call Intelligence.</div>
                 @endforelse
             </div>
         </section>
 
         <div class="btn-list" data-staff-coaching-links>
-            <a href="{{ route('operations.owner.call-intelligence') }}" class="btn">Call intelligence</a>
-            <a href="{{ route('operations.settings.shop.edit', ['section' => 'staff']) }}" class="btn">Team settings</a>
+            <a href="{{ route('operations.owner.call-intelligence') }}" class="btn">Call Intelligence</a>
+            <a href="{{ route('operations.settings.shop.edit', ['section' => 'staff']) }}" class="btn">Team Settings</a>
             <a href="{{ route('operations.owner.day-review') }}" class="btn">Day Review</a>
         </div>
     </x-tabler.page>

@@ -5,6 +5,6 @@
 @endphp
 <label for="{{ $modeId }}" class="form-label">Type</label>
 <select id="{{ $modeId }}" name="{{ $modeName }}" class="form-select">
-    <option value="{{ \App\Ark\Operations\Parts\PartsCatalogLinks::MODE_LINK }}" @selected($modeValue === \App\Ark\Operations\Parts\PartsCatalogLinks::MODE_LINK)>Link (new tab)</option>
+    <option value="{{ \App\Ark\Operations\Parts\PartsCatalogLinks::MODE_LINK }}" @selected($modeValue === \App\Ark\Operations\Parts\PartsCatalogLinks::MODE_LINK)>Link (New Tab)</option>
     <option value="{{ \App\Ark\Operations\Parts\PartsCatalogLinks::MODE_CATALOG }}" @selected($modeValue === \App\Ark\Operations\Parts\PartsCatalogLinks::MODE_CATALOG)>Catalog</option>
 </select>

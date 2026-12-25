@@ -29,19 +29,19 @@
     @if ($section === 'inbox')
         <div class="card-header py-2 d-flex align-items-center gap-2 flex-wrap" data-comms-inbox-header>
             <h3 class="card-title mb-0">Inbox</h3>
-            <span class="badge bg-secondary-lt" data-comms-list-total title="Total discoverable conversations">{{ number_format($filtersActive ? $totalDiscoverable : $shownTotal) }}</span>
+            <span class="badge bg-secondary-lt" data-comms-list-total title="Total Discoverable Conversations">{{ number_format($filtersActive ? $totalDiscoverable : $shownTotal) }}</span>
             @if ($filtersActive)
                 @php
                     $matchedBadge = isset($listMatched) ? (int) $listMatched : count($items);
                     $matchedIncomplete = (bool) ($listMatchedIncomplete ?? false);
                 @endphp
-                <span class="badge bg-azure-lt" data-comms-list-matching title="Conversations matching the active filters">{{ number_format($matchedBadge) }}{{ $matchedIncomplete ? '+' : '' }} matching</span>
+                <span class="badge bg-azure-lt" data-comms-list-matching title="Conversations Matching the Active Filters">{{ number_format($matchedBadge) }}{{ $matchedIncomplete ? '+' : '' }} Matching</span>
             @endif
             @if ($unreadCount > 0)
-                <span class="badge bg-primary-lt" data-comms-list-unread>{{ $unreadCount }} unread</span>
+                <span class="badge bg-primary-lt" data-comms-list-unread>{{ $unreadCount }} Unread</span>
             @endif
             @if (! $filtersActive && $needsCount > 0)
-                <span class="badge bg-yellow-lt ms-auto" data-comms-list-needs title="Conversations needing attention">{{ $needsCount }} need attention</span>
+                <span class="badge bg-yellow-lt ms-auto" data-comms-list-needs title="Conversations Needing Attention">{{ $needsCount }} Need Attention</span>
             @elseif ($unreadCount === 0 && ! $filtersActive)
                 <span class="ms-auto"></span>
             @endif
@@ -70,7 +70,7 @@
                     ])) }}"
                     class="btn btn-primary btn-sm"
                     data-comms-show-all
-                >Show all conversations</a>
+                >Show All Conversations</a>
             @else
                 <p class="text-secondary mb-0">{{ $channelNoun !== null ? 'No '.$channelNoun.' conversations here.' : 'Nothing here yet.' }}</p>
             @endif

@@ -74,7 +74,7 @@
                                         </template>
                                         <template x-if="extraOpenRoCount() > 0 && activeCall.customer_url">
                                             <a :href="activeCall.customer_url" class="list-group-item list-group-item-action small" @click="markCallHandledForId(activeCall.call_session_id)">
-                                                +<span x-text="extraOpenRoCount()"></span> more on Customer Hub
+                                                +<span x-text="extraOpenRoCount()"></span> More on Customer Hub
                                             </a>
                                         </template>
                                     </div>
@@ -195,7 +195,7 @@
                                                     class="btn p-0 border-0 w-100"
                                                     :data-ops-lightbox="attachment.url"
                                                     data-ops-lightbox-alt="Message attachment"
-                                                    aria-label="View attachment"
+                                                    aria-label="View Attachment"
                                                 >
                                                     <img
                                                         :src="attachment.url"
@@ -265,7 +265,7 @@
                                     data-comms-interrupt-open
                                     class="btn btn-primary"
                                     @click="openConversation($event)"
-                                >Open conversation</a>
+                                >Open Conversation</a>
                                 <a
                                     x-show="activeMessage?.kind !== 'portal' && activeMessage?.direction === 'inbound' && activeMessage?.reply_url"
                                     :href="activeMessage.reply_url"
@@ -289,7 +289,7 @@
                                     :href="activeMessage.create_contact_url"
                                     class="btn"
                                     @click="dismissWebsiteLead()"
-                                >Create contact</a>
+                                >Create Contact</a>
                                 <a
                                     x-show="! activeMessage?.matched && activeMessage?.intake_url && ! activeMessage?.reply_url && activeMessage?.kind !== 'website_lead'"
                                     :href="activeMessage.intake_url"
@@ -394,7 +394,7 @@
                             </template>
                             <template x-if="extraOpenRoCount() > 0 && activeCall.customer_url">
                                 <a :href="activeCall.customer_url" class="ops-incoming-call-pop__more" @click="markCallHandledForId(activeCall.call_session_id)">
-                                    +<span x-text="extraOpenRoCount()"></span> more on Customer Hub
+                                    +<span x-text="extraOpenRoCount()"></span> More on Customer Hub
                                 </a>
                             </template>
                         </div>
@@ -581,7 +581,7 @@
                             data-comms-interrupt-open
                             class="ops-incoming-call-pop__action ops-incoming-call-pop__action--primary"
                             @click="openConversation($event)"
-                        >Open conversation</a>
+                        >Open Conversation</a>
                         <a
                             x-show="activeMessage?.kind !== 'portal' && activeMessage?.direction === 'inbound' && activeMessage?.reply_url"
                             :href="activeMessage.reply_url"
@@ -605,7 +605,7 @@
                             :href="activeMessage.create_contact_url"
                             class="ops-incoming-call-pop__action"
                             @click="dismissWebsiteLead()"
-                        >Create contact</a>
+                        >Create Contact</a>
                         <a
                             x-show="! activeMessage?.matched && activeMessage?.intake_url && ! activeMessage?.reply_url && activeMessage?.kind !== 'website_lead'"
                             :href="activeMessage.intake_url"

@@ -15,7 +15,7 @@
         <li>Inside a repair action, labor description usually matches the action title.</li>
     </ul>
 
-    <h3>Notes, sublets, fees</h3>
+    <h3>Notes, Sublets, Fees</h3>
     <ul>
         <li><strong>Supporting note</strong> - detail tied to one repair action.</li>
         <li><strong>Standalone note</strong> - scope-level only (e.g. further testing required).</li>
@@ -23,7 +23,7 @@
         <li><strong>Fee</strong> - shop charge tied to that repair: supplies, hazmat, etc.</li>
     </ul>
 
-    <h3>PartsTech pull quote</h3>
+    <h3>PartsTech Pull Quote</h3>
     <ol>
         <li>Create <strong>repair actions with labor</strong> on the scope before pulling the quote.</li>
         <li>Pull quote → assign <strong>scope</strong> and <strong>repair action</strong> per part (or use bulk assign).</li>

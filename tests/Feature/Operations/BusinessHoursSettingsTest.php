@@ -39,8 +39,8 @@ test('business hours section is discoverable in shop settings', function () {
         ->assertOk()
         ->assertSee('data-settings-section="hours"', false)
         ->assertSee('Save Business Hours', false)
-        ->assertSee('Weekly schedule', false)
-        ->assertSee('How hours relate', false);
+        ->assertSee('Weekly Schedule', false)
+        ->assertSee('How Hours Relate', false);
 });
 
 test('appointments settings link to business hours section', function () {

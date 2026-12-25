@@ -35,7 +35,7 @@ test('learn guides remain reachable without a shop-wide workboard gate', functio
         'role' => 'advisor',
         'article' => 'getting-started',
     ]))->assertOk()
-        ->assertSee('Advisor basics', false);
+        ->assertSee('Advisor Basics', false);
 });
 
 test('snooze endpoint is a no-op when the global training gate is retired', function () {
@@ -249,7 +249,7 @@ test('managers can view team training roster', function () {
     $this->actingAs($admin)
         ->get(route('operations.learn.team-progress'))
         ->assertOk()
-        ->assertSee('Team training progress')
+        ->assertSee('Team Progress')
         ->assertSee('Counter Advisor')
         ->assertSee('Current');
 
@@ -368,7 +368,7 @@ test('expanded learn catalog articles render with media components', function ()
 
     $this->get(route('operations.learn.show', ['role' => 'advisor', 'article' => 'advisor-intake']))
         ->assertOk()
-        ->assertSee('Service counter posture')
+        ->assertSee('Service Counter Posture')
         ->assertSee('ops-learn-figure', false)
         ->assertSee('advisor/advisor-intake/intake-recognition-band.png', false);
 
@@ -383,8 +383,8 @@ test('required article page shows training progress footer', function () {
 
     $this->get(route('operations.learn.show', ['role' => 'advisor', 'article' => 'getting-started']))
         ->assertOk()
-        ->assertSee('Required guide - read each section')
-        ->assertSee('Mark guide complete');
+        ->assertSee('Required Guide - Read Each Section')
+        ->assertSee('Mark Guide Complete');
 });
 
 test('shop owner can open workboard without completing guides', function () {

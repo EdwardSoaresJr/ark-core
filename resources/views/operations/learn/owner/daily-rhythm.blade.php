@@ -1,8 +1,8 @@
 <div class="ops-learn-prose">
-    <h3>Know why you are profitable - not just busy</h3>
+    <h3>Know Why You Are Profitable - Not Just Busy</h3>
     <p>Owners who steer from daily shop data catch margin leaks before month-end. ARK’s Operational Report is your daily pulse - Sales Posted for margin truth, Cash Collected for drawer truth.</p>
 
-    <h3>Morning pulse (5 minutes)</h3>
+    <h3>Morning Pulse (5 Minutes)</h3>
     <ol>
         <li>Open <a href="{{ route('operations.index') }}">Home</a> - what needs attention and what is waiting on approval, parts, or customer?</li>
         <li>Open <a href="{{ route('operations.reports.operational') }}">Operational Report</a> for yesterday or rolling 7 days.</li>
@@ -10,7 +10,7 @@
         <li>If cash ≠ posted, open Financial tab reconciliation - one drill-down, not guesswork.</li>
     </ol>
 
-    <h3>Day Review before you leave</h3>
+    <h3>Day Review Before You Leave</h3>
     <p>If you go home stressed without a plan, tomorrow owns you. Before walking out:</p>
     <ul>
         <li>Scan tomorrow’s queue - approvals aging, parts backlog, ready execution.</li>
@@ -20,7 +20,7 @@
     </ul>
     <p>Owner digest email (when enabled) lands around your configured time with Sales Posted, Cash Collected, reconcile status, and queue pressure - use it if you close the day from your phone.</p>
 
-    <h3>Weekly rhythm</h3>
+    <h3>Weekly Rhythm</h3>
     <ul>
         <li>Financial tab - posted mix, reconciliation for the week, any ROs stuck unposted</li>
         <li>Technician production and efficiency</li>
@@ -30,5 +30,5 @@
     <h3>Monthly</h3>
     <p>Reconcile ARK Sales Posted with your accountant’s P&amp;L. ARK steers operations; P&amp;L owns net profit.</p>
 
-    <p>Margin levers: <a href="{{ route('operations.learn.show', ['role' => 'owner', 'article' => 'shop-margins-five-steps']) }}">Five steps to healthier margins</a>.</p>
+    <p>Margin levers: <a href="{{ route('operations.learn.show', ['role' => 'owner', 'article' => 'shop-margins-five-steps']) }}">Five Steps to Healthier Margins</a>.</p>
 </div>

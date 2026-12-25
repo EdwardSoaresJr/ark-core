@@ -70,7 +70,7 @@
                         type="button"
                         class="btn btn-link btn-sm p-0 text-secondary"
                         data-repair-action-meta
-                        title="Owner, status, and update"
+                        title="Owner, Status, and Update"
                         @click="window.dispatchEvent(new CustomEvent('ark-workspace-modal-open', { detail: { task: 'repair-action-meta', context: { workGroupId: {{ $workGroup->id }}, concernId: {{ $concern->id }} }, invokeEl: $event.currentTarget } }))"
                     >
                         {{ $actionStatus->label() }} · {{ $ownerLabel }}

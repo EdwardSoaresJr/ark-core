@@ -28,7 +28,7 @@
 
             <div class="d-flex flex-column gap-3" data-line-entry-simple data-line-entry-type="package">
                 <label class="d-block">
-                    <span class="form-label">Package description</span>
+                    <span class="form-label">Package Description</span>
                     <input
                         name="description"
                         value="{{ $line->description }}"
@@ -38,10 +38,10 @@
                 </label>
 
                 <fieldset class="form-fieldset mb-0">
-                    <legend class="subheader mb-2">Package pricing</legend>
+                    <legend class="subheader mb-2">Package Pricing</legend>
                     <div class="row g-2">
                         <label class="col-6">
-                            <span class="form-label">Package price</span>
+                            <span class="form-label">Package Price</span>
                             <input
                                 name="unit_price"
                                 x-model="sell"

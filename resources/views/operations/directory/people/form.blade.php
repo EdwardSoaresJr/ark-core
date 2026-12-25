@@ -22,16 +22,16 @@
                 <div class="card-body">
                     <div class="row g-3">
                         <div class="col-12 col-md-6">
-                            <label class="form-label required" for="person-first">First name</label>
+                            <label class="form-label required" for="person-first">First Name</label>
                             <input id="person-first" name="first_name" value="{{ old('first_name', $person->first_name) }}" class="form-control @error('first_name') is-invalid @enderror" required maxlength="255">
                             @error('first_name') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
                         <div class="col-12 col-md-6">
-                            <label class="form-label" for="person-last">Last name</label>
+                            <label class="form-label" for="person-last">Last Name</label>
                             <input id="person-last" name="last_name" value="{{ old('last_name', $person->last_name) }}" class="form-control" maxlength="255">
                         </div>
                         <div class="col-12">
-                            <label class="form-label" for="person-display">Display name</label>
+                            <label class="form-label" for="person-display">Display Name</label>
                             <input id="person-display" name="display_name" value="{{ old('display_name', $person->display_name) }}" class="form-control" maxlength="255" placeholder="Optional; shown instead of first + last">
                         </div>
                         @unless ($editing)
@@ -51,10 +51,10 @@
                         @endunless
                         <div class="col-12">
                             <label class="form-label" for="person-tags">Tags</label>
-                            <input id="person-tags" name="tags" value="{{ is_array($tagsValue) ? implode(', ', $tagsValue) : $tagsValue }}" class="form-control" placeholder="Comma separated">
+                            <input id="person-tags" name="tags" value="{{ is_array($tagsValue) ? implode(', ', $tagsValue) : $tagsValue }}" class="form-control" placeholder="Comma Separated">
                         </div>
                         <div class="col-12">
-                            <label class="form-label" for="person-notes">Internal notes</label>
+                            <label class="form-label" for="person-notes">Internal Notes</label>
                             <textarea id="person-notes" name="internal_notes" rows="3" class="form-control" maxlength="5000">{{ old('internal_notes', $person->internal_notes) }}</textarea>
                         </div>
                     </div>
@@ -64,7 +64,7 @@
             @include('operations.directory.partials.endpoint-fields', ['existing' => $editing ? $person->endpoints : collect()])
 
             <div class="d-flex gap-2">
-                <button type="submit" class="btn btn-primary">{{ $editing ? 'Save changes' : 'Create contact' }}</button>
+                <button type="submit" class="btn btn-primary">{{ $editing ? 'Save Changes' : 'Create Contact' }}</button>
                 <a href="{{ $editing ? route('operations.directory.people.show', $person) : route('operations.directory.index') }}" class="btn">Cancel</a>
             </div>
         </form>

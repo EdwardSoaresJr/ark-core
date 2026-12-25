@@ -31,7 +31,7 @@
         <input type="hidden" name="notes" value="{{ old('notes', $identityCustomer->notes ?? '') }}">
         <div class="row g-3">
             <div class="col-12 col-sm-6">
-                <label class="form-label" for="workspace-customer-identity-type">Customer type</label>
+                <label class="form-label" for="workspace-customer-identity-type">Customer Type</label>
                 <select id="workspace-customer-identity-type" name="identity_type" class="form-select" x-model="identityType">
                     @foreach (CustomerIdentityType::cases() as $identityType)
                         <option value="{{ $identityType->value }}">{{ $identityType->label() }}</option>
@@ -40,7 +40,7 @@
                 <div class="form-hint">Does not change billing class, tax, or who pays.</div>
             </div>
             <div class="col-12 col-sm-6">
-                <label class="form-label" for="workspace-customer-type">Billing class</label>
+                <label class="form-label" for="workspace-customer-type">Billing Class</label>
                 @php
                     $identityClassOptions = collect($identityCustomerTypes)->values();
                     $identityCurrentClass = $identityCustomer->billingClassRow();
@@ -57,20 +57,20 @@
             </div>
 
             <div class="col-12" x-show="identityType === 'business'" x-cloak>
-                <label class="form-label" for="workspace-customer-business-name">Business name</label>
+                <label class="form-label" for="workspace-customer-business-name">Business Name</label>
                 <input id="workspace-customer-business-name" name="business_name" value="{{ old('business_name', $identityCustomer->business_name) }}" class="form-control" :required="identityType === 'business'" />
             </div>
             <div class="col-12 col-sm-6" x-show="identityType === 'individual'" x-cloak>
-                <label class="form-label" for="workspace-customer-first-name">First name</label>
+                <label class="form-label" for="workspace-customer-first-name">First Name</label>
                 <input id="workspace-customer-first-name" name="first_name" value="{{ old('first_name', $identityCustomer->isBusiness() ? '' : $identityCustomer->first_name) }}" class="form-control" :required="identityType === 'individual'" />
             </div>
             <div class="col-12 col-sm-6" x-show="identityType === 'individual'" x-cloak>
-                <label class="form-label" for="workspace-customer-last-name">Last name</label>
+                <label class="form-label" for="workspace-customer-last-name">Last Name</label>
                 <input id="workspace-customer-last-name" name="last_name" value="{{ old('last_name', $identityCustomer->isBusiness() ? '' : $identityCustomer->last_name) }}" class="form-control" :required="identityType === 'individual'" />
             </div>
 
             <div class="col-12 col-sm-6">
-                <label class="form-label" for="workspace-customer-contact-preference">Preferred contact</label>
+                <label class="form-label" for="workspace-customer-contact-preference">Preferred Contact</label>
                 <select id="workspace-customer-contact-preference" name="contact_preference" class="form-select">
                     <option value="">-</option>
                     <option value="text" @selected(old('contact_preference', $identityCustomer->contact_preference?->value) === 'text')>Text</option>
@@ -91,7 +91,7 @@
                 <input id="workspace-customer-address-1" name="address_line_1" value="{{ old('address_line_1', $identityCustomer->address_line_1) }}" class="form-control" />
             </div>
             <div class="col-12">
-                <input name="address_line_2" value="{{ old('address_line_2', $identityCustomer->address_line_2) }}" placeholder="Apt / suite / unit" aria-label="Apt / suite / unit" class="form-control" />
+                <input name="address_line_2" value="{{ old('address_line_2', $identityCustomer->address_line_2) }}" placeholder="Apt / suite / unit" aria-label="Apt / Suite / Unit" class="form-control" />
             </div>
             <div class="col-12 col-sm-6">
                 <input name="city" value="{{ old('city', $identityCustomer->city) }}" placeholder="City" aria-label="City" class="form-control" />
@@ -106,7 +106,7 @@
     </form>
 
     <div class="mt-4 pt-3 border-top" data-customer-contacts-in-identity>
-        <div class="subheader mb-2">Associated contacts</div>
+        <div class="subheader mb-2">Associated Contacts</div>
         <p class="small text-secondary mb-2">
             Account contacts are defaults. Vehicle drivers stay on the vehicle. Visit-only recipients stay on the repair order.
         </p>
@@ -157,14 +157,14 @@
         @csrf
         @method('PATCH')
         <input type="hidden" name="{{ App\Ark\Operations\RepairOrders\RepairOrderConcurrency::FIELD }}" value="{{ $estimateVersion }}">
-        <label class="form-label" for="workspace-visit-posture">Visit type</label>
+        <label class="form-label" for="workspace-visit-posture">Visit Type</label>
         <select
             id="workspace-visit-posture"
             name="visit_mode"
             required
             class="form-select"
         >
-            <option value="" disabled @selected($currentVisitMode === null)>Choose visit type</option>
+            <option value="" disabled @selected($currentVisitMode === null)>Choose Visit Type</option>
             @foreach ($visitModes as $mode)
                 <option value="{{ $mode->value }}" @selected($currentVisitMode === $mode)>{{ $mode->label() }}</option>
             @endforeach
@@ -188,7 +188,7 @@
         <input type="hidden" name="{{ App\Ark\Operations\RepairOrders\RepairOrderConcurrency::FIELD }}" value="{{ $estimateVersion }}">
         <div class="row g-3">
             <div class="col-12 col-sm-6">
-                <label class="form-label" for="workspace-mileage-in">Mileage in</label>
+                <label class="form-label" for="workspace-mileage-in">Mileage In</label>
                 <input
                     id="workspace-mileage-in"
                     name="mileage_in"
@@ -201,7 +201,7 @@
                 />
             </div>
             <div class="col-12 col-sm-6">
-                <label class="form-label" for="workspace-mileage-out">Mileage out</label>
+                <label class="form-label" for="workspace-mileage-out">Mileage Out</label>
                 <input
                     id="workspace-mileage-out"
                     name="mileage_out"

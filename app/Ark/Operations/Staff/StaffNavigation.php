@@ -51,7 +51,7 @@ final class StaffNavigation
                 'visible' => $produces || ShopOperatingScoreboardAccess::allows($user),
                 'items' => [
                     self::item('dashboard', 'Dashboard', 'dashboard', route('operations.dashboard'), ['operations.dashboard', 'operations.today', 'operations.briefing', 'operations.owner.scoreboard'], true),
-                    self::item('time-clock', 'Time clock', 'clock', route('operations.time-clock.index'), ['operations.time-clock.*'], TechnicianTimeClockProjection::canAccess($user)),
+                    self::item('time-clock', 'Time Clock', 'clock', route('operations.time-clock.index'), ['operations.time-clock.*'], TechnicianTimeClockProjection::canAccess($user)),
                 ],
             ],
             [
@@ -90,7 +90,7 @@ final class StaffNavigation
                     self::item('cockpit', 'Cockpit', 'gauge', route('operations.business'), ['operations.business'], $usesBusinessWorkspace),
                     self::item('reports', 'Reports', 'chart-bar', route('operations.reports.index'), ['operations.reports.*'], $can(ArkCapability::FinancialView)),
                     self::item('day-review', 'Day Review', 'calendar-stats', route('operations.owner.day-review'), ['operations.owner.day-review', 'operations.owner.bookend'], $usesOwnerWorkspace),
-                    self::item('tech-production', 'Tech production', 'tool', route('operations.owner.technician-production.index'), ['operations.owner.technician-production.*'], $usesOwnerWorkspace),
+                    self::item('tech-production', 'Tech Production', 'tool', route('operations.owner.technician-production.index'), ['operations.owner.technician-production.*'], $usesOwnerWorkspace),
                 ],
             ],
             [
@@ -152,23 +152,23 @@ final class StaffNavigation
         $entries = [];
 
         if ($presence->workstation !== null) {
-            $entries[] = ['key' => 'switch-station', 'kind' => 'action', 'label' => 'Switch station'];
+            $entries[] = ['key' => 'switch-station', 'kind' => 'action', 'label' => 'Switch Station'];
         }
 
         if ($user->hasOperatorPin()) {
-            $entries[] = ['key' => 'change-pin', 'kind' => 'action', 'label' => 'Change station PIN', 'url' => route('profile.edit', ['tab' => 'workstation-pin'])];
+            $entries[] = ['key' => 'change-pin', 'kind' => 'action', 'label' => 'Change Station PIN', 'url' => route('profile.edit', ['tab' => 'workstation-pin'])];
         }
 
         $entries[] = ['key' => 'profile', 'kind' => 'link', 'label' => 'Profile', 'url' => route('profile.edit')];
-        $entries[] = ['key' => 'theme', 'kind' => 'action', 'label' => 'Dark mode', 'alternate_label' => 'Light mode'];
+        $entries[] = ['key' => 'theme', 'kind' => 'action', 'label' => 'Dark Mode', 'alternate_label' => 'Light Mode'];
 
         if (DevRolePretend::switcherVisible($user)) {
             $entries[] = DevRolePretend::isActive()
-                ? ['key' => 'dev-role', 'kind' => 'post', 'label' => 'Return to admin access', 'url' => route('dev-role-pretend.clear')]
-                : ['key' => 'dev-role', 'kind' => 'post', 'label' => 'Test as technician', 'url' => route('dev-role-pretend.technician')];
+                ? ['key' => 'dev-role', 'kind' => 'post', 'label' => 'Return to Admin Access', 'url' => route('dev-role-pretend.clear')]
+                : ['key' => 'dev-role', 'kind' => 'post', 'label' => 'Test as Technician', 'url' => route('dev-role-pretend.technician')];
         }
 
-        $entries[] = ['key' => 'sign-out', 'kind' => 'post', 'label' => 'Sign out', 'url' => route('logout')];
+        $entries[] = ['key' => 'sign-out', 'kind' => 'post', 'label' => 'Sign Out', 'url' => route('logout')];
 
         return $entries;
     }

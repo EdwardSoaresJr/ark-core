@@ -12,7 +12,7 @@
         <input id="canned-job-description" type="text" name="description" value="{{ $payload['description'] ?? '' }}" maxlength="1000" class="form-control">
     </div>
     <div class="col-12">
-        <label for="canned-job-note" class="form-label">Internal note</label>
+        <label for="canned-job-note" class="form-label">Internal Note</label>
         <textarea id="canned-job-note" name="internal_note" rows="2" maxlength="2000" class="form-control">{{ $payload['internal_note'] ?? '' }}</textarea>
     </div>
     <div class="col-12 col-md-6">
@@ -36,7 +36,7 @@
         </div>
     @endif
     <div class="col-12 col-md-6">
-        <label for="canned-job-intent" class="form-label">Work type</label>
+        <label for="canned-job-intent" class="form-label">Work Type</label>
         @include('operations.repair-orders.partials.recommendation-intent-select', [
             'selected' => $payload['recommendation_intent'] ?? 'maintenance',
             'inputId' => 'canned-job-intent',
@@ -84,12 +84,12 @@
                 <input :id="`canned-job-line-${index}-description`" type="text" :name="`lines[${index}][description]`" x-model="line.description" required class="form-control">
             </div>
             <div class="col-6 col-md-2">
-                <label class="form-label" :for="`canned-job-line-${index}-quantity`">Qty / hours</label>
+                <label class="form-label" :for="`canned-job-line-${index}-quantity`">Qty / Hours</label>
                 <input :id="`canned-job-line-${index}-quantity`" type="number" step="0.01" min="0" :name="`lines[${index}][quantity]`" x-model="line.quantity" class="form-control">
             </div>
             <template x-if="canPrice">
                 <div class="col-6 col-md-2">
-                    <label class="form-label" :for="`canned-job-line-${index}-price`">Rate / sell / fee $</label>
+                    <label class="form-label" :for="`canned-job-line-${index}-price`">Rate / Sell / Fee $</label>
                     <input :id="`canned-job-line-${index}-price`" type="text" inputmode="decimal" :name="`lines[${index}][unit_price]`" x-model="line.unit_price" class="form-control">
                 </div>
             </template>
@@ -100,7 +100,7 @@
                 </div>
             </template>
             <div class="col-6 col-md-1 text-end">
-                <button type="button" class="btn btn-icon" aria-label="Remove line" @click="removeLine(index)" :disabled="lines.length <= 1">×</button>
+                <button type="button" class="btn btn-icon" aria-label="Remove Line" @click="removeLine(index)" :disabled="lines.length <= 1">×</button>
             </div>
         </div>
     </template>

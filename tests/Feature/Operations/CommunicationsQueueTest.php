@@ -65,9 +65,8 @@ test('work home shows communications metric without queue sections', function ()
         ->assertOk()
         ->assertSee('Work')
         ->assertDontSee('Planned Work')
-        ->assertSee('Communications')
-        ->assertSee('Open queue')
-        ->assertSee('Clear', false)
+        ->assertSee('Communications by Channel')
+        ->assertSee('Inbox')
         ->assertDontSee('Shop Pressure')
         ->assertDontSee('What needs action right now')
         ->assertDontSee('Communications Queue')
@@ -493,7 +492,7 @@ test('sidebar does not show retired intake queue nav', function () {
         ->assertOk()
         ->assertDontSee('aria-label="1 in intake queue"', false)
         ->assertDontSee('>Intake</span>', false)
-        ->assertSee('href="'.route('operations.intake.create').'" class="btn btn-primary"', false);
+        ->assertSee('href="'.route('operations.intake.create').'" class="btn btn-primary w-100 w-sm-auto"', false);
 });
 
 test('communications sidebar shows pressure count instead of topbar attention button', function () {
@@ -504,7 +503,7 @@ test('communications sidebar shows pressure count instead of topbar attention bu
     $this->actingAs($advisor)
         ->followingRedirects()->get(route('operations.learn.index'))
         ->assertOk()
-        ->assertSee('ops-rail-link__count', false)
+        ->assertSee('data-ops-comms-nav-count', false)
         ->assertSee('need attention"', false)
         ->assertSee('Communications', false)
         ->assertDontSee('ops-call-queue__label">Attention', false)

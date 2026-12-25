@@ -14,8 +14,8 @@
 
 <div class="card-header">
     <div>
-        <div class="subheader">Payment methods</div>
-        <h2 class="card-title">How this shop records payments</h2>
+        <div class="subheader">Payment Methods</div>
+        <h2 class="card-title">How This Shop Records Payments</h2>
         @if ($platformPaymentsCapture)
             <div class="card-subtitle">
                 Card capture is connected for this shop through ARK Shop. Choose where a card payment may be offered.
@@ -44,14 +44,14 @@
         <form method="POST" action="{{ route('operations.settings.shop.card-processor.update') }}" class="mb-4" style="max-width: 48rem" data-settings-card-processor>
             @csrf
             @method('PATCH')
-            <h3 class="mb-1">Card processor for new payments</h3>
+            <h3 class="mb-1">Card Processor for New Payments</h3>
             <p class="text-secondary small">
                 ARK Pay is the recommended card processor. Square stays available when it is connected.
                 Connecting or disconnecting a processor does not change this choice.
                 A payment already started stays with the processor that started it.
             </p>
             <fieldset>
-                <legend class="form-label">Use for new card payments</legend>
+                <legend class="form-label">Use for New Card Payments</legend>
                 @foreach ($cardProcessorPreference['choices'] as $choice)
                     <label class="form-check">
                         <input
@@ -76,7 +76,7 @@
             </fieldset>
             @error('processor')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
             <div class="d-flex justify-content-end border-top pt-3 mt-3">
-                <button type="submit" class="btn btn-primary">Save card processor</button>
+                <button type="submit" class="btn btn-primary">Save Card Processor</button>
             </div>
         </form>
     @endif
@@ -92,20 +92,20 @@
         @csrf
         @method('PATCH')
 
-        <h3 class="mb-1">Where card payments are offered</h3>
+        <h3 class="mb-1">Where Card Payments Are Offered</h3>
         <p class="text-secondary small">
             These are shop rules for where a card payment may be offered. They do not store a processor account.
         </p>
 
         <div class="mb-3">
-            <label for="settings-square-terminal-device" class="form-label">Preferred terminal</label>
+            <label for="settings-square-terminal-device" class="form-label">Preferred Terminal</label>
             <input
                 id="settings-square-terminal-device"
                 type="text"
                 name="square_terminal_device_id"
                 value="{{ old('square_terminal_device_id', $settings->square_terminal_device_id) }}"
                 @class(['form-control font-monospace', 'is-invalid' => $errors->has('square_terminal_device_id')])
-                placeholder="Default counter reader"
+                placeholder="Default Counter Reader"
                 autocomplete="off"
             >
             @error('square_terminal_device_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
@@ -114,7 +114,7 @@
 
         @if ($readers !== [])
             <div class="mb-3" data-payment-reader-names>
-                <div class="form-label mb-1">Card readers</div>
+                <div class="form-label mb-1">Card Readers</div>
                 <p class="text-secondary small">Name each reader the way staff know it, such as Front Counter or Bay 1. Everyone in the shop sees these names. Leave a name blank to show the device ID.</p>
                 <div class="list-group">
                     @foreach ($readers as $deviceRef => $reader)
@@ -122,7 +122,7 @@
                             <label for="settings-payment-reader-{{ $loop->index }}" class="form-label small mb-1">
                                 <span class="font-monospace">{{ $deviceRef }}</span>
                                 @unless ($reader['available'])
-                                    <span class="badge bg-secondary-lt ms-1">not currently available</span>
+                                    <span class="badge bg-secondary-lt ms-1">Not Currently Available</span>
                                 @endunless
                             </label>
                             <input
@@ -142,34 +142,34 @@
         @endif
 
         <fieldset>
-            <legend class="form-label">Offer card payment at</legend>
+            <legend class="form-label">Offer Card Payment At</legend>
             <div class="row g-2">
                 <div class="col-12 col-sm-6">
                     <label class="form-check form-switch mb-0">
                         <input type="hidden" name="square_terminal_enabled" value="0">
                         <input type="checkbox" name="square_terminal_enabled" value="1" @checked(old('square_terminal_enabled', $settings->square_terminal_enabled)) class="form-check-input">
-                        <span class="form-check-label">Counter terminal</span>
+                        <span class="form-check-label">Counter Terminal</span>
                     </label>
                 </div>
                 <div class="col-12 col-sm-6">
                     <label class="form-check form-switch mb-0">
                         <input type="hidden" name="square_keyed_enabled" value="0">
                         <input type="checkbox" name="square_keyed_enabled" value="1" @checked(old('square_keyed_enabled', $settings->square_keyed_enabled)) class="form-check-input">
-                        <span class="form-check-label">Counter keyed entry</span>
+                        <span class="form-check-label">Counter Keyed Entry</span>
                     </label>
                 </div>
                 <div class="col-12 col-sm-6">
                     <label class="form-check form-switch mb-0">
                         <input type="hidden" name="square_portal_pay_enabled" value="0">
                         <input type="checkbox" name="square_portal_pay_enabled" value="1" @checked(old('square_portal_pay_enabled', $settings->square_portal_pay_enabled)) class="form-check-input">
-                        <span class="form-check-label">Customer portal pay</span>
+                        <span class="form-check-label">Customer Portal Pay</span>
                     </label>
                 </div>
                 <div class="col-12 col-sm-6">
                     <label class="form-check form-switch mb-0">
                         <input type="hidden" name="square_email_pay_enabled" value="0">
                         <input type="checkbox" name="square_email_pay_enabled" value="1" @checked(old('square_email_pay_enabled', $settings->square_email_pay_enabled)) class="form-check-input">
-                        <span class="form-check-label">Emailed invoice pay link</span>
+                        <span class="form-check-label">Emailed Invoice Pay Link</span>
                     </label>
                 </div>
             </div>
@@ -177,7 +177,7 @@
 
         <div class="d-flex justify-content-end border-top pt-3 mt-3">
             <button type="submit" class="btn btn-primary">
-                Save card payment options
+                Save Card Payment Options
             </button>
         </div>
     </form>
@@ -197,13 +197,13 @@
     >
         @csrf
         @method('PATCH')
-        <div class="subheader">Take payment</div>
-        <h3 class="mb-1">Billing country</h3>
+        <div class="subheader">Take Payment</div>
+        <h3 class="mb-1">Billing Country</h3>
         <p class="text-secondary small mb-3">
             Card payments use this country for address verification. Advisors are not asked to pick a country on every payment.
             ARK currently processes in the United States only.
         </p>
-        <label class="form-label" for="payment-billing-country">Default billing country</label>
+        <label class="form-label" for="payment-billing-country">Default Billing Country</label>
         <select id="payment-billing-country" name="payment_billing_country" class="form-select" style="max-width: 20rem">
             <option value="US" @selected($settings->paymentBillingCountry() === 'US')>United States</option>
         </select>
@@ -221,8 +221,8 @@
     >
         @csrf
         @method('PATCH')
-        <div class="subheader">Take payment</div>
-        <h3 class="mb-1">Other ways to pay</h3>
+        <div class="subheader">Take Payment</div>
+        <h3 class="mb-1">Other Ways to Pay</h3>
         <p class="text-secondary small">These buttons sit under Cash. Check, External Card, and EFT start on every shop. Rename one, add one, or remove one.</p>
 
         @error('methods')

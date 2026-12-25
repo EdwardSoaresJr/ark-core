@@ -522,7 +522,7 @@
                     labor: 'e.g. Diagnose check engine light',
                     part: 'e.g. Oil filter - OEM',
                     note: 'e.g. Customer will decide at next visit',
-                    fee: 'e.g. Shop supplies / hazmat',
+                    fee: 'e.g. Shop Supplies / Hazmat',
                     sublet: 'e.g. Alignment at tire shop',
                 };
                 const labels = {
@@ -1692,7 +1692,7 @@
             layout="fluid"
             :title="'RO #'.$repairOrder->repair_order_id"
             :breadcrumbs="[['label' => 'Repair Orders', 'url' => auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersView->value) ? route('operations.repair-orders.index') : null]]"
-            actions-label="Repair order commands"
+            actions-label="Repair Order Commands"
         >
             @unless ($statusSelectShown)
                 <x-slot:meta>
@@ -1773,9 +1773,7 @@
                         type="button"
                         class="btn btn-warning btn-sm mt-2"
                         @click="switchPartsTechToThisRo()"
-                    >
-                        Switch PartsTech to this RO
-                    </button>
+                    >Switch PartsTech to This RO</button>
                 </div>
                 <button type="button" class="btn btn-ghost-warning btn-sm" @click="clearPartstechNotice()">Dismiss</button>
             </div>

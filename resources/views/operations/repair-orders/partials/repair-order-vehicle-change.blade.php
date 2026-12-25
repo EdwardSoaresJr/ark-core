@@ -29,7 +29,7 @@
             :aria-expanded="open"
             aria-controls="ro-vehicle-change-panel"
             x-text="open ? 'Cancel vehicle change' : 'Wrong vehicle?'"
-        >Wrong vehicle?</button>
+        >Wrong Vehicle?</button>
 
         <div id="ro-vehicle-change-panel" x-show="open" x-cloak class="card card-sm mt-2">
             <div class="card-body">
@@ -60,7 +60,7 @@
                         href="{{ route('operations.customers.show', $repairOrder->customer) }}#vehicles"
                         class="d-inline-block small mt-2"
                     >
-                        Add another vehicle
+                        Add Another Vehicle
                     </a>
                 @endcan
 

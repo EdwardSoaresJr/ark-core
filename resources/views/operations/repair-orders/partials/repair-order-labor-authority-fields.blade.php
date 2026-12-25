@@ -12,7 +12,7 @@
 <div class="d-flex flex-column gap-2" data-labor-authority>
     <div class="row g-2">
         <label class="col-6">
-            <span class="form-label">Book hours</span>
+            <span class="form-label">Book Hours</span>
             <input
                 name="labor_entered_hours"
                 x-model="laborEnteredHours"
@@ -24,7 +24,7 @@
             >
         </label>
         <label class="col-6">
-            <span class="form-label">Billable hours</span>
+            <span class="form-label">Billable Hours</span>
             <input
                 name="quantity"
                 x-model="laborFinalHours"
@@ -54,7 +54,7 @@
             >
         </label>
         <label class="col-6">
-            <span class="form-label">Labor category</span>
+            <span class="form-label">Labor Category</span>
             <select
                 name="labor_category_key"
                 x-model="laborCategoryKey"
@@ -74,7 +74,7 @@
 
     <div class="row g-2">
         <label class="col-6">
-            <span class="form-label">Labor charge ($)</span>
+            <span class="form-label">Labor Charge ($)</span>
             <input
                 name="labor_charge"
                 x-model="laborCharge"
@@ -90,7 +90,7 @@
         </label>
         <div class="col-6 d-flex flex-column justify-content-end gap-1 pb-1">
             <span class="small" x-show="laborChargeEdited" x-cloak>
-                <span class="badge bg-azure-lt text-azure">Manual amount</span>
+                <span class="badge bg-azure-lt text-azure">Manual Amount</span>
             </span>
             <span class="small text-secondary" x-show="! laborChargeEdited" x-cloak>Calculated from hours × rate</span>
             <button
@@ -100,7 +100,7 @@
                 class="btn btn-link btn-sm p-0 align-self-start"
                 data-use-calculated-labor-charge
                 @click="useCalculatedLaborCharge()"
-            >Use calculated price</button>
+            >Use Calculated Price</button>
         </div>
     </div>
     <input type="hidden" name="labor_charge_overridden" :value="laborChargeEdited && laborCategoryAllowsModifiers() ? '1' : '0'">
@@ -124,14 +124,14 @@
             x-cloak
             class="btn btn-link btn-sm p-0"
             @click="billEnteredHours()"
-        >Bill book hours (<span x-text="laborEnteredHours"></span>)</button>
+        >Bill Book Hours (<span x-text="laborEnteredHours"></span>)</button>
         <button
             type="button"
             x-show="laborCategoryAllowsModifiers() && laborHoursOverridden"
             x-cloak
             class="btn btn-link btn-sm p-0"
             @click="useCalculatedLaborHours()"
-        >Use calculated hours</button>
+        >Use Calculated Hours</button>
         <button
             type="button"
             x-show="! laborChargeEdited && laborRateDiffersFromPolicy()"
@@ -164,7 +164,7 @@
     </div>
 
     <label class="d-block" x-show.important="laborHoursOverridden && laborCategoryAllowsModifiers()" x-cloak>
-        <span class="form-label">Hours override reason</span>
+        <span class="form-label">Hours Override Reason</span>
         <input
             name="labor_override_reason"
             x-model="laborOverrideReason"
@@ -179,14 +179,14 @@
             Custom rate - choose a reason before saving (e.g. Menu / package price for a $199 PPI).
         </p>
         <label class="d-block">
-            <span class="form-label">Rate override reason</span>
+            <span class="form-label">Rate Override Reason</span>
             <select
                 name="labor_rate_override_reason"
                 x-model="laborRateOverrideReason"
                 :required="sellEdited && ! laborChargeEdited && laborCategoryAllowsModifiers()"
                 @class(['form-select', 'is-invalid' => $errors->has('labor_rate_override_reason')])
             >
-                <option value="">Select reason</option>
+                <option value="">Select Reason</option>
                 @foreach (LaborRateOverrideReason::cases() as $reason)
                     <option value="{{ $reason->value }}">{{ $reason->label() }}</option>
                 @endforeach
@@ -215,7 +215,7 @@
                     </select>
                 </label>
                 <label class="col-6" x-show="laborAdjustment === 'custom'" x-cloak>
-                    <span class="form-label">Custom factor</span>
+                    <span class="form-label">Custom Factor</span>
                     <input
                         name="labor_adjustment_factor"
                         x-model="laborCustomFactor"
@@ -231,7 +231,7 @@
             <div x-show="laborAdjustmentRequiresReason()" x-cloak>
                 <div class="row g-2">
                     <label class="col-6">
-                        <span class="form-label">Adjustment reason</span>
+                        <span class="form-label">Adjustment Reason</span>
                         <select
                             name="labor_adjustment_reason"
                             x-model="laborReason"
@@ -239,14 +239,14 @@
                             :disabled="!laborAdjustExpanded || !laborAdjustmentRequiresReason()"
                             class="form-select"
                         >
-                            <option value="">Select reason</option>
+                            <option value="">Select Reason</option>
                             @foreach (LaborAdjustmentReason::cases() as $reason)
                                 <option value="{{ $reason->value }}">{{ $reason->label() }}</option>
                             @endforeach
                         </select>
                     </label>
                     <label class="col-6" x-show="laborReason === 'custom'" x-cloak>
-                        <span class="form-label">Custom reason</span>
+                        <span class="form-label">Custom Reason</span>
                         <input
                             name="labor_adjustment_reason_custom"
                             x-model="laborReasonCustom"

@@ -18,7 +18,7 @@
             x-ref="trigger"
             class="btn btn-link p-0 font-monospace text-reset ops-vin-copyable"
             @click="copy()"
-            title="Click to copy VIN"
+            title="Click to Copy VIN"
             :aria-label="'Copy VIN ' + vin"
         >
             @if ($parts['prefix'] !== '')
@@ -38,13 +38,13 @@
             :aria-expanded="readbackOpen ? 'true' : 'false'"
             aria-controls="{{ $readbackPanelId }}"
             aria-haspopup="dialog"
-            aria-label="VIN readback"
-            title="VIN readback"
+            aria-label="VIN Readback"
+            title="VIN Readback"
             data-vin-readback-trigger
         >
             <x-tabler.icon name="abc" />
         </button>
-        <span class="badge bg-green-lt" x-show="copied" x-cloak role="status" aria-live="polite">VIN copied</span>
+        <span class="badge bg-green-lt" x-show="copied" x-cloak role="status" aria-live="polite">VIN Copied</span>
 
         <template x-teleport="body">
             <div x-show="readbackOpen" x-cloak data-vin-readback-layer>
@@ -64,7 +64,7 @@
                     :style="sheetMode ? '' : tooltipStyle"
                     role="dialog"
                     aria-modal="true"
-                    aria-label="VIN readback"
+                    aria-label="VIN Readback"
                     tabindex="-1"
                     data-vin-phonetic-readback
                     @mouseenter="onReadbackHoverEnter()"
@@ -72,8 +72,8 @@
                     @keydown.escape.stop="closeReadback()"
                 >
                     <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
-                        <span class="subheader mb-0">VIN readback</span>
-                        <button type="button" class="btn-close" aria-label="Close VIN readback" @click="closeReadback()"></button>
+                        <span class="subheader mb-0">VIN Readback</span>
+                        <button type="button" class="btn-close" aria-label="Close VIN Readback" @click="closeReadback()"></button>
                     </div>
                     @foreach ($sections as $section)
                         <span class="d-block mb-1">

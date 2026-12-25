@@ -7,7 +7,7 @@
 
 <div class="d-flex flex-column gap-3">
     <div>
-        <div class="subheader">Customer email</div>
+        <div class="subheader">Customer Email</div>
         <p class="text-secondary small">
             @if ($hosted)
                 Estimates, invoices, and documents send through ARK Email when this shop is connected.
@@ -47,7 +47,7 @@
 
         <div class="row g-3">
             <label class="col-12 col-sm-6">
-                <span class="form-label">Reply-to address</span>
+                <span class="form-label">Reply-To Address</span>
                 <input
                     type="email"
                     name="postmark_reply_to"
@@ -57,7 +57,7 @@
                 >
             </label>
             <label class="col-12 col-sm-6">
-                <span class="form-label">Reply-to name</span>
+                <span class="form-label">Reply-To Name</span>
                 <input
                     type="text"
                     name="postmark_reply_to_name"
@@ -69,9 +69,7 @@
         </div>
 
         <div class="d-flex justify-content-end border-top pt-3">
-            <button type="submit" class="btn btn-primary">
-                Save reply-to settings
-            </button>
+            <button type="submit" class="btn btn-primary">Save Reply-To Settings</button>
         </div>
         @endif
     </form>

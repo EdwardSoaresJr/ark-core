@@ -66,7 +66,7 @@
                 <p class="mt-1 text-[11px] text-slate-500">PDF, JPG, PNG, or HEIC · max 25 MB</p>
             </div>
             <div>
-                <label class="block text-[11px] font-medium text-slate-600" for="document-title">Document name</label>
+                <label class="block text-[11px] font-medium text-slate-600" for="document-title">Document Name</label>
                 <input id="document-title" name="title" type="text" required maxlength="255" value="{{ $defaultTitle }}" class="mt-0.5 w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm" placeholder="ASC Vehicle Protection Plan">
             </div>
             <div>
@@ -77,9 +77,9 @@
             </div>
             @unless ($repairOrder)
                 <div>
-                    <label class="block text-[11px] font-medium text-slate-600" for="document-ro">Attach to repair order (optional)</label>
+                    <label class="block text-[11px] font-medium text-slate-600" for="document-ro">Attach to Repair Order (Optional)</label>
                     <select id="document-ro" name="repair_order_id" class="mt-0.5 w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm">
-                        <option value="">Customer only</option>
+                        <option value="">Customer Only</option>
                         @foreach (($customerRepairOrders ?? collect()) as $roOption)
                             <option value="{{ $roOption->id }}" @selected((string) old('repair_order_id') === (string) $roOption->id)>
                                 RO #{{ $roOption->repair_order_id }} · {{ $roOption->status->label() ?? $roOption->status->value }}
@@ -127,8 +127,8 @@
                 </template>
             </ul>
             <div>
-                <label class="block text-[11px] font-medium text-slate-600" for="document-scan-title">Document name</label>
-                <input id="document-scan-title" name="title" type="text" required maxlength="255" value="{{ $defaultTitle }}" class="mt-0.5 w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm" placeholder="Warranty contract">
+                <label class="block text-[11px] font-medium text-slate-600" for="document-scan-title">Document Name</label>
+                <input id="document-scan-title" name="title" type="text" required maxlength="255" value="{{ $defaultTitle }}" class="mt-0.5 w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm" placeholder="Warranty Contract">
             </div>
             <div>
                 <label class="block text-[11px] font-medium text-slate-600" for="document-scan-type">Type</label>
@@ -138,9 +138,9 @@
             </div>
             @unless ($repairOrder)
                 <div>
-                    <label class="block text-[11px] font-medium text-slate-600" for="document-scan-ro">Attach to repair order (optional)</label>
+                    <label class="block text-[11px] font-medium text-slate-600" for="document-scan-ro">Attach to Repair Order (Optional)</label>
                     <select id="document-scan-ro" name="repair_order_id" class="mt-0.5 w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm">
-                        <option value="">Customer only</option>
+                        <option value="">Customer Only</option>
                         @foreach (($customerRepairOrders ?? collect()) as $roOption)
                             <option value="{{ $roOption->id }}">RO #{{ $roOption->repair_order_id }}</option>
                         @endforeach
@@ -166,7 +166,7 @@
             <form method="POST" action="{{ $attachUrl }}" data-workspace-modal-form="document-attach" class="space-y-3">
                 @csrf
                 <div>
-                    <label class="block text-[11px] font-medium text-slate-600" for="document-attach-id">Customer document</label>
+                    <label class="block text-[11px] font-medium text-slate-600" for="document-attach-id">Customer Document</label>
                     <select id="document-attach-id" name="document_id" required class="mt-0.5 w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm">
                         <template x-for="row in filteredAttachable()" :key="row.id">
                             <option :value="row.id" x-text="row.title + ' · ' + row.type_label"></option>
@@ -175,7 +175,7 @@
                     <p class="mt-1 text-[11px] text-slate-500" x-show="filteredAttachable().length === 0">No matching documents.</p>
                 </div>
                 <button type="submit" class="inline-flex min-h-9 items-center rounded-sm bg-slate-900 px-3 text-xs font-semibold text-white hover:bg-slate-800" :disabled="filteredAttachable().length === 0">
-                    Attach to this RO
+                    Attach to This RO
                 </button>
             </form>
         </div>

@@ -23,7 +23,7 @@ test('repair order identity band opens customer and vehicle through workspace mo
         ->assertSee('data-workspace-modal-form="customer-identity"', false)
         ->assertSee('data-workspace-modal-form="vehicle-identity"', false)
         ->assertSee('Decode VIN', false)
-        ->assertSee('Decode plate', false)
+        ->assertSee('Decode Plate', false)
         ->assertSee('name="trim"', false)
         ->assertSee('name="engine"', false)
         ->assertSee('name="drive"', false)

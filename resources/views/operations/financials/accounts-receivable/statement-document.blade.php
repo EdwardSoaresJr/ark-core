@@ -53,7 +53,7 @@
             <div><span class="muted">Past due</span><strong class="{{ $statement['past_due_cents'] > 0 ? 'danger' : '' }}">{{ $money($statement['past_due_cents']) }}</strong></div>
             <div><span class="muted">Current</span><strong>{{ $money($statement['current_cents']) }}</strong></div>
         </div>
-        <h2>Outstanding invoices</h2>
+        <h2>Outstanding Invoices</h2>
         <table>
             <thead>
                 <tr>
@@ -79,7 +79,7 @@
             </tbody>
         </table>
         @if (count($statement['payments']) > 0)
-            <h2>Recent payments</h2>
+            <h2>Recent Payments</h2>
             <table>
                 <thead><tr><th>Date</th><th>Method</th><th>Reference</th><th class="text-end">Amount</th></tr></thead>
                 <tbody>

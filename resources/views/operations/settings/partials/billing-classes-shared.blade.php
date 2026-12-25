@@ -45,11 +45,11 @@
                         <div class="subheader mb-2">Identity</div>
                         <div class="row g-2">
                             <div class="col-12 col-md-6">
-                                <label class="form-label mb-1">Billing class name</label>
+                                <label class="form-label mb-1">Billing Class Name</label>
                                 <input type="text" class="form-control form-control-sm" x-model="draft.name" maxlength="255">
                             </div>
                             <div class="col-12 col-md-6">
-                                <label class="form-label mb-1">Pill color</label>
+                                <label class="form-label mb-1">Pill Color</label>
                                 <div class="d-flex align-items-center gap-2">
                                     <select class="form-select form-select-sm" x-model="draft.pill_color">
                                         <template x-for="color in catalog.pill_colors" :key="color.key">
@@ -76,29 +76,29 @@
                                         :value="draft.shop_fees_enabled ? '1' : '0'"
                                         @change="draft.shop_fees_enabled = $event.target.value === '1'"
                                     >
-                                        <option value="1">Use shop rate</option>
+                                        <option value="1">Use Shop Rate</option>
                                         <option value="0">None</option>
                                     </select>
                                 </div>
                                 <div class="col-12 col-md-6">
                                     <label class="form-label mb-1" x-text="billingProfile(draft) === 'fleet' ? 'Fleet fee rate override %' : 'Fee rate override %'"></label>
-                                    <input type="text" class="form-control form-control-sm" inputmode="decimal" placeholder="Shop default" x-model="draft.shop_fee_rate_override" :disabled="! draft.shop_fees_enabled">
+                                    <input type="text" class="form-control form-control-sm" inputmode="decimal" placeholder="Shop Default" x-model="draft.shop_fee_rate_override" :disabled="! draft.shop_fees_enabled">
                                 </div>
                                 <template x-if="billingProfile(draft) !== 'fleet'">
                                     <div class="col-12 col-md-6">
-                                        <label class="form-label mb-1">Standing discount</label>
+                                        <label class="form-label mb-1">Standing Discount</label>
                                         <select class="form-select form-select-sm" x-model="draft.discount_type">
                                             <option value="none">None</option>
                                             <option value="labor">Labor</option>
                                             <option value="parts">Parts</option>
-                                            <option value="both">Labor &amp; parts</option>
+                                            <option value="both">Labor &amp; Parts</option>
                                         </select>
                                     </div>
                                 </template>
                                 <template x-if="billingProfile(draft) !== 'fleet'">
                                     <div class="col-12 col-md-6">
                                         <label class="form-label mb-1">Discount %</label>
-                                        <input type="text" class="form-control form-control-sm" inputmode="decimal" x-model="draft.discount_amount" placeholder="No discount">
+                                        <input type="text" class="form-control form-control-sm" inputmode="decimal" x-model="draft.discount_amount" placeholder="No Discount">
                                     </div>
                                 </template>
                             </div>
@@ -111,7 +111,7 @@
                             <div class="col-12 col-md-6">
                                 <label class="form-label mb-1" x-text="billingProfile(draft) === 'warranty' ? 'Warranty parts matrix' : (billingProfile(draft) === 'fleet' ? 'Fleet parts matrix' : 'Default parts matrix')"></label>
                                 <select class="form-select form-select-sm" x-model="draft.default_parts_matrix_key">
-                                    <option value="">Shop default</option>
+                                    <option value="">Shop Default</option>
                                     <template x-for="matrix in catalog.parts_matrices" :key="'m-'+matrix.key">
                                         <option :value="matrix.key" x-text="matrix.name"></option>
                                     </template>
@@ -120,14 +120,14 @@
                             <div class="col-12 col-md-6">
                                 <label class="form-check mt-4">
                                     <input class="form-check-input" type="checkbox" x-model="draft.is_default">
-                                    <span class="form-check-label">Shop Default (new customers)</span>
+                                    <span class="form-check-label">Shop Default (New Customers)</span>
                                 </label>
                             </div>
                             <template x-if="billingProfile(draft) !== 'fleet' && billingProfile(draft) !== 'warranty'">
                                 <div class="col-12 col-md-6">
-                                    <label class="form-label mb-1">New concerns bill as</label>
+                                    <label class="form-label mb-1">New Concerns Bill As</label>
                                     <select class="form-select form-select-sm" x-model="draft.concern_billing_posture">
-                                        <option value="">Shop default (from the class name)</option>
+                                        <option value="">Shop Default (from the Class Name)</option>
                                         <template x-for="posture in catalog.postures" :key="posture.value">
                                             <option :value="posture.value" x-text="posture.label"></option>
                                         </template>
@@ -141,7 +141,7 @@
                         <div class="subheader mb-2">Warranty</div>
                         <div class="row g-2">
                             <div class="col-12 col-md-6">
-                                <label class="form-label mb-1">Warranty mode</label>
+                                <label class="form-label mb-1">Warranty Mode</label>
                                 <select class="form-select form-select-sm" x-model="draft.warranty_mode">
                                     <template x-for="mode in (catalog.warranty_modes || [])" :key="'wm-'+mode.value">
                                         <option :value="mode.value" x-text="mode.label"></option>
@@ -152,7 +152,7 @@
                                 <div class="col-12 col-md-6">
                                     <label class="form-check mt-4">
                                         <input class="form-check-input" type="checkbox" x-model="draft.warranty.third_party">
-                                        <span class="form-check-label">Third-party administrator</span>
+                                        <span class="form-check-label">Third-Party Administrator</span>
                                     </label>
                                 </div>
                             </template>
@@ -172,11 +172,11 @@
                                 <div class="col-12 col-md-6">
                                     <label class="form-check">
                                         <input class="form-check-input" type="checkbox" x-model="draft.warranty.covers_parts">
-                                        <span class="form-check-label">Covers parts</span>
+                                        <span class="form-check-label">Covers Parts</span>
                                     </label>
                                     <label class="form-check ms-3">
                                         <input class="form-check-input" type="checkbox" x-model="draft.warranty.covers_labor">
-                                        <span class="form-check-label">Covers labor</span>
+                                        <span class="form-check-label">Covers Labor</span>
                                     </label>
                                 </div>
                             </template>
@@ -196,10 +196,10 @@
                     </div>
 
                     <div class="mb-3">
-                        <div class="subheader mb-2">Document terms</div>
+                        <div class="subheader mb-2">Document Terms</div>
                         <div class="row g-2">
                             <div class="col-12 col-md-6">
-                                <label class="form-label mb-1">Terms mode</label>
+                                <label class="form-label mb-1">Terms Mode</label>
                                 <select class="form-select form-select-sm" x-model="draft.document_terms_mode">
                                     <template x-for="mode in (catalog.document_terms_modes || [])" :key="'dtm-'+mode.value">
                                         <option :value="mode.value" x-text="mode.label"></option>
@@ -208,7 +208,7 @@
                             </div>
                             <template x-if="draft.document_terms_mode !== 'shop_defaults'">
                                 <div class="col-12">
-                                    <label class="form-label mb-1">Class terms</label>
+                                    <label class="form-label mb-1">Class Terms</label>
                                     <textarea class="form-control form-control-sm" rows="3" x-model="draft.document_terms" placeholder="Shown on estimates and invoices for concerns on this class"></textarea>
                                 </div>
                             </template>
@@ -220,15 +220,15 @@
                         <p class="form-hint mb-2">Part description is always shown on customer estimates and invoices. Choose optional identifiers for this billing class only.</p>
                         <div class="form-check mb-1">
                             <input class="form-check-input" type="checkbox" id="billing-doc-part-number" x-model="draft.document_show_part_number">
-                            <label class="form-check-label" for="billing-doc-part-number">Show part number</label>
+                            <label class="form-check-label" for="billing-doc-part-number">Show Part Number</label>
                         </div>
                         <div class="form-check mb-1">
                             <input class="form-check-input" type="checkbox" id="billing-doc-part-brand" x-model="draft.document_show_part_brand">
-                            <label class="form-check-label" for="billing-doc-part-brand">Show part brand</label>
+                            <label class="form-check-label" for="billing-doc-part-brand">Show Part Brand</label>
                         </div>
                         <div class="form-check mb-0">
                             <input class="form-check-input" type="checkbox" id="billing-doc-vendor" x-model="draft.document_show_vendor">
-                            <label class="form-check-label" for="billing-doc-vendor">Show vendor/supplier</label>
+                            <label class="form-check-label" for="billing-doc-vendor">Show Vendor/Supplier</label>
                         </div>
                     </div>
 

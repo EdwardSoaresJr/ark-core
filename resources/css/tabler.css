@@ -3940,3 +3940,109 @@ body:is(.ops-deposit-modal-open, :has(.ops-review-rail--payment-open)) .ark-topb
 [data-bs-theme='dark'] .ops-fin-dropdown__option.is-active {
     background: color-mix(in srgb, var(--tblr-primary) 22%, transparent);
 }
+
+/*
+ * ARKademy article markup is shared with the print layout. These rules restyle
+ * the same class hooks with Tabler tokens on staff pages and in the guide modal.
+ * Print keeps app.css and layouts.learn-print.
+ */
+.ops-learn-prose {
+    display: grid;
+    gap: 0.875rem;
+    max-width: 46rem;
+    color: var(--tblr-body-color);
+}
+
+.ops-learn-prose h2,
+.ops-learn-prose h3 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--tblr-body-color);
+}
+
+.ops-learn-prose p,
+.ops-learn-prose ul,
+.ops-learn-prose ol {
+    margin: 0;
+}
+
+.ops-learn-prose ul,
+.ops-learn-prose ol {
+    padding-left: 1.25rem;
+    display: grid;
+    gap: 0.25rem;
+}
+
+.ops-learn-prose a {
+    font-weight: 600;
+}
+
+.ops-learn-prose blockquote {
+    margin: 0;
+    border-left: 3px solid var(--tblr-border-color);
+    padding-left: 0.75rem;
+    color: var(--tblr-secondary);
+}
+
+.ops-learn-figure,
+.ops-learn-video {
+    display: grid;
+    gap: 0.375rem;
+    margin: 0.25rem 0;
+}
+
+.ops-learn-figure__image,
+.ops-learn-video__player {
+    width: 100%;
+    border: 1px solid var(--tblr-border-color);
+    background: var(--tblr-bg-surface);
+}
+
+.ops-learn-figure__placeholder,
+.ops-learn-video__placeholder {
+    display: grid;
+    gap: 0.25rem;
+    min-height: 8rem;
+    place-content: center;
+    border: 1px dashed var(--tblr-border-color);
+    background: var(--tblr-bg-surface-secondary, var(--tblr-bg-surface));
+    padding: 1rem;
+    text-align: center;
+}
+
+.ops-learn-figure__caption,
+.ops-learn-video__status,
+.ops-learn-figure__placeholder-path,
+.ops-learn-video__placeholder-path,
+.ops-learn-video__placeholder-note {
+    color: var(--tblr-secondary);
+    font-size: 0.8125rem;
+}
+
+.ops-learn-video__embed {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border: 1px solid var(--tblr-border-color);
+    background: #000;
+}
+
+.ops-learn-video__embed iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+
+.ops-learn-table {
+    width: 100%;
+}
+
+.ops-learn-code {
+    overflow-x: auto;
+    border: 1px solid var(--tblr-border-color);
+    background: var(--tblr-bg-surface-secondary, var(--tblr-bg-surface));
+    padding: 0.75rem;
+}

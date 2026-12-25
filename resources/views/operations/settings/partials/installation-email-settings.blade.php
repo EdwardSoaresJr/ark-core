@@ -8,17 +8,17 @@
 
 <div class="d-flex flex-column gap-3">
     <div>
-        <div class="subheader">Customer email</div>
+        <div class="subheader">Customer Email</div>
         <p class="text-secondary small mb-2">
             Send estimates, invoices, inspections, and statements through this installation’s mail server.
             No ARK account is required. SMTP acceptance is not confirmed delivery to the recipient’s inbox.
         </p>
         <dl class="row small mb-0">
-            <dt class="col-sm-4 text-secondary">Configuration mode</dt>
+            <dt class="col-sm-4 text-secondary">Configuration Mode</dt>
             <dd class="col-sm-8 fw-semibold">{{ $form['mode_label'] }}</dd>
-            <dt class="col-sm-4 text-secondary">Delivery status</dt>
+            <dt class="col-sm-4 text-secondary">Delivery Status</dt>
             <dd class="col-sm-8 fw-semibold">{{ $outbound->statusLabel() }}</dd>
-            <dt class="col-sm-4 text-secondary">Active transport</dt>
+            <dt class="col-sm-4 text-secondary">Active Transport</dt>
             <dd class="col-sm-8">
                 @if ($form['active_source'] === 'shop_settings')
                     Installation Settings
@@ -44,12 +44,12 @@
         @method('PATCH')
 
         <label>
-            <span class="form-label">Configuration mode</span>
+            <span class="form-label">Configuration Mode</span>
             <select name="installation_mail_mode" class="form-select @error('installation_mail_mode') is-invalid @enderror">
-                <option value="disabled" @selected($mode === 'disabled')>Disabled — do not send customer email</option>
-                <option value="shop_settings" @selected($mode === 'shop_settings')>Installation Settings — use the SMTP form below</option>
+                <option value="disabled" @selected($mode === 'disabled')>Disabled — Do Not Send Customer Email</option>
+                <option value="shop_settings" @selected($mode === 'shop_settings')>Installation Settings — Use the SMTP Form Below</option>
                 <option value="environment" @selected($mode === 'environment') @disabled(! $form['environment_available'] && $mode !== 'environment')>
-                    Environment Managed — use server MAIL_* only
+                    Environment Managed — Use Server Mail_* Only
                 </option>
             </select>
             @error('installation_mail_mode') <span class="invalid-feedback d-block">{{ $message }}</span> @enderror
@@ -67,7 +67,7 @@
                 </select>
             </label>
             <label class="col-12 col-md-5">
-                <span class="form-label">SMTP hostname</span>
+                <span class="form-label">SMTP Hostname</span>
                 <input type="text" name="installation_mail_host" value="{{ old('installation_mail_host', $form['host']) }}" class="form-control @error('installation_mail_host') is-invalid @enderror" placeholder="mail.yourshop.com" autocomplete="off">
                 @error('installation_mail_host') <span class="invalid-feedback">{{ $message }}</span> @enderror
             </label>
@@ -79,7 +79,7 @@
                 <span class="form-label">Encryption</span>
                 <select name="installation_mail_encryption" class="form-select">
                     @php $enc = old('installation_mail_encryption', $form['encryption'] ?: 'tls'); @endphp
-                    <option value="tls" @selected($enc === 'tls')>TLS (STARTTLS required)</option>
+                    <option value="tls" @selected($enc === 'tls')>TLS (STARTTLS Required)</option>
                     <option value="ssl" @selected($enc === 'ssl')>SSL (SMTPS)</option>
                     <option value="none" @selected($enc === 'none' || $enc === '')>None</option>
                 </select>
@@ -98,22 +98,22 @@
                 <span class="form-check-label">Replace stored password (required to clear or change it)</span>
             </label>
             <label class="col-12 col-md-6">
-                <span class="form-label">Sender email</span>
+                <span class="form-label">Sender Email</span>
                 <input type="email" name="installation_mail_from_address" value="{{ old('installation_mail_from_address', $form['from_address']) }}" class="form-control @error('installation_mail_from_address') is-invalid @enderror">
                 @error('installation_mail_from_address') <span class="invalid-feedback">{{ $message }}</span> @enderror
             </label>
             <label class="col-12 col-md-6">
-                <span class="form-label">Sender name</span>
+                <span class="form-label">Sender Name</span>
                 <input type="text" name="installation_mail_from_name" value="{{ old('installation_mail_from_name', $form['from_name']) }}" class="form-control">
             </label>
             <label class="col-12 col-md-6">
-                <span class="form-label">Reply-to (optional)</span>
+                <span class="form-label">Reply-To (Optional)</span>
                 <input type="email" name="installation_mail_reply_to" value="{{ old('installation_mail_reply_to', $form['reply_to']) }}" class="form-control">
             </label>
         </div>
 
         <div class="d-flex justify-content-end border-top pt-3">
-            <button type="submit" class="btn btn-primary">Save email settings</button>
+            <button type="submit" class="btn btn-primary">Save Email Settings</button>
         </div>
     </form>
 
@@ -124,7 +124,7 @@
         @csrf
         @method('PATCH')
         <div>
-            <div class="subheader">Receive email</div>
+            <div class="subheader">Receive Email</div>
             <p class="text-secondary small mb-0">
                 Pull unread mail from this installation’s mailbox into Communications. Leave this off until the mailbox is ready.
                 Passwords stay on this installation and are never shown.
@@ -133,11 +133,11 @@
         <label class="form-check">
             <input type="hidden" name="installation_mail_imap_enabled" value="0">
             <input type="checkbox" name="installation_mail_imap_enabled" value="1" class="form-check-input" @checked(old('installation_mail_imap_enabled', $imap['enabled']))>
-            <span class="form-check-label">Receive customer email into Communications</span>
+            <span class="form-check-label">Receive Customer Email Into Communications</span>
         </label>
         <div class="row g-3">
             <label class="col-12 col-md-5">
-                <span class="form-label">IMAP hostname</span>
+                <span class="form-label">IMAP Hostname</span>
                 <input type="text" name="installation_mail_imap_host" value="{{ old('installation_mail_imap_host', $imap['host']) }}" class="form-control @error('installation_mail_imap_host') is-invalid @enderror" placeholder="mail.yourshop.com" autocomplete="off">
                 @error('installation_mail_imap_host') <span class="invalid-feedback">{{ $message }}</span> @enderror
             </label>
@@ -168,18 +168,18 @@
             </label>
             <label class="col-12 form-check">
                 <input type="checkbox" name="replace_imap_password" value="1" class="form-check-input" @checked(old('replace_imap_password'))>
-                <span class="form-check-label">Replace stored mailbox password</span>
+                <span class="form-check-label">Replace Stored Mailbox Password</span>
             </label>
         </div>
         <div class="d-flex justify-content-end border-top pt-3">
-            <button type="submit" class="btn btn-primary">Save receive settings</button>
+            <button type="submit" class="btn btn-primary">Save Receive Settings</button>
         </div>
     </form>
 
     <form method="POST" action="{{ route('operations.settings.shop.installation-mail.test') }}" class="border rounded p-3 d-flex flex-column gap-3" autocomplete="off">
         @csrf
         <div>
-            <div class="subheader">Test email</div>
+            <div class="subheader">Test Email</div>
             <p class="text-secondary small mb-0">
                 Sends through the selected installation transport only (never ARK Email / Platform). Limited to 3 tests per minute.
                 Success means the mail server accepted the message.
@@ -192,7 +192,7 @@
                 @error('test_recipient') <span class="invalid-feedback">{{ $message }}</span> @enderror
             </label>
             <div class="col-12 col-md-4">
-                <button type="submit" class="btn btn-outline-primary w-100" @disabled($form['mode'] === 'disabled')>Send test email</button>
+                <button type="submit" class="btn btn-outline-primary w-100" @disabled($form['mode'] === 'disabled')>Send Test Email</button>
             </div>
         </div>
         @if ($form['last_tested_at'])
@@ -207,7 +207,7 @@
 
     @if ($audit !== [])
         <div class="border rounded p-3">
-            <div class="subheader mb-2">Configuration history</div>
+            <div class="subheader mb-2">Configuration History</div>
             <div class="table-responsive">
                 <table class="table table-sm table-vcenter mb-0">
                     <thead>

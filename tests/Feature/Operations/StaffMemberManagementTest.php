@@ -16,8 +16,8 @@ test('admin can manage staff members', function () {
     $this->actingAs($admin)
         ->get(route('operations.settings.shop.edit', ['section' => 'staff']))
         ->assertOk()
-        ->assertSee('Team logins and roles')
-        ->assertSee('Invite member');
+        ->assertSee('Team Logins and Roles')
+        ->assertSee('Invite Member');
 
     $this->actingAs($admin)
         ->get(route('operations.staff.index'))

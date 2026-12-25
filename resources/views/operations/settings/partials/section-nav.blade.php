@@ -25,17 +25,17 @@
             ['key' => 'operations', 'label' => 'Appointments & Setup'],
             ['key' => 'staff', 'label' => 'Staff', 'can' => App\Ark\Runtime\Authorization\ArkCapability::StaffManage->value],
         ],
-        'Shop operations' => [
+        'Shop Operations' => [
             ['key' => 'financial', 'label' => 'Financial Rules', 'children' => $financialChildren],
             ['key' => 'vendors', 'label' => 'Vendors', 'href' => route('operations.settings.vendors.index')],
             ['key' => 'estimates', 'label' => 'Documents / Disclaimers'],
         ],
-        'Optional features' => [
+        'Optional Features' => [
             ['key' => 'website', 'label' => 'Website', 'href' => $productUrl('sites.settings.index'), 'hidden' => $productUrl('sites.settings.index') === null, 'can' => App\Ark\Runtime\Authorization\ArkCapability::SettingsManage->value],
             ['key' => 'booking-builder', 'label' => 'Booking Builder', 'href' => $productUrl('booking.builder'), 'hidden' => $productUrl('booking.builder') === null, 'can' => App\Ark\Runtime\Authorization\ArkCapability::SettingsManage->value],
             ['key' => 'booking', 'label' => 'Booking Settings', 'href' => route('operations.settings.booking')],
-            ['key' => 'payments', 'label' => 'Payment methods'],
-            ['key' => 'partstech', 'label' => 'Parts catalogs'],
+            ['key' => 'payments', 'label' => 'Payment Methods'],
+            ['key' => 'partstech', 'label' => 'Parts Catalogs'],
             ['key' => 'email', 'label' => 'Email', 'hidden' => $hostedShop],
             ['key' => 'communications', 'label' => 'Communications', 'hidden' => ! $saasProviderSettings],
             [
@@ -111,7 +111,7 @@
 
 <div class="col-12 d-lg-none">
     @if ($current === null)
-        <button type="button" class="btn btn-outline-secondary w-100 mb-2" @click="settingsNavOpen = true" aria-controls="settings-nav-drawer" :aria-expanded="settingsNavOpen.toString()">Settings menu</button>
+        <button type="button" class="btn btn-outline-secondary w-100 mb-2" @click="settingsNavOpen = true" aria-controls="settings-nav-drawer" :aria-expanded="settingsNavOpen.toString()">Settings Menu</button>
     @endif
     <label for="settings-section" class="form-label">Section</label>
     @if ($current === null)
@@ -154,7 +154,7 @@
     @endif
 </div>
 <div class="col-12 col-lg-3 col-xxl-2 d-none d-lg-block">
-    <nav class="card sticky-lg-top ops-settings-nav" style="top: 1rem" aria-label="Shop settings sections">
+    <nav class="card sticky-lg-top ops-settings-nav" style="top: 1rem" aria-label="Shop Settings Sections">
         @include('operations.settings.partials.section-nav-items', [
             'settingsNav' => $settingsNav,
             'current' => $current,
@@ -166,7 +166,7 @@
 @if ($current === null)
     <div class="ops-settings-nav-drawer d-lg-none" id="settings-nav-drawer" x-show="settingsNavOpen" x-cloak @keydown.escape.window="settingsNavOpen = false">
         <div class="ops-settings-nav-drawer__backdrop" @click="settingsNavOpen = false"></div>
-        <nav class="ops-settings-nav-drawer__panel ops-settings-nav" aria-label="Shop settings sections menu" @click="if ($event.target.closest('button.list-group-item, a.list-group-item')) settingsNavOpen = false">
+        <nav class="ops-settings-nav-drawer__panel ops-settings-nav" aria-label="Shop Settings Sections Menu" @click="if ($event.target.closest('button.list-group-item, a.list-group-item')) settingsNavOpen = false">
             <div class="d-flex justify-content-between align-items-center p-3 border-bottom">
                 <div class="fw-semibold">Shop Settings</div>
                 <button type="button" class="btn btn-sm btn-outline-secondary" @click="settingsNavOpen = false">Close</button>

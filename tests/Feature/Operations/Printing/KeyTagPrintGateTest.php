@@ -20,9 +20,9 @@ test('label printing chooses whether a key tag needs mileage in, and check in de
         ->withSession([\App\Ark\Operations\Workstations\WorkstationPresence::SESSION_BIND_DISMISSED => true])
         ->get(route('operations.settings.shop.edit', ['section' => 'printing']))
         ->assertOk()
-        ->assertSee('Key tag mileage required')
-        ->assertSee('print without mileage in', false)
-        ->assertSee("don't print until it is entered", false)
+        ->assertSee('Key Tag Mileage Required')
+        ->assertSee('Print Without Mileage In', false)
+        ->assertSee("Don't Print Until It Is Entered", false)
         ->assertSee('Whether a key tag needs mileage in before it prints:')
         ->assertSee("setActive('printing'); setPrintingTab('printers')", false)
         ->getContent();
