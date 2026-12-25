@@ -62,8 +62,8 @@
                             </div>
 
                             <div class="btn-list">
-                                <button type="button" class="btn btn-sm" :disabled="loading || !panel?.current" @click="refresh()">Refresh quote</button>
-                                <button type="button" class="btn btn-sm" :disabled="loading" @click="choose()">Change linked cart</button>
+                                <button type="button" class="btn btn-sm" :disabled="loading || !panel?.current" @click="refresh()">Refresh Quote</button>
+                                <button type="button" class="btn btn-sm" :disabled="loading" @click="choose()">Change Linked Cart</button>
                             </div>
 
                             <div class="mt-3" x-show="choosing" x-cloak>
@@ -80,7 +80,7 @@
                             </div>
 
                             <div class="border-top pt-3 mt-3">
-                                <div class="subheader mb-2">Quote history</div>
+                                <div class="subheader mb-2">Quote History</div>
                                 <div class="list-group">
                                     <template x-for="row in (panel?.history || [])" :key="row.id">
                                         <div class="list-group-item d-flex align-items-center justify-content-between gap-3 small">
@@ -88,7 +88,7 @@
                                                 <div class="fw-bold" x-text="(row.supplier || 'Quote') + (statusLabel(row.status) ? (' · ' + statusLabel(row.status)) : '')"></div>
                                                 <div class="text-secondary" x-text="quoteMeta(row)"></div>
                                             </div>
-                                            <button type="button" class="btn btn-sm" x-show="!row.is_current" :disabled="loading" @click="makeCurrent(row.id)">Make current</button>
+                                            <button type="button" class="btn btn-sm" x-show="!row.is_current" :disabled="loading" @click="makeCurrent(row.id)">Make Current</button>
                                             <span class="badge bg-green-lt" x-show="row.is_current" x-cloak>Current</span>
                                         </div>
                                     </template>

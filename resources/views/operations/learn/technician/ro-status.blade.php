@@ -1,5 +1,5 @@
 <div class="ops-learn-prose">
-    <h3>Shop Board lanes</h3>
+    <h3>Shop Board Lanes</h3>
     <p>Statuses roll up into lanes on the workboard. Your shop moves jobs forward as work is approved, parts arrive, and bays open.</p>
 
     <table class="ops-learn-table">
@@ -37,6 +37,6 @@
         </tbody>
     </table>
 
-    <h3>Practical rule</h3>
+    <h3>Practical Rule</h3>
     <p>If the job is not in <strong>Ready To Dispatch</strong>, <strong>Active work</strong>, or <strong>Waiting Parts</strong> with advisor clearance, confirm with the service desk before spending shop time on billable repairs.</p>
 </div>

@@ -154,7 +154,7 @@
                     <div class="card-header">
                         <div>
                             <div class="subheader">Shop Identity</div>
-                            <h2 class="card-title">Shop name, logo, and contact details</h2>
+                            <h2 class="card-title">Shop Name, Logo, and Contact Details</h2>
                             <div class="card-subtitle">Shown on estimates, invoices, and other customer documents.</div>
                         </div>
                     </div>
@@ -166,7 +166,7 @@
                                 <div class="col-12">
                                     <div class="row g-3 align-items-center border rounded p-2 mx-0">
                                         <div class="col-12 col-md-3">
-                                            <div class="fw-medium">Estimate logo</div>
+                                            <div class="fw-medium">Estimate Logo</div>
                                             <div class="text-secondary small">Used on estimate documents. PNG, JPG, or WebP up to 2 MB.</div>
                                         </div>
                                         <div class="col-12 col-sm-4 col-md-3">
@@ -174,24 +174,24 @@
                                                 @if ($settings->logo_path)
                                                     <img src="{{ Storage::disk('public')->url($settings->logo_path) }}" alt="{{ ($settings->shop_name ?: config('app.name')).' logo' }}" class="img-fluid" style="max-height: 4rem">
                                                 @else
-                                                    <span class="subheader">No logo</span>
+                                                    <span class="subheader">No Logo</span>
                                                 @endif
                                             </div>
                                         </div>
                                         <div class="col-12 col-sm">
-                                            <label for="settings-logo" class="form-label">Upload logo</label>
+                                            <label for="settings-logo" class="form-label">Upload Logo</label>
                                             <input id="settings-logo" type="file" name="logo" accept="image/png,image/jpeg,image/webp" class="form-control">
                                             @if ($settings->logo_path)
                                                 <label class="form-check mt-2 mb-0">
                                                     <input type="checkbox" name="remove_logo" value="1" class="form-check-input">
-                                                    <span class="form-check-label">Remove current logo</span>
+                                                    <span class="form-check-label">Remove Current Logo</span>
                                                 </label>
                                             @endif
                                         </div>
                                     </div>
                                 </div>
                                 <div class="col-12 col-md-6">
-                                    <label for="settings-shop-name" class="form-label">Shop name</label>
+                                    <label for="settings-shop-name" class="form-label">Shop Name</label>
                                     <input id="settings-shop-name" name="shop_name" value="{{ old('shop_name', $settings->shop_name) }}" class="form-control">
                                 </div>
                                 <div class="col-12 col-md-6">
@@ -199,10 +199,10 @@
                                         $timezoneOptions = timezone_identifiers_list();
                                         $timezoneValue = (string) old('shop_timezone', $settings->shop_timezone ?: \App\Ark\Operations\Settings\ShopSettings::INSTALL_DEFAULT_TIMEZONE);
                                     @endphp
-                                    <label for="settings-shop-timezone" class="form-label">Shop timezone</label>
+                                    <label for="settings-shop-timezone" class="form-label">Shop Timezone</label>
                                     <select id="settings-shop-timezone" name="shop_timezone" required @class(['form-select', 'is-invalid' => $errors->has('shop_timezone')])>
                                         @if ($timezoneValue !== '' && ! in_array($timezoneValue, $timezoneOptions, true))
-                                            <option value="{{ $timezoneValue }}" selected>{{ $timezoneValue }} - choose a listed timezone</option>
+                                            <option value="{{ $timezoneValue }}" selected>{{ $timezoneValue }} - Choose a Listed Timezone</option>
                                         @endif
                                         @foreach ($timezoneOptions as $tz)
                                             <option value="{{ $tz }}" @selected($timezoneValue === $tz)>{{ $tz }}</option>
@@ -229,11 +229,11 @@
                                     @enderror
                                 </div>
                                 <div class="col-12">
-                                    <label for="settings-address-1" class="form-label">Address line 1</label>
+                                    <label for="settings-address-1" class="form-label">Address Line 1</label>
                                     <input id="settings-address-1" name="address_line_1" value="{{ old('address_line_1', $settings->address_line_1) }}" class="form-control">
                                 </div>
                                 <div class="col-12">
-                                    <label for="settings-address-2" class="form-label">Address line 2</label>
+                                    <label for="settings-address-2" class="form-label">Address Line 2</label>
                                     <input id="settings-address-2" name="address_line_2" value="{{ old('address_line_2', $settings->address_line_2) }}" class="form-control">
                                 </div>
                                 <div class="col-12 col-md-6">
@@ -245,7 +245,7 @@
                                     <input id="settings-state" name="state" value="{{ old('state', $settings->state) }}" class="form-control">
                                 </div>
                                 <div class="col-6 col-md-3">
-                                    <label for="settings-postal-code" class="form-label">Postal code</label>
+                                    <label for="settings-postal-code" class="form-label">Postal Code</label>
                                     <input id="settings-postal-code" name="postal_code" value="{{ old('postal_code', $settings->postal_code) }}" class="form-control">
                                 </div>
                                 @php
@@ -254,7 +254,7 @@
                                 @endphp
                                 <div class="col-12" data-document-typography-settings x-data="{ preset: @js($typographyValue), scales: @js(\App\Ark\Operations\Documents\DocumentTypography::scales()) }">
                                     <div class="border rounded p-3">
-                                        <div class="fw-medium">Document print size</div>
+                                        <div class="fw-medium">Document Print Size</div>
                                         <div class="text-secondary small mb-2">Type size on estimate and invoice documents (screen print and PDF). It does not change the app. Documents already issued keep the size they were created with.</div>
                                         <div class="row g-3">
                                             <div class="col-12 col-md-4">
@@ -298,7 +298,7 @@
                     <div class="card-header">
                         <div>
                             <div class="subheader">Business Hours</div>
-                            <h2 class="card-title">Weekly schedule and timezone</h2>
+                            <h2 class="card-title">Weekly Schedule and Timezone</h2>
                             <div class="card-subtitle">Public open/closed hours for the shop. Appointment booking can follow these or use a custom schedule under Appointments &amp; Setup.</div>
                         </div>
                     </div>
@@ -310,7 +310,7 @@
                     <div class="card-header">
                         <div>
                             <div class="subheader">Documents / Disclaimers</div>
-                            <h2 class="card-title">Customer-facing document language</h2>
+                            <h2 class="card-title">Customer-Facing Document Language</h2>
                             <div class="card-subtitle">Global and customer-tag disclaimers copy into snapshots at generation. Invoices keep the language issued at that time.</div>
                         </div>
                     </div>
@@ -320,21 +320,21 @@
                         <div class="card-body">
                             <div class="row g-3 mb-3">
                                 <div class="col-12 col-md-6">
-                                    <div class="subheader">Global disclaimers</div>
+                                    <div class="subheader">Global Disclaimers</div>
                                     <div class="text-secondary small">Always applied after totals on every estimate and invoice.</div>
                                 </div>
                                 <div class="col-12 col-md-6">
-                                    <div class="subheader">Billing class disclaimers</div>
+                                    <div class="subheader">Billing Class Disclaimers</div>
                                     <div class="text-secondary small">Applied automatically from the customer&apos;s classification.</div>
                                 </div>
                             </div>
 
                             <div class="mb-3">
-                                <label for="settings-estimate-disclaimer" class="form-label">Global estimate disclaimer</label>
+                                <label for="settings-estimate-disclaimer" class="form-label">Global Estimate Disclaimer</label>
                                 <textarea id="settings-estimate-disclaimer" name="estimate_disclaimer" rows="5" class="form-control">{{ old('estimate_disclaimer', $settings->estimate_disclaimer) }}</textarea>
                             </div>
                             <div class="mb-3">
-                                <label for="settings-invoice-disclaimer" class="form-label">Global invoice disclaimer</label>
+                                <label for="settings-invoice-disclaimer" class="form-label">Global Invoice Disclaimer</label>
                                 <textarea id="settings-invoice-disclaimer" name="invoice_disclaimer" rows="5" class="form-control">{{ old('invoice_disclaimer', $settings->invoice_disclaimer) }}</textarea>
                             </div>
 
@@ -353,19 +353,19 @@
 
                             <div class="hr-text">Authorization</div>
                             <div class="mb-3">
-                                <label for="settings-authorization-language" class="form-label">Authorization language</label>
+                                <label for="settings-authorization-language" class="form-label">Authorization Language</label>
                                 <textarea id="settings-authorization-language" name="authorization_language" rows="3" class="form-control">{{ old('authorization_language', $settings->authorization_language) }}</textarea>
                             </div>
                             <label class="form-check">
                                 <input type="checkbox" name="portal_signature_required" value="1" @checked(old('portal_signature_required', $settings->portal_signature_required)) class="form-check-input">
-                                <span class="form-check-label">Require customer signature on portal authorization</span>
+                                <span class="form-check-label">Require Customer Signature on Portal Authorization</span>
                                 <span class="form-check-description">When enabled, customers must sign and acknowledge authorization language before submitting portal approval.</span>
                             </label>
 
                             <div class="hr-text">Customer Part Presentation</div>
                             <p class="text-secondary small">Controls how part names appear on estimates, invoices, portal, and print. Full catalog details stay internal for ordering.</p>
                             <div class="mb-2" style="max-width: 28rem">
-                                <label for="settings-part-description-mode" class="form-label">Description mode</label>
+                                <label for="settings-part-description-mode" class="form-label">Description Mode</label>
                                 <select id="settings-part-description-mode" name="customer_part_description_mode" class="form-select">
                                     @foreach (\App\Ark\Operations\Parts\CustomerPartDescriptionMode::options() as $mode)
                                         <option value="{{ $mode->value }}" @selected(old('customer_part_description_mode', $settings->customerPartDescriptionMode()->value) === $mode->value)>{{ $mode->label() }}</option>
@@ -378,10 +378,10 @@
                                 @endforeach
                             </ul>
                             @foreach ([
-                                'customer_part_show_manufacturer_number' => ['Show manufacturer part number', $settings->customerPartShowManufacturerNumber()],
-                                'customer_part_show_supplier' => ['Show supplier name', $settings->customerPartShowSupplier()],
-                                'customer_part_show_supplier_sku' => ['Show supplier SKU', $settings->customerPartShowSupplierSku()],
-                                'customer_part_allow_description_override' => ['Allow advisor override on individual lines', $settings->customerPartAllowDescriptionOverride()],
+                                'customer_part_show_manufacturer_number' => ['Show Manufacturer Part Number', $settings->customerPartShowManufacturerNumber()],
+                                'customer_part_show_supplier' => ['Show Supplier Name', $settings->customerPartShowSupplier()],
+                                'customer_part_show_supplier_sku' => ['Show Supplier SKU', $settings->customerPartShowSupplierSku()],
+                                'customer_part_allow_description_override' => ['Allow Advisor Override on Individual Lines', $settings->customerPartAllowDescriptionOverride()],
                             ] as $field => [$label, $current])
                                 <label class="form-check">
                                     <input type="hidden" name="{{ $field }}" value="0">
@@ -391,16 +391,16 @@
                             @endforeach
                             <p class="text-secondary small">Billing-class document profiles (Warranty / RepairPal) can still add part number or supplier for audit when those programs need them.</p>
 
-                            <div class="hr-text">Recommendations and validity</div>
+                            <div class="hr-text">Recommendations and Validity</div>
                             <div class="mb-3">
                                 <label for="settings-recommendation-disclaimer" class="form-label">
-                                    Recommendation disclaimer
+                                    Recommendation Disclaimer
                                     <span class="text-secondary fw-normal">(concern narrative context, not mixed with authorization)</span>
                                 </label>
                                 <textarea id="settings-recommendation-disclaimer" name="recommendation_disclaimer" rows="3" class="form-control">{{ old('recommendation_disclaimer', $settings->recommendation_disclaimer) }}</textarea>
                             </div>
                             <div style="max-width: 12rem">
-                                <label for="settings-estimate-validity" class="form-label">Estimate validity days</label>
+                                <label for="settings-estimate-validity" class="form-label">Estimate Validity Days</label>
                                 <input id="settings-estimate-validity" name="estimate_validity_days" value="{{ old('estimate_validity_days', $settings->estimate_validity_days) }}" required inputmode="numeric" class="form-control">
                             </div>
                         </div>
@@ -413,16 +413,16 @@
                     <div class="card-header">
                         <div>
                             <div class="subheader">Workflow Defaults</div>
-                            <h2 class="card-title">Check In defaults and Shop Board</h2>
+                            <h2 class="card-title">Check In Defaults and Shop Board</h2>
                             <div class="card-subtitle">Shop-wide Check In defaults, Shop Board lanes, and the repair order statuses that fill those lanes.</div>
                         </div>
                     </div>
                     <div class="card-header">
                         <ul class="nav nav-tabs card-header-tabs" role="tablist" aria-label="Workflow Defaults">
                             @foreach ([
-                                'defaults' => 'Check In defaults',
+                                'defaults' => 'Check In Defaults',
                                 'statuses' => 'Shop Board',
-                                'inspections' => 'Inspection checklists',
+                                'inspections' => 'Inspection Checklists',
                                 'saved-work' => 'Canned Jobs',
                             ] as $workflowTabKey => $workflowTabLabel)
                                 <li class="nav-item" role="presentation">
@@ -442,7 +442,7 @@
                     </div>
 
                     <div class="card-body" id="workflow-panel-defaults" role="tabpanel" aria-labelledby="workflow-tab-defaults" x-show="workflowTab === 'defaults'" x-cloak>
-                        <h3 class="mb-1">Check In defaults</h3>
+                        <h3 class="mb-1">Check In Defaults</h3>
                         <p class="text-secondary small">Pre-select the visit type, priority, work type, and note visibility for new work.</p>
                         @include('operations.settings.partials.workflow-intake-defaults')
                     </div>
@@ -451,17 +451,17 @@
                         <h3 class="mb-1">Shop Board</h3>
                         <p class="text-secondary small">Set up the Shop Board lanes and the statuses that live in each one. Attention stays derived - it is not a lane or a status color.</p>
                         @include('operations.settings.partials.job-board-lanes')
-                        <h3 class="mt-5 mb-1">RO statuses</h3>
+                        <h3 class="mt-5 mb-1">RO Statuses</h3>
                         <p class="text-secondary small">Configured operational state for each vehicle. Status color is independent of lane color and of ARK attention.</p>
                         @include('operations.settings.partials.ro-status-catalog')
                     </div>
 
                     <div class="card-body" id="workflow-panel-inspections" role="tabpanel" aria-labelledby="workflow-tab-inspections" x-show="workflowTab === 'inspections'" x-cloak>
-                        <h3 class="mb-1">Inspection policy</h3>
+                        <h3 class="mb-1">Inspection Policy</h3>
                         <p class="text-secondary small">Control whether unfinished inspections can block completing or closing a job. Checklists below stay available either way.</p>
                         @include('operations.settings.partials.inspection-lifecycle-policy', ['settings' => $settings])
 
-                        <h3 class="mt-4 mb-1">Inspection checklists</h3>
+                        <h3 class="mt-4 mb-1">Inspection Checklists</h3>
                         <p class="text-secondary small">Mobile technician checklists - item labels, photo requirements, and measurements. Templates add the checklist rows to each RO. Technicians record findings on each checklist item.</p>
                         @include('operations.settings.partials.inspection-template-settings', ['inspectionTemplates' => $inspectionTemplates])
                     </div>
@@ -475,8 +475,8 @@
                 <section class="card" x-show="active === 'printing'" x-cloak data-settings-section="printing">
                     <div class="card-header">
                         <div>
-                            <div class="subheader">QZ Tray / Brother QL</div>
-                            <h2 class="card-title">Key tags and oil change stickers</h2>
+                            <div class="subheader">QZ Tray / Brother Ql</div>
+                            <h2 class="card-title">Key Tags and Oil Change Stickers</h2>
                             <div class="card-subtitle">Printer names must match the OS queue exactly. Defaults: Brother QL-800, 62 × 38.1 mm.</div>
                         </div>
                     </div>
@@ -513,47 +513,47 @@
                             <label class="form-check form-switch mb-3">
                                 <input type="hidden" name="qz_printing_enabled" value="0">
                                 <input type="checkbox" name="qz_printing_enabled" value="1" @checked(old('qz_printing_enabled', $settings->qz_printing_enabled)) class="form-check-input">
-                                <span class="form-check-label">Enable QZ label printing on repair orders</span>
+                                <span class="form-check-label">Enable QZ Label Printing on Repair Orders</span>
                             </label>
                             <div class="row g-3">
                                 <div class="col-12 col-md-6">
-                                    <label for="settings-qz-key-tag-printer" class="form-label">Key tag printer</label>
+                                    <label for="settings-qz-key-tag-printer" class="form-label">Key Tag Printer</label>
                                     <input id="settings-qz-key-tag-printer" type="text" name="qz_printing_key_tag_printer" value="{{ old('qz_printing_key_tag_printer', $settings->qz_printing_key_tag_printer) }}" placeholder="Brother QL-800" @class(['form-control', 'is-invalid' => $errors->has('qz_printing_key_tag_printer')])>
                                     @error('qz_printing_key_tag_printer')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
                                 <div class="col-12 col-md-6">
-                                    <label for="settings-qz-oil-sticker-printer" class="form-label">Oil sticker printer</label>
+                                    <label for="settings-qz-oil-sticker-printer" class="form-label">Oil Sticker Printer</label>
                                     <input id="settings-qz-oil-sticker-printer" type="text" name="qz_printing_oil_sticker_printer" value="{{ old('qz_printing_oil_sticker_printer', $settings->qz_printing_oil_sticker_printer) }}" placeholder="Same as key tag when empty" @class(['form-control', 'is-invalid' => $errors->has('qz_printing_oil_sticker_printer')])>
                                     @error('qz_printing_oil_sticker_printer')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
                                 <div class="col-6 col-md-3">
-                                    <label for="settings-qz-label-width" class="form-label">Label width (mm)</label>
+                                    <label for="settings-qz-label-width" class="form-label">Label Width (Mm)</label>
                                     <input id="settings-qz-label-width" type="number" step="0.1" min="10" max="200" name="qz_key_tag_label_width_mm" value="{{ old('qz_key_tag_label_width_mm', $settings->qz_key_tag_label_width_mm) }}" placeholder="62" @class(['form-control', 'is-invalid' => $errors->has('qz_key_tag_label_width_mm')])>
                                     @error('qz_key_tag_label_width_mm')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
                                 <div class="col-6 col-md-3">
-                                    <label for="settings-qz-label-height" class="form-label">Label height (mm)</label>
+                                    <label for="settings-qz-label-height" class="form-label">Label Height (Mm)</label>
                                     <input id="settings-qz-label-height" type="number" step="0.1" min="10" max="200" name="qz_key_tag_label_height_mm" value="{{ old('qz_key_tag_label_height_mm', $settings->qz_key_tag_label_height_mm) }}" placeholder="38.1" @class(['form-control', 'is-invalid' => $errors->has('qz_key_tag_label_height_mm')])>
                                     @error('qz_key_tag_label_height_mm')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
                                 <div class="col-12 col-md-6">
-                                    <label for="settings-qz-orientation" class="form-label">Label orientation</label>
+                                    <label for="settings-qz-orientation" class="form-label">Label Orientation</label>
                                     <select id="settings-qz-orientation" name="qz_key_tag_orientation" class="form-select">
-                                        <option value="portrait" @selected($labelOrientation === 'portrait')>Portrait (QL-800 default)</option>
+                                        <option value="portrait" @selected($labelOrientation === 'portrait')>Portrait (QL-800 Default)</option>
                                         <option value="landscape" @selected($labelOrientation === 'landscape')>Landscape</option>
-                                        <option value="auto" @selected($labelOrientation === 'auto')>Auto (wide label → portrait)</option>
+                                        <option value="auto" @selected($labelOrientation === 'auto')>Auto (Wide Label → Portrait)</option>
                                     </select>
                                     <div class="form-hint">Use Portrait for Brother QL-800 62×38.1 mm key tags and oil stickers.</div>
                                 </div>
                                 <div class="col-12 col-md-6">
-                                    <label for="settings-qz-media" class="form-label">Label media</label>
+                                    <label for="settings-qz-media" class="form-label">Label Media</label>
                                     <select id="settings-qz-media" name="qz_key_tag_media_type" class="form-select">
                                         <option value="mono" @selected($labelMedia === 'mono')>Monochrome</option>
-                                        <option value="red_black" @selected($labelMedia === 'red_black')>Red / black (DK)</option>
+                                        <option value="red_black" @selected($labelMedia === 'red_black')>Red / Black (DK)</option>
                                     </select>
                                 </div>
                                 <div class="col-12 col-md-6">
-                                    <label for="settings-qz-vin-display" class="form-label">Key tag VIN display</label>
+                                    <label for="settings-qz-vin-display" class="form-label">Key Tag VIN Display</label>
                                     <select id="settings-qz-vin-display" name="qz_key_tag_vin_display" class="form-select">
                                         <option value="last6" @selected($keyTagVinDisplay === 'last6')>Last 6</option>
                                         <option value="last8" @selected($keyTagVinDisplay === 'last8')>Last 8</option>
@@ -561,15 +561,15 @@
                                     </select>
                                 </div>
                                 <div class="col-12 col-md-6">
-                                    <label for="settings-key-tag-mileage" class="form-label">Key tag mileage required</label>
+                                    <label for="settings-key-tag-mileage" class="form-label">Key Tag Mileage Required</label>
                                     <select id="settings-key-tag-mileage" name="key_tag_mileage_requirement" class="form-select">
-                                        <option value="none" @selected($keyTagMileage === 'none')>None - print without mileage in</option>
-                                        <option value="in" @selected($keyTagMileage === 'in')>Mileage in - don't print until it is entered</option>
+                                        <option value="none" @selected($keyTagMileage === 'none')>None - Print Without Mileage In</option>
+                                        <option value="in" @selected($keyTagMileage === 'in')>Mileage in - Don't Print Until It Is Entered</option>
                                     </select>
                                     <div class="form-hint">A blocked print says mileage in is missing. It does not print a blank tag.</div>
                                 </div>
                                 <div class="col-12 col-md-6">
-                                    <label for="settings-qz-raster-dpi" class="form-label">Raster DPI override</label>
+                                    <label for="settings-qz-raster-dpi" class="form-label">Raster DPI Override</label>
                                     <select id="settings-qz-raster-dpi" name="qz_raster_dpi" class="form-select">
                                         <option value="" @selected($rasterDpi === null)>Auto</option>
                                         <option value="203" @selected((int) $rasterDpi === 203)>203</option>
@@ -577,12 +577,12 @@
                                     </select>
                                 </div>
                                 <div class="col-6 col-md-3">
-                                    <label for="settings-oil-interval" class="form-label">Oil change interval (miles)</label>
+                                    <label for="settings-oil-interval" class="form-label">Oil Change Interval (Miles)</label>
                                     <input id="settings-oil-interval" type="number" min="1000" max="50000" name="oil_change_interval_miles" value="{{ old('oil_change_interval_miles', $settings->oil_change_interval_miles ?? 5000) }}" @class(['form-control', 'is-invalid' => $errors->has('oil_change_interval_miles')])>
                                     @error('oil_change_interval_miles')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
                                 <div class="col-6 col-md-3">
-                                    <label for="settings-oil-due-months" class="form-label">Oil due months</label>
+                                    <label for="settings-oil-due-months" class="form-label">Oil Due Months</label>
                                     <input id="settings-oil-due-months" type="number" min="1" max="24" name="oil_change_sticker_next_due_months" value="{{ old('oil_change_sticker_next_due_months', $settings->oil_change_sticker_next_due_months ?? 6) }}" @class(['form-control', 'is-invalid' => $errors->has('oil_change_sticker_next_due_months')])>
                                     @error('oil_change_sticker_next_due_months')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
@@ -601,7 +601,7 @@
                     <div class="card-header">
                         <div>
                             <div class="subheader">Financial Rules</div>
-                            <h2 class="card-title" x-text="{ labor: 'Labor Rates', tax: 'Tax Rules', 'shop-fees': 'Shop Fees', deposits: 'Deposits', parts: 'Parts Pricing' }[financialTab] || 'How estimates are priced'">How estimates are priced</h2>
+                            <h2 class="card-title" x-text="{ labor: 'Labor Rates', tax: 'Tax Rules', 'shop-fees': 'Shop Fees', deposits: 'Deposits', parts: 'Parts Pricing' }[financialTab] || 'How estimates are priced'">How Estimates Are Priced</h2>
                             <div class="card-subtitle" x-show="financialTab !== 'parts'">These rules flow into line pricing, tax, shop supplies, totals, and estimate snapshots.</div>
                             <div class="card-subtitle" x-show="financialTab === 'parts'" x-cloak>Set selling-price rules, check profitability, and review changes before they go live.</div>
                         </div>
@@ -639,42 +639,42 @@
                             <label class="form-check form-switch">
                                 <input type="hidden" name="shop_fee_enabled" value="0">
                                 <input type="checkbox" name="shop_fee_enabled" value="1" x-model="shopFeeEnabled" @checked($shopFeeEnabled) class="form-check-input">
-                                <span class="form-check-label">Charge a shop fee</span>
+                                <span class="form-check-label">Charge a Shop Fee</span>
                             </label>
                             <p x-show="! shopFeeEnabled" @if ($shopFeeEnabled) x-cloak @endif class="text-secondary small">No shop fee is added to estimates. Turn it on to choose percentage, flat per RO, or flat per concern.</p>
                             <div x-show="shopFeeEnabled" @unless ($shopFeeEnabled) x-cloak @endunless class="vstack gap-3">
                                 <fieldset class="mb-0">
-                                    <legend class="form-label mb-2">Fee type</legend>
+                                    <legend class="form-label mb-2">Fee Type</legend>
                                     <div class="d-flex flex-wrap gap-3">
                                         <label class="form-check">
                                             <input type="radio" class="form-check-input" name="shop_fee_mode" value="percent" x-model="shopFeeMode" @checked($shopFeeMode === 'percent')>
-                                            <span class="form-check-label">Percentage of eligible charges</span>
+                                            <span class="form-check-label">Percentage of Eligible Charges</span>
                                         </label>
                                         <label class="form-check">
                                             <input type="radio" class="form-check-input" name="shop_fee_mode" value="flat" x-model="shopFeeMode" @checked($shopFeeMode === 'flat')>
-                                            <span class="form-check-label">Fixed dollar fee per RO</span>
+                                            <span class="form-check-label">Fixed Dollar Fee per RO</span>
                                         </label>
                                         <label class="form-check">
                                             <input type="radio" class="form-check-input" name="shop_fee_mode" value="per_concern" x-model="shopFeeMode" @checked($shopFeeMode === 'per_concern')>
-                                            <span class="form-check-label">Fixed dollar fee per concern</span>
+                                            <span class="form-check-label">Fixed Dollar Fee per Concern</span>
                                         </label>
                                     </div>
                                     @error('shop_fee_mode')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                                 </fieldset>
                                 <fieldset class="mb-0" data-settings-fees-applies-to>
-                                    <legend class="form-label mb-2">Apply shop fees to</legend>
+                                    <legend class="form-label mb-2">Apply Shop Fees To</legend>
                                     <div class="d-flex flex-wrap gap-3">
                                         <label class="form-check">
                                             <input type="radio" class="form-check-input" name="shop_fee_applies_to" value="labor" @checked($shopFeeAppliesTo === 'labor')>
-                                            <span class="form-check-label">Labor only</span>
+                                            <span class="form-check-label">Labor Only</span>
                                         </label>
                                         <label class="form-check">
                                             <input type="radio" class="form-check-input" name="shop_fee_applies_to" value="parts" @checked($shopFeeAppliesTo === 'parts')>
-                                            <span class="form-check-label">Parts only</span>
+                                            <span class="form-check-label">Parts Only</span>
                                         </label>
                                         <label class="form-check">
                                             <input type="radio" class="form-check-input" name="shop_fee_applies_to" value="both" @checked($shopFeeAppliesTo === 'both')>
-                                            <span class="form-check-label">Labor and parts</span>
+                                            <span class="form-check-label">Labor and Parts</span>
                                         </label>
                                     </div>
                                     <div class="form-hint mb-0">Package lines count with labor. Sublet and fee lines stay outside the shop fee. Applies to every fee type above.</div>
@@ -682,7 +682,7 @@
                                 </fieldset>
                                 <div class="row g-3">
                                     <div class="col-12 col-md-4" x-show="shopFeeMode === 'percent'" @if ($shopFeeMode !== 'percent') x-cloak @endif>
-                                        <label for="settings-shop-fee-rate" class="form-label">Shop fee percentage</label>
+                                        <label for="settings-shop-fee-rate" class="form-label">Shop Fee Percentage</label>
                                         <input id="settings-shop-fee-rate" name="shop_fee_rate" value="{{ old('shop_fee_rate', $settings->shop_fee_rate) }}" inputmode="decimal" :disabled="shopFeeMode !== 'percent'" @disabled($shopFeeMode !== 'percent') @class(['form-control', 'is-invalid' => $errors->has('shop_fee_rate')])>
                                         @error('shop_fee_rate')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                     </div>
@@ -697,8 +697,8 @@
                                         <div class="form-hint" x-show="shopFeeMode === 'per_concern'" @if ($shopFeeMode !== 'per_concern') x-cloak @endif>One fee per eligible concern, no matter how many labor or parts lines it has.</div>
                                     </div>
                                     <div class="col-12 col-md-4" x-show="shopFeeMode === 'percent' || shopFeeMode === 'per_concern'" @if (! in_array($shopFeeMode, ['percent', 'per_concern'], true)) x-cloak @endif>
-                                        <label for="settings-shop-fee-cap" class="form-label">Maximum total shop fee per RO ($)</label>
-                                        <input id="settings-shop-fee-cap" name="shop_fee_cap" value="{{ old('shop_fee_cap', $settings->shopFeeCap()) }}" inputmode="decimal" placeholder="No cap" :disabled="shopFeeMode !== 'percent' && shopFeeMode !== 'per_concern'" @disabled(! in_array($shopFeeMode, ['percent', 'per_concern'], true)) @class(['form-control', 'is-invalid' => $errors->has('shop_fee_cap')])>
+                                        <label for="settings-shop-fee-cap" class="form-label">Maximum Total Shop Fee per RO ($)</label>
+                                        <input id="settings-shop-fee-cap" name="shop_fee_cap" value="{{ old('shop_fee_cap', $settings->shopFeeCap()) }}" inputmode="decimal" placeholder="No Cap" :disabled="shopFeeMode !== 'percent' && shopFeeMode !== 'per_concern'" @disabled(! in_array($shopFeeMode, ['percent', 'per_concern'], true)) @class(['form-control', 'is-invalid' => $errors->has('shop_fee_cap')])>
                                         @error('shop_fee_cap')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                         <div class="form-hint">Optional. Caps the total fee for the repair order, not each concern.</div>
                                     </div>
@@ -726,11 +726,11 @@
                     <div class="card-header">
                         <div>
                             <div class="subheader">Shop Overhead</div>
-                            <h2 class="card-title">Shop overhead worksheet</h2>
+                            <h2 class="card-title">Shop Overhead Worksheet</h2>
                             <div class="card-subtitle">Build the shop’s monthly fixed-cost pool and spread it across expected <strong>billed labor hours</strong>. That produces <strong>shop overhead / billed hr</strong>, which feeds each technician’s loaded cost under Staff. Technician wages are entered per tech - not here.</div>
                             <div class="small text-secondary mt-1">
                                 Full walkthrough:
-                                <x-operations.learn.guide-link role="admin" article="shop-overhead-setup" :label="\App\Ark\Runtime\DemoInstall::isDemo() ? 'Shop overhead and loaded labor cost' : \App\Support\Branding\Branding::learnName().' → Shop overhead and loaded labor cost'" class="btn btn-link p-0 align-baseline small" />
+                                <x-operations.learn.guide-link role="admin" article="shop-overhead-setup" :label="\App\Ark\Runtime\DemoInstall::isDemo() ? 'Shop Overhead and Loaded Labor Cost' : \App\Support\Branding\Branding::learnName().' → Shop Overhead and Loaded Labor Cost'" class="btn btn-link p-0 align-baseline small" />
                             </div>
                         </div>
                     </div>
@@ -752,7 +752,7 @@
                     <div class="card-header">
                         <div>
                             <div class="subheader">Appointments &amp; Setup</div>
-                            <h2 class="card-title">Appointments, bays, and shop setup</h2>
+                            <h2 class="card-title">Appointments, Bays, and Shop Setup</h2>
                             <div class="card-subtitle">Shop-wide options: appointments and bays, station presence, shop profile presets, and importing customers from a spreadsheet.</div>
                         </div>
                     </div>
@@ -781,7 +781,7 @@
                         <div class="card-header">
                             <div>
                                 <div class="subheader">Staff Access</div>
-                                <h2 class="card-title">Team logins and roles</h2>
+                                <h2 class="card-title">Team Logins and Roles</h2>
                                 <div class="card-subtitle">Add name, email, and roles - ARK emails a secure setup link so they choose their own password. Select every hat someone wears: admin, advisor, and/or technician.</div>
                             </div>
                         </div>
@@ -793,7 +793,7 @@
                     <div class="card-header">
                         <div>
                             <div class="subheader">Owner Targets &amp; Reporting</div>
-                            <h2 class="card-title">Shop performance targets</h2>
+                            <h2 class="card-title">Shop Performance Targets</h2>
                             <div class="card-subtitle">Targets for posted sales, margins, and the owner digest. They set the green and amber hints on the Operational Report and Margin Health.</div>
                         </div>
                     </div>
@@ -810,8 +810,8 @@
                 <section class="card" x-show="active === 'partstech'" x-cloak data-settings-section="partstech">
                     <div class="card-header">
                         <div>
-                            <div class="subheader">Parts catalogs</div>
-                            <h2 class="card-title">Catalog buttons on the estimate</h2>
+                            <div class="subheader">Parts Catalogs</div>
+                            <h2 class="card-title">Catalog Buttons on the Estimate</h2>
                             <div class="card-subtitle">PartsTech, RepairLink, Nexpart, and any other catalog the estimate toolbar opens.</div>
                         </div>
                     </div>
@@ -823,7 +823,7 @@
                     <div class="card-header">
                         <div>
                             <div class="subheader">Email</div>
-                            <h2 class="card-title">Customer email</h2>
+                            <h2 class="card-title">Customer Email</h2>
                             <div class="card-subtitle">Configure this installation’s SMTP or sendmail for estimates, invoices, inspections, and statements.</div>
                         </div>
                     </div>
@@ -853,7 +853,7 @@
                     <div class="card-header">
                         <div>
                             <div class="subheader">Troubleshooting</div>
-                            <h2 class="card-title">Runtime health</h2>
+                            <h2 class="card-title">Runtime Health</h2>
                             <div class="card-subtitle">
                                 Infrastructure may observe local time. ARK records facts in UTC and projects them into the shop timezone at display time.
                                 Use this page after deploys or VPS timezone changes - not for daily operations.

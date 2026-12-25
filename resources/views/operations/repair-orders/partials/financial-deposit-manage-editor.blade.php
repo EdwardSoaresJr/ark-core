@@ -19,7 +19,7 @@
     $requestAmount = $requestedCents > 0
         ? number_format($requestedCents / 100, 2, '.', '')
         : ($suggestedCents > 0 ? number_format($suggestedCents / 100, 2, '.', '') : '');
-    $requestVerb = $requestedCents > 0 ? 'Update deposit' : 'Request deposit';
+    $requestVerb = $requestedCents > 0 ? 'Update Deposit' : 'Request Deposit';
     $fixedAmount = $repairOrder->deposit_fixed_cents !== null
         ? number_format($repairOrder->deposit_fixed_cents / 100, 2, '.', '')
         : $requestAmount;
@@ -42,7 +42,7 @@
     <div class="ops-deposit-manage-editor__grid">
         <div class="ops-deposit-manage-editor__controls">
             <div class="small text-secondary mb-2">
-                {{ $financial['depositPolicyLabel'] ?? 'Manually requested' }}
+                {{ $financial['depositPolicyLabel'] ?? 'Manually Requested' }}
                 · {{ ($financial['depositPolicyInherited'] ?? true) ? 'shop default' : 'this repair order' }}
                 · {{ $financial['depositCalculationSummary'] ?? '' }}
             </div>
@@ -51,11 +51,11 @@
                 <legend class="form-label">Calculation</legend>
                 <label class="form-check">
                     <input type="radio" class="form-check-input" name="deposit_mode_choice" value="shop" x-model="action" @checked($initialAction === 'shop' || $initialAction === '')>
-                    <span class="form-check-label">Shop default / line selection</span>
+                    <span class="form-check-label">Shop Default / Line Selection</span>
                 </label>
                 <label class="form-check">
                     <input type="radio" class="form-check-input" name="deposit_mode_choice" value="custom_percent" x-model="action" @checked($initialAction === 'custom_percent')>
-                    <span class="form-check-label">Custom parts and labor percentages</span>
+                    <span class="form-check-label">Custom Parts and Labor Percentages</span>
                 </label>
                 <div x-show="action === 'custom_percent'" x-cloak class="row g-2 ms-4 mb-2">
                     <div class="col-6">
@@ -69,7 +69,7 @@
                 </div>
                 <label class="form-check">
                     <input type="radio" class="form-check-input" name="deposit_mode_choice" value="custom_fixed" x-model="action" @checked($initialAction === 'custom_fixed')>
-                    <span class="form-check-label">Custom fixed-dollar amount</span>
+                    <span class="form-check-label">Custom Fixed-Dollar Amount</span>
                 </label>
                 <div x-show="action === 'custom_fixed'" x-cloak class="ms-4 mb-2">
                     <label class="form-label small mb-0" for="ro-requested-deposit-{{ $repairOrder->id }}">Amount</label>
@@ -77,19 +77,19 @@
                 </div>
                 <label class="form-check">
                     <input type="radio" class="form-check-input" name="deposit_mode_choice" value="waive" x-model="action" @checked($initialAction === 'waive')>
-                    <span class="form-check-label">Waive deposit</span>
+                    <span class="form-check-label">Waive Deposit</span>
                 </label>
             </fieldset>
 
             <fieldset>
-                <legend class="form-label">Workflow requirements</legend>
+                <legend class="form-label">Workflow Requirements</legend>
                 @foreach (($financial['depositWorkflowRequirements'] ?? []) as $requirement)
                     <label class="form-label small mb-0" for="ro-{{ $requirement['field'] }}-{{ $repairOrder->id }}">
                         {{ $requirement['label'] }}
                         <span class="text-secondary">· {{ $requirement['effective'] ? 'Required' : 'Not required' }}{{ $requirement['inherited'] ? ' from shop' : '' }}</span>
                     </label>
                     <select id="ro-{{ $requirement['field'] }}-{{ $repairOrder->id }}" name="{{ $requirement['field'] }}" class="form-select form-select-sm mb-2">
-                        <option value="shop" @selected($requirement['override'] === 'shop')>Use shop setting</option>
+                        <option value="shop" @selected($requirement['override'] === 'shop')>Use Shop Setting</option>
                         <option value="1" @selected($requirement['override'] === '1')>Yes</option>
                         <option value="0" @selected($requirement['override'] === '0')>No</option>
                     </select>
@@ -99,7 +99,7 @@
 
         <div class="ops-deposit-manage-editor__preview">
             <dl class="row small mb-2">
-                <dt class="col-7">Deposit preview</dt>
+                <dt class="col-7">Deposit Preview</dt>
                 <dd class="col-5 text-end mb-1 ark-money" data-deposit-breakdown-total>{{ $financial['depositSuggested'] ?? $financial['suggestedDeposit'] }}</dd>
                 <dt class="col-7">Requested deposit</dt>
                 <dd class="col-5 text-end mb-1">{{ $requestedCents > 0 ? ($financial['depositRequested'] ?? '') : 'Not requested' }}</dd>
@@ -164,7 +164,7 @@
 
     <div class="ops-deposit-manage-editor__footer">
         <button type="submit" class="btn btn-outline-primary" data-deposit-save>
-            Save changes
+            Save Changes
         </button>
         @if (! ($financial['depositWaived'] ?? false))
             <button

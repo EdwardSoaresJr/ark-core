@@ -1,5 +1,5 @@
 <div class="ops-learn-prose">
-    <h3>Authorization is operational truth</h3>
+    <h3>Authorization Is Operational Truth</h3>
     <p>Customer authorization in ARK drives lifecycle, dispatch, and financial posture - not a signature gimmick. Verbal, portal, SMS thread, or in-person approval all record the same authority: which scopes may be performed and invoiced.</p>
     <p>Do not dispatch approved work without authorization captured - techs assume green means go, and warranty disputes assume the same.</p>
     <p>Partial authorization is normal on inspection-heavy ROs - approved now vs deferred later must be explicit per scope, not guessed from memory.</p>
@@ -12,7 +12,7 @@
         caption="Deferred is not lost revenue - it is honest follow-up the customer chose today."
     />
 
-    <h3>Concern disposition</h3>
+    <h3>Concern Disposition</h3>
     <table class="ops-learn-table">
         <thead>
             <tr>
@@ -45,17 +45,17 @@
         </tbody>
     </table>
 
-    <h3>Record authorization (counter and phone)</h3>
+    <h3>Record Authorization (Counter and Phone)</h3>
     <p>When the customer approves by phone or at the counter before or instead of the portal, use <strong>Record authorization</strong> on the authorization rail: type (repair / partial), method (phone, in person, SMS, email), approved by, amount.</p>
     <p>That creates an <code>ApprovalEvent</code> the portal can display as “Authorization on file” if you later send a review link.</p>
     <p>Text-only “yes do it” belongs in conversation history - still set disposition and record authorization so totals and production sheet match.</p>
 
-    <h3>Portal path</h3>
+    <h3>Portal Path</h3>
     <p>Portal authorization is per <strong>recommended</strong> scope - customer approves or defers each, confirms name, optionally signs when shop setting requires it.</p>
-    <p>Pre-approved scopes do not ask the customer to sign again - see <a href="{{ route('operations.learn.show', ['role' => 'advisor', 'article' => 'remote-sell']) }}">Remote sell after check-in</a>.</p>
+    <p>Pre-approved scopes do not ask the customer to sign again - see <a href="{{ route('operations.learn.show', ['role' => 'advisor', 'article' => 'remote-sell']) }}">Remote Sell After Check-In</a>.</p>
     <p>Portal view logs <strong>Estimate viewed</strong> once; queue may surface follow-up when viewed but silent.</p>
 
-    <h3>After authorization</h3>
+    <h3>After Authorization</h3>
     <p>ARK advances lifecycle toward production when approved amount is captured and bay gates allow - you still confirm parts and schedule. See <a href="{{ route('operations.learn.show', ['role' => 'advisor', 'article' => 'lifecycle-transitions']) }}">Lifecycle transitions</a>.</p>
     <p>Collect deposits when shop policy requires before ordering exotic parts - record them on the financial rail. See <a href="{{ route('operations.learn.show', ['role' => 'advisor', 'article' => 'deposits-and-invoicing']) }}">Deposits and invoicing</a>.</p>
 
@@ -68,8 +68,8 @@
         poster-file="poster.jpg"
     />
 
-    <h3>Related guides</h3>
-    <p>Remote sell: <a href="{{ route('operations.learn.show', ['role' => 'advisor', 'article' => 'remote-sell']) }}">Remote sell after check-in</a>.</p>
-    <p>Texting: <a href="{{ route('operations.learn.show', ['role' => 'advisor', 'article' => 'texting-customers']) }}">Texting customers</a>.</p>
+    <h3>Related Guides</h3>
+    <p>Remote sell: <a href="{{ route('operations.learn.show', ['role' => 'advisor', 'article' => 'remote-sell']) }}">Remote Sell After Check-In</a>.</p>
+    <p>Texting: <a href="{{ route('operations.learn.show', ['role' => 'advisor', 'article' => 'texting-customers']) }}">Texting Customers</a>.</p>
     <p>Inspection sell: <a href="{{ route('operations.learn.show', ['role' => 'advisor', 'article' => 'inspection-to-aro']) }}">Inspection to ARO</a>.</p>
 </div>

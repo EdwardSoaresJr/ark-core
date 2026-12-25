@@ -97,7 +97,7 @@ test('staff terminal capture records one ledger payment through payment-capture'
     $this->actingAs($advisor)
         ->get(route('operations.repair-orders.show', $repairOrder))
         ->assertOk()
-        ->assertSee('Take payment', false)
+        ->assertSee('Take Payment', false)
         ->assertSee('data-payment-workspace', false)
         ->assertSee('Reader', false);
 
@@ -182,7 +182,7 @@ test('open terminal attempt shows the customer is at the reader', function () {
         ->assertSee('Waiting for the customer to complete payment.', false)
         ->assertSee('data-terminal-payment-phase="waiting"', false)
         ->assertSee('data-terminal-payment-spinner', false)
-        ->assertSee('Cancel terminal', false)
+        ->assertSee('Cancel Terminal', false)
         ->assertSee(route('operations.repair-orders.payment-capture.cancel', [$repairOrder, $attempt->id]), false)
         ->assertDontSee('action="'.route('operations.repair-orders.payment-capture.store', $repairOrder).'"', false);
 });

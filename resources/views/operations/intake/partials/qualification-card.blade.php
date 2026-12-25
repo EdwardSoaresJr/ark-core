@@ -37,7 +37,7 @@
                 <a href="{{ $roUrl }}#builder" class="ops-page-link">#{{ $repairOrder->repair_order_id }}</a>
                 @if ($textUrl)
                     <span class="ops-intake-qual-sep">·</span>
-                    <a href="{{ $textUrl }}" class="ops-page-link" title="Open communications">{{ $customerPhone }}</a>
+                    <a href="{{ $textUrl }}" class="ops-page-link" title="Open Communications">{{ $customerPhone }}</a>
                 @endif
             </p>
         </div>
@@ -49,7 +49,7 @@
                 :status-moves="$statusMoves"
                 :confirm-base-url="$roUrl"
             />
-            <span class="ops-intake-qual-score" title="Qualification completeness">{{ $qualification->qualificationLabel() }}</span>
+            <span class="ops-intake-qual-score" title="Qualification Completeness">{{ $qualification->qualificationLabel() }}</span>
         </div>
     </div>
 

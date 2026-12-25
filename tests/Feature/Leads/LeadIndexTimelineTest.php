@@ -31,7 +31,7 @@ test('lead-linked inbox context shows check in and disposal actions', function (
         ->get(CommunicationsNeedsYou::url(['conversation' => $lead->conversation_id]))
         ->assertOk()
         ->assertSee('Check In', false)
-        ->assertSee('Mark contacted', false)
+        ->assertSee('Mark Contacted', false)
         ->assertSee('Lost', false)
         ->assertSee('Spam', false)
         ->assertSee('Website Lead', false)

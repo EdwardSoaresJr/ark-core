@@ -1,6 +1,6 @@
 <div class="border rounded p-3 d-flex flex-column gap-3">
     <div class="border-bottom pb-2">
-        <div class="subheader">Call intelligence (AI)</div>
+        <div class="subheader">Call Intelligence (Ai)</div>
         <p class="text-secondary small mb-0">
             Transcribes recorded calls and generates owner summaries on
             <a href="{{ route('operations.owner.call-intelligence') }}" class="fw-semibold">Call intelligence</a>.

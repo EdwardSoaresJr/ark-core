@@ -136,17 +136,17 @@
                                         <div class="small fw-medium text-truncate">
                                             Schedule · {{ $row['customer_name'] }} · RO #{{ $schedule['repair_order_shop_number'] }}
                                         </div>
-                                        <button type="button" class="btn-close ms-auto" data-work-item-quick-add-cancel aria-label="Cancel schedule"></button>
+                                        <button type="button" class="btn-close ms-auto" data-work-item-quick-add-cancel aria-label="Cancel Schedule"></button>
                                     </div>
                                     <form method="POST" action="{{ $schedule['store_url'] }}" data-decision-schedule-form>
                                         @csrf
                                         <input type="hidden" name="repair_order_shop_number" value="{{ $schedule['repair_order_shop_number'] }}">
                                         <div class="mb-2">
-                                            <label class="form-label small mb-1" for="{{ $scheduleQuickAddId }}-date">Check back on</label>
+                                            <label class="form-label small mb-1" for="{{ $scheduleQuickAddId }}-date">Check Back On</label>
                                             <input id="{{ $scheduleQuickAddId }}-date" type="date" name="scheduled_for" required min="{{ now()->toDateString() }}" class="form-control form-control-sm">
                                         </div>
                                         <div class="mb-2">
-                                            <label class="form-label small mb-1" for="{{ $scheduleQuickAddId }}-notes">Why wait? (optional)</label>
+                                            <label class="form-label small mb-1" for="{{ $scheduleQuickAddId }}-notes">Why Wait? (Optional)</label>
                                             <input id="{{ $scheduleQuickAddId }}-notes" type="text" name="notes" maxlength="500" placeholder="Payday, spouse approval, out of town…" class="form-control form-control-sm">
                                         </div>
                                         @if (filled($schedule['customer_name'] ?? null))
@@ -164,7 +164,7 @@
                                         <p class="small text-secondary mb-2">Leaves Work until the day before - then returns as a reminder.</p>
                                         <div class="btn-list justify-content-end">
                                             <button type="button" class="btn btn-sm" data-work-item-quick-add-cancel>Cancel</button>
-                                            <button type="submit" class="btn btn-sm btn-primary">Save schedule</button>
+                                            <button type="submit" class="btn btn-sm btn-primary">Save Schedule</button>
                                         </div>
                                     </form>
                                 </div>

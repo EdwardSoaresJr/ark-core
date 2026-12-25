@@ -72,14 +72,14 @@
         <div class="card card-sm mb-3">
             <div class="card-header">
                 <div>
-                    <h4 class="card-title">Add lifecycle move</h4>
+                    <h4 class="card-title">Add Lifecycle Move</h4>
                     <div class="card-subtitle">Define who can move from one status to another - including backward moves like Approved → Waiting Approval.</div>
                 </div>
             </div>
             <div class="card-body">
                 <div class="row g-2 align-items-end">
                     <div class="col-12 col-md-6 col-xl-3">
-                        <label for="status-transition-from" class="form-label">From status</label>
+                        <label for="status-transition-from" class="form-label">From Status</label>
                         <select id="status-transition-from" name="create_transition[from_slug]" @class(['form-select', 'is-invalid' => $errors->has('create_transition.from_slug')])>
                             <option value="">Choose…</option>
                             @foreach ($statusFilterOptions as $option)
@@ -88,7 +88,7 @@
                         </select>
                     </div>
                     <div class="col-12 col-md-6 col-xl-3">
-                        <label for="status-transition-to" class="form-label">To status</label>
+                        <label for="status-transition-to" class="form-label">To Status</label>
                         <select id="status-transition-to" name="create_transition[to_slug]" @class(['form-select', 'is-invalid' => $errors->has('create_transition.to_slug')])>
                             <option value="">Choose…</option>
                             @foreach ($statusFilterOptions as $option)
@@ -97,7 +97,7 @@
                         </select>
                     </div>
                     <div class="col-12 col-xl-6">
-                        <div class="form-label">Who can make this move</div>
+                        <div class="form-label">Who Can Make This Move</div>
                         <div class="d-flex flex-wrap gap-3">
                             @foreach ($transitionRoles as $role)
                                 <label class="form-check form-check-inline mb-2 me-0">
@@ -129,14 +129,14 @@
         <div class="card card-sm mb-3">
             <div class="card-header">
                 <div>
-                    <h4 class="card-title">Add custom status</h4>
+                    <h4 class="card-title">Add Custom Status</h4>
                     <div class="card-subtitle">Custom statuses appear on the advisor workboard in their own lane or grouped with a built-in lane.</div>
                 </div>
             </div>
             <div class="card-body">
                 <div class="row g-2 align-items-start">
                     <div class="col-12 col-md-6 col-xl-4">
-                        <label for="status-create-name" class="form-label">Display name</label>
+                        <label for="status-create-name" class="form-label">Display Name</label>
                         <input
                             id="status-create-name"
                             type="text"
@@ -161,7 +161,7 @@
                         <div class="form-hint">Lowercase letters, numbers, underscores.</div>
                     </div>
                     <div class="col-12 col-md-6 col-xl-4">
-                        <label for="status-create-lane" class="form-label">Advisor lane</label>
+                        <label for="status-create-lane" class="form-label">Advisor Lane</label>
                         <select id="status-create-lane" name="create[advisor_lane_key]" @class(['form-select', 'is-invalid' => $errors->has('create.advisor_lane_key')])>
                             @foreach ($advisorLaneOptions as $laneKey => $laneLabel)
                                 <option value="{{ $laneKey }}" @selected(old('create.advisor_lane_key', 'work_in_progress') === $laneKey)>{{ $laneLabel }}</option>
@@ -178,11 +178,11 @@
                         ])
                     </div>
                     <div class="col-12 col-md-6 col-xl-4">
-                        <label for="status-create-mileage" class="form-label">Mileage required</label>
+                        <label for="status-create-mileage" class="form-label">Mileage Required</label>
                         <select id="status-create-mileage" name="create[mileage_requirement]" class="form-select">
                             <option value="none" @selected(old('create.mileage_requirement', 'none') === 'none')>None</option>
-                            <option value="in" @selected(old('create.mileage_requirement') === 'in')>Mileage in</option>
-                            <option value="out" @selected(old('create.mileage_requirement') === 'out')>Mileage out</option>
+                            <option value="in" @selected(old('create.mileage_requirement') === 'in')>Mileage In</option>
+                            <option value="out" @selected(old('create.mileage_requirement') === 'out')>Mileage Out</option>
                             <option value="both" @selected(old('create.mileage_requirement') === 'both')>Both</option>
                         </select>
                     </div>
@@ -191,12 +191,12 @@
                             <label class="form-check mb-0">
                                 <input type="hidden" name="create[show_on_advisor_board]" value="0">
                                 <input type="checkbox" name="create[show_on_advisor_board]" value="1" @checked(old('create.show_on_advisor_board', '1') === '1') class="form-check-input">
-                                <span class="form-check-label">Advisor board</span>
+                                <span class="form-check-label">Advisor Board</span>
                             </label>
                             <label class="form-check mb-0">
                                 <input type="hidden" name="create[show_on_technician_board]" value="0">
                                 <input type="checkbox" name="create[show_on_technician_board]" value="0" class="form-check-input">
-                                <span class="form-check-label">Technician board</span>
+                                <span class="form-check-label">Technician Board</span>
                             </label>
                         </div>
                     </div>
@@ -274,7 +274,7 @@
                             <div class="row g-2 align-items-end">
                                 @unless ($status['is_terminal'])
                                     <div class="col-12 col-sm-6 col-xl-3">
-                                        <label for="{{ $statusField }}-lane" class="form-label">Shop Board lane</label>
+                                        <label for="{{ $statusField }}-lane" class="form-label">Shop Board Lane</label>
                                         <select id="{{ $statusField }}-lane" name="statuses[{{ $status['slug'] }}][advisor_lane_key]" class="form-select">
                                             @foreach ($advisorLaneOptions as $laneKey => $laneLabel)
                                                 @php
@@ -299,11 +299,11 @@
                                     </div>
                                 @endunless
                                 <div class="col-8 col-sm-4 col-xl-3">
-                                    <label for="{{ $statusField }}-mileage" class="form-label">Mileage required</label>
+                                    <label for="{{ $statusField }}-mileage" class="form-label">Mileage Required</label>
                                     <select id="{{ $statusField }}-mileage" name="statuses[{{ $status['slug'] }}][mileage_requirement]" class="form-select">
                                         <option value="none" @selected($mileageRequirement === 'none')>None</option>
-                                        <option value="in" @selected($mileageRequirement === 'in')>Mileage in</option>
-                                        <option value="out" @selected($mileageRequirement === 'out')>Mileage out</option>
+                                        <option value="in" @selected($mileageRequirement === 'in')>Mileage In</option>
+                                        <option value="out" @selected($mileageRequirement === 'out')>Mileage Out</option>
                                         <option value="both" @selected($mileageRequirement === 'both')>Both</option>
                                     </select>
                                 </div>
@@ -319,7 +319,7 @@
                                                     @checked(old('statuses.'.$status['slug'].'.show_on_advisor_board', $status['show_on_advisor_board']))
                                                     class="form-check-input"
                                                 >
-                                                <span class="form-check-label">Advisor board</span>
+                                                <span class="form-check-label">Advisor Board</span>
                                             </label>
                                             <label class="form-check mb-0">
                                                 <input type="hidden" name="statuses[{{ $status['slug'] }}][show_on_technician_board]" value="0">
@@ -330,7 +330,7 @@
                                                     @checked(old('statuses.'.$status['slug'].'.show_on_technician_board', $status['show_on_technician_board']))
                                                     class="form-check-input"
                                                 >
-                                                <span class="form-check-label">Technician board</span>
+                                                <span class="form-check-label">Technician Board</span>
                                             </label>
                                         @endunless
                                         @if (! ($status['is_system'] ?? true))
@@ -375,14 +375,14 @@
                         @if ($status['transitions'] !== [])
                             <details class="card-footer p-0">
                                 <summary class="px-3 py-2 small fw-medium" style="cursor: pointer">
-                                    Who can move this
+                                    Who Can Move This
                                     <span class="badge bg-secondary-lt ms-1">{{ $allowedMoves }}</span>
                                 </summary>
                                 <div class="table-responsive">
                                     <table class="table table-sm table-vcenter card-table mb-0">
                                         <thead>
                                             <tr>
-                                                <th>Move to</th>
+                                                <th>Move To</th>
                                                 @foreach ($transitionRoles as $role)
                                                     <th class="text-center">{{ $roleLabels[$role] ?? $role }}</th>
                                                 @endforeach
@@ -421,7 +421,7 @@
         @endforeach
 
         <div class="d-flex justify-content-end border-top pt-3">
-            <button type="submit" class="btn btn-primary">Save status catalog</button>
+            <button type="submit" class="btn btn-primary">Save Status Catalog</button>
         </div>
     </form>
 @endif

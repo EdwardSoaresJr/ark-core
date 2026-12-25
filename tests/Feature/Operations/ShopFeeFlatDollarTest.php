@@ -167,14 +167,14 @@ test('saving fee settings stamps legacy living repair orders before the change',
 test('shop fee settings page exposes percent flat and per-concern choices', function () {
     $this->get(route('operations.settings.shop.edit', ['section' => 'financial', 'tab' => 'shop-fees']))
         ->assertOk()
-        ->assertSee('Percentage of eligible charges')
-        ->assertSee('Fixed dollar fee per RO')
-        ->assertSee('Fixed dollar fee per concern')
+        ->assertSee('Percentage of Eligible Charges')
+        ->assertSee('Fixed Dollar Fee per RO')
+        ->assertSee('Fixed Dollar Fee per Concern')
         ->assertSee('Flat fee per RO ($)')
-        ->assertSee('Apply shop fees to')
-        ->assertSee('Labor only')
-        ->assertSee('Parts only')
-        ->assertSee('Labor and parts')
+        ->assertSee('Apply Shop Fees To')
+        ->assertSee('Labor Only')
+        ->assertSee('Parts Only')
+        ->assertSee('Labor and Parts')
         ->assertSee('Applies to new repair orders only');
 });
 

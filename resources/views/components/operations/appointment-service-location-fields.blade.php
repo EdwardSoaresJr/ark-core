@@ -47,12 +47,12 @@
     }"
     data-appointment-service-location
 >
-    <div class="subheader mb-2">Service location</div>
+    <div class="subheader mb-2">Service Location</div>
     <div class="form-hint mb-3">
         Shop visits stay at the bay. On-site visits need a service address for this appointment — separate from the customer’s mailing / billing address.
     </div>
     <div class="mb-3">
-        <label class="form-label" for="{{ $idPrefix }}-service-location-type">Where service happens</label>
+        <label class="form-label" for="{{ $idPrefix }}-service-location-type">Where Service Happens</label>
         <select
             id="{{ $idPrefix }}-service-location-type"
             name="service_location_type"
@@ -60,7 +60,7 @@
             x-model="locationType"
         >
             <option value="" @selected($selectedType === null || $selectedType === '' || $selectedType === ServiceLocationType::Shop->value)>
-                At the shop
+                At the Shop
             </option>
             @foreach ([ServiceLocationType::CustomerSite, ServiceLocationType::FleetSite] as $type)
                 <option value="{{ $type->value }}" @selected($selectedType === $type->value)>
@@ -74,7 +74,7 @@
         @if ($hasMailing)
             <div class="col-12" x-show="canPrefillMailing()">
                 <button type="button" class="btn btn-sm" @click="useMailingAddress()">
-                    Use customer mailing address
+                    Use Customer Mailing Address
                 </button>
                 <div class="form-hint mt-1">Prefills the on-site service fields. Edit if the work happens somewhere else.</div>
             </div>
@@ -90,7 +90,7 @@
             >
         </div>
         <div class="col-12">
-            <label class="form-label" for="{{ $idPrefix }}-service-line2">Apt / suite</label>
+            <label class="form-label" for="{{ $idPrefix }}-service-line2">Apt / Suite</label>
             <input
                 type="text"
                 id="{{ $idPrefix }}-service-line2"
@@ -131,7 +131,7 @@
             >
         </div>
         <div class="col-12">
-            <label class="form-label" for="{{ $idPrefix }}-service-notes">Gate / parking notes</label>
+            <label class="form-label" for="{{ $idPrefix }}-service-notes">Gate / Parking Notes</label>
             <input
                 type="text"
                 id="{{ $idPrefix }}-service-notes"

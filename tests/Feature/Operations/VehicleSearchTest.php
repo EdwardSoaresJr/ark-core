@@ -23,7 +23,7 @@ test('customer index loads customers without a search query', function () {
         ->assertOk()
         ->assertSee('Idle Browse')
         ->assertSee('Customers', false)
-        ->assertSee('Any type', false)
+        ->assertSee('Any Type', false)
         ->assertSee('From', false)
         ->assertSee('card-status-start bg-secondary', false)
         ->assertSee('role="group" aria-label="Open"', false)
@@ -94,7 +94,7 @@ test('vehicle search finds by plate and opens customer hub on vehicle', function
         ->get(route('operations.vehicles.search'))
         ->assertOk()
         ->assertSee('2019 Ford F-150')
-        ->assertSee('Any work', false)
+        ->assertSee('Any Work', false)
         ->assertDontSee('Start typing to find a vehicle.');
 
     $this->actingAs(actingAsLearnCurrentAdvisor())
@@ -326,5 +326,5 @@ test('vehicle search keeps its page actions and an empty state', function () {
         ->assertSee('href="'.route('operations.intake.create').'"', false)
         ->assertSee('data-ark-page-action="secondary" aria-label="Repair Orders"', false)
         ->assertSee('No vehicles match &ldquo;Nothing Here&rdquo;.', false)
-        ->assertSee('Clear search');
+        ->assertSee('Clear Search');
 });

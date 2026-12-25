@@ -85,7 +85,7 @@
                             @click.prevent.stop="typeof editLine === 'function' ? editLine($event) : (window.location.href = $el.href)"
                             class="btn btn-sm btn-ghost-secondary btn-icon"
                             aria-label="Edit {{ $line->description }}"
-                            title="Edit line"
+                            title="Edit Line"
                         >
                             <x-tabler.icon name="pencil" />
                             <span class="visually-hidden">Edit</span>
@@ -125,9 +125,9 @@
                     <div class="d-flex flex-wrap align-items-center gap-2">
                         <span class="subheader text-{{ $line->type->tablerColor() }}">{{ $line->type->staffLabel() }}</span>
                         @if ($lineHasPendingIncrease)
-                            <span class="badge bg-yellow-lt" data-line-pending-increase="{{ $line->id }}">Increase needs authorization</span>
+                            <span class="badge bg-yellow-lt" data-line-pending-increase="{{ $line->id }}">Increase Needs Authorization</span>
                         @elseif ($needsAuthorization)
-                            <span class="badge bg-yellow-lt">Needs authorization</span>
+                            <span class="badge bg-yellow-lt">Needs Authorization</span>
                         @endif
                         @if ($lineExceptions->isNotEmpty())
                             <button
@@ -155,7 +155,7 @@
                         @click.prevent.stop="typeof editLine === 'function' ? editLine($event) : (window.location.href = $el.href)"
                         class="btn btn-sm btn-ghost-secondary btn-icon"
                         aria-label="Edit {{ $line->description }}"
-                        title="Edit line"
+                        title="Edit Line"
                     >
                         <x-tabler.icon name="pencil" />
                         <span class="visually-hidden">Edit</span>
@@ -293,7 +293,7 @@
                 >
                     @csrf
                     <button type="submit" class="btn btn-sm btn-outline-warning">
-                        Acknowledge unknown cost for customer presentation
+                        Acknowledge Unknown Cost for Customer Presentation
                     </button>
                     <p class="small text-secondary mt-1 mb-0">Gross profit stays unknown until acquisition cost is entered.</p>
                 </form>
@@ -307,14 +307,14 @@
             @if ($lineTreatment->isTaxOverride() || $lineTreatment->isShopFeeOverride())
                 <div class="d-flex flex-wrap gap-1 mt-1">
                     @if ($lineTreatment->taxMode === \App\Ark\Operations\EstimatePricing\FinancialTreatment::TAX_NON_TAXABLE)
-                        <span class="badge bg-secondary-lt text-secondary" title="Tax override">Non-taxable</span>
+                        <span class="badge bg-secondary-lt text-secondary" title="Tax Override">Non-Taxable</span>
                     @elseif ($lineTreatment->isTaxOverride())
-                        <span class="badge bg-azure-lt text-azure" title="Tax override">Tax override</span>
+                        <span class="badge bg-azure-lt text-azure" title="Tax Override">Tax Override</span>
                     @endif
                     @if ($lineTreatment->shopFeeMode === \App\Ark\Operations\EstimatePricing\FinancialTreatment::FEE_EXCLUDE)
-                        <span class="badge bg-secondary-lt text-secondary" title="Shop fee override">Shop fees excluded</span>
+                        <span class="badge bg-secondary-lt text-secondary" title="Shop Fee Override">Shop Fees Excluded</span>
                     @elseif ($lineTreatment->isShopFeeOverride())
-                        <span class="badge bg-azure-lt text-azure" title="Shop fee override">Shop fee override</span>
+                        <span class="badge bg-azure-lt text-azure" title="Shop Fee Override">Shop Fee Override</span>
                     @endif
                 </div>
             @endif

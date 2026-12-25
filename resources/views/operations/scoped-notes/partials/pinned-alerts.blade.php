@@ -11,7 +11,7 @@
         <div class="d-flex flex-wrap align-items-start gap-2">
             <span class="subheader d-inline-flex align-items-center gap-1 flex-shrink-0">
                 <x-tabler.icon name="pin" />
-                Pinned notes
+                Pinned Notes
             </span>
             @foreach ($pinnedAlerts as $entry)
                 <span

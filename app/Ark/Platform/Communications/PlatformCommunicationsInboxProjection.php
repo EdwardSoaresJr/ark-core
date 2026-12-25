@@ -375,7 +375,7 @@ final class PlatformCommunicationsInboxProjection
                 ]),
                 'actions' => array_values(array_filter([
                     $customerUrl !== null ? [
-                        'label' => 'Open customer',
+                        'label' => 'Open Customer',
                         'url' => $customerUrl,
                         'enabled' => true,
                     ] : null,
@@ -433,11 +433,11 @@ final class PlatformCommunicationsInboxProjection
             'actions' => array_values(array_filter([
                 $customerUrl !== null ? [
                     'type' => 'link',
-                    'label' => 'Open customer',
+                    'label' => 'Open Customer',
                     'url' => $customerUrl,
                 ] : [
                     'type' => 'link',
-                    'label' => 'Find customer',
+                    'label' => 'Find Customer',
                     'url' => route('operations.customers.search', ['q' => $displayPhone]),
                 ],
                 $roUrl !== null ? [

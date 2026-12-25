@@ -61,7 +61,7 @@
                     <div class="list-group-item py-2">
                         <div class="d-flex align-items-start justify-content-between gap-2">
                             <div class="flex-fill" style="min-width: 0">
-                                <div class="subheader text-green">Shop task</div>
+                                <div class="subheader text-green">Shop Task</div>
                                 <div class="fw-medium">{{ $row['notes'] }}</div>
                                 <div class="small text-secondary">
                                     <span class="fw-medium">Assigned to {{ $row['assigned_to_label'] }}</span>

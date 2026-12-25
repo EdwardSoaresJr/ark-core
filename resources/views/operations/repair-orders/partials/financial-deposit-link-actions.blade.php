@@ -37,12 +37,12 @@
             class="btn btn-outline-primary btn-sm"
             data-ops-deposit-manage-open="deposit-manage-template-{{ $repairOrder->repair_order_id }}"
         >
-            Update deposit
+            Update Deposit
         </button>
 
         @if ($canCopy)
             <button type="button" class="btn btn-outline-primary btn-sm" :disabled="copying" @click="copyLink()">
-                <span x-show="! copying && ! copied">Copy payment link</span>
+                <span x-show="! copying && ! copied">Copy Payment Link</span>
                 <span x-show="copying" x-cloak>Copying…</span>
                 <span x-show="copied" x-cloak>Copied</span>
             </button>
@@ -50,17 +50,17 @@
 
         @if ($canEmail || $canSms)
             <div class="border rounded p-2">
-                <div class="small fw-semibold mb-1">Send payment link</div>
+                <div class="small fw-semibold mb-1">Send Payment Link</div>
                 <p class="small text-secondary mb-2">Sending notifies the customer. It does not collect payment.</p>
                 <div class="d-flex flex-column gap-1">
                     @if ($canEmail)
                         <button type="button" class="btn btn-sm btn-primary" :disabled="sending" @click="sendLink('email')">
-                            Email payment link
+                            Email Payment Link
                         </button>
                     @endif
                     @if ($canSms)
                         <button type="button" class="btn btn-sm btn-primary" :disabled="sending" @click="sendLink('sms')">
-                            Text payment link
+                            Text Payment Link
                         </button>
                     @endif
                 </div>

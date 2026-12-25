@@ -40,11 +40,11 @@ test('advisor intake workspace renders traditional flow sections', function () {
         ->assertOk()
         ->assertSee('Check In')
         ->assertSee('Recognize customer')
-        ->assertSee('Quick check-in')
-        ->assertSee('New customer')
-        ->assertSee('How they heard about us')
-        ->assertSee('Billing class')
-        ->assertSee('aria-label="Billing class help"', false)
+        ->assertSee('Quick Check-In')
+        ->assertSee('New Customer')
+        ->assertSee('How They Heard About Us')
+        ->assertSee('Billing Class')
+        ->assertSee('aria-label="Billing Class Help"', false)
         ->assertSee('data-bs-toggle="popover"', false)
         ->assertDontSee('ops-help-tip', false)
         ->assertSee('Sets default billing for new concerns on this customer.')
@@ -68,9 +68,9 @@ test('advisor intake workspace renders traditional flow sections', function () {
     $this->withSession([WorkstationPresence::SESSION_BIND_DISMISSED => true])
         ->get(intakeWorkspaceUrl(['customer_id' => $customer->id]))
         ->assertOk()
-        ->assertSee('Choose vehicle')
+        ->assertSee('Choose Vehicle')
         ->assertSee('Confirm this is the vehicle in the shop today')
-        ->assertSee('Use this vehicle')
+        ->assertSee('Use This Vehicle')
         ->assertSee('2018 Ford F-150')
         ->assertDontSee('Open Repair Order')
         ->assertDontSee('Reason for visit');
@@ -80,12 +80,12 @@ test('advisor intake workspace renders traditional flow sections', function () {
         'vehicle_id' => $customer->vehicles()->first()->id,
     ]))
         ->assertOk()
-        ->assertSee('Reason for visit')
+        ->assertSee('Reason for Visit')
         ->assertSee('Billing class Retail')
-        ->assertSee('Visit &amp; defaults', false)
+        ->assertSee('Visit &amp; Defaults', false)
         ->assertDontSee('Use profile')
         ->assertDontSee('Advisor notes')
-        ->assertSee('Change vehicle')
+        ->assertSee('Change Vehicle')
         ->assertSee('Open Repair Order')
         ->assertDontSee('Vehicle issues');
 });
@@ -172,7 +172,7 @@ test('advisor intake renders vehicle identity pressure without a repair order', 
     $this->withSession([WorkstationPresence::SESSION_BIND_DISMISSED => true])
         ->get(intakeWorkspaceUrl(['customer_id' => $customer->id]))
         ->assertOk()
-        ->assertSee('Choose vehicle')
+        ->assertSee('Choose Vehicle')
         ->assertSee('2017 Honda Civic')
         ->assertSee('VIN missing', false)
         ->assertDontSee('Why are they here?');
@@ -273,8 +273,8 @@ test('advisor intake vehicle step offers continue with last vehicle for multi ve
         'select_vehicle' => 1,
     ]))
         ->assertOk()
-        ->assertSee('Choose vehicle')
-        ->assertSee('Use this vehicle')
+        ->assertSee('Choose Vehicle')
+        ->assertSee('Use This Vehicle')
         ->assertSee('2018 Ford F-150')
         ->assertDontSee('Open Repair Order')
         ->assertDontSee('Reason for visit');
@@ -310,7 +310,7 @@ test('advisor intake vehicle step requires explicit selection for multi vehicle 
         ->get(intakeWorkspaceUrl(['customer_id' => $customer->id]))
         ->assertOk()
         ->assertSee('2 vehicles on file')
-        ->assertSee('Use this vehicle')
+        ->assertSee('Use This Vehicle')
         ->assertDontSee('Open Repair Order');
 
     $this->get(intakeWorkspaceUrl([
@@ -347,8 +347,8 @@ test('advisor intake vehicle step shows search filter for large fleets', functio
         ->get(intakeWorkspaceUrl(['customer_id' => $customer->id]))
         ->assertOk()
         ->assertSee('5 vehicles on file')
-        ->assertSee('Find vehicle')
-        ->assertSee('Year, make, model, plate, or VIN')
+        ->assertSee('Find Vehicle')
+        ->assertSee('Year, Make, Model, Plate, or VIN')
         ->assertSee('arkIntakeVehicleSelect', false);
 });
 
@@ -717,12 +717,12 @@ test('advisor intake duplicate watch finds existing customers by phone email and
         'X-Requested-With' => 'XMLHttpRequest',
     ])
         ->assertOk()
-        ->assertSee('Similar customers on file')
+        ->assertSee('Similar Customers on File')
         ->assertSee('Possible matches while you')
         ->assertSee('Use one below if it')
         ->assertSee('Edward Soares')
         ->assertSee('Phone')
-        ->assertSee('Use this customer')
+        ->assertSee('Use This Customer')
         ->assertSee('data-intake-customer-id="'.$customer->id.'"', false);
 
     $this->get(route('operations.intake.customers.duplicates', [

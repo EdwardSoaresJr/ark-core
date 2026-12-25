@@ -92,7 +92,7 @@
                         @csrf
                         <input type="hidden" name="{{ App\Ark\Operations\RepairOrders\RepairOrderConcurrency::FIELD }}" value="{{ $estimateVersion }}">
                         <div class="col">
-                            <label class="form-label small mb-1" for="extra-quarts-{{ $oilService->id }}">Extra quarts</label>
+                            <label class="form-label small mb-1" for="extra-quarts-{{ $oilService->id }}">Extra Quarts</label>
                             <input
                                 id="extra-quarts-{{ $oilService->id }}"
                                 name="quarts"
@@ -105,7 +105,7 @@
                             >
                         </div>
                         <div class="col">
-                            <label class="form-label small mb-1" for="extra-cost-{{ $oilService->id }}">Cost / qt</label>
+                            <label class="form-label small mb-1" for="extra-cost-{{ $oilService->id }}">Cost / Qt</label>
                             <input
                                 id="extra-cost-{{ $oilService->id }}"
                                 name="cost_per_quart"
@@ -119,7 +119,7 @@
                         </div>
                         <div class="col-auto">
                             <button type="submit" class="btn btn-sm">
-                                Add at cost
+                                Add at Cost
                             </button>
                         </div>
                         <div class="col-12 form-hint mt-1">

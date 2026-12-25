@@ -17,7 +17,7 @@ test('advisors can read remote sell and updated authorization guides', function 
 
     $this->get(route('operations.learn.show', ['role' => 'advisor', 'article' => 'remote-sell']))
         ->assertOk()
-        ->assertSee('Remote sell after check-in')
+        ->assertSee('Remote Sell After Check-In')
         ->assertSee('Copy portal link')
         ->assertSee('Awaiting approval');
 
@@ -34,7 +34,7 @@ test('advisors can read workspace tab signal guide', function () {
 
     $this->get(route('operations.learn.show', ['role' => 'advisor', 'article' => 'workspace-tabs']))
         ->assertOk()
-        ->assertSee('Workspace tabs')
+        ->assertSee('Workspace Tabs')
         ->assertSee('Yellow bar')
         ->assertSee('Awaiting Approval')
         ->assertSee('Unsaved changes')
@@ -47,24 +47,24 @@ test('advisors see advisor and technician learn guides but not admin or owner tr
 
     $this->get(route('operations.learn.show', ['role' => 'advisor', 'article' => 'repair-actions']))
         ->assertOk()
-        ->assertSee('Repair actions')
-        ->assertSee('Three layers')
+        ->assertSee('Repair Actions')
+        ->assertSee('Three Layers')
         ->assertSee('what is wrong')
         ->assertSee('Replace radiator')
         ->assertSee('Technician')
-        ->assertSee('Reading approved work');
+        ->assertSee('Reading Approved Work');
 
     $this->get(route('operations.learn.index'))
         ->assertRedirect(route('operations.learn.show', ['role' => 'advisor', 'article' => 'getting-started']));
 
     $this->get(route('operations.learn.show', ['role' => 'advisor', 'article' => 'getting-started']))
         ->assertOk()
-        ->assertSee('Advisor basics')
-        ->assertSee('Technician basics');
+        ->assertSee('Advisor Basics')
+        ->assertSee('Technician Basics');
 
     $this->get(route('operations.learn.show', ['role' => 'technician', 'article' => 'reading-estimates']))
         ->assertOk()
-        ->assertSee('How work is grouped');
+        ->assertSee('How Work Is Grouped');
 });
 
 test('technicians see technician guides and cannot open advisor articles', function () {
@@ -73,7 +73,7 @@ test('technicians see technician guides and cannot open advisor articles', funct
 
     $this->get(route('operations.learn.show', ['role' => 'technician', 'article' => 'getting-started']))
         ->assertOk()
-        ->assertSee('Technician basics')
+        ->assertSee('Technician Basics')
         ->assertSee('You do not build estimates or change pricing')
         ->assertDontSee('Repair action title');
 
@@ -87,35 +87,35 @@ test('admins can open all staff learn sections', function () {
 
     $this->get(route('operations.learn.show', ['role' => 'admin', 'article' => 'getting-started']))
         ->assertOk()
-        ->assertSee('Admin overview');
+        ->assertSee('Admin Overview');
 
     $this->get(route('operations.learn.show', ['role' => 'admin', 'article' => 'telephony-sip-setup']))
         ->assertOk()
-        ->assertSee('Desk phones and voice transport')
+        ->assertSee('Desk Phones and Voice Transport')
         ->assertSee('Stock Core does not ship')
         ->assertSee('Settings → Communications')
         ->assertDontSee('Elastic SIP Trunking');
 
     $this->get(route('operations.learn.show', ['role' => 'admin', 'article' => 'shop-overhead-setup']))
         ->assertOk()
-        ->assertSee('Shop overhead and loaded labor cost')
+        ->assertSee('Shop Overhead and Loaded Labor Cost')
         ->assertSee('Office and advisor payroll')
         ->assertSee('Do not enter technician straight wages')
         ->assertSee('Loaded labor cost');
 
     $this->get(route('operations.learn.show', ['role' => 'admin', 'article' => 'messenger-setup']))
         ->assertOk()
-        ->assertSee('Facebook Messenger setup')
+        ->assertSee('Facebook Messenger Setup')
         ->assertSee('24-hour window')
         ->assertSee('Messenger outbound is not configured');
 
     $this->get(route('operations.learn.show', ['role' => 'advisor', 'article' => 'repair-actions']))
         ->assertOk()
-        ->assertSee('Repair actions');
+        ->assertSee('Repair Actions');
 
     $this->get(route('operations.learn.show', ['role' => 'technician', 'article' => 'reading-estimates']))
         ->assertOk()
-        ->assertSee('How work is grouped');
+        ->assertSee('How Work Is Grouped');
 });
 
 test('admins can read owner excellence guides and default learn entry opens owner track', function () {
@@ -148,27 +148,27 @@ test('admins can read owner excellence guides and default learn entry opens owne
 
     $this->get(route('operations.learn.show', ['role' => 'owner', 'article' => 'shop-margins-five-steps']))
         ->assertOk()
-        ->assertSee('Five steps to healthier margins')
-        ->assertSee('Raise posted labor rate')
+        ->assertSee('Five Steps to Healthier Margins')
+        ->assertSee('Raise Posted Labor Rate')
         ->assertSee('Effective Labor Rate');
 
     $this->get(route('operations.learn.show', ['role' => 'owner', 'article' => 'daily-rhythm']))
         ->assertOk()
-        ->assertSee('Day Review before you leave');
+        ->assertSee('Day Review Before You Leave');
 
     $this->get(route('operations.learn.show', ['role' => 'owner', 'article' => 'weekly-owner-review']))
         ->assertOk()
-        ->assertSee('Weekly owner review')
+        ->assertSee('Weekly Owner Review')
         ->assertSee('Margin Health');
 
     $this->get(route('operations.learn.show', ['role' => 'owner', 'article' => 'quarterly-target-review']))
         ->assertOk()
-        ->assertSee('Quarterly target review')
+        ->assertSee('Quarterly Target Review')
         ->assertSee('last_target_review');
 
     $this->get(route('operations.learn.show', ['role' => 'owner', 'article' => 'communications-setup']))
         ->assertOk()
-        ->assertSee('Communications setup')
+        ->assertSee('Communications Setup')
         ->assertSee('ARK Email')
         ->assertSee('Settings → Communications')
         ->assertSee('Ring-group');

@@ -68,7 +68,7 @@
                 <div class="fw-medium text-truncate" x-text="selected.name"></div>
                 <div class="small text-secondary text-truncate" x-show="selected.subtitle" x-text="selected.subtitle"></div>
             </div>
-            <button type="button" class="btn btn-sm" @click="clear(); openMenu(); $nextTick(() => $refs.search?.focus())">Change</button>
+            <button type="button" class="btn btn-sm" @click="clear(); openMenu(); $nextTick(() =>$refs.search?.focus())">Change</button>
         </div>
     </template>
 
@@ -91,7 +91,7 @@
                     aria-label="{{ $label ?? 'Search the directory' }}"
                     data-directory-search
                 >
-                <button type="button" class="btn" @click="openMenu(); $refs.search?.focus()" title="Browse directory" aria-label="Browse directory">
+                <button type="button" class="btn" @click="openMenu(); $refs.search?.focus()" title="Browse Directory" aria-label="Browse Directory">
                     <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler" width="18" height="18" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
                         <path d="M6 9l6 6l6 -6"/>
@@ -164,11 +164,11 @@
             <template x-for="row in matches" :key="'match-' + row.id">
                 <button type="button" class="btn btn-sm btn-outline-primary me-1 mb-1" @click="pick(row)" x-text="row.name"></button>
             </template>
-            <button type="button" class="btn btn-sm btn-ghost-secondary mb-1" :disabled="saving" @click="create({ confirmDuplicate: true })">Create anyway</button>
+            <button type="button" class="btn btn-sm btn-ghost-secondary mb-1" :disabled="saving" @click="create({ confirmDuplicate: true })">Create Anyway</button>
         </div>
 
         <div class="d-flex flex-wrap gap-2 mt-2">
-            <button type="button" class="btn btn-primary" :disabled="saving" @click="create()" data-directory-create-submit>Create and select</button>
+            <button type="button" class="btn btn-primary" :disabled="saving" @click="create()" data-directory-create-submit>Create and Select</button>
             <button type="button" class="btn" @click="cancelCreate()">Cancel</button>
         </div>
     </div>

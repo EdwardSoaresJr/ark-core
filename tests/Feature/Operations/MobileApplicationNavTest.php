@@ -10,23 +10,22 @@ beforeEach(function (): void {
     ShopSettings::current()->update(['appointments_enabled' => true]);
 });
 
-test('phone navigation reuses the operations rail', function (): void {
+test('phone navigation reuses the Tabler sidebar', function (): void {
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
 
     $html = $this->actingAs($advisor)
-        ->followingRedirects()->get(route('operations.learn.index'))
+        ->get(route('operations.customers.search'))
         ->assertOk()
-        ->assertSee('data-ops-mobile-nav-open', false)
-        ->assertSee('aria-controls="ops-mobile-nav"', false)
-        ->assertSee('Close navigation', false)
-        ->assertSee('Sign out', false)
+        ->assertSee('aria-controls="ark-sidebar-menu"', false)
+        ->assertSee('aria-label="Toggle Navigation"', false)
+        ->assertSee('Sign Out', false)
         ->assertSee('Shop Board', false)
         ->assertSee('Schedule', false)
         ->getContent();
 
-    expect(substr_count($html, 'class="ops-rail-nav"'))->toBe(1)
+    expect(substr_count($html, 'id="ark-sidebar-menu"'))->toBe(1)
         ->and(substr_count($html, 'data-ops-comms-nav-link'))->toBe(1)
-        ->and(substr_count($html, 'data-ops-mobile-nav-open'))->toBe(1);
+        ->and($html)->not->toContain('data-ops-mobile-nav-open');
 });
 
 test('mobile navigation stays closed until the menu breakpoint', function (): void {

@@ -56,7 +56,7 @@
 
 <section class="card" aria-labelledby="shop-comms-coverage">
     <div class="card-header">
-        <h2 class="card-title" id="shop-comms-coverage">Coverage today</h2>
+        <h2 class="card-title" id="shop-comms-coverage">Coverage Today</h2>
     </div>
     <div class="list-group list-group-flush">
         @forelse ($shop['coverage'] as $person)
@@ -80,7 +80,7 @@
 @if (($shop['pending_devices'] ?? []) === [] && $workstationsNeedingDevice->isEmpty() && auth()->user()?->is_master_admin)
     <details class="card" @if ($errors->any()) open @endif>
         <summary class="card-header">
-            <span class="card-title">Manual device entry (support)</span>
+            <span class="card-title">Manual Device Entry (Support)</span>
         </summary>
         <div class="card-body p-2 p-md-3">
             @include('operations.shop.communications.partials.add-device-form', ['shop' => $shop, 'workstation' => null])

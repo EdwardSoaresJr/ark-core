@@ -1,6 +1,6 @@
 # Tabler UI migration
 
-Tabler is Core's design system for staff screens. Views move to it one at a time. ARK Shop renders Core's views, so it inherits each migrated view with no Shop change.
+Tabler is Core's design system for staff screens. Views move to it one at a time. ARK Shop renders Core's views, so it inherits each migrated view with no Shop change. Canonical staff layout, components, and Title Case live in [UI_STANDARDS.md](UI_STANDARDS.md).
 
 ## How a view opts in
 
@@ -36,7 +36,7 @@ The repair order board is "Shop Board" for every role. Staff with operations acc
 
 ## Legacy components on a Tabler page
 
-Every shell component is Tabler: the channel strip, workstation presence and its dialogs, the workspace tabs strip, the comms pressure bar, the comms interrupt panel, global search, the image lightbox, the guide modal, and the call queue poller. Shared components take `ui="tabler"` from `shell/tabler.blade.php`; without it they render the legacy markup the ARKademy pages still use. These still render inside `.ark-legacy` on Tabler pages, each for a stated reason (see "Remaining legacy" under "Migration inventory"): the ARKademy article text in the guide modal, the print helpers on the repair order, the Shop Settings Communications body, the conversation event rows, the printable estimate document body, and the PartsTech toolbar group.
+Every shell component is Tabler: the channel strip, workstation presence and its dialogs, the workspace tabs strip, the comms pressure bar, the comms interrupt panel, global search, the image lightbox, the guide modal, and the call queue poller. Shared components take `ui="tabler"` from `shell/tabler.blade.php`; without it they render legacy markup. These still render inside `.ark-legacy` on Tabler pages, each for a stated reason (see "Remaining legacy" under "Migration inventory"): the print helpers on the repair order, the Shop Settings Communications body, the conversation event rows, the printable estimate document body, and the PartsTech toolbar group.
 
 Tabler's CSS never applies inside `.ark-legacy`. The build (`resources/css/postcss-exclude-legacy-islands.js`) appends `:not(.ark-legacy *)` to the subject of every rule in `tabler.css`, before any pseudo-element, so `app.css` styles an island alone. This matters because the two stylesheets share class names with different meanings: Tabler's `.grid` is a 12-column grid that overrode Tailwind's `md:grid-cols-2` in the hub's edit forms. When a component migrates, remove its wrapper. When none remain, stop loading `app.css` on Tabler pages, delete the plugin and the coexistence rules in `tabler.css`.
 
@@ -168,7 +168,7 @@ Design the phone layout first, not as a squeezed desktop.
 
 1. Record its current behavior and the legacy classes it uses (below).
 2. Migrate the Blade view only.
-3. Run its feature tests and `TablerShellTest`. Update assertions that named legacy classes to assert the same behavior. The checks of the legacy rail (`TablerShellTest`, `MobileApplicationNavTest`, `CoreBoundaryCleanupPhase1Test`, `StaffNavigationTest`) use the ARKademy pages, the last pages on the legacy shell.
+3. Run its feature tests and `TablerShellTest`. Update assertions that named legacy classes to assert the same behavior. Reachable staff pages, including ARKademy, use the Tabler shell. Legacy rail markup remains only on the unused legacy shell component and documented unreachable views.
 4. Check 390, 820, 1440, 1920, and 2560 wide, light and dark, for horizontal overflow and stretched content: forms, links, pagination, dropdowns, tooltips, the station overlay, and Ctrl/⌘K search. Capture the pull request's Visual Review screenshots during this check ([RELEASE_PROTOCOL.md](RELEASE_PROTOCOL.md#1-implement-and-pr-this)).
 5. List what still depends on `app.css`.
 6. Stop for review before the next view.
@@ -187,7 +187,7 @@ The target is the staff pages, the views that render `<x-operations.app>`. Names
 
 **Remaining legacy (accounted for):**
 
-- **ARKademy, deferred on purpose:** its pages (articles, print selection, team progress) keep the legacy shell, and the guide modal shows article text in an island. ARKademy is hidden from staff navigation for launch (`ark.arkademy_in_navigation`, env `ARK_ARKADEMY_IN_NAVIGATION`, default off); its routes, content, progress, and in-page guide links are unchanged.
+- **ARKademy staff pages** now use the Tabler shell. Article markup keeps the shared `ops-learn-*` class hooks so print and progress scripts stay unchanged; `tabler.css` restyles those hooks on staff pages. The printable guide sheet stays on `layouts.learn-print`. ARKademy remains hidden from staff navigation for launch (`ark.arkademy_in_navigation`, env `ARK_ARKADEMY_IN_NAVIGATION`, default off); its routes, content, progress, and in-page guide links are unchanged.
 - **Owned by the parallel communications workstream:** `operations/settings/partials/telephony-settings.blade.php` (the Shop Settings Communications body, including the email, channel, push, quick-reply, message-action, and call-intelligence settings it includes) and `operations/timeline/partials/event-bubble.blade.php` (conversation event rows in the communications thread and the repair order Communications tab). Both render in `.ark-legacy bg-white text-dark` islands until that workstream migrates them.
 - **Document bodies:** the estimate document page shows its printable `<article>` unchanged in one island, so printing does not change. The document viewer's preview is the file itself.
 - **Print helpers:** hidden print layouts and scripts on the repair order page (`:printing="true"`), in an island at the end of `<body>`. Their visible prompts are injected into Tabler hosts.
@@ -585,4 +585,4 @@ The document viewer, record testing outcome, the dealer parts quote, and parts m
 
 ### Shell components and the workspace tabs strip
 
-Global search, the guide modal, comms interrupts, the call queue poller, and the image lightbox are `.modal` overlays (z-index 1055, backdrop inside) rendered at the end of the Tabler shell in the legacy stacking order; `app.blade.php` renders the legacy versions only for the legacy shell. Workstation presence dialogs cover the sidebar. The workspace tabs strip is built by `ark-workspace-tabs.js` from a class map chosen by the mount's `data-workspace-tabs-ui` (`resources/js/ark-workspace-tabs-ui.js`, covered by a node test): `nav nav-bordered` tabs with `status-dot` marks, `btn-close`, and urgency underlines on Tabler pages; the legacy `ops-workspace-tab*` markup on the ARKademy pages. The script finds its elements by `data-workspace-tab*` hooks.
+Global search, the guide modal, comms interrupts, the call queue poller, and the image lightbox are `.modal` overlays (z-index 1055, backdrop inside) rendered at the end of the Tabler shell in the legacy stacking order; `app.blade.php` renders the legacy versions only for the legacy shell. Workstation presence dialogs cover the sidebar. The workspace tabs strip is built by `ark-workspace-tabs.js` from a class map chosen by the mount's `data-workspace-tabs-ui` (`resources/js/ark-workspace-tabs-ui.js`, covered by a node test): `nav nav-bordered` tabs with `status-dot` marks, `btn-close`, and urgency underlines on Tabler pages; the legacy `ops-workspace-tab*` markup on unreachable legacy shells. ARKademy staff pages now use the Tabler mount. The script finds its elements by `data-workspace-tab*` hooks.

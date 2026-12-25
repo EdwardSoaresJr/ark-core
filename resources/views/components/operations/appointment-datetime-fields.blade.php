@@ -121,13 +121,13 @@
                 @if ($preferredPeriod)
                     <option value="" @selected($selectedTime === '' || $selectedTime === null)>Select a time…</option>
                     @if ($timeOptionsPreferred !== [])
-                        <optgroup label="Within requested preference">
+                        <optgroup label="Within Requested Preference">
                             @foreach ($timeOptionsPreferred as $value => $label)
                                 <option value="{{ $value }}" @selected($selectedTime === $value)>{{ $label }}</option>
                             @endforeach
                         </optgroup>
                     @endif
-                    <optgroup label="Other times (override)">
+                    <optgroup label="Other Times (Override)">
                         @foreach ($timeOptionsAll as $value => $label)
                             @continue(isset($timeOptionsPreferred[$value]))
                             <option value="{{ $value }}" @selected($selectedTime === $value)>{{ $label }}</option>
@@ -146,7 +146,7 @@
             @endif
         </div>
         <div class="col-sm-4">
-            <label class="form-label" for="appointment-duration">Appointment length</label>
+            <label class="form-label" for="appointment-duration">Appointment Length</label>
             <select id="appointment-duration" name="duration_minutes" required class="form-select">
                 @foreach ($durationOptions as $value => $label)
                     <option value="{{ $value }}" @selected((int) old('duration_minutes', $resolvedDuration) === (int) $value)>{{ $label }}</option>

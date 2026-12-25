@@ -13,13 +13,13 @@
                         <div class="small text-secondary">If you need the pairing code instead:</div>
                         <div class="h3 font-monospace mb-0 mt-1">{{ $pairingCode }}</div>
                         @if ($cloudPairingUrl)
-                            <a class="d-inline-block mt-2" href="{{ $cloudPairingUrl }}" target="_blank" rel="noopener">Open pairing page</a>
+                            <a class="d-inline-block mt-2" href="{{ $cloudPairingUrl }}" target="_blank" rel="noopener">Open Pairing Page</a>
                         @endif
                     </div>
                 </div>
             @endif
 
-            <p id="cloud-connect-status" class="fw-medium mb-0" role="status" aria-live="polite">Waiting for approval…</p>
+            <p id="cloud-connect-status" class="fw-medium mb-0" role="status" aria-live="polite">Waiting for Approval…</p>
         </div>
 
         <div class="card-footer">
@@ -33,7 +33,7 @@
                         <input type="hidden" name="pairing_public_id" value="{{ $pairingPublicId }}">
                     @endif
                     <button type="submit" class="btn btn-primary">
-                        Check now
+                        Check Now
                     </button>
                 </form>
             </div>

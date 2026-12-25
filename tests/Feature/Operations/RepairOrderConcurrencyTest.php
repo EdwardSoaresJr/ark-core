@@ -218,13 +218,14 @@ test('review and builder workspace tabs live in the main column with builder fir
         ->assertSee('Authorization')
         ->assertSee('History')
         ->assertSee('data-workspace-tab-panel="history"', false)
-        ->assertDontSee('Vehicle History', false)
+        ->assertSee('id="ro-history-title"', false)
+        ->assertSee('Vehicle History')
         ->assertDontSee('Relationship Context')
         ->assertDontSee('Customer relationship projection');
 
     $this->get(route('operations.repair-orders.workspace-tabs.show', ['repairOrder' => $repairOrder, 'tab' => 'portal']))
         ->assertOk()
-        ->assertSee('Preview customer estimate');
+        ->assertSee('Preview Customer Estimate');
 
     $this->get(route('operations.repair-orders.show', $repairOrder))
         ->assertOk()

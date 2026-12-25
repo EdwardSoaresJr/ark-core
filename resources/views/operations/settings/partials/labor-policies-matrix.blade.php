@@ -117,7 +117,7 @@
 
                         <div class="card-header">
                             <div>
-                                <div class="subheader">Edit specialty rate</div>
+                                <div class="subheader">Edit Specialty Rate</div>
                                 <h4 class="card-title">
                                     <span x-text="editing.operation_class_name"></span>
                                     <span class="text-secondary fw-normal"> · </span>
@@ -127,7 +127,7 @@
                         </div>
                         <div class="card-body">
                             <div class="mb-3" style="max-width: 16rem">
-                                <label for="labor-policy-mode" class="form-label">Rate source</label>
+                                <label for="labor-policy-mode" class="form-label">Rate Source</label>
                                 <select
                                     id="labor-policy-mode"
                                     name="rate_mode"
@@ -188,7 +188,7 @@
             <div class="card card-sm h-100" data-labor-policy-preview>
                 <div class="card-header">
                     <div>
-                        <h4 class="card-title">Rate preview</h4>
+                        <h4 class="card-title">Rate Preview</h4>
                         <div class="card-subtitle">Pick a billing type and operation class to see the hourly rate a new estimate line will use. Nothing is saved here.</div>
                     </div>
                 </div>
@@ -198,7 +198,7 @@
                         <input type="hidden" name="financial-tab" value="{{ $previewTab }}">
 
                         <div class="mb-3">
-                            <label for="labor-policy-preview-posture" class="form-label">Billing type</label>
+                            <label for="labor-policy-preview-posture" class="form-label">Billing Type</label>
                             <select id="labor-policy-preview-posture" name="lp_posture" class="form-select" onchange="this.form.submit()">
                                 @foreach ($matrix['postures'] as $posture)
                                     <option value="{{ $posture['value'] }}" @selected(($preview['billing_posture'] ?? null) === $posture['value'])>{{ $posture['label'] }}</option>
@@ -219,7 +219,7 @@
                     </form>
 
                     <div class="border-top pt-3">
-                        <div class="subheader">Hourly rate</div>
+                        <div class="subheader">Hourly Rate</div>
                         @if (! empty($preview['error']))
                             <div class="text-danger fw-medium">{{ $preview['error'] }}</div>
                         @else

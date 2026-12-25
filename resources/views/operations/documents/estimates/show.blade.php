@@ -46,7 +46,7 @@
         layout="focused"
         :title="'RO #'.$snapshot['repair_order']['repair_order_id'].' Estimate'"
         :breadcrumbs="[['label' => 'Repair Orders', 'url' => route('operations.repair-orders.index')]]"
-        actions-label="Estimate document commands"
+        actions-label="Estimate Document Commands"
     >
         <x-slot:actions>
             <x-tabler.page-action :href="route('operations.repair-orders.show', $repairOrder)" icon="arrow-left" label="Back to RO Review" />
@@ -78,7 +78,7 @@
              authorization context appears nowhere else. Reading the document itself belongs in the RO's inline PDF viewer. --}}
         <div class="alert alert-info d-print-none" role="note" data-estimate-document-staff-record>
             Staff record of this document as issued. It includes internal context that is not on the customer PDF.
-            <a href="{{ route('operations.repair-orders.show', [$repairOrder, 'view_document' => $document->id]) }}">View the {{ $document->isInvoice() ? 'invoice' : 'estimate' }} PDF in the repair order</a>
+            <a href="{{ route('operations.repair-orders.show', [$repairOrder, 'view_document' => $document->id]) }}">View The {{ $document->isInvoice() ? 'invoice' : 'estimate' }} PDF in the Repair Order</a>
         </div>
 
         {{-- The printable estimate document body, not staff chrome: it keeps its own markup and print rules. --}}
@@ -211,7 +211,7 @@
 
             @if (count($snapshot['concerns']) === 0)
                 <div class="border-b border-slate-100 py-2.5">
-                    <h2 class="text-sm font-semibold text-slate-950">Check In Concern</h2>
+                    <h2 class="text-sm font-semibold text-slate-950">Check in Concern</h2>
                     <p class="mt-1.5 whitespace-pre-line text-sm leading-6 text-slate-700">{{ $snapshot['intake']['concern_summary'] }}</p>
                 </div>
             @endif

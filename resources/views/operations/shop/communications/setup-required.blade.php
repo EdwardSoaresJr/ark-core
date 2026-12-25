@@ -24,7 +24,7 @@
 
         <div class="card">
             <div class="card-header">
-                <h2 class="card-title">On the production app container</h2>
+                <h2 class="card-title">On the Production App Container</h2>
             </div>
             <div class="card-body p-2 p-md-3">
                 <pre class="mb-0 overflow-auto">php artisan migrate --force --no-interaction

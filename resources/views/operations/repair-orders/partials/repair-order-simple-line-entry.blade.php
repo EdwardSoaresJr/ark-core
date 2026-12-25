@@ -69,7 +69,7 @@
                             required
                             autocomplete="off"
                             spellcheck="false"
-                            placeholder="Labor description"
+                            placeholder="Labor Description"
                             class="form-control"
                             @input.debounce.150ms="handleInput()"
                             @keydown="handleKeydown($event)"
@@ -81,7 +81,7 @@
                             :class="{ show: suggestionsOpen && hasMatches }"
                             @click.outside="closeSuggestions()"
                             role="listbox"
-                            aria-label="Shop labor language"
+                            aria-label="Shop Labor Language"
                         >
                             <template x-for="(row, index) in suggestions" :key="row.id || row.text">
                                 <div role="option" :aria-selected="index === activeIndex">
@@ -140,7 +140,7 @@
             <legend class="subheader mb-2" x-text="pricingHeading()"></legend>
             <div class="row g-2">
                 <label class="col-6 col-md-3">
-                    <span class="form-label">Vendor cost</span>
+                    <span class="form-label">Vendor Cost</span>
                     <input
                         name="part_cost"
                         x-model="cost"
@@ -162,7 +162,7 @@
                     >
                 </label>
                 <label class="col-6 col-md-3">
-                    <span class="form-label">Sell price</span>
+                    <span class="form-label">Sell Price</span>
                     <input
                         name="unit_price"
                         x-model="sell"

@@ -129,13 +129,13 @@ test('repair order deposit summary distinguishes suggested required and remainin
         ->assertSee('Suggested deposit')
         ->assertSee('$670.82')
         ->assertSee('Not requested')
-        ->assertSee('Manage deposit')
-        ->assertSee('Deposit preview')
+        ->assertSee('Manage Deposit')
+        ->assertSee('Deposit Preview')
         ->assertSee('Recommended total')
         ->assertSee('not authorized')
         ->assertSee('100% parts, 0% labor')
-        ->assertSee('Request deposit')
-        ->assertDontSee('Update deposit')
+        ->assertSee('Request Deposit')
+        ->assertDontSee('Update Deposit')
         ->assertSee('Collect deposit / advance')
         ->assertDontSee('Remaining collectible')
         ->assertDontSee('data-ops-deposit-breakdown-open', false)
@@ -245,7 +245,7 @@ test('requesting a deposit records the previewed amount without treating it as a
     $this->get(route('operations.repair-orders.show', $repairOrder))
         ->assertOk()
         ->assertSee('Requested deposit')
-        ->assertSee('Update deposit')
+        ->assertSee('Update Deposit')
         ->assertSee('data-deposit-requested="1"', false);
 
     $this->patch(route('operations.repair-orders.deposit-policy.update', $repairOrder), [

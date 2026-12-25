@@ -51,6 +51,6 @@
         @if (filled($learnMore))
             <a class="ops-help-tip__more" href="{{ $learnMore }}">{{ $learnMoreLabel }}</a>
         @endif
-        <button type="button" class="ops-help-tip__close" @click.prevent="close()" aria-label="Dismiss help">Close</button>
+        <button type="button" class="ops-help-tip__close" @click.prevent="close()" aria-label="Dismiss Help">Close</button>
     </span>
 </span>

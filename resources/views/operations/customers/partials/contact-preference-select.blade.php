@@ -10,14 +10,14 @@
 @endphp
 
 <label for="{{ $inputId }}" class="{{ $labelClass }}">
-    Preferred contact
+    Preferred Contact
     <select
         id="{{ $inputId }}"
         name="{{ $inputName }}"
         class="{{ $selectClass }}"
         @if ($xModel) x-model="{{ $xModel }}" @endif
     >
-        <option value="" @unless($xModel) @selected($selected === null || $selected === '') @endunless>Not set</option>
+        <option value="" @unless($xModel) @selected($selected === null || $selected === '') @endunless>Not Set</option>
         @foreach (LeadContactPreference::cases() as $option)
             <option value="{{ $option->value }}" @unless($xModel) @selected($selected === $option->value) @endunless>
                 {{ $option->formLabel() }}

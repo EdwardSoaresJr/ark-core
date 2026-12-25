@@ -980,7 +980,7 @@ test('authorization exceptions are append-only and the repair order says they ar
         ->assertSee($recordedAt, false)
         ->assertSee($note, false)
         ->assertSee('Front brake pads', false)
-        ->assertSee('Covered work', false)
+        ->assertSee('Covered Work', false)
         ->assertDontSee('Delete exception', false)
         ->assertDontSee('Edit exception', false);
 });
@@ -1007,8 +1007,8 @@ test('exception recording is offered in the work status menu instead of the work
         ->assertDontSee('aria-label="More actions"', false)
         ->assertDontSee('data-scope-more', false)
         ->assertSee('data-authorization-exception-action="record"', false)
-        ->assertSee('Record work exception', false)
-        ->assertSee('Select a basis', false)
+        ->assertSee('Record Work Exception', false)
+        ->assertSee('Select a Basis', false)
         ->assertSee('This documents an internal basis for proceeding. It does not record customer approval.', false)
         ->assertSee('name="line_ids[]" value="'.$part->id.'"', false)
         ->assertSee('name="line_ids[]" value="'.$labor->id.'"', false)
@@ -1029,7 +1029,7 @@ test('exception recording is offered in the work status menu instead of the work
         ->followingRedirects()
         ->get(route('operations.repair-orders.show', $repairOrder))
         ->assertDontSee('data-authorization-exception-action="record"', false)
-        ->assertDontSee('Record work exception', false);
+        ->assertDontSee('Record Work Exception', false);
 
     expect(RecordAuthorizationExceptionAction::actorMayRecord($advisor))->toBeTrue()
         ->and(RecordAuthorizationExceptionAction::actorMayRecord($admin))->toBeTrue()

@@ -67,25 +67,26 @@ test('staff with admin permissions see full operations left rail destinations', 
     $response = $this->actingAs($advisor)->get(route('operations.index'));
 
     $response->assertOk()
-        ->assertSee('ops-rail-nav', false)
+        ->assertSee('id="ark-sidebar-menu"', false)
         ->assertSee(route('operations.index'), false)
         ->assertSee(CommunicationsNeedsYou::url(), false)
         ->assertSee(route('operations.intake.create'), false)
         ->assertDontSee('>Intake</span>', false)
-        ->assertDontSee('ops-rail-section__label">Home</p>', false)
-        ->assertSee('ops-rail-section__label">Records</p>', false)
-        ->assertDontSee('ops-rail-section__label">Customers</p>', false)
+        ->assertDontSee('nav-section-title">Home</div>', false)
+        ->assertSee('nav-section-title">Records</div>', false)
+        ->assertDontSee('nav-section-title">Customers</div>', false)
         ->assertDontSee(route('operations.leads.index'), false)
         ->assertSee(route('operations.repair-orders.index'), false)
         ->assertSee(route('operations.customers.search'), false)
         ->assertSee(route('operations.vehicles.search'), false)
         ->assertSee(route('operations.shop.communications'), false)
         ->assertSee('Stations &amp; Phones', false)
-        ->assertDontSee('ops-rail-section__label">Platform</p>', false)
-        ->assertFalse(\Illuminate\Support\Facades\Route::has('website.manage'))
-        ->assertFalse(\Illuminate\Support\Facades\Route::has('growth.dashboard'))
+        ->assertDontSee('nav-section-title">Platform</div>', false)
         ->assertDontSee('>Website</span>', false)
         ->assertDontSee('>Growth</span>', false);
+
+    expect(\Illuminate\Support\Facades\Route::has('website.manage'))->toBeFalse()
+        ->and(\Illuminate\Support\Facades\Route::has('growth.dashboard'))->toBeFalse();
 
     $this->actingAs($advisor)
         ->get(route('operations.settings.shop.edit'))

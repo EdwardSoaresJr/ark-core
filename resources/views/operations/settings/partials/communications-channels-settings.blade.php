@@ -64,14 +64,14 @@
                 @checked(old('channels.messenger.enabled', $shopConnection->isEnabled()))
             >
             <span class="form-check-label">
-                Show Messenger in Inbox filters
+                Show Messenger in Inbox Filters
             </span>
         </label>
     </div>
 
     <div class="d-flex flex-wrap align-items-center justify-content-end gap-2">
         <button type="submit" class="btn btn-primary">
-            Save channel settings
+            Save Channel Settings
         </button>
     </div>
 </form>

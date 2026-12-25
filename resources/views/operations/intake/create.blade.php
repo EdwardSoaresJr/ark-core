@@ -6,7 +6,7 @@
         layout="fluid"
         title="Check In"
         subtitle="Recognize customer and vehicle, capture why they're here, open the RO."
-        actions-label="Check In navigation"
+        actions-label="Check in Navigation"
     >
         <x-slot:actions>
             <x-tabler.page-action :href="route('operations.workboard')" icon="layout-grid" label="Operations" />
@@ -74,7 +74,7 @@
                     <div class="col-12 col-lg-5">
                         <div class="card">
                             <div class="card-header">
-                                <h3 class="card-title">Recognize customer</h3>
+                                <h3 class="card-title">Recognize Customer</h3>
                             </div>
                             <div class="card-body p-2 p-md-3">
                                 @include('operations.intake.partials.vehicle-checkin', [
@@ -82,7 +82,7 @@
                                 ])
                             </div>
                             <div class="card-body p-2 p-md-3">
-                                <label for="intake-customer-search" class="form-label">Search existing</label>
+                                <label for="intake-customer-search" class="form-label">Search Existing</label>
                                 <div class="input-icon">
                                     <span class="input-icon-addon">
                                         <x-tabler.icon name="search" />

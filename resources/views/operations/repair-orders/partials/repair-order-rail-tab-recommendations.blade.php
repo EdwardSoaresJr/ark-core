@@ -20,7 +20,7 @@
 
 <div id="recommendations-rail" class="d-flex flex-column gap-3" data-recommendations-panel>
     <div>
-        <h3 class="card-title mb-1">What this vehicle still needs</h3>
+        <h3 class="card-title mb-1">What This Vehicle Still Needs</h3>
         @if ($workspace['open_count'] > 0 && ($workspace['safety_count'] > 0 || $workspace['follow_up_due_count'] > 0 || $workspace['estimated_cents'] > 0 || $workspace['current_mileage']))
             <p class="small text-secondary mb-0">
                 @if ($workspace['safety_count'] > 0)
@@ -57,7 +57,7 @@
             @csrf
             <div class="card-body py-2">
                 <button type="button" class="btn btn-sm" :aria-expanded="open" @click="open = ! open">
-                    + Record recommendation
+                    + Record Recommendation
                 </button>
             </div>
             <div class="card-body border-top" x-show="open" x-cloak>
@@ -101,11 +101,11 @@
                     </div>
                 </div>
                 <button type="button" class="btn btn-link btn-sm px-0 mt-2" @click="notes = ! notes">
-                    <span x-show="! notes">Add notes</span>
-                    <span x-show="notes" x-cloak>Hide notes</span>
+                    <span x-show="! notes">Add Notes</span>
+                    <span x-show="notes" x-cloak>Hide Notes</span>
                 </button>
                 <div x-show="notes" x-cloak class="mt-2">
-                    <label class="form-label" for="recommendation-customer-description-{{ $repairOrder->repair_order_id }}">Customer description</label>
+                    <label class="form-label" for="recommendation-customer-description-{{ $repairOrder->repair_order_id }}">Customer Description</label>
                     <textarea id="recommendation-customer-description-{{ $repairOrder->repair_order_id }}" name="customer_description" rows="2" class="form-control"></textarea>
                 </div>
             </div>
@@ -132,7 +132,7 @@
                                         <span class="badge bg-yellow-lt">Due</span>
                                     @endif
                                     @if ($row['on_current_estimate'])
-                                        <span class="badge bg-green-lt">On estimate</span>
+                                        <span class="badge bg-green-lt">On Estimate</span>
                                     @endif
                                 </div>
                                 <div class="small text-secondary">
@@ -178,7 +178,7 @@
                                         <button type="submit" class="btn btn-sm">Present</button>
                                     </form>
                                     <button type="button" class="btn btn-sm" :aria-expanded="decide" @click="decide = ! decide">Decision</button>
-                                    <button type="button" class="btn btn-sm" :aria-expanded="follow" @click="follow = ! follow">Follow-up</button>
+                                    <button type="button" class="btn btn-sm" :aria-expanded="follow" @click="follow = ! follow">Follow-Up</button>
                                     <button type="button" class="btn btn-sm" :aria-expanded="resolve" @click="resolve = ! resolve">Resolve</button>
                                 @endif
                                 <button type="button" class="btn btn-sm btn-ghost-secondary" :aria-expanded="open" @click="open = ! open">History</button>
@@ -208,7 +208,7 @@
                                             </select>
                                         </div>
                                         <div class="col-12 col-sm-4">
-                                            <label class="form-label" for="recommendation-decision-follow-up-{{ $row['id'] }}">Follow up</label>
+                                            <label class="form-label" for="recommendation-decision-follow-up-{{ $row['id'] }}">Follow Up</label>
                                             <input id="recommendation-decision-follow-up-{{ $row['id'] }}" type="datetime-local" name="follow_up_at" class="form-control form-control-sm">
                                         </div>
                                         <div class="col-12">
@@ -226,7 +226,7 @@
                                 <div class="card-body">
                                     <div class="row g-2 align-items-end">
                                         <div class="col">
-                                            <label class="form-label" for="recommendation-follow-up-{{ $row['id'] }}">Follow up</label>
+                                            <label class="form-label" for="recommendation-follow-up-{{ $row['id'] }}">Follow Up</label>
                                             <input id="recommendation-follow-up-{{ $row['id'] }}" type="datetime-local" name="follow_up_at" class="form-control form-control-sm">
                                         </div>
                                         <div class="col-auto">
@@ -238,7 +238,7 @@
                             <form method="post" action="{{ route('operations.repair-orders.recommendations.follow-up', [$repairOrder, $row['id']]) }}" class="mt-1" x-show="follow" x-cloak>
                                 @csrf
                                 <input type="hidden" name="action" value="complete">
-                                <button type="submit" class="btn btn-link btn-sm px-0">Mark follow-up done</button>
+                                <button type="submit" class="btn btn-link btn-sm px-0">Mark Follow-up Done</button>
                             </form>
 
                             <form method="post" action="{{ route('operations.repair-orders.recommendations.resolve', [$repairOrder, $row['id']]) }}" class="card card-sm mt-2" x-show="resolve" x-cloak>
@@ -246,7 +246,7 @@
                                 <div class="card-body">
                                     <div class="row g-2">
                                         <div class="col-12 col-sm-6">
-                                            <label class="form-label" for="recommendation-resolved-reason-{{ $row['id'] }}">Why resolved</label>
+                                            <label class="form-label" for="recommendation-resolved-reason-{{ $row['id'] }}">Why Resolved</label>
                                             <select id="recommendation-resolved-reason-{{ $row['id'] }}" name="resolved_reason" required class="form-select form-select-sm">
                                                 @foreach ($workspace['resolved_reasons'] as $reason)
                                                     <option value="{{ $reason['value'] }}">{{ $reason['label'] }}</option>
@@ -264,7 +264,7 @@
                             <form method="post" action="{{ route('operations.repair-orders.recommendations.dismiss', [$repairOrder, $row['id']]) }}" class="mt-1" x-show="resolve" x-cloak>
                                 @csrf
                                 <input type="hidden" name="dismissal_reason" value="advisor">
-                                <button type="submit" class="btn btn-link btn-sm px-0 text-danger">Dismiss instead</button>
+                                <button type="submit" class="btn btn-link btn-sm px-0 text-danger">Dismiss Instead</button>
                             </form>
                         @endif
 

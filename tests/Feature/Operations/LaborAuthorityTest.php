@@ -147,7 +147,7 @@ test('worksheet stores a custom labor rate when override reason is provided', fu
             'editing_line' => $line->id,
         ]))
         ->assertOk()
-        ->assertSee('Rate override reason', false)
+        ->assertSee('Rate Override Reason', false)
         ->assertSee('name="labor_rate_override_reason"', false)
         ->assertSee('value="competitive_match"', false);
 });

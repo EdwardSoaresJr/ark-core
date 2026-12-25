@@ -205,7 +205,7 @@ test('section workspace is primary and deep point remains available', function (
         ]))
         ->assertOk()
         ->assertSee('id="inspection-walk"', false)
-        ->assertSee('Back to sections', false)
+        ->assertSee('Back to Sections', false)
         ->assertSee('Wipers / washer', false);
 });
 

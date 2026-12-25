@@ -27,11 +27,11 @@
             </div>
             <div class="row g-2 mb-3">
                 <div class="col-sm-6">
-                    <label class="form-label" for="work-item-add-due">Remind on</label>
+                    <label class="form-label" for="work-item-add-due">Remind On</label>
                     <input id="work-item-add-due" type="datetime-local" name="due_at" required value="{{ $defaultDue }}" class="form-control">
                 </div>
                 <div class="col-sm-6">
-                    <label class="form-label" for="work-item-add-ro">RO # (optional)</label>
+                    <label class="form-label" for="work-item-add-ro">RO # (Optional)</label>
                     <input id="work-item-add-ro" type="number" name="repair_order_shop_number" min="1" placeholder="Shop RO #" class="form-control">
                 </div>
             </div>

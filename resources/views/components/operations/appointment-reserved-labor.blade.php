@@ -64,7 +64,7 @@
         },
     }"
 >
-    <div class="subheader mb-2">Reserved labor</div>
+    <div class="subheader mb-2">Reserved Labor</div>
 
     <div x-show="! manual">
         <div class="fw-medium">
@@ -82,7 +82,7 @@
                     type="text"
                     inputmode="decimal"
                     name="estimated_labor_hours"
-                    aria-label="Reserved labor hours"
+                    aria-label="Reserved Labor Hours"
                     x-ref="laborInput"
                     x-model="overrideHours"
                     data-numeric-only
@@ -98,7 +98,7 @@
             </div>
         </div>
         <div class="small text-secondary mt-1 mb-2">Use this when the job will consume more or less shop capacity than the appointment block.</div>
-        <button type="button" class="btn" @click="resetToAuto()">Reset to appointment length</button>
+        <button type="button" class="btn" @click="resetToAuto()">Reset to Appointment Length</button>
     </div>
 
     {{-- Auto mode submits blank; disabled when Manual so only the override input posts. --}}

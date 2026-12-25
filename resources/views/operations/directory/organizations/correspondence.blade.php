@@ -7,7 +7,7 @@
         layout="fluid"
         :title="$organization->name.' correspondence'"
         :breadcrumbs="[['label' => 'Contacts', 'url' => route('operations.directory.index')], ['label' => $organization->name, 'url' => route('operations.directory.organizations.show', $organization)]]"
-        actions-label="Correspondence commands"
+        actions-label="Correspondence Commands"
     >
         @if (session('status'))
             <div class="alert alert-success" role="status">{{ session('status') }}</div>
@@ -29,13 +29,13 @@
         <div class="card" data-org-correspondence>
             <div class="card-header">
                 <div>
-                    <h3 class="card-title">Linked threads</h3>
+                    <h3 class="card-title">Linked Threads</h3>
                     <p class="card-subtitle">Each thread stays its own conversation. This list only gathers the ones linked to {{ $organization->name }} or its contacts.</p>
                 </div>
                 <div class="card-actions">
                     <form method="post" action="{{ route('operations.directory.contact-links.claim-history', ['type' => 'organization', 'id' => $organization->id]) }}">
                         @csrf
-                        <button class="btn btn-sm">Link past threads from its phone/email</button>
+                        <button class="btn btn-sm">Link Past Threads from Its Phone/Email</button>
                     </form>
                 </div>
             </div>

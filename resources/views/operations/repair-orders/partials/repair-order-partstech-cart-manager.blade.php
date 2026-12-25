@@ -71,9 +71,9 @@
                                 title="Manage the linked PartsTech quote for this RO"
                                 data-cart-linked-quote
                             >
-                                Linked quote
+                                Linked Quote
                             </button>
-                            <button type="button" class="btn btn-sm" @click="openPartsTech()" aria-label="Open PartsTech" title="Open PartsTech for this RO" data-cart-open-partstech>
+                            <button type="button" class="btn btn-sm" @click="openPartsTech()" aria-label="Open PartsTech" title="Open PartsTech for This RO" data-cart-open-partstech>
                                 <x-tabler.icon name="external-link" />
                                 <span class="d-none d-sm-inline">PartsTech</span>
                             </button>
@@ -102,11 +102,9 @@
 
                             <div x-show="error" x-cloak class="alert alert-danger m-3 mb-0" role="alert">
                                 <div x-text="error"></div>
-                                <button x-show="cartLocked" x-cloak type="button" class="btn btn-sm btn-danger mt-2" @click="pull(true)">
-                                    Switch PartsTech to this RO and pull
-                                </button>
+                                <button x-show="cartLocked" x-cloak type="button" class="btn btn-sm btn-danger mt-2" @click="pull(true)">Switch PartsTech to This RO and Pull</button>
                                 <button x-show="conflict" x-cloak type="button" class="btn btn-sm mt-2" @click="window.location.reload()">
-                                    Reload repair order
+                                    Reload Repair Order
                                 </button>
                             </div>
 
@@ -120,7 +118,7 @@
 
                             <div x-show="loaded && ! loading && rows.length > 1 && context.concerns.length > 1" x-cloak data-cart-assign-all>
                                 <div class="d-flex flex-wrap align-items-center gap-2 px-3 py-2 border-bottom bg-body-tertiary">
-                                    <label class="small text-secondary mb-0" for="partstech-cart-assign-all">Assign selected to</label>
+                                    <label class="small text-secondary mb-0" for="partstech-cart-assign-all">Assign Selected To</label>
                                     <select
                                         id="partstech-cart-assign-all"
                                         class="form-select form-select-sm w-auto mw-100"
@@ -156,11 +154,7 @@
                                                     <span class="fw-bold text-break" x-text="row.description"></span>
                                                     <span
                                                         class="badge"
-                                                        :class="{
-                                                            'bg-green-lt': row.import_status === IMPORT_STATUS.NEW,
-                                                            'bg-secondary-lt': row.import_status === IMPORT_STATUS.IMPORTED,
-                                                            'bg-yellow-lt': row.import_status === IMPORT_STATUS.CHANGED,
-                                                        }"
+                                                        :class="{ 'bg-green-lt': row.import_status === IMPORT_STATUS.NEW, 'bg-secondary-lt': row.import_status === IMPORT_STATUS.IMPORTED, 'bg-yellow-lt': row.import_status === IMPORT_STATUS.CHANGED }"
                                                         x-text="{ new: 'New', imported: 'On estimate', changed: 'Changed in cart' }[row.import_status]"
                                                     ></span>
                                                 </div>
@@ -183,7 +177,7 @@
                                                                 class="form-control form-control-sm text-end ark-money px-1"
                                                                 x-model="row.part_cost"
                                                                 @input="onCostInput(row)"
-                                                                :aria-label="'Unit cost for ' + row.description"
+                                                                :aria-label="'Unit Cost for ' + row.description"
                                                             >
                                                         </span>
                                                     </label>
@@ -201,7 +195,7 @@
                                                     <span :class="row.pricing?.below_cost ? 'text-danger fw-bold' : ''">
                                                         Margin <span class="ark-money" x-text="row.pricing?.margin_percentage != null ? row.pricing.margin_percentage + '%' : '—'" data-cart-margin></span>
                                                     </span>
-                                                    <span x-show="row.pricing?.below_cost" x-cloak class="badge bg-red-lt">Below cost</span>
+                                                    <span x-show="row.pricing?.below_cost" x-cloak class="badge bg-red-lt">Below Cost</span>
                                                     <span x-show="row.pricing_error" x-cloak class="text-danger" x-text="row.pricing_error"></span>
                                                 </div>
 
@@ -214,7 +208,7 @@
                                                             ></span>
                                                         </div>
                                                     </template>
-                                                    <div x-show="row.selected" x-cloak class="alert alert-warning py-2 px-2 mt-1 mb-0" role="group" :aria-label="'Confirm another copy of ' + row.description" data-cart-duplicate-confirm>
+                                                    <div x-show="row.selected" x-cloak class="alert alert-warning py-2 px-2 mt-1 mb-0" role="group" :aria-label="'Confirm Another Copy of ' + row.description" data-cart-duplicate-confirm>
                                                         <label class="form-check mb-0">
                                                             <input type="checkbox" class="form-check-input" x-model="row.duplicate_acknowledged" data-cart-duplicate-ack>
                                                             <span class="form-check-label">Add another copy as a new estimate line. Nothing already on the estimate changes.</span>
@@ -248,7 +242,7 @@
                                                                 class="form-select form-select-sm"
                                                                 x-model="row.pricing_matrix_key"
                                                                 @change="onMatrixChange(row, $event.target.value)"
-                                                                :aria-label="'Parts matrix for ' + row.description"
+                                                                :aria-label="'Parts Matrix for ' + row.description"
                                                                 data-cart-matrix
                                                             >
                                                                 <template x-for="matrix in context.matrices" :key="row.source_key + '-m-' + matrix.key">
@@ -263,9 +257,9 @@
                                                             <select
                                                                 class="form-select form-select-sm"
                                                                 x-model="row.work_group_id"
-                                                                :aria-label="'Repair action for ' + row.description"
+                                                                :aria-label="'Repair Action for ' + row.description"
                                                             >
-                                                                <option value="">Ungrouped in concern</option>
+                                                                <option value="">Ungrouped in Concern</option>
                                                                 <template x-for="workGroup in workGroups(row.concern_id)" :key="row.source_key + '-w-' + workGroup.id">
                                                                     <option :value="workGroup.id" :selected="workGroup.id === row.work_group_id" x-text="workGroup.title"></option>
                                                                 </template>
@@ -297,7 +291,7 @@
                                     data-cart-import
                                 >
                                     <span x-show="importing" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
-                                    <span x-text="importing ? 'Importing…' : 'Import selected'">Import selected</span>
+                                    <span x-text="importing ? 'Importing…' : 'Import selected'">Import Selected</span>
                                 </button>
                             </div>
                             <div id="partstech-cart-issues" class="small mt-1" role="status" aria-live="polite" data-cart-issues>

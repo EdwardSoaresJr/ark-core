@@ -163,7 +163,7 @@ test('financial rail prefills suggested deposit amount', function () {
     $html = $this->get(route('operations.repair-orders.show', $repairOrder))
         ->assertOk()
         ->assertSee('Suggested deposit', false)
-        ->assertSee('Manage deposit', false)
+        ->assertSee('Manage Deposit', false)
         ->assertSee('$285.00', false)
         ->assertSee('data-payment-workspace-suggested="285.00"', false)
         ->assertDontSee('Suggested deposit: $285.00', false)

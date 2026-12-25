@@ -99,8 +99,8 @@ test('activating progressive pricing prices a new part line and leaves repairpal
     $this->get(route('operations.repair-orders.show', $repairOrder))
         ->assertOk()
         ->assertSee('sellFieldLabel()', false)
-        ->assertSee('Sell (progressive)', false)
-        ->assertSee('Sell (target margin)', false);
+        ->assertSee('Sell (Progressive)', false)
+        ->assertSee('Sell (Target Margin)', false);
 
     $fluids = app(RepairOrderLinePricing::class)->previewFor([
         'type' => RepairOrderLineType::Part->value,
@@ -274,17 +274,17 @@ test('shop settings parts tab shows parts pricing controls', function () {
         ->assertSee('Spark plugs')
         ->assertSee('Oil filters')
         ->assertSee('Engines, transmissions, and other high-cost assemblies')
-        ->assertSee('Compare scenarios')
-        ->assertSee('Eligible revenue')
-        ->assertSee('Verified profit')
+        ->assertSee('Compare Scenarios')
+        ->assertSee('Eligible Revenue')
+        ->assertSee('Verified Profit')
         ->assertSee('Parts Matrix')
-        ->assertSee('Part calculator')
-        ->assertSee('Use assigned pricing rule')
-        ->assertSee('How parts pricing works')
+        ->assertSee('Part Calculator')
+        ->assertSee('Use Assigned Pricing Rule')
+        ->assertSee('How Parts Pricing Works')
         ->assertSee('Completed sold work')
         ->assertSee('Posted sales')
         ->assertSee('Payment-based collected work')
-        ->assertSee('Unposted paid-close work')
+        ->assertSee('Unposted Paid-Close Work')
         ->assertSee('Save Draft')
         ->assertSee('Activate Pricing')
         ->assertSee('Reset to 100%')

@@ -22,7 +22,7 @@
                     @click="identityOpen = ! identityOpen"
                 >
                     <span class="font-bold text-slate-700">
-                        Identity confidence
+                        Identity Confidence
                         <span class="tabular-nums text-slate-900">{{ $identity->score }}%</span>
                     </span>
                     <span

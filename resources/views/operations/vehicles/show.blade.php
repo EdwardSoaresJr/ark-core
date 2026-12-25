@@ -6,13 +6,13 @@
             ['label' => 'Vehicles', 'url' => route('operations.vehicles.search')],
             ...($customer ? [['label' => $customer->name, 'url' => route('operations.customers.show', $customer)]] : []),
         ]"
-        actions-label="Vehicle commands"
+        actions-label="Vehicle Commands"
     >
         <x-slot:actions>
             @if ($customer && filled($customer->phone))
                 @php($callHref = \App\Ark\Operations\PhoneNumber::telUri($customer->phone))
                 @if ($callHref)
-                    <x-tabler.page-action :href="$callHref" icon="phone" label="Call owner" />
+                    <x-tabler.page-action :href="$callHref" icon="phone" label="Call Owner" />
                 @endif
             @endif
             @if ($customer && \App\Ark\Operations\OperationsFeatures::appointmentsEnabled())
@@ -93,7 +93,7 @@
             <div class="col-12 col-lg-7 col-xl-8">
                 <div class="card mb-3">
                     <div class="card-body">
-                        <h3 class="card-title">Current work</h3>
+                        <h3 class="card-title">Current Work</h3>
                         @forelse ($activeRepairOrders as $repairOrder)
                             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 @if (! $loop->first) border-top @endif">
                                 <div>
@@ -117,7 +117,7 @@
 
                 <div class="card">
                     <div class="card-body">
-                        <h3 class="card-title">Service history</h3>
+                        <h3 class="card-title">Service History</h3>
                         @forelse ($recentRepairOrders as $repairOrder)
                             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 @if (! $loop->first) border-top @endif">
                                 <div>

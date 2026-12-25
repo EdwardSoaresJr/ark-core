@@ -36,7 +36,7 @@
                     @endif
                 </div>
                 @if ($oweTodayDiffers)
-                    <div class="subheader mt-1">Owe today</div>
+                    <div class="subheader mt-1">Owe Today</div>
                     <div class="fw-bold ark-money">{{ $financial['oweToday'] ?? $financial['projectedBalance'] }}</div>
                 @endif
             </div>
@@ -61,7 +61,7 @@
                 <span class="card-status-start bg-{{ $tone }}"></span>
             @endif
             <div style="min-width: 0">
-                <div class="subheader">Owe today</div>
+                <div class="subheader">Owe Today</div>
                 <div class="h2 mb-0 ark-money">{{ $financial['oweToday'] ?? $financial['projectedBalance'] }}</div>
             </div>
             <div class="text-end small">
@@ -80,7 +80,7 @@
                 <span class="card-status-start bg-{{ $tone }}"></span>
             @endif
             <div style="min-width: 0">
-                <div class="subheader">Owe today</div>
+                <div class="subheader">Owe Today</div>
                 <div class="h2 mb-0 ark-money">{{ $financial['oweToday'] ?? $financial['projectedBalance'] }}</div>
             </div>
             <div class="text-end small">
@@ -147,7 +147,7 @@
 
         @if ($financial['canWaiveBalance'] ?? false)
             <a href="#waive-balance" class="btn btn-outline-warning w-100" @click.prevent="$dispatch('ops-show-closeout'); $nextTick(() => document.getElementById('waive-balance')?.scrollIntoView({ block: 'start' }))">
-                Waive balance
+                Waive Balance
             </a>
         @endif
 
@@ -164,7 +164,7 @@
 
     <div id="settlement-history" data-continuity-region="settlement">
         @if ($recentLedger->isNotEmpty())
-            <div class="subheader">Recent payments</div>
+            <div class="subheader">Recent Payments</div>
             <div class="list-group list-group-flush">
                 @foreach ($recentLedger as $entry)
                     <div class="list-group-item px-0 py-1 d-flex justify-content-between align-items-start gap-3 small">
@@ -184,7 +184,5 @@
         @endif
     </div>
 
-    <a href="#financial-rail" class="btn btn-ghost-secondary w-100" @click="$dispatch('ops-show-closeout')">
-        Full ledger &amp; closeout
-    </a>
+    <a href="#financial-rail" class="btn btn-ghost-secondary w-100" @click="$dispatch('ops-show-closeout')">Full Ledger &amp; Closeout</a>
 </div>

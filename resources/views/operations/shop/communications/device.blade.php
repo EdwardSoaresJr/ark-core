@@ -17,12 +17,12 @@
         :title="$stationName"
         :breadcrumbs="[['label' => 'Stations & Phones', 'url' => route('operations.shop.communications')]]"
         :subtitle="$showLocation ? $workspace['workstation_location'] : null"
-        actions-label="Station commands"
+        actions-label="Station Commands"
     >
         <x-slot:actions>
             <x-tabler.page-action :href="route('operations.shop.communications')" icon="arrow-left" label="Stations & Phones" />
             @if ($workspace['first_contact']['ready'] && auth()->user()?->isMasterAdmin())
-                <x-tabler.page-action href="#certification" icon="list-check" label="Bench certification" primary />
+                <x-tabler.page-action href="#certification" icon="list-check" label="Bench Certification" primary />
             @endif
         </x-slot:actions>
 
@@ -39,7 +39,7 @@
                 'firstContact' => $workspace['first_contact'],
             ])
 
-            <section class="card" aria-label="Station status" data-shop-device-status>
+            <section class="card" aria-label="Station Status" data-shop-device-status>
                 <div class="card-body p-2 p-md-3">
                     <div class="datagrid">
                         <div class="datagrid-item">
@@ -49,13 +49,13 @@
                             </div>
                         </div>
                         <div class="datagrid-item">
-                            <div class="datagrid-title">Current operator</div>
+                            <div class="datagrid-title">Current Operator</div>
                             <div class="datagrid-content fw-bold">
                                 {{ $workspace['current_operator_label'] ?? 'Not signed in' }}
                             </div>
                         </div>
                         <div class="datagrid-item">
-                            <div class="datagrid-title">Right now</div>
+                            <div class="datagrid-title">Right Now</div>
                             <div @class(['datagrid-content fw-bold', $toneText($workspace['current_activity_tone'])])>{{ $workspace['current_activity'] }}</div>
                         </div>
                         @if (filled($workspace['mac_address_display'] ?? null))
@@ -66,7 +66,7 @@
                         @endif
                         @if ($workspace['last_session_headline'])
                             <div class="datagrid-item">
-                                <div class="datagrid-title">Last call</div>
+                                <div class="datagrid-title">Last Call</div>
                                 <div class="datagrid-content fw-bold">{{ $workspace['last_session_headline'] }}</div>
                                 @if ($workspace['last_session_when'])
                                     <div class="small text-secondary">{{ $workspace['last_session_when'] }}</div>
@@ -76,7 +76,7 @@
                     </div>
                 </div>
                 <div class="card-body p-2 p-md-3 border-top">
-                    <div class="datagrid-title">Attached devices</div>
+                    <div class="datagrid-title">Attached Devices</div>
                     <div class="d-flex flex-wrap justify-content-between column-gap-3 mt-1">
                         <span class="fw-medium">{{ $device->name }}</span>
                         <span @class(['small fw-bold text-uppercase', $toneText($workspace['status_tone'])])>
@@ -126,7 +126,7 @@
                         </div>
 
                         @if ($workspace['projection_serialized_config'])
-                            <div class="datagrid-title mt-3">Current projection body</div>
+                            <div class="datagrid-title mt-3">Current Projection Body</div>
                             <pre class="mt-1 mb-0 overflow-auto" style="max-height: 12rem">{{ $workspace['projection_serialized_config'] }}</pre>
                         @endif
                     </div>
@@ -137,14 +137,12 @@
                                     <form method="POST" action="{{ route('operations.shop.devices.provision.generate', $device) }}" class="d-inline-flex">
                                         @csrf
                                         <button type="submit" class="btn btn-sm">
-                                            Regenerate config
+                                            Regenerate Config
                                         </button>
                                     </form>
                                 @endif
                                 @if ($workspace['can_download_config'])
-                                    <a href="{{ route('operations.shop.devices.provision.download', $device) }}" class="btn btn-sm">
-                                        Download config
-                                    </a>
+                                    <a href="{{ route('operations.shop.devices.provision.download', $device) }}" class="btn btn-sm">Download Config</a>
                                 @endif
                             </div>
                         </div>
@@ -164,7 +162,7 @@
                         @method('DELETE')
                         <button type="submit" class="btn btn-outline-danger btn-sm">
                             <x-tabler.icon name="trash" />
-                            Remove device
+                            Remove Device
                         </button>
                     </form>
                 </div>

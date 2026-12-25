@@ -7,13 +7,13 @@
     <x-tabler.page
         layout="fluid"
         :title="$technician->name"
-        :breadcrumbs="[['label' => 'Technician production', 'url' => route('operations.owner.technician-production.index')]]"
+        :breadcrumbs="[['label' => 'Technician Production', 'url' => route('operations.owner.technician-production.index')]]"
         :subtitle="$from.' → '.$to"
-        actions-label="Technician shortcuts"
+        actions-label="Technician Shortcuts"
     >
         <x-slot:actions>
-            <x-tabler.page-action :href="route('operations.owner.technician-production.index', ['from' => $from, 'to' => $to])" icon="arrow-left" label="All technicians" />
-            <x-tabler.page-action :href="route('operations.time-clock.staff', $technician)" icon="clock" label="Time clock" />
+            <x-tabler.page-action :href="route('operations.owner.technician-production.index', ['from' => $from, 'to' => $to])" icon="arrow-left" label="All Technicians" />
+            <x-tabler.page-action :href="route('operations.time-clock.staff', $technician)" icon="clock" label="Time Clock" />
         </x-slot:actions>
 
         <div class="card mb-3">
@@ -40,7 +40,7 @@
 
         @if ($a['overtime_review_required'])
             <div class="alert alert-warning mb-3" data-technician-overtime-review>
-                <h4 class="alert-title">Overtime review required</h4>
+                <h4 class="alert-title">Overtime Review Required</h4>
                 <div>{{ $a['overtime_warning']['message'] }}</div>
                 <ul class="small mt-2 mb-0" style="list-style: disc">
                     @foreach ($a['overtime_warning']['reasons'] as $reason)
@@ -62,13 +62,13 @@
             @endif
 
             <section class="mb-3" aria-labelledby="technician-production-picture" data-technician-production-picture>
-                <h3 class="mb-0" id="technician-production-picture">Production picture</h3>
+                <h3 class="mb-0" id="technician-production-picture">Production Picture</h3>
                 <p class="small text-secondary mb-2">Why is recognized flag low - pending still sitting, or not much production?</p>
                 <div class="row row-cards">
                     <div class="col-12 col-sm-4">
                         <div class="card card-sm h-100">
                             <div class="card-body">
-                                <div class="subheader">Clock hours</div>
+                                <div class="subheader">Clock Hours</div>
                                 <div class="h1 mb-0 mt-1 ark-money">{{ number_format((float) $a['clock_hours'], 1) }}</div>
                             </div>
                         </div>
@@ -76,7 +76,7 @@
                     <div class="col-12 col-sm-4">
                         <div class="card card-sm h-100">
                             <div class="card-body">
-                                <div class="subheader">Recognized flag</div>
+                                <div class="subheader">Recognized Flag</div>
                                 <div class="h1 mb-0 mt-1 ark-money">{{ number_format((float) $a['recognized_flag_hours'], 1) }}</div>
                             </div>
                         </div>
@@ -84,7 +84,7 @@
                     <div class="col-12 col-sm-4">
                         <div class="card card-sm h-100">
                             <div class="card-body">
-                                <div class="subheader">Pending flag</div>
+                                <div class="subheader">Pending Flag</div>
                                 <div class="h1 mb-0 mt-1 ark-money">{{ number_format((float) $a['pending_flag_hours'], 1) }}</div>
                                 <div class="small text-secondary mt-1">Not earned · not owed</div>
                             </div>
@@ -93,7 +93,7 @@
                     <div class="col-12 col-sm-6">
                         <div class="card card-sm h-100">
                             <div class="card-body">
-                                <div class="subheader">Recognized / clock</div>
+                                <div class="subheader">Recognized / Clock</div>
                                 <div class="h3 mb-0 mt-1 ark-money">{{ $a['recognized_efficiency_percent'] === null ? '-' : number_format((float) $a['recognized_efficiency_percent'], 1).'%' }}</div>
                             </div>
                         </div>
@@ -117,25 +117,25 @@
             <section class="card mb-3" data-technician-compensation-assist>
                 <div class="card-header">
                     <div>
-                        <h3 class="card-title">Base compensation assist</h3>
+                        <h3 class="card-title">Base Compensation Assist</h3>
                         <div class="card-subtitle">Management estimate only - not Gross Pay, Paycheck, or Payroll Due.</div>
                     </div>
                 </div>
                 <dl class="list-group list-group-flush mb-0">
                     <div class="list-group-item d-flex justify-content-between gap-3">
-                        <dt class="fw-normal text-secondary">Recognized flag earnings</dt>
+                        <dt class="fw-normal text-secondary">Recognized Flag Earnings</dt>
                         <dd class="fw-medium ark-money mb-0">{{ $money($a['recognized_earnings_cents']) }}</dd>
                     </div>
                     <div class="list-group-item d-flex justify-content-between gap-3">
-                        <dt class="fw-normal text-secondary">Floor requirement</dt>
+                        <dt class="fw-normal text-secondary">Floor Requirement</dt>
                         <dd class="fw-medium ark-money mb-0">{{ $money($a['floor_requirement_cents']) }}</dd>
                     </div>
                     <div class="list-group-item d-flex justify-content-between gap-3">
-                        <dt class="fw-normal text-secondary">Floor exposure</dt>
+                        <dt class="fw-normal text-secondary">Floor Exposure</dt>
                         <dd class="fw-medium ark-money mb-0">{{ $money($a['floor_exposure_cents']) }}</dd>
                     </div>
                     <div class="list-group-item d-flex justify-content-between align-items-center gap-3">
-                        <dt class="fw-bold">Base compensation assist</dt>
+                        <dt class="fw-bold">Base Compensation Assist</dt>
                         <dd class="h3 ark-money mb-0">{{ $money($a['base_compensation_assist_cents']) }}</dd>
                     </div>
                 </dl>
@@ -155,7 +155,7 @@
         <section class="card mb-3" data-technician-compensable-hours>
             <div class="card-header">
                 <div>
-                    <h3 class="card-title">Compensable hours</h3>
+                    <h3 class="card-title">Compensable Hours</h3>
                     <div class="card-subtitle">Manual override · locks punch-derived hours for that day · leave blank to clear override and restore punch hours</div>
                 </div>
             </div>
@@ -188,13 +188,13 @@
                     </div>
                 </div>
                 <div class="card-footer text-end">
-                    <button type="submit" class="btn btn-primary">Save hours</button>
+                    <button type="submit" class="btn btn-primary">Save Hours</button>
                 </div>
             </form>
         </section>
 
         <details class="card" open data-technician-audit-trail>
-            <summary class="card-body py-2 fw-bold">Show me · audit trail</summary>
+            <summary class="card-body py-2 fw-bold">Show Me · Audit Trail</summary>
             <div class="card-body border-top p-2 p-md-3">
                 <div class="mb-3">
                     <div class="subheader">Time</div>
@@ -214,7 +214,7 @@
 
                 @unless ($a['history_unavailable'])
                     <div class="mb-3">
-                        <div class="subheader">Recognized flag</div>
+                        <div class="subheader">Recognized Flag</div>
                         @forelse ($a['recognized_lines'] as $line)
                             <div class="card card-sm mt-1">
                                 <div class="card-body py-2 small">
@@ -229,7 +229,7 @@
                     </div>
 
                     <div class="mb-3">
-                        <div class="subheader">Pending flag</div>
+                        <div class="subheader">Pending Flag</div>
                         @forelse ($a['pending_lines'] as $line)
                             <div class="card card-sm mt-1">
                                 <div class="card-body py-2 small">
@@ -245,7 +245,7 @@
 
                     @if (count($a['unassigned_pending_lines'] ?? []) > 0)
                         <div class="mb-3">
-                            <div class="subheader text-warning">Unassigned pending (not counted to a technician)</div>
+                            <div class="subheader text-warning">Unassigned Pending (Not Counted to a Technician)</div>
                             @foreach ($a['unassigned_pending_lines'] as $line)
                                 <div class="card card-sm mt-1">
                                     <div class="card-status-start bg-yellow"></div>

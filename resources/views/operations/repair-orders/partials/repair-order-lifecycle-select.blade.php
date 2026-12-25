@@ -55,8 +55,8 @@
                         aria-expanded="false"
                         aria-haspopup="listbox"
                         aria-controls="{{ $menuId }}"
-                        aria-label="Repair order status"
-                        title="Click to change status"
+                        aria-label="Repair Order Status"
+                        title="Click to Change Status"
                         data-lifecycle-trigger
                     >
                         <span class="ops-visit-inline-value">{{ $currentLabel }}</span>
@@ -65,7 +65,7 @@
                         id="{{ $menuId }}"
                         class="dropdown-menu"
                         role="listbox"
-                        aria-label="Repair order status"
+                        aria-label="Repair Order Status"
                     >
                         <li>
                             <button
@@ -124,7 +124,7 @@
                 </div>
 
                 {{-- Visually hidden: keeps deep-link + change handlers on the same select contract. --}}
-                <label class="visually-hidden" for="{{ $selectId }}">Repair order status</label>
+                <label class="visually-hidden" for="{{ $selectId }}">Repair Order Status</label>
                 <select
                     id="{{ $selectId }}"
                     name="status"
@@ -164,7 +164,7 @@
                     hidden
                 >
                     <div class="card-body p-2"><div class="fw-bold small mb-2">Why is this repair order closing lost?</div>
-                    <label for="lost-reason-key-{{ $repairOrder->repair_order_id }}" class="sr-only">Lost reason</label>
+                    <label for="lost-reason-key-{{ $repairOrder->repair_order_id }}" class="sr-only">Lost Reason</label>
                     <select
                         id="lost-reason-key-{{ $repairOrder->repair_order_id }}"
                         name="lost_reason_key"
@@ -177,7 +177,7 @@
                             </option>
                         @endforeach
                     </select>
-                    <label for="lost-reason-note-{{ $repairOrder->repair_order_id }}" class="sr-only">Lost reason note</label>
+                    <label for="lost-reason-note-{{ $repairOrder->repair_order_id }}" class="sr-only">Lost Reason Note</label>
                     <input
                         id="lost-reason-note-{{ $repairOrder->repair_order_id }}"
                         type="text"
@@ -189,7 +189,7 @@
                     >
                     <div class="btn-list">
                         <button type="submit" class="btn btn-warning btn-sm">
-                            Confirm close lost
+                            Confirm Close Lost
                         </button>
                         <button type="button" class="btn btn-link btn-sm" data-lost-reason-cancel>
                             Cancel
@@ -221,7 +221,7 @@
                                 </li>
                             @endforeach
                         </ul>
-                        <label for="operational-closeout-reason-{{ $repairOrder->repair_order_id }}" class="form-label small mb-1">Reason for proceeding</label>
+                        <label for="operational-closeout-reason-{{ $repairOrder->repair_order_id }}" class="form-label small mb-1">Reason for Proceeding</label>
                         <textarea
                             id="operational-closeout-reason-{{ $repairOrder->repair_order_id }}"
                             name="operational_closeout_reason"
@@ -239,7 +239,7 @@
                         >
                         <div class="btn-list">
                             <button type="submit" class="btn btn-warning btn-sm" data-operational-closeout-confirm>
-                                Confirm closeout
+                                Confirm Closeout
                             </button>
                             <button type="button" class="btn btn-link btn-sm" data-operational-closeout-cancel>
                                 Cancel

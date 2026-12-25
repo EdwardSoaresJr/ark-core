@@ -89,7 +89,7 @@ test('master admin sees role pretend switcher on operations layout outside produ
     $this->actingAs($admin)
         ->get(route('operations.index'))
         ->assertOk()
-        ->assertSee('Test as technician', false)
+        ->assertSee('Test as Technician', false)
         ->assertSee(route('dev-role-pretend.technician'), false);
 });
 
@@ -100,7 +100,7 @@ test('production hides the test as technician control and refuses to start it', 
     $this->actingAs($admin)
         ->get(route('operations.index'))
         ->assertOk()
-        ->assertDontSee('Test as technician', false)
+        ->assertDontSee('Test as Technician', false)
         ->assertDontSee(route('dev-role-pretend.technician'), false);
 
     $this->actingAs($admin)
@@ -117,9 +117,9 @@ test('production keeps the way out visible and working while pretend is active',
         ->withSession(['dev_role_pretend' => ArkRole::Technician->value])
         ->get(route('operations.today'))
         ->assertOk()
-        ->assertSee('Return to admin access', false)
+        ->assertSee('Return to Admin Access', false)
         ->assertSee(route('dev-role-pretend.clear'), false)
-        ->assertDontSee('Test as technician', false);
+        ->assertDontSee('Test as Technician', false);
 
     $this->post(route('dev-role-pretend.clear'))
         ->assertRedirect(route('operations.today'))
@@ -136,7 +136,7 @@ test('any user stuck in pretend mode can stop it even without pretend access', f
         ->withSession(['dev_role_pretend' => ArkRole::Technician->value])
         ->get(route('operations.today'))
         ->assertOk()
-        ->assertSee('Return to admin access', false);
+        ->assertSee('Return to Admin Access', false);
 
     $this->post(route('dev-role-pretend.clear'))
         ->assertRedirect(route('operations.today'))
@@ -154,7 +154,7 @@ test('stopping pretend without an active pretend still requires pretend access',
 
 test('shop settings tell a pretending admin how to return to admin access', function () {
     $admin = User::factory()->create(['is_master_admin' => true])->assignRole(ArkRole::Admin->value);
-    $message = 'Choose "Return to admin access" in the account menu before using shop settings.';
+    $message = 'Choose "Return to Admin Access" in the account menu before using shop settings.';
 
     $this->actingAs($admin)
         ->withSession(['dev_role_pretend' => ArkRole::Technician->value])

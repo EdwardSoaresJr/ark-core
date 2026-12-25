@@ -13,14 +13,14 @@
     <div @class(['card-body' => ! $hideInlineChrome])>
     @unless ($hideInlineChrome)
         <div class="d-flex align-items-center justify-content-between gap-3 small mb-2">
-            <span class="fw-medium text-secondary">Editing note</span>
+            <span class="fw-medium text-secondary">Editing Note</span>
             <a
                 href="{{ $cancelUrl }}"
                 data-refresh-scope="worksheet"
                 @click.prevent="editLine($event)"
                 class="btn btn-ghost-secondary btn-icon btn-sm"
-                aria-label="Cancel editing"
-                title="Cancel editing"
+                aria-label="Cancel Editing"
+                title="Cancel Editing"
             >
                 <x-tabler.icon name="x" />
             </a>

@@ -39,7 +39,7 @@
             @if ($customerVehicleAriaSort) aria-sort="{{ $customerVehicleAriaSort }}" @endif
         >
             <span class="ark-job-board-hybrid__sort-label">Sort</span>
-            <div class="ark-job-board-hybrid__sort-links" role="group" aria-label="Sort shop board list">
+            <div class="ark-job-board-hybrid__sort-links" role="group" aria-label="Sort Shop Board List">
                 @include('operations.workboard.partials.home-board-list-sort-link', ['column' => 'ro', 'label' => 'RO #'])
                 @include('operations.workboard.partials.home-board-list-sort-link', ['column' => 'vehicle', 'label' => 'Vehicle'])
                 @include('operations.workboard.partials.home-board-list-sort-link', ['column' => 'customer', 'label' => 'Customer'])
@@ -56,7 +56,7 @@
             action="{{ route('operations.index') }}"
             class="ark-job-board-hybrid__sort ark-job-board-hybrid__sort--compact"
             data-job-board-list-sort-compact
-            aria-label="Sort shop board list"
+            aria-label="Sort Shop Board List"
         >
             @foreach ($jobBoardListPage->queryParams(['sort' => null, 'dir' => null, 'page' => 1]) as $name => $value)
                 <input type="hidden" name="{{ $name }}" value="{{ $value }}">
@@ -64,7 +64,7 @@
             @if ($jobBoardListPage->sortDir === 'asc')
                 <input type="hidden" name="dir" value="asc">
             @endif
-            <label class="visually-hidden" for="job-board-sort-field">Sort by</label>
+            <label class="visually-hidden" for="job-board-sort-field">Sort By</label>
             <select
                 id="job-board-sort-field"
                 name="sort"

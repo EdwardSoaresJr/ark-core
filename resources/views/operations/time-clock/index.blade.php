@@ -7,7 +7,7 @@
 @endphp
 
 <x-operations.app title="Time Clock" ui="tabler">
-    <x-tabler.page layout="focused" pretitle="Time clock" :title="$p['technician']->name ?? 'Staff punches'">
+    <x-tabler.page layout="focused" pretitle="Time Clock" :title="$p['technician']->name ?? 'Staff punches'">
         <div class="d-flex flex-column gap-3" data-time-clock>
             @if (session('status'))
                 <div class="alert alert-success mb-0" role="status">{{ session('status') }}</div>
@@ -23,7 +23,7 @@
 
             @if (($canManage || $canPunchForStaff) && $needsResolution->isNotEmpty())
                 <div class="alert alert-warning mb-0" role="alert" data-time-clock-needs-resolution>
-                    <h4 class="alert-title">Needs resolution</h4>
+                    <h4 class="alert-title">Needs Resolution</h4>
                     <div class="text-secondary">Open punches crossed shop midnight. Clock out or ask an admin to correct before totals are trusted.</div>
                     <ul class="mb-0 mt-2">
                         @foreach ($needsResolution as $session)
@@ -47,7 +47,7 @@
                     <div class="card-body">
                         <div class="row g-3 align-items-center">
                             <div class="col-sm-6 text-center">
-                                <div class="subheader">Today elapsed</div>
+                                <div class="subheader">Today Elapsed</div>
                                 <div class="display-5 fw-bold" style="font-variant-numeric: tabular-nums">{{ $elapsedLabel }}</div>
                                 <div class="small text-secondary">{{ $elapsedHours }} compensable hr</div>
                                 <div class="fw-medium mt-2" data-time-clock-status>{{ $p['status_label'] }}</div>
@@ -78,7 +78,7 @@
 
                 <div class="card" data-time-clock-today>
                     <div class="card-header">
-                        <h3 class="card-title">Today punches</h3>
+                        <h3 class="card-title">Today Punches</h3>
                     </div>
                     @if ($p['today_punches']->isEmpty())
                         <div class="card-body text-secondary">No punches yet today.</div>
@@ -107,7 +107,7 @@
             @if ($showStaffList)
                 <div class="card" data-time-clock-staff>
                     <div class="card-header">
-                        <h3 class="card-title">Staff punches</h3>
+                        <h3 class="card-title">Staff Punches</h3>
                     </div>
                     <div class="list-group list-group-flush">
                         @foreach ($staffTechnicians as $technician)

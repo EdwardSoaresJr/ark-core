@@ -116,8 +116,8 @@ test('estimate worksheet pins the saved labor guide on the main button', functio
 
     expect($html)
         ->toContain('>AllData</span>')
-        ->toContain('Make default')
-        ->toContain('Other labor guides')
+        ->toContain('Make Default')
+        ->toContain('Other Labor Guides')
         ->toContain('laborGuideDefaultKey:');
 });
 

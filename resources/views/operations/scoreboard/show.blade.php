@@ -1,5 +1,5 @@
-<x-operations.app title="Shop scoreboard" ui="tabler">
-    <x-tabler.page layout="fluid" title="Shop scoreboard" actions-label="Scoreboard shortcuts">
+<x-operations.app title="Shop Scoreboard" ui="tabler">
+    <x-tabler.page layout="fluid" title="Shop Scoreboard" actions-label="Scoreboard Shortcuts">
         @can('settings.manage')
             <x-slot:actions>
                 <x-tabler.page-action :href="route('operations.settings.shop.edit', ['section' => 'excellence'])" icon="settings" label="Targets" />

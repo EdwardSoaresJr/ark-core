@@ -297,7 +297,7 @@
                     <div class="alert alert-warning m-2 mb-0 py-2" role="status">
                         <div>{{ $contextProjection['estimate']['send_block_reason'] }}</div>
                         @if ($repairOrder instanceof \App\Ark\Operations\RepairOrders\RepairOrder && $contextProjection['estimate']['send_block_reason'] === \App\Ark\Operations\RepairOrders\RepairOrder::ESTIMATE_SEND_DRAFT_ONLY_MESSAGE)
-                            <a href="{{ $repairOrder->estimateConcernReviewUrl() }}" class="alert-link">Review concerns</a>
+                            <a href="{{ $repairOrder->estimateConcernReviewUrl() }}" class="alert-link">Review Concerns</a>
                         @endif
                     </div>
                 @elseif (! $actionsMenu && $contextProjection !== null && filled($contextProjection['payment']['send_block_reason'] ?? null))
@@ -375,7 +375,7 @@
                     <div
                         @class(['d-flex flex-wrap align-items-center gap-2 px-3 py-2', 'justify-content-between order-last border-top' => $actionsMenu])
                         role="group"
-                        aria-label="Conversation commands"
+                        aria-label="Conversation Commands"
                     >
                         @if ($actionsMenu)
                             <details
@@ -434,7 +434,7 @@
                                 </div>
                             </details>
                             @if ($showSmsComposer)
-                                <label class="btn btn-icon btn-sm me-auto" title="Attach a photo, video, or PDF" aria-label="Attach a photo, video, or PDF" data-comms-attach>
+                                <label class="btn btn-icon btn-sm me-auto" title="Attach a photo, video, or PDF" aria-label="Attach a Photo, Video, or PDF" data-comms-attach>
                                     <x-tabler.icon name="paperclip" />
                                     <input
                                         x-ref="attachmentInput"
@@ -515,7 +515,7 @@
                                 <select
                                     x-model="selectedRepairOrderId"
                                     class="form-select form-select-sm w-auto"
-                                    aria-label="Repair order"
+                                    aria-label="Repair Order"
                                     data-comms-ro-select
                                 >
                                     @foreach ($repairOrderOptions as $option)
@@ -633,7 +633,7 @@
                             @if ($canSendDeposit)
                                 <div x-ref="depositMenu">
                                     <div class="input-group input-group-sm flex-nowrap">
-                                        <label class="visually-hidden" for="ark-deposit-amount-{{ $customer->id }}">Deposit amount</label>
+                                        <label class="visually-hidden" for="ark-deposit-amount-{{ $customer->id }}">Deposit Amount</label>
                                         <span class="input-group-text" aria-hidden="true">$</span>
                                         <input
                                             id="ark-deposit-amount-{{ $customer->id }}"
@@ -795,7 +795,7 @@
                         </div>
                         <div class="btn-list mt-2">
                             <a :href="addVinUrl()" class="btn btn-sm" @click="cancelVinWarning()">Add VIN</a>
-                            <button type="button" class="btn btn-sm btn-primary" @click="continueWithoutVin()">Continue anyway</button>
+                            <button type="button" class="btn btn-sm btn-primary" @click="continueWithoutVin()">Continue Anyway</button>
                         </div>
                     </div>
 
@@ -873,7 +873,7 @@
                     @endunless
                     <label class="btn btn-sm">
                         <x-tabler.icon name="paperclip" />
-                        Attach file
+                        Attach File
                         <input
                             x-ref="attachmentInput"
                             type="file"
@@ -898,13 +898,13 @@
                 <div x-show="open" x-cloak>
                     <div class="px-3 py-2 border-top">
                         <div x-show="messengerMessageTags.length > 0" x-cloak class="mb-2">
-                            <label class="form-label" for="ark-messenger-tag-{{ $customer->id }}">Message tag</label>
+                            <label class="form-label" for="ark-messenger-tag-{{ $customer->id }}">Message Tag</label>
                             <select
                                 id="ark-messenger-tag-{{ $customer->id }}"
                                 x-model="messengerMessageTag"
                                 class="form-select form-select-sm"
                             >
-                                <option value="">Standard reply</option>
+                                <option value="">Standard Reply</option>
                                 <template x-for="tag in messengerMessageTags" :key="tag.value">
                                     <option :value="tag.value" x-text="tag.label"></option>
                                 </template>
@@ -913,7 +913,7 @@
                         <p class="form-hint mb-2" x-show="! canSendMessenger && {{ $messengerConfig->isConfigured() ? 'true' : 'false' }}">
                             The customer must message the Page again before you can reply.
                         </p>
-                        <label class="visually-hidden" for="ark-messenger-body-{{ $customer->id }}">Messenger message</label>
+                        <label class="visually-hidden" for="ark-messenger-body-{{ $customer->id }}">Messenger Message</label>
                         <textarea
                             id="ark-messenger-body-{{ $customer->id }}"
                             x-ref="replyBody"
@@ -1006,7 +1006,7 @@
                 <div class="border-b border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950">
                     <p>{{ $contextProjection['estimate']['send_block_reason'] }}</p>
                     @if ($repairOrder instanceof RepairOrder && $contextProjection['estimate']['send_block_reason'] === RepairOrder::ESTIMATE_SEND_DRAFT_ONLY_MESSAGE)
-                        <a href="{{ $repairOrder->estimateConcernReviewUrl() }}" class="mt-1 inline-block font-semibold underline">Review concerns</a>
+                        <a href="{{ $repairOrder->estimateConcernReviewUrl() }}" class="mt-1 inline-block font-semibold underline">Review Concerns</a>
                     @endif
                 </div>
             @elseif ($contextProjection !== null && filled($contextProjection['payment']['send_block_reason'] ?? null))
@@ -1089,7 +1089,7 @@
                 </div>
             </div>
             <div @class(['ops-comms-composer-stack', 'ops-comms-composer-stack--compact' => $actionsMenu])>
-            <div @class(['flex flex-wrap items-center gap-2 px-3 py-2', 'ops-comms-composer-stack__tools' => $actionsMenu, 'justify-between' => $actionsMenu]) aria-label="Conversation commands">
+            <div @class(['flex flex-wrap items-center gap-2 px-3 py-2', 'ops-comms-composer-stack__tools' => $actionsMenu, 'justify-between' => $actionsMenu]) aria-label="Conversation Commands">
                 @if ($actionsMenu)
                     <details
                         class="ops-comms-actions"
@@ -1116,7 +1116,7 @@
                             @endif
                             @if ($showSmsComposer)
                                 <label class="ops-comms-actions__item">
-                                    Attach file
+                                    Attach File
                                     <input
                                         x-ref="attachmentInput"
                                         type="file"
@@ -1330,7 +1330,7 @@
                 @if ($canSendDeposit)
                     <div class="ops-comms-menu" x-ref="depositMenu">
                         <div class="flex items-center gap-1.5">
-                            <label class="sr-only" for="ark-deposit-amount-{{ $customer->id }}">Deposit amount</label>
+                            <label class="sr-only" for="ark-deposit-amount-{{ $customer->id }}">Deposit Amount</label>
                             <span class="text-xs font-semibold text-slate-500" aria-hidden="true">$</span>
                             <input
                                 id="ark-deposit-amount-{{ $customer->id }}"
@@ -1491,7 +1491,7 @@
                 </p>
                 <div class="ops-estimate-vin-warning-actions">
                     <a :href="addVinUrl()" class="ops-estimate-email-form-btn ops-estimate-email-form-btn--secondary" @click="cancelVinWarning()">Add VIN</a>
-                    <button type="button" class="ops-estimate-email-form-btn ops-estimate-email-form-btn--primary" @click="continueWithoutVin()">Continue anyway</button>
+                    <button type="button" class="ops-estimate-email-form-btn ops-estimate-email-form-btn--primary" @click="continueWithoutVin()">Continue Anyway</button>
                 </div>
             </div>
 
@@ -1567,7 +1567,7 @@
                     </button>
                 @endunless
                 <label class="h-8 cursor-pointer rounded-sm border border-slate-300 bg-white px-2.5 text-xs font-semibold leading-8 text-slate-700 hover:border-slate-400 hover:text-slate-950">
-                    Attach file
+                    Attach File
                     <input
                         x-ref="attachmentInput"
                         type="file"
@@ -1591,12 +1591,12 @@
 
             <div x-show="open" x-cloak class="grid gap-2 border-t border-slate-200 px-3 py-2">
                 <label x-show="messengerMessageTags.length > 0" x-cloak class="block text-[11px] font-semibold text-slate-600">
-                    Message tag
+                    Message Tag
                     <select
                         x-model="messengerMessageTag"
                         class="mt-1 h-8 w-full rounded-sm border border-slate-300 bg-white px-2 text-xs font-semibold text-slate-700"
                     >
-                        <option value="">Standard reply</option>
+                        <option value="">Standard Reply</option>
                         <template x-for="tag in messengerMessageTags" :key="tag.value">
                             <option :value="tag.value" x-text="tag.label"></option>
                         </template>

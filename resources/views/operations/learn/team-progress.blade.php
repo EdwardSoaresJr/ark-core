@@ -1,75 +1,78 @@
-<x-operations.app :title="\App\Support\Branding\Branding::learnName().' · Team progress'">
-    <section class="ops-learn-team">
-        <header class="ops-learn__header">
-            <div>
-                <p class="ops-learn__eyebrow">Staff training</p>
-                <h1 class="ops-learn__title">Team training progress</h1>
-                <p class="ops-learn__lede">Who has finished {{ \App\Support\Branding\Branding::learnName() }} track guides. Progress is tracked; workboard access is not blocked shop-wide.</p>
-            </div>
-            <div class="ops-learn-print-select__actions">
-                <a href="{{ route('operations.learn.index') }}" class="ops-learn-print-select__btn">Back to guides</a>
-            </div>
-        </header>
+@php
+    use App\Support\Branding\Branding;
 
-        <div class="ops-learn-team__table-wrap">
-            <table class="ops-learn-table ops-learn-team__table">
-                <thead>
-                    <tr>
-                        <th>Staff</th>
-                        <th>Role</th>
-                        <th>Progress</th>
-                        <th>Status</th>
-                        <th>Outstanding</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse ($rows as $row)
-                        @php
-                            $outstanding = collect($row['progress'])->where('completed', false)->values();
-                        @endphp
+    $learnName = Branding::learnName();
+@endphp
+
+<x-operations.app :title="$learnName.' · Team Progress'" ui="tabler">
+    <x-tabler.page
+        layout="fluid"
+        title="Team Progress"
+        :pretitle="$learnName"
+        subtitle="Who has finished required training guides. Progress is tracked; workboard access is not blocked shop-wide."
+        actions-label="ARKademy Actions"
+    >
+        <x-slot:actions>
+            <x-tabler.page-action :href="route('operations.learn.index')" icon="arrow-left" label="Back to Guides" />
+        </x-slot:actions>
+
+        <div class="card">
+            <div class="table-responsive">
+                <table class="table table-vcenter card-table">
+                    <thead>
                         <tr>
-                            <td>
-                                <span class="ops-learn-team__name">{{ $row['user']->name }}</span>
-                            </td>
-                            <td>{{ $row['role_label'] }}</td>
-                            <td class="tabular-nums">
-                                {{ $row['summary']['completed'] }}/{{ $row['summary']['required'] }}
-                                @if ($row['summary']['required'] > 0)
-                                    <span class="ops-learn-team__percent">({{ $row['summary']['percent'] }}%)</span>
-                                @endif
-                            </td>
-                            <td>
-                                @if ($row['current'])
-                                    <span class="ops-learn-team__status ops-learn-team__status--current">Current</span>
-                                @elseif ($row['snooze'])
-                                    <span class="ops-learn-team__status ops-learn-team__status--snoozed">
-                                        Snoozed until {{ $row['snooze']['snoozed_until_label'] }}
-                                    </span>
-                                @elseif ($row['summary']['required'] === 0)
-                                    <span class="ops-learn-team__status">N/A</span>
-                                @else
-                                    <span class="ops-learn-team__status ops-learn-team__status--behind">Required</span>
-                                @endif
-                            </td>
-                            <td>
-                                @if ($outstanding->isEmpty())
-                                    <span class="ops-learn-team__none">-</span>
-                                @else
-                                    <ul class="ops-learn-team__outstanding">
-                                        @foreach ($outstanding as $article)
-                                            <li>{{ $article['title'] }}</li>
-                                        @endforeach
-                                    </ul>
-                                @endif
-                            </td>
+                            <th>Staff</th>
+                            <th>Role</th>
+                            <th>Progress</th>
+                            <th>Status</th>
+                            <th>Outstanding</th>
                         </tr>
-                    @empty
-                        <tr>
-                            <td colspan="5">No active staff accounts found.</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        @forelse ($rows as $row)
+                            @php
+                                $outstanding = collect($row['progress'])->where('completed', false)->values();
+                            @endphp
+                            <tr>
+                                <td>{{ $row['user']->name }}</td>
+                                <td>{{ $row['role_label'] }}</td>
+                                <td class="tabular-nums">
+                                    {{ $row['summary']['completed'] }}/{{ $row['summary']['required'] }}
+                                    @if ($row['summary']['required'] > 0)
+                                        <span class="text-secondary">({{ $row['summary']['percent'] }}%)</span>
+                                    @endif
+                                </td>
+                                <td>
+                                    @if ($row['current'])
+                                        <span class="badge bg-green-lt">Current</span>
+                                    @elseif ($row['snooze'])
+                                        <span class="badge bg-yellow-lt">Snoozed Until {{ $row['snooze']['snoozed_until_label'] }}</span>
+                                    @elseif ($row['summary']['required'] === 0)
+                                        <span class="badge bg-secondary-lt">N/A</span>
+                                    @else
+                                        <span class="badge bg-azure-lt">Required</span>
+                                    @endif
+                                </td>
+                                <td>
+                                    @if ($outstanding->isEmpty())
+                                        <span class="text-secondary">-</span>
+                                    @else
+                                        <ul class="mb-0 ps-3">
+                                            @foreach ($outstanding as $article)
+                                                <li>{{ $article['title'] }}</li>
+                                            @endforeach
+                                        </ul>
+                                    @endif
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="5" class="text-secondary">No active staff accounts found.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
         </div>
-    </section>
+    </x-tabler.page>
 </x-operations.app>

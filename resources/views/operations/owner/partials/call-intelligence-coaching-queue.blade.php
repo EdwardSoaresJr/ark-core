@@ -3,11 +3,11 @@
         <div class="card-status-top bg-yellow"></div>
         <div class="card-header">
             <div>
-                <h3 class="card-title">Most needed coaching</h3>
+                <h3 class="card-title">Most Needed Coaching</h3>
                 <div class="card-subtitle">Pinned follow-ups stay at top. Remaining slots ranked by coaching priority, empathy gaps, and missed upsells.</div>
             </div>
             <div class="card-actions">
-                <a href="{{ route('operations.owner.call-intelligence', array_merge($filters, ['analysis' => 'coaching'])) }}">View all coaching</a>
+                <a href="{{ route('operations.owner.call-intelligence', array_merge($filters, ['analysis' => 'coaching'])) }}">View All Coaching</a>
             </div>
         </div>
 

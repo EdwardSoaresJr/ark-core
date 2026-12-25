@@ -129,7 +129,7 @@
         @if ($isCall && ! empty($row['owned_by_name']))
             <p class="ops-queue-row__meta">
                 @if (! empty($row['is_owned_by_me']))
-                    Owned by me
+                    Owned by Me
                 @else
                     Owned by {{ $row['owned_by_name'] }}
                 @endif
@@ -217,7 +217,7 @@
                         <a href="{{ $row['lookup_url'] }}" class="ops-call-queue__action">Lookup</a>
                     @endif
                     @if (! empty($row['show_mark_read_action']) && ! empty($row['conversation_id']))
-                        <button type="button" class="ops-call-queue__action ops-call-queue__action--ghost" data-call-queue-mark-read="{{ (int) $row['conversation_id'] }}">Mark read</button>
+                        <button type="button" class="ops-call-queue__action ops-call-queue__action--ghost" data-call-queue-mark-read="{{ (int) $row['conversation_id'] }}">Mark Read</button>
                     @endif
                 @endif
             </div>

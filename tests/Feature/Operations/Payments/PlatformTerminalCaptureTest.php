@@ -23,9 +23,9 @@ test('hosted repair order offers the reader in take payment without core square 
 
     $this->get(route('operations.repair-orders.show', $repairOrder->fresh()))
         ->assertOk()
-        ->assertSee('Take payment', false)
+        ->assertSee('Take Payment', false)
         ->assertSee('>Reader</button>', false)
-        ->assertSee('Present to reader', false)
+        ->assertSee('Present to Reader', false)
         ->assertDontSee('square_access_token', false)
         ->assertDontSee('squareup', false);
 });

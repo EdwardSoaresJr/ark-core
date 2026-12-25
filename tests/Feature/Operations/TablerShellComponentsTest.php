@@ -6,6 +6,7 @@ use App\Ark\Operations\Workstations\WorkstationPresence;
 use App\Ark\Runtime\Authorization\ArkRole;
 use App\Models\User;
 use Database\Seeders\ArkAuthorizationSeeder;
+use Illuminate\Support\Facades\Blade;
 
 beforeEach(function (): void {
     $this->seed(ArkAuthorizationSeeder::class);
@@ -130,7 +131,7 @@ test('the overlays stack in the legacy order after the page', function (): void 
     expect($positions)->toBe($sorted);
 });
 
-test('the only island left in the Tabler shell is the guide preview', function (): void {
+test('the Tabler shell no longer wraps the guide preview in an island', function (): void {
     session([WorkstationPresence::SESSION_BIND_DISMISSED => true]);
 
     $html = $this->actingAs(User::factory()->create()->assignRole(ArkRole::Admin->value))
@@ -145,13 +146,13 @@ test('the only island left in the Tabler shell is the guide preview', function (
     foreach ($islands as $island) {
         $kept[] = match (true) {
             $xpath->query('.//*[@id="ops-workspace-tabs"]', $island)->length === 1 => 'workspace tabs',
-            $xpath->query('ancestor::*[@data-ark-learn-guide-modal]', $island)->length === 1 => 'guide preview',
+            $xpath->query('ancestor::*[@data-ark-learn-guide-modal]', $island)->length === 1 => 'Guide Preview',
             $xpath->query('.//*', $island)->length === 0 => 'empty',
             default => 'unexpected',
         };
     }
 
-    expect($kept)->toContain('guide preview')
+    expect($kept)->not->toContain('Guide Preview')
         ->not->toContain('workspace tabs')
         ->not->toContain('unexpected');
 });
@@ -161,10 +162,7 @@ test('the workspace tabs mount renders in Tabler mode on a Tabler page and legac
     $admin = User::factory()->create()->assignRole(ArkRole::Admin->value);
 
     $tabler = shellComponentsXpath($this->actingAs($admin)->get(route('operations.customers.search'))->assertOk()->getContent());
-    $legacy = shellComponentsXpath($this->actingAs($admin)
-        ->get(route('operations.learn.show', ['role' => 'admin', 'article' => 'getting-started']))
-        ->assertOk()
-        ->getContent());
+    $legacy = shellComponentsXpath(Blade::render('<x-operations.app>body</x-operations.app>'));
 
     $tablerMount = $tabler->query('//*[@id="ops-workspace-tabs"]');
     $legacyMount = $legacy->query('//*[@id="ops-workspace-tabs"]');
@@ -188,7 +186,7 @@ test('the workspace tabs mount renders in Tabler mode on a Tabler page and legac
         ->and($legacy->query('ancestor-or-self::*['.shellComponentsHasClass('ark-legacy').']', $legacyMount)->length)->toBe(0);
 });
 
-test('an ARKademy page keeps the legacy shell components', function (): void {
+test('an ARKademy page uses the Tabler shell components', function (): void {
     session([WorkstationPresence::SESSION_BIND_DISMISSED => true]);
 
     $html = $this->actingAs(User::factory()->create()->assignRole(ArkRole::Admin->value))
@@ -197,19 +195,13 @@ test('an ARKademy page keeps the legacy shell components', function (): void {
         ->getContent();
 
     expect($html)
-        ->toContain('data-ops-mobile-nav')
-        ->toContain('class="ws-presence"')
-        ->toContain('class="ops-global-search"')
-        ->toContain('ops-incoming-call-pop')
-        ->toContain('class="ops-image-lightbox"')
-        ->toContain('class="ops-learn-guide-modal"')
-        ->toContain('ops-call-queue--poller-only')
-        ->toContain('ops-topbar-comms')
-        ->not->toContain('data-ark-channel-strip')
-        ->not->toContain('data-ops-global-search-ui')
-        ->not->toContain('data-ark-learn-guide-modal')
-        ->not->toContain('data-ark-comms-interrupt')
-        ->not->toContain('navbar-vertical')
+        ->toContain('navbar-vertical')
+        ->toContain('data-ark-channel-strip')
+        ->toContain('data-ops-global-search-ui')
+        ->toContain('data-ark-learn-guide-modal')
+        ->toContain('data-ark-comms-interrupt')
+        ->not->toContain('data-ops-mobile-nav')
+        ->not->toContain('class="ops-learn-guide-modal"')
         ->and(substr_count($html, 'x-data="arkCommsInterrupt()"'))->toBe(1)
         ->and(substr_count($html, 'x-data="arkCallQueue()"'))->toBe(1)
         ->and(substr_count($html, 'x-data="arkImageLightbox()"'))->toBe(1)

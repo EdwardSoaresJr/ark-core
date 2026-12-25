@@ -51,7 +51,7 @@ test('work surface shows follow ups and tasks grouped by due bucket', function (
         ->assertOk()
         ->assertSee('Tasks')
         ->assertSee('Check warranty claim status')
-        ->assertSee('Shop task', false);
+        ->assertSee('Shop Task', false);
 
     $this->actingAs($advisor)
         ->get(route('operations.work.queue', 'decisions'))
@@ -176,7 +176,7 @@ test('work surface customer decision rows expose follow up and task quick add on
         ->assertSee('Save follow-up', false)
         ->assertSee('Save task', false)
         ->assertSee('data-work-item-quick-add-cancel', false)
-        ->assertSee('Save schedule', false)
+        ->assertSee('Save Schedule', false)
         ->assertSee('Schedule · Ben Trainee', false)
         ->assertSee('Follow-up · Ben Trainee', false);
 });

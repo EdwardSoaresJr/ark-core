@@ -40,8 +40,8 @@ enum ShopDepositPolicyMode: string
     {
         return match ($this) {
             self::None => 'Disabled',
-            self::Manual => 'Manually requested',
-            self::Automatic, self::AutomaticParts, self::AutomaticTotal => 'Automatically calculated',
+            self::Manual => 'Manually Requested',
+            self::Automatic, self::AutomaticParts, self::AutomaticTotal => 'Automatically Calculated',
         };
     }
 }

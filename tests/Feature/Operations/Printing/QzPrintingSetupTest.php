@@ -278,11 +278,11 @@ test('Set Up Printing shows the fingerprint to staff and printer saving only to 
         ->assertSee('Download for Windows')
         ->assertSee($fingerprint)
         ->assertSee('sudo bash /tmp/ark-print-setup.sh', false)
-        ->assertDontSee('Use for key tags')
+        ->assertDontSee('Use for Key Tags')
         ->assertDontSee('PRIVATE KEY');
 
     $admin = User::factory()->create()->assignRole(ArkRole::Admin->value);
-    $this->actingAs($admin)->get(route('operations.printing.setup'))->assertOk()->assertSee('Use for key tags');
+    $this->actingAs($admin)->get(route('operations.printing.setup'))->assertOk()->assertSee('Use for Key Tags');
 
     qzSetupUseStorage(qzSetupTempDir('page-none'));
     $this->actingAs($advisor)->get(route('operations.printing.setup'))

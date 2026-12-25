@@ -96,7 +96,7 @@ test('the billing dropdown lists every selectable choice and submits only a diff
             ...CanonicalBillingClassCatalog::selectableConcernLaborColumnKeys(ShopSettings::current()),
         ])
         ->and($options['fleet']->getAttribute('aria-current'))->toBe('true')
-        ->and($options['inherit']->textContent)->toContain('Use customer default')
+        ->and($options['inherit']->textContent)->toContain('Use Customer Default')
         ->and($xpath->query('.//*[@aria-current="true"]', $dropdown)->length)->toBe(1)
         ->and(billingControlOptionTag($html, 'fleet'))->not->toContain('requestSubmit()')
         ->and(billingControlOptionTag($html, 'internal'))->toContain("billing_posture.value = 'internal'")

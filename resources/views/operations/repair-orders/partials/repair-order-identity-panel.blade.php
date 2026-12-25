@@ -65,7 +65,7 @@
                     <button
                         type="button"
                         class="btn btn-link p-0 fw-bold text-reset text-start"
-                        title="Open to edit customer"
+                        title="Open to Edit Customer"
                         data-identity-edit="customer"
                         @click="window.dispatchEvent(new CustomEvent('ark-workspace-modal-open', { detail: { task: 'customer-identity', invokeEl: $event.currentTarget } }))"
                     >
@@ -82,7 +82,7 @@
                     @if ($canEditCustomer)
                         <x-operations.help-tip
                             text="Billing class sets default scope billing and standing discounts. Customer type (Individual vs Business) is separate and does not change pricing by itself."
-                            label="Billing class help"
+                            label="Billing Class Help"
                         />
                     @endif
                 </span>
@@ -90,7 +90,7 @@
             <div class="d-flex flex-wrap gap-2 small mt-1">
                 <a href="#communication-rail">Message</a>
                 @if ($scheduleFromRoHref)
-                    <a href="{{ $scheduleFromRoHref }}">Schedule Follow-up</a>
+                    <a href="{{ $scheduleFromRoHref }}">Schedule Follow-Up</a>
                 @endif
                 @if ($newRoFromExistingHref)
                     <a href="{{ $newRoFromExistingHref }}" title="Open another repair order for this customer and vehicle">Create RO</a>
@@ -142,7 +142,7 @@
                 <button
                     type="button"
                     class="btn btn-link p-0 fw-bold text-reset text-start"
-                    title="Open to edit vehicle"
+                    title="Open to Edit Vehicle"
                     data-identity-edit="vehicle"
                     @click="window.dispatchEvent(new CustomEvent('ark-workspace-modal-open', { detail: { task: 'vehicle-identity', invokeEl: $event.currentTarget } }))"
                 >
@@ -197,20 +197,20 @@
                     </div>
                 @endunless
 
-                {{-- One labeled column: Status/Technician (toolbar) then Visit type/Billing/Mileage. --}}
+                {{-- One labeled column: Status/Technician (toolbar) then Visit Type/Billing/Mileage. --}}
                 <div class="min-w-0 ark-ro-visit__details">
                     @isset($visitCommands)
                         @include('operations.repair-orders.partials.repair-order-visit-commands', $visitCommands)
                     @endisset
 
                     <dl class="row g-0 small mb-0 ark-ro-visit__facts">
-                        <dt class="col-4 text-secondary fw-normal">Visit type</dt>
+                        <dt class="col-4 text-secondary fw-normal">Visit Type</dt>
                         <dd class="col-8 fw-medium" data-identity-present="visit-posture">
                             @if ($canEditVisitPosture)
                                 <button
                                     type="button"
                                     class="ops-visit-inline-trigger fw-medium"
-                                    title="Open to edit visit type"
+                                    title="Open to Edit Visit Type"
                                     @click="window.dispatchEvent(new CustomEvent('ark-workspace-modal-open', { detail: { task: 'visit-posture', invokeEl: $event.currentTarget } }))"
                                 ><span class="ops-visit-inline-value">{{ $visitMode?->label() ?? 'Not set' }}</span></button>
                             @else
@@ -276,7 +276,7 @@
         </section>
 
         <section class="col-12 col-md-6 col-lg-3 px-2 py-1 px-md-3 py-md-2 min-w-0" data-identity-present="service-history" aria-labelledby="ro-identity-history-heading">
-            <h3 class="subheader mb-0" id="ro-identity-history-heading">Service history</h3>
+            <h3 class="subheader mb-0" id="ro-identity-history-heading">Service History</h3>
             @if (! $serviceHistory['has_vehicle'])
                 <p class="small text-secondary mb-0">Add a vehicle to see its service history.</p>
             @else
@@ -309,7 +309,7 @@
                 @if ($historyCounts['pinned_notes'] > 0)
                     <div class="small text-warning mb-1" data-history-pinned>{{ $historyCounts['pinned_notes'] }} pinned {{ $historyCounts['pinned_notes'] === 1 ? 'note' : 'notes' }}</div>
                 @endif
-                <button type="button" class="btn btn-sm" data-history-open="repairs" @click="{{ $openOverlay('history', ['tab' => 'repairs']) }}">View full history</button>
+                <button type="button" class="btn btn-sm" data-history-open="repairs" @click="{{ $openOverlay('history', ['tab' =>'repairs']) }}">View Full History</button>
             @endif
         </section>
     </div>

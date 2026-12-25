@@ -1,7 +1,7 @@
 <div id="financial-rail" class="scroll-mt-6">
     <div class="card-body d-flex flex-column gap-3">
         <div id="payment-posture" data-continuity-region="settlement" style="min-width: 0">
-            <div class="subheader">Payment status</div>
+            <div class="subheader">Payment Status</div>
             <div class="fw-bold">{{ $financial['workflowLabel'] }}</div>
             <div class="small text-secondary">{{ $financial['workflowHint'] }}</div>
         </div>
@@ -24,7 +24,7 @@
                     @endif
                 </div>
                 <details class="mt-2">
-                    <summary class="fw-bold">View changes</summary>
+                    <summary class="fw-bold">View Changes</summary>
                     <ul class="mt-1 mb-0 ps-3">
                         <li>Invoice snapshot stays what was billed until you refresh.</li>
                         <li>Deposits and payments already collected stay applied to the new balance.</li>
@@ -70,13 +70,13 @@
                         @csrf
                         <label class="visually-hidden" for="credit-due-amount-{{ $repairOrder->repair_order_id }}">Amount</label>
                         <input id="credit-due-amount-{{ $repairOrder->repair_order_id }}" name="amount" inputmode="decimal" required value="{{ number_format($financial['invoiceOverpaidCents'] / 100, 2, '.', '') }}" class="form-control">
-                        <label class="visually-hidden" for="credit-due-settle-{{ $repairOrder->repair_order_id }}">Settle as</label>
+                        <label class="visually-hidden" for="credit-due-settle-{{ $repairOrder->repair_order_id }}">Settle As</label>
                         <select id="credit-due-settle-{{ $repairOrder->repair_order_id }}" name="settle_as" class="form-select">
-                            <option value="refund">Refund to customer</option>
-                            <option value="store_credit">Issue as store credit</option>
+                            <option value="refund">Refund to Customer</option>
+                            <option value="store_credit">Issue as Store Credit</option>
                         </select>
                         <input name="reference" type="text" placeholder="Reference / note (optional)" class="form-control">
-                        <button type="submit" class="btn btn-outline-danger w-100">Settle credit due</button>
+                        <button type="submit" class="btn btn-outline-danger w-100">Settle Credit Due</button>
                     </form>
                 @endcan
             </div>
@@ -94,7 +94,7 @@
                     >
                         @csrf
                         <input type="hidden" name="{{ App\Ark\Operations\RepairOrders\RepairOrderConcurrency::FIELD }}" value="{{ $estimateVersion }}">
-                        <button type="submit" class="btn btn-success w-100">Post to sales</button>
+                        <button type="submit" class="btn btn-success w-100">Post to Sales</button>
                     </form>
                 @endif
             </div>
@@ -102,11 +102,11 @@
     </div>
 
     <details class="border-top" open>
-        <summary class="card-body py-2 subheader">Ledger &amp; documents</summary>
+        <summary class="card-body py-2 subheader">Ledger &amp; Documents</summary>
         <div class="card-body pt-0 d-flex flex-column gap-3">
             <dl class="mb-0 border rounded small">
                 <div class="d-flex justify-content-between gap-3 px-3 py-2 border-bottom">
-                    <dt class="fw-normal text-secondary">Estimate total</dt>
+                    <dt class="fw-normal text-secondary">Estimate Total</dt>
                     <dd class="mb-0 fw-medium ark-money">{{ $financial['estimateTotal'] }}</dd>
                 </div>
                 <div id="settlement-invoice" data-continuity-region="settlement" class="d-flex justify-content-between gap-3 px-3 py-2 border-bottom">
@@ -134,7 +134,7 @@
                         @endif
                     @else
                         <div class="d-flex justify-content-between gap-3 px-3 py-2 border-bottom">
-                            <dt class="fw-normal text-secondary">Invoice total</dt>
+                            <dt class="fw-normal text-secondary">Invoice Total</dt>
                             <dd class="mb-0 fw-bold ark-money">{{ $financial['invoiceTotal'] }}</dd>
                         </div>
                     @endif
@@ -159,13 +159,13 @@
                     @endif
                     @if ($financial['creditsApplied'] !== '$0.00')
                         <div class="d-flex justify-content-between gap-3 px-3 py-2 border-bottom">
-                            <dt class="fw-normal text-secondary">Store credit applied</dt>
+                            <dt class="fw-normal text-secondary">Store Credit Applied</dt>
                             <dd class="mb-0 ark-money">−{{ $financial['creditsApplied'] }}</dd>
                         </div>
                     @endif
                     @if (($financial['writeOffs'] ?? '$0.00') !== '$0.00' && ! (($financial['waivedCents'] ?? 0) > 0 || ($financial['excludesFromPostedSales'] ?? false)))
                         <div class="d-flex justify-content-between gap-3 px-3 py-2 border-bottom">
-                            <dt class="fw-normal text-secondary">Write-offs</dt>
+                            <dt class="fw-normal text-secondary">Write-Offs</dt>
                             <dd class="mb-0 ark-money">−{{ $financial['writeOffs'] }}</dd>
                         </div>
                     @endif
@@ -176,35 +176,35 @@
                         </div>
                     @endif
                     <div class="d-flex justify-content-between gap-3 px-3 py-2 bg-secondary-lt">
-                        <dt class="fw-bold">Settlement balance</dt>
+                        <dt class="fw-bold">Settlement Balance</dt>
                         <dd class="mb-0 fw-bold ark-money">{{ $financial['settlementBalanceDue'] ?? $financial['balanceDue'] }}</dd>
                     </div>
                     @if (($financial['creditDueCents'] ?? 0) > 0)
                         <div class="d-flex justify-content-between gap-3 px-3 py-2 border-top">
-                            <dt class="fw-normal text-secondary">Credit due</dt>
+                            <dt class="fw-normal text-secondary">Credit Due</dt>
                             <dd class="mb-0 ark-money">{{ $financial['creditDue'] }}</dd>
                         </div>
                     @endif
                     </div>
                     @if ($financial['oweTodayDiffersFromSettlement'] ?? false)
                         <div id="financial-position-closeout" data-continuity-region="financial-position" class="d-flex justify-content-between gap-3 px-3 py-2 border-top">
-                            <dt class="fw-normal text-secondary">Owe today</dt>
+                            <dt class="fw-normal text-secondary">Owe Today</dt>
                             <dd class="mb-0 ark-money">{{ $financial['oweToday'] ?? $financial['projectedBalance'] }}</dd>
                         </div>
                     @endif
                 @elseif ($financial['unappliedDeposits'] !== '$0.00')
                     <div id="settlement-balance" data-continuity-region="settlement" class="d-flex justify-content-between gap-3 px-3 py-2 border-bottom">
-                        <dt class="fw-normal text-secondary">Deposits on file</dt>
+                        <dt class="fw-normal text-secondary">Deposits on File</dt>
                         <dd class="mb-0 ark-money">{{ $financial['unappliedDeposits'] }}</dd>
                     </div>
                     <div id="financial-position-closeout" data-continuity-region="financial-position" class="d-flex justify-content-between gap-3 px-3 py-2 bg-secondary-lt">
-                        <dt class="fw-bold">Owe today</dt>
+                        <dt class="fw-bold">Owe Today</dt>
                         <dd class="mb-0 fw-bold ark-money">{{ $financial['oweToday'] ?? $financial['projectedBalance'] }}</dd>
                     </div>
                 @else
                     <div id="settlement-balance" data-continuity-region="settlement"></div>
                     <div id="financial-position-closeout" data-continuity-region="financial-position" class="d-flex justify-content-between gap-3 px-3 py-2 bg-secondary-lt">
-                        <dt class="fw-bold">Owe today</dt>
+                        <dt class="fw-bold">Owe Today</dt>
                         <dd class="mb-0 fw-bold ark-money">{{ $financial['oweToday'] ?? $financial['projectedBalance'] }}</dd>
                     </div>
                 @endif
@@ -242,7 +242,7 @@
                         >
                             @csrf
                             <div>
-                                <div class="subheader text-warning">Waive balance</div>
+                                <div class="subheader text-warning">Waive Balance</div>
                                 <div class="small text-secondary">
                                     Keeps the invoice total so the shop can see what this would have cost. Does not count as a payment.
                                 </div>
@@ -280,7 +280,7 @@
                             @error('reason')
                                 <div class="small text-danger">{{ $message }}</div>
                             @enderror
-                            <button type="submit" class="btn btn-outline-warning w-100">Waive remaining balance</button>
+                            <button type="submit" class="btn btn-outline-warning w-100">Waive Remaining Balance</button>
                         </form>
                     @endif
 
@@ -296,7 +296,7 @@
                             @csrf
                             <div class="subheader">Record Refund</div>
                             <div class="d-flex align-items-center gap-2">
-                                <label class="visually-hidden" for="refund-amount-{{ $repairOrder->repair_order_id }}">Refund amount</label>
+                                <label class="visually-hidden" for="refund-amount-{{ $repairOrder->repair_order_id }}">Refund Amount</label>
                                 <input
                                     id="refund-amount-{{ $repairOrder->repair_order_id }}"
                                     name="amount"
@@ -334,13 +334,11 @@
                     target="_blank"
                     rel="noopener"
                     class="btn btn-outline-secondary w-100"
-                >
-                    Final Invoice PDF
-                </a>
+                >Final Invoice PDF</a>
                 @if (($financial['invoiceRevisions'] ?? []) !== [])
                     @php($displayTimezone = config('app.display_timezone'))
                     <details class="small" data-invoice-revision-history>
-                        <summary class="fw-bold">Revision history ({{ count($financial['invoiceRevisions']) + 1 }} versions)</summary>
+                        <summary class="fw-bold">Revision History ({{ count($financial['invoiceRevisions']) + 1 }} Versions)</summary>
                         <ul class="list-unstyled mt-2 mb-0 d-flex flex-column gap-2">
                             <li data-invoice-revision="{{ $financial['invoiceCurrentRevision'] }}">
                                 <div class="fw-medium">Revision {{ $financial['invoiceCurrentRevision'] }} · current · {{ $financial['invoiceTotal'] }}</div>
@@ -441,7 +439,7 @@
                                         @csrf
                                         {{-- Durable per-submit operation id: retries reuse this form instance; a new render is a new authorized refund. --}}
                                         <input type="hidden" name="refund_operation_id" value="{{ (string) Illuminate\Support\Str::uuid() }}">
-                                        <label class="visually-hidden" for="processor-refund-amount-{{ $entry['id'] }}">Refund amount</label>
+                                        <label class="visually-hidden" for="processor-refund-amount-{{ $entry['id'] }}">Refund Amount</label>
                                         <input
                                             id="processor-refund-amount-{{ $entry['id'] }}"
                                             name="amount"
@@ -451,7 +449,7 @@
                                             class="form-control form-control-sm ark-money"
                                             value="{{ $entry['refundableDecimal'] }}"
                                         >
-                                        <button type="submit" class="btn btn-sm btn-outline-primary">Refund card payment</button>
+                                        <button type="submit" class="btn btn-sm btn-outline-primary">Refund Card Payment</button>
                                     </form>
                                 @elseif (($financial['canManageLedgerEntries'] ?? false) && ! $entry['isVoided'] && in_array($entry['type'], ['deposit', 'payment', 'refund', 'store_credit'], true))
                                     <form
@@ -463,7 +461,7 @@
                                     >
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="btn btn-sm btn-outline-danger">Void entry</button>
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Void Entry</button>
                                     </form>
                                 @endif
                             @endcan

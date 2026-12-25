@@ -12,7 +12,7 @@
 
     <section class="ops-today__section" aria-labelledby="ops-morning-recommendations">
         <div class="ops-today__section-header">
-            <h2 id="ops-morning-recommendations" class="ops-today__section-title">Recommended next</h2>
+            <h2 id="ops-morning-recommendations" class="ops-today__section-title">Recommended Next</h2>
             <p class="ops-today__section-copy">Ranked by deterministic rules - not AI. Every row shows why it surfaced.</p>
         </div>
 
@@ -36,7 +36,7 @@
     </section>
 
     <details class="ops-morning-brief__manager">
-        <summary class="ops-morning-brief__manager-summary">ARK Manager brief</summary>
+        <summary class="ops-morning-brief__manager-summary">ARK Manager Brief</summary>
         @include('operations.today.partials.ai-panel', ['arkManagerBrief' => $arkManagerBrief])
     </details>
 </div>

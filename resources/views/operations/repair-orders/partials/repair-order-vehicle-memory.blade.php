@@ -8,7 +8,7 @@
 @if ($visitCards !== [] || $deferredItems !== [])
     <div class="row g-2 mt-2" data-vehicle-memory>
         <div class="col-6" data-vehicle-memory-visits>
-            <div class="subheader mb-1">Previous visits</div>
+            <div class="subheader mb-1">Previous Visits</div>
             <div class="list-group" role="list">
                 @forelse ($visitCards as $visit)
                     <button

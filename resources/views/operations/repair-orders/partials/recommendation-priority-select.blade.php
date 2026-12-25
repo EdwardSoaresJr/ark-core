@@ -15,7 +15,7 @@
 
 <select id="{{ $inputId }}" name="{{ $fieldName }}" class="{{ $selectClass }}">
     @if ($allowEmpty)
-        <option value="" @selected($selected === '' || $selected === null)>No priority</option>
+        <option value="" @selected($selected === '' || $selected === null)>No Priority</option>
     @endif
     @foreach (RecommendationPriority::cases() as $priority)
         <option value="{{ $priority->value }}" @selected($selected === $priority->value)>{{ $priority->staffLabel() }}</option>

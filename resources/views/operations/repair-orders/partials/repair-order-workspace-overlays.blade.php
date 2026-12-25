@@ -46,23 +46,23 @@
                 <div class="modal-content">
                     <div class="modal-header flex-wrap gap-2">
                         <div>
-                            <h5 class="modal-title" id="ro-history-title">Vehicle history</h5>
+                            <h5 class="modal-title" id="ro-history-title">Vehicle History</h5>
                             <div class="small text-secondary" data-history-scope-label>
                                 <span x-show="scope === 'vehicle'">This vehicle only: {{ $repairOrder->vehicle?->display_name }}</span>
                                 <span x-show="scope === 'customer'" x-cloak>Customer account (fleet): every vehicle for {{ $repairOrder->customer->name }}</span>
                             </div>
                         </div>
                         <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
-                            <div class="btn-group" role="group" aria-label="History scope">
-                                <button type="button" class="btn btn-sm" :class="{ 'btn-primary': scope === 'vehicle' }" @click="setScope('vehicle')" data-history-scope="vehicle">This vehicle</button>
-                                <button type="button" class="btn btn-sm" :class="{ 'btn-primary': scope === 'customer' }" @click="setScope('customer')" data-history-scope="customer">Customer account (fleet)</button>
+                            <div class="btn-group" role="group" aria-label="History Scope">
+                                <button type="button" class="btn btn-sm" :class="{ 'btn-primary': scope === 'vehicle' }" @click="setScope('vehicle')" data-history-scope="vehicle">This Vehicle</button>
+                                <button type="button" class="btn btn-sm" :class="{ 'btn-primary': scope === 'customer' }" @click="setScope('customer')" data-history-scope="customer">Customer Account (Fleet)</button>
                             </div>
-                            <input type="search" class="form-control form-control-sm" style="width: 14rem;" placeholder="Search this tab" aria-label="Search history" x-model="q" @input="searchChanged()">
-                            <button type="button" class="btn-close" aria-label="Close history" @click="close()"></button>
+                            <input type="search" class="form-control form-control-sm" style="width: 14rem;" placeholder="Search this tab" aria-label="Search History" x-model="q" @input="searchChanged()">
+                            <button type="button" class="btn-close" aria-label="Close History" @click="close()"></button>
                         </div>
                     </div>
                     <div class="modal-body">
-                        <ul class="nav nav-tabs mb-3" role="tablist" aria-label="History sections">
+                        <ul class="nav nav-tabs mb-3" role="tablist" aria-label="History Sections">
                             @foreach ($historyTabs as $tabKey => $historyTab)
                                 <li class="nav-item" role="presentation">
                                     <button type="button" class="nav-link" :class="{ active: tab === '{{ $tabKey }}' }" role="tab" @click="setTab('{{ $tabKey }}')" data-history-tab-button="{{ $tabKey }}">
@@ -74,23 +74,23 @@
                         </ul>
                         <div class="row g-2 align-items-end mb-3" x-show="filtersApply" x-cloak data-history-filters>
                             <div class="col-6 col-md-3">
-                                <label class="form-label small mb-0" for="history-from">From date</label>
+                                <label class="form-label small mb-0" for="history-from">From Date</label>
                                 <input type="date" class="form-control form-control-sm" id="history-from" x-model="from" @change="filtersChanged()">
                             </div>
                             <div class="col-6 col-md-3">
-                                <label class="form-label small mb-0" for="history-to">To date</label>
+                                <label class="form-label small mb-0" for="history-to">To Date</label>
                                 <input type="date" class="form-control form-control-sm" id="history-to" x-model="to" @change="filtersChanged()">
                             </div>
                             <div class="col-6 col-md-2">
-                                <label class="form-label small mb-0" for="history-mileage-min">Min mileage</label>
+                                <label class="form-label small mb-0" for="history-mileage-min">Min Mileage</label>
                                 <input type="number" min="0" inputmode="numeric" class="form-control form-control-sm" id="history-mileage-min" x-model="mileageMin" @input="filtersChanged()">
                             </div>
                             <div class="col-6 col-md-2">
-                                <label class="form-label small mb-0" for="history-mileage-max">Max mileage</label>
+                                <label class="form-label small mb-0" for="history-mileage-max">Max Mileage</label>
                                 <input type="number" min="0" inputmode="numeric" class="form-control form-control-sm" id="history-mileage-max" x-model="mileageMax" @input="filtersChanged()">
                             </div>
                             <div class="col-12 col-md-2">
-                                <button type="button" class="btn btn-sm w-100" x-show="filtersActive" x-cloak @click="clearFilters()" data-history-clear-filters>Clear filters</button>
+                                <button type="button" class="btn btn-sm w-100" x-show="filtersActive" x-cloak @click="clearFilters()" data-history-clear-filters>Clear Filters</button>
                             </div>
                         </div>
                         <div class="alert py-2 small" :class="'alert-' + messageTone" x-show="message" x-text="message" x-cloak role="status"></div>
@@ -126,7 +126,7 @@
             <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h5 class="modal-title" id="ro-contacts-title">Contacts for {{ $repairOrder->customer->name }}</h5>
+                        <h5 class="modal-title" id="ro-contacts-title">Contacts For {{ $repairOrder->customer->name }}</h5>
                         <button type="button" class="btn-close" aria-label="Close" @click="$store.roOverlay.close()"></button>
                     </div>
                     <div class="modal-body" data-ro-contacts-modal-body>
@@ -148,7 +148,7 @@
                     @csrf
                     <input type="hidden" name="communication_type" value="advisor_note">
                     <div class="modal-header">
-                        <h5 class="modal-title" id="ro-activity-title">Log activity</h5>
+                        <h5 class="modal-title" id="ro-activity-title">Log Activity</h5>
                         <button type="button" class="btn-close" aria-label="Close" @click="$store.roOverlay.close()"></button>
                     </div>
                     <div class="modal-body">
@@ -166,26 +166,26 @@
                             <div class="col-6">
                                 <label class="form-label" for="activity-channel">How</label>
                                 <select class="form-select" id="activity-channel" name="channel" required>
-                                    <option value="phone">Phone call</option>
+                                    <option value="phone">Phone Call</option>
                                     <option value="email">Email</option>
-                                    <option value="in_person">In person</option>
+                                    <option value="in_person">In Person</option>
                                     <option value="internal">Other</option>
                                 </select>
                             </div>
                             <div class="col-6">
                                 <label class="form-label" for="activity-direction">Direction</label>
                                 <select class="form-select" id="activity-direction" name="direction" required>
-                                    <option value="outbound">We contacted them</option>
-                                    <option value="inbound">They contacted us</option>
+                                    <option value="outbound">We Contacted Them</option>
+                                    <option value="inbound">They Contacted Us</option>
                                 </select>
                             </div>
                         </div>
-                        <label class="form-label" for="activity-summary">What happened</label>
+                        <label class="form-label" for="activity-summary">What Happened</label>
                         <textarea class="form-control" id="activity-summary" name="summary" rows="3" maxlength="1000" required placeholder="Claim approved up to $850, authorization # given."></textarea>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn" @click="$store.roOverlay.close()">Cancel</button>
-                        <button type="submit" class="btn btn-primary">Log activity</button>
+                        <button type="submit" class="btn btn-primary">Log Activity</button>
                     </div>
                 </form>
             </div>
@@ -197,7 +197,7 @@
         <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="ro-correspondence-title">Correspondence on this repair order</h5>
+                    <h5 class="modal-title" id="ro-correspondence-title">Correspondence on This Repair Order</h5>
                     <button type="button" class="btn-close" aria-label="Close" @click="$store.roOverlay.close()"></button>
                 </div>
                 <div class="modal-body">

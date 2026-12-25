@@ -18,7 +18,7 @@
 
     <div x-show="open" x-cloak class="mt-2 w-full basis-full space-y-2 rounded-sm border border-slate-200 bg-white p-2">
         <label class="block text-[11px] font-semibold text-slate-600">
-            Search customer
+            Search Customer
             <input
                 x-ref="searchInput"
                 x-model="query"
@@ -43,7 +43,7 @@
                 @click="submitLink()"
                 :disabled="linking"
             >
-                <span x-show="! linking">Confirm link</span>
+                <span x-show="! linking">Confirm Link</span>
                 <span x-show="linking" x-cloak>Linking…</span>
             </button>
             <button type="button" class="ops-call-queue__action ops-call-queue__action--ghost" @click="clearSelection()">

@@ -17,7 +17,7 @@
     $urgent = (bool) ($urgent ?? false);
 @endphp
 {{-- One Inbox menu at every width: channels with how many need attention; red only while a call is live. --}}
-<nav class="nav-item" aria-label="Communications by channel" data-ark-channel-strip>
+<nav class="nav-item" aria-label="Communications by Channel" data-ark-channel-strip>
     <div class="dropdown">
         <a
             href="#"
@@ -38,7 +38,7 @@
             @endif
         </a>
         <div class="dropdown-menu dropdown-menu-end dropdown-menu-arrow">
-            <span class="dropdown-header">Inbox · need attention</span>
+            <span class="dropdown-header">Inbox · Need Attention</span>
             @foreach ($comms_channel_tabs as $tab)
                 <a href="{{ $tab['url'] }}" class="dropdown-item" data-ark-inbox-channel="{{ $tab['slug'] }}">
                     @if (filled($tab['icon'] ?? null))
@@ -46,14 +46,14 @@
                     @endif
                     {{ $tab['filter_label'] ?? $tab['label'] }}
                     @if ($tab['count'] > 0)
-                        <span class="badge bg-secondary-lt ms-auto">{{ $tab['count'] }}<span class="visually-hidden"> need attention</span></span>
+                        <span class="badge bg-secondary-lt ms-auto">{{ $tab['count'] }}<span class="visually-hidden"> Need Attention</span></span>
                     @endif
                 </a>
             @endforeach
             <div class="dropdown-divider"></div>
             <a href="#" class="dropdown-item" data-ops-global-search-open>
                 <x-tabler.icon name="search" class="me-2 text-secondary" />
-                Search conversations
+                Search Conversations
             </a>
         </div>
     </div>
@@ -62,7 +62,7 @@
 <section @class([
     'ops-home-band ops-home-band--comms' => $variant === 'band',
     'ops-topbar-comms' => $variant === 'topbar',
-]) aria-label="Communications by channel">
+]) aria-label="Communications by Channel">
     <h3 class="sr-only">Communications</h3>
 
     <div class="ops-comms-channel-strip">
@@ -89,7 +89,7 @@
                                 -
                             @endif
                         @elseif ($tab['slug'] === 'all')
-                            {{ $tab['count'] > 0 ? 'Needs attention' : 'Open queue' }}
+                            {{ $tab['count'] > 0 ? 'Needs attention' : 'Open Queue' }}
                         @else
                             {{ $tab['count'] > 0 ? 'Needs attention' : 'Clear' }}
                         @endif

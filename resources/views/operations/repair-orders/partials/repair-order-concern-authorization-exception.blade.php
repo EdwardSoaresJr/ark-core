@@ -52,7 +52,7 @@
                                             class="modal-title"
                                             x-show="mode === 'record'"
                                         >
-                                            Record work exception
+                                            Record Work Exception
                                         </h2>
                                         <div class="small text-secondary" x-show="mode === 'record'" id="authorization-exception-record-help-{{ $concern->id }}">
                                             This documents an internal basis for proceeding. It does not record customer approval.
@@ -65,7 +65,7 @@
                                             x-show="mode === 'inspect'"
                                             x-cloak
                                         >
-                                            Work exception
+                                            Work Exception
                                         </h2>
                                     @endif
                                 </div>
@@ -92,7 +92,7 @@
                                                 required
                                                 @if ($reopenException && $errors->has('reason')) aria-invalid="true" @endif
                                             >
-                                                <option value="" @selected($selectedReason === '')>Select a basis</option>
+                                                <option value="" @selected($selectedReason === '')>Select a Basis</option>
                                                 @foreach (App\Ark\Operations\RepairOrders\AuthorizationExceptionReason::cases() as $reason)
                                                     <option value="{{ $reason->value }}" @selected($selectedReason === $reason->value)>{{ $reason->label() }}</option>
                                                 @endforeach
@@ -100,7 +100,7 @@
                                         </div>
 
                                         <fieldset class="mb-3">
-                                            <legend class="form-label">Work this covers</legend>
+                                            <legend class="form-label">Work This Covers</legend>
                                             <div class="list-group" data-authorization-exception-lines>
                                                 @foreach ($exceptionLines as $line)
                                                     @php
@@ -126,7 +126,7 @@
                                             </div>
                                         </fieldset>
 
-                                        <label class="form-label" for="authorization-exception-note-{{ $concern->id }}">What this covers and why</label>
+                                        <label class="form-label" for="authorization-exception-note-{{ $concern->id }}">What This Covers and Why</label>
                                         <textarea
                                             id="authorization-exception-note-{{ $concern->id }}"
                                             name="note"
@@ -155,7 +155,7 @@
                                         </div>
                                     @endif
                                     <button type="button" class="btn" @click="close()">Cancel</button>
-                                    <button type="submit" form="authorization-exception-form-{{ $concern->id }}" class="btn btn-primary" :disabled="submitting">Record exception</button>
+                                    <button type="submit" form="authorization-exception-form-{{ $concern->id }}" class="btn btn-primary" :disabled="submitting">Record Exception</button>
                                 </div>
                             @endif
 
@@ -180,7 +180,7 @@
                                                     @endif
                                                 </div>
                                                 <p class="mt-2" style="white-space: pre-wrap">{{ $exception->note }}</p>
-                                                <div class="subheader mb-1">Covered work</div>
+                                                <div class="subheader mb-1">Covered Work</div>
                                                 <ul class="list-unstyled mb-0 small">
                                                     @foreach ($exception->lineIds() as $lineId)
                                                         @php

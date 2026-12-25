@@ -4,7 +4,7 @@
         ->map(fn ($type) => $type instanceof App\Ark\Operations\RepairOrders\RepairOrderLineType ? $type : App\Ark\Operations\RepairOrders\RepairOrderLineType::from($type));
 @endphp
 
-<div class="ops-line-type-picker" role="group" aria-label="Add supporting line">
+<div class="ops-line-type-picker" role="group" aria-label="Add Supporting Line">
     <input type="hidden" name="type" :value="type">
     <div class="ops-line-type-picker__buttons">
         @foreach ($allowedTypes as $allowedType)

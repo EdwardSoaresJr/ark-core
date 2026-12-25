@@ -46,7 +46,7 @@ test('today route still renders the today dashboard tab', function () {
         ->get(route('operations.today'))
         ->assertOk()
         ->assertSee('Shop Dashboard')
-        ->assertSee('Estimates to finish')
+        ->assertSee('Estimates to Finish')
         ->assertSeeInOrder([
             'class="nav-link active"',
             '>Today</a>',
@@ -61,10 +61,10 @@ test('scoreboard tab renders the existing scoreboard and the old url stays compa
     $this->actingAs($advisor)
         ->get(route('operations.owner.scoreboard'))
         ->assertOk()
-        ->assertSee('Shop scoreboard')
+        ->assertSee('Shop Scoreboard')
         ->assertSee('Dollar close')
-        ->assertSee('Authorized backlog')
-        ->assertSee('Not authorized')
+        ->assertSee('Authorized Backlog')
+        ->assertSee('Not Authorized')
         ->assertSeeInOrder([
             '>Today</a>',
             'class="nav-link active"',
@@ -106,7 +106,7 @@ test('dashboard tabs follow existing scoreboard permissions', function () {
     $this->actingAs($operational)
         ->get(route('operations.owner.scoreboard'))
         ->assertOk()
-        ->assertSee('Shop scoreboard')
+        ->assertSee('Shop Scoreboard')
         ->assertSee('ROs / open day')
         ->assertDontSee('Dollar close')
         ->assertSeeInOrder([

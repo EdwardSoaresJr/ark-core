@@ -33,7 +33,7 @@
                 <span class="fw-medium">{{ $currentDisposition->decisionLabel() }}</span>
             </button>
             <div class="dropdown-menu">
-                <h6 class="dropdown-header">Customer decision</h6>
+                <h6 class="dropdown-header">Customer Decision</h6>
                 @foreach (App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition::cases() as $disposition)
                     @php $isCurrent = $disposition === $currentDisposition; @endphp
                     {{-- Re-saving the current decision would re-record the approved scope, so it only closes the menu. --}}

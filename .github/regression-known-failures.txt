@@ -21,30 +21,8 @@ tests/Feature/Communications/CommunicationsAttentionTuningTest.php::dismissed ma
 tests/Feature/Communications/CommunicationsContextTest.php::a hosted repair order send does not write a second core message
 tests/Feature/Communications/CommunicationsQueueWorkspaceCutTest.php::explicit open loads the existing relationship workspace
 tests/Feature/Communications/CommunicationsQueueWorkspaceCutTest.php::waiting queue does not auto-open the relationship workspace
-tests/Feature/Communications/CommunicationsShopWorkspaceTest.php::adding phone to legacy workstation without extension assigns extension automatically
-tests/Feature/Communications/CommunicationsShopWorkspaceTest.php::adding phone to workstation opens device workspace without server error
-tests/Feature/Communications/CommunicationsShopWorkspaceTest.php::assign extension rejects real conflict without mutating either workstation
-tests/Feature/Communications/CommunicationsShopWorkspaceTest.php::creating workstation auto-assigns extension and advances to phone step
-tests/Feature/Communications/CommunicationsShopWorkspaceTest.php::device projection preview stays hidden from non master admins
-tests/Feature/Communications/CommunicationsShopWorkspaceTest.php::device provisioning controls stay hidden from non master admins
-tests/Feature/Communications/CommunicationsShopWorkspaceTest.php::device provisioning generates downloadable config without exposing credentials in ui
-tests/Feature/Communications/CommunicationsShopWorkspaceTest.php::device workspace surfaces provisioning observability for bench certification
-tests/Feature/Communications/CommunicationsShopWorkspaceTest.php::device workspace tells operational truth without transport details
-tests/Feature/Communications/CommunicationsShopWorkspaceTest.php::ensure extension reclaims legacy orphan extension row for same number
-tests/Feature/Communications/CommunicationsShopWorkspaceTest.php::incoming routing updates ring targets by person not extension
-tests/Feature/Communications/CommunicationsShopWorkspaceTest.php::person workspace lists assigned devices with name-only add form
-tests/Feature/Communications/CommunicationsShopWorkspaceTest.php::settings manager can remove a communication device and return to voice setup
-tests/Feature/Communications/CommunicationsShopWorkspaceTest.php::shop communications answers whether the shop can communicate
-tests/Feature/Communications/CommunicationsShopWorkspaceTest.php::shop communications manual device entry is limited to master admin support
-tests/Feature/Communications/CommunicationsShopWorkspaceTest.php::shop communications projects live calls in todays coverage
-tests/Feature/Communications/CommunicationsShopWorkspaceTest.php::shop communications shows setup in progress when workstation lacks phone path
-tests/Feature/Communications/CommunicationsShopWorkspaceTest.php::shop communications surfaces attention when a device is offline
-tests/Feature/Communications/CommunicationsShopWorkspaceTest.php::store communication device persists normalized mac and resolved model
-tests/Feature/Communications/CommunicationsShopWorkspaceTest.php::store communication device rejects duplicate mac with validation error
-tests/Feature/Communications/CommunicationsShopWorkspaceTest.php::store communication device rejects invalid mac with validation error
 tests/Feature/Communications/CommunicationsWorkspaceOutboundCallTest.php::handled call stays in inbox with full thread including outbound messages
 tests/Feature/Communications/CommunicationsWorkspaceShellTest.php::attention workspace thread renders inbound mms image attachments
-tests/Feature/Communications/CommunicationsWorkspaceShellTest.php::stations and phones pages render in the Tabler shell with their forms
 tests/Feature/Communications/CommunicationsWorkspaceSprintTest.php::advisor reply records first contact and keeps Needs attention until follow-up
 tests/Feature/Communications/CommunicationsWorkspaceSprintTest.php::conversation thread send payment records sms on the active conversation
 tests/Feature/Communications/CommunicationsWorkspaceSprintTest.php::customer inbound sms returns conversation to needs attention
@@ -78,8 +56,6 @@ tests/Feature/Operations/ArkManagerTest.php::work page renders ark manager brief
 tests/Feature/Operations/CommsPressureGateTest.php::comms escalation texts active advisors after delay
 tests/Feature/Operations/CommunicationsChannelSettingsTest.php::legacy messenger settings url redirects away from removed core transport ui
 tests/Feature/Operations/CommunicationsQueueTest.php::handled call disappears from needs attention
-tests/Feature/Operations/CommunicationsQueueTest.php::sidebar does not show retired intake queue nav
-tests/Feature/Operations/CommunicationsQueueTest.php::work home shows communications metric without queue sections
 tests/Feature/Operations/CommunicationsQuickReplyTemplatesTest.php::communications settings can add and delete canned responses
 tests/Feature/Operations/ConversationContextPanelTest.php::estimate review renders relationship context with fleet open ros
 tests/Feature/Operations/ConversationQuickReplyTest.php::customer hub shows text customer affordance when no conversation history
@@ -127,10 +103,8 @@ tests/Feature/Operations/SendInspectionLinkTest.php::hosted platform inspection 
 tests/Feature/Operations/ShopInternalMailerTest.php::broken postmark mailer falls back to log when no core token exists
 tests/Feature/Operations/ShopInternalMailerTest.php::connected shop does not apply leftover postmark tokens to laravel mail
 tests/Feature/Operations/ShopInternalMailerTest.php::disconnected shop keeps postmark when a core token exists
-tests/Feature/Operations/TablerShellComponentsTest.php::an ARKademy page keeps the legacy shell components
 tests/Feature/Operations/TechRoProductionLandingTest.php::advisor and admin keep estimate review on show
 tests/Feature/Operations/TechRoProductionLandingTest.php::multi-role advisor technician keeps estimate review
-tests/Feature/Operations/TodaySurfaceTest.php::technician lens still surfaces assigned work lanes
 tests/Feature/Operations/VehicleIntelligenceProviderTest.php::partstech and nhtsa payloads normalize to the same canonical key
 tests/Feature/Operations/VehicleIntelligenceProviderTest.php::vehicle intelligence decodes plate via partstech and enriches from vin when returned
 tests/Feature/Operations/VehicleIntelligenceProviderTest.php::vehicle intelligence merges nhtsa only into missing partstech fields

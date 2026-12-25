@@ -117,7 +117,7 @@
             </div>
             <div class="d-flex align-items-center gap-2 mt-2">
                 <a href="{{ $builderUrl }}" class="text-decoration-none" data-job-card-status data-job-card-status-tone="{{ $chip?->tone ?? 'none' }}">
-                    <x-tabler.status-badge :tone="filled($chip?->statusColor) ? \App\Ark\Operations\RepairOrders\Status\RepairOrderStatusColor::chipTone($chip->statusColor) : ($chip?->tone ?? 'move')" data-job-card-status-label="label">{{ $statusLabel }}</x-tabler.status-badge>
+                    <x-tabler.status-badge :tone="filled($chip?->statusColor) ? \App\Ark\Operations\RepairOrders\Status\RepairOrderStatusColor::chipTone($chip->statusColor) : ($chip?->tone ?? 'move')" data-job-card-status-label="Label">{{ $statusLabel }}</x-tabler.status-badge>
                 </a>
                 <span @class(['ms-auto small', 'text-secondary' => ! in_array($attention, ['attention', 'critical'], true), 'text-warning' => $attention === 'attention', 'text-danger' => $attention === 'critical']) data-job-card-clock>{{ $clockDisplay }}</span>
             </div>

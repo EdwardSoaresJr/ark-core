@@ -80,7 +80,7 @@
                             @error('viscosity') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
                         <div class="col-6">
-                            <label class="form-label" for="quantity_qt">Quantity (qt)</label>
+                            <label class="form-label" for="quantity_qt">Quantity (Qt)</label>
                             <input
                                 id="quantity_qt"
                                 name="quantity_qt"
@@ -110,7 +110,7 @@
                     </div>
 
                     <fieldset class="mb-3">
-                        <legend class="form-label">Drain plug washer</legend>
+                        <legend class="form-label">Drain Plug Washer</legend>
                         <div class="form-selectgroup form-selectgroup-boxes d-flex flex-column">
                             @foreach ([
                                 MaintenanceWasherState::Installed,
@@ -154,7 +154,7 @@
 
                     <label class="form-check mb-0">
                         <input type="checkbox" class="form-check-input" name="reset_reminder" value="1" @checked(old('reset_reminder', $service->reset_reminder))>
-                        <span class="form-check-label">Reset maintenance reminder</span>
+                        <span class="form-check-label">Reset Maintenance Reminder</span>
                     </label>
                 </div>
 

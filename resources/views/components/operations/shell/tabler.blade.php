@@ -9,7 +9,7 @@
 @endphp
 
 <div class="page">
-    <aside class="navbar navbar-vertical navbar-expand-lg d-print-none" data-bs-theme="dark" aria-label="Primary operations">
+    <aside class="navbar navbar-vertical navbar-expand-lg d-print-none" data-bs-theme="dark" aria-label="Primary Operations">
         <div class="container-fluid">
             {{-- Mobile hamburger lives in the global top bar so placement stays consistent. --}}
             <div class="navbar-brand">
@@ -84,7 +84,7 @@
                         data-bs-target="#ark-sidebar-menu"
                         aria-controls="ark-sidebar-menu"
                         aria-expanded="false"
-                        aria-label="Toggle navigation"
+                        aria-label="Toggle Navigation"
                     >
                         <span class="navbar-toggler-icon"></span>
                     </button>
@@ -93,8 +93,8 @@
                         class="btn btn-icon d-none d-lg-inline-flex"
                         data-bs-toggle="sidebar-folded"
                         aria-pressed="false"
-                        aria-label="Collapse sidebar"
-                        title="Collapse sidebar"
+                        aria-label="Collapse Sidebar"
+                        title="Collapse Sidebar"
                     >
                         <x-tabler.icon name="layout-sidebar" />
                     </button>
@@ -153,12 +153,12 @@
                                 Training snoozed for {{ session('learn_snoozed.hours') }} hours - back at <strong>{{ session('learn_snoozed.until_label') }}</strong>.
                             @endif
                         </div>
-                        <a href="{{ \App\Ark\Operations\Learn\ArkademyUrls::staffNavUrl() }}" class="alert-link">Resume guides</a>
+                        <a href="{{ \App\Ark\Operations\Learn\ArkademyUrls::staffNavUrl() }}" class="alert-link">Resume Guides</a>
                         @if ($learnTrainingSnooze && ($canSnoozeTraining ?? false))
                             <form method="POST" action="{{ route('operations.learn.progress.snooze') }}">
                                 @csrf
                                 <button type="submit" class="btn btn-sm">
-                                    Snooze {{ \App\Ark\Operations\Learn\LearnArkCurriculum::SNOOZE_HOURS }}h more
+                                    Snooze {{ \App\Ark\Operations\Learn\LearnArkCurriculum::SNOOZE_HOURS }}H More
                                 </button>
                             </form>
                         @endif

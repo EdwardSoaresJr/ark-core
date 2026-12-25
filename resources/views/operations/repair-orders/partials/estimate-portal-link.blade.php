@@ -77,7 +77,7 @@
                 },
             }"
         >
-            <div class="subheader">Customer portal link</div>
+            <div class="subheader">Customer Portal Link</div>
             <p class="small text-secondary mb-2">Share this link so the customer can approve recommended work on this estimate.</p>
             <div class="btn-list">
                 @if ($canSendPortal)
@@ -151,7 +151,7 @@
                             </div>
                             <div class="btn-list mt-2">
                                 <a :href="addVinUrl" class="btn btn-sm" @click="cancelVinWarning()">Add VIN</a>
-                                <button type="button" class="btn btn-sm btn-warning" @click="continueWithoutVin()">Continue anyway</button>
+                                <button type="button" class="btn btn-sm btn-warning" @click="continueWithoutVin()">Continue Anyway</button>
                             </div>
                         </div>
                         <div x-show="error" x-cloak class="alert alert-danger mt-2 mb-0" role="alert">
@@ -165,7 +165,7 @@
                         <div class="fw-bold">Send Portal unavailable</div>
                         <div class="small">{{ $portalSendBlockedReason }}</div>
                         @if ($portalSendBlockedReason === \App\Ark\Operations\RepairOrders\RepairOrder::ESTIMATE_SEND_DRAFT_ONLY_MESSAGE)
-                            <a href="{{ $repairOrder->estimateConcernReviewUrl() }}" class="d-inline-block mt-1 fw-bold">Review concerns</a>
+                            <a href="{{ $repairOrder->estimateConcernReviewUrl() }}" class="d-inline-block mt-1 fw-bold">Review Concerns</a>
                         @endif
                     </div>
                 @endif
@@ -179,7 +179,7 @@
                     :disabled="copying"
                     @click="copyPortalLink()"
                 >
-                    <span x-show="! copying && ! copied">Copy portal link</span>
+                    <span x-show="! copying && ! copied">Copy Portal Link</span>
                     <span x-show="copying" x-cloak>Copying…</span>
                     <span x-show="copied" x-cloak>Copied</span>
                 </button>
@@ -188,17 +188,13 @@
                     target="_blank"
                     rel="noopener noreferrer"
                     class="btn btn-sm"
-                >
-                    Preview customer estimate
-                </a>
+                >Preview Customer Estimate</a>
                 <a
                     href="{{ $vehicleHistoryUrl }}"
                     target="_blank"
                     rel="noopener noreferrer"
                     class="btn btn-sm"
-                >
-                    View vehicle history
-                </a>
+                >View Vehicle History</a>
                 @unless ($isTerminal ?? false)
                     <div class="dropdown d-inline">
                         <button
@@ -206,14 +202,14 @@
                             class="btn btn-sm dropdown-toggle"
                             data-bs-toggle="dropdown"
                             aria-expanded="false"
-                            aria-label="More estimate sharing actions"
+                            aria-label="More Estimate Sharing Actions"
                         >
                             More
                         </button>
                         <div class="dropdown-menu">
                             <form method="post" action="{{ route('operations.repair-orders.customer-access.revoke', $repairOrder) }}">
                                 @csrf
-                                <button type="submit" class="dropdown-item">Revoke customer access</button>
+                                <button type="submit" class="dropdown-item">Revoke Customer Access</button>
                             </form>
                         </div>
                     </div>

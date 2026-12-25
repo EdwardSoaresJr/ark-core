@@ -148,8 +148,8 @@ test('admin can open operational observations debug screen', function (): void {
     $this->actingAs($admin)
         ->get(route('operations.observations.index'))
         ->assertOk()
-        ->assertSee('Operational observations', false)
-        ->assertSee('Observation layer', false);
+        ->assertSee('Operational Observations', false)
+        ->assertSee('Observation Layer', false);
 });
 
 test('advisor cannot open operational observations debug screen', function (): void {

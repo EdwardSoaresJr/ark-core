@@ -9,7 +9,7 @@
     $waived = (bool) ($financial['depositWaived'] ?? false);
     $primaryCents = $requestedCents > 0 ? $requestedCents : $suggestedCents;
     $primaryLabel = $requestedCents > 0 ? 'Requested deposit' : 'Suggested deposit';
-    $policyLabel = (string) ($financial['depositPolicyLabel'] ?? 'Manually requested');
+    $policyLabel = (string) ($financial['depositPolicyLabel'] ?? 'Manually Requested');
     $inherited = (bool) ($financial['depositPolicyInherited'] ?? true);
     $showCollect = ($financial['canRecordManualDeposit'] ?? false) || ($financial['canTakePaymentCapture'] ?? false);
     $collectInDepositSection = $showCollect && ! ($financial['canRecordPayment'] ?? false);
@@ -74,7 +74,7 @@
                 class="btn btn-outline-primary btn-sm"
                 data-ops-deposit-manage-open="deposit-manage-template-{{ $repairOrder->repair_order_id }}"
             >
-                Manage deposit
+                Manage Deposit
             </button>
         @endif
     </div>

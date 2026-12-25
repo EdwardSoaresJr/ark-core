@@ -1,5 +1,5 @@
 @if ($cockpit->hotCards !== [])
-    <nav class="ops-advisor-home-hot" aria-label="Look at first">
+    <nav class="ops-advisor-home-hot" aria-label="Look at First">
         <span class="ops-advisor-home-hot__label">Look at first</span>
         <div class="ops-advisor-home-hot__track">
             @foreach ($cockpit->hotCards as $hot)

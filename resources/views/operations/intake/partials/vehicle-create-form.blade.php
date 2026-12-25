@@ -45,7 +45,7 @@
                     value="{{ old('plate') }}"
                     autocomplete="off"
                     autocapitalize="characters"
-                    placeholder="License plate"
+                    placeholder="License Plate"
                     class="form-control"
                 >
                 <input
@@ -55,12 +55,12 @@
                     autocomplete="off"
                     autocapitalize="characters"
                     placeholder="ST"
-                    aria-label="Plate state"
+                    aria-label="Plate State"
                     class="form-control flex-grow-0 w-auto"
                     size="3"
                 >
                 <button type="button" @click="decodePlate($event)" :disabled="decoding" class="btn">
-                    <span x-show="!decoding">Decode plate</span>
+                    <span x-show="!decoding">Decode Plate</span>
                     <span x-show="decoding" x-cloak>Decoding…</span>
                 </button>
             </div>
@@ -101,7 +101,7 @@
             <input id="intake-vehicle-color" name="color" value="{{ old('color') }}" placeholder="Optional" class="form-control">
         </div>
         <div class="col-6">
-            <label for="intake-vehicle-nickname" class="form-label">Tag / nickname</label>
+            <label for="intake-vehicle-nickname" class="form-label">Tag / Nickname</label>
             <input id="intake-vehicle-nickname" name="nickname" value="{{ old('nickname') }}" placeholder="Optional" class="form-control">
         </div>
         @if ($errors->hasAny(['year', 'make', 'model', 'vin']))

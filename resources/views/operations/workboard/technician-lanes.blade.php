@@ -90,7 +90,7 @@
                                     <div class="d-flex align-items-baseline gap-2">
                                         <a href="{{ route('operations.repair-orders.show', $repairOrder) }}" class="fw-bold text-reset text-truncate stretched-link" data-technician-board-card-link>{{ $repairOrder->vehicle->display_name }}</a>
                                         @if ($estimateTotalLabel)
-                                            <span class="ms-auto fw-bold ark-money text-nowrap" title="Estimate total">{{ $estimateTotalLabel }}</span>
+                                            <span class="ms-auto fw-bold ark-money text-nowrap" title="Estimate Total">{{ $estimateTotalLabel }}</span>
                                         @endif
                                     </div>
                                     <div class="small text-secondary text-truncate">
@@ -128,7 +128,7 @@
                                             class="btn btn-sm w-100 mt-2 position-relative z-2"
                                             x-on:click.stop
                                             data-inspection-capture-cta
-                                        >Record finding</a>
+                                        >Record Finding</a>
                                     @endif
                                 </div>
                             </article>

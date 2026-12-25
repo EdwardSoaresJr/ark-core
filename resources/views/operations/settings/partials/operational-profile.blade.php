@@ -4,7 +4,7 @@
 @endphp
 
 <div data-settings-operational-profile>
-    <h3 class="mb-1">Shop profile</h3>
+    <h3 class="mb-1">Shop Profile</h3>
     <p class="text-secondary small">
         Defaults only - not a different product. Applying a profile updates appointments, Check In visit mode, and printing.
         Staff-based solo behavior still comes from who is on the roster.
@@ -47,7 +47,7 @@
 
         <div class="d-flex justify-content-end border-top pt-3 mt-3">
             <button type="submit" class="btn btn-primary">
-                Apply profile defaults
+                Apply Profile Defaults
             </button>
         </div>
     </form>

@@ -38,7 +38,7 @@
                                 $itemId = 'inspection-item-'.$template['id'].'-'.$category['id'].'-'.$item['id'];
                             @endphp
                             <div class="list-group-item">
-                                <label for="{{ $itemId }}" class="visually-hidden">Checklist item</label>
+                                <label for="{{ $itemId }}" class="visually-hidden">Checklist Item</label>
                                 <input
                                     id="{{ $itemId }}"
                                     type="text"
@@ -53,7 +53,7 @@
                                     </label>
                                     <label class="form-check mb-0">
                                         <input type="checkbox" name="{{ $itemField }}[requires_photo]" value="1" @checked($item['requires_photo']) class="form-check-input">
-                                        <span class="form-check-label">Photo required</span>
+                                        <span class="form-check-label">Photo Required</span>
                                     </label>
                                 </div>
                                 @if (($item['measurement_slots'] ?? []) !== [])
@@ -65,14 +65,14 @@
                                                         type="text"
                                                         name="{{ $itemField }}[slots][{{ $slotIndex }}][name]"
                                                         value="{{ $slot['name'] }}"
-                                                        aria-label="Measurement name"
+                                                        aria-label="Measurement Name"
                                                         class="form-control form-control-sm"
                                                     >
                                                 </div>
                                                 <div class="col-7 col-sm-4 col-md-3">
                                                     <select
                                                         name="{{ $itemField }}[slots][{{ $slotIndex }}][type]"
-                                                        aria-label="Measurement type"
+                                                        aria-label="Measurement Type"
                                                         class="form-select form-select-sm"
                                                     >
                                                         <option value="number" @selected(($slot['type'] ?? 'number') === 'number')>Number</option>
@@ -86,7 +86,7 @@
                                                         name="{{ $itemField }}[slots][{{ $slotIndex }}][unit]"
                                                         value="{{ $slot['unit'] }}"
                                                         placeholder="Unit"
-                                                        aria-label="Measurement unit"
+                                                        aria-label="Measurement Unit"
                                                         class="form-control form-control-sm"
                                                     >
                                                 </div>
@@ -106,7 +106,7 @@
 
     @if ($inspectionTemplates !== [])
         <div class="d-flex justify-content-end border-top pt-3">
-            <button type="submit" class="btn btn-primary">Save inspection checklists</button>
+            <button type="submit" class="btn btn-primary">Save Inspection Checklists</button>
         </div>
     @endif
 </form>

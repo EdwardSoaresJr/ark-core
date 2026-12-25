@@ -38,7 +38,7 @@
                 :action="route('operations.vehicles.search')"
                 :query="$query"
                 placeholder="Plate, VIN, year, make, model, nickname, or customer"
-                label="Search vehicles"
+                label="Search Vehicles"
                 :clear-url="$clearUrl"
                 :has-filters="$hasFilters ?? false"
                 :active-filter-count="$activeFilterCount"
@@ -60,9 +60,9 @@
                 <div class="col-12 col-md-4 col-xxl-auto">
                     <label for="vehicle-work" class="form-label">Work</label>
                     <select id="vehicle-work" name="work" class="form-select">
-                        <option value="">Any work</option>
+                        <option value="">Any Work</option>
                         <option value="open" @selected(($selectedWork ?? '') === 'open')>Open RO</option>
-                        <option value="idle" @selected(($selectedWork ?? '') === 'idle')>No open RO</option>
+                        <option value="idle" @selected(($selectedWork ?? '') === 'idle')>No Open RO</option>
                     </select>
                 </div>
 
@@ -78,7 +78,7 @@
             </x-tabler.search-filters>
 
             <x-tabler.collection-summary title="Vehicles" :paginator="$vehicles" :has-filters="$hasFilters ?? false" :clear-url="$clearUrl">
-                <x-tabler.layout-toggle :mode="$collectionLayoutMode" aria-label="Vehicles layout" class="ms-md-2" />
+                <x-tabler.layout-toggle :mode="$collectionLayoutMode" aria-label="Vehicles Layout" class="ms-md-2" />
             </x-tabler.collection-summary>
 
             @if ($vehicles->isEmpty())
@@ -97,7 +97,7 @@
                                 :sort="$collectionSort"
                                 :route-name="$routeName"
                                 :filter-query="$filterQuery"
-                                label="Sort vehicles"
+                                label="Sort Vehicles"
                                 :columns="['vehicle' => 'Vehicle', 'customer' => 'Owner', 'plate' => 'Plate', 'vin' => 'VIN', 'updated' => 'Updated']"
                             />
                         </x-slot:sort>

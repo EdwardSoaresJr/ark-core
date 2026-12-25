@@ -55,7 +55,7 @@
             @endphp
             @if (($playback['show_play_recording_action'] ?? false) && filled($playback['recording_url'] ?? null))
                 <div class="small fw-medium mt-1">Recording</div>
-                <audio controls preload="none" class="mw-100" aria-label="Call recording" data-comms-call-audio>
+                <audio controls preload="none" class="mw-100" aria-label="Call Recording" data-comms-call-audio>
                     <source src="{{ $playback['recording_url'] }}" type="audio/mpeg">
                 </audio>
             @elseif ($recordingState === 'pending')

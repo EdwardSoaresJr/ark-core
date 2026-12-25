@@ -89,7 +89,7 @@
                     @csrf
                     <input type="hidden" name="{{ App\Ark\Operations\RepairOrders\RepairOrderConcurrency::FIELD }}" value="{{ $estimateVersion }}">
                     <div>
-                        <label class="block text-[11px] font-medium text-slate-600" for="extra-quarts-{{ $oilService->id }}">Extra quarts</label>
+                        <label class="block text-[11px] font-medium text-slate-600" for="extra-quarts-{{ $oilService->id }}">Extra Quarts</label>
                         <input
                             id="extra-quarts-{{ $oilService->id }}"
                             name="quarts"
@@ -102,7 +102,7 @@
                         >
                     </div>
                     <div>
-                        <label class="block text-[11px] font-medium text-slate-600" for="extra-cost-{{ $oilService->id }}">Cost / qt</label>
+                        <label class="block text-[11px] font-medium text-slate-600" for="extra-cost-{{ $oilService->id }}">Cost / Qt</label>
                         <input
                             id="extra-cost-{{ $oilService->id }}"
                             name="cost_per_quart"
@@ -115,7 +115,7 @@
                         >
                     </div>
                     <button type="submit" class="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50">
-                        Add at cost
+                        Add at Cost
                     </button>
                     <p class="col-span-3 text-[11px] text-slate-500">
                         Beyond package - Part line at cost. Does not change the package price or Installed history.

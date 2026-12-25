@@ -243,7 +243,7 @@ test('a blank Military discount saves no override and inherits the built-in 10 p
     ]))
         ->assertOk()
         ->assertSee('data-billing-classes-shared', false)
-        ->assertSee('placeholder="No discount"', false)
+        ->assertSee('placeholder="No Discount"', false)
         ->assertDontSee('Uses the built-in 10% when blank. Enter 0 for no discount.', false)
         ->assertDontSee('id="financial-panel-billing-classes"', false);
 

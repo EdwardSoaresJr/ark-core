@@ -36,7 +36,7 @@ test('advisor can create a customer contact from an sms lead', function (): void
     $this->actingAs(actingAsLearnCurrentAdvisor())
         ->get(route('operations.leads.create-contact', $lead))
         ->assertOk()
-        ->assertSee('Create contact from SMS lead', false)
+        ->assertSee('Create Contact from SMS Lead', false)
         ->assertSee('(719) 689-8483', false);
 
     $this->actingAs(actingAsLearnCurrentAdvisor())

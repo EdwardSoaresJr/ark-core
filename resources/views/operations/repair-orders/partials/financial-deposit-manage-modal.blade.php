@@ -10,7 +10,7 @@
     >
         <div class="card-header align-items-start">
             <div style="min-width: 0">
-                <h2 id="deposit-manage-title-{{ $repairOrder->repair_order_id }}" class="card-title">Manage deposit</h2>
+                <h2 id="deposit-manage-title-{{ $repairOrder->repair_order_id }}" class="card-title">Manage Deposit</h2>
             </div>
             <button type="button" class="btn-close ms-auto" aria-label="Close" data-ops-deposit-breakdown-close data-ops-deposit-manage-close></button>
         </div>

@@ -90,8 +90,8 @@ function initDepositBreakdownDialog(mount) {
 
         if (requestVerb) {
             requestVerb.textContent = requestButton?.getAttribute('data-deposit-requested') === '1'
-                ? 'Update deposit'
-                : 'Request deposit';
+                ? 'Update Deposit'
+                : 'Request Deposit';
         }
 
         if (requestButton) {
@@ -100,7 +100,7 @@ function initDepositBreakdownDialog(mount) {
         }
 
         if (saveButton) {
-            saveButton.textContent = action === 'waive' ? 'Waive deposit' : 'Save changes';
+            saveButton.textContent = action === 'waive' ? 'Waive Deposit' : 'Save Changes';
         }
 
         if (actionField) {

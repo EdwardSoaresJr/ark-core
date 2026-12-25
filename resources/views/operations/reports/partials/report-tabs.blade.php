@@ -8,7 +8,7 @@
     ];
 @endphp
 
-<nav class="nav nav-pills mb-3" aria-label="Report sections" data-report-tabs>
+<nav class="nav nav-pills mb-3" aria-label="Report Sections" data-report-tabs>
     @foreach (OperationalReportTab::casesInDisplayOrder() as $tab)
         <a
             href="{{ route('operations.reports.operational', array_merge($reportQuery, ['tab' => $tab->value])) }}"

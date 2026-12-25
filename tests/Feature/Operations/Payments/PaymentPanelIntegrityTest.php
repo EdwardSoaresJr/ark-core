@@ -116,7 +116,7 @@ test('preferred processor recovery keeps the remaining ready processor visible',
     $this->get(route('operations.repair-orders.show', $repairOrder->fresh()))
         ->assertOk()
         ->assertSee('data-processor-preference-recovery', false)
-        ->assertSee('Use ARK Pay for future payments');
+        ->assertSee('Use ARK Pay For Future Payments');
 });
 
 test('ARK Pay unavailable recovery keeps Square visible without changing preference', function () {
@@ -146,7 +146,7 @@ test('ARK Pay unavailable recovery keeps Square visible without changing prefere
     $this->get(route('operations.repair-orders.show', $repairOrder->fresh()))
         ->assertOk()
         ->assertSee('ARK Pay is unavailable. Square is still available for this payment.')
-        ->assertSee('Use Square for future payments');
+        ->assertSee('Use Square For Future Payments');
 });
 
 test('neither processor ready keeps card collection closed', function () {

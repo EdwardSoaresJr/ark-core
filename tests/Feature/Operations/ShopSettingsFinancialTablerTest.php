@@ -89,7 +89,7 @@ test('financial rules is a tabler card outside the legacy island with every tab 
         ->and($xpath->query('.//*['.financialSettingsHasClass('ark-legacy').']', $card)->length)->toBe(0)
         ->and($xpath->query('//*['.financialSettingsHasClass('ark-legacy').']//*[@x-show="active === \'financial\'"]')->length)->toBe(0);
 
-    $nav = $xpath->query('//nav[@aria-label="Shop settings sections"]')->item(0);
+    $nav = $xpath->query('//nav[@aria-label="Shop Settings Sections"]')->item(0);
     $labels = [];
 
     foreach ($xpath->query('.//button[contains(@class, "ops-settings-nav__child")]', $nav) as $tab) {

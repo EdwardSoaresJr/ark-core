@@ -44,8 +44,8 @@ test('authorized advisor can open learn index and a guide', function () {
         'role' => 'advisor',
         'article' => 'getting-started',
     ]))->assertOk()
-        ->assertSee('Advisor basics', false)
-        ->assertSee('Staff training', false)
+        ->assertSee('Advisor Basics', false)
+        ->assertSee('Training Guides', false)
         ->assertDontSee('Pause gate for all staff', false);
 });
 

@@ -24,7 +24,7 @@ test('financial users can open the reports catalog', function () {
 
     $this->get(route('operations.reports.index'))
         ->assertOk()
-        ->assertSee('Pick a report', false)
+        ->assertSee('Pick a Report', false)
         ->assertSee('End of Day', false)
         ->assertSee('Sales &amp; Payments', false)
         ->assertSee('Margin Health', false)
@@ -47,7 +47,7 @@ test('advisors route end of day card to the standalone eod report', function () 
         ->assertOk()
         ->assertSee('End of Day Report', false)
         ->assertSee('RO Summary', false)
-        ->assertSee('All reports', false);
+        ->assertSee('All Reports', false);
 });
 
 test('admins route end of day card to day review', function () {
@@ -67,7 +67,7 @@ test('operational report links back to the reports catalog', function () {
 
     $this->get(route('operations.reports.operational', ['tab' => 'financial']))
         ->assertOk()
-        ->assertSee('All reports', false);
+        ->assertSee('All Reports', false);
 });
 
 test('technicians cannot access the reports catalog', function () {

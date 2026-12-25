@@ -570,7 +570,7 @@ final class RepairOrderLineItemPresentation
     public static function automaticPricingChipLabel(RepairOrderLine $line): string
     {
         return match (self::automaticPricingMethod($line)) {
-            PartsPricingMethod::TargetGrossMargin => 'Target margin',
+            PartsPricingMethod::TargetGrossMargin => 'Target Margin',
             PartsPricingMethod::Progressive => 'Progressive',
             default => 'Matrix',
         };

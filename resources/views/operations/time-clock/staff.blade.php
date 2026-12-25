@@ -5,11 +5,11 @@
 @endphp
 
 <x-operations.app :title="'Time Clock · '.$technician->name" ui="tabler">
-    <x-tabler.page layout="focused" pretitle="Staff time clock" :title="$technician->name">
+    <x-tabler.page layout="focused" pretitle="Staff Time Clock" :title="$technician->name">
         <x-slot:actions>
-            <x-tabler.page-action :href="route('operations.time-clock.index')" icon="arrow-left" label="Time clock" />
+            <x-tabler.page-action :href="route('operations.time-clock.index')" icon="arrow-left" label="Time Clock" />
             @if ($canManage)
-                <x-tabler.page-action :href="route('operations.owner.technician-production.show', ['user' => $technician])" icon="chart-bar" label="Tech production" />
+                <x-tabler.page-action :href="route('operations.owner.technician-production.show', ['user' => $technician])" icon="chart-bar" label="Tech Production" />
             @endif
         </x-slot:actions>
 
@@ -61,7 +61,7 @@
                 <div class="card" data-time-clock-auto-clock>
                     <div class="card-header">
                         <div>
-                            <h2 class="card-title">Auto clock</h2>
+                            <h2 class="card-title">Auto Clock</h2>
                             <div class="card-subtitle">Assign this staff member's day to Business Hours instead of requiring a punch. Materializes at open, closes at close. Lunch punches still win.</div>
                         </div>
                     </div>
@@ -71,11 +71,11 @@
                             <div class="col-12 col-sm">
                                 <label class="form-check form-switch mb-0">
                                     <input type="checkbox" class="form-check-input" name="auto_clock_enabled" value="1" {{ $p['auto_clock_enabled'] ? 'checked' : '' }} />
-                                    <span class="form-check-label">Auto clock enabled</span>
+                                    <span class="form-check-label">Auto Clock Enabled</span>
                                 </label>
                             </div>
                             <div class="col-6 col-sm-auto">
-                                <label class="form-label" for="time-clock-auto-lunch">Auto lunch (minutes)</label>
+                                <label class="form-label" for="time-clock-auto-lunch">Auto Lunch (Minutes)</label>
                                 <input
                                     type="number"
                                     id="time-clock-auto-lunch"
@@ -89,7 +89,7 @@
                                 />
                             </div>
                             <div class="col-6 col-sm-auto">
-                                <button type="submit" class="btn btn-primary w-100">Save auto clock</button>
+                                <button type="submit" class="btn btn-primary w-100">Save Auto Clock</button>
                             </div>
                         </div>
                     </form>
@@ -98,7 +98,7 @@
 
             <div class="card" data-time-clock-punch-history>
                 <div class="card-header">
-                    <h2 class="card-title">Punch history</h2>
+                    <h2 class="card-title">Punch History</h2>
                 </div>
                 @if ($sessions->isEmpty())
                     <div class="card-body text-secondary">No punches recorded.</div>
@@ -174,7 +174,7 @@
                                         <div class="card-body">
                                             <div class="row g-2">
                                                 <div class="col-12 col-sm-6">
-                                                    <label class="form-label" for="time-clock-correct-{{ $session->id }}-in">Clocked in</label>
+                                                    <label class="form-label" for="time-clock-correct-{{ $session->id }}-in">Clocked In</label>
                                                     <input
                                                         type="datetime-local"
                                                         id="time-clock-correct-{{ $session->id }}-in"
@@ -184,7 +184,7 @@
                                                     />
                                                 </div>
                                                 <div class="col-12 col-sm-6">
-                                                    <label class="form-label" for="time-clock-correct-{{ $session->id }}-out">Clocked out</label>
+                                                    <label class="form-label" for="time-clock-correct-{{ $session->id }}-out">Clocked Out</label>
                                                     <input
                                                         type="datetime-local"
                                                         id="time-clock-correct-{{ $session->id }}-out"
@@ -194,7 +194,7 @@
                                                     />
                                                 </div>
                                                 <div class="col-12">
-                                                    <label class="form-label" for="time-clock-correct-{{ $session->id }}-reason">Reason (required)</label>
+                                                    <label class="form-label" for="time-clock-correct-{{ $session->id }}-reason">Reason (Required)</label>
                                                     <input
                                                         type="text"
                                                         id="time-clock-correct-{{ $session->id }}-reason"
@@ -206,7 +206,7 @@
                                                     />
                                                 </div>
                                                 <div class="col-12">
-                                                    <button type="submit" class="btn btn-primary">Save correction</button>
+                                                    <button type="submit" class="btn btn-primary">Save Correction</button>
                                                 </div>
                                             </div>
                                         </div>
@@ -225,7 +225,7 @@
                                         @csrf
                                         <div class="card-body">
                                             <p class="text-danger mb-2">Removes this punch from compensable hours. The row stays for audit.</p>
-                                            <label class="form-label" for="time-clock-delete-{{ $session->id }}-reason">Reason (required)</label>
+                                            <label class="form-label" for="time-clock-delete-{{ $session->id }}-reason">Reason (Required)</label>
                                             <input
                                                 type="text"
                                                 id="time-clock-delete-{{ $session->id }}-reason"
@@ -235,7 +235,7 @@
                                                 class="form-control"
                                                 placeholder="Why is this punch being deleted?"
                                             />
-                                            <button type="submit" class="btn btn-danger mt-2">Delete punch</button>
+                                            <button type="submit" class="btn btn-danger mt-2">Delete Punch</button>
                                         </div>
                                     </form>
                                 @endif
