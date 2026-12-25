@@ -59,7 +59,7 @@ test('owner can log coaching debrief on a call and view it on staff profile', fu
         ->assertSee('Sam Advisor')
         ->assertSee('Reviewed empathy and next-step clarity')
         ->assertSee('Customer asked about brake inspection')
-        ->assertSee('Open call');
+        ->assertSee('Open Call');
 });
 
 test('advisor cannot log coaching debrief', function () {

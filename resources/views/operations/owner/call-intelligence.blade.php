@@ -129,7 +129,7 @@
                                     @if ($row['coaching_pdf_url'])
                                         <a href="{{ $row['coaching_pdf_url'] }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm">Handout</a>
                                     @endif
-                                    <a href="{{ $row['show_url'] }}?{{ http_build_query($filters) }}" class="btn btn-sm btn-primary">{{ $row['open_label'] ?? 'Open call' }}</a>
+                                    <a href="{{ $row['show_url'] }}?{{ http_build_query($filters) }}" class="btn btn-sm btn-primary">{{ $row['open_label'] ?? 'Open Call' }}</a>
                                 </div>
                             </div>
                         </div>

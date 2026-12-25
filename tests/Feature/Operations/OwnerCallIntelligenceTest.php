@@ -327,7 +327,7 @@ test('owner call intelligence lists calls with ai analysis', function () {
         ->assertSee('Missed Upsell')
         ->assertSee('Empathy 4/5')
         ->assertSee('Handout')
-        ->assertSee('Open call');
+        ->assertSee('Open Call');
 });
 
 test('owner can open a single call intelligence view', function () {

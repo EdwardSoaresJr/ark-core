@@ -60,7 +60,7 @@ final class CommunicationIntelligenceIndexQuery
             ->map(fn (array $row): array => array_merge($row, [
                 'kind' => 'call',
                 'channel_label' => 'Call',
-                'open_label' => 'Open call',
+                'open_label' => 'Open Call',
             ]))
             ->merge($this->sms->coachingQueue($request, $limit * 2))
             ->sort(function (array $left, array $right): int {
@@ -106,7 +106,7 @@ final class CommunicationIntelligenceIndexQuery
         $row = $this->calls->presentRow($callSession);
         $row['kind'] = 'call';
         $row['channel_label'] = 'Call';
-        $row['open_label'] = 'Open call';
+        $row['open_label'] = 'Open Call';
 
         return $row;
     }
