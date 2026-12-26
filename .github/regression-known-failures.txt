@@ -9,75 +9,29 @@
 # ShopSettings/RepairOrder fan-out; remove 4 now-passing entries (#147).
 # tests: 4375
 tests/Feature/Acceptance/RapidWorkflowAcceptanceTest.php::workflow communications saves settings and sends inspection through platform
-tests/Feature/Cloud/FabricIngressTest.php::fabric ingress accepts voice.incoming.started and broadcasts interrupts
-tests/Feature/Cloud/FabricIngressTest.php::fabric ingress rejects replay nonce
-tests/Feature/Communications/CommunicationsAdvisorNudgeTest.php::attention list shows call channel label for unhandled calls
-tests/Feature/Communications/CommunicationsAdvisorNudgeTest.php::attention workspace shows mark handled nudge for unhandled completed call
-tests/Feature/Communications/CommunicationsAdvisorNudgeTest.php::dismissed nudge stays hidden for eight hours then reappears
-tests/Feature/Communications/CommunicationsAdvisorNudgeTest.php::missed call shows mark handled nudge with higher priority than completed call analysis
-tests/Feature/Communications/CommunicationsAttentionTuningTest.php::analysis insight panel shows when mark handled blocks call analysis nudge
-tests/Feature/Communications/CommunicationsAttentionTuningTest.php::assigned conversation with sms analysis shows follow up nudge and draft
-tests/Feature/Communications/CommunicationsAttentionTuningTest.php::dismissed mark handled nudge reveals call analysis nudge with draft
-tests/Feature/Communications/CommunicationsContextTest.php::a hosted repair order send does not write a second core message
-tests/Feature/Communications/CommunicationsQueueWorkspaceCutTest.php::explicit open loads the existing relationship workspace
-tests/Feature/Communications/CommunicationsQueueWorkspaceCutTest.php::waiting queue does not auto-open the relationship workspace
-tests/Feature/Communications/CommunicationsWorkspaceOutboundCallTest.php::handled call stays in inbox with full thread including outbound messages
-tests/Feature/Communications/CommunicationsWorkspaceShellTest.php::attention workspace thread renders inbound mms image attachments
-tests/Feature/Communications/CommunicationsWorkspaceSprintTest.php::advisor reply records first contact and keeps Needs attention until follow-up
-tests/Feature/Communications/CommunicationsWorkspaceSprintTest.php::conversation thread send payment records sms on the active conversation
-tests/Feature/Communications/CommunicationsWorkspaceSprintTest.php::customer inbound sms returns conversation to needs attention
-tests/Feature/Communications/CommunicationsWorkspaceSprintTest.php::lead selection redirects to conversation thread
-tests/Feature/Communications/CommunicationsWorkspaceSprintTest.php::new ro from unmatched website lead carries lead_id so intake prefills name
-tests/Feature/Communications/CommunicationsWorkspaceSprintTest.php::send estimate from conversation thread stays on same conversation
-tests/Feature/Communications/CommunicationsWorkspaceSprintTest.php::website lead appears in needs attention with turn label
-tests/Feature/Communications/DiscoveredDeviceAssignTest.php::assigning pending device to station provisions without manual mac entry
-tests/Feature/Communications/DiscoveredDeviceAssignTest.php::pending device appears under needs attention when shop is operating
-tests/Feature/Communications/EndpointArchitecturePr1Test.php::shop assign extension route completes first contact operator path
-tests/Feature/Communications/MissedCallRescueTest.php::admin can save missed call rescue settings on hours tab
-tests/Feature/Communications/MissedCallRescueTest.php::hosted missed call rescue sends through platform without a core sms row
-tests/Feature/Communications/MissedCallRescueTest.php::missed call rescue cooldown follows the shop setting
-tests/Feature/Communications/MissedCallRescueTest.php::missed call rescue respects cooldown after a prior rescue
-tests/Feature/Communications/MissedCallRescueTest.php::missed call rescue sends system sms into conversation when enabled
-tests/Feature/Communications/MissedCallRescueTest.php::voicemail without a call recording can still send a rescue
-tests/Feature/Customer/CustomerThemeShellTest.php::a host site navigation replaces the website links, keeps booking and sign-in, and drops links off this host
 tests/Feature/Desk/ArkDeskApiTest.php::desk dragon uses staff hosted chat and stays useful when Dragon is down
 tests/Feature/Import/LegacyArkSmsImportTest.php::legacy imported estimate can render pdf without overwriting imported snapshot
 tests/Feature/Leads/LeadIndexTimelineTest.php::lead-linked inbox context shows check in and disposal actions
 tests/Feature/Leads/LeadThanksProjectionTest.php::appointment request thanks projection does not imply a scheduled appointment
-tests/Feature/Leads/LeadThanksProjectionTest.php::direct thanks page visit without lead shows generic onboarding
-tests/Feature/Leads/LeadThanksProjectionTest.php::lead thanks page shows personalized onboarding after submit
 tests/Feature/Leads/LeadThanksProjectionTest.php::lead thanks projection personalizes request summary
-tests/Feature/Leads/WebsiteLeadConfirmationTest.php::website lead sends sms confirmation
-tests/Feature/Leads/WebsiteLeadInterruptTest.php::uncontacted website lead escalates to advisor phones after delay
 tests/Feature/Mobile/MobilePhonePeopleTest.php::people lists shop names with opaque refer uri and excludes caller mobile leg
 tests/Feature/Mobile/MobileStaffDevicesProjectionTest.php::mobile staff devices projection lists registered devices with extensions
-tests/Feature/Operations/AppointmentTest.php::advisor can open schedule create from a repair order
 tests/Feature/Operations/ArkManagerTest.php::work page renders ark manager brief instead of coming soon
-tests/Feature/Operations/CommsPressureGateTest.php::comms escalation texts active advisors after delay
 tests/Feature/Operations/CommunicationsChannelSettingsTest.php::legacy messenger settings url redirects away from removed core transport ui
 tests/Feature/Operations/CommunicationsQueueTest.php::handled call disappears from needs attention
 tests/Feature/Operations/CommunicationsQuickReplyTemplatesTest.php::communications settings can add and delete canned responses
 tests/Feature/Operations/ConversationContextPanelTest.php::estimate review renders relationship context with fleet open ros
-tests/Feature/Operations/ConversationQuickReplyTest.php::customer hub shows text customer affordance when no conversation history
 tests/Feature/Operations/CoreBoundaryCleanupPhase1Test.php::shop settings no longer expose dragon memory as an operational domain
-tests/Feature/Operations/CustomerHubCommsTimelineTest.php::customer hub comms tab renders unified timeline filters
 tests/Feature/Operations/DeferredWorkContinuityTest.php::current deferred work feeds queue pressure and document snapshots
-tests/Feature/Operations/IndependentAppointmentOwnershipTest.php::brand-new caller confirmation creates conversation when none exists
-tests/Feature/Operations/IndependentAppointmentOwnershipTest.php::sms confirmation resolves snapshot phone without customer
 tests/Feature/Operations/InspectionTemplatesV1Test.php::builder shows Standard and PPI selection
 tests/Feature/Operations/InspectionTemplatesV1Test.php::seed creates Standard default and PPI; archives GVI
 tests/Feature/Operations/MaintenanceEngineOilServiceTest.php::confirm installed creates append-only event; sticker print works before and after
 tests/Feature/Operations/OperationalCommunicationWorkflowTest.php::ready pickup communication tracks customer notification posture
 tests/Feature/Operations/OperationalCommunicationWorkflowTest.php::viewed estimate and customer reply drive advisor next action in queue and review
-tests/Feature/Operations/OperationalEventStreamTest.php::operational events record after successful server mutations with minimal payloads
 tests/Feature/Operations/OperationalIdentityHeaderTest.php::repair order review header shows service lane identity band without presentation card
 tests/Feature/Operations/OperatorAdoptionPassTest.php::it schedules without asking for a customer id
-tests/Feature/Operations/OutboundSmsVisibilityTest.php::outbound sms appears on customer hub timeline after send
 tests/Feature/Operations/OwnerCallIntelligenceTest.php::core settings no longer expose call intelligence provider configuration
-tests/Feature/Operations/PartsMatrixTuneTest.php::parts matrix tune assistant simulates markup changes on closed sample
 tests/Feature/Operations/PortalCustomerActivityInterruptTest.php::record portal estimate view action broadcasts interrupt once
-tests/Feature/Operations/PortalSearchIndexingTest.php::robots.txt disallows portal crawling
-tests/Feature/Operations/RepairLinkShopSettingsTest.php::disabled or invalid repairlink configuration cannot open the catalog
 tests/Feature/Operations/RepairOrderAppointmentSchedulingTest.php::dragon can read appointments and cannot write through the tool
 tests/Feature/Operations/RepairOrderBuilderAdvisorTortureTest.php::advisor builder workflow keeps projections and totals coherent through approve path
 tests/Feature/Operations/RepairOrderBuilderWorkspaceModalTest.php::builder Dragon generate is labeled Generate and is not gated on empty field lists
@@ -95,11 +49,6 @@ tests/Feature/Operations/RepairOrderPanelsTablerTest.php::the repair order works
 tests/Feature/Operations/RepairOrderRelationshipTimelineTest.php::ro comms tab uses event-bubble and conversation message history for reply label
 tests/Feature/Operations/RepairOrderVehicleChangeTest.php::repair order workspace exposes vehicle change affordance before scopes or line items
 tests/Feature/Operations/RepairOrderVisitPostureTest.php::advisor can update visit posture from repair order workspace
-tests/Feature/Operations/ScheduledOutboundSmsReplyTest.php::advisor can schedule sms reply for a chosen open morning
-tests/Feature/Operations/ScheduledOutboundSmsReplyTest.php::saturday night schedules monday morning when weekend is closed
-tests/Feature/Operations/ScheduledOutboundSmsReplyTest.php::send now cancels pending scheduled sms reply before sending
-tests/Feature/Operations/ScheduledOutboundSmsReplyTest.php::tomorrow morning schedules sms reply without sending
-tests/Feature/Operations/SendInspectionLinkTest.php::hosted platform inspection send records inspection_sent without a core conversation message
 tests/Feature/Operations/ShopInternalMailerTest.php::broken postmark mailer falls back to log when no core token exists
 tests/Feature/Operations/ShopInternalMailerTest.php::connected shop does not apply leftover postmark tokens to laravel mail
 tests/Feature/Operations/ShopInternalMailerTest.php::disconnected shop keeps postmark when a core token exists
@@ -108,12 +57,9 @@ tests/Feature/Operations/TechRoProductionLandingTest.php::multi-role advisor tec
 tests/Feature/Operations/VehicleIntelligenceProviderTest.php::partstech and nhtsa payloads normalize to the same canonical key
 tests/Feature/Operations/VehicleIntelligenceProviderTest.php::vehicle intelligence decodes plate via partstech and enriches from vin when returned
 tests/Feature/Operations/VehicleIntelligenceProviderTest.php::vehicle intelligence merges nhtsa only into missing partstech fields
-tests/Feature/Operations/VehicleVinWorkflowTest.php::diagnostic repair order can be created without vin
 tests/Feature/Operations/VisitReasonPhase01PolishTest.php::advisor worksheet presents visit reason as intake context with add concern
 tests/Feature/Operations/VisitReasonPhase01PolishTest.php::printed estimate pdf omits preliminary notice when VIN is on record
 tests/Feature/Operations/WorkspaceSurfacePrunePhase1Test.php::communications section nav lists inbox calls and history in that order
-tests/Feature/Operations/WorkspaceSurfacePrunePhase1Test.php::staff with admin permissions see full operations left rail destinations
-tests/Feature/Platform/PublicCoreCommercialBoundaryTest.php::public core application code does not call twilio or the legacy platform texting client
 tests/Feature/Platform/PublicWebsiteCutoverContentTest.php::book verification controls follow the sent and verified state
 tests/Feature/Platform/PublicWebsiteHomepageTest.php::site foundation exposes services, problems, and an appointment request
 tests/Feature/Platform/PublicWebsiteHostResolutionTest.php::preferred custom domain is the public canonical on both hosts
@@ -134,7 +80,4 @@ tests/Feature/Station/StationAttentionProjectionTest.php::hosted attention nudge
 tests/Feature/Tech/TechApiTest.php::dragon rewrite failure leaves original text for manual dvi
 tests/Unit/Communications/PolyPhoneClockProvisioningTest.php::america denver matches working vvx profile
 tests/Unit/Communications/PolyPhoneProvServerProvisioningTest.php::poly phone provision server points at ark provision path
-tests/Unit/Operations/PdfRuntimeConfiguratorTest.php::it re-resolves chrome when cached path is stale
-tests/Unit/Operations/TelephonyHealthTest.php::connection tone is success when transport endpoints and shop number are ready
-tests/Unit/Operations/TelephonyHealthTest.php::connection tone is warning when shop number is saved but no ring targets exist
 tests/Unit/TablerXShowDisplayUtilityTest.php::no view hides an element with x-show while a Bootstrap display utility forces it visible
