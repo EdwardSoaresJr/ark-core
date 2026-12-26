@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Ark\Operations\Messaging;
+namespace App\Ark\Operations\Portal;
 
 use App\Ark\Operations\Financial\BalanceDueCalculator;
 use App\Ark\Operations\Financial\RepairOrderDepositPolicy;

@@ -234,7 +234,6 @@
         "code: app/Ark/Operations/Messaging/ConversationMessageBroadcaster.php",
         "code: app/Ark/Operations/Messaging/ConversationMessagePresenter.php",
         "code: app/Ark/Operations/Messaging/ConversationMessageRenderer.php",
-        "code: app/Ark/Operations/Messaging/DepositPortalLinkContext.php",
         "code: app/Ark/Operations/Messaging/Events/ConversationMessageReceived.php",
         "code: app/Ark/Operations/Messaging/FindOpenMessageActionContract.php",
         "code: app/Ark/Operations/Messaging/InboundSmsConversationIngress.php",

@@ -9,6 +9,7 @@ use App\Ark\Operations\Communications\OperationalCommunicationType;
 use App\Ark\Operations\Conversations\Conversation;
 use App\Ark\Operations\Conversations\ConversationMessage;
 use App\Ark\Operations\Portal\CreatePortalShortLinkAction;
+use App\Ark\Operations\Portal\DepositPortalLinkContext;
 use App\Ark\Operations\Portal\PortalShortLinkPurpose;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Platform\Communications\CommunicationMessageContext;

@@ -7,6 +7,7 @@ use App\Ark\Operations\Customers\CustomerSmsSendEligibility;
 use App\Ark\Operations\Financial\BalanceDueCalculator;
 use App\Ark\Operations\Inspections\GuardInspectionCustomerPublication;
 use App\Ark\Operations\Payments\CardPresentCaptureProjection;
+use App\Ark\Operations\Portal\DepositPortalLinkContext;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Operations\RepairOrders\RepairOrderReadCache;
 use App\Ark\Operations\Settings\ShopIntegrationCredentials;

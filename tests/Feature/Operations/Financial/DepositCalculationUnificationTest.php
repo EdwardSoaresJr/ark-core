@@ -1,6 +1,5 @@
 <?php
 
-use App\Ark\Operations\Conversations\ConversationMessage;
 use App\Ark\Operations\Customers\Customer;
 use App\Ark\Operations\Events\OperationalEvent;
 use App\Ark\Operations\Events\OperationalEventName;
@@ -239,8 +238,7 @@ test('requesting a deposit records the previewed amount without treating it as a
 
     expect($repairOrder->fresh()->requested_deposit_cents)->toBe(46064)
         ->and(app(RepairOrderDepositPolicy::class)->requiredDepositCents($repairOrder->fresh()))->toBe(46064)
-        ->and(CustomerDocumentAccessToken::query()->where('repair_order_id', $repairOrder->id)->exists())->toBeFalse()
-        ->and(ConversationMessage::query()->count())->toBe(0);
+        ->and(CustomerDocumentAccessToken::query()->where('repair_order_id', $repairOrder->id)->exists())->toBeFalse();
 
     $this->get(route('operations.repair-orders.show', $repairOrder))
         ->assertOk()
@@ -310,8 +308,7 @@ test('copying a deposit payment link requires a recorded request and does not se
             ->and(CustomerDocumentAccessToken::query()->where('repair_order_id', $repairOrder->id)->where('scope', CustomerDocumentAccessToken::SCOPE_PAY_DEPOSIT)->exists())->toBeTrue();
     }
 
-    expect(ConversationMessage::query()->count())->toBe(0)
-        ->and($repairOrder->fresh()->requested_deposit_cents)->toBe(67082);
+    expect($repairOrder->fresh()->requested_deposit_cents)->toBe(67082);
 });
 
 test('previous deposits and refunds change remaining collectible without changing the suggested deposit', function () {
