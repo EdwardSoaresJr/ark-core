@@ -450,6 +450,7 @@ test('manual deposit form stays available after suggested deposit is satisfied',
         ->assertOk()
         ->assertSee('Collect deposit / advance')
         ->assertSee('Record deposit in ledger')
-        ->assertSee('You may collect up to the authorized balance.')
+        ->assertSee('data-payment-workspace-error', false)
+        ->assertDontSee('You may collect up to the authorized balance.')
         ->assertDontSee('Suggested deposit is covered.');
 });

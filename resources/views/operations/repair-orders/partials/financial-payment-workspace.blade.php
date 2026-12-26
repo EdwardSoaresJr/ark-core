@@ -52,6 +52,11 @@
     $paidDateToday = now()->timezone(config('app.display_timezone'))->toDateString();
     $paidDateTodayLabel = now()->timezone(config('app.display_timezone'))->format('M j, Y');
     $paidOn = old('paid_at');
+    $workspaceErrors = collect(['capture', 'amount', 'deposit_confirmed', 'payment_method'])
+        ->flatMap(fn (string $key) => $errors->get($key))
+        ->filter(fn ($message) => filled($message))
+        ->unique()
+        ->values();
 @endphp
 
 <div
@@ -77,6 +82,7 @@
         terminal: @js($terminal),
         methodAvailability: @js($methodAvailability),
         billingCountry: @js($readiness['billing_country'] ?? 'US'),
+        hasServerError: @js($workspaceErrors->isNotEmpty()),
     })"
 >
     <button
@@ -114,7 +120,23 @@
             </div>
 
             {{-- Bootstrap display utilities are !important and would defeat x-show, so shown/hidden blocks wrap their flex layout. --}}
-            <div class="card-body d-flex flex-column gap-3 overflow-auto" style="min-height: 0">
+            <div class="card-body d-flex flex-column gap-2 overflow-auto" style="min-height: 0">
+                <div
+                    class="alert alert-danger mb-0"
+                    role="alert"
+                    tabindex="-1"
+                    data-payment-workspace-error
+                    x-show="workspaceErrorVisible()"
+                    @if ($workspaceErrors->isEmpty()) x-cloak @endif
+                >
+                    @foreach ($workspaceErrors as $message)
+                        <p class="mb-0 fw-semibold">{{ $message }}</p>
+                    @endforeach
+                    <p class="mb-0 fw-semibold" x-show="amountExceedsMax()" x-cloak data-payment-workspace-max-error>
+                        Amount exceeds the remaining authorized maximum{{ $maxDepositAmount !== '' ? ' ('.$maxDepositAmount.')' : '' }}.
+                    </p>
+                    <p class="mb-0 fw-semibold" x-show="cardError" x-cloak x-text="cardError"></p>
+                </div>
                 <div
                     data-terminal-payment
                     data-terminal-payment-phase="{{ $terminal['phase'] ?? '' }}"
@@ -145,8 +167,7 @@
                 </div>
 
                 <div x-show="!terminalPhase" @if ($terminal) x-cloak @endif>
-                <div class="d-flex flex-column gap-3">
-                    <p class="small fw-medium text-danger mb-0" x-show="cardError" x-cloak x-text="cardError"></p>
+                <div class="d-flex flex-column gap-2">
                 @unless ($terminal)
                     @if (! $captureReady && ($financial['canTakePaymentCapture'] ?? false) && filled($readiness['message'] ?? null))
                         <p class="small text-secondary mb-0" data-card-processing-notice>
@@ -157,32 +178,13 @@
                         </p>
                     @endif
 
-                    @if ($ledgerKind === 'deposit')
-                        <p class="small text-secondary mb-0" data-deposit-copy>
-                            A deposit is applied toward this repair order. It does not authorize additional work or constitute a final invoice payment.
-                        </p>
-                        @if (filled($financial['remainingCollectableDeposit'] ?? null))
-                            <p class="small text-secondary mb-0">Authorized balance remaining: {{ $financial['remainingCollectableDeposit'] }}</p>
-                            @if (filled($financial['remainingSuggestedDeposit'] ?? null))
-                                <p class="small text-secondary mb-0">Suggested deposit: {{ $financial['remainingSuggestedDeposit'] }}</p>
-                            @endif
-                            <p class="small text-secondary mb-0">You may collect up to the authorized balance.</p>
-                        @elseif (filled($financial['remainingSuggestedDeposit'] ?? null))
-                            <p class="small text-secondary mb-0">Suggested deposit: {{ $financial['remainingSuggestedDeposit'] }}</p>
-                        @endif
-                    @else
-                        <p class="small text-secondary mb-0">
-                            Pay the issued invoice balance. This does not mark repairs complete.
-                        </p>
-                    @endif
-
                     <div>
                         <label class="subheader d-block text-center" for="payment-workspace-amount-{{ $repairOrder->getKey() }}">Amount</label>
                         <div class="d-flex align-items-baseline justify-content-center gap-1">
-                            <span class="fs-1 fw-bold">$</span>
+                            <span class="fs-2 fw-bold">$</span>
                             <input
                                 id="payment-workspace-amount-{{ $repairOrder->getKey() }}"
-                                class="form-control-plaintext display-5 fw-bold ark-money text-center p-0"
+                                class="form-control-plaintext display-6 fw-bold ark-money text-center p-0"
                                 data-payment-workspace-amount
                                 inputmode="decimal"
                                 autocomplete="off"
@@ -190,14 +192,11 @@
                                 @input="onAmountTyped($event)"
                             >
                         </div>
-                        <p class="small text-danger text-center mb-0" x-show="amountExceedsMax()" x-cloak data-payment-workspace-max-error>
-                            Amount exceeds the remaining authorized maximum{{ $maxDepositAmount !== '' ? ' ('.$maxDepositAmount.')' : '' }}.
-                        </p>
                     </div>
 
-                    <div class="d-grid gap-2" style="grid-template-columns: repeat(3, minmax(0, 1fr))" data-payment-workspace-keypad>
+                    <div class="d-grid gap-1" style="grid-template-columns: repeat(3, minmax(0, 1fr))" data-payment-workspace-keypad>
                         @foreach (['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'backspace'] as $key)
-                            <button type="button" class="btn btn-outline-secondary btn-lg fs-3 fw-bold ark-money" @click="pressAmount(@js($key))">
+                            <button type="button" class="btn btn-outline-secondary py-2 fs-4 fw-bold ark-money" @click="pressAmount(@js($key))">
                                 {{ $key === 'backspace' ? 'Delete' : $key }}
                             </button>
                         @endforeach
@@ -325,10 +324,7 @@
                             </template>
 
                             <template x-if="method === 'keyed' && publicConfig">
-                                <div>
-                                    <div :id="cardContainerId" class="form-control" style="min-height: 48px"></div>
-                                    <p class="small text-secondary mt-1 mb-0" x-show="cardError" x-text="cardError"></p>
-                                </div>
+                                <div :id="cardContainerId" class="form-control" style="min-height: 48px"></div>
                             </template>
 
                             <button
@@ -377,16 +373,6 @@
                 @endunless
                 </div>
                 </div>
-
-                @error('capture')
-                    <p class="small fw-medium text-danger mb-0">{{ $message }}</p>
-                @enderror
-                @error('amount')
-                    <p class="small fw-medium text-danger mb-0">{{ $message }}</p>
-                @enderror
-                @error('deposit_confirmed')
-                    <p class="small fw-medium text-danger mb-0">{{ $message }}</p>
-                @enderror
             </div>
         </div>
 
