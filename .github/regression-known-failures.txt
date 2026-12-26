@@ -25,7 +25,6 @@ tests/Feature/Operations/CoreBoundaryCleanupPhase1Test.php::shop settings no lon
 tests/Feature/Operations/DeferredWorkContinuityTest.php::current deferred work feeds queue pressure and document snapshots
 tests/Feature/Operations/InspectionTemplatesV1Test.php::builder shows Standard and PPI selection
 tests/Feature/Operations/InspectionTemplatesV1Test.php::seed creates Standard default and PPI; archives GVI
-tests/Feature/Operations/MaintenanceEngineOilServiceTest.php::confirm installed creates append-only event; sticker print works before and after
 tests/Feature/Operations/OperationalCommunicationWorkflowTest.php::ready pickup communication tracks customer notification posture
 tests/Feature/Operations/OperationalCommunicationWorkflowTest.php::viewed estimate and customer reply drive advisor next action in queue and review
 tests/Feature/Operations/OperationalIdentityHeaderTest.php::repair order review header shows service lane identity band without presentation card
