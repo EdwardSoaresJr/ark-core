@@ -22,7 +22,7 @@
             @method('PATCH')
             <div class="row g-3">
                 <div class="col-md-6">
-                    <label class="form-label" for="hub-customer-identity-type">Customer type</label>
+                    <label class="form-label" for="hub-customer-identity-type">Customer Type</label>
                     <select id="hub-customer-identity-type" name="identity_type" class="form-select" x-model="identityType" @class(['form-select', 'is-invalid' => $customerFieldInvalid('identity_type')])>
                         @foreach (CustomerIdentityType::cases() as $identityType)
                             <option value="{{ $identityType->value }}">{{ $identityType->label() }}</option>
@@ -31,17 +31,17 @@
                     <div class="form-hint">Independent of billing class. Does not change pricing or liability by itself.</div>
                 </div>
                 <div class="col-12" x-show="identityType === 'business'" x-cloak>
-                    <label class="form-label" for="hub-customer-business-name">Business name</label>
+                    <label class="form-label" for="hub-customer-business-name">Business Name</label>
                     <input id="hub-customer-business-name" name="business_name" value="{{ old('business_name', $customer->business_name) }}" :required="identityType === 'business'" @class(['form-control', 'is-invalid' => $customerFieldInvalid('business_name')])>
                     @error('business_name')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
                 <div class="col-md-6" x-show="identityType === 'individual'" x-cloak>
-                    <label class="form-label" for="hub-customer-first-name">First name</label>
+                    <label class="form-label" for="hub-customer-first-name">First Name</label>
                     <input id="hub-customer-first-name" name="first_name" value="{{ old('first_name', $customer->isBusiness() ? '' : $customer->first_name) }}" :required="identityType === 'individual'" @class(['form-control', 'is-invalid' => $customerFieldInvalid('first_name')])>
                     @error('first_name')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
                 <div class="col-md-6" x-show="identityType === 'individual'" x-cloak>
-                    <label class="form-label" for="hub-customer-last-name">Last name</label>
+                    <label class="form-label" for="hub-customer-last-name">Last Name</label>
                     <input id="hub-customer-last-name" name="last_name" value="{{ old('last_name', $customer->isBusiness() ? '' : $customer->last_name) }}" :required="identityType === 'individual'" @class(['form-control', 'is-invalid' => $customerFieldInvalid('last_name')])>
                     @error('last_name')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
@@ -70,7 +70,7 @@
                     @error('messenger_psid')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
                 <div class="col-12">
-                    <label class="form-label" for="hub-customer-type">Billing class</label>
+                    <label class="form-label" for="hub-customer-type">Billing Class</label>
                     @php
                         $hubClassOptions = collect($hubCustomerTypes)->values();
                         $hubCurrentClass = $customer->billingClassRow();
@@ -93,7 +93,7 @@
                     @error('customer_type')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
                 <div class="col-12">
-                    <label class="form-label" for="hub-overpayment-disposition">Overpayment default</label>
+                    <label class="form-label" for="hub-overpayment-disposition">Overpayment Default</label>
                     <select
                         id="hub-overpayment-disposition"
                         name="overpayment_disposition_default"

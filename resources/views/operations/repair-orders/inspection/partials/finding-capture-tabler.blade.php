@@ -90,7 +90,7 @@
                     class="modal-content"
                 >
                     <div class="modal-header">
-                        <h2 id="finding-capture-title" class="modal-title">Record finding</h2>
+                        <h2 id="finding-capture-title" class="modal-title">Record Finding</h2>
                         <button type="button" class="btn-close" aria-label="Close" x-on:click="closeCapture()"></button>
                     </div>
 
@@ -100,7 +100,7 @@
                         <input type="hidden" name="intent" x-model="intent">
 
                         <fieldset class="mb-2">
-                            <legend class="visually-hidden">Finding intent</legend>
+                            <legend class="visually-hidden">Finding Intent</legend>
                             <div class="btn-list">
                                 @foreach ($finding_intents as $findingIntent)
                                     <button
@@ -119,7 +119,7 @@
                         </p>
 
                         <div class="mb-3">
-                            <label class="form-label" for="finding-capture-label">What did you find?</label>
+                            <label class="form-label" for="finding-capture-label">What Did You Find?</label>
                             <input
                                 type="text"
                                 id="finding-capture-label"
@@ -163,7 +163,7 @@
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label" for="finding-capture-photo">Photo or video</label>
+                            <label class="form-label" for="finding-capture-photo">Photo or Video</label>
                             <input
                                 type="file"
                                 id="finding-capture-photo"
@@ -181,7 +181,7 @@
                                 class="btn btn-ghost-primary"
                                 x-show="! showNote"
                                 x-on:click="showNote = true; $nextTick(() => $refs.noteInput?.focus())"
-                            >+ Add note (optional)</button>
+                            >+ Add Note (Optional)</button>
 
                             <div x-show="showNote" x-cloak>
                                 <label class="form-label" for="finding-capture-notes">Note</label>
@@ -199,7 +199,7 @@
 
                         @if ($concerns->isNotEmpty())
                             <div class="mb-3">
-                                <label class="form-label" for="finding-capture-concern">Link to concern (optional)</label>
+                                <label class="form-label" for="finding-capture-concern">Link to Concern (Optional)</label>
                                 <select id="finding-capture-concern" name="repair_order_concern_id" class="form-select">
                                     <option value="">None</option>
                                     @foreach ($concerns as $concern)
@@ -222,8 +222,8 @@
 
                     <div class="modal-footer">
                         <button type="button" class="btn btn-ghost-secondary" x-on:click="closeCapture()">Cancel</button>
-                        <button type="submit" name="add_another" value="1" class="btn">Save &amp; add another</button>
-                        <button type="submit" class="btn btn-primary">Save finding</button>
+                        <button type="submit" name="add_another" value="1" class="btn">Save &amp; Add Another</button>
+                        <button type="submit" class="btn btn-primary">Save Finding</button>
                     </div>
                 </form>
             </div>
@@ -243,7 +243,7 @@
             x-show="showFab && ! open"
             x-cloak
             x-on:click="openCapture()"
-            aria-label="Add finding"
+            aria-label="Add Finding"
             data-inspection-finding-fab
         >
             <x-tabler.icon name="plus" />

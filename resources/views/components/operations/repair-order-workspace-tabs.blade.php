@@ -81,7 +81,7 @@
 >
     @if ($showTabNav)
         <div class="card-header">
-            <ul class="nav nav-tabs card-header-tabs" role="tablist" aria-label="Repair order workspace">
+            <ul class="nav nav-tabs card-header-tabs" role="tablist" aria-label="Repair Order Workspace">
                 @foreach ($workspaceTabs as $workspaceTab)
                     <li class="nav-item" role="presentation">
                         <button

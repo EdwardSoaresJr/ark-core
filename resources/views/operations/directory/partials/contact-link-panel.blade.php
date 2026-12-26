@@ -20,7 +20,7 @@
         $ownerLabel = fn ($owner) => $owner instanceof \App\Ark\Operations\Directory\DirectoryPerson ? $owner->name() : $owner->displayName();
     @endphp
     <section class="p-3 border-bottom" aria-labelledby="comms-context-directory" data-directory-link-panel>
-        <div class="subheader mb-2" id="comms-context-directory">Contacts &amp; organizations</div>
+        <div class="subheader mb-2" id="comms-context-directory">Contacts &amp; Organizations</div>
 
         @foreach ($linkedContacts as $owner)
             <div class="d-flex align-items-center gap-2 mb-2 small" data-directory-linked="{{ $owner->getMorphClass() }}:{{ $owner->getKey() }}">
@@ -50,7 +50,7 @@
         @endif
 
         <details class="mt-2" x-data="{ type: 'person', query: '', results: [], picked: null, async search() { if (this.query.length < 2) { this.results = []; return; } const r = await fetch(@js(route('operations.directory.search')) + '?q=' + encodeURIComponent(this.query), { headers: { Accept: 'application/json' } }); const j = await r.json(); this.results = j.results ?? j.data ?? j; } }">
-            <summary class="small text-primary" role="button">Link a contact or organization</summary>
+            <summary class="small text-primary" role="button">Link a Contact or Organization</summary>
             <div class="mt-2">
                 <input type="search" class="form-control form-control-sm mb-1" placeholder="Search directory" x-model="query" @input.debounce.300ms="search()" autocomplete="off">
                 <template x-for="row in results" :key="row.type + row.id">
@@ -67,14 +67,14 @@
 
         @if ($threadIsDirect && $suggestion['status'] === 'none')
             <details class="mt-2">
-                <summary class="small text-primary" role="button">Create contact from this {{ $linkConversation->contact_surface->value }}</summary>
+                <summary class="small text-primary" role="button">Create Contact from This {{ $linkConversation->contact_surface->value }}</summary>
                 <form method="post" action="{{ route('operations.directory.contact-links.new-person', $linkConversation->id) }}" class="mt-2">
                     @csrf
                     <div class="row g-1 mb-1">
-                        <div class="col"><input name="first_name" class="form-control form-control-sm" placeholder="First name" required maxlength="120"></div>
-                        <div class="col"><input name="last_name" class="form-control form-control-sm" placeholder="Last name" maxlength="120"></div>
+                        <div class="col"><input name="first_name" class="form-control form-control-sm" placeholder="First Name" required maxlength="120"></div>
+                        <div class="col"><input name="last_name" class="form-control form-control-sm" placeholder="Last Name" maxlength="120"></div>
                     </div>
-                    <button class="btn btn-sm btn-primary w-100">Create and link</button>
+                    <button class="btn btn-sm btn-primary w-100">Create and Link</button>
                 </form>
             </details>
         @endif

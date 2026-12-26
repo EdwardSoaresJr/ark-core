@@ -1,5 +1,5 @@
 <div class="border-top pt-3 mt-3" data-settings-station-presence>
-    <h4 class="mb-1">Station presence</h4>
+    <h4 class="mb-1">Station Presence</h4>
     <p class="text-secondary small mb-0">
         ARK no longer uses a full-screen station lock. Basic shops work without choosing a station; the bind prompt stays off until stations are explicitly enabled from Advanced Settings (no enablement flag exists yet—only the retired idle-lock minutes field).
         @if (\App\Ark\Runtime\HostedRuntime::isHostedProduct())

@@ -1,9 +1,9 @@
 <details class="ops-inspection-browse" id="browse-findings">
-    <summary class="ops-inspection-browse__summary">Browse by category</summary>
+    <summary class="ops-inspection-browse__summary">Browse by Category</summary>
 
     @if ($canEdit)
         <details class="ops-inspection-browse__add">
-            <summary class="ops-inspection-browse__add-summary">Add item to category</summary>
+            <summary class="ops-inspection-browse__add-summary">Add Item to Category</summary>
             <form method="post" action="{{ route('operations.repair-orders.inspection.items.store', $repairOrder) }}" class="ops-inspection-browse__add-form">
                 @csrf
                 <label class="ops-inspection-field">
@@ -27,7 +27,7 @@
                         @endforeach
                     </select>
                 </label>
-                <button type="submit" class="ops-inspection-btn ops-inspection-btn--secondary">Add item</button>
+                <button type="submit" class="ops-inspection-btn ops-inspection-btn--secondary">Add Item</button>
             </form>
         </details>
     @endif

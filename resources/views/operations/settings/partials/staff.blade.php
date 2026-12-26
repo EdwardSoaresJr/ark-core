@@ -15,7 +15,7 @@
         <div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>
     @endif
 
-    <h3 class="mb-1">Add team member</h3>
+    <h3 class="mb-1">Add Team Member</h3>
     <p class="text-secondary small">Sends a setup email with a signed link (valid {{ \App\Ark\Operations\Staff\StaffInvitationIssuer::INVITE_VALID_DAYS }} days).</p>
 
     <form
@@ -36,10 +36,10 @@
             </div>
             <div class="col-12 col-md-6">
                 <div class="d-flex align-items-center gap-1 mb-2">
-                    <label for="staff-phone" class="form-label mb-0">Cell phone</label>
+                    <label for="staff-phone" class="form-label mb-0">Cell Phone</label>
                     <x-tabler.help-tip
                         text="Used for inbound call ringing when this person is selected in Communications settings."
-                        label="Cell phone help"
+                        label="Cell Phone Help"
                     />
                 </div>
                 <input id="staff-phone" name="phone" type="text" value="{{ old('phone') }}" class="form-control" autocomplete="tel" placeholder="(719) 555-0100">
@@ -63,7 +63,7 @@
                 </div>
             </fieldset>
             <div class="col-12" x-show="roles.includes(@js(ArkRole::Technician->value))" x-cloak>
-                <label for="staff-labor-cost" class="form-label">Estimated labor cost / hr</label>
+                <label for="staff-labor-cost" class="form-label">Estimated Labor Cost / Hr</label>
                 <input id="staff-labor-cost" name="labor_cost" type="number" min="0" step="0.01" value="{{ old('labor_cost') }}" class="form-control" style="max-width: 12rem" placeholder="35.00">
                 <div class="form-hint">Cost per billed hour for labor GP on closed ROs - not a paycheck. Set shop overhead first under Settings → Shop Overhead.</div>
                 @include('operations.settings.partials.loaded-labor-cost-calculator', [
@@ -77,13 +77,13 @@
                 ])
             </div>
             <div class="col-12 col-md-6" x-show="roles.includes(@js(ArkRole::Technician->value))" x-cloak>
-                <label for="staff-workday-hours" class="form-label">Workday hours</label>
+                <label for="staff-workday-hours" class="form-label">Workday Hours</label>
                 <input id="staff-workday-hours" name="workday_hours" type="number" min="1" max="24" step="0.25" value="{{ old('workday_hours') }}" class="form-control" placeholder="8">
                 <div class="form-hint">Defaults to 8 hours for efficiency math when left blank.</div>
             </div>
         </div>
         <div class="d-flex justify-content-end border-top pt-3 mt-3">
-            <button type="submit" class="btn btn-primary">Invite member</button>
+            <button type="submit" class="btn btn-primary">Invite Member</button>
         </div>
     </form>
 </div>
@@ -91,7 +91,7 @@
 <div class="card-body" data-settings-staff-list>
     <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
         <h3 class="mb-0">Team</h3>
-        <span class="badge bg-secondary-lt">{{ $staff->count() }} members</span>
+        <span class="badge bg-secondary-lt">{{ $staff->count() }} Members</span>
     </div>
 
     <div class="row g-2 px-3 mb-1 d-none d-md-flex subheader" aria-hidden="true">
@@ -121,7 +121,7 @@
                             <div class="small text-secondary">{{ $member->display_phone }}</div>
                         @endif
                         @if ($member->isMasterAdmin())
-                            <div class="subheader">Master admin</div>
+                            <div class="subheader">Master Admin</div>
                         @endif
                         @if ($member->worksAsTechnician())
                             <div class="small text-secondary">
@@ -157,7 +157,7 @@
                             <a
                                 href="{{ route('operations.owner.staff.coaching', $member) }}"
                                 class="small"
-                            >Coaching history</a>
+                            >Coaching History</a>
                         @endif
                     </div>
 
@@ -178,7 +178,7 @@
                         @if (! $member->isActive())
                             <span class="badge bg-secondary-lt" data-staff-status="disabled">Disabled</span>
                         @elseif ($member->needsPasswordSetup())
-                            <span class="badge bg-yellow-lt" data-staff-status="pending">Invite pending</span>
+                            <span class="badge bg-yellow-lt" data-staff-status="pending">Invite Pending</span>
                         @else
                             <span class="badge bg-green-lt" data-staff-status="active">Active</span>
                         @endif
@@ -190,7 +190,7 @@
                             @if ($member->isActive() && $member->needsPasswordSetup())
                                 <form method="POST" action="{{ route('operations.settings.staff.resend-invitation', $member) }}" class="d-inline">
                                     @csrf
-                                    <button type="submit" class="btn btn-sm">Resend invite</button>
+                                    <button type="submit" class="btn btn-sm">Resend Invite</button>
                                 </form>
                             @endif
                             @if ($member->isActive())
@@ -261,7 +261,7 @@
                             <input id="staff-email-{{ $member->id }}" name="email" type="email" value="{{ old('email', $member->email) }}" required class="form-control">
                         </div>
                         <div class="col-12 col-md-6">
-                            <label for="staff-phone-{{ $member->id }}" class="form-label">Cell phone</label>
+                            <label for="staff-phone-{{ $member->id }}" class="form-label">Cell Phone</label>
                             <input id="staff-phone-{{ $member->id }}" name="phone" type="text" value="{{ old('phone', $member->phone) }}" class="form-control" autocomplete="tel" placeholder="(719) 555-0100">
                         </div>
                         <div class="col-12 col-md-6">
@@ -285,7 +285,7 @@
                             >
                         </div>
                         <div class="col-12" x-show="roles.includes(@js(ArkRole::Technician->value))" x-cloak>
-                            <label for="staff-labor-cost-{{ $member->id }}" class="form-label">Estimated labor cost / hr</label>
+                            <label for="staff-labor-cost-{{ $member->id }}" class="form-label">Estimated Labor Cost / Hr</label>
                             <input
                                 id="staff-labor-cost-{{ $member->id }}"
                                 name="labor_cost"
@@ -309,7 +309,7 @@
                             ])
                         </div>
                         <div class="col-12 col-md-6" x-show="roles.includes(@js(ArkRole::Technician->value))" x-cloak>
-                            <label for="staff-workday-hours-{{ $member->id }}" class="form-label">Workday hours</label>
+                            <label for="staff-workday-hours-{{ $member->id }}" class="form-label">Workday Hours</label>
                             <input
                                 id="staff-workday-hours-{{ $member->id }}"
                                 name="workday_hours"
@@ -325,7 +325,7 @@
                         @if ($member->id !== auth()->id())
                             @php($staffPermissionSnapshot = app(\App\Ark\Runtime\Authorization\StaffCapabilityDelegation::class)->snapshot($member))
                             <div class="col-12" data-staff-additional-permissions>
-                                <div class="subheader">Inherited from roles</div>
+                                <div class="subheader">Inherited from Roles</div>
                                 <ul class="mb-2">
                                     @forelse ($staffPermissionSnapshot['inherited_labels'] as $inherited)
                                         <li>{{ $inherited['label'] }}</li>
@@ -334,7 +334,7 @@
                                     @endforelse
                                 </ul>
                                 <fieldset>
-                                    <legend class="form-label">Additional permissions</legend>
+                                    <legend class="form-label">Additional Permissions</legend>
                                     <input type="hidden" name="extra_permissions_submitted" value="1">
                                     @foreach ($staffPermissionSnapshot['extras'] as $extra)
                                         @php($extraLocked = $extra['inherited'] || ! auth()->user()?->can($extra['value']))
@@ -363,19 +363,19 @@
                         @endif
                         @if ($member->hasPasswordSet())
                             <div class="col-12 col-md-6">
-                                <label for="staff-password-{{ $member->id }}" class="form-label">New password</label>
+                                <label for="staff-password-{{ $member->id }}" class="form-label">New Password</label>
                                 <input id="staff-password-{{ $member->id }}" name="password" type="password" placeholder="Leave blank to keep" class="form-control">
                             </div>
                         @else
                             <div class="col-12 col-md-6">
-                                <p class="small text-secondary mb-0">Password setup is pending. Use <strong>Resend invite</strong> to send another email.</p>
+                                <p class="small text-secondary mb-0">Password setup is pending. Use <strong>Resend Invite</strong> to send another email.</p>
                             </div>
                         @endif
                     </div>
 
                     <div class="btn-list justify-content-end border-top pt-3 mt-3">
                         <button type="button" class="btn btn-ghost-secondary" @click="editing = false">Cancel</button>
-                        <button type="submit" class="btn btn-primary">Save changes</button>
+                        <button type="submit" class="btn btn-primary">Save Changes</button>
                     </div>
                 </form>
             </div>

@@ -122,7 +122,7 @@ test('tablet surface uses chromeless bay shell with section walk primary', funct
         ->assertOk()
         ->assertSee('id="inspection-walk"', false)
         ->assertSee('data-inspection-walk-nav', false)
-        ->assertSee('Back to sections', false)
+        ->assertSee('Back to Sections', false)
         ->assertSee('surface=tablet', false)
         ->assertSee((string) $second->id, false);
 });
@@ -139,10 +139,10 @@ test('ro inspection tab offers device actions without walk', function () {
         ]))
         ->assertOk()
         ->assertSee('Open Inspection', false)
-        ->assertSee('Send walk link', false)
+        ->assertSee('Send Walk Link', false)
         ->assertSee('data-inspection-handoff-sms', false)
         ->assertSee('data-inspection-handoff-email', false)
-        ->assertSee('Bay layout', false)
+        ->assertSee('Bay Layout', false)
         ->assertDontSee('Open Tablet View', false)
         ->assertSee($tabletUrl, false)
         ->assertSee('data-inspection-handoff', false)
@@ -194,7 +194,7 @@ test('inspection handoff lets advisor choose staff for sms or email', function (
         ->assertSee('data-inspection-handoff-sms', false)
         ->assertSee('data-inspection-handoff-email', false)
         ->assertSee('data-inspection-handoff', false)
-        ->assertSee('Send walk link', false)
+        ->assertSee('Send Walk Link', false)
         ->assertDontSee('sms:', false)
         ->assertDontSee('mailto:', false);
 });
@@ -359,8 +359,8 @@ test('advisor can reset inspection walk; technician cannot', function () {
             'tab' => 'inspect',
         ]))
         ->assertOk()
-        ->assertSee('Restart checklist walk', false)
-        ->assertSee('Restart walk', false);
+        ->assertSee('Restart Checklist Walk', false)
+        ->assertSee('Restart Walk', false);
 
     $this->actingAs($advisor)
         ->post(route('operations.repair-orders.inspection.reset', $repairOrder), ['confirm' => '1'])
@@ -402,7 +402,7 @@ test('walk photos use lightbox trigger for enlarge', function () {
         ]))
         ->assertOk()
         ->assertSee('data-ops-lightbox', false)
-        ->assertSee('View photo larger', false);
+        ->assertSee('View Photo Larger', false);
 });
 
 test('customer portal inspection delivery remains unchanged', function () {

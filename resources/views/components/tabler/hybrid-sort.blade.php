@@ -54,7 +54,7 @@
     @foreach ($filterQuery as $name => $value)
         <input type="hidden" name="{{ $name }}" value="{{ $value }}">
     @endforeach
-    <label class="visually-hidden" for="{{ $selectId }}">Sort by</label>
+    <label class="visually-hidden" for="{{ $selectId }}">Sort By</label>
     <select
         id="{{ $selectId }}"
         name="sort"

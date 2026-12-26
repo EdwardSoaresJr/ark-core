@@ -83,7 +83,7 @@ test('shop communications answers whether the shop can communicate', function ()
         ->get(route('operations.shop.communications'))
         ->assertOk()
         ->assertSee('Stations &amp; Phones', false)
-        ->assertSee('Coverage today', false)
+        ->assertSee('Coverage Today', false)
         ->assertSee('Edward Soares')
         ->assertSee('Communications Healthy', false)
         ->assertDontSee('Asterisk')
@@ -136,7 +136,7 @@ test('shop communications projects live calls in todays coverage', function (): 
     $this->actingAs($admin)
         ->get(route('operations.shop.communications'))
         ->assertOk()
-        ->assertSee('Coverage today', false)
+        ->assertSee('Coverage Today', false)
         ->assertSee('On a call with John Smith')
         ->assertSee('Available')
         ->assertDontSee('Current Activity');
@@ -157,7 +157,7 @@ test('shop communications shows setup in progress when workstation lacks phone p
         ->get(route('operations.shop.communications'))
         ->assertOk()
         ->assertSee('Setup in progress')
-        ->assertSee('Plug in a phone')
+        ->assertSee('Plug In a Phone')
         ->assertDontSee('Assign extension')
         ->assertDontSee('SIP secret')
         ->assertDontSee('Floor Coverage');
@@ -185,7 +185,7 @@ test('creating workstation auto-assigns extension and advances to phone step', f
     $this->actingAs($admin)
         ->get(route('operations.shop.communications'))
         ->assertOk()
-        ->assertSee('Plug in a phone')
+        ->assertSee('Plug In a Phone')
         ->assertSee('Waiting for a phone')
         ->assertDontSee('Assign extension')
         ->assertDontSee('SIP secret')
@@ -194,7 +194,7 @@ test('creating workstation auto-assigns extension and advances to phone step', f
     $this->actingAs($admin)
         ->get(route('operations.shop.communications'))
         ->assertOk()
-        ->assertSee('Plug in a phone')
+        ->assertSee('Plug In a Phone')
         ->assertSee('Waiting for a phone')
         ->assertDontSee('Assign extension');
 
@@ -274,7 +274,7 @@ test('ensure extension reclaims legacy orphan extension row for same number', fu
     $this->actingAs($admin)
         ->get(route('operations.shop.communications'))
         ->assertOk()
-        ->assertSee('Plug in a phone')
+        ->assertSee('Plug In a Phone')
         ->assertSee('Waiting for a phone')
         ->assertDontSee('Assign extension');
 });
@@ -442,13 +442,13 @@ test('device workspace tells operational truth without transport details', funct
         ->assertSee('Front Desk VVX450')
         ->assertSee('Status')
         ->assertSee('Connected')
-        ->assertSee('Current operator')
+        ->assertSee('Current Operator')
         ->assertSee('Not signed in')
-        ->assertSee('Right now')
+        ->assertSee('Right Now')
         ->assertSee('Idle')
         ->assertDontSee('Last call')
         ->assertSee('Infrastructure')
-        ->assertSee('Regenerate config')
+        ->assertSee('Regenerate Config')
         ->assertDontSee('Assigned')
         ->assertDontSee('hidden-identity-001')
         ->assertDontSee('SIP')
@@ -470,9 +470,9 @@ test('device provisioning controls stay hidden from non master admins', function
     $this->actingAs($admin)
         ->get(route('operations.shop.devices.show', $device))
         ->assertOk()
-        ->assertSee('Current operator')
+        ->assertSee('Current Operator')
         ->assertDontSee('Infrastructure')
-        ->assertDontSee('Regenerate config');
+        ->assertDontSee('Regenerate Config');
 });
 
 test('device provisioning generates downloadable config without exposing credentials in ui', function (): void {
@@ -525,7 +525,7 @@ test('device provisioning generates downloadable config without exposing credent
     $this->actingAs($admin)
         ->get(route('operations.shop.devices.show', $device))
         ->assertOk()
-        ->assertSee('Download config')
+        ->assertSee('Download Config')
         ->assertDontSee('secret-101');
 
     $this->actingAs($admin)
@@ -600,8 +600,8 @@ test('shop communications manual device entry is limited to master admin support
     $this->actingAs($admin)
         ->get(route('operations.shop.communications'))
         ->assertOk()
-        ->assertSee('Manual device entry (support)')
-        ->assertSee('MAC address')
+        ->assertSee('Manual Device Entry (Support)')
+        ->assertSee('MAC Address')
         ->assertSee('Poly VVX 350')
         ->assertSee('Poly VVX 450');
 });
@@ -676,11 +676,11 @@ test('device workspace surfaces provisioning observability for bench certificati
         ->assertSee('48:25:67:30:75:7F')
         ->assertSee('VVX350')
         ->assertSee('Current')
-        ->assertSee('Provisioning server')
+        ->assertSee('Provisioning Server')
         ->assertSee('Leave blank')
         ->assertSee('https://shop.test/provision/')
         ->assertSee('48256730757F.cfg')
-        ->assertSee('Current projection body')
+        ->assertSee('Current Projection Body')
         ->assertSee('reg.1.server.1.address="voice.lugsnplugs.com"');
 });
 
@@ -726,7 +726,7 @@ test('device projection preview stays hidden from non master admins', function (
         ->assertSee('Provisioning')
         ->assertSee('48:25:67:30:75:7F')
         ->assertSee('Provision URL')
-        ->assertDontSee('Current projection body')
+        ->assertDontSee('Current Projection Body')
         ->assertDontSee('Infrastructure');
 });
 
@@ -874,7 +874,7 @@ test('settings manager can remove a communication device and return to voice set
     $this->actingAs($admin)
         ->get(route('operations.shop.communications'))
         ->assertOk()
-        ->assertSee('Plug in a phone')
+        ->assertSee('Plug In a Phone')
         ->assertSee('Waiting for a phone')
         ->assertDontSee('Remove phone');
 });

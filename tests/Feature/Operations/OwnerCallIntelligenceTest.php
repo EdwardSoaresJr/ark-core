@@ -42,7 +42,7 @@ test('multi role admins with bookend access can open call intelligence', functio
     $this->actingAs($admin)
         ->get(route('operations.owner.call-intelligence'))
         ->assertOk()
-        ->assertSee('SMS intelligence');
+        ->assertSee('SMS Intelligence');
 });
 
 test('owner call intelligence lists most needed coaching queue first', function () {
@@ -95,7 +95,7 @@ test('owner call intelligence lists most needed coaching queue first', function 
     $this->actingAs($admin)
         ->get(route('operations.owner.call-intelligence'))
         ->assertOk()
-        ->assertSee('Most needed coaching')
+        ->assertSee('Most Needed Coaching')
         ->assertSeeInOrder([
             '(719) 555-2222',
             'Offer related inspection items when customer mentions vibration',
@@ -318,13 +318,13 @@ test('owner call intelligence lists calls with ai analysis', function () {
     $this->actingAs($admin)
         ->get(route('operations.owner.call-intelligence'))
         ->assertOk()
-        ->assertSee('SMS intelligence')
+        ->assertSee('SMS Intelligence')
         ->assertSee('Jane Driver')
         ->assertSee('front brake noise')
         ->assertSee('Customer')
         ->assertSee('Advisor')
-        ->assertSee('Needs follow-up')
-        ->assertSee('Missed upsell')
+        ->assertSee('Needs Follow-Up')
+        ->assertSee('Missed Upsell')
         ->assertSee('Empathy 4/5')
         ->assertSee('Handout')
         ->assertSee('Open call');
@@ -363,7 +363,7 @@ test('owner can open a single call intelligence view', function () {
         ->assertOk()
         ->assertSee('Full transcript text for the dedicated call view.')
         ->assertSee('Transcript')
-        ->assertSee('All communications');
+        ->assertSee('All Communications');
 });
 
 test('call session analyzer skips when model provider is not configured', function () {
@@ -450,7 +450,7 @@ test('owner call intelligence lists analyzed sms threads', function () {
     $this->actingAs($admin)
         ->get(route('operations.owner.call-intelligence', ['channel' => 'sms', 'media' => '']))
         ->assertOk()
-        ->assertSee('SMS intelligence')
+        ->assertSee('SMS Intelligence')
         ->assertSee('Text Customer')
         ->assertSee('Advisor answered brake quote quickly.')
         ->assertSee('Open thread');
@@ -555,7 +555,7 @@ test('call intelligence renders on tabler with its filters, coaching queue, and 
         ->get(route('operations.owner.call-intelligence', ['channel' => 'calls', 'analysis' => 'coaching']))
         ->assertOk();
     $html = $response->getContent();
-    $xpath = callIntelligenceAssertTablerPage($html, 'Call & SMS intelligence');
+    $xpath = callIntelligenceAssertTablerPage($html, 'Call & SMS Intelligence');
     $filters = $response->viewData('filters');
 
     $form = $xpath->query('//form[@data-call-intelligence-filters][@method="GET"][@action="'.route('operations.owner.call-intelligence').'"]')->item(0);
@@ -574,7 +574,7 @@ test('call intelligence renders on tabler with its filters, coaching queue, and 
 
     $row = $xpath->query('//article[@data-call-intelligence-row="call"]['.callIntelligenceTablerClass('card').']')->item(0);
     expect($row)->toBeInstanceOf(DOMElement::class)
-        ->and($row->textContent)->toContain('(719) 555-1234')->toContain('Customer reported front brake noise.')->toContain('Empathy 4/5 · Strong')->toContain('Missed upsell')
+        ->and($row->textContent)->toContain('(719) 555-1234')->toContain('Customer reported front brake noise.')->toContain('Empathy 4/5 · Strong')->toContain('Missed Upsell')
         ->and($xpath->query('.//form[@method="POST"][@action="'.route('operations.owner.call-intelligence.follow-up.toggle', $session).'"]//input[@name="_token"]', $row)->length)->toBe(1)
         ->and($xpath->query('.//a[@href="'.route('operations.owner.call-intelligence.coaching-pdf', $session).'"][@target="_blank"]', $row)->length)->toBe(1)
         ->and($xpath->query('.//a[@href="'.route('operations.owner.call-intelligence.show', $session).'?'.http_build_query($filters).'"]', $row)->length)->toBe(1)

@@ -77,7 +77,7 @@
                 @endif
             </button>
             <div class="dropdown-menu dropdown-menu-card" style="min-width: 16rem;" data-comms-filters-menu-panel>
-                <span class="dropdown-header">Workflow status</span>
+                <span class="dropdown-header">Workflow Status</span>
                 @foreach ($statusOptions as $statusOption)
                     <a
                         href="{{ route('operations.communications.inbox', array_merge($selection, ['filter' => $statusOption['key']])) }}"
@@ -114,7 +114,7 @@
                         href="{{ route('operations.communications.inbox', $clearSelection) }}"
                         class="dropdown-item"
                         data-comms-clear-filters
-                    >Clear filters / Show all</a>
+                    >Clear Filters / Show All</a>
                 @endif
             </div>
         </div>
@@ -122,7 +122,7 @@
         <div class="vr flex-shrink-0 opacity-25" aria-hidden="true"></div>
 
         <div class="d-flex align-items-center gap-2 flex-nowrap flex-grow-1 min-w-0 overflow-x-auto" data-comms-folder-scroll>
-            <nav class="flex-shrink-0" aria-label="Channel filter" data-comms-channel-nav>
+            <nav class="flex-shrink-0" aria-label="Channel Filter" data-comms-channel-nav>
                 <ul class="nav nav-pills flex-nowrap gap-1 mb-0">
                     @foreach ($channelOptions as $channelOption)
                         <li class="nav-item flex-shrink-0">
@@ -164,7 +164,7 @@
                     href="{{ route('operations.communications.inbox', $clearSelection) }}"
                     class="btn btn-sm btn-ghost-primary flex-shrink-0"
                     data-comms-clear-filters
-                >Show all</a>
+                >Show All</a>
             @endif
 
             <div class="flex-grow-1 flex-shrink-0" aria-hidden="true" style="min-width: 0.5rem;"></div>
@@ -173,7 +173,7 @@
                 <a
                     href="{{ route('operations.communications.inbox', array_merge($selection, ['filter' => 'archived'])) }}"
                     @class(['btn btn-sm flex-shrink-0', 'btn-outline-primary' => $listFilter === 'archived', 'btn-ghost-secondary' => $listFilter !== 'archived'])
-                    title="Archived conversations"
+                    title="Archived Conversations"
                     data-comms-folder="archived"
                 >
                     Archive
@@ -184,7 +184,7 @@
                 <a
                     href="{{ route('operations.communications.inbox', array_merge($selection, ['filter' => 'spam'])) }}"
                     @class(['btn btn-sm flex-shrink-0', 'btn-outline-primary' => $listFilter === 'spam', 'btn-ghost-secondary' => $listFilter !== 'spam'])
-                    title="Spam conversations"
+                    title="Spam Conversations"
                     data-comms-folder="spam"
                 >
                     Spam
@@ -195,19 +195,19 @@
                 <a
                     href="{{ route('operations.communications.calls') }}"
                     class="btn btn-sm btn-ghost-secondary flex-shrink-0"
-                    title="Calls & voicemail library"
-                >Calls library</a>
+                    title="Calls & Voicemail Library"
+                >Calls Library</a>
                 <a
                     href="{{ route('operations.communications.history') }}"
                     class="btn btn-sm btn-ghost-secondary flex-shrink-0"
-                    title="Communications history"
+                    title="Communications History"
                 >History</a>
             @endcan
             </div>
         </div>
 @else
     <div class="d-flex align-items-center gap-2 flex-shrink-0 mb-2" data-comms-section-bar>
-        <nav class="flex-fill overflow-auto ark-comms-lanes" aria-label="Communications sections" data-comms-section-nav>
+        <nav class="flex-fill overflow-auto ark-comms-lanes" aria-label="Communications Sections" data-comms-section-nav>
             <ul class="nav nav-pills flex-nowrap">
                 @can(ArkCapability::OperationsAccess->value)
                     <li class="nav-item">

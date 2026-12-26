@@ -55,7 +55,7 @@
         :title-id="'ops-work-queue-'.$work_queue->value"
         :title-count="$queueCount"
         :subtitle="$queueDescription"
-        actions-label="Queue actions"
+        actions-label="Queue Actions"
     >
         <x-slot:actions>
             @if (filled($addLabel) && filled($addStoreRoute))

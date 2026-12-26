@@ -205,7 +205,7 @@ test('the document viewer renders in the Tabler shell with its forms and command
         ->assertOk()
         ->assertSee('navbar navbar-vertical', false)
         ->assertSee('class="page-title">Powertrain warranty contract</h2>', false)
-        ->assertSee('role="group" aria-label="Document commands"', false)
+        ->assertSee('role="group" aria-label="Document Commands"', false)
         ->assertSee('href="'.route('operations.customers.show', [$customer, 'tab' => 'documents']).'"', false)
         ->assertSee('onclick="window.print()"', false)
         ->assertSee('href="#document-email-'.$document->id.'"', false)
@@ -250,7 +250,7 @@ test('the document viewer email log is a Tabler card', function (): void {
         ->assertOk()
         ->assertSee('alert alert-success', false)
         ->assertSee('data-document-email-log', false)
-        ->assertSee('Email log')
+        ->assertSee('Email Log')
         ->assertSee('paper.trail@example.test')
         ->assertSee('Note: Your warranty contract.');
 });
@@ -265,14 +265,14 @@ test('the document viewer keeps today\'s role access', function (): void {
         ->get($viewer)
         ->assertOk()
         ->assertSee('Rotate Left')
-        ->assertSee('Email document');
+        ->assertSee('Email Document');
 
     $this->actingAs(actingAsLearnCurrentStaff(ArkRole::Technician))
         ->get($viewer)
         ->assertOk()
         ->assertSee('navbar navbar-vertical', false)
         ->assertDontSee('Rotate Left')
-        ->assertDontSee('Email document')
+        ->assertDontSee('Email Document')
         ->assertDontSee('href="#document-email-'.$document->id.'"', false);
 
     $this->actingAs(User::factory()->create()->assignRole(ArkRole::Customer->value))
@@ -355,7 +355,7 @@ test('the estimate document page has a Tabler header around the unchanged docume
         ->assertOk()
         ->assertSee('navbar navbar-vertical', false)
         ->assertSee('class="page-title">RO #'.$roNumber.' Estimate</h2>', false)
-        ->assertSee('role="group" aria-label="Estimate document commands"', false)
+        ->assertSee('role="group" aria-label="Estimate Document Commands"', false)
         ->assertSee('Back to RO Review')
         ->assertSee('Edit Estimate')
         ->assertSee('href="'.route('operations.repair-orders.estimate.pdf', $repairOrder).'"', false)
@@ -482,8 +482,8 @@ test('parts matrix tuning is a Tabler page with the same filters and simulation 
         ->get($page)
         ->assertOk()
         ->assertSee('navbar navbar-vertical', false)
-        ->assertSee('Matrix tune assistant')
-        ->assertSee('Simulate parts matrix changes from closed truth')
+        ->assertSee('Matrix Tune Assistant')
+        ->assertSee('Simulate Parts Matrix Changes from Closed Truth')
         ->assertSee('action="'.$page.'"', false)
         ->assertSee('method="GET"', false)
         ->assertSee('type="date" name="from"', false)
@@ -492,9 +492,9 @@ test('parts matrix tuning is a Tabler page with the same filters and simulation 
         ->assertSee('<input type="hidden" name="simulate" value="1">', false)
         ->assertSee('name="proposed_markup[0]"', false)
         ->assertSee('inputmode="decimal"', false)
-        ->assertSee('Refresh sample')
-        ->assertSee('Simulate proposed markups')
-        ->assertSee('Tier simulation')
+        ->assertSee('Refresh Sample')
+        ->assertSee('Simulate Proposed Markups')
+        ->assertSee('Tier Simulation')
         ->assertSee('GP on')
         ->assertSee('href="'.route('operations.owner.day-review').'"', false)
         ->assertSee('href="'.e(route('operations.settings.shop.edit', ['section' => 'financial', 'financialTab' => 'parts'])).'"', false)

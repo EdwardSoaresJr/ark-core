@@ -60,7 +60,7 @@
                 <div class="form-hint">PDF, JPG, PNG, or HEIC · max 25 MB</div>
             </div>
             <div class="mb-3">
-                <label class="form-label" for="document-title">Document name</label>
+                <label class="form-label" for="document-title">Document Name</label>
                 <input id="document-title" name="title" type="text" required maxlength="255" value="{{ $defaultTitle }}" class="form-control" placeholder="ASC Vehicle Protection Plan">
             </div>
             <div class="mb-3">
@@ -71,9 +71,9 @@
             </div>
             @unless ($repairOrder)
                 <div class="mb-3">
-                    <label class="form-label" for="document-ro">Attach to repair order (optional)</label>
+                    <label class="form-label" for="document-ro">Attach to Repair Order (Optional)</label>
                     <select id="document-ro" name="repair_order_id" class="form-select">
-                        <option value="">Customer only</option>
+                        <option value="">Customer Only</option>
                         @foreach (($customerRepairOrders ?? collect()) as $roOption)
                             <option value="{{ $roOption->id }}" @selected((string) old('repair_order_id') === (string) $roOption->id)>
                                 RO #{{ $roOption->repair_order_id }} · {{ $roOption->status->label() ?? $roOption->status->value }}
@@ -128,8 +128,8 @@
                 </template>
             </ul>
             <div class="mb-3">
-                <label class="form-label" for="document-scan-title">Document name</label>
-                <input id="document-scan-title" name="title" type="text" required maxlength="255" value="{{ $defaultTitle }}" class="form-control" placeholder="Warranty contract">
+                <label class="form-label" for="document-scan-title">Document Name</label>
+                <input id="document-scan-title" name="title" type="text" required maxlength="255" value="{{ $defaultTitle }}" class="form-control" placeholder="Warranty Contract">
             </div>
             <div class="mb-3">
                 <label class="form-label" for="document-scan-type">Type</label>
@@ -139,9 +139,9 @@
             </div>
             @unless ($repairOrder)
                 <div class="mb-3">
-                    <label class="form-label" for="document-scan-ro">Attach to repair order (optional)</label>
+                    <label class="form-label" for="document-scan-ro">Attach to Repair Order (Optional)</label>
                     <select id="document-scan-ro" name="repair_order_id" class="form-select">
-                        <option value="">Customer only</option>
+                        <option value="">Customer Only</option>
                         @foreach (($customerRepairOrders ?? collect()) as $roOption)
                             <option value="{{ $roOption->id }}">RO #{{ $roOption->repair_order_id }}</option>
                         @endforeach
@@ -171,7 +171,7 @@
             <form method="POST" action="{{ $attachUrl }}" data-workspace-modal-form="document-attach">
                 @csrf
                 <div class="mb-3">
-                    <label class="form-label" for="document-attach-id">Customer document</label>
+                    <label class="form-label" for="document-attach-id">Customer Document</label>
                     <select id="document-attach-id" name="document_id" required class="form-select">
                         <template x-for="row in filteredAttachable()" :key="row.id">
                             <option :value="row.id" x-text="row.title + ' · ' + row.type_label"></option>
@@ -180,7 +180,7 @@
                     <div class="form-hint" x-show="filteredAttachable().length === 0">No matching documents.</div>
                 </div>
                 <button type="submit" class="btn btn-primary" :disabled="filteredAttachable().length === 0">
-                    Attach to this RO
+                    Attach to This RO
                 </button>
             </form>
         </div>

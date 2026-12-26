@@ -1,5 +1,5 @@
 <div class="ops-learn-prose">
-    <h3>Three layers - do not mix them</h3>
+    <h3>Three Layers - Do Not Mix Them</h3>
     <p>ARK separates <strong>the problem</strong>, <strong>the repairs you are selling</strong>, and <strong>the labor line</strong>. Each answers a different question.</p>
 
     <table class="ops-learn-table">
@@ -45,7 +45,7 @@
         </tbody>
     </table>
 
-    <h3>The mistake to avoid</h3>
+    <h3>The Mistake to Avoid</h3>
     <p>Do <strong>not</strong> put a repair name in the scope when you have multiple repairs under one problem.</p>
 
     <pre class="ops-learn-code">WRONG - scope is a repair, not a problem
@@ -63,7 +63,7 @@ Scope: Overheating
   Repair action: Replace Water Pump
     Labor · Water pump</pre>
 
-    <h3>How to write the scope (the problem)</h3>
+    <h3>How to Write the Scope (the Problem)</h3>
     <p>The <strong>scope summary</strong> is the headline on the estimate - the reason this block exists.</p>
     <ul>
         <li><strong>Write:</strong> what the customer reported, what you found, or the inspection theme.</li>
@@ -108,9 +108,9 @@ Scope: Overheating
         <li><strong>Recommendation</strong> - the sell in one sentence before line items: <em>Replace water pump, radiator, and refill system.</em></li>
     </ul>
 
-    <p>See also: <a href="{{ route('operations.learn.show', ['role' => 'advisor', 'article' => 'scopes-and-intent']) }}">Scopes and recommendation intent</a>.</p>
+    <p>See also: <a href="{{ route('operations.learn.show', ['role' => 'advisor', 'article' => 'scopes-and-intent']) }}">Scopes and Recommendation Intent</a>.</p>
 
-    <h3>How to write repair actions</h3>
+    <h3>How to Write Repair Actions</h3>
     <p>After the scope names the <em>problem</em>, each <strong>repair action</strong> names one <em>fix</em>.</p>
     <ul>
         <li><strong>Formula:</strong> verb + component - words you would say at the counter.</li>
@@ -145,7 +145,7 @@ Scope: Overheating
         </tbody>
     </table>
 
-    <h3>How to write the labor line</h3>
+    <h3>How to Write the Labor Line</h3>
     <p>Labor is the <strong>anchor</strong> inside a repair. Hours and pricing live on labor. When there is one labor line that matches the repair title, ARK hides the duplicate description by default - you usually only set hours.</p>
     <ul>
         <li><strong>Default:</strong> leave labor matching the repair; the worksheet shows a compact hours summary.</li>
@@ -160,7 +160,7 @@ Scope: Overheating
         <strong>Labor</strong> = hours and rate for that repair.
     </blockquote>
 
-    <h3>Full example - timing cover job</h3>
+    <h3>Full Example - Timing Cover Job</h3>
     <pre class="ops-learn-code">Scope: Timing cover oil leak
 Intent: Safety / Drivability
 Finding: Oil seep at timing cover gasket; coolant unrelated.
@@ -193,6 +193,6 @@ Repair: Replace Thermostat
     <h3>Diagnostics</h3>
     <p>Not every repair starts with labor. <em>Further Electrical Testing</em> can begin with a <strong>Note</strong> or <strong>Sublet</strong>. Parts still wait until labor exists.</p>
 
-    <h3>Quick check</h3>
+    <h3>Quick Check</h3>
     <p>Read the scope title alone. If it sounds like a single repair, move that wording into <em>What are we doing?</em> and rename the scope as the problem.</p>
 </div>

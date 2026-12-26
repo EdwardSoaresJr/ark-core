@@ -11,18 +11,18 @@
 <div data-settings-qz-certificates>
     <div class="mb-3 d-flex flex-wrap justify-content-between align-items-start gap-2">
         <div>
-            <div class="subheader">Certificate &amp; silent printing</div>
-            <h3 class="mb-1">ARK-owned QZ Tray signing</h3>
+            <div class="subheader">Certificate &amp; Silent Printing</div>
+            <h3 class="mb-1">Ark-Owned QZ Tray Signing</h3>
             <p class="text-secondary small mb-0">The ARK server signs each print request with this shop's own certificate. Each print computer trusts it once, through ARK Print Setup; after that, printing needs no Allow prompt.</p>
         </div>
-        <a class="btn btn-primary" href="{{ $qz['setup_url'] ?? '#' }}">Set Up Printing</a>
+        <a class="btn btn-primary" href="{{ $qz['setup_url'] ?? '#' }}">Set up Printing</a>
     </div>
 
     <div class="row g-2 mb-3">
         <div class="col-6 col-lg-3">
             <div class="card card-sm h-100">
                 <div class="card-body">
-                    <div class="subheader">Signing ready</div>
+                    <div class="subheader">Signing Ready</div>
                     <div @class(['h3 mb-0', 'text-success' => $ready, 'text-danger' => ! $ready])>{{ $ready ? 'Yes' : 'No' }}</div>
                     <div class="small text-secondary">{{ $source === 'shop' ? "This shop's own certificate" : ($source === 'configured' ? 'Server-configured certificate' : 'No certificate yet') }}</div>
                 </div>
@@ -31,7 +31,7 @@
         <div class="col-6 col-lg-3">
             <div class="card card-sm h-100">
                 <div class="card-body">
-                    <div class="subheader">Self-test</div>
+                    <div class="subheader">Self-Test</div>
                     <div @class(['h3 mb-0', 'text-success' => $selfTest, 'text-danger' => ! $selfTest])>{{ $selfTest ? 'Passed' : 'Failed' }}</div>
                     <div class="small text-secondary">{{ $qz['algorithm'] ?? 'SHA512' }} sign + verify; key matches certificate</div>
                 </div>
@@ -40,7 +40,7 @@
         <div class="col-6 col-lg-3">
             <div class="card card-sm h-100">
                 <div class="card-body">
-                    <div class="subheader">Certificate valid until</div>
+                    <div class="subheader">Certificate Valid Until</div>
                     <div @class(['h3 mb-0', 'text-warning' => (bool) ($health['certificate_expires_soon'] ?? false)])>{{ $certificate['not_after'] ?? '—' }}</div>
                     <div class="small text-secondary">{{ $certificate ? $certificate['common_name'].' / '.$certificate['organization'] : 'Not available' }}</div>
                 </div>
@@ -49,7 +49,7 @@
         <div class="col-6 col-lg-3">
             <div class="card card-sm h-100">
                 <div class="card-body">
-                    <div class="subheader">Workstation trust root</div>
+                    <div class="subheader">Workstation Trust Root</div>
                     <div @class(['h3 mb-0', 'text-success' => (bool) ($health['chains_to_trust_root'] ?? false), 'text-danger' => ! ($health['chains_to_trust_root'] ?? false)])>{{ ($health['chains_to_trust_root'] ?? false) ? 'Ready' : 'Missing' }}</div>
                     <div class="small text-secondary">Needed for ARK Print Setup</div>
                 </div>

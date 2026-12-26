@@ -200,7 +200,7 @@ test('both shells render exactly the shared sections', function (callable $makeU
 
     $legacy = renderedNavigation(
         $legacyHtml,
-        '<nav aria-label="Primary operations" class="ops-rail-nav">',
+        '<nav aria-label="Primary Operations" class="ops-rail-nav">',
         '</nav>',
         '<p class="ops-rail-section__label">(?<section>[^<]+)<\/p>',
         '<a\s+href="(?<url>[^"]+)"[^>]*class="ops-rail-link[^"]*"\s*>.*?<span(?: class="ops-rail-link__label")?>(?<label>[^<]+)<\/span>',
@@ -232,7 +232,8 @@ test('each shell marks the current destination', function (): void {
         ->followingRedirects()
         ->get(route('operations.learn.index'))
         ->assertOk()
-        ->assertSee('href="'.ArkademyUrls::staffNavUrl().'" class="ops-rail-link ops-rail-link--active"', false);
+        ->assertSee('href="'.ArkademyUrls::staffNavUrl().'"', false)
+        ->assertSee('aria-current="page"', false);
 
     $this->actingAs($admin)
         ->get(route('operations.customers.search'))

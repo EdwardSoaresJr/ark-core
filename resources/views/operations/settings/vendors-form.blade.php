@@ -6,7 +6,7 @@
         subtitle="Only the name is required. Add account and contact details when they help the shop."
     >
         <x-slot:actions>
-            <a href="{{ route('operations.settings.vendors.index') }}" class="btn btn-ghost-secondary">Back to vendors</a>
+            <a href="{{ route('operations.settings.vendors.index') }}" class="btn btn-ghost-secondary">Back to Vendors</a>
         </x-slot:actions>
 
         @if ($errors->any())
@@ -35,7 +35,7 @@
                     @endif
                     <div class="card-body row g-3">
                         <div class="col-md-8">
-                            <label class="form-label required" for="vendor-name">Vendor name</label>
+                            <label class="form-label required" for="vendor-name">Vendor Name</label>
                             <input id="vendor-name" name="name" value="{{ old('name', $vendor->name) }}" required maxlength="255" class="form-control" placeholder="Worldpac, NAPA, dealer…">
                         </div>
                         <div class="col-md-4">
@@ -48,11 +48,11 @@
                             </select>
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label" for="vendor-account">Account number</label>
+                            <label class="form-label" for="vendor-account">Account Number</label>
                             <input id="vendor-account" name="account_number" value="{{ old('account_number', $vendor->account_number) }}" class="form-control">
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label" for="vendor-contact">Contact person</label>
+                            <label class="form-label" for="vendor-contact">Contact Person</label>
                             <input id="vendor-contact" name="contact_name" value="{{ old('contact_name', $vendor->contact_name) }}" class="form-control">
                         </div>
                         <div class="col-md-4">
@@ -68,7 +68,7 @@
                             <input id="vendor-website" name="website" value="{{ old('website', $vendor->website) }}" class="form-control" placeholder="https://">
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label" for="vendor-portal">Online ordering portal</label>
+                            <label class="form-label" for="vendor-portal">Online Ordering Portal</label>
                             <input id="vendor-portal" name="ordering_portal_url" value="{{ old('ordering_portal_url', $vendor->ordering_portal_url) }}" class="form-control" placeholder="https://">
                         </div>
                         <div class="col-12">
@@ -83,7 +83,7 @@
                     </div>
                     <div class="card-footer d-flex justify-content-end gap-2">
                         <a href="{{ route('operations.settings.vendors.index') }}" class="btn btn-ghost-secondary">Cancel</a>
-                        <button type="submit" class="btn btn-primary">Save vendor</button>
+                        <button type="submit" class="btn btn-primary">Save Vendor</button>
                     </div>
                 </form>
             </div>

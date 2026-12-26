@@ -1,7 +1,7 @@
 <section>
     <div class="mb-3">
         <div class="subheader">Integrations</div>
-        <h2 class="h3 mb-1">PartsTech login</h2>
+        <h2 class="h3 mb-1">PartsTech Login</h2>
         <p class="text-secondary mb-0">
             Optional personal PartsTech seat. ARK prepares carts and pulls quotes with this login - sign into PartsTech in your browser as the same user. Leave blank to use the shop PartsTech account.
         </p>
@@ -13,7 +13,7 @@
 
         <div class="row g-3 mb-3">
             <div class="col-12 col-sm-6">
-                <label for="partstech_username" class="form-label">PartsTech username</label>
+                <label for="partstech_username" class="form-label">PartsTech Username</label>
                 <input
                     id="partstech_username"
                     name="partstech_username"
@@ -28,7 +28,7 @@
             </div>
 
             <div class="col-12 col-sm-6">
-                <label for="partstech_password" class="form-label">PartsTech password</label>
+                <label for="partstech_password" class="form-label">PartsTech Password</label>
                 <input
                     id="partstech_password"
                     name="partstech_password"
@@ -48,9 +48,7 @@
         @endif
 
         <div class="d-flex align-items-center gap-3">
-            <button type="submit" class="btn btn-primary">
-                Save PartsTech login
-            </button>
+            <button type="submit" class="btn btn-primary">Save PartsTech Login</button>
 
             @if (session('status') === 'partstech-updated')
                 <span

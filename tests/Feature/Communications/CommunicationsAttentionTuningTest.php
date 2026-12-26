@@ -301,7 +301,7 @@ test('analysis insight panel shows when mark handled blocks call analysis nudge'
     $this->actingAs($advisor)
         ->get(CommunicationsNeedsYou::url(['call' => $session->id]))
         ->assertOk()
-        ->assertSee('Mark call handled', false)
+        ->assertSee('Mark Call Handled', false)
         ->assertSee('Call insight', false)
         ->assertSee('I will email the brake quote before we close today.', false)
         ->assertSee('Use in composer', false)
@@ -353,11 +353,11 @@ test('dismissed mark handled nudge reveals call analysis nudge with draft', func
     $this->actingAs($advisor)
         ->get(CommunicationsNeedsYou::url(['call' => $session->id]))
         ->assertOk()
-        ->assertSee('Follow-up suggested', false)
+        ->assertSee('Follow-Up Suggested', false)
         ->assertSee('Call analysis', false)
         ->assertSee('Jean - I will email the brake quote before we close today.', false)
-        ->assertSee('Log call note', false)
-        ->assertDontSee('Mark call handled', false);
+        ->assertSee('Log Call Note', false)
+        ->assertDontSee('Mark Call Handled', false);
 });
 
 test('owner call intelligence surfaces suggested reply from sms analysis', function (): void {

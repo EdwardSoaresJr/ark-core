@@ -15,7 +15,7 @@
     @resize.window="reposition()"
     data-schedule-board="month"
 >
-    <div class="ark-cal-month" role="grid" aria-label="Month schedule">
+    <div class="ark-cal-month" role="grid" aria-label="Month Schedule">
         <div class="ark-cal-month__head" role="row">
             @foreach ($weekdays as $weekday)
                 <div class="subheader" role="columnheader">{{ $weekday }}</div>

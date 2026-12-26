@@ -85,7 +85,7 @@ test('waiving remaining balance as trade preserves invoice total and clears bala
         ->assertSee('$150.00')
         ->assertSee('Waived')
         ->assertSee('Trade')
-        ->assertSee('Email invoice')
+        ->assertSee('Email Invoice')
         ->assertDontSee('Closed repair orders cannot send estimate links.');
 });
 

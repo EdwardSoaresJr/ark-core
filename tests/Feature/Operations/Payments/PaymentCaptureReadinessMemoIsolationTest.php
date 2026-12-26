@@ -50,6 +50,6 @@ test('feature isolation clears payment readiness memo so take payment can appear
 
     $this->get(route('operations.repair-orders.show', $repairOrder->fresh()))
         ->assertOk()
-        ->assertSee('Take payment', false)
+        ->assertSee('Take Payment', false)
         ->assertSee('>Reader</button>', false);
 });

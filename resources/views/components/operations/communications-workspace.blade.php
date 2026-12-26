@@ -51,7 +51,7 @@
         :title-id="$isInbox ? null : 'ops-comms-workspace'"
         :title-count="$isInbox ? null : $listCount"
         :subtitle="$isInbox ? null : $listDescription"
-        actions-label="Communications commands"
+        actions-label="Communications Commands"
     >
         @if ($isInvolved)
             <x-slot:actions>
@@ -72,7 +72,7 @@
                         data-staff-notifications-link
                     />
                 @endif
-                <x-tabler.page-action icon="search" label="Search conversations" data-ops-global-search-open />
+                <x-tabler.page-action icon="search" label="Search Conversations" data-ops-global-search-open />
                 <x-tabler.page-action
                     :href="route('operations.communications.compose.create')"
                     icon="message"
@@ -170,7 +170,7 @@
                 id="ops-comms-workspace-context"
                 class="col-12 col-lg col-xl-3 flex-column"
                 :class="contextOpen ? 'd-flex' : 'd-none d-xl-flex'"
-                aria-label="Customer and work"
+                aria-label="Customer and Work"
             >
                 @if ($isInvolved)
                     @include('operations.communications.workspace.partials.involved-context-panel', ['context' => $context])

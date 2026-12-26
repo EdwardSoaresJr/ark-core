@@ -17,10 +17,10 @@
         $productionMetrics = app(\App\Ark\Operations\RepairOrders\RepairOrderWorkDurationProjection::class)->for($repairOrder);
         $displayTimezone = config('app.display_timezone');
     @endphp
-    <section class="d-flex flex-column gap-3" aria-label="Repair order status history" data-lifecycle-history>
+    <section class="d-flex flex-column gap-3" aria-label="Repair Order Status History" data-lifecycle-history>
         <div class="card card-sm">
             <div class="card-header">
-                <h3 class="card-title">Status history</h3>
+                <h3 class="card-title">Status History</h3>
             </div>
             <div class="list-group list-group-flush">
                 @foreach ($lifecycleMilestones as $milestone)
@@ -44,7 +44,7 @@
         @if (collect($productionMetrics)->contains(fn (array $metric): bool => $metric['duration_label'] !== null))
             <div class="card card-sm">
                 <div class="card-header">
-                    <h3 class="card-title">Production metrics</h3>
+                    <h3 class="card-title">Production Metrics</h3>
                 </div>
                 <div class="list-group list-group-flush">
                     @foreach ($productionMetrics as $metric)
@@ -60,7 +60,7 @@
         @endif
     </section>
 @elseif ($showRailPressure)
-    <section class="ops-review-panel mt-2" aria-label="Repair order attention">
+    <section class="ops-review-panel mt-2" aria-label="Repair Order Attention">
         @if ($customerIdentityPressure->showsChip())
             <div class="border-b border-slate-100 bg-slate-50/80 px-3 py-2">
                 <div class="flex flex-wrap items-center gap-1.5">

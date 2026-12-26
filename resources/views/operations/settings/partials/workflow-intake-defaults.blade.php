@@ -10,7 +10,7 @@
     <div class="hr-text mt-0">Check In visit</div>
     <div class="row g-3">
         <div class="col-12 col-md-6">
-            <label for="settings-default-visit-mode" class="form-label">Default visit type</label>
+            <label for="settings-default-visit-mode" class="form-label">Default Visit Type</label>
             <select id="settings-default-visit-mode" name="default_visit_mode" required class="form-select">
                 @foreach (\App\Ark\Operations\RepairOrders\RepairOrderVisitMode::cases() as $mode)
                     <option value="{{ $mode->value }}" @selected(old('default_visit_mode', $defaultVisitMode) === $mode->value)>{{ $mode->label() }}</option>
@@ -22,14 +22,14 @@
             <div class="fw-medium text-body">Billing at Check In</div>
             <p class="mb-2">Fleet and warranty billing follow the billing class. Advisors can override per visit at Check In.</p>
             <p class="mb-2">Fees and parts matrices: <button type="button" class="btn btn-link p-0 align-baseline small" @click="setActive('financial'); setFinancialTab('labor')">Financial Rules → Labor → Class Settings</button>.</p>
-            <p class="mb-0">Whether a key tag needs mileage in before it prints: <button type="button" class="btn btn-link p-0 align-baseline small" @click="setActive('printing'); setPrintingTab('printers')">Label Printing → Printers &amp; labels</button>.</p>
+            <p class="mb-0">Whether a key tag needs mileage in before it prints: <button type="button" class="btn btn-link p-0 align-baseline small" @click="setActive('printing'); setPrintingTab('printers')">Label Printing → Printers &amp; Labels</button>.</p>
         </div>
     </div>
 
     <div class="hr-text">Scopes &amp; concerns</div>
     <div class="row g-3">
         <div class="col-12 col-md-6">
-            <label for="default_recommendation_posture" class="form-label">Default priority</label>
+            <label for="default_recommendation_posture" class="form-label">Default Priority</label>
             @include('operations.repair-orders.partials.recommendation-priority-select', [
                 'fieldName' => 'default_recommendation_posture',
                 'selectedPriority' => old('default_recommendation_posture', $settings->default_recommendation_priority),
@@ -40,7 +40,7 @@
             <div class="form-hint">Customer-facing order and color for new scopes. Information Only clears priority.</div>
         </div>
         <div class="col-12 col-md-6">
-            <label for="default_recommendation_intent" class="form-label">Default work type</label>
+            <label for="default_recommendation_intent" class="form-label">Default Work Type</label>
             @include('operations.repair-orders.partials.recommendation-intent-select', [
                 'fieldName' => 'default_recommendation_intent',
                 'selected' => old('default_recommendation_intent', $settings->default_recommendation_intent),
@@ -50,9 +50,9 @@
             <div class="form-hint">Diagnostic, maintenance, or repair verification. This is not urgency.</div>
         </div>
         <div class="col-12 small text-secondary">
-            <div class="fw-medium text-body">Default labor category</div>
+            <div class="fw-medium text-body">Default Labor Category</div>
             <p class="mb-2"><span class="fw-medium text-body">{{ $defaultLaborCategory['name'] }}</span> at ${{ number_format($defaultLaborCategory['rate_cents'] / 100, 2) }}/hr - <button type="button" class="btn btn-link p-0 align-baseline small" @click="setActive('financial'); setFinancialTab('labor')">Financial Rules → Labor</button>.</p>
-            <p class="mb-0">RO lifecycle status is configured under <button type="button" class="btn btn-link p-0 align-baseline small" @click="setWorkflowTab('statuses')">RO statuses</button>.</p>
+            <p class="mb-0">RO lifecycle status is configured under <button type="button" class="btn btn-link p-0 align-baseline small" @click="setWorkflowTab('statuses')">RO Statuses</button>.</p>
         </div>
     </div>
 
@@ -80,6 +80,6 @@
     </div>
 
     <div class="d-flex justify-content-end border-top pt-3 mt-4">
-        <button type="submit" class="btn btn-primary">Save Check In defaults</button>
+        <button type="submit" class="btn btn-primary">Save Check in Defaults</button>
     </div>
 </form>

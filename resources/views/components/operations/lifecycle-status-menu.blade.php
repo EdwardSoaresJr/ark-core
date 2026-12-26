@@ -36,7 +36,7 @@
                 @click.stop="toggleMenu()"
                 :aria-expanded="menuOpen"
                 aria-haspopup="menu"
-                title="Change status"
+                title="Change Status"
             >{{ $label }}</button>
 
             <template x-teleport="body">
@@ -50,7 +50,7 @@
                     @click.stop
                     @wheel.stop
                 >
-                    <h6 class="dropdown-header" role="presentation">Move to</h6>
+                    <h6 class="dropdown-header" role="presentation">Move To</h6>
                     @foreach ($statusMoves as $move)
                         @if ($move['disabled'] ?? false)
                             <button type="button" role="menuitem" disabled class="dropdown-item disabled d-block text-wrap">
@@ -95,7 +95,7 @@
             @click.stop="toggleMenu()"
             :aria-expanded="menuOpen"
             aria-haspopup="menu"
-            title="Change status"
+            title="Change Status"
         >
             <span class="ops-job-card__chip-label">{{ $label }}</span>
             <span class="ops-job-card__chip-caret" aria-hidden="true">▾</span>

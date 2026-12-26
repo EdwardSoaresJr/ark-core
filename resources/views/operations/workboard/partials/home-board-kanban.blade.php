@@ -15,7 +15,7 @@
 >
     <div class="d-flex flex-wrap align-items-center gap-2 mb-2 d-md-none" data-job-board-kanban-mobile-nav>
         <label for="job-board-kanban-column" class="form-label mb-0 small text-secondary">Column</label>
-        <select id="job-board-kanban-column" class="form-select form-select-sm" data-job-board-kanban-column-select aria-label="Kanban column">
+        <select id="job-board-kanban-column" class="form-select form-select-sm" data-job-board-kanban-column-select aria-label="Kanban Column">
             @foreach ($kanbanColumns as $column)
                 <option value="{{ $column->key }}">{{ $column->label }} ({{ $column->totalCount }})</option>
             @endforeach
@@ -42,7 +42,7 @@
             @endif
         @endif
         @if ($jobBoardListPage->hasBoardWideFilters())
-            <a href="{{ route('operations.index', $jobBoardListPage->queryParams(['q' => '', 'tech' => '', 'page' => 1])) }}" class="btn btn-sm btn-ghost-secondary ms-1" data-job-board-kanban-clear>Clear filters</a>
+            <a href="{{ route('operations.index', $jobBoardListPage->queryParams(['q' => '', 'tech' => '', 'page' => 1])) }}" class="btn btn-sm btn-ghost-secondary ms-1" data-job-board-kanban-clear>Clear Filters</a>
         @endif
     </p>
 
@@ -55,7 +55,7 @@
             @endif
         </x-tabler.empty-state>
     @else
-        <div class="ark-job-board-kanban-scroller" data-job-board-kanban-scroller tabindex="0" aria-label="Shop Board Kanban columns">
+        <div class="ark-job-board-kanban-scroller" data-job-board-kanban-scroller tabindex="0" aria-label="Shop Board Kanban Columns">
             <div class="ark-job-board-kanban-track" data-job-board-kanban-track role="list">
                 @foreach ($kanbanColumns as $column)
                     @php
@@ -105,7 +105,7 @@
                                     href="{{ $column->focusUrl }}"
                                     class="btn btn-ghost-secondary w-100"
                                     data-job-board-kanban-more="{{ $column->key }}"
-                                >+{{ $column->hiddenCount }} more — focus column</a>
+                                >+{{ $column->hiddenCount }} More — Focus Column</a>
                             </div>
                         @endif
                     </section>

@@ -21,7 +21,7 @@ final class IngressCreateContactFormProjection
         $names = LeadContactNameParser::split($lead->contact_name);
 
         return $this->base(
-            contextTitle: 'Create contact from '.$lead->source->label().' lead',
+            contextTitle: 'Create Contact from '.$lead->source->label().' Lead',
             contextDetail: PhoneNumber::display((string) $lead->contact_phone) ?? (string) $lead->contact_phone,
             formAction: route('operations.leads.create-contact.store', $lead),
             cancelUrl: \App\Ark\Operations\Communications\CommunicationsNeedsYou::url(),
@@ -51,7 +51,7 @@ final class IngressCreateContactFormProjection
         $sourceHint ??= $callSessionId !== null ? LeadSource::Call : LeadSource::Sms;
 
         return $this->base(
-            contextTitle: 'Create contact from '.$sourceHint->label(),
+            contextTitle: 'Create Contact from '.$sourceHint->label(),
             contextDetail: PhoneNumber::display($normalized) ?? $normalized,
             formAction: route('operations.ingress.create-contact.store'),
             cancelUrl: url()->previous() !== url()->current()

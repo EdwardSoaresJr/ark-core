@@ -13,7 +13,7 @@
                 <div class="card card-sm" data-call-details-customer>
                     <div class="card-status-start bg-azure"></div>
                     <div class="card-body">
-                        <div class="subheader text-azure">Customer detail</div>
+                        <div class="subheader text-azure">Customer Detail</div>
                         <dl class="row g-2 small mt-1 mb-0">
                             @if ($row['customer_intent'])
                                 <div class="col-12">
@@ -29,7 +29,7 @@
                             @endif
                             @if ($row['follow_up_notes'])
                                 <div class="col-12">
-                                    <dt class="text-warning text-uppercase">Follow-up notes</dt>
+                                    <dt class="text-warning text-uppercase">Follow-Up Notes</dt>
                                     <dd class="mb-0">{{ $row['follow_up_notes'] }}</dd>
                                 </div>
                             @endif
@@ -44,17 +44,17 @@
                 <div class="card card-sm" data-call-details-advisor>
                     <div class="card-status-start bg-purple"></div>
                     <div class="card-body">
-                        <div class="subheader text-purple">Advisor detail</div>
+                        <div class="subheader text-purple">Advisor Detail</div>
                         <dl class="row g-2 small mt-1 mb-0">
                             @if ($row['empathy_notes'])
                                 <div class="col-12">
-                                    <dt class="text-secondary text-uppercase">Empathy evidence</dt>
+                                    <dt class="text-secondary text-uppercase">Empathy Evidence</dt>
                                     <dd class="mb-0">{{ $row['empathy_notes'] }}</dd>
                                 </div>
                             @endif
                             @if ($row['missed_upsell_notes'])
                                 <div class="col-12">
-                                    <dt class="text-danger text-uppercase">Missed upsell</dt>
+                                    <dt class="text-danger text-uppercase">Missed Upsell</dt>
                                     <dd class="mb-0">{{ $row['missed_upsell_notes'] }}</dd>
                                 </div>
                             @endif
@@ -66,7 +66,7 @@
                             @endif
                             @if ($row['coaching_notes'])
                                 <div class="col-12">
-                                    <dt class="text-secondary text-uppercase">Coaching summary</dt>
+                                    <dt class="text-secondary text-uppercase">Coaching Summary</dt>
                                     <dd class="mb-0">{{ $row['coaching_notes'] }}</dd>
                                 </div>
                             @endif
@@ -84,7 +84,7 @@
                             @endif
                             @if (! empty($row['coaching_improvements']))
                                 <div class="col-12 col-sm-6">
-                                    <dt class="text-warning text-uppercase">Improve next time</dt>
+                                    <dt class="text-warning text-uppercase">Improve Next Time</dt>
                                     <dd class="mb-0">
                                         <ul class="ps-3 mb-0" style="list-style: disc">
                                             @foreach ($row['coaching_improvements'] as $item)

@@ -35,7 +35,7 @@
         <input name="plate_state" value="{{ old('plate_state', $defaultPlateState) }}" maxlength="32" autocomplete="off" autocapitalize="characters" class="{{ $inputClass }}" />
     </label>
     <button type="button" @click="decodePlate($event)" :disabled="decoding" class="{{ $buttonClass }}">
-        <span x-show="!decoding">Decode plate</span>
+        <span x-show="!decoding">Decode Plate</span>
         <span x-show="decoding" x-cloak>Decoding…</span>
     </button>
 </div>
@@ -76,15 +76,15 @@
         <input name="color" value="{{ old('color', $vehicle?->color) }}" class="{{ $inputClass }}" />
     </label>
     <label class="block text-[11px] font-medium text-slate-500">
-        Tag / nickname
+        Tag / Nickname
         <input name="nickname" value="{{ old('nickname', $vehicle?->nickname) }}" class="{{ $inputClass }}" />
     </label>
 </div>
 <label class="block text-[11px] font-medium text-slate-500">
-    Public notes
+    Public Notes
     <input name="public_notes" value="{{ old('public_notes', $vehicle?->public_notes) }}" class="{{ $inputClass }}" />
 </label>
 <label class="block text-[11px] font-medium text-slate-500">
-    Private notes
+    Private Notes
     <input name="private_notes" value="{{ old('private_notes', $vehicle?->private_notes) }}" class="{{ $inputClass }}" />
 </label>

@@ -20,7 +20,7 @@
                         data-ops-lightbox="{{ $attachmentUrl }}"
                         data-ops-lightbox-alt="Message attachment"
                         class="btn btn-ghost-secondary p-0"
-                        aria-label="Open attachment"
+                        aria-label="Open Attachment"
                     >
                         <img
                             src="{{ $attachmentUrl }}"
@@ -41,12 +41,12 @@
                 @elseif ($attachment->isPdf() && filled($attachment->storage_path))
                     <a href="{{ $attachmentUrl }}" target="_blank" rel="noopener" class="btn btn-sm">
                         <x-tabler.icon name="file-text" />
-                        PDF attachment
+                        PDF Attachment
                     </a>
                 @elseif (filled($attachment->storage_path))
                     <a href="{{ $attachmentUrl }}" target="_blank" rel="noopener" class="btn btn-sm">
                         <x-tabler.icon name="paperclip" />
-                        Download attachment
+                        Download Attachment
                     </a>
                 @else
                     <span class="text-secondary small">Attachment unavailable</span>
@@ -86,11 +86,11 @@
                     </audio>
                 @elseif ($attachment->isPdf() && filled($attachment->storage_path))
                     <a href="{{ route('operations.conversation-attachments.show', ['conversation' => $message->conversation_id, 'message' => $message->id, 'attachment' => $attachment]) }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-xs font-semibold text-sky-800 hover:text-sky-950">
-                        PDF attachment
+                        PDF Attachment
                     </a>
                 @elseif (filled($attachment->storage_path))
                     <a href="{{ route('operations.conversation-attachments.show', ['conversation' => $message->conversation_id, 'message' => $message->id, 'attachment' => $attachment]) }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-xs font-semibold text-sky-800 hover:text-sky-950">
-                        Download attachment
+                        Download Attachment
                     </a>
                 @else
                     <p class="text-xs text-slate-600">Attachment unavailable</p>

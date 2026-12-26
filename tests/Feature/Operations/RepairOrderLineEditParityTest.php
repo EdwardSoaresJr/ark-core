@@ -151,9 +151,9 @@ test('A02 edit sublet form includes markup and type-correct labels', function ()
         ->getContent();
 
     expect($html)
-        ->toContain('Sublet description')
+        ->toContain('Sublet Description')
         ->toContain('Markup %')
-        ->toContain('Vendor cost');
+        ->toContain('Vendor Cost');
 });
 
 test('A02 edit fee form uses fee labels not part labels', function (): void {
@@ -165,7 +165,7 @@ test('A02 edit fee form uses fee labels not part labels', function (): void {
         ->getContent();
 
     expect($html)
-        ->toContain('Fee description')
+        ->toContain('Fee Description')
         ->toContain('>Amount<');
 });
 

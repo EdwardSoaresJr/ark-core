@@ -1,8 +1,8 @@
 <div class="ops-learn-prose">
-    <h3>Daily management numbers</h3>
+    <h3>Daily Management Numbers</h3>
     <p>Do not wait for monthly P&L to steer the shop. Profitable shops manage these KPIs daily or weekly from management reports.</p>
 
-    <h3>The six KPIs</h3>
+    <h3>The Six KPIs</h3>
     <ol>
         <li><strong>Gross margin %</strong> - the most important number. Financial tab and Owner P&amp;L show labor and parts margin on posted work.</li>
         <li><strong>ARO</strong> - average repair order value (open + closed in range on Executive Pulse).</li>
@@ -12,7 +12,7 @@
         <li><strong>Break-even</strong> - Margin Health when monthly fixed costs are set in Owner Targets.</li>
     </ol>
 
-    <h3>Supporting metrics</h3>
+    <h3>Supporting Metrics</h3>
     <ul>
         <li><strong>Car count</strong> - ROs opened in range</li>
         <li><strong>Sales Posted</strong> - revenue recognized when ROs are posted in range (<code>posted_at</code>)</li>
@@ -23,7 +23,7 @@
         <li><strong>Unpaid pickups</strong> - cash still on the table</li>
     </ul>
 
-    <h3>Where to look in ARK</h3>
+    <h3>Where to Look in ARK</h3>
     <p><a href="{{ route('operations.reports.operational') }}">Operational Report</a> → Executive Pulse for Sales Posted and Cash Collected. Financial tab for reconciliation drill-down. Production tab for bay pressure.</p>
-    <p>See <a href="{{ route('operations.learn.show', ['role' => 'owner', 'article' => 'ark-reports-guide']) }}">What ARK reports mean</a> and <a href="{{ route('operations.learn.show', ['role' => 'owner', 'article' => 'payments-reconciliation']) }}">Payments reconciliation</a>.</p>
+    <p>See <a href="{{ route('operations.learn.show', ['role' => 'owner', 'article' => 'ark-reports-guide']) }}">What ARK Reports Mean</a> and <a href="{{ route('operations.learn.show', ['role' => 'owner', 'article' => 'payments-reconciliation']) }}">Payments Reconciliation</a>.</p>
 </div>

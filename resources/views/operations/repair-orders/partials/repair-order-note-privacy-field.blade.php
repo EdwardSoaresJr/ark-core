@@ -39,7 +39,7 @@
     <input type="hidden" name="{{ $customerField }}" :value="customer ? '1' : '0'">
 
     @if ($tabler)
-    <div class="form-label">Visible to</div>
+    <div class="form-label">Visible To</div>
     <div class="form-selectgroup">
         @foreach ([
             'advisor' => ['Advisor', 'Repair Order', 'green'],

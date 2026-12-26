@@ -76,7 +76,7 @@
 <div class="card-header">
     <div>
         <div class="subheader">Communications</div>
-        <h2 class="card-title">Phone, SMS, and email</h2>
+        <h2 class="card-title">Phone, SMS, and Email</h2>
         <div class="card-subtitle">
             Business phone, SMS, email, Messenger, and call routing.
         </div>
@@ -91,7 +91,7 @@
             'messenger' => 'Messenger',
             'hours' => 'Hours',
             'recording' => 'Recording',
-            'ring' => 'Call routing',
+            'ring' => 'Call Routing',
             'mobile' => 'Mobile',
         ] as $tabKey => $tabLabel)
             <li class="nav-item">
@@ -122,17 +122,17 @@
             <div class="fw-medium">This phone control moved to ARK Cloud</div>
             <div class="mt-1">
                 @if ($communicationsTab === 'hours')
-                    Voice open/closed schedule is configured under Phone settings in ARK Cloud. Public shop Business Hours (customer-facing and appointment defaults) are edited under
+                    Voice open/closed schedule is configured under Phone Settings in ARK Cloud. Public shop Business Hours (customer-facing and appointment defaults) are edited under
                     <a href="{{ route('operations.settings.shop.edit', ['section' => 'hours']) }}">Shop Settings → Business Hours</a>
                     and do not drive live Hosted Voice call routing.
                 @elseif ($communicationsTab === 'recording')
-                    Recording, disclosure, and greetings for inbound calls are configured in ARK Cloud Phone settings. Call-intelligence API keys below remain shop operational tooling when used.
+                    Recording, disclosure, and greetings for inbound calls are configured in ARK Cloud Phone Settings. Call-intelligence API keys below remain shop operational tooling when used.
                 @else
-                    SIP destinations and PSTN fallback for Hosted Voice are configured in ARK Cloud Phone settings. Local endpoint lists here do not control Platform dial.
+                    SIP destinations and PSTN fallback for Hosted Voice are configured in ARK Cloud Phone Settings. Local endpoint lists here do not control Platform dial.
                 @endif
             </div>
             <div class="mt-2">
-                <a href="https://cloud.arksms.com" target="_blank" rel="noopener">Manage phone in ARK Cloud</a>
+                <a href="https://cloud.arksms.com" target="_blank" rel="noopener">Manage Phone in ARK Cloud</a>
             </div>
         </div>
     @endif
@@ -234,9 +234,9 @@
 
                 @if ($platformVoiceManaged)
                     <div class="small text-secondary" style="max-width: 28rem">
-                        <div class="subheader">Business number</div>
+                        <div class="subheader">Business Number</div>
                         <p class="mb-0 mt-1">
-                            Shop line is provisioned in ARK Cloud Phone settings
+                            Shop line is provisioned in ARK Cloud Phone Settings
                             @if (filled($settings->telephony_inbound_number))
                                 <span class="font-monospace text-body">({{ $settings->telephony_inbound_number }} - display only)</span>
                             @endif
@@ -246,7 +246,7 @@
                     </div>
                 @else
                     <div style="max-width: 28rem">
-                        <label for="settings-telephony-inbound-number" class="form-label">Business number</label>
+                        <label for="settings-telephony-inbound-number" class="form-label">Business Number</label>
                         <input
                             id="settings-telephony-inbound-number"
                             type="text"
@@ -304,8 +304,8 @@
                 class="border rounded p-3 d-flex flex-column gap-2"
             >
                 <div>
-                    <div class="subheader">Operational test</div>
-                    <h3 class="mb-1">Test incoming call</h3>
+                    <div class="subheader">Operational Test</div>
+                    <h3 class="mb-1">Test Incoming Call</h3>
                     <p class="text-secondary small mb-0">
                         Fires the incoming-call banner without placing a real phone call.
                     </p>
@@ -313,7 +313,7 @@
 
                 <div class="d-flex flex-wrap align-items-end gap-2">
                     <div class="flex-fill" style="min-width: 12rem; max-width: 20rem">
-                        <label for="settings-telephony-test-phone" class="form-label">Caller phone</label>
+                        <label for="settings-telephony-test-phone" class="form-label">Caller Phone</label>
                         <input
                             id="settings-telephony-test-phone"
                             type="text"
@@ -329,7 +329,7 @@
                         :disabled="testing"
                         class="btn"
                     >
-                        <span x-text="testing ? 'Testing…' : 'Test incoming call'"></span>
+                        <span x-text="testing ? 'Testing…' : 'Test Incoming Call'"></span>
                     </button>
                 </div>
 
@@ -351,7 +351,7 @@
         @if ($communicationsTab === 'hours')
         <div class="border rounded p-3 d-flex flex-column gap-3">
             <div class="border-bottom pb-2">
-                <div class="subheader">Call hours</div>
+                <div class="subheader">Call Hours</div>
                 <p class="text-secondary small mb-0 mt-1">Open hours control when inbound calls ring the shop. Closed hours go to voicemail.</p>
             </div>
             <div class="row g-2">
@@ -367,7 +367,7 @@
                     >
                 </div>
                 <div class="col-12 col-sm-4">
-                    <label for="settings-dial-timeout" class="form-label">Ring timeout (seconds)</label>
+                    <label for="settings-dial-timeout" class="form-label">Ring Timeout (Seconds)</label>
                     <input
                         id="settings-dial-timeout"
                         type="number"
@@ -379,7 +379,7 @@
                     >
                 </div>
                 <div class="col-12 col-sm-4">
-                    <label for="settings-owned-popup-timeout" class="form-label">Owned popup dismiss (seconds)</label>
+                    <label for="settings-owned-popup-timeout" class="form-label">Owned Popup Dismiss (Seconds)</label>
                     <input
                         id="settings-owned-popup-timeout"
                         type="number"
@@ -394,7 +394,7 @@
             <p class="text-secondary small mb-0">When another advisor owns the call, other popups auto-dismiss after this many seconds.</p>
 
             <div class="border rounded p-3 d-flex flex-column gap-2">
-                <div class="subheader">Advisor comms accountability</div>
+                <div class="subheader">Advisor Comms Accountability</div>
                 <label class="form-check mb-0">
                     <input type="hidden" name="telephony_call_flow[comms_attention_gate_enabled]" value="0">
                     <input
@@ -419,7 +419,7 @@
                 </label>
                 <div class="row g-2">
                     <div class="col-12 col-sm-6">
-                        <label for="settings-escalation-delay" class="form-label">Escalation delay (minutes)</label>
+                        <label for="settings-escalation-delay" class="form-label">Escalation Delay (Minutes)</label>
                         <input
                             id="settings-escalation-delay"
                             type="number"
@@ -431,7 +431,7 @@
                         >
                     </div>
                     <div class="col-12 col-sm-6">
-                        <label for="settings-escalation-cooldown" class="form-label">Escalation cooldown (minutes)</label>
+                        <label for="settings-escalation-cooldown" class="form-label">Escalation Cooldown (Minutes)</label>
                         <input
                             id="settings-escalation-cooldown"
                             type="number"
@@ -468,11 +468,11 @@
                         @checked(old('telephony_call_flow.missed_call_rescue_enabled', $callFlowConfig['missed_call_rescue_enabled'] ?? false))
                         class="form-check-input"
                     >
-                    <span class="form-check-label">Enable missed-call SMS</span>
+                    <span class="form-check-label">Enable Missed-Call SMS</span>
                 </label>
                 <div class="row g-2">
                     <div class="col-12 col-sm-6">
-                        <label for="settings-rescue-delay" class="form-label">Delay (seconds)</label>
+                        <label for="settings-rescue-delay" class="form-label">Delay (Seconds)</label>
                         <input
                             id="settings-rescue-delay"
                             type="number"
@@ -484,7 +484,7 @@
                         >
                     </div>
                     <div class="col-12 col-sm-6">
-                        <label for="settings-rescue-cooldown" class="form-label">Cooldown (minutes)</label>
+                        <label for="settings-rescue-cooldown" class="form-label">Cooldown (Minutes)</label>
                         <input
                             id="settings-rescue-cooldown"
                             type="number"
@@ -498,7 +498,7 @@
                 </div>
                 <div class="row g-2">
                     <div class="col-12 col-sm-6">
-                        <label for="settings-rescue-text-open" class="form-label">TextBack template (open)</label>
+                        <label for="settings-rescue-text-open" class="form-label">TextBack Template (Open)</label>
                         <textarea
                             id="settings-rescue-text-open"
                             name="telephony_call_flow[missed_call_rescue_text_open]"
@@ -508,7 +508,7 @@
                         >{{ old('telephony_call_flow.missed_call_rescue_text_open', $callFlowConfig['missed_call_rescue_text_open'] ?? '') }}</textarea>
                     </div>
                     <div class="col-12 col-sm-6">
-                        <label for="settings-rescue-text-closed" class="form-label">TextBack template (closed)</label>
+                        <label for="settings-rescue-text-closed" class="form-label">TextBack Template (Closed)</label>
                         <textarea
                             id="settings-rescue-text-closed"
                             name="telephony_call_flow[missed_call_rescue_text_closed]"
@@ -532,7 +532,7 @@
             </div>
 
             <div>
-                <label for="settings-hours-bypass" class="form-label">After-hours test numbers</label>
+                <label for="settings-hours-bypass" class="form-label">After-Hours Test Numbers</label>
                 <textarea
                     id="settings-hours-bypass"
                     name="telephony_call_flow[hours_bypass_numbers]"
@@ -556,7 +556,7 @@
         @endphp
         <div class="border rounded p-3 d-flex flex-column gap-3">
             <div class="border-bottom pb-2">
-                <div class="subheader">Recording and greetings</div>
+                <div class="subheader">Recording and Greetings</div>
                 <p class="text-secondary small mb-0 mt-1">Call recording disclaimers and voicemail greetings for open and closed hours. Ordinary staff cannot turn recording off globally.</p>
             </div>
             <div class="row g-2">
@@ -575,7 +575,7 @@
                                 class="form-check-input"
                             >
                         @endif
-                        <span class="form-check-label">Record inbound shop calls</span>
+                        <span class="form-check-label">Record Inbound Shop Calls</span>
                     </label>
                 </div>
                 <div class="col-12 col-sm-6">
@@ -593,14 +593,14 @@
                                 class="form-check-input"
                             >
                         @endif
-                        <span class="form-check-label">Record outbound desk phone calls</span>
+                        <span class="form-check-label">Record Outbound Desk Phone Calls</span>
                     </label>
                 </div>
             </div>
 
             @if ($canDisableRecording)
             <div>
-                <label for="settings-recording-disable-reason" class="form-label">Reason when disabling recording</label>
+                <label for="settings-recording-disable-reason" class="form-label">Reason When Disabling Recording</label>
                 <input
                     id="settings-recording-disable-reason"
                     type="text"
@@ -614,7 +614,7 @@
             @endif
 
             <div>
-                <label for="settings-recording-disclaimer" class="form-label">Recording disclaimer</label>
+                <label for="settings-recording-disclaimer" class="form-label">Recording Disclaimer</label>
                 <textarea
                     id="settings-recording-disclaimer"
                     name="telephony_call_flow[recording_disclaimer]"
@@ -626,7 +626,7 @@
 
             <div class="row g-2">
                 <div class="col-12 col-lg-6">
-                    <label for="settings-voicemail-greeting" class="form-label">Open-hours voicemail greeting</label>
+                    <label for="settings-voicemail-greeting" class="form-label">Open-Hours Voicemail Greeting</label>
                     <textarea
                         id="settings-voicemail-greeting"
                         name="telephony_call_flow[voicemail_greeting]"
@@ -635,7 +635,7 @@
                     >{{ old('telephony_call_flow.voicemail_greeting', $callFlowConfig['voicemail_greeting']) }}</textarea>
                 </div>
                 <div class="col-12 col-lg-6">
-                    <label for="settings-closed-greeting" class="form-label">Closed-hours greeting</label>
+                    <label for="settings-closed-greeting" class="form-label">Closed-Hours Greeting</label>
                     <textarea
                         id="settings-closed-greeting"
                         name="telephony_call_flow[closed_greeting]"
@@ -653,12 +653,12 @@
         <div class="d-flex flex-column gap-3">
             <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 border-bottom pb-3">
                 <div class="flex-fill" style="max-width: 40rem">
-                    <h3 class="mb-1">Call routing</h3>
+                    <h3 class="mb-1">Call Routing</h3>
                     <p class="text-secondary small mb-0">
-                        Inbound calls ring enabled targets. Use delay to stagger desk before cell. Presence minutes apply per cell on the <span class="fw-medium">When present</span> rule.
+                        Inbound calls ring enabled targets. Use delay to stagger desk before cell. Presence minutes apply per cell on the <span class="fw-medium">When Present</span> rule.
                     </p>
                     <div class="mt-3">
-                        <label for="settings-cell-whisper" class="form-label">Cell whisper</label>
+                        <label for="settings-cell-whisper" class="form-label">Cell Whisper</label>
                         <input
                             id="settings-cell-whisper"
                             type="text"
@@ -671,7 +671,7 @@
                         <div class="form-hint">Short phrase played when a cell endpoint rings before the advisor presses 1. Caller ID shows on the phone - leave blank to use "Call for {{ $settings->shop_name ?: 'shop name' }}". "Press 1 to accept" is added automatically.</div>
                     </div>
                     <fieldset class="mt-3">
-                        <legend class="form-label">Caller ringback</legend>
+                        <legend class="form-label">Caller Ringback</legend>
                         <p class="text-secondary small mb-2">
                             What inbound callers hear after the disclaimer while advisors ring - through cell screening and until someone answers.
                         </p>
@@ -684,7 +684,7 @@
                                 x-model="callerRingMode"
                             >
                             <span class="form-check-label">
-                                <span class="fw-medium">Standard ringback</span>
+                                <span class="fw-medium">Standard Ringback</span>
                                 <span class="d-block small text-secondary">US-style ringing while the shop connects the call.</span>
                             </span>
                         </label>
@@ -697,7 +697,7 @@
                                 x-model="callerRingMode"
                             >
                             <span class="form-check-label">
-                                <span class="fw-medium">Shop promo audio</span>
+                                <span class="fw-medium">Shop Promo Audio</span>
                                 <span class="d-block small text-secondary">Loop a hosted MP3 or WAV - specials, hours, or a short hold message. Must be a public HTTPS URL.</span>
                             </span>
                         </label>
@@ -707,7 +707,7 @@
                                 name="telephony_call_flow[caller_ring_promo_url]"
                                 x-model="callerRingPromoUrl"
                                 placeholder="https://yoursite.com/audio/summer-special.mp3"
-                                aria-label="Promo audio URL"
+                                aria-label="Promo Audio URL"
                                 @class(['form-control font-monospace small', 'is-invalid' => $errors->has('telephony_call_flow.caller_ring_promo_url')])
                             >
                             @error('telephony_call_flow.caller_ring_promo_url')
@@ -723,7 +723,7 @@
                         @click="addEndpoint()"
                         class="btn btn-sm"
                     >
-                        Add ring target
+                        Add Ring Target
                     </button>
                 </div>
             </div>
@@ -741,7 +741,7 @@
                             <th>Name</th>
                             <th style="width: 6.5rem">Type</th>
                             <th>Target</th>
-                            <th>Rule / owner</th>
+                            <th>Rule / Owner</th>
                             <th style="width: 5rem" title="Minutes after last ARK activity before this cell endpoint stops ringing">Presence</th>
                             <th style="width: 5rem">Delay</th>
                             <th style="width: 3rem">On</th>
@@ -807,7 +807,7 @@
                                             x-model="endpoint.destination"
                                             placeholder="101@domain"
                                             required
-                                            aria-label="SIP address"
+                                            aria-label="SIP Address"
                                         >
                                     </template>
                                 </td>
@@ -817,7 +817,7 @@
                                             class="form-select form-select-sm"
                                             :name="`endpoints[${index}][ring_schedule]`"
                                             x-model="endpoint.ring_schedule"
-                                            aria-label="Ring rule"
+                                            aria-label="Ring Rule"
                                         >
                                             @foreach ($ringSchedules as $ringSchedule)
                                                 <option value="{{ $ringSchedule->value }}">{{ $ringSchedule->label() }}</option>
@@ -850,8 +850,8 @@
                                             class="form-control form-control-sm"
                                             :name="`endpoints[${index}][presence_timeout_minutes]`"
                                             x-model.number="endpoint.presence_timeout_minutes"
-                                            title="Minutes after last ARK activity for When present rule"
-                                            aria-label="Presence minutes"
+                                            title="Minutes after last ARK activity for When Present rule"
+                                            aria-label="Presence Minutes"
                                         >
                                     </template>
                                     <template x-if="endpoint.type === 'sip'">
@@ -869,8 +869,8 @@
                                         class="form-control form-control-sm"
                                         :name="`endpoints[${index}][ring_delay_seconds]`"
                                         x-model.number="endpoint.ring_delay_seconds"
-                                        title="Ring delay in seconds"
-                                        aria-label="Ring delay in seconds"
+                                        title="Ring Delay in Seconds"
+                                        aria-label="Ring Delay in Seconds"
                                     >
                                 </td>
                                 <td class="text-center">
@@ -903,7 +903,7 @@
 
         <div class="d-flex justify-content-end border-top pt-3">
             <button type="submit" class="btn btn-primary">
-                Save telephony settings
+                Save Telephony Settings
             </button>
         </div>
     </form>

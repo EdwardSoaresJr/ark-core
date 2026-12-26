@@ -20,7 +20,7 @@
             <a href="{{ $row['create_lead_url'] }}" class="ops-page-link text-xs">Check In</a>
         @endif
         @if (filled($row['create_contact_url'] ?? null))
-            <a href="{{ $row['create_contact_url'] }}" class="ops-page-link text-xs">Create contact</a>
+            <a href="{{ $row['create_contact_url'] }}" class="ops-page-link text-xs">Create Contact</a>
         @endif
         @if (filled($row['intake_url'] ?? null))
             <a href="{{ $row['intake_url'] }}" class="ops-page-link text-xs">Check In</a>
@@ -28,7 +28,7 @@
         @if (($row['show_mark_read_action'] ?? false) && filled($row['conversation_id'] ?? null))
             <form method="POST" action="{{ route('operations.conversations.read', ['conversation' => $row['conversation_id']]) }}" class="inline">
                 @csrf
-                <button type="submit" class="ops-page-link text-xs text-slate-500">Mark read</button>
+                <button type="submit" class="ops-page-link text-xs text-slate-500">Mark Read</button>
             </form>
         @endif
     </div>

@@ -52,12 +52,12 @@
 
     @if ($activeStep !== 'workstation')
         <details class="border-top">
-            <summary class="card-body py-2 fw-medium">Add a station</summary>
+            <summary class="card-body py-2 fw-medium">Add a Station</summary>
             <form method="POST" action="{{ route('operations.shop.workstations.store') }}" class="card-body pt-0">
                 @csrf
                 <div class="row g-2">
                     <div class="col-12 col-sm-6">
-                        <label class="visually-hidden" for="shop-add-station-name">Station name</label>
+                        <label class="visually-hidden" for="shop-add-station-name">Station Name</label>
                         <input
                             id="shop-add-station-name"
                             type="text"
@@ -75,10 +75,10 @@
                     </div>
                     <div class="col-12 col-sm-6">
                         <label class="visually-hidden" for="shop-add-station-location">Location</label>
-                        <input id="shop-add-station-location" type="text" name="location_label" value="{{ old('location_label') }}" placeholder="Location (optional)" class="form-control">
+                        <input id="shop-add-station-location" type="text" name="location_label" value="{{ old('location_label') }}" placeholder="Location (Optional)" class="form-control">
                     </div>
                 </div>
-                <button type="submit" class="btn btn-sm mt-2">Add station</button>
+                <button type="submit" class="btn btn-sm mt-2">Add Station</button>
             </form>
         </details>
     @endif
@@ -87,7 +87,7 @@
 @if (($shop['workstation_count'] ?? 0) > 0)
     <details class="card" data-shop-comms-station-names>
         <summary class="card-header">
-            <span class="card-title">Manage station names</span>
+            <span class="card-title">Manage Station Names</span>
         </summary>
         <div class="list-group list-group-flush">
             @foreach ($shop['workstations'] as $station)

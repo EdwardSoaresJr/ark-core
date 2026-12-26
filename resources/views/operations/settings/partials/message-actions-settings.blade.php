@@ -57,7 +57,7 @@
             <div class="card-body">
                 <div class="row g-3">
                     <label class="col-12 col-sm-6">
-                        <span class="form-label">Menu color</span>
+                        <span class="form-label">Menu Color</span>
                         <select name="message_actions[colors][{{ $block['key'] }}]" class="form-select">
                             @foreach (CommunicationsAccentColor::options() as $option)
                                 <option value="{{ $option['key'] }}" @selected($color === $option['key'])>{{ $option['label'] }}</option>
@@ -67,29 +67,29 @@
 
                     @if ($block['key'] === MessageActionKey::Pickup->value)
                         <label class="col-12">
-                            <span class="form-label">After-hours pickup notes</span>
+                            <span class="form-label">After-Hours Pickup Notes</span>
                             <textarea name="message_actions[after_hours_pickup]" rows="2" class="form-control" placeholder="Keys in drop box by Unit D door. Pay link must be complete first.">{{ old('message_actions.after_hours_pickup', $messageActions['after_hours_pickup'] ?? '') }}</textarea>
                         </label>
                     @elseif ($block['key'] === MessageActionKey::Tow->value)
                         <label class="col-12 col-sm-6">
-                            <span class="form-label">Tow company</span>
+                            <span class="form-label">Tow Company</span>
                             <input type="text" name="message_actions[tow_company]" value="{{ old('message_actions.tow_company', $messageActions['tow_company'] ?? '') }}" class="form-control" placeholder="Pinky's Towing">
                         </label>
                         <label class="col-12 col-sm-6">
-                            <span class="form-label">Tow phone</span>
+                            <span class="form-label">Tow Phone</span>
                             <input type="text" name="message_actions[tow_phone]" value="{{ old('message_actions.tow_phone', $messageActions['tow_phone'] ?? '') }}" class="form-control" placeholder="719-555-0100">
                         </label>
                         <label class="col-12">
-                            <span class="form-label">Tow notes</span>
+                            <span class="form-label">Tow Notes</span>
                             <textarea name="message_actions[tow_notes]" rows="2" class="form-control" placeholder="Tell them it's for LugsNPlugs - Unit D.">{{ old('message_actions.tow_notes', $messageActions['tow_notes'] ?? '') }}</textarea>
                         </label>
                     @elseif ($block['key'] === MessageActionKey::Wifi->value)
                         <label class="col-12 col-sm-6">
-                            <span class="form-label">Waiting room Wi-Fi network</span>
+                            <span class="form-label">Waiting Room Wi-Fi Network</span>
                             <input type="text" name="message_actions[wifi_ssid]" value="{{ old('message_actions.wifi_ssid', $messageActions['wifi_ssid'] ?? '') }}" class="form-control">
                         </label>
                         <label class="col-12 col-sm-6">
-                            <span class="form-label">Wi-Fi password</span>
+                            <span class="form-label">Wi-Fi Password</span>
                             <input type="text" name="message_actions[wifi_password]" value="{{ old('message_actions.wifi_password', $messageActions['wifi_password'] ?? '') }}" class="form-control">
                         </label>
                     @endif

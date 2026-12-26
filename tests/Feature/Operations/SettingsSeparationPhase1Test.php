@@ -35,8 +35,8 @@ test('communications general settings omit twilio account credentials', function
         ->assertDontSee('name="twilio_auth_token"', false)
         ->assertDontSee('Account SID', false)
         ->assertDontSee('Auth token', false)
-        ->assertSee('Canned responses', false)
-        ->assertSee('Test incoming call', false);
+        ->assertSee('Canned Responses', false)
+        ->assertSee('Test Incoming Call', false);
 });
 
 test('communications general save does not write twilio account credentials', function (): void {
@@ -72,13 +72,13 @@ test('communications email tab loads reply-to without postmark credentials', fun
             'communications-tab' => 'email',
         ]))
         ->assertOk()
-        ->assertSee('Customer email')
+        ->assertSee('Customer Email')
         ->assertSee('Reply-To')
         ->assertSee('name="postmark_reply_to"', false)
-        ->assertSee('Save reply-to settings', false)
+        ->assertSee('Save Reply-To Settings', false)
         ->assertDontSee('name="postmark_token"', false)
         ->assertDontSee('Server token', false)
-        ->assertDontSee('Last incoming call', false);
+        ->assertDontSee('Last Incoming Call', false);
 });
 
 test('communications email tab saves shop reply-to', function (): void {
@@ -113,7 +113,7 @@ test('standalone payments keep manual methods without card-capture form', functi
         ->assertOk()
         ->assertSee('Integrated card capture is not available on standalone Core', false)
         ->assertSee('Record Payment still works', false)
-        ->assertDontSee('Preferred terminal', false)
+        ->assertDontSee('Preferred Terminal', false)
         ->assertDontSee('name="square_terminal_device_id"', false)
         ->assertDontSee('name="square_access_token"', false)
         ->assertDontSee('name="square_application_id"', false)
@@ -168,9 +168,9 @@ test('hosted square settings still hide provider secrets and keep capture surfac
         ->get(route('operations.settings.shop.edit', ['section' => 'payments']))
         ->assertOk()
         ->assertSee('Card capture is connected for this shop', false)
-        ->assertSee('Counter terminal', false)
+        ->assertSee('Counter Terminal', false)
         ->assertSee('Take Payment', false)
-        ->assertSee('Preferred terminal', false)
+        ->assertSee('Preferred Terminal', false)
         ->assertDontSee('name="square_access_token"', false)
         ->assertDontSee('Generate pairing code', false)
         ->assertDontSee('Webhook URL', false);

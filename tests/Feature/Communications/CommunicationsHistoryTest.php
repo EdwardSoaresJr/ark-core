@@ -158,7 +158,7 @@ test('history recorded filter shows the recording on file and a customer match f
         ->assertSee('Recording on file', false)
         ->assertSee('data-comms-call-media-note', false)
         ->assertSee('(719) 555-4343', false)
-        ->assertSee('Find customer', false)
+        ->assertSee('Find Customer', false)
         ->assertDontSee('Play recording', false);
 });
 
@@ -196,7 +196,7 @@ test('history back to list keeps the search and page without the open call', fun
             'page' => 3,
         ]))
         ->assertOk()
-        ->assertSee('Back to list', false)
+        ->assertSee('Back to List', false)
         ->assertSee('data-comms-context-toggle', false)
         ->assertSee('threadOpen: true', false)
         ->assertSee('data-comms-history-filters', false)

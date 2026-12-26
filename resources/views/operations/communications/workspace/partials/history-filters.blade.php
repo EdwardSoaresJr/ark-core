@@ -46,8 +46,8 @@
         <div class="col">
             <label class="visually-hidden" for="comms-history-media">Media</label>
             <select id="comms-history-media" name="media" class="form-select form-select-sm">
-                <option value="" @selected(($filters['media'] ?? '') === '')>All calls</option>
-                <option value="recorded" @selected(($filters['media'] ?? '') === 'recorded')>Recorded / voicemail</option>
+                <option value="" @selected(($filters['media'] ?? '') === '')>All Calls</option>
+                <option value="recorded" @selected(($filters['media'] ?? '') === 'recorded')>Recorded / Voicemail</option>
             </select>
         </div>
         <div class="col-auto">

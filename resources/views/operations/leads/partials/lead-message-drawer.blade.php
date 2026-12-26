@@ -14,7 +14,7 @@
     <button
         type="button"
         class="ops-lead-message-drawer__backdrop"
-        aria-label="Close message"
+        aria-label="Close Message"
         @click="openLeadId = null"
     ></button>
 
@@ -43,7 +43,7 @@
                     <div class="ops-lead-message-drawer__header-actions">
                         <a href="{{ $drawer['intake_url'] }}" class="ops-page-link text-xs">Check In</a>
                         @if (filled($drawer['reply_page_url'] ?? null))
-                            <a href="{{ $drawer['reply_page_url'] }}?compose=text" class="ops-page-link text-xs">Full thread</a>
+                            <a href="{{ $drawer['reply_page_url'] }}?compose=text" class="ops-page-link text-xs">Full Thread</a>
                         @endif
                         <button
                             type="button"

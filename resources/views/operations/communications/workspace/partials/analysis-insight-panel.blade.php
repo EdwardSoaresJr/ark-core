@@ -9,11 +9,11 @@
     $isCallNote = $composerTarget === 'call-note';
 @endphp
 
-<section class="ops-comms-analysis-insight" aria-label="Analysis insight">
+<section class="ops-comms-analysis-insight" aria-label="Analysis Insight">
     <div class="ops-comms-analysis-insight__header">
         <p class="ops-comms-analysis-insight__eyebrow">{{ $insight['channel'] ?? 'Analysis' }} insight</p>
         @if (($insight['follow_up_needed'] ?? false) === true)
-            <p class="ops-comms-analysis-insight__badge">Follow-up suggested</p>
+            <p class="ops-comms-analysis-insight__badge">Follow-Up Suggested</p>
         @endif
     </div>
 

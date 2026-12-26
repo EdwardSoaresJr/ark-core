@@ -96,8 +96,8 @@ test('scheduling an appointment flashes the customer text prompt', function () {
     $this->actingAs($advisor)
         ->get(route('operations.appointments.show', $appointment).'?comms=1')
         ->assertOk()
-        ->assertSee('Send confirmation SMS', false)
-        ->assertSee('Customer text - confirmation', false)
+        ->assertSee('Send Confirmation SMS', false)
+        ->assertSee('Customer Text - Confirmation', false)
         ->assertSee('data-appointment-sms', false);
 });
 

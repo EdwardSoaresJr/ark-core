@@ -1,78 +1,86 @@
-<x-operations.app :title="'Print '.\App\Support\Branding\Branding::learnName()">
-    <section
-        class="ops-learn ops-learn-print-select"
-        x-data="arkLearnPrintSelect()"
-        data-print-url="{{ route('operations.learn.print') }}"
+@php
+    use App\Support\Branding\Branding;
+
+    $learnName = Branding::learnName();
+@endphp
+
+<x-operations.app :title="'Print '.$learnName" ui="tabler">
+    <x-tabler.page
+        layout="fluid"
+        :title="'Print '.$learnName"
+        :pretitle="$learnName"
+        subtitle="Select the guides you want on paper. Whole sections or individual topics - your choice."
+        actions-label="Print Actions"
     >
-        <header class="ops-learn__header">
-            <div>
-                <p class="ops-learn__eyebrow">Staff training</p>
-                <h1 class="ops-learn__title">Print {{ \App\Support\Branding\Branding::learnName() }}</h1>
-                <p class="ops-learn__lede">Select the guides you want on paper. Whole sections or individual topics - your choice.</p>
-            </div>
-            <div class="ops-learn-print-select__actions">
-                <a href="{{ route('operations.learn.index') }}" class="ops-learn-print-select__btn">Back to guides</a>
+        <x-slot:actions>
+            <x-tabler.page-action :href="route('operations.learn.index')" icon="arrow-left" label="Back to Guides" />
+        </x-slot:actions>
+
+        <div
+            x-data="arkLearnPrintSelect()"
+            data-print-url="{{ route('operations.learn.print') }}"
+        >
+            <div class="d-flex justify-content-end mb-3">
                 <button
                     type="button"
-                    class="ops-learn-print-select__btn ops-learn-print-select__btn--primary"
+                    class="btn btn-primary"
                     :disabled="selectedCount === 0"
                     @click="openPrintPreview()"
                 >
-                    Preview &amp; print
+                    Preview &amp; Print
                     <span x-show="selectedCount > 0" x-cloak>(<span x-text="selectedCount"></span>)</span>
                 </button>
             </div>
-        </header>
 
-        <div class="ops-learn-print-select__layout">
             @forelse ($visibleSections as $visibleSection)
                 @php
                     $roleArticles = $articlesByRole[$visibleSection->key] ?? [];
                 @endphp
                 @if ($roleArticles !== [])
-                    <section class="ops-learn-print-select__section" data-section="{{ $visibleSection->key }}">
-                        <div class="ops-learn-print-select__section-head">
-                            <label class="ops-learn-print-select__section-label">
+                    <section class="card mb-3" data-section="{{ $visibleSection->key }}">
+                        <div class="card-header">
+                            <label class="form-check mb-0">
                                 <input
                                     type="checkbox"
-                                    class="ops-learn-print-select__checkbox"
+                                    class="form-check-input"
                                     data-section-toggle="{{ $visibleSection->key }}"
                                     @change="toggleSection('{{ $visibleSection->key }}', $event.target.checked)"
                                 >
-                                <span class="ops-role-chip {{ $visibleSection->chipClass }}">{{ $visibleSection->label }}</span>
-                                <span class="ops-learn-print-select__section-note">Select entire section</span>
+                                <span class="form-check-label fw-semibold">{{ $visibleSection->label }}</span>
+                                <span class="text-secondary ms-2">Select Entire Section</span>
                             </label>
                         </div>
-
-                        <ul class="ops-learn-print-select__list">
+                        <div class="list-group list-group-flush">
                             @foreach ($roleArticles as $navArticle)
                                 @php
                                     $pick = $visibleSection->key.':'.$navArticle['slug'];
                                 @endphp
-                                <li>
-                                    <label class="ops-learn-print-select__item">
+                                <label class="list-group-item">
+                                    <span class="form-check mb-0">
                                         <input
                                             type="checkbox"
-                                            class="ops-learn-print-select__checkbox"
+                                            class="form-check-input"
                                             name="pick[]"
                                             value="{{ $pick }}"
                                             data-section="{{ $visibleSection->key }}"
                                             x-model="selected"
                                             @change="syncSectionToggle('{{ $visibleSection->key }}')"
                                         >
-                                        <span class="ops-learn-print-select__item-copy">
-                                            <span class="ops-learn-print-select__item-title">{{ $navArticle['title'] }}</span>
-                                            <span class="ops-learn-print-select__item-summary">{{ $navArticle['summary'] }}</span>
+                                        <span class="form-check-label">
+                                            <span class="d-block">{{ $navArticle['title'] }}</span>
+                                            <span class="d-block small text-secondary">{{ $navArticle['summary'] }}</span>
                                         </span>
-                                    </label>
-                                </li>
+                                    </span>
+                                </label>
                             @endforeach
-                        </ul>
+                        </div>
                     </section>
                 @endif
             @empty
-                <p class="ops-learn__empty">No training guides are assigned to your account yet.</p>
+                <div class="card">
+                    <div class="card-body text-secondary">No training guides are assigned to your account yet.</div>
+                </div>
             @endforelse
         </div>
-    </section>
+    </x-tabler.page>
 </x-operations.app>

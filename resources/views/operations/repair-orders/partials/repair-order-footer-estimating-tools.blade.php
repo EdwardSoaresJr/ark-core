@@ -22,7 +22,7 @@
     $partsCatalogSplit = $linkedQuotesAvailable || count($partsCatalogs) > 1;
 @endphp
 
-<div class="d-none d-md-flex align-items-center gap-1" role="group" aria-label="Estimating tools" data-ro-footer-tools>
+<div class="d-none d-md-flex align-items-center gap-1" role="group" aria-label="Estimating Tools" data-ro-footer-tools>
     <button
         type="button"
         class="btn btn-sm btn-ghost-secondary"
@@ -34,7 +34,7 @@
     </button>
     @if ($partsCatalogs !== [])
         <div class="position-relative" data-toolbar-group="parts-catalog" @click.outside="partsCatalogMenu = false">
-            <div class="btn-group" role="group" aria-label="Parts catalog">
+            <div class="btn-group" role="group" aria-label="Parts Catalog">
                 <button
                     type="button"
                     class="btn btn-sm"
@@ -59,8 +59,8 @@
                         @click="partsCatalogMenu = ! partsCatalogMenu"
                         :aria-expanded="partsCatalogMenu ? 'true' : 'false'"
                         aria-haspopup="menu"
-                        aria-label="PartsTech quote and catalog options"
-                        title="Linked quote and catalog options"
+                        aria-label="PartsTech Quote and Catalog Options"
+                        title="Linked Quote and Catalog Options"
                         data-parts-catalog-split
                     ></button>
                 @endif
@@ -89,7 +89,7 @@
                             class="dropdown-item small text-secondary"
                             x-show="item.key !== partsCatalogDefaultKey && item.mode === 'catalog'"
                             @click="setEstimateToolbarDefault('parts_catalog', item.key)"
-                        >Make default</button>
+                        >Make Default</button>
                     </div>
                 </template>
             </div>
@@ -131,8 +131,8 @@
                     @click="laborGuideMenu = ! laborGuideMenu"
                     :aria-expanded="laborGuideMenu ? 'true' : 'false'"
                     aria-haspopup="menu"
-                    aria-label="Other labor guides"
-                    title="Other labor guides"
+                    aria-label="Other Labor Guides"
+                    title="Other Labor Guides"
                 ></button>
             </div>
             <div class="dropdown-menu bottom-100 start-0 mb-1" :class="{ show: laborGuideMenu && laborGuideSecondary().length > 0 }" role="menu">
@@ -141,7 +141,7 @@
                         <button type="button" class="dropdown-item" role="menuitem" :title="item.title" :disabled="! item.can_open" @click="runLaborGuideItem(item)">
                             <span x-text="item.label"></span>
                         </button>
-                        <button type="button" class="dropdown-item small text-secondary" @click="setEstimateToolbarDefault('labor_guide', item.key)">Make default</button>
+                        <button type="button" class="dropdown-item small text-secondary" @click="setEstimateToolbarDefault('labor_guide', item.key)">Make Default</button>
                     </div>
                 </template>
             </div>
@@ -155,7 +155,7 @@
         class="btn btn-sm"
         :class="$store.partsCart.attention ? 'btn-primary' : 'btn-outline-primary'"
         @click="{{ $openCart }}"
-        aria-label="PartsTech cart"
+        aria-label="PartsTech Cart"
         title="Review and import the PartsTech cart for this RO"
         data-ro-footer-cart
     >

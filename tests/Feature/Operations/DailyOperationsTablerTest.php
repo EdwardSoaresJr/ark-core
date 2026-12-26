@@ -251,14 +251,14 @@ test('the inspection point walk renders in the Tabler shell with its evidence an
         ->toContain('x-data="arkInspectionWalk(')
         ->toContain('x-on:click="setCondition(')
         ->toContain('x-on:change.debounce.500ms="saveNote()"')
-        ->toContain('aria-label="Inspection walk order"')
+        ->toContain('aria-label="Inspection Walk Order"')
         ->toContain('data-ops-lightbox=')
         ->toContain('onsubmit="return confirm(\'Remove this photo?\');"')
         ->toContain('name="_method" value="delete"')
         ->toContain('action="'.route('operations.repair-orders.inspection.photos.store', [$repairOrder, $item->id]).'"')
         ->toContain('capture="environment"')
         ->toContain('onchange="this.form.submit()"')
-        ->toContain('Back to sections');
+        ->toContain('Back to Sections');
 });
 
 /**
@@ -372,25 +372,25 @@ test('the inspection tablet point walk keeps its camera form, tablet photo URLs,
         ->toContain('x-data="arkInspectionWalk(')
         ->toContain('x-on:click="setCondition(')
         ->toContain('data-inspection-walk-meter')
-        ->not->toContain('aria-label="Inspection walk order"')
+        ->not->toContain('aria-label="Inspection Walk Order"')
         ->toContain('data-inspection-walk-camera')
         ->toContain('action="'.$photoStoreUrl.'"')
         ->toContain('<input type="hidden" name="surface" value="tablet">')
         ->toContain('name="purpose" value="')
         ->toContain('capture="environment"')
         ->toContain('onchange="this.form.submit()"')
-        ->toContain('Take photo')
+        ->toContain('Take Photo')
         ->toContain('data-ops-lightbox=')
         ->toContain('onsubmit="return confirm(\'Remove this photo?\');"')
         ->toContain('name="_method" value="delete"')
         ->toContain('data-inspection-walk-more')
-        ->toContain('Previous visit &amp; notes')
+        ->toContain('Previous Visit &amp; Notes')
         ->toContain('x-on:change.debounce.500ms="saveNote()"')
-        ->toContain('aria-label="Walk navigation"')
+        ->toContain('aria-label="Walk Navigation"')
         ->toContain('data-inspection-walk-next')
         ->toContain('data-inspection-sections-back')
-        ->toContain('Back to sections')
-        ->not->toContain('Create recommendation');
+        ->toContain('Back to Sections')
+        ->not->toContain('Create Recommendation');
 
     expect(substr_count($body, 'name="surface" value="tablet"'))->toBeGreaterThanOrEqual(2);
 });
@@ -444,7 +444,7 @@ test('new contact renders in the Tabler shell with the same form', function (): 
         ->toContain('id="ingress-contact-preference"')
         ->toContain('id="ingress-contact-referral"')
         ->toContain('id="ingress-contact-type"')
-        ->toContain('Save contact');
+        ->toContain('Save Contact');
 
     expect(strpos($main, 'name="first_name"'))->toBeLessThan(strpos($main, 'name="last_name"'))
         ->and(strpos($main, 'name="phone"'))->toBeLessThan(strpos($main, 'name="email"'))
@@ -475,7 +475,7 @@ test('caller lookup renders in the Tabler shell with a Tabler context panel', fu
     $unmatched = dailyOpsTablerMain($this->actingAs($advisor)->get(route('operations.caller-lookup', ['phone' => '719-555-0999'])));
 
     expectNoLegacyMarkup($unmatched);
-    expect($unmatched)->toContain('No customer matched')
+    expect($unmatched)->toContain('No Customer Matched')
         ->toContain('No conversation history on this number yet.');
 
     foreach ([ArkRole::Admin, ArkRole::Technician] as $role) {
@@ -492,7 +492,7 @@ test('operational observations render in the Tabler shell for admins only', func
 
     expectNoLegacyMarkup($main);
     expect($main)->toContain('data-operational-observations')
-        ->toContain('Operational observations');
+        ->toContain('Operational Observations');
 
     $this->actingAs(User::factory()->create()->assignRole(ArkRole::Advisor->value))
         ->get(route('operations.observations.index'))
@@ -566,8 +566,8 @@ test('the staff time clock history renders in the Tabler shell and keeps every f
     $main = dailyOpsTablerMain($this->actingAs($admin)->get($url));
 
     expectNoLegacyMarkup($main);
-    expect($main)->toContain('Punch history')
-        ->toContain('Tech production')
+    expect($main)->toContain('Punch History')
+        ->toContain('Tech Production')
         ->toContain('action="'.route('operations.time-clock.staff.out', $technician).'"')
         ->toContain('name="lunch" value="1"')
         ->toContain('action="'.route('operations.time-clock.staff.auto-clock', $technician).'"')
@@ -586,7 +586,7 @@ test('the staff time clock history renders in the Tabler shell and keeps every f
 
     expectNoLegacyMarkup($advisorMain);
     expect($advisorMain)->toContain('action="'.route('operations.time-clock.staff.out', $technician).'"')
-        ->not->toContain('Tech production')
+        ->not->toContain('Tech Production')
         ->not->toContain('action="'.route('operations.time-clock.correct', $session).'"')
         ->not->toContain('action="'.route('operations.time-clock.delete', $session).'"')
         ->not->toContain('name="auto_clock_enabled"');

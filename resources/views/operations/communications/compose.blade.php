@@ -8,7 +8,7 @@
         title="New Message"
         title-id="ops-comms-compose"
         subtitle="Start a conversation with a phone number or email. A customer record is optional."
-        actions-label="Compose commands"
+        actions-label="Compose Commands"
     >
         <x-slot:actions>
             <x-tabler.page-action :href="\App\Ark\Operations\Communications\CommunicationsInbox::url()" icon="message" label="Inbox" />
@@ -19,7 +19,7 @@
                 <form method="POST" action="{{ route('operations.communications.compose') }}" data-comms-compose-start>
                     @csrf
 
-                    <div class="mb-3" role="tablist" aria-label="Message channel">
+                    <div class="mb-3" role="tablist" aria-label="Message Channel">
                         <div class="btn-group" role="group">
                             <button
                                 type="button"
@@ -41,7 +41,7 @@
                     </div>
 
                     <div data-comms-compose-panel="sms" @if ($channel !== 'sms') hidden @endif>
-                        <label class="form-label" for="comms-compose-phone">Phone number</label>
+                        <label class="form-label" for="comms-compose-phone">Phone Number</label>
                         <input
                             id="comms-compose-phone"
                             type="tel"
@@ -59,7 +59,7 @@
                     </div>
 
                     <div data-comms-compose-panel="email" @if ($channel !== 'email') hidden @endif>
-                        <label class="form-label" for="comms-compose-email">Email address</label>
+                        <label class="form-label" for="comms-compose-email">Email Address</label>
                         <input
                             id="comms-compose-email"
                             type="email"
@@ -78,7 +78,7 @@
 
                     <div class="d-flex justify-content-end gap-2 mt-3">
                         <a href="{{ \App\Ark\Operations\Communications\CommunicationsInbox::url() }}" class="btn btn-ghost-secondary">Cancel</a>
-                        <button type="submit" class="btn btn-primary">Open conversation</button>
+                        <button type="submit" class="btn btn-primary">Open Conversation</button>
                     </div>
                 </form>
             </div>

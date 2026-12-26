@@ -334,8 +334,8 @@ test('a resolved conversation keeps assign, follow-up and mark unread beside reo
 
         expect($start)->not->toBeFalse()
             ->and($controls)->toContain('Reopen')
-            ->toContain('Assign to me')
-            ->toContain('Follow up on')
+            ->toContain('Assign to Me')
+            ->toContain('Follow Up On')
             ->toContain('data-comms-work-unread')
             ->not->toContain('name="action" value="resolve"');
     }

@@ -1,7 +1,7 @@
 <section>
     <div class="mb-3">
         <div class="subheader">Appearance</div>
-        <h2 class="h3 mb-1">Accent and display theme</h2>
+        <h2 class="h3 mb-1">Accent and Display Theme</h2>
         <p class="text-secondary mb-0">
             Personalize ARK colors and light or dark mode without changing login identity.
         </p>
@@ -27,7 +27,7 @@
         @endphp
 
         <fieldset class="mb-4">
-            <legend class="form-label">Accent color</legend>
+            <legend class="form-label">Accent Color</legend>
             <p class="text-secondary">Personalizes the sidebar wash, top bar stripe, page title, active navigation, workspace tabs, avatar, and accent highlights across the app.</p>
             <div
                 class="d-flex flex-column gap-3"
@@ -59,7 +59,7 @@
 
                 <div x-show="theme === 'custom'" x-cloak>
                     <div class="d-flex flex-wrap align-items-center gap-3">
-                        <label for="accent_color" class="form-label mb-0">Your color</label>
+                        <label for="accent_color" class="form-label mb-0">Your Color</label>
                         <input
                             id="accent_color"
                             type="color"
@@ -78,7 +78,7 @@
         </fieldset>
 
         <fieldset class="mb-3">
-            <legend class="form-label">Display theme</legend>
+            <legend class="form-label">Display Theme</legend>
             <p class="text-secondary">Light or dark mode for ARK and ARKademy. Match system follows your device.</p>
             <div>
                 @foreach ($displayThemes as $theme)
@@ -132,7 +132,7 @@
 
         <div class="d-flex align-items-center gap-3">
             <button type="submit" class="btn btn-primary">
-                Save appearance
+                Save Appearance
             </button>
 
             @if (session('status') === 'appearance-updated')

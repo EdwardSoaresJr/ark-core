@@ -24,7 +24,7 @@
     </div>
 
     <div class="border-top pt-3 mt-3">
-        <h4 class="mb-1">Appointment time steps</h4>
+        <h4 class="mb-1">Appointment Time Steps</h4>
         <p class="text-secondary small">
             Schedule grid and book/edit time pickers use this increment - no scrolling minute-by-minute.
         </p>
@@ -41,13 +41,13 @@
     </div>
 
     <div class="border-top pt-3 mt-3">
-        <h4 class="mb-1">Scheduling capacity</h4>
+        <h4 class="mb-1">Scheduling Capacity</h4>
         <p class="text-secondary small">
             Appointments reserve soft shop capacity. Bay and technician assignments are optional planning - not required to book.
         </p>
 
         <fieldset class="mb-3">
-            <legend class="form-label">Capacity basis</legend>
+            <legend class="form-label">Capacity Basis</legend>
             @foreach (\App\Ark\Operations\Appointments\AppointmentCapacityBasis::cases() as $basis)
                 <label class="form-check">
                     <input
@@ -63,7 +63,7 @@
         </fieldset>
 
         <div class="mb-3" style="max-width: 20rem">
-            <label for="settings-appointment-scheduling-target" class="form-label">Scheduling target</label>
+            <label for="settings-appointment-scheduling-target" class="form-label">Scheduling Target</label>
             <div @class(['input-group', 'has-validation' => $errors->has('appointment_scheduling_target_percent')])>
                 <input
                     id="settings-appointment-scheduling-target"
@@ -81,7 +81,7 @@
         </div>
 
         <fieldset>
-            <legend class="form-label">When target is exceeded</legend>
+            <legend class="form-label">When Target Is Exceeded</legend>
             @foreach (\App\Ark\Operations\Appointments\AppointmentCapacityEnforcement::cases() as $enforcement)
                 <label class="form-check">
                     <input
@@ -127,7 +127,7 @@
         class="border-top pt-3 mt-3"
         x-data="{ followShop: {{ $followShopHours ? 'true' : 'false' }} }"
     >
-        <h4 class="mb-1">Scheduling hours</h4>
+        <h4 class="mb-1">Scheduling Hours</h4>
         <p class="text-secondary small">
             Staff appointment booking follows shop Business Hours by default.
             Customize only when scheduling should blacklist a day or use narrower windows than the phones.
@@ -153,7 +153,7 @@
         </label>
 
         <div x-show="!followShop" x-cloak class="mt-3">
-            <div class="subheader mb-1">Custom scheduling windows</div>
+            <div class="subheader mb-1">Custom Scheduling Windows</div>
             <p class="text-secondary small">Uncheck a day to blacklist it for appointments. Open/close may be narrower than Business Hours.</p>
             <div class="list-group">
                 @foreach ($weekdayLabels as $dayKey => $dayLabel)
@@ -215,7 +215,7 @@
         </p>
 
         <fieldset class="mb-3">
-            <legend class="form-label">Accept requests</legend>
+            <legend class="form-label">Accept Requests</legend>
             <div class="row g-2">
                 @foreach ($weekdayLabels as $dayKey => $dayLabel)
                     <div class="col-6 col-sm-3">
@@ -240,7 +240,7 @@
             $horizonIsCustom = ! in_array($horizonDays, [7, 14, 30], true);
         @endphp
         <fieldset class="mb-3">
-            <legend class="form-label">How far ahead can customers request?</legend>
+            <legend class="form-label">How Far Ahead Can Customers Request?</legend>
             <input type="hidden" name="appointment_request_availability[horizon_is_custom]" value="0">
             @foreach ([7 => '7 days', 14 => '14 days', 30 => '30 days'] as $days => $label)
                 <label class="form-check">
@@ -272,7 +272,7 @@
                         max="90"
                         name="appointment_request_availability[horizon_custom_days]"
                         value="{{ old('appointment_request_availability.horizon_custom_days', $horizonIsCustom ? $horizonDays : 21) }}"
-                        aria-label="Custom request horizon in days"
+                        aria-label="Custom Request Horizon in Days"
                         class="form-control form-control-sm"
                         style="width: 5rem"
                         onfocus="this.form.querySelector('input[name=\'appointment_request_availability[horizon_days]\'][value=custom]').checked=true; this.form.elements['appointment_request_availability[horizon_is_custom]'].value='1'"
@@ -283,7 +283,7 @@
         </fieldset>
 
         <fieldset class="mb-3">
-            <legend class="form-label">Minimum notice</legend>
+            <legend class="form-label">Minimum Notice</legend>
             @foreach ([0 => 'Same day allowed', 1 => '1 day', 2 => '2 days'] as $days => $label)
                 <label class="form-check">
                     <input
@@ -303,7 +303,7 @@
                 ?? \App\Ark\Operations\Appointments\ScheduleRequestWindows::forShop($settings);
         @endphp
         <fieldset class="mb-3">
-            <legend class="form-label">Appointment request preferences</legend>
+            <legend class="form-label">Appointment Request Preferences</legend>
             <p class="text-secondary small">
                 These settings control the times customers can <strong>request</strong>. Staff still confirms an exact appointment time.
             </p>
@@ -333,12 +333,12 @@
             <label class="form-check mb-0">
                 <input type="hidden" name="appointment_request_availability[request_windows][flexible_enabled]" value="0">
                 <input type="checkbox" name="appointment_request_availability[request_windows][flexible_enabled]" value="1" class="form-check-input" @checked(old('appointment_request_availability.request_windows.flexible_enabled', $requestWindows['flexible_enabled']))>
-                <span class="form-check-label">Accept flexible / any-time requests</span>
+                <span class="form-check-label">Accept Flexible / Any-Time Requests</span>
             </label>
         </fieldset>
 
         <fieldset>
-            <legend class="form-label">Optional latest arrival</legend>
+            <legend class="form-label">Optional Latest Arrival</legend>
             <p class="text-secondary small">
                 Request windows (Morning / Afternoon above) only describe customer preference.
                 Confirmed appointments may still use any valid time within shop scheduling hours unless you enable a cutoff here.
@@ -352,10 +352,10 @@
                     class="form-check-input"
                     @checked(old('appointment_request_availability.request_windows.latest_appointment_arrival_enabled', filled($requestWindows['latest_appointment_arrival'] ?? null)))
                 >
-                <span class="form-check-label">Limit how late staff can schedule appointment starts</span>
+                <span class="form-check-label">Limit How Late Staff Can Schedule Appointment Starts</span>
             </label>
             <div style="max-width: 20rem">
-                <label for="settings-latest-appointment-arrival" class="form-label">Latest appointment arrival</label>
+                <label for="settings-latest-appointment-arrival" class="form-label">Latest Appointment Arrival</label>
                 <input
                     id="settings-latest-appointment-arrival"
                     type="time"
@@ -376,11 +376,11 @@
     <div class="d-flex flex-wrap align-items-center justify-content-end gap-3 border-top pt-3 mt-3">
         @if ($settings->appointments_enabled)
             <a href="{{ route('operations.appointments.index') }}">
-                Open appointment schedule
+                Open Appointment Schedule
             </a>
         @endif
         <button type="submit" class="btn btn-primary">
-            Save appointment settings
+            Save Appointment Settings
         </button>
     </div>
 </form>
@@ -434,7 +434,7 @@
                             </div>
                             <div class="mt-2">
                                 <button type="submit" class="btn btn-primary btn-sm">
-                                    Save bay
+                                    Save Bay
                                 </button>
                             </div>
                         </form>
@@ -447,7 +447,7 @@
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="btn btn-sm btn-ghost-danger">
-                                Remove from schedule
+                                Remove from Schedule
                             </button>
                         </form>
                     </div>
@@ -461,7 +461,7 @@
     <form method="POST" action="{{ route('operations.settings.shop.appointments.bays.store') }}" class="card card-sm">
         @csrf
         <div class="card-body">
-            <div class="subheader mb-2">Add a bay</div>
+            <div class="subheader mb-2">Add a Bay</div>
             <div class="row g-2">
                 <div class="col-12 col-sm-6">
                     <input
@@ -470,7 +470,7 @@
                         value="{{ old('edit_bay_id') ? '' : old('name') }}"
                         required
                         placeholder="Bay 1"
-                        aria-label="Bay name"
+                        aria-label="Bay Name"
                         @class(['form-control', 'is-invalid' => $errors->has('name')])
                     >
                     @error('name')
@@ -482,15 +482,15 @@
                         type="text"
                         name="location_label"
                         value="{{ old('edit_bay_id') ? '' : old('location_label') }}"
-                        placeholder="Location (optional)"
-                        aria-label="Bay location"
+                        placeholder="Location (Optional)"
+                        aria-label="Bay Location"
                         class="form-control"
                     >
                 </div>
             </div>
             <div class="mt-2">
                 <button type="submit" class="btn btn-sm">
-                    Add bay
+                    Add Bay
                 </button>
             </div>
         </div>

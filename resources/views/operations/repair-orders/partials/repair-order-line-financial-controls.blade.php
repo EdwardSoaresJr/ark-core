@@ -85,7 +85,7 @@
     <div class="d-flex flex-column gap-2">
         {{-- Sales tax: shared listbox; search only when the option list is long. --}}
         <div class="ops-fin-field">
-            <label class="form-label" :id="'{{ $controlId }}-tax-label'" for="{{ $controlId }}-tax-trigger">Sales tax</label>
+            <label class="form-label" :id="'{{ $controlId }}-tax-label'" for="{{ $controlId }}-tax-trigger">Sales Tax</label>
             <div class="ops-fin-dropdown" :class="{ 'is-open': openMenu === 'tax' }">
                 <button
                     type="button"
@@ -126,7 +126,7 @@
                             x-model="taxFilter"
                             data-ark-workspace-dirty="off"
                             placeholder="Search tax treatments…"
-                            aria-label="Search tax treatments"
+                            aria-label="Search Tax Treatments"
                             autocomplete="off"
                             @keydown.arrow-down.prevent="moveHighlight('tax', 1)"
                             @keydown.arrow-up.prevent="moveHighlight('tax', -1)"
@@ -158,7 +158,7 @@
 
         {{-- Shop fee: same listbox chrome; search disabled for short lists. --}}
         <div class="ops-fin-field">
-            <label class="form-label" :id="'{{ $controlId }}-fee-label'" for="{{ $controlId }}-fee-trigger">Shop fee</label>
+            <label class="form-label" :id="'{{ $controlId }}-fee-label'" for="{{ $controlId }}-fee-trigger">Shop Fee</label>
             <div class="ops-fin-dropdown" :class="{ 'is-open': openMenu === 'fee' }">
                 <button
                     type="button"
@@ -235,7 +235,7 @@
                 <tr>
                     <th>Jurisdiction</th>
                     <th class="text-end">Rate</th>
-                    <th class="text-end">Tax amount</th>
+                    <th class="text-end">Tax Amount</th>
                 </tr>
             </thead>
             <tbody>
@@ -252,7 +252,7 @@
 
     <div class="border rounded p-2 bg-body-tertiary" x-show="taxValue === 'custom' && mayCustomize" x-cloak data-custom-tax-editor>
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
-            <div class="subheader mb-0">Custom jurisdiction treatment</div>
+            <div class="subheader mb-0">Custom Jurisdiction Treatment</div>
             <p class="text-secondary small mb-0">Include, exclude, or override rates. Empty selection is rejected — use Non-taxable for exemption.</p>
         </div>
         <div class="table-responsive">

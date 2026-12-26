@@ -104,7 +104,7 @@
                             <a href="{{ route('operations.customers.show', $hubCustomer) }}">{{ $hubCustomer->name }}</a>
                         @endif
                         @if ($hubTextUrl)
-                            <a href="{{ $hubTextUrl }}" title="Open communications">{{ $context->displayPhone }}</a>
+                            <a href="{{ $hubTextUrl }}" title="Open Communications">{{ $context->displayPhone }}</a>
                         @elseif (filled($context->displayPhone))
                             <span class="text-secondary">{{ $context->displayPhone }}</span>
                         @endif
@@ -243,7 +243,7 @@
                         <a href="{{ route('operations.customers.show', $hubCustomer) }}" class="ops-page-link">{{ $hubCustomer->name }}</a>
                     @endif
                     @if ($hubTextUrl)
-                        <a href="{{ $hubTextUrl }}" class="ops-page-link" title="Open communications">{{ $context->displayPhone }}</a>
+                        <a href="{{ $hubTextUrl }}" class="ops-page-link" title="Open Communications">{{ $context->displayPhone }}</a>
                     @elseif (filled($context->displayPhone))
                         <span class="text-slate-500">{{ $context->displayPhone }}</span>
                     @endif

@@ -17,7 +17,7 @@
                     'ops-identity-title-link',
                     'ops-service-lane-ownership-ro' => $serviceLaneLayout,
                 ])
-                title="Open to edit visit type"
+                title="Open to Edit Visit Type"
                 @click="window.dispatchEvent(new CustomEvent('ark-workspace-modal-open', { detail: { task: 'visit-posture', invokeEl: $event.currentTarget } }))"
             >
                 {{ 'RO #'.$repairOrder->repair_order_id }}
@@ -40,7 +40,7 @@
                     'text-xs' => ! $serviceLaneLayout,
                     'ops-service-lane-ownership-visit-mode' => $serviceLaneLayout,
                 ])
-                title="Open to edit visit type"
+                title="Open to Edit Visit Type"
                 @click="window.dispatchEvent(new CustomEvent('ark-workspace-modal-open', { detail: { task: 'visit-posture', invokeEl: $event.currentTarget } }))"
             >{{ $visitLabel }}</button>
         @else

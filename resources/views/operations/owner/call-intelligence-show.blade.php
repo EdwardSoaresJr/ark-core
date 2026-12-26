@@ -36,7 +36,7 @@
                                 </audio>
                             @endif
                             @if ($row['customer_url'])
-                                <a href="{{ $row['customer_url'] }}" class="btn btn-sm">Customer hub</a>
+                                <a href="{{ $row['customer_url'] }}" class="btn btn-sm">Customer Hub</a>
                             @endif
                             @if ($row['repair_order_url'])
                                 <a href="{{ $row['repair_order_url'] }}" class="btn btn-sm">RO #{{ $row['repair_order_number'] }}</a>
@@ -44,7 +44,7 @@
                             @if ($row['can_reanalyze'])
                                 <form method="POST" action="{{ $row['reanalyze_url'] }}" class="d-inline">
                                     @csrf
-                                    <button type="submit" class="btn btn-sm">Re-analyze</button>
+                                    <button type="submit" class="btn btn-sm">Re-Analyze</button>
                                 </form>
                             @endif
                             @include('operations.owner.partials.call-intelligence-follow-up-pin', ['row' => $row])
@@ -54,12 +54,12 @@
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     class="btn btn-sm"
-                                >ARKademy · phone floor</a>
+                                >ARKademy · Phone Floor</a>
                             @endif
                             @if ($row['coaching_pdf_url'])
                                 <a href="{{ $row['coaching_pdf_url'] }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-primary">
                                     <x-tabler.icon name="printer" />
-                                    Print handout
+                                    Print Handout
                                 </a>
                             @endif
                         </div>
@@ -126,7 +126,7 @@
         <div class="btn-list" data-call-intelligence-links>
             <a href="{{ $listUrl }}" class="btn">
                 <x-tabler.icon name="arrow-left" />
-                All communications
+                All Communications
             </a>
             <a href="{{ route('operations.owner.day-review') }}" class="btn">Day Review</a>
         </div>

@@ -56,7 +56,7 @@ test('repeat vehicle RO review shows prior future work without sales pipeline po
     ]))
         ->assertOk()
         ->assertSee('Vehicle History', false)
-        ->assertSee('Deferred work to revisit', false)
+        ->assertSee('Deferred Work to Revisit', false)
         ->assertSee('From prior visits', false)
         ->assertSee('1 Deferred', false)
         ->assertSee('$420.00', false)

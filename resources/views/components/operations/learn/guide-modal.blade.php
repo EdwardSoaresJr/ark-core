@@ -21,7 +21,7 @@
             type="button"
             class="modal-backdrop show z-0 border-0 p-0"
             @click="close()"
-            aria-label="Close guide preview"
+            aria-label="Close Guide Preview"
         ></button>
 
         <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
@@ -40,9 +40,8 @@
                         <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Loading guide…
                     </div>
                     <div class="alert alert-danger mb-0" role="alert" x-show="error" x-text="error"></div>
-                    {{-- Guide previews are ARKademy article markup, which stays on app.css. --}}
                     <div
-                        class="ark-legacy bg-white text-dark rounded p-3 ops-learn-prose ops-learn-guide-modal__prose"
+                        class="ops-learn-prose ops-learn-guide-modal__prose"
                         x-show="! loading && ! error && html"
                         x-html="html"
                     ></div>
@@ -61,7 +60,7 @@
                             class="btn btn-primary"
                             x-show="arkademyUrl"
                         >
-                            Open in {{ Branding::learnName() }}
+                            Open In {{ Branding::learnName() }}
                         </a>
                     @endunless
                 </div>
@@ -85,7 +84,7 @@
         type="button"
         class="ops-learn-guide-modal__backdrop"
         @click="close()"
-        aria-label="Close guide preview"
+        aria-label="Close Guide Preview"
     ></button>
 
     <div class="ops-learn-guide-modal__dialog">
@@ -122,7 +121,7 @@
                         class="ops-learn-guide-modal__primary"
                         x-show="arkademyUrl"
                     >
-                        Open in {{ Branding::learnName() }}
+                        Open In {{ Branding::learnName() }}
                     </a>
                 @endunless
             </div>

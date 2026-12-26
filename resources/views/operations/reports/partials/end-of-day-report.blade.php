@@ -13,7 +13,7 @@
                 </div>
                 <div class="col-12 col-md-auto">
                     <form method="GET" action="{{ $dateFormAction ?? route('operations.owner.day-review') }}">
-                        <label class="form-label" for="bookend-date">Shop day</label>
+                        <label class="form-label" for="bookend-date">Shop Day</label>
                         <input
                             id="bookend-date"
                             type="date"
@@ -30,7 +30,7 @@
     </section>
 
     <section class="mb-3" aria-labelledby="eod-sales-effectiveness" data-eod-section="sales-effectiveness">
-        <h3 id="eod-sales-effectiveness" class="mb-2">How effective is your shop at selling work?</h3>
+        <h3 id="eod-sales-effectiveness" class="mb-2">How Effective Is Your Shop at Selling Work?</h3>
         <div class="row row-cards">
             @foreach ($eod->salesEffectiveness as $metric)
                 <div class="col-6 col-md">
@@ -49,7 +49,7 @@
     </section>
 
     <section class="mb-3" aria-labelledby="eod-shop-metrics" data-eod-section="shop-metrics">
-        <h3 id="eod-shop-metrics" class="mb-2">What are your overall shop metrics?</h3>
+        <h3 id="eod-shop-metrics" class="mb-2">What Are Your Overall Shop Metrics?</h3>
         <div class="row row-cards">
             @foreach ($eod->shopMetrics as $metric)
                 <div class="col-6 col-md">
@@ -89,14 +89,14 @@
         <div class="col-12 col-lg-6">
             <section class="card h-100" aria-labelledby="eod-sales-breakdown" data-eod-section="sales-breakdown">
                 <div class="card-header">
-                    <h3 id="eod-sales-breakdown" class="card-title">Sales after Discounts</h3>
+                    <h3 id="eod-sales-breakdown" class="card-title">Sales After Discounts</h3>
                 </div>
                 <div class="table-responsive position-relative">
                     <table class="table table-vcenter card-table">
                         <thead>
                             <tr>
                                 <th scope="col"><span class="visually-hidden">Category</span></th>
-                                <th scope="col" class="text-end">Non-taxable</th>
+                                <th scope="col" class="text-end">Non-Taxable</th>
                                 <th scope="col" class="text-end">Taxable</th>
                                 <th scope="col" class="text-end text-warning">Net Sales</th>
                             </tr>
@@ -117,15 +117,15 @@
         </div>
     </div>
 
-    <section class="card mb-3" aria-label="Cash reconciliation" data-eod-reconcile>
+    <section class="card mb-3" aria-label="Cash Reconciliation" data-eod-reconcile>
         <div class="card-body p-2 p-md-3 d-flex flex-wrap align-items-center gap-3">
             <dl class="d-flex flex-wrap align-items-center gap-3 gap-md-4 mb-0">
                 <div>
-                    <dt class="subheader">Invoice total</dt>
+                    <dt class="subheader">Invoice Total</dt>
                     <dd class="fw-bold ark-money mb-0">{{ $eod->reconciliation['sales_posted'] }}</dd>
                 </div>
                 <div>
-                    <dt class="subheader">Write-offs</dt>
+                    <dt class="subheader">Write-Offs</dt>
                     <dd class="fw-bold ark-money mb-0">{{ $eod->reconciliation['write_offs'] }}</dd>
                 </div>
                 <div>
@@ -141,7 +141,7 @@
                     ])>{{ $eod->reconciliation['reconciles'] ? 'Yes' : $eod->reconciliation['delta_label'] }}</dd>
                 </div>
             </dl>
-            <a href="{{ $eod->financialUrl }}" class="ms-md-auto">Full payments reconciliation →</a>
+            <a href="{{ $eod->financialUrl }}" class="ms-md-auto">Full Payments Reconciliation →</a>
         </div>
     </section>
 </div>

@@ -68,7 +68,7 @@ test('schedule form offers customer mailing address for on-site prefill', functi
     $this->actingAs($advisor)
         ->get(route('operations.schedule', ['customer_id' => $customer->id]))
         ->assertOk()
-        ->assertSee('Use customer mailing address', false)
+        ->assertSee('Use Customer Mailing Address', false)
         ->assertSee('mailing / billing address', false)
         ->assertSee('77 Mailing Blvd', false);
 });

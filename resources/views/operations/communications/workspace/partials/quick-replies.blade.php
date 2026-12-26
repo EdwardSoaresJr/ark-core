@@ -6,7 +6,7 @@
 @endphp
 
 @if ($quickReplies !== [])
-    <div class="d-flex flex-wrap gap-1" role="group" aria-label="Quick replies" data-comms-quick-replies>
+    <div class="d-flex flex-wrap gap-1" role="group" aria-label="Quick Replies" data-comms-quick-replies>
         @foreach ($quickReplies as $template)
             @php
                 $chipClass = match (CommunicationsAccentColor::normalize($template['color'] ?? null)) {

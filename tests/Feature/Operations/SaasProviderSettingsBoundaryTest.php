@@ -35,13 +35,13 @@ test('standalone settings hide SaaS provider nav and refuse direct communication
     $this->actingAs($this->admin)
         ->get(route('operations.settings.shop.edit'))
         ->assertOk()
-        ->assertSee('Payment methods')
+        ->assertSee('Payment Methods')
         ->assertDontSee('Square Payments')
         ->assertDontSee("@click=\"setActive('communications')\"", false)
         ->assertDontSee("@click=\"setActive('ark-cloud')\"", false)
         ->assertDontSee('Connect this Box')
         ->assertSee('Stations & Phones')
-        ->assertSee('Parts catalogs');
+        ->assertSee('Parts Catalogs');
 
     $this->actingAs($this->admin)
         ->get(route('operations.settings.shop.edit', ['section' => 'communications']))
@@ -76,7 +76,7 @@ test('standalone payments section keeps manual methods without card-capture form
         ->assertSee('data-settings-manual-payment-methods', false)
         ->assertSee('Integrated card capture is not available on standalone Core')
         ->assertDontSee('data-settings-card-payments', false)
-        ->assertDontSee('Save card payment options');
+        ->assertDontSee('Save Card Payment Options');
 
     $this->actingAs($this->admin)
         ->patch(route('operations.settings.shop.manual-payment-methods.update'), [
@@ -121,7 +121,7 @@ test('hosted tenant catalog restores communications settings shell without Box p
     $this->actingAs($this->admin)
         ->get(route('operations.settings.shop.edit', ['section' => 'communications']))
         ->assertOk()
-        ->assertSee('Phone, SMS, and email');
+        ->assertSee('Phone, SMS, and Email');
 
     $this->actingAs($this->admin)
         ->get(route('operations.settings.shop.edit', ['section' => 'payments']))
@@ -148,7 +148,7 @@ test('initialized Stancl tenant restores communications settings without ARK_HOS
     $this->actingAs($this->admin)
         ->get(route('operations.settings.shop.edit', ['section' => 'communications']))
         ->assertOk()
-        ->assertSee('Phone, SMS, and email');
+        ->assertSee('Phone, SMS, and Email');
 
     $this->actingAs($this->admin)
         ->get(route('operations.shop.communications'))

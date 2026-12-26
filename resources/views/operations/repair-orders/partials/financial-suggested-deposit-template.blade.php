@@ -17,7 +17,7 @@
         >
             <div class="card-header align-items-start">
                 <div style="min-width: 0">
-                    <h2 id="{{ $depositBreakdownTemplateId }}-title" class="card-title">Deposit line breakdown</h2>
+                    <h2 id="{{ $depositBreakdownTemplateId }}-title" class="card-title">Deposit Line Breakdown</h2>
                     <p class="small text-secondary mb-0 mt-1">Customer sell by line. Uncheck parts to exclude; check labor to add. Tax and shop fees included when they apply.</p>
                 </div>
                 <button type="button" class="btn-close ms-auto" aria-label="Close" data-ops-deposit-breakdown-close></button>
@@ -32,7 +32,7 @@
                             <th scope="col">Type</th>
                             <th scope="col" class="text-end">Sell</th>
                             <th scope="col" class="text-end">Tax</th>
-                            <th scope="col" class="text-end">Shop fee</th>
+                            <th scope="col" class="text-end">Shop Fee</th>
                             <th scope="col" class="text-end">Total</th>
                         </tr>
                     </thead>

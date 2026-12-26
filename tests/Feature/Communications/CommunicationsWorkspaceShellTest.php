@@ -280,7 +280,7 @@ test('the inbox renders in the Tabler shell with the split workspace and its hoo
         ->assertSee('data-comms-list-items', false)
         ->assertSee('data-comms-list-row', false)
         ->assertSee('data-comms-switch', false)
-        ->assertSee('aria-label="Channel filter"', false)
+        ->assertSee('aria-label="Channel Filter"', false)
         ->assertSee('data-comms-filters-menu', false)
         ->assertDontSee('aria-label="Advisor filter"', false)
         ->assertSee('data-ops-global-search-open', false)
@@ -424,17 +424,17 @@ test('calls and voicemail renders in the Tabler shell with the same filters and 
         ->assertSee('id="ops-call-library"', false)
         ->assertSee('data-call-library', false)
         ->assertSee("document.querySelector('[data-call-library]')", false)
-        ->assertSee('aria-label="Communications sections"', false)
+        ->assertSee('aria-label="Communications Sections"', false)
         ->assertSee('aria-current="page"', false)
         ->assertSee('Calls & VM', false)
         ->assertSee('data-call-row', false)
         ->getContent();
 
-    $form = commsTablerSection($html, 'aria-label="Filter calls"', '</form>');
+    $form = commsTablerSection($html, 'aria-label="Filter Calls"', '</form>');
     preg_match_all('/name="([a-z_]+)"/', $form, $names);
 
     expect($names[1])->toBe(['filter', 'handled', 'from', 'to', 'q'])
-        ->and($html)->toContain('<form method="get" action="'.route('operations.communications.calls').'" role="search" aria-label="Filter calls">')
+        ->and($html)->toContain('<form method="get" action="'.route('operations.communications.calls').'" role="search" aria-label="Filter Calls">')
         ->and(commsTablerMain($html))->not->toContain('ark-legacy')
         ->and(commsTablerClassesOutsideIslands(commsTablerMain($html)))->not->toMatch('/(^|\s)ops-/m');
 });
@@ -622,7 +622,7 @@ test('the inbox has one Inbox heading, a compact channel filter, neutral counts 
         ->get(route('operations.communications.inbox', ['filter' => 'needs']))
         ->assertOk()
         ->assertSee('<h2 class="page-title">Inbox</h2>', false)
-        ->assertSee('aria-label="Channel filter"', false)
+        ->assertSee('aria-label="Channel Filter"', false)
         ->assertSee('data-comms-row-channel="sms"', false)
         ->assertSee('data-comms-row-channel="email"', false)
         ->assertSee('data-comms-list-total', false)
@@ -666,7 +666,7 @@ test('choosing a channel filters the list, keeps the lane and advisor filters, a
         ->get(route('operations.communications.inbox', ['filter' => 'needs', 'channel' => 'portal']))
         ->assertOk()
         ->assertSee('No conversations match your current filters.', false)
-        ->assertSee('Show all conversations', false);
+        ->assertSee('Show All Conversations', false);
 
     $this->actingAs($advisor)
         ->get(route('operations.communications.inbox', ['filter' => 'needs', 'channel' => 'not-a-channel']))
@@ -692,7 +692,7 @@ test('unread is counted apart from the total, and red is kept for an overdue fol
         ->assertOk()
         ->assertSee('data-comms-list-total', false)
         ->assertSee('data-comms-list-unread', false)
-        ->assertSee('1 unread', false);
+        ->assertSee('1 Unread', false);
 
     app(ConversationWork::class)->followUp($sms, $advisor, now()->subHour());
 
@@ -771,7 +771,7 @@ test('all inbox keeps resolved waiting needs and unmatched discoverable', functi
         ->assertSee('data-comms-folder-scroll', false)
         ->assertSee('data-comms-folder="archived"', false)
         ->assertSee('data-comms-folder="spam"', false)
-        ->assertSee('Calls library', false)
+        ->assertSee('Calls Library', false)
         ->assertSee('History', false);
 });
 
@@ -849,7 +849,7 @@ test('staff communications page uses filters menu not prominent status lanes', f
     $this->actingAs($advisor)
         ->get(route('operations.communications.inbox', ['filter' => 'needs']))
         ->assertOk()
-        ->assertSee('Clear filters / Show all', false)
+        ->assertSee('Clear Filters / Show All', false)
         ->assertSee('data-comms-clear-filters', false)
         ->assertSee('(719) 555-7201', false)
         ->assertDontSee('(719) 555-7202', false);
@@ -943,7 +943,7 @@ test('empty filtered inbox explains filters and offers show all', function (): v
         ->get(route('operations.communications.inbox', ['filter' => 'resolved']))
         ->assertOk()
         ->assertSee('No conversations match your current filters.', false)
-        ->assertSee('Show all conversations', false)
+        ->assertSee('Show All Conversations', false)
         ->assertSee('data-comms-clear-filters', false);
 });
 

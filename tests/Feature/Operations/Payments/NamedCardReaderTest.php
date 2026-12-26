@@ -72,8 +72,8 @@ test('take payment lists readers by their shop names and falls back to the devic
         ->assertOk()
         ->assertSee('<option value="549CS149C4000527" data-payment-reader-label="Front Counter">Front Counter</option>', false)
         ->assertSee('<option value="549CS149C4000999" data-payment-reader-label="549CS149C4000999">549CS149C4000999</option>', false)
-        ->assertSee('<option value="OFFLINE-READER" data-payment-reader-label="OFFLINE-READER" disabled>OFFLINE-READER (offline)</option>', false)
-        ->assertSee('Choose a reader', false);
+        ->assertSee('<option value="OFFLINE-READER" data-payment-reader-label="OFFLINE-READER" disabled>OFFLINE-READER (Offline)</option>', false)
+        ->assertSee('Choose a Reader', false);
 });
 
 test('the reader name and device id share one control with no separate device line', function () {

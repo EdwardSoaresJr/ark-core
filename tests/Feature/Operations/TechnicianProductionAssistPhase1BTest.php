@@ -559,8 +559,8 @@ test('owner can enter week hours and open shop technician production index', fun
             'to' => '2026-08-02',
         ]))
         ->assertOk()
-        ->assertSee('Base compensation assist')
-        ->assertSee('Show me');
+        ->assertSee('Base Compensation Assist')
+        ->assertSee('Show Me');
 });
 
 function flagAssistTechnician(string $email = 'landon-assist@ark.test'): User

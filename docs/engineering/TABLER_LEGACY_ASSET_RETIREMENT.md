@@ -15,7 +15,7 @@ This document is the living inventory, precedence rules, and phased backlog. It 
 
 Legacy (non-`ui="tabler"`) shells load only `app.css` + `app.js`. Guest / customer portal use their own Vite lists (`components/customer/shell.blade.php`, `layouts/guest.blade.php`).
 
-**Do not stop loading `app.css` on Tabler pages while any `.ark-legacy` island remains on those pages.** The guide modal alone embeds an island on every OperationsAccess Tabler page.
+**Do not stop loading `app.css` on Tabler pages while any `.ark-legacy` island remains on those pages.** Remaining islands are listed in [UI_STANDARDS.md](UI_STANDARDS.md). The guide modal no longer wraps article preview in an island.
 
 ## Bundle baseline → first cleanup (main `9cc85289`)
 
@@ -48,14 +48,13 @@ Preline remains in `package.json` until a dedicated uninstall PR (soak + SaaS co
 
 - **~66** staff views opt into `ui="tabler"`.
 - **Direct `.ark-legacy` wrappers still required for:**
-  - Guide modal article prose (`learn/guide-modal`) — present on every ops Tabler shell
   - Repair order worksheet islands (`worksheet-island` on RO show / estimate editor)
   - Print helpers when `:printing="true"`
   - Estimate document printable `<article>`
   - Customer hub operational journey card (when rendered)
 - Communications telephony settings / event-bubble rows: still styled by legacy classes via includes; treat as communications-owned migration (see `TABLER.md` inventory).
 
-Job Board, Customers index, Vehicles index, and Repair Orders index blades themselves have **no** page-local `.ark-legacy`, but they still inherit the guide-modal island from the Tabler shell → **`app.css` stays**.
+Job Board, Customers index, Vehicles index, Repair Orders index, and ARKademy blades themselves have **no** page-local `.ark-legacy`. **`app.css` stays** while any documented island remains on Tabler pages.
 
 ## `app.js` initializers (all pages)
 
@@ -75,7 +74,7 @@ Many `init*` calls already no-op when their DOM hooks are absent (e.g. `initMobi
 | Phase | Work | Gate |
 |-------|------|------|
 | A (done here) | Drop unused Preline runtime + dead disclosure | Bundle −Preline; smoke Tabler pages |
-| B | Migrate guide-modal prose off `.ark-legacy` | Enables evaluating `app.css`-free simple indexes |
+| B (done) | Migrate guide-modal prose off `.ark-legacy` and move ARKademy onto the Tabler shell | Guide preview uses Tabler article styles |
 | C | Split `app.js` into `ops-shell.js` + page islands (RO, intake, comms) | Code-split with route/manifest evidence |
 | D | Migrate worksheet / print / journey / telephony islands | Per-island PRs; keep coexistence plugin until last island |
 | E | Stop loading `app.css` on Tabler pages with zero islands | Delete `postcss-exclude-legacy-islands` when unused |

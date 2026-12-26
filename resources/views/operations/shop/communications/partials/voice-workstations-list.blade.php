@@ -35,7 +35,7 @@
                     </div>
                     <div class="flex shrink-0 items-center gap-3">
                         @if ($ws->primaryDeviceId)
-                            <a href="{{ route('operations.shop.devices.show', $ws->primaryDeviceId) }}" class="text-xs font-semibold text-sky-700 hover:underline">Open phone</a>
+                            <a href="{{ route('operations.shop.devices.show', $ws->primaryDeviceId) }}" class="text-xs font-semibold text-sky-700 hover:underline">Open Phone</a>
                         @endif
                         <details class="group" @if ($editWorkstationId === $ws->workstationId) open @endif>
                             <summary class="cursor-pointer list-none text-xs font-semibold text-sky-700 hover:underline [&::-webkit-details-marker]:hidden">
@@ -74,7 +74,7 @@
                                     >
                                 </label>
                                 <button type="submit" class="inline-flex min-h-9 items-center rounded-sm bg-slate-950 px-4 text-xs font-semibold text-white hover:bg-slate-800">
-                                    Save changes
+                                    Save Changes
                                 </button>
                             </form>
                         </details>
@@ -91,7 +91,7 @@
                                 </button>
                             </form>
                         @else
-                            <span class="text-xs text-slate-500" title="Remove the phone first">Delete</span>
+                            <span class="text-xs text-slate-500" title="Remove the Phone First">Delete</span>
                         @endif
                     </div>
                 </div>
@@ -102,7 +102,7 @@
     @if ($activeStep !== 'workstation')
         <form method="POST" action="{{ route('operations.shop.workstations.store') }}" class="mt-3 space-y-2 border-t border-slate-200 pt-3">
             @csrf
-            <p class="text-xs font-semibold text-slate-700">Add another workstation</p>
+            <p class="text-xs font-semibold text-slate-700">Add Another Workstation</p>
             <div class="grid gap-2 sm:grid-cols-2">
                 <input type="text" name="name" value="{{ old('name') }}" required placeholder="Parts Counter" class="h-9 rounded-sm border-slate-300 text-sm @error('name') border-rose-400 @enderror">
                 <input type="text" name="location_label" value="{{ old('location_label') }}" placeholder="Location" class="h-9 rounded-sm border-slate-300 text-sm">
@@ -112,7 +112,7 @@
                     <p class="text-xs font-semibold text-rose-700">{{ $message }}</p>
                 @endif
             @enderror
-            <button type="submit" class="text-xs font-semibold text-sky-700 hover:underline">Add workstation</button>
+            <button type="submit" class="text-xs font-semibold text-sky-700 hover:underline">Add Workstation</button>
         </form>
     @endif
 </section>

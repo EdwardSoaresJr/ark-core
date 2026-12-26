@@ -97,7 +97,7 @@
                     class="btn"
                     data-inspection-tablet
                     title="Force bay layout - for handing a tablet to the technician"
-                >Bay layout</a>
+                >Bay Layout</a>
             </div>
 
             @can(App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersManage->value)
@@ -200,13 +200,13 @@
                 }"
             >
                 <div class="card-body">
-                    <div class="subheader mb-2">Send walk link</div>
+                    <div class="subheader mb-2">Send Walk Link</div>
 
                     @if (count($recipients) === 0)
                         <p class="small text-secondary mb-0">No active staff to send to.</p>
                     @else
                         <div>
-                            <label class="visually-hidden" for="inspection-walk-recipient-{{ $repairOrder->repair_order_id }}">Send to</label>
+                            <label class="visually-hidden" for="inspection-walk-recipient-{{ $repairOrder->repair_order_id }}">Send To</label>
                             <select
                                 id="inspection-walk-recipient-{{ $repairOrder->repair_order_id }}"
                                 class="form-select"
@@ -278,20 +278,20 @@
 
             @if ($canManageRequirement)
                 <details class="card card-sm" data-inspection-requirement-manage>
-                    <summary class="card-body small fw-medium">Inspection requirement for this job</summary>
+                    <summary class="card-body small fw-medium">Inspection Requirement for This Job</summary>
                     <div class="card-body border-top">
                         <form method="post" action="{{ $actions['requirement_url'] }}">
                             @csrf
                             @method('PATCH')
                             <label class="form-label" for="ro-inspection-requirement">Requirement</label>
                             <select id="ro-inspection-requirement" name="inspection_lifecycle_policy" class="form-select form-select-sm">
-                                <option value="" @selected(($repairOrder->inspection_lifecycle_policy ?? null) === null)>Follow shop policy</option>
+                                <option value="" @selected(($repairOrder->inspection_lifecycle_policy ?? null) === null)>Follow Shop Policy</option>
                                 @foreach (\App\Ark\Operations\Inspections\InspectionRequirement::cases() as $policy)
                                     <option value="{{ $policy->value }}" @selected(($repairOrder->inspection_lifecycle_policy ?? null) === $policy->value)>{{ $policy->label() }}</option>
                                 @endforeach
                             </select>
                             <div class="form-hint">Overrides shop settings for this RO only. Survives later shop policy changes.</div>
-                            <button type="submit" class="btn btn-sm btn-primary mt-2">Save requirement</button>
+                            <button type="submit" class="btn btn-sm btn-primary mt-2">Save Requirement</button>
                         </form>
 
                         @if ($canWaiveRequirement)
@@ -301,12 +301,12 @@
                                     @csrf
                                     @method('DELETE')
                                     <p class="small text-secondary">This Required inspection is waived. Clearing the waiver restores the closeout gate.</p>
-                                    <button type="submit" class="btn btn-sm">Clear waiver</button>
+                                    <button type="submit" class="btn btn-sm">Clear Waiver</button>
                                 </form>
                             @else
                                 <form method="post" action="{{ $actions['waive_url'] }}">
                                     @csrf
-                                    <label class="form-label" for="ro-inspection-waive-reason">Waive Required inspection</label>
+                                    <label class="form-label" for="ro-inspection-waive-reason">Waive Required Inspection</label>
                                     <textarea
                                         id="ro-inspection-waive-reason"
                                         name="inspection_waived_reason"
@@ -318,7 +318,7 @@
                                         placeholder="Customer declined inspection; proceed with approved work."
                                     ></textarea>
                                     <div class="form-hint">Admin only. Reason is kept on the repair order for audit.</div>
-                                    <button type="submit" class="btn btn-sm btn-outline-warning mt-2">Waive for this job</button>
+                                    <button type="submit" class="btn btn-sm btn-outline-warning mt-2">Waive for This Job</button>
                                 </form>
                             @endif
                         @endif
@@ -328,7 +328,7 @@
 
             @if ($canReset)
                 <details class="card card-sm" data-inspection-reset>
-                    <summary class="card-body small fw-bold text-secondary">Restart checklist walk</summary>
+                    <summary class="card-body small fw-bold text-secondary">Restart Checklist Walk</summary>
                     <div class="card-body border-top">
                         <p class="small text-secondary mb-2">
                             Starts a fresh checklist walk. Prior checklist points (with photos and measurements) stay on this inspection as history.
@@ -348,7 +348,7 @@
                             <button
                                 type="submit"
                                 class="btn btn-sm btn-outline-secondary"
-                            >Restart walk</button>
+                            >Restart Walk</button>
                         </form>
                     </div>
                 </details>
@@ -357,7 +357,7 @@
             @if (count($attentionItems) > 0)
                 <div class="card card-sm" data-inspection-findings>
                     <div class="card-header">
-                        <h3 class="card-title">Findings &amp; evidence</h3>
+                        <h3 class="card-title">Findings &amp; Evidence</h3>
                     </div>
                     <div class="list-group list-group-flush">
                         @foreach ($attentionItems as $item)

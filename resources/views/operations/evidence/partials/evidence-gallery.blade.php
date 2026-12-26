@@ -46,7 +46,7 @@
                 <input id="evidence-file" name="file" type="file" required accept="image/*,video/*,application/pdf" class="mt-0.5 w-full text-xs">
             </div>
             <div class="sm:col-span-2">
-                <label class="block text-[11px] font-medium text-slate-600" for="evidence-target">Attach to</label>
+                <label class="block text-[11px] font-medium text-slate-600" for="evidence-target">Attach To</label>
                 <select
                     id="evidence-target"
                     name="attachable_id"
@@ -54,7 +54,7 @@
                     class="mt-0.5 w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm"
                     onchange="document.getElementById('evidence-attachable-kind').value = this.options[this.selectedIndex].dataset.kind"
                 >
-                    <option value="{{ $repairOrder->id }}" data-kind="repair_order" selected>General (this RO)</option>
+                    <option value="{{ $repairOrder->id }}" data-kind="repair_order" selected>General (This RO)</option>
                     @foreach ($concerns as $concern)
                         <option value="{{ $concern['id'] }}" data-kind="concern">{{ \Illuminate\Support\Str::limit($concern['summary'], 40) }}</option>
                     @endforeach
@@ -73,7 +73,7 @@
             </div>
             <div class="flex items-end sm:col-span-3">
                 <input type="hidden" name="source" value="upload">
-                <button type="submit" class="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800">Attach evidence</button>
+                <button type="submit" class="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800">Attach Evidence</button>
             </div>
         </form>
     @endunless
@@ -126,13 +126,13 @@
                             <form method="POST" action="{{ route('operations.repair-orders.evidence.visibility', [$repairOrder, $item['id']]) }}">
                                 @csrf
                                 <input type="hidden" name="visibility" value="{{ EvidenceVisibility::Internal->value }}">
-                                <button type="submit" class="rounded border border-slate-300 px-2 py-1 text-[11px] font-medium text-slate-800 hover:bg-white">Keep internal</button>
+                                <button type="submit" class="rounded border border-slate-300 px-2 py-1 text-[11px] font-medium text-slate-800 hover:bg-white">Keep Internal</button>
                             </form>
                         @endif
                         @unless ($item['is_primary'])
                             <form method="POST" action="{{ route('operations.repair-orders.evidence.primary', [$repairOrder, $item['id']]) }}">
                                 @csrf
-                                <button type="submit" class="rounded border border-slate-300 px-2 py-1 text-[11px] font-medium text-slate-800 hover:bg-white">Set primary</button>
+                                <button type="submit" class="rounded border border-slate-300 px-2 py-1 text-[11px] font-medium text-slate-800 hover:bg-white">Set Primary</button>
                             </form>
                         @endunless
                         <form method="POST" action="{{ route('operations.repair-orders.evidence.retire', [$repairOrder, $item['id']]) }}" onsubmit="return confirm('Retire this evidence? File is kept; it leaves active galleries.');">

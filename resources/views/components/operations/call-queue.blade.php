@@ -110,7 +110,7 @@
             :style="panelStyle"
             class="ops-call-queue__panel"
             role="dialog"
-            aria-label="Attention queue"
+            aria-label="Attention Queue"
             @click.stop
         >
             <div
@@ -164,7 +164,7 @@
                 <a
                     :href="queueUrl || '{{ \App\Ark\Operations\Communications\CommunicationsNeedsYou::url() }}'"
                     class="ops-call-queue__panel-link"
-                >View full queue</a>
+                >View Full Queue</a>
             </div>
         </div>
         @endunless

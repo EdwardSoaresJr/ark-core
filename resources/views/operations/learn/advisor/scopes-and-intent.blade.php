@@ -1,5 +1,5 @@
 <div class="ops-learn-prose">
-    <h3>Scope = the problem, not the repair</h3>
+    <h3>Scope = the Problem, Not the Repair</h3>
     <p>The <strong>scope summary</strong> is the customer-facing headline for one concern. It should answer <em>what is wrong</em>, not <em>what we are replacing</em>.</p>
 
     <table class="ops-learn-table">
@@ -43,7 +43,7 @@
 
     <p>Full writing guide: <a href="{{ route('operations.learn.show', ['role' => 'advisor', 'article' => 'repair-actions']) }}">Repair actions - scope vs repair action vs labor</a>.</p>
 
-    <h3>Priority and work type</h3>
+    <h3>Priority and Work Type</h3>
     <p>Priority is what the customer should do about this concern. Work type says what kind of job it is. Inspection condition (Pass, Monitor, Needs Attention, Fail) stays on the inspection.</p>
     <table class="ops-learn-table">
         <thead>
@@ -89,9 +89,9 @@
     <h3>Disposition</h3>
     <p><strong>Draft</strong> while building - hidden from customer PDF, portal, and email. <strong>Recommended</strong> when ready to present - customer chooses approve, defer, or decline on the portal.</p>
     <p><strong>Approved</strong>, <strong>Deferred</strong>, and <strong>Declined</strong> track customer decisions. Deferred keeps honest follow-up revenue on file; declined means the customer does not want that work.</p>
-    <p>Pre-approved scopes show read-only on the portal; customer status reflects visible scope state, not internal RO labels. See <a href="{{ route('operations.learn.show', ['role' => 'advisor', 'article' => 'customer-authorization']) }}">Customer authorization</a>.</p>
+    <p>Pre-approved scopes show read-only on the portal; customer status reflects visible scope state, not internal RO labels. See <a href="{{ route('operations.learn.show', ['role' => 'advisor', 'article' => 'customer-authorization']) }}">Customer Authorization</a>.</p>
 
-    <h3>Layered story on the PDF</h3>
+    <h3>Layered Story on the PDF</h3>
     <pre class="ops-learn-code">MUST DO
 Overheating                          ← scope (problem)
   Finding: Coolant leak at pump.

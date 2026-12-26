@@ -96,7 +96,7 @@ test('canonical repair order dock is footer-first without posture dashboard', fu
         ->assertSee('data-ro-footer', false)
         ->assertSee('+ Add Work', false)
         ->assertSee('+ Add Document', false)
-        ->assertSee('PRINT', false)
+        ->assertSee('Print', false)
         ->assertSee('data-ro-orientation-header', false)
         ->assertSee('data-ro-footer-top', false)
         ->assertDontSee('Waiting on Diagnosis', false)

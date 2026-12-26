@@ -78,7 +78,7 @@ test('conversation work grid renders Check In and New visit without a Vehicle & 
         ->and($checkInHtml)->toContain('data-comms-check-in')
         ->and($checkInHtml)->toContain('btn-primary')
         ->and($checkInHtml)->toContain('Check In')
-        ->and($checkInHtml)->toContain('Mark unread');
+        ->and($checkInHtml)->toContain('Mark Unread');
 
     $checkInOffset = strpos($checkInHtml, 'data-comms-check-in');
     $unreadOffset = strpos($checkInHtml, 'data-comms-work-unread');
@@ -162,7 +162,7 @@ test('conversation work grid renders Check In and New visit without a Vehicle & 
     )->render();
 
     expect($vehicleHtml)->toContain('data-open-ro="RO 12"')
-        ->and($vehicleHtml)->toContain('View repair order')
+        ->and($vehicleHtml)->toContain('View Repair Order')
         ->and($vehicleHtml)->toContain('data-comms-check-in-fallback')
         ->and($vehicleHtml)->toContain('data-comms-context-check-in="new_visit"')
         ->and($vehicleHtml)->toContain('data-comms-check-in')

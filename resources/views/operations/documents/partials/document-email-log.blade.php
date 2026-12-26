@@ -7,7 +7,7 @@
     <div class="card d-print-none" data-document-email-log>
         <div class="card-header">
             <div>
-                <h3 class="card-title">Email log</h3>
+                <h3 class="card-title">Email Log</h3>
                 <div class="card-subtitle">Who received this file</div>
             </div>
         </div>

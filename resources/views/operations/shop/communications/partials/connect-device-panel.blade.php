@@ -10,7 +10,7 @@
         <div class="card-status-top bg-azure"></div>
         <div class="card-header">
             <div>
-                <h2 class="card-title" id="connect-device-title">Plug in a phone</h2>
+                <h2 class="card-title" id="connect-device-title">Plug In a Phone</h2>
                 <ol class="card-subtitle mb-0 ps-3" style="list-style: decimal">
                     <li>Plug in a factory-reset phone on the shop network.</li>
                     <li>Wait for ARK to notice it.</li>

@@ -1,5 +1,5 @@
 <div class="ops-learn-prose">
-    <h3>Staff roles</h3>
+    <h3>Staff Roles</h3>
     <table class="ops-learn-table">
         <thead>
             <tr>
@@ -23,16 +23,16 @@
         </tbody>
     </table>
 
-    <h3>Why roles are separated</h3>
+    <h3>Why Roles Are Separated</h3>
     <ul>
         <li>Financial and pricing authority stay with advisors and admins.</li>
         <li>Technicians see operational truth without estimate-editing risk.</li>
         <li>{{ \App\Support\Branding\Branding::learnName() }} shows each role only its own training path.</li>
     </ul>
 
-    <h3>Assigning roles</h3>
+    <h3>Assigning Roles</h3>
     <p>Manage staff in <strong>Settings → Staff</strong>. Each user should have one primary staff role matching their job. Mixed roles are supported - they will see multiple {{ \App\Support\Branding\Branding::learnName() }} sections.</p>
 
-    <h3>Master admin</h3>
+    <h3>Master Admin</h3>
     <p>Platform-level accounts may exist outside normal shop roles. Keep those limited to owners and IT.</p>
 </div>

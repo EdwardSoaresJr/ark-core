@@ -13,7 +13,7 @@
                     <x-tabler.icon name="calendar" /> Booking Builder
                 </a>
             @endif
-            <a href="{{ route('operations.settings.shop.edit', ['section' => 'operations']) }}" class="btn btn-ghost-secondary">Appointment settings</a>
+            <a href="{{ route('operations.settings.shop.edit', ['section' => 'operations']) }}" class="btn btn-ghost-secondary">Appointment Settings</a>
         </x-slot:actions>
 
         @if (session('status'))
@@ -36,7 +36,7 @@
             <div class="col-12 col-lg-9 col-xxl-10">
                 <div class="card" data-online-request-settings>
                     <div class="card-body">
-                        <h3 class="mb-1">Days and times customers can ask for</h3>
+                        <h3 class="mb-1">Days and Times Customers Can Ask For</h3>
                         <p class="text-secondary small">Comes from your appointment request availability and scheduling hours, the same rules the Schedule uses.</p>
                         <dl class="row mb-2 small">
                             <dt class="col-sm-4">Days</dt>
@@ -44,9 +44,9 @@
                                 @php($open = collect($weekdays)->filter(fn ($label, $day) => $requestAvailability['weekly'][$day]['enabled'] ?? false)->values())
                                 {{ $open->isEmpty() ? 'None' : $open->implode(', ') }}
                             </dd>
-                            <dt class="col-sm-4">How far ahead</dt>
+                            <dt class="col-sm-4">How Far Ahead</dt>
                             <dd class="col-sm-8">{{ $requestAvailability['horizon_days'] }} days, {{ $requestAvailability['minimum_notice_days'] === 0 ? 'same day allowed' : $requestAvailability['minimum_notice_days'].' day(s) notice' }}</dd>
-                            <dt class="col-sm-4">Times of day</dt>
+                            <dt class="col-sm-4">Times of Day</dt>
                             <dd class="col-sm-8">
                                 @php($w = $requestAvailability['request_windows'])
                                 {{ collect([
@@ -57,10 +57,10 @@
                                 @if (filled($w['latest_appointment_arrival'] ?? null)) · latest arrival {{ $w['latest_appointment_arrival'] }} @endif
                             </dd>
                         </dl>
-                        <a href="{{ route('operations.settings.shop.edit', ['section' => 'operations']) }}">Change days, hours, and times of day</a>
+                        <a href="{{ route('operations.settings.shop.edit', ['section' => 'operations']) }}">Change Days, Hours, and Times of Day</a>
 
                         <div class="border-top pt-3 mt-3">
-                            <h3 class="mb-1">Holidays and closed dates</h3>
+                            <h3 class="mb-1">Holidays and Closed Dates</h3>
                             <p class="text-secondary small">Appointment requests are closed on these dates. You can also open or close a day from the Schedule.</p>
                             <div class="list-group mb-3">
                                 @forelse ($exceptions as $exception)
@@ -89,7 +89,7 @@
                                     <input id="closed-reason" name="reason" maxlength="255" class="form-control" placeholder="Thanksgiving">
                                 </div>
                                 <div class="col-sm-3">
-                                    <button type="submit" class="btn w-100">Close this date</button>
+                                    <button type="submit" class="btn w-100">Close This Date</button>
                                 </div>
                             </form>
                         </div>
@@ -98,7 +98,7 @@
                             @csrf
                             @method('PATCH')
                             <fieldset>
-                                <legend class="h3 mb-1">Requests or confirmed appointments</legend>
+                                <legend class="h3 mb-1">Requests or Confirmed Appointments</legend>
                                 <p class="text-secondary small">Requests wait for staff on the Schedule. Confirmed appointments go straight on the schedule at an open time, within your scheduling hours and capacity. A booking that needs approval still waits.</p>
                                 @foreach (BookingMode::cases() as $mode)
                                     <label class="form-check">
@@ -110,17 +110,17 @@
                             </fieldset>
 
                             <fieldset class="mt-4">
-                                <legend class="h3 mb-1">Several services in one visit</legend>
+                                <legend class="h3 mb-1">Several Services in One Visit</legend>
                                 <p class="text-secondary small">How long the visit is when a customer books more than one thing. The workload always counts every item's labor.</p>
                                 @php($visitLength = old('visit_length', $booking['visit_length']))
                                 <label class="form-check">
                                     <input type="radio" name="visit_length" value="{{ \App\Ark\Operations\Booking\BookingSettings::VISIT_DROP_OFF }}" class="form-check-input" @checked($visitLength === \App\Ark\Operations\Booking\BookingSettings::VISIT_DROP_OFF)>
-                                    <span class="form-check-label">Drop-off: as long as the longest item</span>
+                                    <span class="form-check-label">Drop-Off: as Long as the Longest Item</span>
                                     <span class="form-check-description">The vehicle stays while the work is done. Best for most repair shops.</span>
                                 </label>
                                 <label class="form-check">
                                     <input type="radio" name="visit_length" value="{{ \App\Ark\Operations\Booking\BookingSettings::VISIT_SEQUENTIAL }}" class="form-check-input" @checked($visitLength === \App\Ark\Operations\Booking\BookingSettings::VISIT_SEQUENTIAL)>
-                                    <span class="form-check-label">One after another: add the times up</span>
+                                    <span class="form-check-label">One After Another: Add the Times Up</span>
                                     <span class="form-check-description">The customer waits, or a mobile technician works through the list on site.</span>
                                 </label>
                                 <p class="text-secondary small mb-0">A visit longer than a day is never confirmed online; it comes to you as a request.</p>
@@ -129,12 +129,12 @@
                             <h3 class="mb-1 mt-4">Limits</h3>
                             <div class="row g-3">
                                 <div class="col-sm-6">
-                                    <label class="form-label" for="booking-daily-requests">Most online bookings per day</label>
-                                    <input id="booking-daily-requests" type="number" min="1" max="500" name="daily_requests" class="form-control" value="{{ old('daily_requests', $booking['limits']['daily_requests']) }}" placeholder="No limit">
+                                    <label class="form-label" for="booking-daily-requests">Most Online Bookings per Day</label>
+                                    <input id="booking-daily-requests" type="number" min="1" max="500" name="daily_requests" class="form-control" value="{{ old('daily_requests', $booking['limits']['daily_requests']) }}" placeholder="No Limit">
                                     <div class="form-hint">Counts requests and online bookings for that day. A full day is not offered.</div>
                                 </div>
                                 <div class="col-sm-6">
-                                    <label class="form-label" for="booking-concurrent">Appointments at the same time (confirmed mode)</label>
+                                    <label class="form-label" for="booking-concurrent">Appointments at the Same Time (Confirmed Mode)</label>
                                     <input id="booking-concurrent" type="number" min="1" max="50" name="concurrent_appointments" class="form-control" value="{{ old('concurrent_appointments', $booking['limits']['concurrent_appointments']) }}" placeholder="One per bay">
                                     <div class="form-hint">Leave empty to allow one per schedulable bay (at least one). A one-bay or one-van shop uses 1.</div>
                                 </div>
@@ -142,24 +142,24 @@
                             <label class="form-check mt-3">
                                 <input type="hidden" name="respect_capacity" value="0">
                                 <input type="checkbox" name="respect_capacity" value="1" class="form-check-input" @checked(old('respect_capacity', $booking['limits']['respect_capacity']))>
-                                <span class="form-check-label">Don't offer days already at your scheduling target</span>
+                                <span class="form-check-label">Don't Offer Days Already at Your Scheduling Target</span>
                                 <span class="form-check-description">Uses Scheduling capacity from Appointment settings. Confirmed bookings always respect it.</span>
                             </label>
 
-                            <h3 class="mb-1 mt-4">Service area (on-site services)</h3>
+                            <h3 class="mb-1 mt-4">Service Area (On-Site Services)</h3>
                             <p class="text-secondary small">For work done at the customer's location. Leave empty to accept any address.</p>
                             <div class="row g-3">
                                 <div class="col-sm-6">
-                                    <label class="form-label" for="booking-postal-codes">ZIP codes you serve</label>
+                                    <label class="form-label" for="booking-postal-codes">ZIP Codes You Serve</label>
                                     <textarea id="booking-postal-codes" name="service_area_postal_codes" rows="3" class="form-control" placeholder="80202 80203 80204">{{ old('service_area_postal_codes', implode(' ', $booking['service_area']['postal_codes'])) }}</textarea>
                                 </div>
                                 <div class="col-sm-6">
-                                    <label class="form-label" for="booking-area-message">Message outside the area</label>
+                                    <label class="form-label" for="booking-area-message">Message Outside the Area</label>
                                     <textarea id="booking-area-message" name="service_area_message" rows="3" maxlength="300" class="form-control" placeholder="That address is outside our service area. Call us and we will see what we can do.">{{ old('service_area_message', $booking['service_area']['message']) }}</textarea>
                                 </div>
                             </div>
                             <div class="d-flex justify-content-end mt-3">
-                                <button type="submit" class="btn btn-primary">Save booking settings</button>
+                                <button type="submit" class="btn btn-primary">Save Booking Settings</button>
                             </div>
                         </form>
                     </div>

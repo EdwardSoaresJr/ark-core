@@ -1,5 +1,5 @@
-<x-operations.app title="Technician production" ui="tabler">
-    <x-tabler.page layout="fluid" title="Technician production" pretitle="Owner · Production assist" :subtitle="$northStar">
+<x-operations.app title="Technician Production" ui="tabler">
+    <x-tabler.page layout="fluid" title="Technician Production" pretitle="Owner · Production Assist" :subtitle="$northStar">
         <p class="small text-secondary mb-3">Base compensation assist is not a paycheck. Overtime and payroll adjustments are not included. Recognition history begins {{ $recognitionStartsAt }}.</p>
 
         <div class="card mb-3">
@@ -14,7 +14,7 @@
                         <input id="to" name="to" type="date" value="{{ $to }}" class="form-control">
                     </div>
                     <div class="col-12 col-sm-auto">
-                        <button type="submit" class="btn btn-primary w-100">Show week</button>
+                        <button type="submit" class="btn btn-primary w-100">Show Week</button>
                     </div>
                 </form>
             </div>
@@ -29,8 +29,8 @@
                             <th scope="col" class="text-end">Clock</th>
                             <th scope="col" class="text-end">Recognized</th>
                             <th scope="col" class="text-end">Pending</th>
-                            <th scope="col" class="text-end">Rec. / clock</th>
-                            <th scope="col" class="text-end">Floor exposure</th>
+                            <th scope="col" class="text-end">Rec. / Clock</th>
+                            <th scope="col" class="text-end">Floor Exposure</th>
                             <th scope="col"><span class="visually-hidden">Open</span></th>
                         </tr>
                     </thead>
@@ -40,7 +40,7 @@
                                 <td class="fw-medium">
                                     {{ $row['technician_name'] }}
                                     @if ($row['overtime_review_required'])
-                                        <span class="badge bg-yellow-lt ms-1">OT review</span>
+                                        <span class="badge bg-yellow-lt ms-1">OT Review</span>
                                     @endif
                                     @if ($row['history_unavailable'])
                                         <span class="badge bg-secondary-lt ms-1">History N/A</span>

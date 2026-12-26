@@ -23,11 +23,11 @@
                 data-ops-global-search-dialog
                 role="dialog"
                 aria-modal="true"
-                aria-label="Command palette"
+                aria-label="Command Palette"
             >
                 <div class="modal-content">
                     <div class="modal-header p-2">
-                        <label class="visually-hidden" for="ops-global-search-input">Search commands and records</label>
+                        <label class="visually-hidden" for="ops-global-search-input">Search Commands and Records</label>
                         <div class="input-icon w-100">
                             <span class="input-icon-addon">
                                 <x-tabler.icon name="search" />
@@ -72,9 +72,9 @@
             data-ops-global-search-dialog
             role="dialog"
             aria-modal="true"
-            aria-label="Command palette"
+            aria-label="Command Palette"
         >
-            <label class="sr-only" for="ops-global-search-input">Search commands and records</label>
+            <label class="sr-only" for="ops-global-search-input">Search Commands and Records</label>
             <input
                 id="ops-global-search-input"
                 type="search"

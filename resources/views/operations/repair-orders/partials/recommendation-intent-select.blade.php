@@ -13,7 +13,7 @@
 
 <select id="{{ $inputId }}" name="{{ $fieldName }}" class="{{ $selectClass }}" @unless ($allowEmpty) required @endunless>
     @if ($allowEmpty)
-        <option value="" @selected($selected === null)>No work type</option>
+        <option value="" @selected($selected === null)>No Work Type</option>
     @endif
     @foreach (RecommendationIntent::cases() as $intent)
         <option value="{{ $intent->value }}" @selected($selected === $intent)>{{ $intent->staffLabel() }}</option>

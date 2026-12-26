@@ -24,20 +24,20 @@
         <form method="POST" action="{{ $emailUrl }}" class="card-body">
             @csrf
             @if ($compact)
-                <div class="subheader mb-2">Email document</div>
+                <div class="subheader mb-2">Email Document</div>
             @else
-                <h3 class="card-title mb-1">Email document</h3>
+                <h3 class="card-title mb-1">Email Document</h3>
                 <p class="text-secondary small">Sends this paperwork file to the customer.</p>
             @endif
             <div class="row g-2">
                 <div class="col-12 col-md">
                     <label class="d-block mb-0">
-                        <span class="visually-hidden">Customer email</span>
+                        <span class="visually-hidden">Customer Email</span>
                         <input
                             type="email"
                             name="email"
                             value="{{ old('email', $customerEmail) }}"
-                            placeholder="Customer email"
+                            placeholder="Customer Email"
                             required
                             @class(['form-control', 'form-control-sm' => $compact])
                         >
@@ -81,18 +81,18 @@
                     'font-bold uppercase tracking-[0.08em] text-slate-400',
                     'text-[11px]' => ! $compact,
                     'text-[10px]' => $compact,
-                ])>Email document</p>
+                ])>Email Document</p>
                 @unless ($compact)
                     <p class="mt-0.5 text-xs leading-4 text-slate-500">Sends this paperwork file to the customer.</p>
                 @endunless
             </div>
             <label class="block">
-                <span class="sr-only">Customer email</span>
+                <span class="sr-only">Customer Email</span>
                 <input
                     type="email"
                     name="email"
                     value="{{ old('email', $customerEmail) }}"
-                    placeholder="Customer email"
+                    placeholder="Customer Email"
                     required
                     @class([
                         'w-full rounded-sm border-slate-300 text-slate-700',

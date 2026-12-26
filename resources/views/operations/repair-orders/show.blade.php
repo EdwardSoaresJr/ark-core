@@ -522,45 +522,45 @@
                     labor: 'e.g. Diagnose check engine light',
                     part: 'e.g. Oil filter - OEM',
                     note: 'e.g. Customer will decide at next visit',
-                    fee: 'e.g. Shop supplies / hazmat',
+                    fee: 'e.g. Shop Supplies / Hazmat',
                     sublet: 'e.g. Alignment at tire shop',
                 };
                 const labels = {
-                    labor: 'Labor description',
-                    part: 'Part description',
-                    note: 'Note for this scope',
-                    fee: 'Fee description',
-                    sublet: 'Sublet description',
+                    labor: 'Labor Description',
+                    part: 'Part Description',
+                    note: 'Note for This Scope',
+                    fee: 'Fee Description',
+                    sublet: 'Sublet Description',
                 };
 
-                return `${labels[this.type] || 'Line description'}${this.scopeHint()} - ${examples[this.type] || 'required'}`;
+                return `${labels[this.type] || 'Line Description'}${this.scopeHint()} - ${examples[this.type] || 'required'}`;
             },
             descriptionFieldLabel() {
                 const labels = {
-                    labor: 'Labor description',
-                    note: 'Note for this scope',
-                    fee: 'Fee description',
-                    sublet: 'Sublet description',
+                    labor: 'Labor Description',
+                    note: 'Note for This Scope',
+                    fee: 'Fee Description',
+                    sublet: 'Sublet Description',
                 };
 
                 return labels[this.type] || 'Description';
             },
             pricingHeading() {
                 const headings = {
-                    labor: 'Labor rate',
-                    fee: 'Fee amount',
-                    sublet: 'Sublet pricing',
+                    labor: 'Labor Rate',
+                    fee: 'Fee Amount',
+                    sublet: 'Sublet Pricing',
                 };
 
                 return headings[this.type] || 'Pricing';
             },
             sellFieldLabel() {
                 if (this.type === 'labor') {
-                    return 'Labor rate';
+                    return 'Labor Rate';
                 }
 
                 if (this.type === 'sublet') {
-                    return 'Sublet rate';
+                    return 'Sublet Rate';
                 }
 
                 return 'Amount';
@@ -870,53 +870,53 @@
             },
             sellFieldLabel() {
                 if (this.pricingMode !== 'matrix' || this.sellEdited) {
-                    return 'Sell price';
+                    return 'Sell Price';
                 }
 
                 const matrix = (matrices || []).find((candidate) => candidate.key === this.matrixKey);
                 const method = this.previewPricingMethod || (matrix && matrix.pricing_method) || 'matrix';
 
                 if (method === 'progressive') {
-                    return 'Sell (progressive)';
+                    return 'Sell (Progressive)';
                 }
 
                 if (method === 'target_gross_margin') {
-                    return 'Sell (target margin)';
+                    return 'Sell (Target Margin)';
                 }
 
-                return 'Sell (from matrix)';
+                return 'Sell (From Matrix)';
             },
             sellPlaceholder() {
                 if (this.type === 'part' && this.pricingMode === 'matrix') {
-                    return 'Suggested sell $';
+                    return 'Suggested Sell $';
                 }
 
                 if (this.type === 'labor') {
-                    return 'Labor rate $';
+                    return 'Labor Rate $';
                 }
 
                 if (this.type === 'sublet') {
-                    return 'Sell price $';
+                    return 'Sell Price $';
                 }
 
                 if (this.type === 'fee') {
-                    return 'Fee amount $';
+                    return 'Fee Amount $';
                 }
 
                 if (this.type === 'note') {
-                    return 'No charge';
+                    return 'No Charge';
                 }
 
                 return 'Sell $';
             },
             costPlaceholder() {
-                return 'Your cost $';
+                return 'Your Cost $';
             },
             vendorPlaceholder() {
                 return 'Vendor - e.g. Worldpac, NAPA';
             },
             partNumberPlaceholder() {
-                return 'Manufacturer part #';
+                return 'Manufacturer Part #';
             },
             sourcingPlaceholder() {
                 return 'Source, ETA, or order note';
@@ -1692,7 +1692,7 @@
             layout="fluid"
             :title="'RO #'.$repairOrder->repair_order_id"
             :breadcrumbs="[['label' => 'Repair Orders', 'url' => auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersView->value) ? route('operations.repair-orders.index') : null]]"
-            actions-label="Repair order commands"
+            actions-label="Repair Order Commands"
         >
             @unless ($statusSelectShown)
                 <x-slot:meta>
@@ -1773,9 +1773,7 @@
                         type="button"
                         class="btn btn-warning btn-sm mt-2"
                         @click="switchPartsTechToThisRo()"
-                    >
-                        Switch PartsTech to this RO
-                    </button>
+                    >Switch PartsTech to This RO</button>
                 </div>
                 <button type="button" class="btn btn-ghost-warning btn-sm" @click="clearPartstechNotice()">Dismiss</button>
             </div>

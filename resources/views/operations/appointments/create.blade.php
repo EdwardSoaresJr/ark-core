@@ -1,12 +1,12 @@
-<x-operations.app title="Schedule appointment" ui="tabler">
+<x-operations.app title="Schedule Appointment" ui="tabler">
     <x-tabler.page
         layout="focused"
-        title="Schedule appointment"
+        title="Schedule Appointment"
         subtitle="Book the visit first. Customer and vehicle can wait until arrival."
-        actions-label="Schedule navigation"
+        actions-label="Schedule Navigation"
     >
         <x-slot:actions>
-            <x-tabler.page-action :href="route('operations.appointments.index')" icon="calendar" label="Back to schedule" />
+            <x-tabler.page-action :href="route('operations.appointments.index')" icon="calendar" label="Back to Schedule" />
         </x-slot:actions>
 
         <div class="d-flex flex-column gap-3" data-schedule-create>
@@ -20,7 +20,7 @@
             @if ($bookingRequest ?? null)
                 <div class="card card-sm border-primary" data-schedule-booking-request="{{ $bookingRequest->id }}">
                     <div class="card-body">
-                        <div class="subheader">Online request · received {{ \App\Ark\Operations\Settings\ShopDisplayTimezone::format($bookingRequest->created_at, 'M j, g:i A') }}</div>
+                        <div class="subheader">Online Request · Received {{ \App\Ark\Operations\Settings\ShopDisplayTimezone::format($bookingRequest->created_at, 'M j, g:i A') }}</div>
                         <div class="fw-bold">{{ $bookingRequest->contact_name }} · {{ $bookingRequest->serviceLabel() }}</div>
                         <div class="small">Customer would like: {{ $bookingRequest->preferenceLabel() }}. Pick the exact time below; scheduling confirms the request.</div>
                         @if ($bookingRequest->locationType()->isOnSite())
@@ -33,7 +33,7 @@
             @if ($customer === null && ! ($showUnlinkedForm ?? false))
                 <div class="card" data-schedule-customer-search>
                     <div class="card-body p-2 p-md-3">
-                        <h3 class="card-title mb-1">Find an existing customer - or schedule a new caller</h3>
+                        <h3 class="card-title mb-1">Find an Existing Customer - or Schedule a New Caller</h3>
                         <div class="small text-secondary mb-3">Search by name, phone, email, plate, or VIN. Or book with name and phone only.</div>
                         <form method="GET" action="{{ route('operations.schedule') }}" class="row g-2">
                             @foreach (request()->except('q', 'mode') as $key => $value)
@@ -49,7 +49,7 @@
                                         value="{{ $searchQuery }}"
                                         autofocus
                                         placeholder="Name, phone, plate…"
-                                        aria-label="Search customers"
+                                        aria-label="Search Customers"
                                         class="form-control"
                                     >
                                     <button type="submit" class="btn">
@@ -61,7 +61,7 @@
                             <div class="col-12 col-sm-auto">
                                 <a href="{{ route('operations.schedule', array_merge(request()->except('q'), ['mode' => 'new'])) }}" class="btn btn-primary w-100">
                                     <x-tabler.icon name="plus" />
-                                    New caller
+                                    New Caller
                                 </a>
                             </div>
                         </form>
@@ -72,7 +72,7 @@
                             <div class="card-body p-2 p-md-3" data-schedule-no-match>
                                 <div class="small text-secondary mb-2">No customer match. Schedule with name and phone, or add a customer record.</div>
                                 <a href="{{ route('operations.schedule', array_merge(request()->except('q'), ['mode' => 'new', 'q' => $searchQuery])) }}" class="btn btn-primary">
-                                    Schedule with name &amp; phone
+                                    Schedule with Name &amp; Phone
                                 </a>
                             </div>
                             <form method="POST" action="{{ route('operations.customers.store') }}" class="card-body p-2 p-md-3">
@@ -85,11 +85,11 @@
                                 @endforeach
                                 <div class="row g-3">
                                     <div class="col-sm-6">
-                                        <label class="form-label" for="schedule-new-first-name">First name</label>
+                                        <label class="form-label" for="schedule-new-first-name">First Name</label>
                                         <input type="text" id="schedule-new-first-name" name="first_name" required value="{{ old('first_name') }}" class="form-control">
                                     </div>
                                     <div class="col-sm-6">
-                                        <label class="form-label" for="schedule-new-last-name">Last name</label>
+                                        <label class="form-label" for="schedule-new-last-name">Last Name</label>
                                         <input type="text" id="schedule-new-last-name" name="last_name" required value="{{ old('last_name') }}" class="form-control">
                                     </div>
                                     <div class="col-12">
@@ -97,7 +97,7 @@
                                         <input type="tel" id="schedule-new-phone" name="phone" required value="{{ old('phone', $searchQuery) }}" class="form-control">
                                     </div>
                                     <div class="col-12">
-                                        <button type="submit" class="btn">Add customer &amp; schedule</button>
+                                        <button type="submit" class="btn">Add Customer &amp; Schedule</button>
                                     </div>
                                 </div>
                             </form>
@@ -129,7 +129,7 @@
                                 @if (filled($customer->display_phone))
                                     <span class="small text-secondary">{{ $customer->display_phone }}</span>
                                 @endif
-                                <a href="{{ route('operations.customers.show', $customer) }}" class="small">Customer hub</a>
+                                <a href="{{ route('operations.customers.show', $customer) }}" class="small">Customer Hub</a>
                                 @if ($repairOrder ?? null)
                                     <a href="{{ route('operations.repair-orders.show', $repairOrder) }}" class="small">RO #{{ $repairOrder->repair_order_id }}</a>
                                 @endif

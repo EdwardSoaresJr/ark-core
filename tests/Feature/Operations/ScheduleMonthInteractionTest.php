@@ -127,7 +127,7 @@ test('month board keeps appointments in place with RO hierarchy and open actions
         ->assertSee('2018 Ford F-150', false)
         ->assertSee('RO #1742', false)
         ->assertSee('Open RO', false)
-        ->assertSee('Edit appointment', false)
+        ->assertSee('Edit Appointment', false)
         ->assertSee('No RO yet', false)
         ->assertSee('No RoYet', false)
         ->assertSee('Check engine light / loss of power', false)

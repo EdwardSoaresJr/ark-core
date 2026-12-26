@@ -1682,7 +1682,7 @@ test('note lines render as communication notes instead of priced work in review 
         ->assertOk()
         ->assertSee('Call customer before exceeding diagnostic authorization')
         ->assertSee('On tech sheet and customer estimate')
-        ->assertDontSee('title="Edit line"')
+        ->assertDontSee('title="Edit Line"')
         ->assertDontSee('aria-label="Edit Call customer before exceeding diagnostic authorization"');
 });
 
@@ -1713,7 +1713,7 @@ test('review mode never shows note line edit pencil even when show actions is re
         ->assertOk()
         ->assertSee('Diagnosing front end suspension')
         ->assertSee('On tech sheet · hidden from customer')
-        ->assertDontSee('title="Edit line"')
+        ->assertDontSee('title="Edit Line"')
         ->assertDontSee('aria-label="Edit Diagnosing front end suspension"');
 });
 

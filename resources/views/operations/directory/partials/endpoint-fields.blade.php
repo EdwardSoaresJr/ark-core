@@ -16,7 +16,7 @@
 @endphp
 
 <div class="card mb-3">
-    <div class="card-header"><h3 class="card-title">Phone, email, address, website</h3></div>
+    <div class="card-header"><h3 class="card-title">Phone, Email, Address, Website</h3></div>
     <div class="card-body">
         @foreach ($rows as $i => $row)
             <div class="row g-2 mb-2 align-items-end" data-directory-endpoint-row>

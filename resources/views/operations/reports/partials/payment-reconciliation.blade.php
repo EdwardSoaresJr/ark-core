@@ -14,15 +14,15 @@
         <table class="table table-vcenter card-table">
             <tbody>
                 <tr>
-                    <th scope="row" class="fw-bold">Posted invoice sales</th>
+                    <th scope="row" class="fw-bold">Posted Invoice Sales</th>
                     <td class="text-end fw-bold ark-money">{{ $postedSummary['service'] }}</td>
                 </tr>
                 <tr>
-                    <th scope="row" class="fw-bold">Sales tax collected</th>
+                    <th scope="row" class="fw-bold">Sales Tax Collected</th>
                     <td class="text-end fw-bold ark-money">{{ $postedSummary['tax'] }}</td>
                 </tr>
                 <tr class="table-active">
-                    <th scope="row" class="fw-bold">Invoice total</th>
+                    <th scope="row" class="fw-bold">Invoice Total</th>
                     <td class="text-end fw-bold ark-money">{{ $postedSummary['total'] }}</td>
                 </tr>
             </tbody>
@@ -30,7 +30,7 @@
     </div>
     @if (count($postedSummary['details']) > 0)
         <details class="card-footer">
-            <summary class="subheader">{{ count($postedSummary['details']) }} posted RO{{ count($postedSummary['details']) === 1 ? '' : 's' }}</summary>
+            <summary class="subheader">{{ count($postedSummary['details']) }} Posted RO{{ count($postedSummary['details']) === 1 ? '' : 's' }}</summary>
             <div class="list-group mt-2">
                 @foreach ($postedSummary['details'] as $detail)
                     <a href="{{ route('operations.repair-orders.show', $detail['repair_order_pk']) }}" class="list-group-item list-group-item-action">

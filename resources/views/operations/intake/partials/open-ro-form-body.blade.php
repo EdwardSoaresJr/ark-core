@@ -17,13 +17,13 @@
         <div class="card h-100">
             <div class="card-header">
                 <div>
-                    <h2 class="card-title">Reason for visit</h2>
+                    <h2 class="card-title">Reason for Visit</h2>
                     <div class="card-subtitle">What the customer said - not the estimate. Optional now; you can edit it on the RO.</div>
                 </div>
             </div>
             <div class="card-body p-2 p-md-3">
                 <div class="position-relative" x-data="arkRoMention(@js(($priorVisitMentions['suggestions'] ?? [])))">
-                    <label class="visually-hidden" for="visit_reason">Reason for visit</label>
+                    <label class="visually-hidden" for="visit_reason">Reason for Visit</label>
                     <textarea
                         id="visit_reason"
                         name="visit_reason"
@@ -47,7 +47,7 @@
         <section class="card h-100">
             <div class="card-header">
                 <div>
-                    <h2 class="card-title">Visit &amp; defaults</h2>
+                    <h2 class="card-title">Visit &amp; Defaults</h2>
                     <div class="card-subtitle">Visit posture, account class, and internal advisor context.</div>
                 </div>
                 <div class="card-actions small text-secondary text-nowrap">{{ $defaultsVisitSummary }} · {{ $defaultsAccountSummary }}</div>
@@ -55,7 +55,7 @@
             <div class="card-body p-2 p-md-3">
                 <div class="mb-3">
                     <div class="form-label required">Visit</div>
-                    <div class="form-selectgroup" role="radiogroup" aria-label="Visit posture" aria-required="true">
+                    <div class="form-selectgroup" role="radiogroup" aria-label="Visit Posture" aria-required="true">
                         @foreach (\App\Ark\Operations\RepairOrders\RepairOrderVisitMode::cases() as $mode)
                             <label class="form-selectgroup-item" title="{{ $mode->description() }}">
                                 <input
@@ -76,8 +76,8 @@
                 </div>
 
                 <div>
-                    <div class="form-label">Billing class</div>
-                    <div class="form-selectgroup" role="radiogroup" aria-label="Billing class for this visit">
+                    <div class="form-label">Billing Class</div>
+                    <div class="form-selectgroup" role="radiogroup" aria-label="Billing Class for This Visit">
                         @foreach ($primaryBillingClasses as $billingClassRow)
                             <label class="form-selectgroup-item">
                                 <input

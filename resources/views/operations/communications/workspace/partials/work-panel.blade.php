@@ -11,7 +11,7 @@
 @endphp
 
 <section class="p-3 border-bottom" aria-labelledby="comms-context-work" data-comms-work-actions>
-    <div class="subheader mb-1" id="comms-context-work">Work actions</div>
+    <div class="subheader mb-1" id="comms-context-work">Work Actions</div>
     <div class="fw-bold mb-2">{{ $ownerName }}</div>
 
     <form method="POST" action="{{ $url }}" class="mb-2">
@@ -23,7 +23,7 @@
         @if ($postureChangedAt !== '')
             <input type="hidden" name="posture_changed_at" value="{{ $postureChangedAt }}">
         @endif
-        <label class="visually-hidden" for="comms-work-assign">Assign to</label>
+        <label class="visually-hidden" for="comms-work-assign">Assign To</label>
         <div class="input-group input-group-sm">
             <select id="comms-work-assign" name="user_id" class="form-select" required>
                 <option value="" disabled @selected($ownerId === null)>Assign to…</option>
@@ -44,10 +44,10 @@
             @if ($postureChangedAt !== '')
                 <input type="hidden" name="posture_changed_at" value="{{ $postureChangedAt }}">
             @endif
-            <label class="visually-hidden" for="comms-work-due">Follow-up</label>
+            <label class="visually-hidden" for="comms-work-due">Follow-Up</label>
             <div class="input-group input-group-sm">
                 <input id="comms-work-due" type="datetime-local" name="due_at" value="{{ $defaultDue }}" required class="form-control">
-                <button type="submit" class="btn">Set follow-up</button>
+                <button type="submit" class="btn">Set Follow-Up</button>
             </div>
         </form>
         <div class="btn-list">
@@ -59,7 +59,7 @@
                 @if ($postureChangedAt !== '')
                     <input type="hidden" name="posture_changed_at" value="{{ $postureChangedAt }}">
                 @endif
-                <button type="submit" class="btn btn-sm">Mark waiting</button>
+                <button type="submit" class="btn btn-sm">Mark Waiting</button>
             </form>
             <form method="POST" action="{{ $url }}" class="d-inline-flex">
                 @csrf
@@ -69,7 +69,7 @@
                 @if ($postureChangedAt !== '')
                     <input type="hidden" name="posture_changed_at" value="{{ $postureChangedAt }}">
                 @endif
-                <button type="submit" class="btn btn-sm">Resolve conversation</button>
+                <button type="submit" class="btn btn-sm">Resolve Conversation</button>
             </form>
         </div>
     @else

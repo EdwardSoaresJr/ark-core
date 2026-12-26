@@ -1,5 +1,5 @@
-<x-operations.app title="Review canned job" ui="tabler">
-    <x-tabler.page layout="fluid" title="Review canned job" pretitle="Canned Jobs" subtitle="Confirm the complete definition before saving. Editing after save requires Manage canned jobs.">
+<x-operations.app title="Review Canned Job" ui="tabler">
+    <x-tabler.page layout="fluid" title="Review Canned Job" pretitle="Canned Jobs" subtitle="Confirm the complete definition before saving. Editing after save requires Manage canned jobs.">
         <div class="card mb-3">
             <div class="card-body">
                 <h3 class="mb-2">{{ $payload['title'] }}</h3>
@@ -71,7 +71,7 @@
             @endforeach
             <div class="card-footer d-flex justify-content-between">
                 <a href="{{ $backUrl ?? route('operations.canned-jobs.create', ['resume' => 1]) }}" class="btn">Back</a>
-                <button type="submit" class="btn btn-primary">Save canned job</button>
+                <button type="submit" class="btn btn-primary">Save Canned Job</button>
             </div>
         </form>
     </x-tabler.page>

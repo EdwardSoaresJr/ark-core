@@ -4,7 +4,7 @@
     $nextGaugeLabel = $cockpit->needsCallCount > 0 ? 'Next Call' : 'Next';
 @endphp
 
-<header class="ops-advisor-home-cockpit ops-board-header" aria-label="Shop context">
+<header class="ops-advisor-home-cockpit ops-board-header" aria-label="Shop Context">
     <div class="ops-advisor-home-cockpit__row">
         <div class="ops-advisor-home-cockpit__brand">
             <h1 class="ops-board-title">Active Cars</h1>

@@ -91,7 +91,7 @@ test('caller lookup renders unmatched conversation through shared panel', functi
 
     $this->get(route('operations.caller-lookup', ['phone' => '719-555-0000']))
         ->assertOk()
-        ->assertSee('No customer matched')
+        ->assertSee('No Customer Matched')
         ->assertSee('Recent Conversation')
         ->assertSee('Unmatched number')
         ->assertSee('oil change tomorrow');

@@ -37,12 +37,12 @@ test('communications settings can add and delete canned responses', function () 
             'communications-tab' => 'general',
         ]))
         ->assertOk()
-        ->assertSee('Canned responses')
-        ->assertSee('Chip color')
+        ->assertSee('Canned Responses')
+        ->assertSee('Chip Color')
         ->assertSee('Send Address')
-        ->assertSee('Menu color')
+        ->assertSee('Menu Color')
         ->assertSee('Estimate received')
-        ->assertSee('Add response');
+        ->assertSee('Add Response');
 
     $this->actingAs($admin)
         ->patch(route('operations.settings.shop.telephony.update'), [

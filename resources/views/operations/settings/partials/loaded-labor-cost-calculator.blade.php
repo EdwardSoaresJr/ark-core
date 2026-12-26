@@ -38,7 +38,7 @@
     <div class="card-body">
         <div class="d-flex flex-wrap align-items-start justify-content-between gap-3">
             <div style="max-width: 36rem">
-                <div class="subheader">Estimated labor cost</div>
+                <div class="subheader">Estimated Labor Cost</div>
                 <p class="small text-secondary mb-0">
                     Margin planning only - not a paycheck.
                     Output is cost per <strong>billed</strong> hour for labor GP and efficiency.
@@ -47,14 +47,14 @@
                 </p>
             </div>
             <div class="text-end">
-                <div class="subheader">Est. cost / billed hr</div>
+                <div class="subheader">Est. Cost / Billed Hr</div>
                 <div class="h2 mb-0 font-monospace" x-text="formattedResult()" data-loaded-labor-result></div>
             </div>
         </div>
 
         <div class="row g-3 mt-1">
             <fieldset class="col-12">
-                <legend class="form-label mb-1">Pay type</legend>
+                <legend class="form-label mb-1">Pay Type</legend>
                 <div class="small text-secondary mb-2">How this technician is paid. Estimated labor cost is for margin - not payroll settlement.</div>
                 {{-- Hidden field owns form submit; Alpine radios often fail to post with x-model alone. --}}
                 <input type="hidden" name="labor_pay_basis" :value="payBasis">
@@ -77,12 +77,12 @@
                 <div class="col-12">
                     <div class="row g-3">
                         <div class="col-12 col-sm-6">
-                            <label for="{{ $calculatorField }}-flag-rate" class="form-label">Flag rate</label>
+                            <label for="{{ $calculatorField }}-flag-rate" class="form-label">Flag Rate</label>
                             <input id="{{ $calculatorField }}-flag-rate" name="flag_rate" x-model="flagRate" type="number" min="0" step="0.01" placeholder="30.00" class="form-control">
                             <div class="form-hint">What the technician earns for completed flagged production.</div>
                         </div>
                         <div class="col-12 col-sm-6">
-                            <label for="{{ $calculatorField }}-floor-rate" class="form-label">Hourly floor</label>
+                            <label for="{{ $calculatorField }}-floor-rate" class="form-label">Hourly Floor</label>
                             <input id="{{ $calculatorField }}-floor-rate" name="floor_rate" x-model="floorRate" type="number" min="0" step="0.01" placeholder="{{ TechnicianFloorWageSuggestion::formattedDollars() }}" class="form-control">
                             <div class="form-hint">The hourly amount the technician is guaranteed for time worked when flag pay does not cover it.</div>
                         </div>
@@ -110,23 +110,23 @@
                     <label for="{{ $calculatorField }}-burden" class="form-label mb-0">Burden %</label>
                     <x-tabler.help-tip
                         text="Employer cost on top of wage: payroll tax, benefits, workers comp, retirement match. Most shops land around 25–35%; default is 28%."
-                        label="Burden help"
+                        label="Burden Help"
                     />
                 </div>
                 <input id="{{ $calculatorField }}-burden" x-model="burdenPercent" type="number" min="0" step="0.1" class="form-control">
             </div>
             <div class="col-12 col-sm-6">
                 <div class="d-flex align-items-center gap-1 mb-2">
-                    <label for="{{ $calculatorField }}-overhead" class="form-label mb-0">Overhead / billed hr</label>
+                    <label for="{{ $calculatorField }}-overhead" class="form-label mb-0">Overhead / Billed Hr</label>
                     <x-tabler.help-tip
                         text="Shop cost per billed hour from Settings → Shop Overhead. Prefills automatically when set."
-                        label="Overhead per billed hour help"
+                        label="Overhead per Billed Hour Help"
                     />
                 </div>
                 <input id="{{ $calculatorField }}-overhead" x-model="overheadPerHour" type="number" min="0" step="0.01" placeholder="5.00" class="form-control">
             </div>
             <div class="col-12 col-sm-6" x-show="isHourlyPay() || isFlagPay()">
-                <label for="{{ $calculatorField }}-utilization" class="form-label">Billable utilization %</label>
+                <label for="{{ $calculatorField }}-utilization" class="form-label">Billable Utilization %</label>
                 <input id="{{ $calculatorField }}-utilization" x-model="billableUtilization" type="number" min="1" max="100" step="1" class="form-control">
                 <div class="form-hint">
                     <span x-show="isHourlyPay()">How much paid clock time becomes billable hours. Non-billable time includes cleanup, comebacks, training, and shop tasks. 85% on an {{ number_format((float) $workdayHours, 1) }}-hr day ≈ {{ number_format((float) $workdayHours * 0.85, 1) }} billable hrs.</span>
@@ -136,7 +136,7 @@
         </div>
 
         <div x-show="calculationBreakdown()" x-cloak class="border-top pt-3 mt-3 small" data-loaded-labor-breakdown>
-            <div class="subheader mb-2">How this adds up</div>
+            <div class="subheader mb-2">How This Adds Up</div>
             <template x-if="calculationBreakdown()">
                 <div class="font-monospace">
                     <div class="mb-1" x-show="calculationBreakdown().showsFloorEquivalent">
@@ -172,7 +172,7 @@
                         <span class="fw-medium" x-text="money(calculationBreakdown().overhead)"></span>
                     </div>
                     <div class="d-flex justify-content-between gap-2 border-top pt-1">
-                        <span class="fw-medium">Estimated labor cost / billed hr</span>
+                        <span class="fw-medium">Estimated Labor Cost / Billed Hr</span>
                         <span class="fw-bold" x-text="`${money(calculationBreakdown().total)}/hr`"></span>
                     </div>
                 </div>
@@ -190,10 +190,10 @@
                     @click.prevent="applyLoadedCost()"
                     :disabled="! canApply()"
                 >
-                    Use estimated labor cost
+                    Use Estimated Labor Cost
                 </button>
             </div>
-            <div class="small text-secondary mt-2">Or just <strong>Save changes</strong> - if the calculator has a rate, ARK applies the estimated labor cost automatically.</div>
+            <div class="small text-secondary mt-2">Or just <strong>Save Changes</strong> - if the calculator has a rate, ARK applies the estimated labor cost automatically.</div>
         </div>
     @endif
 </div>

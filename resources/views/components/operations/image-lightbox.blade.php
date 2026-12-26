@@ -10,12 +10,12 @@
     @keydown.escape.window="close()"
     data-ops-image-lightbox
 >
-    <div class="modal d-block" role="dialog" aria-modal="true" :aria-label="alt || 'Image preview'" tabindex="-1">
+    <div class="modal d-block" role="dialog" aria-modal="true" :aria-label="alt || 'Image Preview'" tabindex="-1">
         <button
             type="button"
             class="modal-backdrop show z-0 border-0 p-0"
             @click="close()"
-            aria-label="Close image preview"
+            aria-label="Close Image Preview"
         ></button>
 
         <div class="modal-dialog modal-dialog-centered modal-xl" data-bs-theme="dark">
@@ -28,7 +28,7 @@
                             class="btn btn-sm btn-icon"
                             @click="zoomOut()"
                             :disabled="scale <= minScale + 0.001"
-                            aria-label="Zoom out"
+                            aria-label="Zoom Out"
                         >
                             −
                         </button>
@@ -37,14 +37,14 @@
                             class="btn btn-sm"
                             @click="fitToView()"
                             x-text="zoomPercentLabel()"
-                            aria-label="Reset zoom to fit"
+                            aria-label="Reset Zoom to Fit"
                         ></button>
                         <button
                             type="button"
                             class="btn btn-sm btn-icon"
                             @click="zoomIn()"
                             :disabled="scale >= maxScale - 0.001"
-                            aria-label="Zoom in"
+                            aria-label="Zoom In"
                         >
                             +
                         </button>
@@ -54,9 +54,7 @@
                             rel="noopener noreferrer"
                             class="btn btn-sm"
                             x-show="src"
-                        >
-                            Open original
-                        </a>
+                        >Open Original</a>
                         <button type="button" class="btn btn-sm" @click="close()">Close</button>
                     </div>
                 </div>
@@ -95,13 +93,13 @@
     class="ops-image-lightbox"
     role="dialog"
     aria-modal="true"
-    :aria-label="alt || 'Image preview'"
+    :aria-label="alt || 'Image Preview'"
 >
     <button
         type="button"
         class="ops-image-lightbox__backdrop"
         @click="close()"
-        aria-label="Close image preview"
+        aria-label="Close Image Preview"
     ></button>
 
     <div class="ops-image-lightbox__frame">
@@ -113,7 +111,7 @@
                     class="ops-image-lightbox__control"
                     @click="zoomOut()"
                     :disabled="scale <= minScale + 0.001"
-                    aria-label="Zoom out"
+                    aria-label="Zoom Out"
                 >
                     −
                 </button>
@@ -122,14 +120,14 @@
                     class="ops-image-lightbox__control ops-image-lightbox__control--wide"
                     @click="fitToView()"
                     x-text="zoomPercentLabel()"
-                    aria-label="Reset zoom to fit"
+                    aria-label="Reset Zoom to Fit"
                 ></button>
                 <button
                     type="button"
                     class="ops-image-lightbox__control"
                     @click="zoomIn()"
                     :disabled="scale >= maxScale - 0.001"
-                    aria-label="Zoom in"
+                    aria-label="Zoom In"
                 >
                     +
                 </button>
@@ -140,7 +138,7 @@
                     class="ops-image-lightbox__link"
                     x-show="src"
                 >
-                    Open original
+                    Open Original
                 </a>
                 <button type="button" class="ops-image-lightbox__close" @click="close()">Close</button>
             </div>
