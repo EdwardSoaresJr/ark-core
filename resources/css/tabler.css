@@ -1,8 +1,8 @@
 @import '@tabler/core/dist/css/tabler.css';
 
 /*
- * Loaded only by views that opt in with <x-operations.app ui="tabler">, after app.css.
- * Keep this file to theme tokens, legacy coexistence rules, and layout primitives Tabler lacks. Page styling uses Tabler classes.
+ * Loaded only by authenticated staff Tabler pages, after staff-behavior.css.
+ * Keep this file to theme tokens and layout primitives Tabler lacks. Page styling uses Tabler classes.
  */
 
 [data-accent] {
@@ -2739,35 +2739,13 @@ body:has([data-ro-orientation-header]) .page-body {
     display: block;
 }
 
-/* app.css still loads here, and its Tailwind `.collapse` utility (visibility: collapse) would hide every Bootstrap collapse. No legacy markup uses it. */
-.collapse {
-    visibility: visible;
-}
-
 /*
- * Unmigrated components on a Tabler page sit inside .ark-legacy. postcss-exclude-legacy-islands.js keeps every
- * Tabler rule out of them, so app.css styles them alone. Inherited text and color-scheme values still flow in from
- * Tabler's html and body, so the island restores what a legacy page gives them: a 16px Tailwind body and, even in dark
- * mode, light native controls.
+ * Printable documents keep their own scoped bundle. Staff chrome never loads app.css.
  */
-.ark-legacy {
-    color-scheme: normal;
-    font-family: theme('fontFamily.sans');
-    font-feature-settings: normal;
-    font-size: 1rem;
-    line-height: 1.5;
-    text-rendering: auto;
-}
-
-/* Legacy fixed bars (the repair order footer dock) offset themselves by the legacy rail; on Tabler pages the vertical navbar sets that edge from lg. */
-.ark-legacy {
-    --ops-left-rail-width: 0px;
-}
-
-@media (min-width: 992px) {
-    .ark-legacy {
-        --ops-left-rail-width: var(--tblr-sidebar-width);
-    }
+[data-document-surface] {
+    color-scheme: light;
+    background: #fff;
+    color: #0f172a;
 }
 
 /*
@@ -2964,12 +2942,6 @@ html:has([data-ark-topbar]) {
 /* Money columns align by digit. Tabler has no tabular-figures utility. */
 .ark-money {
     font-variant-numeric: tabular-nums;
-}
-
-/* An inline island, such as a legacy chip in a line of Tabler text, takes the line's size like it does on a legacy page. */
-span.ark-legacy {
-    font-size: inherit;
-    line-height: inherit;
 }
 
 /*

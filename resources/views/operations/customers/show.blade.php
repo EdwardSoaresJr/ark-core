@@ -160,7 +160,7 @@
                         @if ($operationalJourneyRepairOrder ?? null)
                             <div class="subheader mb-1">Journey for RO #{{ $operationalJourneyRepairOrder->repair_order_id }}</div>
                         @endif
-                        <div class="ark-legacy mb-3">
+                        <div class="mb-3">
                             @include('operations.repair-orders.partials.operational-journey-card', [
                                 'operationalJourney' => $operationalJourney,
                                 'journeyComparison' => $journeyComparison ?? null,

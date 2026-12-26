@@ -80,7 +80,7 @@
                         <div class="mb-3" x-show="org && ! changingCompany" x-cloak>
                             <div class="d-flex flex-wrap align-items-start justify-content-between gap-2">
                                 <div class="min-w-0">
-                                    <div class="text-secondary small">Warranty company</div>
+                                    <div class="text-secondary small">Warranty Company</div>
                                     <div class="fw-medium text-truncate" data-ro-warranty-name x-text="org.name"></div>
                                     <div class="small text-secondary mt-1" x-show="org.phone || org.email">
                                         <span x-show="org.phone" x-text="org.phone"></span>
@@ -97,7 +97,7 @@
                                 'type' => 'organization',
                                 'field' => 'picker_organization_id',
                                 'kind' => 'warranty',
-                                'label' => 'Warranty company',
+                                'label' => 'Warranty Company',
                                 'placeholder' => 'Browse or search warranty companies',
                                 'createLabel' => 'company',
                             ])
@@ -173,7 +173,7 @@
                     @endif
                 @elseif ($warrantyOrg)
                     <div class="mb-3">
-                        <div class="text-secondary small">Warranty company</div>
+                        <div class="text-secondary small">Warranty Company</div>
                         <div class="fw-medium" data-ro-warranty-name>{{ $warrantyOrg->displayName() }}</div>
                         @if ($warrantyEmail || $warrantyPhone)
                             <div class="small text-secondary mt-1">

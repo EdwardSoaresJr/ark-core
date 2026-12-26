@@ -41,11 +41,12 @@ function primaryNavHrefs(string $html, string $start, string $end): array
     ));
 }
 
-test('customer search renders in the Tabler shell after the legacy stylesheet', function (): void {
+test('customer search renders in the Tabler shell without the legacy stylesheet', function (): void {
     $this->actingAs(actingAsLearnCurrentAdvisor())
         ->get(route('operations.customers.search'))
         ->assertOk()
-        ->assertSee('<!-- vite: resources/css/app.css,resources/css/tabler.css,resources/js/app.js,resources/js/tabler.js -->', false)
+        ->assertSee('<!-- vite: resources/css/staff-behavior.css,resources/css/tabler.css,resources/js/app.js,resources/js/tabler.js -->', false)
+        ->assertDontSee('resources/css/app.css', false)
         ->assertSee('navbar navbar-vertical', false)
         ->assertSee('id="ark-sidebar-menu"', false)
         ->assertSee('class="page-title">Customers</h2>', false)
@@ -57,23 +58,25 @@ test('ARKademy pages use the Tabler shell', function (): void {
     $this->actingAs(actingAsLearnCurrentAdvisor())
         ->followingRedirects()->get(route('operations.learn.index'))
         ->assertOk()
-        ->assertSee('<!-- vite: resources/css/app.css,resources/css/tabler.css,resources/js/app.js,resources/js/tabler.js -->', false)
+        ->assertSee('<!-- vite: resources/css/staff-behavior.css,resources/css/tabler.css,resources/js/app.js,resources/js/tabler.js -->', false)
+        ->assertDontSee('resources/css/app.css', false)
         ->assertSee('navbar navbar-vertical', false)
         ->assertSee('id="ark-sidebar-menu"', false)
         ->assertDontSee('data-ops-mobile-nav', false)
         ->assertDontSee('class="ops-left-rail"', false);
 });
 
-test('the Tabler sidebar lists the same destinations as the legacy rail component', function (User $user): void {
+test('the Tabler sidebar lists the same destinations as a default staff shell render', function (User $user): void {
     $this->actingAs($user);
-    $legacy = Blade::render('<x-operations.app>body</x-operations.app>');
     $tabler = $this->get(route('operations.customers.search'))->assertOk()->getContent();
+    $rendered = Blade::render('<x-operations.app>body</x-operations.app>');
 
-    $legacyHrefs = primaryNavHrefs($legacy, '<nav aria-label="Primary Operations" class="ops-rail-nav">', '</nav>');
     $tablerHrefs = primaryNavHrefs($tabler, 'id="ark-sidebar-menu"', '</ul>');
+    $renderedHrefs = primaryNavHrefs($rendered, 'id="ark-sidebar-menu"', '</ul>');
 
     expect($tablerHrefs)->not->toBeEmpty()
-        ->and($tablerHrefs)->toBe($legacyHrefs);
+        ->and($renderedHrefs)->toBe($tablerHrefs)
+        ->and($rendered)->not->toContain('ops-rail-nav');
 })->with([
     'admin' => fn () => User::factory()->create()->assignRole(ArkRole::Admin->value),
     'advisor' => fn () => User::factory()->create()->assignRole(ArkRole::Advisor->value),

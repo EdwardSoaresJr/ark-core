@@ -4,7 +4,7 @@
         ? \App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition::from($concern['disposition'])
         : $concern->disposition);
     $concernRegionId = is_object($concern) ? $concern->id : null;
-    $ui = $ui ?? 'legacy';
+    $ui = $ui ?? 'tabler';
 @endphp
 
 @if ($concernRegionId !== null)
@@ -17,7 +17,7 @@
                 {{ $disposition->decisionLabel() }}
             </span>
         @else
-            <span class="ops-scope-header-decision {{ $disposition->scopeHeaderDecisionClass() }}">
+            <span class="ops-scope-header-decision {{ $disposition->scopeHeaderDecisionClass() }}" data-concern-decision="{{ $disposition->value }}">
                 @if ($disposition->decisionMark() !== '')
                     <span class="ops-scope-header-decision-mark">{{ $disposition->decisionMark() }}</span>
                 @endif

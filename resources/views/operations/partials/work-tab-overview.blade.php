@@ -15,7 +15,7 @@
     @endif
 
     <p class="ops-morning-brief__workboard">
-        <a href="{{ route('operations.workboard') }}" class="ops-page-link ops-page-link--primary">Open workboard</a>
+        <a href="{{ route('operations.workboard') }}" class="btn btn-sm btn-primary">Open Workboard</a>
         <span class="ops-morning-brief__workboard-copy">Shop floor lanes - customer waiting, approval, parts, pickup.</span>
     </p>
 </div>

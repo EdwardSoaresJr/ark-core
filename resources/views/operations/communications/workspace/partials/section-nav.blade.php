@@ -49,9 +49,9 @@
     ];
     $activeStatus = collect($statusOptions)->firstWhere('key', $listFilter) ?? $statusOptions[0];
     $ownerLabel = match ($ownerFilter) {
-        'mine' => 'Assigned to me',
+        'mine' => 'Assigned to Me',
         'unassigned' => 'Unassigned',
-        default => 'All assignments',
+        default => 'All Assignments',
     };
 @endphp
 
@@ -93,8 +93,8 @@
                 <div class="dropdown-divider"></div>
                 <span class="dropdown-header">Assignment</span>
                 @foreach ([
-                    ['key' => 'everyone', 'label' => 'All assignments'],
-                    ['key' => 'mine', 'label' => 'Assigned to me'],
+                    ['key' => 'everyone', 'label' => 'All Assignments'],
+                    ['key' => 'mine', 'label' => 'Assigned to Me'],
                     ['key' => 'unassigned', 'label' => 'Unassigned'],
                 ] as $ownerOption)
                     <a

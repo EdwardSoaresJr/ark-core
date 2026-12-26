@@ -1,11 +1,11 @@
 @php
     $narrativeRows = [
         'customer_states' => [
-            'label' => 'Customer states',
+            'label' => 'Customer States',
             'value' => $concern->customer_states,
         ],
         'verified_findings' => [
-            'label' => 'Verified findings',
+            'label' => 'Verified Findings',
             'value' => $concern->verified_findings,
         ],
         'dtcs_summary' => [

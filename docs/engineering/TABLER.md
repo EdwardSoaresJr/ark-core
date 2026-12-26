@@ -1,6 +1,6 @@
 # Tabler UI migration
 
-Tabler is Core's design system for staff screens. Views move to it one at a time. ARK Shop renders Core's views, so it inherits each migrated view with no Shop change. Canonical staff layout, components, and Title Case live in [UI_STANDARDS.md](UI_STANDARDS.md).
+Tabler is Core's design system for staff screens. ARK Shop renders Core's views, so it inherits each migrated view with no Shop change. Canonical staff layout, components, and Title Case live in [UI_STANDARDS.md](UI_STANDARDS.md). The retirement record is [TABLER_LEGACY_ASSET_RETIREMENT.md](TABLER_LEGACY_ASSET_RETIREMENT.md).
 
 ## How a view opts in
 
@@ -8,14 +8,14 @@ Tabler is Core's design system for staff screens. Views move to it one at a time
 <x-operations.app title="Customers" ui="tabler">
 ```
 
-`ui="tabler"` renders the Tabler shell (`components/operations/shell/tabler.blade.php`) and loads, in order, `app.css`, `tabler.css`, `app.js`, `tabler.js`. Every other view keeps the legacy shell and never loads Tabler.
+`ui="tabler"` renders the Tabler shell (`components/operations/shell/tabler.blade.php`) and loads, in order, `staff-behavior.css`, `tabler.css`, `app.js`, `tabler.js`. Estimate document pages also load `document.css`, scoped to `[data-document-surface]`. Independently branded surfaces keep `app.css`.
 
-Tabler cannot load globally. 159 class names exist in both `app.css` and Tabler with different meanings, and Tabler's utilities are `!important`. Examples: `.space-y-4` becomes a flex column, `.w-4` is 1.5rem instead of 1rem, and Tailwind's `.collapse` hides content.
+Staff pages do not load `app.css`. 159 class names exist in both `app.css` and Tabler with different meanings, and Tabler's utilities are `!important`. Examples: `.space-y-4` becomes a flex column, `.w-4` is 1.5rem instead of 1rem, and Tailwind's `.collapse` hides content.
 
 ## The shell
 
 - Same component, `components.operations.app`. ARK Shop's view composer and the `commercial-scripts` stack keep working.
-- The account menu mirrors `components/operations/user-menu.blade.php`, including the `data-ark-workstation-*` hooks.
+- The account menu is `components/operations/shell/tabler-user-menu.blade.php`, including the `data-ark-workstation-*` hooks.
 - The Communications link keeps `data-ops-comms-nav-link`. `ark-comms-nav-pressure.js` updates its Tabler badge live.
 - The header is `navbar-expand`, so its dropdowns float at every width. A header that collapses (`navbar-expand-md`) renders `.navbar-nav` dropdowns in the page flow on phones.
 - The channel strip is one **Inbox** menu at every width (icon, "Inbox" from `lg` up, and the "All" count): a dropdown of the same channels and links with how many need attention in each, plus Search conversations. Counts are neutral; the badge is red only while a call is live. It sits on the right of the header with the station and account menus, on every staff page including Communications, where the inbox adds its own channel filter next to the lanes. `TablerShellTest` checks the six destinations. This is presentation only: the same `$commsChannelTabs`, counts, and URLs.
@@ -26,9 +26,9 @@ Tabler cannot load globally. 159 class names exist in both `app.css` and Tabler 
 
 `App\Ark\Operations\Staff\StaffNavigation` is the only navigation definition. `sections()` declares the sections, destinations, labels, URLs, permission checks, active routes, and the live communications count, and returns only what the user may see. `accountMenu()` does the same for the account menu. Add, remove, re-permission, or rename a destination there.
 
-Each shell renders those arrays in its own markup: the legacy rail in `components/operations/app.blade.php` with its icons in `components/operations/rail-icon.blade.php`, and the Tabler sidebar in `components/operations/shell/tabler.blade.php` with the item's Tabler `icon`. A new destination needs a rail icon under its `key`; the rail throws for an unknown key.
+The Tabler sidebar in `components/operations/shell/tabler.blade.php` renders those arrays with the item's Tabler `icon`. There is no legacy staff rail.
 
-`StaffNavigationTest` covers what each role sees, active routes, and that both shells render exactly the shared sections and account entries.
+`StaffNavigationTest` covers what each role sees, active routes, and that the Tabler shell renders exactly the shared sections and account entries.
 
 The repair order board is "Shop Board" for every role. Staff with operations access open the advisor board (`operations.index`); technicians and production-only staff open their lanes (`operations.workboard`, key `workboard`). The routes, keys, views, and permissions stay separate; only the label, page titles, and links read "Shop Board".
 
@@ -36,19 +36,13 @@ The repair order board is "Shop Board" for every role. Staff with operations acc
 
 ## Legacy components on a Tabler page
 
-Every shell component is Tabler: the channel strip, workstation presence and its dialogs, the workspace tabs strip, the comms pressure bar, the comms interrupt panel, global search, the image lightbox, the guide modal, and the call queue poller. Shared components take `ui="tabler"` from `shell/tabler.blade.php`; without it they render legacy markup. These still render inside `.ark-legacy` on Tabler pages, each for a stated reason (see "Remaining legacy" under "Migration inventory"): the print helpers on the repair order, the Shop Settings Communications body, the conversation event rows, the printable estimate document body, and the PartsTech toolbar group.
+Every shell component is Tabler: the channel strip, workstation presence and its dialogs, the workspace tabs strip, the comms pressure bar, the comms interrupt panel, global search, the image lightbox, the guide modal, and the call queue poller. Authenticated staff pages load `staff-behavior.css` and `tabler.css`. They do not load `app.css`, and they do not render `.ark-legacy` islands.
 
-Tabler's CSS never applies inside `.ark-legacy`. The build (`resources/css/postcss-exclude-legacy-islands.js`) appends `:not(.ark-legacy *)` to the subject of every rule in `tabler.css`, before any pseudo-element, so `app.css` styles an island alone. This matters because the two stylesheets share class names with different meanings: Tabler's `.grid` is a 12-column grid that overrode Tailwind's `md:grid-cols-2` in the hub's edit forms. When a component migrates, remove its wrapper. When none remain, stop loading `app.css` on Tabler pages, delete the plugin and the coexistence rules in `tabler.css`.
+Printable estimate bodies keep independently branded markup. Those pages load `document.css`, scoped to `[data-document-surface]`. See [TABLER_LEGACY_ASSET_RETIREMENT.md](TABLER_LEGACY_ASSET_RETIREMENT.md).
 
-Rules for islands:
+Retired island coexistence:
 
-- Inherited values still flow in from Tabler's `html` and `body`. `.ark-legacy` resets the ones that differ from a legacy page: the 16px Tailwind font and line height, font features, text rendering, and `color-scheme`. Without the last one, native controls in an island (select menus, date pickers, scrollbars) turned dark in the dark theme while legacy pages keep them light. Text color is not reset; an island sets its own or follows its container.
-- An inline island (`<span class="ark-legacy">`) inherits its line's font size, so a legacy chip in a line of small Tabler text stays small.
-- Tabler markup inside an island is unstyled. Wrap the legacy component only, never a slot that holds migrated markup.
-- The two stylesheets share no custom property names, so Tabler's `--tblr-*` variables are inert inside an island.
-- Legacy components assume a white workspace surface. An island inside a Tabler card adds `bg-white text-dark` (`app.css` utilities), so it stays readable when the card is dark.
-
-Every Tabler selector gains one class of specificity, equally, so Tabler's own cascade is unchanged. The ancestor check costs under 1ms per full restyle of the customer hub (about 1,000 elements).
+Staff pages no longer wrap content in `.ark-legacy`. The notes below are historical only.
 
 Known differences inside `.ark-legacy`:
 
@@ -63,7 +57,7 @@ The repair order worksheet needs a secure context: `ark-worksheet-collaboration.
 
 `vite.config.js` excludes the `light-dark()` feature from the CSS minifier. Its polyfill resolves `light-dark()` once at `:root`, so Tabler's dark sidebar (`data-bs-theme="dark"` inside a light page) rendered white text on a white background in built assets. Do not remove the exclusion. Tabler pages therefore need native `light-dark()`: Chrome and Edge 123, Safari 17.5, Firefox 120, or later. Tabler's published CSS has the same requirement. Legacy pages do not use `light-dark()`.
 
-`resources/css/postcss-exclude-legacy-islands.test.js` covers the selector rewrite. Run it with `node --test resources/css/postcss-exclude-legacy-islands.test.js` after changing the plugin or upgrading Tabler.
+`resources/css/postcss-scope-document-surface.test.js` covers the document-surface selector rewrite. Run it with `node --test resources/css/postcss-scope-document-surface.test.js` after changing the plugin.
 
 ## Workspace layouts
 
@@ -168,7 +162,7 @@ Design the phone layout first, not as a squeezed desktop.
 
 1. Record its current behavior and the legacy classes it uses (below).
 2. Migrate the Blade view only.
-3. Run its feature tests and `TablerShellTest`. Update assertions that named legacy classes to assert the same behavior. Reachable staff pages, including ARKademy, use the Tabler shell. Legacy rail markup remains only on the unused legacy shell component and documented unreachable views.
+3. Run its feature tests and `TablerShellTest`. Update assertions that named legacy classes to assert the same behavior. Reachable staff pages, including ARKademy, use the Tabler shell.
 4. Check 390, 820, 1440, 1920, and 2560 wide, light and dark, for horizontal overflow and stretched content: forms, links, pagination, dropdowns, tooltips, the station overlay, and Ctrl/⌘K search. Capture the pull request's Visual Review screenshots during this check ([RELEASE_PROTOCOL.md](RELEASE_PROTOCOL.md#1-implement-and-pr-this)).
 5. List what still depends on `app.css`.
 6. Stop for review before the next view.
@@ -177,7 +171,7 @@ Design the phone layout first, not as a squeezed desktop.
 
 The target is the staff pages, the views that render `<x-operations.app>`. Names in code are route names. Reachability was checked by requesting every staff GET route as an admin, an advisor, and a technician, and following the views, includes, links, and script consumers each one renders.
 
-**Complete:** every reachable staff page renders the Tabler shell. Where a page still holds a legacy island, the island is listed under "Remaining legacy" with its reason.
+**Complete:** every reachable staff page renders the Tabler shell. Remaining independently branded document markup is listed under "Remaining presentation notes".
 
 - **Records and daily work:** Customers, Vehicles, Repair orders (`operations.repair-orders.index`), the customer hub, the repair order workspace, the Job Board (`operations.index`) and the technicians' Job Board (`operations.workboard`), Dashboard and the Scoreboard tab, Work queues, Schedule, Schedule appointment, Appointment detail, Check In, Time clock and the staff time clock history, the technician landing, inspection (staff shell and the tablet bay layout), engine oil confirmation, new contact, caller lookup, and observations.
 - **Communications:** inbox, history, internal, Calls & Voicemail, and Stations & Phones (index, device, person, setup required).
@@ -188,11 +182,11 @@ The target is the staff pages, the views that render `<x-operations.app>`. Names
 **Remaining legacy (accounted for):**
 
 - **ARKademy staff pages** now use the Tabler shell. Article markup keeps the shared `ops-learn-*` class hooks so print and progress scripts stay unchanged; `tabler.css` restyles those hooks on staff pages. The printable guide sheet stays on `layouts.learn-print`. ARKademy remains hidden from staff navigation for launch (`ark.arkademy_in_navigation`, env `ARK_ARKADEMY_IN_NAVIGATION`, default off); its routes, content, progress, and in-page guide links are unchanged.
-- **Owned by the parallel communications workstream:** `operations/settings/partials/telephony-settings.blade.php` (the Shop Settings Communications body, including the email, channel, push, quick-reply, message-action, and call-intelligence settings it includes) and `operations/timeline/partials/event-bubble.blade.php` (conversation event rows in the communications thread and the repair order Communications tab). Both render in `.ark-legacy bg-white text-dark` islands until that workstream migrates them.
-- **Document bodies:** the estimate document page shows its printable `<article>` unchanged in one island, so printing does not change. The document viewer's preview is the file itself.
-- **Print helpers:** hidden print layouts and scripts on the repair order page (`:printing="true"`), in an island at the end of `<body>`. Their visible prompts are injected into Tabler hosts.
-- **PartsTech toolbar group:** its button and swatch classes come from `app/` as legacy classes, so it stays in an island in the estimate toolbar until that projection changes.
-- **Legacy classes kept as script hooks:** `ops-estimate-layout`, `ops-estimate-main`, `ops-review-rail` (payment capture and a layout test), `ops-worksheet-status-flash--pulse` (an `app.css` animation), and `ops-comms-workspace__thread-body` (the event-bubble grid).
+- **Communications settings and event rows:** `operations/settings/partials/telephony-settings.blade.php` and `operations/timeline/partials/event-bubble.blade.php` render Tabler markup. Contract labels such as `Needs attention`, `Staff only`, and `Internal note` stay as specified by the communications workstream.
+- **Document bodies:** the estimate document page shows its printable `<article>` inside `[data-document-surface]`, so printing does not change. The document viewer's preview is the file itself.
+- **Print helpers:** hidden print layouts and scripts on the repair order page (`:printing="true"`). Their visible prompts are injected into Tabler hosts.
+- **PartsTech toolbar group:** catalog colors map to Tabler outline button classes.
+- **Layout classes kept as script hooks:** `ops-estimate-layout`, `ops-estimate-main`, `ops-review-rail` (payment capture and a layout test), `ops-worksheet-status-flash--pulse`, and `ops-comms-workspace__thread-body`.
 
 **Unreachable:** no request renders these. Remove them rather than migrate.
 
@@ -201,8 +195,8 @@ The target is the staff pages, the views that render `<x-operations.app>`. Names
 - The briefing view: its route redirects, and its controller is not routed.
 - The conversation reply view: its route goes to a redirect controller, and the reply controller is not routed.
 - The communications attention workspace view: nothing renders it.
-- The advisor triage branch of the workboard (`operations/index` renders the legacy shell only for it).
-- Partials: `appointments/partials/capacity-bar`, the Comms work queue partials, `operations/partials/work-tab-queues` with `work-queue-band-header` and the compact rows of `customer-decision-pressure-rows`, `week-schedule-list`, and `operations.repair-orders.partials.operational-journey-card` (both controllers pass `operationalJourney` as `null`). Several repair order partials replaced in this migration also have no includer left (for example `workspace-strip`, `mode-control`, `line-type-picker`, `identity-customer-inline`, `identity-vehicle-inline`); they are left in place for a cleanup change.
+- The advisor triage branch of the workboard. `operations/index` now uses the Tabler shell.
+- Removed after verifying no consumers: `operations/intake/index`, `operations/conversations/reply`, `operations/communications/workboard`, `operations/communications/workspace/attention`, `operations/briefing`, `worksheet-island`, `rail-icon`, `week-schedule-list`, `capacity-bar`, `workspace-strip`, `workspace-vehicle-fields`, unused workboard rows, and the unused command-bar, queue-row, and financial-rail components. Document identity still uses `identity-customer-inline` and `identity-vehicle-inline` inside independently branded estimate markup.
 
 **Known issues across migrated pages:**
 
@@ -226,7 +220,7 @@ Before: `ops-index`, `ops-board-shell`, `ops-page-toolbar`, `ops-page-link`, `op
 
 After: Tabler only, `fluid` layout with `.ark-card-grid`. On a 390px phone the first result starts about 350px down instead of about 790px: Type, From, and To collapse behind "Filters", the subtitle is hidden, and Vehicles and Workboard are icon buttons. Unchanged: query parameters (`q`, `type`, `created_from`, `created_to`, `intake`), intake links, the Check In permission, 24 per page, and every card link.
 
-Still on `app.css`: the shell components listed under "Legacy components on a Tabler page".
+Staff pages load `staff-behavior.css` and `tabler.css`, not `app.css`.
 
 ### Vehicles (`operations.vehicles.search`)
 
@@ -236,7 +230,7 @@ Before: the same `ops-*` index classes as Customers, plus `ops-index-card-chips`
 
 After: Tabler only, `fluid` layout with `.ark-card-grid`. Unchanged: query parameters (`q`, `work`, `created_from`, `created_to`), the controller, 24 per page, the Check In permission, the vehicle/documents/customer/RO links, and the "VIN missing" chip and its hint.
 
-Still on `app.css`: the shell components. `x-operations.date-field`, `operations.partials.index-card-actions`, and the vehicle identity chip partial are still used by unmigrated views.
+Staff pages load `staff-behavior.css` and `tabler.css`, not `app.css`.
 
 ### Customer hub (`operations.customers.show`)
 
@@ -274,7 +268,7 @@ Before: `ops-index`, `ops-board-shell`, `ops-page-toolbar`, `ops-board-filters`,
 
 After: Tabler only, `fluid` layout with `.ark-card-grid`. The page subtitle carries the queue note (search, workboard overflow, or Shop Dashboard drill-down), and the results heading shows the queue label. Status, From, and To collapse behind "Filters" on phones. Unchanged: the controller, query parameters (`q`, `status`, `created_from`, `created_to`), the queue drill-downs and their hidden inputs (`pickup`, `unassigned`, `lane`, `attention`, `disposition`, `open`), the "Workboard triage" return link, 24 per page with the query string kept, the `RepairOrdersView` permission, and every card link.
 
-Still on `app.css`: the shell components listed under "Legacy components on a Tabler page".
+Staff pages load `staff-behavior.css` and `tabler.css`, not `app.css`.
 
 ### Shop dashboard (`operations.dashboard`, `operations.today`)
 
@@ -322,7 +316,7 @@ The remaining sections are Tabler cards as well, and the shared legacy wrapper i
 - **ARK Platform:** connection state and a services `list-group`.
 - **Runtime health:** `arkOperationalClock` in Tabler markup, the time zone and MySQL rows, and the master-admin infrastructure block.
 
-Routes, methods, field names and order, hidden `0` inputs, `old()` keys, `@can(StaffManage)`, `setActive()` links, and the `?section=` and tab query parameters are unchanged. `ShopSettingsTablerRemainingTest` covers each card, its routes and key fields, and advisor and technician access. The Communications card holds `telephony-settings` in one `.ark-legacy bg-white text-dark` island (`data-settings-telephony-island`) until the parallel communications workstream migrates that partial.
+Routes, methods, field names and order, hidden `0` inputs, `old()` keys, `@can(StaffManage)`, `setActive()` links, and the `?section=` and tab query parameters are unchanged. `ShopSettingsTablerRemainingTest` covers each card, its routes and key fields, and advisor and technician access. The Communications card holds `telephony-settings` as Tabler markup.
 
 ### Schedule (`operations.appointments.index`)
 
@@ -343,11 +337,11 @@ FullCalendar: Tabler 1.7.3 ships the FullCalendar 6.1.22 Standard bundle as a gl
 
 ### Repair order workspace: shell and toolbar (`operations.repair-orders.show`)
 
-The first slice of the repair order workspace. The page uses the Tabler shell; the worksheet, rail, and footer dock are unchanged inside one legacy island.
+The first slice of the repair order workspace. The page uses the Tabler shell.
 
 Migrated: the page header (RO number, customer and vehicle) and the toolbar as its actions: Review Estimate Notes, Paperwork / Add Document, the Print menu (a Tabler dropdown with the same items, links, and `arkPrintDocument` calls), the technician select, the lifecycle select with its lost-reason panel, the review-request follow-up, and the PartsTech busy notice. The toolbar keeps `id="review-toolbar"`, so worksheet refreshes still replace it from the server, and every form, hidden field, data attribute, Alpine handler, and permission check is unchanged.
 
-Still legacy, in `.ark-legacy.ops-main > .ops-estimate-workspace` (the wrapper legacy dark-mode and layout rules expect): the flash messages, collaboration banners, intake band, identity band, workspace tabs, the estimate worksheet, the totals and financial rail, the labor guide panel, and the footer dock. `tabler.css` sets `--ops-left-rail-width` inside islands to the Tabler sidebar width, so the fixed footer dock starts at the sidebar edge.
+The worksheet, identity band, totals rail, labor guide panel, and footer dock now render as Tabler markup. Layout hooks such as `ops-estimate-layout` remain for payment capture and the rail script.
 
 ### Repair order workspace: the top bar and the Visit panel (`operations.repair-orders.show`)
 
@@ -364,7 +358,7 @@ The repair order is the vehicle's visit, so the page has no title row: the top b
 
 The second slice. The workspace tabs (Estimate, Inspection, Recommendations, Communications, History) and the rail's Estimate Total / Closeout switch are Tabler cards with `nav-tabs`. The tab state, `localStorage` key, URL hashes, lazy loading from `workspace-tabs/{tab}`, `#financial-rail`, and `ops-show-closeout` are unchanged. Tab counts are Tabler badges with `data-workspace-tab-count`.
 
-The single island is now several. `x-operations.worksheet-island` wraps each piece of legacy content in `.ark-legacy.ops-main > .ops-estimate-workspace`, because the legacy rules select on both ancestors (dark-mode fields need the pair), and drops their page padding. Islands: the flash messages through the identity band, each tab panel's content, the totals rows, the closeout panel, and the rail's journey and follow-up panels. The labor guide panel, footer dock, and rail script keep the full legacy wrapper, whose bottom padding clears the fixed dock. These islands sit in Tabler cards without `bg-white`: the worksheet has its own dark-mode rules.
+Workspace tab panels, totals, closeout, journey, and follow-up now sit in Tabler cards. `x-operations.worksheet-island` is retired.
 
 The `ops-estimate-layout` grid and the rail's `ops-review-rail ops-review-rail--pinned` classes stay. They are layout only. Payment capture selects on `.ops-review-rail`, and the grid's 1024px breakpoint matches the rail script's.
 
@@ -376,7 +370,7 @@ Dark mode, unchanged from the legacy page: the approval forecast, the reason-for
 
 The first worksheet slice: everything above the concern cards on the Estimate tab. Each control keeps its Alpine handler, form, hidden fields, ids, and continuity regions.
 
-- Estimate tools: Add Work, Import, and Customer View are Tabler buttons (`data-estimate-tools`). The labor guide and parts catalog groups stay inline islands, because their colors come from legacy classes and a shop picks each parts catalog's color in settings (`PartsCatalogButtonColor`). Moving them needs Tabler equivalents for those colors.
+- Estimate tools: Add Work, Import, and Customer View are Tabler buttons (`data-estimate-tools`). Labor guide and parts catalog groups use Tabler outline buttons. A shop still picks each parts catalog's color in settings (`PartsCatalogButtonColor`).
 - Reason for Visit and its suggested concerns are a Tabler card. This fixes its dark mode.
 - Recommended Work: the instruments are Tabler cards with badges and progress bars. Tones map to Tabler colors (excellent and good green, healthy teal, thin yellow, warn orange, low red). Each card is still the trigger of `x-operations.inspect-popover`, whose panel is now an island so its legacy styling holds on a Tabler page.
 - The Authorization, Customer View, and Parts switches are `nav-pills`. Their panels are Tabler cards with the legacy panel content inside islands.
@@ -530,7 +524,7 @@ The Tasks, Follow-Ups, and Scheduled queues were already Tabler. The Customer De
 - **Rows:** `customer-decision-pressure-rows` renders each decision as a `list-group-item`: dollars, customer, and vehicle link to the repair order; age, detail, the scheduled note, and the last customer activity sit at the right and wrap under the name on phones. A reminder row is `bg-warning-subtle` with a Reminder badge. Text, Call, Customer, and RO are small buttons.
 - **Quick-add and schedule:** follow-up, task, and schedule are `<details>` whose summary is a ghost button and whose panel is a `card card-sm`. `ark-work-quick-add.js` still opens one panel per row, moves it into the row's panel slot, posts follow-ups and tasks as JSON, and shows the server's validation message in the panel. The schedule form still submits normally and redirects with a flash.
 
-The rows and panels use `data-*` hooks instead of the legacy class names, because `app.css` still styles `ops-*` classes on a Tabler page: `data-decision-row`, `data-decision-row-foot`, `data-decision-row-actions`, `data-decision-row-panel-slot`, `data-decision-quick-add="{follow-up|task|schedule}"`, `data-decision-quick-add-owner`, `data-work-item-quick-add-form`, `data-quick-add-feedback`, `data-quick-add-error`, and `data-decision-schedule-form`. The script's selectors still match the old class names too. The compact dispatch rows, used only by the unreachable `work-tab-queues` partial, stay legacy and have no quick-add. Unchanged: the controllers, routes, the decision lanes and their order, counts, form fields, the `ops-decision-quick-add-{RO}-{kind}` ids, and the shared `advisor-work-item-quick-add` partial's fields.
+The rows and panels use `data-*` hooks instead of the legacy class names: `data-decision-row`, `data-decision-row-foot`, `data-decision-row-actions`, `data-decision-row-panel-slot`, `data-decision-quick-add="{follow-up|task|schedule}"`, `data-decision-quick-add-owner`, `data-work-item-quick-add-form`, `data-quick-add-feedback`, `data-quick-add-error`, and `data-decision-schedule-form`. The script's selectors still match the old class names too. The compact dispatch rows, used only by the unreachable `work-tab-queues` partial, stay legacy and have no quick-add. Unchanged: the controllers, routes, the decision lanes and their order, counts, form fields, the `ops-decision-quick-add-{RO}-{kind}` ids, and the shared `advisor-work-item-quick-add` partial's fields.
 
 ### Check In (`operations.intake.create`)
 
@@ -581,8 +575,8 @@ Cockpit, Reports, the operational report (all five tabs), End of Day, Day Review
 
 ### Documents and financial pages
 
-The document viewer, record testing outcome, the dealer parts quote, and parts matrix tuning are Tabler pages with the same fields, routes, amounts, and permissions. The estimate document page has a Tabler header and commands around its printable `<article>`, which stays unchanged in one island. The customer hub's document list and the add-document panel are Tabler.
+The document viewer, record testing outcome, the dealer parts quote, and parts matrix tuning are Tabler pages with the same fields, routes, amounts, and permissions. The estimate document page has a Tabler header and commands around its printable `<article>`, which stays independently branded inside `[data-document-surface]`. The customer hub's document list and the add-document panel are Tabler.
 
 ### Shell components and the workspace tabs strip
 
-Global search, the guide modal, comms interrupts, the call queue poller, and the image lightbox are `.modal` overlays (z-index 1055, backdrop inside) rendered at the end of the Tabler shell in the legacy stacking order; `app.blade.php` renders the legacy versions only for the legacy shell. Workstation presence dialogs cover the sidebar. The workspace tabs strip is built by `ark-workspace-tabs.js` from a class map chosen by the mount's `data-workspace-tabs-ui` (`resources/js/ark-workspace-tabs-ui.js`, covered by a node test): `nav nav-bordered` tabs with `status-dot` marks, `btn-close`, and urgency underlines on Tabler pages; the legacy `ops-workspace-tab*` markup on unreachable legacy shells. ARKademy staff pages now use the Tabler mount. The script finds its elements by `data-workspace-tab*` hooks.
+Global search, the guide modal, comms interrupts, the call queue poller, and the image lightbox are `.modal` overlays (z-index 1055, backdrop inside) rendered at the end of the Tabler shell. Workstation presence dialogs cover the sidebar. The workspace tabs strip is built by `ark-workspace-tabs.js` from the Tabler class map on `data-workspace-tabs-ui` (`resources/js/ark-workspace-tabs-ui.js`, covered by a node test): `nav nav-bordered` tabs with `status-dot` marks, `btn-close`, and urgency underlines. ARKademy staff pages use the Tabler mount. The script finds its elements by `data-workspace-tab*` hooks.

@@ -50,14 +50,6 @@ test('Pricing Guide opens the requested article before unrelated training queues
 });
 
 test('reachable staff app views declare the Tabler shell', function (): void {
-    $legacyViews = [
-        'operations/intake/index.blade.php',
-        'operations/conversations/reply.blade.php',
-        'operations/communications/workspace/attention.blade.php',
-        'operations/communications/workboard.blade.php',
-        'operations/briefing.blade.php',
-    ];
-
     $files = File::allFiles(resource_path('views'));
 
     foreach ($files as $file) {
@@ -65,22 +57,9 @@ test('reachable staff app views declare the Tabler shell', function (): void {
             continue;
         }
 
-        $relative = str_replace(resource_path('views').'/', '', $file->getPathname());
         $contents = File::get($file->getPathname());
 
         if (! preg_match('/<x-operations\.app[\s>]/', $contents)) {
-            continue;
-        }
-
-        if (in_array($relative, $legacyViews, true)) {
-            expect($contents)->not->toContain('ui="tabler"');
-
-            continue;
-        }
-
-        if ($relative === 'operations/index.blade.php') {
-            expect($contents)->toContain(":ui=\"\$isAdvisorTriage ? 'legacy' : 'tabler'\"");
-
             continue;
         }
 
@@ -88,8 +67,65 @@ test('reachable staff app views declare the Tabler shell', function (): void {
     }
 });
 
+test('authenticated staff pages load the Tabler staff bundle and never the legacy stylesheet', function (): void {
+    $shell = File::get(resource_path('views/components/operations/app.blade.php'));
+    $tablet = File::get(resource_path('views/components/layouts/inspection-tablet.blade.php'));
+
+    expect($shell)
+        ->toContain('resources/css/staff-behavior.css')
+        ->toContain('resources/css/tabler.css')
+        ->not->toContain('resources/css/app.css')
+        ->not->toContain('ops-left-rail')
+        ->not->toContain('ark-legacy');
+
+    expect($tablet)
+        ->toContain('resources/css/staff-behavior.css')
+        ->not->toContain('resources/css/app.css');
+});
+
+test('retired legacy staff views stay deleted', function (): void {
+    foreach ([
+        'operations/intake/index.blade.php',
+        'operations/conversations/reply.blade.php',
+        'operations/communications/workspace/attention.blade.php',
+        'operations/communications/workboard.blade.php',
+        'operations/briefing.blade.php',
+        'components/operations/worksheet-island.blade.php',
+        'components/operations/rail-icon.blade.php',
+        'operations/appointments/partials/week-schedule-list.blade.php',
+        'operations/appointments/partials/capacity-bar.blade.php',
+        'operations/repair-orders/partials/workspace-strip.blade.php',
+        'operations/vehicles/partials/workspace-vehicle-fields.blade.php',
+        'components/ark-command-bar.blade.php',
+        'components/ark-queue-row.blade.php',
+        'components/ark-financial-rail.blade.php',
+        'components/operations/user-menu.blade.php',
+        'operations/workboard/partials/home-cockpit-strip.blade.php',
+        'operations/workboard/partials/home-hot-queue.blade.php',
+        'operations/workboard/partials/home-column.blade.php',
+        'operations/workboard/partials/home-card.blade.php',
+        'components/operations/line-item/status-chip.blade.php',
+        'components/operations/line-item/supplier-chip.blade.php',
+        'components/operations/line-item/part-flag-chip.blade.php',
+    ] as $relative) {
+        expect(file_exists(resource_path('views/'.$relative)))->toBeFalse();
+    }
+});
+
+test('staff views do not reintroduce ark-legacy islands', function (): void {
+    $files = File::allFiles(resource_path('views'));
+
+    foreach ($files as $file) {
+        if ($file->getExtension() !== 'php') {
+            continue;
+        }
+
+        expect(File::get($file->getPathname()))->not->toContain('ark-legacy');
+    }
+});
+
 test('staff interface labels are not forced to Title Case with CSS', function (): void {
-    $css = File::get(resource_path('css/tabler.css')).File::get(resource_path('css/app.css'));
+    $css = File::get(resource_path('css/tabler.css')).File::get(resource_path('css/staff-behavior.css'));
 
     expect($css)->not->toContain('text-transform: capitalize')
         ->and($css)->not->toContain('text-transform:capitalize');

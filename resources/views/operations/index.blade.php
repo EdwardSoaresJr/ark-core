@@ -3,7 +3,7 @@
     $isAdvisorTriage = ! $isTechnicianBoard && isset($workboardWorkspace);
 @endphp
 
-<x-operations.app title="Shop Board" :ui="$isAdvisorTriage ? 'legacy' : 'tabler'">
+<x-operations.app title="Shop Board" ui="tabler">
     @if ($isAdvisorTriage)
         @include('operations.workboard.triage')
     @else

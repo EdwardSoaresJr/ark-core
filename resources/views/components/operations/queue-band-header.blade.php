@@ -8,30 +8,25 @@
     'linkTitle' => null,
 ])
 
-<div @class([
-    'ops-queue-band-header' => $variant !== 'home',
-    'ops-pressure-band-header' => $variant === 'lane',
-    'ops-queue-band-header--section' => $variant === 'section',
-    'ops-home-band-header' => $variant === 'home',
-])>
-    <div class="min-w-0 flex-1">
+<div class="d-flex align-items-start justify-content-between gap-2 mb-2">
+    <div class="min-w-0 flex-fill">
         @if (filled($href))
             <a
                 href="{{ $href }}"
-                class="group inline-flex max-w-full items-center gap-1.5 no-underline"
+                class="d-inline-flex align-items-center gap-2 text-reset text-decoration-none"
                 @if (filled($linkTitle)) title="{{ $linkTitle }}" @endif
             >
                 @if ($variant === 'lane')
                     <h2
                         @if ($id) id="{{ $id }}" @endif
-                        class="truncate text-[11px] font-semibold uppercase leading-4 tracking-[0.08em] text-slate-600 group-hover:text-ops-accent-900"
+                        class="subheader mb-0 text-truncate"
                     >
                         {{ $label }}
                     </h2>
                 @else
                     <h3
                         @if ($id) id="{{ $id }}" @endif
-                        class="truncate text-sm font-black text-slate-950 group-hover:text-ops-accent-900"
+                        class="card-title mb-0 text-truncate"
                     >
                         {{ $label }}
                         @if ($variant === 'home' && $count !== null && (int) $count > 0)
@@ -39,20 +34,20 @@
                         @endif
                     </h3>
                 @endif
-                <span class="shrink-0 text-[10px] font-bold uppercase tracking-wide text-slate-400 group-hover:text-ops-accent-700" aria-hidden="true">Open</span>
+                <span class="badge bg-secondary-lt" aria-hidden="true">Open</span>
             </a>
         @else
             @if ($variant === 'lane')
                 <h2
                     @if ($id) id="{{ $id }}" @endif
-                    class="truncate text-[11px] font-semibold uppercase leading-4 tracking-[0.08em] text-slate-600"
+                    class="subheader mb-0 text-truncate"
                 >
                     {{ $label }}
                 </h2>
             @else
                 <h3
                     @if ($id) id="{{ $id }}" @endif
-                    class="text-sm font-black text-slate-950"
+                    class="card-title mb-0"
                 >
                     {{ $label }}
                     @if ($count !== null && (int) $count > 0 && ($variant === 'home' || $variant === 'section'))
@@ -63,11 +58,7 @@
         @endif
 
         @if (filled($description))
-            <p @class([
-                'truncate text-[11px] leading-3 text-slate-400' => $variant === 'lane',
-                'mt-0.5 text-[11px] leading-4 text-slate-500' => $variant === 'section' || $variant === 'home',
-                'ops-pressure-band-description' => $variant === 'lane',
-            ])>{{ $description }}</p>
+            <p class="text-secondary small mb-0">{{ $description }}</p>
         @endif
     </div>
 
@@ -76,7 +67,7 @@
     @endif
 
     @isset($actions)
-        <div class="flex shrink-0 flex-wrap items-center gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
             {{ $actions }}
         </div>
     @endisset

@@ -5,7 +5,7 @@
     $displayTheme = auth()->user()?->displayTheme()->value ?? 'system';
 @endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full" @foreach ($accentHtml as $attribute => $value) {{ $attribute }}="{{ $value }}" @endforeach>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @foreach ($accentHtml as $attribute => $value) {{ $attribute }}="{{ $value }}" @endforeach>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -17,7 +17,7 @@
     @include('partials.branding._favicons')
     @fonts
     @include('partials.shop-channel')
-    @vite(['resources/css/app.css', 'resources/css/tabler.css', 'resources/js/app.js', 'resources/js/tabler.js'])
+    @vite(['resources/css/staff-behavior.css', 'resources/css/tabler.css', 'resources/js/app.js', 'resources/js/tabler.js'])
 </head>
 <body>
     <div class="page" data-inspection-tablet-shell>

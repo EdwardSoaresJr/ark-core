@@ -1,4 +1,4 @@
-<x-operations.app title="RO #{{ $snapshot['repair_order']['repair_order_id'] }} Estimate" ui="tabler">
+<x-operations.app title="RO #{{ $snapshot['repair_order']['repair_order_id'] }} Estimate" ui="tabler" :document-surface="true">
     @php
         $shopName = $snapshot['shop']['name'] ?: config('app.name');
         $shopLogoSrc = $snapshot['shop']['logo_data_uri'] ?? $snapshot['shop']['logo_url'] ?? null;
@@ -85,7 +85,7 @@
         @if ($documentTypography->css('[data-estimate-document-body]') !== '')
             <style>{!! $documentTypography->css('[data-estimate-document-body]') !!}</style>
         @endif
-        <div class="ark-legacy bg-white text-dark" data-estimate-document-body data-document-typography="{{ $documentTypography->value }}">
+        <div class="bg-white text-dark" data-document-surface data-estimate-document-body data-document-typography="{{ $documentTypography->value }}">
         <article class="bg-white px-4 pb-4 pt-2 ring-1 ring-slate-300 print:p-0 print:ring-0">
             <header class="border-b border-slate-300 px-3 pb-2 pt-1">
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">

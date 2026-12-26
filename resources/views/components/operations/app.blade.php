@@ -1,4 +1,4 @@
-@props(['title' => null, 'printing' => false, 'ui' => 'legacy'])
+@props(['title' => null, 'printing' => false, 'ui' => 'tabler', 'documentSurface' => false])
 
 @php
 use App\Ark\Operations\Communications\AdvisorCommsPressure;
@@ -48,12 +48,16 @@ use App\Ark\Runtime\Authorization\DevRolePretend;
     $showTopbarCommsStrip = $commsChannelTabs !== [] && ! request()->routeIs('operations.communications.*');
     $workstationPresence = WorkstationPresence::resolve(request());
     $accountMenu = auth()->user() ? StaffNavigation::accountMenu(auth()->user(), $workstationPresence) : [];
-    // Tabler views still load app.css while .ark-legacy islands remain (guide modal, worksheet, print).
+    // Authenticated staff pages use the Tabler shell only. Independently branded documents load document.css.
     // See docs/engineering/TABLER.md and docs/engineering/TABLER_LEGACY_ASSET_RETIREMENT.md.
-    $usesTabler = $ui === 'tabler';
+    $usesTabler = true;
+    $staffStyles = ['resources/css/staff-behavior.css', 'resources/css/tabler.css'];
+    if ($documentSurface) {
+        $staffStyles[] = 'resources/css/document.css';
+    }
 @endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full" @foreach ($accentHtml as $attribute => $value) {{ $attribute }}="{{ $value }}" @endforeach>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @foreach ($accentHtml as $attribute => $value) {{ $attribute }}="{{ $value }}" @endforeach>
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -88,224 +92,17 @@ use App\Ark\Runtime\Authorization\DevRolePretend;
         @fonts
         @stack('commercial-scripts')
         @include('partials.shop-channel')
-        @if ($usesTabler)
-            @vite(['resources/css/app.css', 'resources/css/tabler.css', 'resources/js/app.js', 'resources/js/tabler.js'])
-        @else
-            @vite(['resources/css/app.css', 'resources/js/app.js'])
-        @endif
+        @vite(array_merge($staffStyles, ['resources/js/app.js', 'resources/js/tabler.js']))
     </head>
-    <body @class([
-        'min-h-screen overflow-x-hidden bg-slate-100 font-sans text-slate-950 antialiased dark:bg-slate-950 dark:text-slate-100' => ! $usesTabler,
-    ])>
+    <body>
         @if (\App\Ark\Runtime\DemoInstall::isDemo())
             @include('demo.bar')
         @endif
-        @if ($usesTabler)
-            @include('components.operations.shell.tabler')
-        @else
-        <div class="ops-shell min-h-screen" data-ops-mobile-nav>
-            <div class="ops-mobile-nav-backdrop" data-ops-mobile-nav-backdrop hidden></div>
-            <aside id="ops-mobile-nav" class="ops-left-rail" data-ops-mobile-nav-drawer>
-                <div class="ops-rail-drawer-head">
-                    <p class="ops-rail-drawer-head__label">Close</p>
-                    <button type="button" class="ops-rail-drawer-head__close" data-ops-mobile-nav-close aria-label="Close Navigation">
-                        <span aria-hidden="true">&times;</span>
-                    </button>
-                </div>
-                <a href="{{ $staffFrontDoorUrl }}" class="ops-rail-brand">
-                    <span class="ops-rail-brand-logo-wrap">
-                        <img
-                            src="{{ \App\Support\Branding\Branding::sidebarLogo() }}"
-                            alt="{{ \App\Support\Branding\Branding::tabTitle() }}"
-                            class="ops-rail-brand-logo dark:hidden"
-                            width="1432"
-                            height="434"
-                        >
-                        <img
-                            src="{{ \App\Support\Branding\Branding::logo('full_white') }}"
-                            alt=""
-                            class="ops-rail-brand-logo hidden dark:block"
-                            width="1432"
-                            height="434"
-                        >
-                    </span>
-                </a>
+        @include('components.operations.shell.tabler')
 
-                <nav aria-label="Primary Operations" class="ops-rail-nav">
-                    @foreach ($navSections as $section)
-                        <div class="ops-rail-section">
-                            @if ($section['label'] !== null)
-                                <p class="ops-rail-section__label">{{ $section['label'] }}</p>
-                            @endif
-                            @foreach ($section['items'] as $item)
-                                @if ($item['live_count'])
-                                    <a
-                                        href="{{ $item['url'] }}"
-                                        data-ops-comms-nav-link
-                                        data-initial-count="{{ $commsNavCount }}"
-                                        class="ops-rail-link {{ $item['active'] ? 'ops-rail-link--active' : '' }} {{ $commsNavPressureClass }}"
-                                    >
-                                        <span class="ops-rail-icon">
-                                            <x-operations.rail-icon :name="$item['key']" />
-                                        </span>
-                                        <span class="ops-rail-link__label">{{ $item['label'] }}</span>
-                                        @if ($commsNavCount > 0)
-                                            <span class="ops-rail-link__count" data-ops-comms-nav-count aria-label="{{ $commsNavCount }} need attention">({{ $commsNavCount }})</span>
-                                        @endif
-                                    </a>
-                                @else
-                                    <a href="{{ $item['url'] }}" class="ops-rail-link {{ $item['active'] ? 'ops-rail-link--active' : '' }}">
-                                        <span class="ops-rail-icon">
-                                            <x-operations.rail-icon :name="$item['key']" />
-                                        </span>
-                                        <span>{{ $item['label'] }}</span>
-                                    </a>
-                                @endif
-                            @endforeach
-                        </div>
-                    @endforeach
-                </nav>
-                @auth
-                    <form method="POST" action="{{ route('logout') }}" class="ops-rail-drawer-signout">
-                        @csrf
-                        <button type="submit">Sign Out</button>
-                    </form>
-                @endauth
-            </aside>
-
-            <div class="ops-main-shell" data-ops-mobile-nav-main>
-                <div class="ops-mobile-bar">
-                    <a href="{{ $staffFrontDoorUrl }}" class="ops-mobile-bar__brand">
-                        <img
-                            src="{{ \App\Support\Branding\Branding::sidebarLogo() }}"
-                            alt="{{ \App\Support\Branding\Branding::tabTitle() }}"
-                            class="ops-mobile-bar__logo dark:hidden"
-                            width="1432"
-                            height="434"
-                        >
-                        <img
-                            src="{{ \App\Support\Branding\Branding::logo('full_white') }}"
-                            alt=""
-                            class="ops-mobile-bar__logo hidden dark:block"
-                            width="1432"
-                            height="434"
-                        >
-                    </a>
-                    <button
-                        type="button"
-                        class="ops-mobile-bar__menu"
-                        data-ops-mobile-nav-open
-                        aria-controls="ops-mobile-nav"
-                        aria-expanded="false"
-                        aria-label="Open Navigation"
-                    >
-                        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
-                            <path d="M3.5 5h13M3.5 10h13M3.5 15h13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-                        </svg>
-                    </button>
-                </div>
-                <div class="ops-shell-chrome">
-                    <header @class([
-                        'ops-topbar',
-                        'ops-topbar--with-comms' => $showTopbarCommsStrip,
-                    ])>
-                        @if ($showTopbarCommsStrip)
-                            <div class="ops-topbar__comms">
-                                @include('operations.communications.partials.channel-strip', [
-                                    'comms_channel_tabs' => $commsChannelTabs,
-                                    'variant' => 'topbar',
-                                ])
-                            </div>
-                        @endif
-
-                        <div @class([
-                            'ops-topbar__account',
-                            'ops-topbar__account--solo' => ! $showTopbarCommsStrip,
-                        ])>
-                            @php
-                                $topbarAvatarUser = $workstationPresence->currentOperator ?? auth()->user();
-                            @endphp
-                            <x-operations.workstation-presence :presence="$workstationPresence" />
-                            <x-operations.user-menu
-                                :entries="$accountMenu"
-                                :dev-role-pretend-active="$devRolePretendActive"
-                                :avatar-initials="$topbarAvatarUser?->presenceAvatarInitials()"
-                                :avatar-color="$topbarAvatarUser?->presenceAvatarColor()"
-                            />
-                        </div>
-                    </header>
-
-                @include('components.operations.workspace-tabs')
-                </div>
-
-                @can(App\Ark\Runtime\Authorization\ArkCapability::OperationsAccess->value)
-                    @if ($commsAccountabilityEnabled && $commsNavCount > 0 && ! request()->routeIs('operations.index', 'operations.communications.attention', 'operations.communications.inbox', 'operations.communications.history', 'operations.communications.calls', 'operations.communications.internal', 'operations.communications.internal.channel'))
-                        <x-operations.comms-pressure-bar :pressure="[
-                            'count' => $commsNavCount,
-                            'summary' => $commsNavSummary,
-                            'attention_url' => \App\Ark\Operations\Communications\CommunicationsNeedsYou::url(),
-                            'has_live_calls' => (bool) ($commsNavSummary['has_live_calls'] ?? false),
-                        ]" />
-                    @endif
-                @endcan
-
-                <main class="ops-main">
-                    @if ($learnTrainingSnooze)
-                        <div class="ops-learn-snooze-banner ops-learn-snooze-banner--workspace" role="status">
-                            <span>
-                                Required training snoozed until <strong>{{ $learnTrainingSnooze['snoozed_until_label'] }}</strong>.
-                            </span>
-                            <a href="{{ \App\Ark\Operations\Learn\ArkademyUrls::staffNavUrl() }}">Resume Guides</a>
-                            @if ($canSnoozeTraining ?? false)
-                                <form method="POST" action="{{ route('operations.learn.progress.snooze') }}" class="ops-learn-snooze-form ops-learn-snooze-form--inline">
-                                    @csrf
-                                    <button type="submit" class="ops-learn-snooze-form__btn ops-learn-snooze-form__btn--compact">
-                                        Snooze {{ \App\Ark\Operations\Learn\LearnArkCurriculum::SNOOZE_HOURS }}H More
-                                    </button>
-                                </form>
-                            @endif
-                        </div>
-                    @elseif (session('learn_snoozed'))
-                        <div class="ops-learn-snooze-banner ops-learn-snooze-banner--workspace" role="status">
-                            <span>
-                                Training snoozed for {{ session('learn_snoozed.hours') }} hours - back at <strong>{{ session('learn_snoozed.until_label') }}</strong>.
-                            </span>
-                            <a href="{{ \App\Ark\Operations\Learn\ArkademyUrls::staffNavUrl() }}">Resume Guides</a>
-                        </div>
-                    @endif
-
-                    {{ $slot }}
-                </main>
-            </div>
-        </div>
-        @endif
-
-        @if ($usesTabler)
-            @if ($printing)
-                {{-- Print helpers are scripts and hidden print layouts; they inject their visible prompts into Tabler hosts on the page. --}}
-                <div class="ark-legacy">
-                    @include('components.operations.print-helpers')
-                </div>
-            @endif
-        @else
-            @stack('ops-ro-orientation-dock')
-
-            @can(App\Ark\Runtime\Authorization\ArkCapability::OperationsAccess->value)
-                <x-operations.comms-interrupt-panel />
-                <x-operations.global-search />
-            @endcan
-            <x-operations.image-lightbox />
-            @can(App\Ark\Runtime\Authorization\ArkCapability::OperationsAccess->value)
-                <x-operations.learn.guide-modal />
-            @endcan
-
-            @if ($printing)
-                @include('components.operations.print-helpers')
-            @endif
-
-            @can(App\Ark\Runtime\Authorization\ArkCapability::OperationsAccess->value)
-                <x-operations.call-queue :poller-only="true" />
-            @endcan
+        @if ($printing)
+            {{-- Print helpers are scripts and hidden print layouts; they inject their visible prompts into Tabler hosts on the page. --}}
+            @include('components.operations.print-helpers')
         @endif
     </body>
 </html>

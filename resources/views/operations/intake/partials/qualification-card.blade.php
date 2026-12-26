@@ -29,15 +29,15 @@
             <a href="{{ $qualification->workspaceUrl }}" class="ops-intake-qual-vehicle">{{ $repairOrder->vehicle->display_name }}</a>
             <p class="ops-intake-qual-meta">
                 @if ($customerHubUrl)
-                    <a href="{{ $customerHubUrl }}" class="ops-page-link">{{ $repairOrder->customer->name }}</a>
+                    <a href="{{ $customerHubUrl }}">{{ $repairOrder->customer->name }}</a>
                 @else
                     <span>{{ $repairOrder->customer->name }}</span>
                 @endif
                 <span class="ops-intake-qual-sep">·</span>
-                <a href="{{ $roUrl }}#builder" class="ops-page-link">#{{ $repairOrder->repair_order_id }}</a>
+                <a href="{{ $roUrl }}#builder">#{{ $repairOrder->repair_order_id }}</a>
                 @if ($textUrl)
                     <span class="ops-intake-qual-sep">·</span>
-                    <a href="{{ $textUrl }}" class="ops-page-link" title="Open Communications">{{ $customerPhone }}</a>
+                    <a href="{{ $textUrl }}" title="Open Communications">{{ $customerPhone }}</a>
                 @endif
             </p>
         </div>

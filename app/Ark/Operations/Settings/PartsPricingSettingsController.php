@@ -843,7 +843,7 @@ class PartsPricingSettingsController
             PartsPricingCategoryCatalog::POLICY_MATRIX => $name.' · '.(($policy['rows'][0]['markup_percentage'] ?? $policy['markup_percentage'] ?? null) ? (($policy['rows'][0]['markup_percentage'] ?? $policy['markup_percentage']).'% markup') : 'Parts Matrix'),
             PartsPricingCategoryCatalog::POLICY_TARGET_GROSS_MARGIN => $name.' · Target Gross Margin'.(filled($policy['target_gross_margin'] ?? null) ? ' · '.$policy['target_gross_margin'].'%' : ''),
             PartsPricingCategoryCatalog::POLICY_PROGRESSIVE => $name.' · Progressive Pricing'.(filled($policy['gross_profit_adjustment'] ?? null) ? ' · '.$policy['gross_profit_adjustment'].'% gross profit adjustment' : ''),
-            PartsPricingCategoryCatalog::POLICY_PRESERVE_HISTORICAL => $name.' · Preserve historical prices',
+            PartsPricingCategoryCatalog::POLICY_PRESERVE_HISTORICAL => $name.' · Preserve Historical Prices',
             default => $name.' · Use assigned pricing rule · '.$this->matrixRuleLabel($assignedMatrix),
         };
     }

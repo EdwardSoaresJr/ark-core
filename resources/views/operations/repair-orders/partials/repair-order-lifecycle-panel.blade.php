@@ -59,43 +59,4 @@
             </div>
         @endif
     </section>
-@elseif ($showRailPressure)
-    <section class="ops-review-panel mt-2" aria-label="Repair Order Attention">
-        @if ($customerIdentityPressure->showsChip())
-            <div class="border-b border-slate-100 bg-slate-50/80 px-3 py-2">
-                <div class="flex flex-wrap items-center gap-1.5">
-                    <span class="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-600">Customer info</span>
-                    @include('operations.repair-orders.partials.repair-order-customer-identity-pressure', ['repairOrder' => $repairOrder])
-                </div>
-                @if ($customerIdentityHint)
-                    <p class="mt-1 text-[11px] font-semibold leading-4 text-slate-700">{{ $customerIdentityHint }}</p>
-                @endif
-            </div>
-        @endif
-        @if ($vehicleIdentityPressure->showsChip())
-            <div class="border-b border-amber-100 bg-amber-50/50 px-3 py-2">
-                <div class="flex flex-wrap items-center gap-1.5">
-                    <span class="text-[10px] font-bold uppercase tracking-[0.08em] text-amber-800">Vehicle identity</span>
-                    @include('operations.repair-orders.partials.repair-order-vehicle-identity-pressure-chip', ['repairOrder' => $repairOrder])
-                </div>
-                @if ($vehicleIdentityHint)
-                    <p class="mt-1 text-[11px] font-semibold leading-4 text-amber-950/90">{{ $vehicleIdentityHint }}</p>
-                @endif
-            </div>
-        @endif
-        @if ($partsPressure->showsChip())
-            <div class="border-b border-amber-100 bg-amber-50/50 px-3 py-2">
-                <div class="flex flex-wrap items-center gap-1.5">
-                    <span class="text-[10px] font-bold uppercase tracking-[0.08em] text-amber-800">Parts</span>
-                    @include('operations.repair-orders.partials.repair-order-parts-pressure-chip', ['repairOrder' => $repairOrder])
-                </div>
-                @if ($partsPressureSummary)
-                    <p class="mt-1 text-[11px] font-semibold leading-4 text-amber-950/90">{{ $partsPressureSummary }}</p>
-                @endif
-                @if ($repairOrder->status === \App\Ark\Operations\RepairOrders\RepairOrderStatus::WaitingParts)
-                    <p class="mt-1 text-[11px] font-semibold leading-4 text-amber-950">Receive parts on the Parts tab, then change status here when work can continue.</p>
-                @endif
-            </div>
-        @endif
-    </section>
 @endif

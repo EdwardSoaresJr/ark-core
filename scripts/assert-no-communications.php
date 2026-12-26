@@ -108,6 +108,9 @@ const ALLOWED = [
     'config/shop-archive-fields.php' => 'Portable archive per-table field allowlist; column names may match comms settings excluded at import',
     'app/Ark/ShopArchive/ShopArchiveFieldCatalog.php' => 'Portable archive FK allowlist including historical conversation transcript parent tables',
     'tests/Feature/ShopArchive/ShopArchiveConversationAttachmentPortableTest.php' => 'Portable archive historical conversation attachment import and authorized ops retrieval only',
+    // Staff and document bundles are derived from already-baselined app.css during legacy theme retirement.
+    'resources/css/staff-behavior.css' => 'Staff operational CSS retained after legacy theme retirement; keeps existing voicemail class hooks',
+    'resources/css/document.css' => 'Independently branded estimate document CSS copied from app.css and scoped to the document surface',
 ];
 // The shared Communications workspace (docs/PRODUCT_BOUNDARY.md, owner-approved exception 2026-11-03): files added for
 // it, each with its reason. Adding a file here needs the project owner's approval.
