@@ -1,15 +1,17 @@
 # Native Messenger — release preparation (no deploy)
 
-Prepared for LugsNPlugs early-access acceptance after Core + Stancl PRs merge and Meta app configuration. **Do not cut over without owner authorization.**
+Prepared for LugsNPlugs early-access acceptance after Core merge + Stancl pin + Meta app configuration. **Do not cut over without owner authorization.**
 
 ## Repositories
 
 | Repo | Branch | Commit | PR | Role |
 | --- | --- | --- | --- | --- |
-| ark-core | `feat/native-messenger-channel` | `d96e646eb6ca88204a467602c6ae64dd41e3dc3f` | [#364](https://github.com/EdwardSoaresJr/ark-core/pull/364) | Transport contract, Page+PSID identity, 24h window |
-| ark-stancl | `feat/native-messenger-channel` | `01fb15da7a64dfea8f64a699ae50766b18b3b1c5` | [#527](https://github.com/EdwardSoaresJr/ark-stancl/pull/527) | Central registry, OAuth, webhooks, Graph, Connect UI, feature gate |
+| ark-core | `main` | `2230c5fbfff85ae05b8445613493fa01cc371793` | [#364](https://github.com/EdwardSoaresJr/ark-core/pull/364) **MERGED** | Transport contract, Page+PSID identity, 24h window |
+| ark-stancl | `feat/native-messenger-channel` | `fcd50993a4de2b73b6133b224d23e6035e591150` | [#527](https://github.com/EdwardSoaresJr/ark-stancl/pull/527) **OPEN** | Central registry, OAuth, webhooks, Graph, Connect UI, feature gate; Core pin to merge SHA |
 
-Stancl must pin `ark/core` to the **merged** Core SHA (no local symlink). Packaging verification without that pin will not see `OutboundMessengerTransport`. A follow-up Stancl pin PR is required after Core #364 merges.
+Stancl pins packaged `ark/core` at the merged Core SHA (no local symlink). Validated with a real `vendor/ark/core` checkout and `MessengerHostedIntegrationTest` 13/13.
+
+Published Core image: `ghcr.io/edwardsoaresjr/ark-core@sha256:05ef1fc4ce82d7ce19684a9e6533eeb7d8ec0084587cd4c148babbd441897394`.
 
 ## Additive migrations
 
@@ -17,6 +19,8 @@ Stancl must pin `ark/core` to the **merged** Core SHA (no local symlink). Packag
 | --- | --- | --- |
 | Core (tenant DB) | `2026_12_10_120000_add_messenger_page_id_to_customers.php` | Nullable `customers.messenger_page_id` + index |
 | Stancl (central DB) | `2026_12_09_190000_create_shop_messenger_tables.php` | `shop_messenger_pages`, `shop_messenger_oauth_states` |
+| Stancl (central DB) | `2026_12_10_100000_messenger_compliance_and_facebook_user.php` | Facebook ASID + data-deletion request status |
+| Shop (tenant DB) | `2026_12_10_100000_create_saas_messenger_event_claims.php` | Atomic webhook mid / echo dedup claims |
 
 Shops on the previous release keep working: columns/tables are additive; Messenger stays off until env + shop activation.
 
@@ -52,14 +56,14 @@ Shop UI: `/app/settings/messenger` (404 unless `Communications::on('messenger')`
 2. Feature: set `ARK_SAAS_MESSENGER=false` and/or deactivate the shop’s `messenger` Communications feature (immediate hide of Connect + transport).
 3. Data: do **not** drop `messenger_page_id` or central registry rows as part of operational rollback; historical conversations remain.
 
-## Unimplemented / deferred vs original plan
+## Status vs original plan
 
 | Requirement | Status |
 | --- | --- |
-| Delivery / read receipt UI updates | Webhook fields subscribed; events currently ignored (no status projection) |
-| Outbound Messenger attachments | Refused at Graph delivery (inbound attachment download exists) |
-| Data-deletion callback | Returns confirmation URL/code; does not purge tenant Messenger history yet |
-| Human Agent 7-day replies | Prepared in Core; env-gated off; Graph MESSAGE_TAG path not live |
+| Delivery / read receipt projection | Implemented via `saas_message_deliveries` + WorkspaceSignals |
+| Outbound Messenger attachments | Implemented within existing channel Graph delivery |
+| Data-deletion / deauthorize | Meta `signed_request` callbacks; credentials cleared; confirmation URL + persisted status |
+| Human Agent 7-day replies | Prepared in Core; env-gated off; not live |
 | Policy message tags as Composer reopen | Intentionally refused |
 | Multi-Page per shop | One Page per shop (v1) |
 
@@ -73,4 +77,4 @@ LugsNPlugs: Connect → authorize Page → inbound → ARK reply → Facebook re
 
 ## Owner Meta first action
 
-See interactive guidance in the release response: create or open the single ARK **Business** type Meta app (do not paste secrets into chat).
+See [meta-messenger-owner-setup.md](../../meta-messenger-owner-setup.md): create or open the single ARK **Business** type Meta app (do not paste secrets into chat).
