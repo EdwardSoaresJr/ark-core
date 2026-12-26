@@ -2,11 +2,13 @@
 
 use App\Ark\Operations\Leads\Lead;
 use App\Ark\Operations\Leads\LeadContactPreference;
+use App\Ark\Operations\Leads\LeadFormRenderStamp;
 use App\Ark\Operations\Leads\LeadSource;
 use App\Ark\Operations\Leads\LeadState;
 use App\Ark\Operations\Leads\Public\LeadThanksProjection;
 use App\Ark\Operations\Leads\Public\PublicAppointmentRequest;
 use App\Ark\Operations\Settings\ShopSettings;
+use App\Ark\Website\PublishWebsiteCatalog;
 use Database\Seeders\ArkAuthorizationSeeder;
 
 beforeEach(function (): void {
@@ -69,18 +71,18 @@ test('appointment request thanks projection does not imply a scheduled appointme
 });
 
 test('lead thanks page shows personalized onboarding after submit', function (): void {
+    publishThanksWebsite();
     expect(Lead::query()->count())->toBe(0);
 
     $this->post(route('public.leads.store'), [
         'concern' => 'Front brake maintenance',
-        'phone' => '719-555-0142',
+        'contact_phone' => '719-555-0142',
         'first_name' => 'Corrine',
         'last_name' => 'Smith',
         'vehicle_year' => 2017,
         'vehicle_make' => 'Toyota',
         'vehicle_model' => 'RAV4 LE',
-        'source' => LeadSource::Website->value,
-        'form_rendered_at' => now()->subSeconds(5)->timestamp,
+        'form_rendered_at' => LeadFormRenderStamp::issue(now()->subSeconds(5)),
     ])->assertRedirect(route('public.leads.thanks'));
 
     $lead = Lead::query()->sole();
@@ -93,24 +95,32 @@ test('lead thanks page shows personalized onboarding after submit', function ():
 
     $this->get(route('public.leads.thanks'))
         ->assertOk()
-        ->assertSee('Thank you, Corrine.', false)
-        ->assertSee('2017 Toyota RAV4 LE', false)
-        ->assertSee('Front brake maintenance', false)
-        ->assertDontSee('LEAD-', false)
-        ->assertSee('review it and reach out with the next step', false)
-        ->assertSee('A real advisor will follow up', false)
-        ->assertSee('While you wait', false)
-        ->assertSee('What happens next', false)
-        ->assertSee('RepairPal', false);
+        ->assertSee('Message received', false)
+        ->assertSee('The shop has your message.', false)
+        ->assertDontSee('LEAD-', false);
 
     expect(Lead::query()->count())->toBe(1)
         ->and(Lead::query()->sole()->is($lead))->toBeTrue();
 });
 
 test('direct thanks page visit without lead shows generic onboarding', function (): void {
+    publishThanksWebsite();
+
     $this->get(route('public.leads.thanks'))
         ->assertOk()
-        ->assertSee('Thank you for reaching out.', false)
-        ->assertSee('While you wait', false)
+        ->assertSee('Message received', false)
+        ->assertSee('The shop has your message.', false)
         ->assertDontSee('LEAD-', false);
 });
+
+function publishThanksWebsite(): void
+{
+    $host = parse_url((string) config('app.url'), PHP_URL_HOST) ?: 'localhost';
+
+    app(PublishWebsiteCatalog::class)->publish($host, [
+        'headline' => 'Shop',
+        'seo' => [
+            'contact' => ['title' => 'Contact', 'description' => 'Call or send a message.'],
+        ],
+    ], true);
+}

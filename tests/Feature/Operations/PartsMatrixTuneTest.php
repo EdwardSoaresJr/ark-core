@@ -49,6 +49,7 @@ test('parts matrix tune assistant simulates markup changes on closed sample', fu
     $repairOrder->forceFill([
         'opened_at' => matrixTuneOpenedAt(),
         'closed_at' => now(),
+        'posted_at' => now(),
         'updated_at' => now(),
     ])->save();
 
