@@ -8,6 +8,7 @@ use App\Ark\Platform\Website\WebsiteSite;
 use App\Ark\Website\PublishedWebsiteResolver;
 use App\Ark\Website\PublishWebsiteCatalog;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Vite;
 
 function publishHostedWebsite(string $host, string $headline): WebsitePublication
 {
@@ -45,6 +46,47 @@ function useLugsNPlugsWebsite(bool $preferred = true): void
     ]);
 }
 
+/**
+ * CI checkouts do not include gitignored public/build. The host-canonical
+ * assertions need Vite to emit request-host /build/assets URLs.
+ */
+function ensurePublicViteManifest(): bool
+{
+    $manifestPath = public_path('build/manifest.json');
+    if (is_file($manifestPath)) {
+        return false;
+    }
+
+    $directory = public_path('build');
+    if (! is_dir($directory) && ! mkdir($directory, 0777, true) && ! is_dir($directory)) {
+        throw new RuntimeException('Unable to create public/build for Vite host assertions.');
+    }
+
+    copy(base_path('tests/fixtures/vite-manifest.json'), $manifestPath);
+    Vite::flush();
+
+    return true;
+}
+
+function removeInstalledPublicViteManifest(bool $created): void
+{
+    if (! $created) {
+        return;
+    }
+
+    $manifestPath = public_path('build/manifest.json');
+    if (is_file($manifestPath)) {
+        unlink($manifestPath);
+    }
+
+    $directory = public_path('build');
+    if (is_dir($directory) && scandir($directory) === ['.', '..']) {
+        rmdir($directory);
+    }
+
+    Vite::flush();
+}
+
 test('native host and custom domain resolve one publication', function (): void {
     useLugsNPlugsWebsite();
     $publication = publishHostedWebsite('lugsnplugs.arksms.com', 'Native headline');
@@ -69,42 +111,48 @@ test('native host and custom domain resolve one publication', function (): void 
 
 test('preferred custom domain is the public canonical on both hosts', function (): void {
     useLugsNPlugsWebsite();
+    $createdManifest = ensurePublicViteManifest();
     $this->withVite();
     publishHostedWebsite('lugsnplugs.arksms.com', 'Native headline');
     Http::fake();
 
-    $this->get('http://lugsnplugs.arksms.com/')
-        ->assertOk()
-        ->assertSee('Native headline')
-        ->assertSee('rel="canonical" href="https://lugsnplugs.com/"', false)
-        ->assertSee('property="og:url" content="https://lugsnplugs.com/"', false)
-        ->assertSee('"url":"https://lugsnplugs.com/"', false)
-        ->assertSee('https://lugsnplugs.arksms.com/build/assets/', false)
-        ->assertDontSee('https://lugsnplugs.com/build', false);
+    try {
+        $this->get('http://lugsnplugs.arksms.com/')
+            ->assertOk()
+            ->assertSee('Native headline')
+            ->assertSee('rel="canonical" href="https://lugsnplugs.com/"', false)
+            ->assertSee('property="og:url" content="https://lugsnplugs.com/"', false)
+            ->assertSee('"url":"https://lugsnplugs.com/"', false)
+            ->assertSee('https://lugsnplugs.arksms.com/build/assets/', false)
+            ->assertDontSee('https://lugsnplugs.com/build', false);
 
-    $this->get('http://lugsnplugs.com/')
-        ->assertOk()
-        ->assertSee('Native headline')
-        ->assertSee('rel="canonical" href="https://lugsnplugs.com/"', false)
-        ->assertSee('https://lugsnplugs.com/build/assets/', false)
-        ->assertDontSee('Stray custom-domain headline');
+        $this->get('http://lugsnplugs.com/')
+            ->assertOk()
+            ->assertSee('Native headline')
+            ->assertSee('rel="canonical" href="https://lugsnplugs.com/"', false)
+            ->assertSee('https://lugsnplugs.com/build/assets/', false)
+            ->assertDontSee('Stray custom-domain headline');
 
-    $this->get('http://lugsnplugs.com/book')
-        ->assertOk()
-        ->assertSee('Request an appointment', false)
-        ->assertSee('rel="canonical" href="https://lugsnplugs.com/book"', false);
+        $this->get('http://lugsnplugs.com/book')
+            ->assertOk()
+            ->assertSee('Request an appointment', false)
+            ->assertSee('action="/leads"', false)
+            ->assertSee('rel="canonical" href="https://lugsnplugs.com/book"', false);
 
-    $this->get('http://lugsnplugs.arksms.com/sitemap.xml')
-        ->assertOk()
-        ->assertSee('https://lugsnplugs.com/', false)
-        ->assertSee('https://lugsnplugs.com/common-problems/check-engine-light', false)
-        ->assertDontSee('lugsnplugs.arksms.com', false);
+        $this->get('http://lugsnplugs.arksms.com/sitemap.xml')
+            ->assertOk()
+            ->assertSee('https://lugsnplugs.com/', false)
+            ->assertSee('https://lugsnplugs.com/common-problems/check-engine-light', false)
+            ->assertDontSee('lugsnplugs.arksms.com', false);
 
-    $this->get('http://lugsnplugs.com/robots.txt')
-        ->assertOk()
-        ->assertSee('Sitemap: https://lugsnplugs.com/sitemap.xml', false);
+        $this->get('http://lugsnplugs.com/robots.txt')
+            ->assertOk()
+            ->assertSee('Sitemap: https://lugsnplugs.com/sitemap.xml', false);
 
-    Http::assertNothingSent();
+        Http::assertNothingSent();
+    } finally {
+        removeInstalledPublicViteManifest($createdManifest);
+    }
 });
 
 test('native host is canonical when the shop has no custom domain', function (): void {
