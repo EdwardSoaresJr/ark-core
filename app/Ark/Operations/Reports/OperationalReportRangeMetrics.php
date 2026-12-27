@@ -648,8 +648,8 @@ class OperationalReportRangeMetrics
 
     private function unpaidPickupCents(): int
     {
-        return OperationalReportTotals::sumTotalCents(
-            $this->unpaidReadyPickupRepairOrders()->pluck('id'),
+        return OperationalReportTotals::sumCollectibleCentsFor(
+            $this->unpaidReadyPickupRepairOrders(),
         );
     }
 

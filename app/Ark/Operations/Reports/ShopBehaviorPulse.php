@@ -53,7 +53,7 @@ final class ShopBehaviorPulse
             [
                 'label' => 'Unpaid pickup',
                 'count' => $unpaidPickups->count(),
-                'hint' => $unpaidPickups->isEmpty() ? 'Pickups collected' : $money($sum($unpaidPickups)).' · collect before keys',
+                'hint' => $unpaidPickups->isEmpty() ? 'Pickups collected' : $money(OperationalReportTotals::sumCollectibleCentsFor($unpaidPickups)).' · collect before keys',
                 'tone' => $unpaidPickups->isNotEmpty() ? 'cash' : 'calm',
             ],
             [
