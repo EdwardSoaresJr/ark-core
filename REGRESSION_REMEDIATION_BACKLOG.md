@@ -11,13 +11,17 @@ This backlog contains no secrets, credentials, or private customer data.
 - Full hosted PHPUnit on the matching Stancl qualification tree: 1678 tests, 19819 assertions, 0 failures, 0 errors, 5 skipped, 1 deprecation.
 - Unfinished deposit/payment recovery branches and tags remain excluded.
 
+## Staging QA 2026-12-27
+
+Standalone Core now skips Dragon overlay tests when `packages/ark-shop` is absent. The same tests run when `ARK_SHOP_OVERLAY` points at the Shop overlay, or when Core is pinned at Stancl `vendor/ark/core`. The Tabler leftover-class assertion passes after the financial listbox classes moved from `ops-fin-*` to `ark-fin-*`. Inbox lead-linked conversations now render Mark Contacted, Mark Lost, and Mark Spam on the existing workspace context panel. Live Shop Settings chrome now uses `ark-settings-nav`, `ark-financial-master-detail`, `ark-parts-pricing-*`, and `ark-help-tip`.
+
 ## Remaining Core known failures
 
-These 16 tests still fail on standalone Core. They stay in the known-failure baseline. Assertions were not weakened.
+None. The 16 qualification leftovers were ownership or leftover-class defects, not accepted failures.
 
-### Dragon overlay absent from standalone Core
+### Dragon overlay absent from standalone Core (resolved)
 
-Standalone Core does not ship `Ark\Saas\Dragon\...`. Those classes and station Dragon routes belong to the hosted Shop overlay. The tests currently error or return 405/404 instead of the hosted Dragon contract.
+Standalone Core does not ship `Ark\Saas\Dragon\...`. Those classes and station Dragon routes belong to the hosted Shop overlay.
 
 - `tests/Feature/Desk/ArkDeskApiTest.php::desk dragon uses staff hosted chat and stays useful when Dragon is down`
 - `tests/Feature/Operations/RepairOrderAppointmentSchedulingTest.php::dragon can read appointments and cannot write through the tool`
@@ -35,13 +39,11 @@ Standalone Core does not ship `Ark\Saas\Dragon\...`. Those classes and station D
 - `tests/Feature/Station/StationAttentionProjectionTest.php::hosted attention nudge uses snapshot only and failure does not break dashboard`
 - `tests/Feature/Tech/TechApiTest.php::dragon rewrite failure leaves original text for manual dvi`
 
-Follow-up: skip or overlay-gate these tests in standalone Core, and keep the hosted Dragon contract in the Stancl suite. Do not add Dragon to public Core.
+These tests now skip on standalone Core and keep the hosted Dragon contract when the overlay is present. Dragon was not added to public Core.
 
-### Tabler leftover operational finance classes
+### Tabler leftover operational finance classes (resolved)
 
-- `tests/Feature/Operations/RepairOrderPanelsTablerTest.php::the repair order workspace modal is a Tabler modal with every authoring panel and form`
-
-The workspace modal still emits leftover `ops-fin-dropdown*`, `ops-fin-controls`, and `ops-fin-field` classes. Follow-up: finish the Tabler replacement for those controls. Do not relax the leftover-class assertion.
+The workspace modal leftover-class assertion still requires zero `ops-*` classes. Financial listbox chrome now uses `ark-fin-*`.
 
 ## Corrected during this qualification
 
@@ -61,9 +63,10 @@ These were genuine defects or obsolete assertions with independently verified re
 ## Nonblocking follow-ups
 
 1. Production `ark-prod-diagnostics status` still prints `saas_sha=unavailable` because that reader expects `.git/HEAD` as a directory path. Release directories use a gitfile. Communications diagnostics, `ark-prod-approve status`, and `ark-prod-release status` independently report the running Stancl SHA.
-2. Hosted PHPUnit still reports 1 deprecation and 5 skipped tests. Those skips were already present on the prior suite and are not treated as passes.
-3. Lead Mark Contacted / Lost / Spam actions remain built in the communications workspace context and unrendered on the current Inbox surface, matching production Core.
-4. Keep unfinished deposit/payment work on the preserve branches until a separate authorized merge.
+2. Hosted capture and bulk-scale tests still skip unless their explicit environment flags are set. Those flags write review artifacts or run timing rehearsals; they are not default-suite coverage.
+3. Keep unfinished deposit/payment work on the preserve branches until a separate authorized merge.
+4. Unused advisor workboard triage markup and `/app/api/workboard/triage` still emit legacy `ops-*` classes. Canonical Shop Board is `/app/shop-board`. Remaining reachable staff `ops-*` classes outside settings chrome stay on the UI audit list until each surface is independently verified.
+5. Production diagnostics remain out of scope for this staging pass.
 
 ## Out of scope for this release
 

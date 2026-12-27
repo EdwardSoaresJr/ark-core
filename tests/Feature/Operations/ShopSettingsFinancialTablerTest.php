@@ -92,7 +92,7 @@ test('financial rules is a tabler card outside the legacy island with every tab 
     $nav = $xpath->query('//nav[@aria-label="Shop Settings Sections"]')->item(0);
     $labels = [];
 
-    foreach ($xpath->query('.//button[contains(@class, "ops-settings-nav__child")]', $nav) as $tab) {
+    foreach ($xpath->query('.//button[contains(@class, "ark-settings-nav__child")]', $nav) as $tab) {
         $labels[] = trim($tab->textContent);
     }
 
@@ -151,7 +151,14 @@ test('financial forms keep their routes, field names, and draft-only parts prici
         ->toContain('selectGroup(key)')
         ->toContain('x-effect="$el.value = matrixKey"')
         ->toContain('sticky-lg-top')
-        ->toContain('ops-financial-master-detail')
+        ->toContain('ark-financial-master-detail')
+        ->toContain('ark-settings-nav')
+        ->toContain('ark-parts-pricing-status')
+        ->toContain('ark-help-tip')
+        ->not->toContain('ops-financial-master-detail')
+        ->not->toContain('ops-settings-nav')
+        ->not->toContain('ops-parts-pricing')
+        ->not->toContain('ops-help-tip')
         ->toContain('data-tax-profile-nav')
         ->toContain('data-tax-add-profile')
         ->toContain('data-tax-add-component')

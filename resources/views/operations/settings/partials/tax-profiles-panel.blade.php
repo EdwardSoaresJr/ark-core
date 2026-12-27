@@ -285,8 +285,8 @@
             </div>
         </div>
 
-        <div class="ops-financial-master-detail">
-            <div class="ops-financial-master-detail__nav">
+        <div class="ark-financial-master-detail">
+            <div class="ark-financial-master-detail__nav">
                 <nav class="card sticky-lg-top" style="top: 1rem" aria-label="Tax Profiles" data-tax-profile-nav>
                     <div class="card-header py-2">
                         <div class="subheader">Tax Profiles</div>
@@ -295,12 +295,12 @@
                         @foreach ($profiles as $profile)
                             <button
                                 type="button"
-                                class="list-group-item list-group-item-action ops-financial-master-detail__nav-item"
+                                class="list-group-item list-group-item-action ark-financial-master-detail__nav-item"
                                 :class="{ 'active': selectedKey === @js($profile['key']) }"
                                 @click="selectedKey = @js($profile['key'])"
                                 data-tax-profile-tab="{{ $profile['key'] }}"
                             >
-                                <span class="ops-financial-master-detail__nav-label">{{ $profile['name'] }}</span>
+                                <span class="ark-financial-master-detail__nav-label">{{ $profile['name'] }}</span>
                                 @if ($profile['is_default'])
                                     <span class="badge bg-secondary-lt">Default</span>
                                 @endif
@@ -325,7 +325,7 @@
                 <p class="small text-secondary mt-2 mb-0 d-lg-none">Select a profile above, then edit its components.</p>
             </div>
 
-            <div class="ops-financial-master-detail__editor">
+            <div class="ark-financial-master-detail__editor">
                 @foreach ($profiles as $profileIndex => $profile)
                     <div
                         data-tax-profile-editor="{{ $profile['key'] }}"

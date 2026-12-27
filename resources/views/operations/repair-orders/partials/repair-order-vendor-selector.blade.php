@@ -5,7 +5,7 @@
 @endphp
 
 <div
-    class="ops-fin-dropdown"
+    class="ark-fin-dropdown"
     data-ark-vendor-selector
     x-data="arkVendorSelector({
         selectedId: @js($vendorId ? (int) $vendorId : null),
@@ -23,25 +23,25 @@
     <span class="form-label" id="{{ $controlId }}-label">Vendor</span>
     <button
         type="button"
-        class="ops-fin-dropdown__trigger"
+        class="ark-fin-dropdown__trigger"
         id="{{ $controlId }}-trigger"
         aria-haspopup="listbox"
         :aria-expanded="open.toString()"
         aria-labelledby="{{ $controlId }}-label {{ $controlId }}-trigger"
         @click="toggle()"
     >
-        <span class="ops-fin-dropdown__value" x-text="selectedName || 'Optional — search vendors'"></span>
-        <span class="ops-fin-dropdown__chevron" aria-hidden="true"></span>
+        <span class="ark-fin-dropdown__value" x-text="selectedName || 'Optional — search vendors'"></span>
+        <span class="ark-fin-dropdown__chevron" aria-hidden="true"></span>
     </button>
 
     <div
-        class="ops-fin-dropdown__menu"
+        class="ark-fin-dropdown__menu"
         x-show="open"
         x-cloak
         @click.outside="close()"
         role="listbox"
     >
-        <div class="ops-fin-dropdown__search">
+        <div class="ark-fin-dropdown__search">
             <input
                 type="search"
                 class="form-control form-control-sm"
@@ -54,34 +54,34 @@
                 x-ref="search"
             >
         </div>
-        <div class="ops-fin-dropdown__options">
+        <div class="ark-fin-dropdown__options">
             <button
                 type="button"
-                class="ops-fin-dropdown__option"
+                class="ark-fin-dropdown__option"
                 :class="{ 'is-selected': !selectedId, 'is-active': activeIndex === -1 }"
                 role="option"
                 @click="clearSelection()"
                 @mouseenter="activeIndex = -1"
             >
-                <span class="ops-fin-dropdown__option-label">No Vendor</span>
+                <span class="ark-fin-dropdown__option-label">No Vendor</span>
             </button>
             <template x-for="(vendor, index) in vendors" :key="vendor.id">
                 <button
                     type="button"
-                    class="ops-fin-dropdown__option"
+                    class="ark-fin-dropdown__option"
                     :class="{ 'is-selected': selectedId === vendor.id, 'is-active': activeIndex === index }"
                     role="option"
                     @click="select(vendor)"
                     @mouseenter="activeIndex = index"
                 >
-                    <span class="ops-fin-dropdown__option-label" x-text="vendor.name"></span>
+                    <span class="ark-fin-dropdown__option-label" x-text="vendor.name"></span>
                     <span class="text-secondary small ms-1" x-show="vendor.category_label" x-text="vendor.category_label"></span>
                 </button>
             </template>
-            <div class="ops-fin-dropdown__empty" x-show="!loading && vendors.length === 0 && query.trim() === ''">
+            <div class="ark-fin-dropdown__empty" x-show="!loading && vendors.length === 0 && query.trim() === ''">
                 No vendors yet.
             </div>
-            <div class="ops-fin-dropdown__empty" x-show="!loading && vendors.length === 0 && query.trim() !== ''">
+            <div class="ark-fin-dropdown__empty" x-show="!loading && vendors.length === 0 && query.trim() !== ''">
                 No matches.
             </div>
         </div>

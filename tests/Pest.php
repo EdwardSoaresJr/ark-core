@@ -69,6 +69,11 @@ pest()->extend(TestCase::class)
         // Hosted catalog / FakeStancl fixtures must not leak across Feature files in focused CI.
         clearHostedTenantCatalog();
         FakeStanclTenancy::clear();
+        \App\Ark\Runtime\Database\SchemaPresence::flush();
+
+        if (hostedDragonOverlayRoot() !== null) {
+            migrateHostedDragon();
+        }
 
         if (! Schema::hasTable('shop_settings') || ! Schema::hasColumn('shop_settings', 'shop_timezone')) {
             return;

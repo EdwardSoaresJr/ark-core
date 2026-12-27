@@ -285,7 +285,7 @@ test('applied dragon rewrite appears on the customer estimate portal', function 
     );
 
     $plainToken = str_repeat('d', 64);
-    presentCustomerEstimate($repairOrder);
+    presentCustomerEstimate($ro);
     \App\Ark\Operations\Portal\EstimateAccessToken::createForPlainToken($ro->fresh(), $plainToken);
 
     $this->get(route('portal.estimates.show', ['token' => $plainToken]))

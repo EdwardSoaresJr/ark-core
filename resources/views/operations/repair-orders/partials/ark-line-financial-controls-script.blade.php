@@ -88,7 +88,7 @@ window.arkLineFinancialControls = (config) => ({
             const openPanel = this.openMenu === 'tax'
                 ? root.querySelector('[id$="-tax-list"]')
                 : root.querySelector('[id$="-fee-list"]');
-            const openWrap = openPanel?.closest?.('.ops-fin-dropdown');
+            const openWrap = openPanel?.closest?.('.ark-fin-dropdown');
             if (openWrap instanceof HTMLElement && openWrap.contains(target)) {
                 return;
             }
