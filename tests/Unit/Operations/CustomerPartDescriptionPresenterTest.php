@@ -98,6 +98,13 @@ test('customer part description presenter infers rotor brand from branded pad li
     expect($presenter->present($rotor))->toBe('Import Direct Brake Rotor');
 });
 
+test('customer part description presenter preserves all-caps acronyms in title case labels', function () {
+    $presenter = new CustomerPartDescriptionPresenter;
+
+    expect($presenter->present(partLine(description: 'QA cycle oil filter')))
+        ->toBe('QA Cycle Oil Filter');
+});
+
 test('customer part description presenter leaves non part lines unchanged', function () {
     $presenter = new CustomerPartDescriptionPresenter;
 

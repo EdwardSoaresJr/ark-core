@@ -163,4 +163,9 @@ test('mileage header editor opens without saving and keeps blur-only autosave (#
     assert.match(blade, /@click="open\{\{ \$studly \}\}\(\)"/);
     // Label and value live inside the single trigger button.
     assert.match(blade, /<button[\s\S]*?data-mileage-trigger[\s\S]*?\{\{ \$field\['label'\] \}\}[\s\S]*?x-text="display[\s\S]*?<\/button>/);
+
+    const save = mileageSource.slice(mileageSource.indexOf('async save('));
+    assert.match(save, /liveEstimateVersion\(this\.estimateVersion, this\.estimateVersionField\)/);
+    assert.match(save, /response\.status === 409/);
+    assert.match(mileageSource, /markEstimateRendered/);
 });

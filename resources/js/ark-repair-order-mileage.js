@@ -34,6 +34,45 @@ function worksheetRootData() {
     return window.Alpine?.$data?.(root) ?? null;
 }
 
+function liveEstimateVersion(fallback, fieldName) {
+    const worksheet = worksheetRootData();
+    const candidates = [
+        worksheet?.openedEstimateVersion,
+        fieldName ? document.querySelector(`input[name="${CSS.escape(fieldName)}"]`)?.value : null,
+        fallback,
+    ];
+
+    for (const candidate of candidates) {
+        const parsed = Number.parseInt(String(candidate ?? ''), 10);
+
+        if (Number.isFinite(parsed) && parsed > 0) {
+            return parsed;
+        }
+    }
+
+    return fallback;
+}
+
+function rememberEstimateVersion(version, fieldName) {
+    const worksheet = worksheetRootData();
+
+    if (typeof worksheet?.markEstimateRendered === 'function') {
+        worksheet.markEstimateRendered(version);
+
+        return;
+    }
+
+    if (! fieldName || version === undefined || version === null) {
+        return;
+    }
+
+    document
+        .querySelectorAll(`input[name="${CSS.escape(fieldName)}"]`)
+        .forEach((input) => {
+            input.value = String(version);
+        });
+}
+
 function refreshMileageStatusGates() {
     window.setTimeout(() => {
         const worksheet = worksheetRootData();
@@ -134,6 +173,8 @@ export const arkRepairOrderMileage = (config) => ({
             worksheet.localEstimateWrite = true;
         }
 
+        this.estimateVersion = liveEstimateVersion(this.estimateVersion, this.estimateVersionField);
+
         const body = new FormData();
         body.append('_token', this.csrf);
         body.append('_method', 'PATCH');
@@ -166,6 +207,18 @@ export const arkRepairOrderMileage = (config) => ({
                 return;
             }
 
+            if (response.status === 409) {
+                const payload = await response.json();
+                this.error = payload?.message
+                    ?? 'This estimate changed. Reload before saving mileage.';
+
+                if (payload?.estimate_version) {
+                    this.estimateVersion = payload.estimate_version;
+                }
+
+                return;
+            }
+
             if (! response.ok) {
                 throw new Error('mileage save failed');
             }
@@ -179,12 +232,7 @@ export const arkRepairOrderMileage = (config) => ({
 
             if (payload.estimate_version) {
                 this.estimateVersion = payload.estimate_version;
-
-                document
-                    .querySelectorAll(`input[name="${CSS.escape(this.estimateVersionField)}"]`)
-                    .forEach((input) => {
-                        input.value = payload.estimate_version;
-                    });
+                rememberEstimateVersion(payload.estimate_version, this.estimateVersionField);
             }
 
             refreshMileageStatusGates();

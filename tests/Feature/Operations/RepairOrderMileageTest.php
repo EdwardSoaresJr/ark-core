@@ -42,6 +42,30 @@ test('advisor can edit mileage through direct inline input', function () {
         ->assertSee('165,892');
 });
 
+test('stale mileage save is rejected after the estimate version advances', function () {
+    $this->seed(ArkAuthorizationSeeder::class);
+    $this->actingAs(User::factory()->create()->assignRole(ArkRole::Advisor->value));
+
+    [$repairOrder] = identityHeaderRepairOrderFixture();
+    $openedVersion = app(\App\Ark\Operations\RepairOrders\RepairOrderConcurrency::class)->openedVersion($repairOrder);
+
+    $this->patchJson(route('operations.repair-orders.mileage.update', $repairOrder), [
+        'opened_estimate_version' => $openedVersion,
+        'mileage_in' => 84210,
+    ])->assertOk();
+
+    expect($repairOrder->fresh()->estimate_version)->toBe($openedVersion + 1);
+
+    $this->patchJson(route('operations.repair-orders.mileage.update', $repairOrder), [
+        'opened_estimate_version' => $openedVersion,
+        'mileage_out' => 84210,
+    ])
+        ->assertStatus(409)
+        ->assertJsonPath('conflict', true);
+
+    expect($repairOrder->fresh()->mileage_out)->toBeNull();
+});
+
 test('mileage out cannot be less than mileage in', function () {
     $this->seed(ArkAuthorizationSeeder::class);
     $this->actingAs(User::factory()->create()->assignRole(ArkRole::Advisor->value));
