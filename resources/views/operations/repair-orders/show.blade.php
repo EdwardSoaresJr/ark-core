@@ -1055,6 +1055,13 @@
                         unit_price_override: this.sellEdited ? '1' : '0',
                         description,
                     };
+                    const partSource = this.$el?.querySelector?.('[name="part_source"]')?.value
+                        || this.$el?.closest?.('form')?.querySelector?.('[name="part_source"]')?.value
+                        || '';
+
+                    if (partSource) {
+                        params.part_source = partSource;
+                    }
 
                     if (this.sellEdited || this.pricingMode === 'manual') {
                         params.unit_price = this.sell;

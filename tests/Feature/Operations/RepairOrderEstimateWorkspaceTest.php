@@ -403,6 +403,77 @@ test('part lines persist part source classification and warranty metadata', func
         ->and($line->partMetadataLabels())->toContain('Performance / custom');
 });
 
+test('customer supplied parts do not inherit matrix sell or parts tax unless the sell is overridden', function () {
+    $this->seed(ArkAuthorizationSeeder::class);
+    $this->actingAs(User::factory()->create()->assignRole(ArkRole::Advisor->value));
+
+    ShopSettings::current()->update([
+        'tax_enabled' => true,
+        'parts_taxable' => true,
+        'labor_taxable' => false,
+        'shop_fee_enabled' => false,
+        'parts_matrices' => ShopSettings::DEFAULT_PARTS_MATRICES,
+    ]);
+
+    $repairOrder = repairOrderForEstimateWorkspace();
+    $concern = concernForEstimateWorkspace($repairOrder);
+
+    $preview = $this->postJson(route('operations.repair-orders.lines.pricing-preview', $repairOrder), [
+        'type' => RepairOrderLineType::Part->value,
+        'repair_order_concern_id' => $concern->id,
+        'description' => 'Customer supplied pads',
+        'part_cost' => '80.00',
+        'pricing_mode' => 'matrix',
+        'part_source' => 'customer_supplied',
+    ])->assertOk()->json();
+
+    expect($preview['unit_price_cents'])->toBe(0)
+        ->and($preview['pricing_mode'])->toBe('manual')
+        ->and($preview['matrix_applied'])->toBeFalse();
+
+    $this->post(route('operations.repair-orders.lines.store', $repairOrder), [
+        'repair_order_concern_id' => $concern->id,
+        'type' => RepairOrderLineType::Part->value,
+        'description' => 'Customer supplied pads',
+        'part_cost' => '80.00',
+        'pricing_mode' => 'matrix',
+        'unit_price' => '123.60',
+        'quantity' => '1.00',
+        'part_source' => 'customer_supplied',
+        'customer_part_posture' => 'waiting',
+    ])->assertRedirect(route('operations.repair-orders.show', $repairOrder).'#estimate-lines');
+
+    $line = RepairOrderLine::query()->where('description', 'Customer supplied pads')->firstOrFail();
+
+    expect($line->unit_price_cents)->toBe(0)
+        ->and($line->part_cost_cents)->toBe(8000)
+        ->and($line->part_source)->toBe(PartLineSource::CustomerSupplied)
+        ->and($line->pricing_mode)->toBe('manual');
+
+    $calculator = app(EstimateTotalsCalculator::class);
+    $draft = $calculator->draftTotalsForRead($repairOrder->fresh(['lines', 'concerns']));
+
+    expect($draft->partsCents())->toBe(0)
+        ->and($draft->taxCents())->toBe(0);
+
+    $this->post(route('operations.repair-orders.lines.store', $repairOrder), [
+        'repair_order_concern_id' => $concern->id,
+        'type' => RepairOrderLineType::Part->value,
+        'description' => 'Customer supplied pads handling',
+        'part_cost' => '80.00',
+        'pricing_mode' => 'manual',
+        'unit_price' => '25.00',
+        'unit_price_override' => '1',
+        'quantity' => '1.00',
+        'part_source' => 'customer_supplied',
+        'customer_part_posture' => 'waiting',
+    ])->assertRedirect();
+
+    $override = RepairOrderLine::query()->where('description', 'Customer supplied pads handling')->firstOrFail();
+
+    expect($override->unit_price_cents)->toBe(2500);
+});
+
 test('core part lines always save the old part on store and update', function () {
     $this->seed(ArkAuthorizationSeeder::class);
     $this->actingAs(User::factory()->create()->assignRole(ArkRole::Advisor->value));
