@@ -115,6 +115,7 @@ test('station dashboard rejects staff Sanctum tokens', function (): void {
 });
 
 test('station dashboard rejects Dragon machine tokens', function (): void {
+    requireHostedDragon();
     $issued = DragonServiceToken::issue('test-dragon', 'test.demo-auto.local');
 
     $this->withToken($issued['plain_text'])
@@ -229,6 +230,8 @@ test('station me returns device name without token secrets', function (): void {
 });
 
 test('station token can start a hosted Dragon conversation without a staff PAT', function (): void {
+    requireHostedDragon();
+    migrateHostedDragon();
     config(['dragon.provider' => 'fake']);
     $fake = app(FakeDragonProvider::class);
     $fake->script = [
@@ -254,6 +257,8 @@ test('station token cannot post the dashboard', function (): void {
 });
 
 test('staff Sanctum cannot use the station Dragon chat route', function (): void {
+    requireHostedDragon();
+    migrateHostedDragon();
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
 
     $this->withToken($advisor->createToken('desk')->plainTextToken)
@@ -262,6 +267,8 @@ test('staff Sanctum cannot use the station Dragon chat route', function (): void
 });
 
 test('station Dragon conversation_id continues the same hosted thread', function (): void {
+    requireHostedDragon();
+    migrateHostedDragon();
     config(['dragon.provider' => 'fake']);
     $fake = app(FakeDragonProvider::class);
     $fake->script = [
@@ -296,6 +303,8 @@ test('station Dragon conversation_id continues the same hosted thread', function
 });
 
 test('station Dragon keeps the live Glass thread even without conversation_id', function (): void {
+    requireHostedDragon();
+    migrateHostedDragon();
     config(['dragon.provider' => 'fake']);
     $fake = app(FakeDragonProvider::class);
     $fake->script = [
@@ -323,6 +332,8 @@ test('station Dragon keeps the live Glass thread even without conversation_id', 
 });
 
 test('dragon service principal cannot use station Ask Dragon', function (): void {
+    requireHostedDragon();
+    migrateHostedDragon();
     $issued = DragonServiceToken::issue('test-dragon', 'test.demo-auto.local');
 
     $this->withToken($issued['plain_text'])
@@ -331,6 +342,8 @@ test('dragon service principal cannot use station Ask Dragon', function (): void
 });
 
 test('Dragon unavailable returns 503 and the glass dashboard still loads', function (): void {
+    requireHostedDragon();
+    migrateHostedDragon();
     config(['dragon.provider' => 'fake']);
     $fake = app(FakeDragonProvider::class);
     $fake->unavailable = true;
@@ -350,6 +363,8 @@ test('Dragon unavailable returns 503 and the glass dashboard still loads', funct
 });
 
 test('station Ask Dragon can answer an open-RO count without a staff PAT', function (): void {
+    requireHostedDragon();
+    migrateHostedDragon();
     stationOpenRo(RepairOrderStatus::InProgress);
     stationOpenRo(RepairOrderStatus::WaitingApproval);
 
@@ -577,6 +592,8 @@ test('completing an advisor task does not change repair order status', function 
 });
 
 test('advisor_tasks.query tool is read only', function (): void {
+    requireHostedDragon();
+    migrateHostedDragon();
     $tool = app(AdvisorTasksQueryTool::class);
     $result = $tool->invoke([]);
 

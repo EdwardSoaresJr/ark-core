@@ -165,6 +165,8 @@ test('mark arrived does not rewrite waiting parts', function (): void {
 });
 
 test('dragon can read appointments and cannot write through the tool', function (): void {
+    requireHostedDragon();
+    migrateHostedDragon();
     $advisor = actingAsLearnCurrentAdvisor();
     [$repairOrder] = scheduleTestRepairOrder();
     $this->actingAs($advisor)->post(route('operations.repair-orders.appointments.store', $repairOrder), [

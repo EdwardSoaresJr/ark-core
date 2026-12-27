@@ -174,6 +174,7 @@ test('desk follow-up and handled use advisor_tasks and CallSession.worked_at', f
 });
 
 test('desk dragon uses staff hosted chat and stays useful when Dragon is down', function (): void {
+    requireHostedDragon();
     [$user, $token] = deskAdvisor();
     $fake = app(FakeDragonProvider::class);
     $fake->script = [

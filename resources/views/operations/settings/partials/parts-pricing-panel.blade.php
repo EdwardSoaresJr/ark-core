@@ -21,7 +21,7 @@
 @endphp
 
 <style>
-    .ops-parts-pricing-status {
+    .ark-parts-pricing-status {
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 0;
@@ -30,21 +30,21 @@
         background: var(--tblr-bg-surface, #fff);
         margin-bottom: 1rem;
     }
-    .ops-parts-pricing-status__cell {
+    .ark-parts-pricing-status__cell {
         padding: .85rem 1rem;
         min-width: 0;
     }
-    .ops-parts-pricing-status__cell + .ops-parts-pricing-status__cell {
+    .ark-parts-pricing-status__cell + .ark-parts-pricing-status__cell {
         border-left: 1px solid var(--tblr-border-color);
     }
-    .ops-parts-pricing-status__label {
+    .ark-parts-pricing-status__label {
         font-size: .7rem;
         font-weight: 650;
         letter-spacing: .04em;
         text-transform: uppercase;
         color: var(--tblr-secondary);
     }
-    .ops-parts-pricing-dot {
+    .ark-parts-pricing-dot {
         display: inline-block;
         width: .55rem;
         height: .55rem;
@@ -52,30 +52,30 @@
         background: #2fb344;
         margin-right: .35rem;
     }
-    .ops-parts-pricing-dot.is-draft { background: #f59f00; }
-    .ops-parts-pricing-dot.is-unsaved { background: #d63939; }
-    .ops-parts-pricing-groupbar {
+    .ark-parts-pricing-dot.is-draft { background: #f59f00; }
+    .ark-parts-pricing-dot.is-unsaved { background: #d63939; }
+    .ark-parts-pricing-groupbar {
         display: flex;
         flex-wrap: wrap;
         gap: .75rem 1rem;
         align-items: flex-end;
         margin-bottom: 1rem;
     }
-    .ops-parts-pricing-groupbar .form-select { min-width: 12rem; }
-    .ops-parts-pricing-config {
+    .ark-parts-pricing-groupbar .form-select { min-width: 12rem; }
+    .ark-parts-pricing-config {
         display: grid;
         grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
         gap: 1rem;
         align-items: start;
     }
-    .ops-parts-pricing-surface {
+    .ark-parts-pricing-surface {
         border: 1px solid var(--tblr-border-color);
         border-radius: .5rem;
         background: var(--tblr-bg-surface, #fff);
         padding: 1rem 1.1rem;
         min-width: 0;
     }
-    .ops-parts-pricing-kpis {
+    .ark-parts-pricing-kpis {
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: .75rem;
@@ -84,13 +84,13 @@
         padding: .85rem;
         margin: .75rem 0;
     }
-    .ops-parts-pricing-kpis strong {
+    .ark-parts-pricing-kpis strong {
         display: block;
         font-size: 1.55rem;
         letter-spacing: -.03em;
         line-height: 1.2;
     }
-    .ops-parts-pricing-footer {
+    .ark-parts-pricing-footer {
         position: sticky;
         bottom: 0;
         z-index: 4;
@@ -105,28 +105,28 @@
         border-radius: .5rem;
         background: color-mix(in srgb, var(--tblr-bg-surface, #fff) 94%, transparent);
     }
-    .ops-parts-pricing-chart {
+    .ark-parts-pricing-chart {
         width: 100%;
         height: auto;
         max-height: 16.5rem;
         color: var(--tblr-primary, #206bc4);
     }
     @media (max-width: 1199.98px) {
-        .ops-parts-pricing-status,
-        .ops-parts-pricing-config,
-        .ops-parts-pricing-kpis {
+        .ark-parts-pricing-status,
+        .ark-parts-pricing-config,
+        .ark-parts-pricing-kpis {
             grid-template-columns: 1fr;
         }
-        .ops-parts-pricing-status__cell + .ops-parts-pricing-status__cell {
+        .ark-parts-pricing-status__cell + .ark-parts-pricing-status__cell {
             border-left: 0;
             border-top: 1px solid var(--tblr-border-color);
         }
     }
-    .ops-parts-pricing-chart text {
+    .ark-parts-pricing-chart text {
         fill: var(--tblr-secondary);
         font-size: 12px;
     }
-    .ops-parts-pricing-calculated {
+    .ark-parts-pricing-calculated {
         background: var(--tblr-bg-surface-secondary, #f6f8fb);
         color: var(--tblr-secondary);
         border-radius: 0.25rem;
@@ -134,44 +134,44 @@
         display: inline-block;
         min-width: 4.5rem;
     }
-    .ops-parts-pricing-adjustment-example {
+    .ark-parts-pricing-adjustment-example {
         max-width: 28rem;
     }
-    .ops-parts-pricing-adjustment-example table {
+    .ark-parts-pricing-adjustment-example table {
         margin-bottom: 0.35rem;
     }
-    .ops-parts-pricing-adjustment-example th,
-    .ops-parts-pricing-adjustment-example td {
+    .ark-parts-pricing-adjustment-example th,
+    .ark-parts-pricing-adjustment-example td {
         padding: 0.2rem 0.45rem;
         white-space: nowrap;
     }
-    .ops-parts-pricing-adjustment-help .ops-help-tip__content {
+    .ark-parts-pricing-adjustment-help .ark-help-tip__content {
         max-width: 20rem;
     }
-    .ops-parts-pricing-adjustment-help .ops-help-tip__content ul {
+    .ark-parts-pricing-adjustment-help .ark-help-tip__content ul {
         margin: 0.4rem 0;
         padding-left: 1.1rem;
     }
-    .ops-parts-pricing-rules-detail .table-responsive {
+    .ark-parts-pricing-rules-detail .table-responsive {
         max-width: 100%;
     }
-    .ops-parts-pricing-rules-detail .form-control-sm {
+    .ark-parts-pricing-rules-detail .form-control-sm {
         min-width: 4.75rem;
     }
-    .ops-parts-pricing-rules-detail {
+    .ark-parts-pricing-rules-detail {
         min-width: 0;
     }
-    .ops-parts-category-drawer {
+    .ark-parts-category-drawer {
         position: fixed;
         inset: 0;
         z-index: 1050;
     }
-    .ops-parts-category-drawer__backdrop {
+    .ark-parts-category-drawer__backdrop {
         position: absolute;
         inset: 0;
         background: rgb(15 23 42 / 0.35);
     }
-    .ops-parts-category-drawer__panel {
+    .ark-parts-category-drawer__panel {
         position: absolute;
         top: 0;
         right: 0;
@@ -182,38 +182,38 @@
         display: flex;
         flex-direction: column;
     }
-    .ops-parts-category-drawer__body {
+    .ark-parts-category-drawer__body {
         overflow: auto;
         padding: 1rem;
         flex: 1 1 auto;
     }
     @media (max-width: 767.98px) {
-        .ops-parts-category-drawer__panel {
+        .ark-parts-category-drawer__panel {
             width: 100%;
         }
     }
-    .ops-parts-pricing-chart .axis {
+    .ark-parts-pricing-chart .axis {
         stroke: var(--tblr-border-color);
         stroke-width: 1;
     }
-    .ops-parts-pricing-chart .baseline {
+    .ark-parts-pricing-chart .baseline {
         fill: none;
         stroke: var(--tblr-secondary);
         stroke-width: 2;
         stroke-dasharray: 4 3;
     }
-    .ops-parts-pricing-chart .active {
+    .ark-parts-pricing-chart .active {
         fill: none;
         stroke: #6c757d;
         stroke-width: 2;
         stroke-dasharray: 2 3;
     }
-    .ops-parts-pricing-chart .adjusted {
+    .ark-parts-pricing-chart .adjusted {
         fill: none;
         stroke: currentColor;
         stroke-width: 2.5;
     }
-    .ops-parts-pricing-legend {
+    .ark-parts-pricing-legend {
         display: inline-block;
         width: 1.25rem;
         height: 0;
@@ -221,11 +221,11 @@
         margin-right: 0.35rem;
         vertical-align: middle;
     }
-    .ops-parts-pricing-legend.baseline {
+    .ark-parts-pricing-legend.baseline {
         border-top-style: dashed;
         color: var(--tblr-secondary);
     }
-    .ops-parts-pricing-legend.active {
+    .ark-parts-pricing-legend.active {
         border-top-style: dotted;
         color: var(--tblr-secondary);
     }
@@ -263,14 +263,14 @@
         </div>
     </div>
 
-    <div class="ops-parts-pricing-status" role="status">
-        <div class="ops-parts-pricing-status__cell">
-            <div class="ops-parts-pricing-status__label"><span class="ops-parts-pricing-dot" aria-hidden="true"></span>Active Pricing · <span x-text="strategy.defaultName || 'Parts'"></span></div>
+    <div class="ark-parts-pricing-status" role="status">
+        <div class="ark-parts-pricing-status__cell">
+            <div class="ark-parts-pricing-status__label"><span class="ark-parts-pricing-dot" aria-hidden="true"></span>Active Pricing · <span x-text="strategy.defaultName || 'Parts'"></span></div>
             <strong x-text="activeStrategyLabel()"></strong>
             <div class="small text-secondary">Used on new part lines today</div>
         </div>
-        <div class="ops-parts-pricing-status__cell">
-            <div class="ops-parts-pricing-status__label"><span class="ops-parts-pricing-dot" :class="hasUnsavedEdits() ? 'is-unsaved' : 'is-draft'" aria-hidden="true"></span><span x-text="hasUnsavedEdits() ? 'Unsaved Changes' : 'Saved Draft'"></span> · <span x-text="strategy.defaultName || 'Parts'"></span></div>
+        <div class="ark-parts-pricing-status__cell">
+            <div class="ark-parts-pricing-status__label"><span class="ark-parts-pricing-dot" :class="hasUnsavedEdits() ? 'is-unsaved' : 'is-draft'" aria-hidden="true"></span><span x-text="hasUnsavedEdits() ? 'Unsaved Changes' : 'Saved Draft'"></span> · <span x-text="strategy.defaultName || 'Parts'"></span></div>
             <strong x-text="draftStrategyLabel()"></strong>
             <div class="small text-secondary" x-text="hasUnsavedEdits() ? 'Unsaved edits are not stored until Save Draft.' : 'Drafts do not change live prices.'"></div>
         </div>
@@ -323,7 +323,7 @@
     @endforeach
 
     <section id="parts-pricing-panel-rules" role="tabpanel" aria-labelledby="parts-pricing-tab-rules" x-show="pricingTab === 'rules'" data-parts-pricing-rules>
-        <div class="ops-parts-pricing-rules-detail">
+        <div class="ark-parts-pricing-rules-detail">
             <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
                 <div>
                     <h3 class="h3 mb-1">Configure Pricing Rules</h3>
@@ -331,7 +331,7 @@
                 </div>
             </div>
 
-            <div class="ops-parts-pricing-groupbar">
+            <div class="ark-parts-pricing-groupbar">
                 <div>
                     <label class="form-label" for="parts-pricing-group">
                         Pricing Group
@@ -357,8 +357,8 @@
                 </div>
             </div>
 
-            <div class="ops-parts-pricing-config mb-3">
-                <div class="ops-parts-pricing-surface">
+            <div class="ark-parts-pricing-config mb-3">
+                <div class="ark-parts-pricing-surface">
                     <div class="mb-3">
                         <label class="form-label" for="parts-pricing-method">
                             Pricing Method
@@ -412,7 +412,7 @@
                     <div x-show="method === 'progressive'" x-cloak>
                         <label class="form-label" for="parts-pricing-adjustment">
                             Gross Profit Adjustment
-                            <x-operations.question-help class="ops-parts-pricing-adjustment-help" label="Gross Profit Adjustment" :learn-more="$partsPricingLearnMore">
+                            <x-operations.question-help class="ark-parts-pricing-adjustment-help" label="Gross Profit Adjustment" :learn-more="$partsPricingLearnMore">
                                 Adjust how much gross profit you earn from your selected pricing curve without changing its reference points.
                                 <ul>
                                     <li>100% — Keep the original gross profit.</li>
@@ -433,7 +433,7 @@
                     </div>
                 </div>
 
-                <div class="ops-parts-pricing-surface">
+                <div class="ark-parts-pricing-surface">
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                         <div class="fw-medium">
                             Live Price Preview
@@ -444,7 +444,7 @@
                             <input id="parts-pricing-rules-cost" class="form-control form-control-sm" style="width: 6.5rem;" inputmode="decimal" x-model="previewCost" @input="queuePreview(); queuePartPreview()">
                         </label>
                     </div>
-                    <div class="ops-parts-pricing-kpis">
+                    <div class="ark-parts-pricing-kpis">
                         <div>
                             <div class="small text-secondary">Active Selling Price</div>
                             <strong x-text="money(partPreview?.current?.suggested_price_cents)"></strong>
@@ -488,7 +488,7 @@
                             </tbody>
                         </table>
                     </div>
-                    <div class="ops-parts-pricing-adjustment-example" x-show="method === 'progressive' && adjustmentExample" x-cloak>
+                    <div class="ark-parts-pricing-adjustment-example" x-show="method === 'progressive' && adjustmentExample" x-cloak>
                         <div class="table-responsive">
                             <table class="table table-sm table-borderless mb-1">
                                 <thead>
@@ -518,7 +518,7 @@
                 </div>
             </div>
 
-            <div class="ops-parts-pricing-surface mb-3" x-show="curve.length" x-cloak>
+            <div class="ark-parts-pricing-surface mb-3" x-show="curve.length" x-cloak>
                 <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
                     <div>
                         <div class="fw-medium">Pricing Curve</div>
@@ -539,11 +539,11 @@
                     </div>
                 </div>
                 <div class="d-flex flex-wrap gap-3 small text-secondary mb-1">
-                    <span x-show="method === 'progressive'"><span class="ops-parts-pricing-legend baseline"></span> Baseline</span>
-                    <span><span class="ops-parts-pricing-legend adjusted"></span> Draft</span>
-                    <span x-show="activeCurve.length"><span class="ops-parts-pricing-legend active"></span> Active</span>
+                    <span x-show="method === 'progressive'"><span class="ark-parts-pricing-legend baseline"></span> Baseline</span>
+                    <span><span class="ark-parts-pricing-legend adjusted"></span> Draft</span>
+                    <span x-show="activeCurve.length"><span class="ark-parts-pricing-legend active"></span> Active</span>
                 </div>
-                <svg class="ops-parts-pricing-chart" viewBox="0 0 640 250" role="img" :aria-label="'Pricing Chart for ' + (currentMatrix()?.name || 'The Selected Group')">
+                <svg class="ark-parts-pricing-chart" viewBox="0 0 640 250" role="img" :aria-label="'Pricing Chart for ' + (currentMatrix()?.name || 'The Selected Group')">
                     <line class="axis" x1="78" y1="16" x2="78" y2="196"></line>
                     <line class="axis" x1="78" y1="196" x2="612" y2="196"></line>
                     <text x="72" y="20" text-anchor="end" x-text="chartMaxValueLabel()"></text>
@@ -568,7 +568,7 @@
                 </div>
             </div>
 
-            <details class="ops-parts-pricing-surface mb-3" x-show="method === 'matrix'" x-cloak open>
+            <details class="ark-parts-pricing-surface mb-3" x-show="method === 'matrix'" x-cloak open>
                 <summary class="fw-medium">Draft Cost Brackets</summary>
                 <p class="small text-secondary mt-2">Markup is what you set. Margin is calculated from that markup. These brackets stay unpublished until activation.</p>
                 <div class="d-flex justify-content-end mb-2">
@@ -591,7 +591,7 @@
                                     <td><input class="form-control form-control-sm" inputmode="decimal" x-model="row.min_cost" @input="queuePreview()" :aria-label="'Bracket Start ' + (index + 1)"></td>
                                     <td><input class="form-control form-control-sm" inputmode="decimal" x-model="row.max_cost" @input="queuePreview()" :aria-label="'Bracket End ' + (index + 1)"></td>
                                     <td><input class="form-control form-control-sm" inputmode="decimal" x-model="row.markup_percentage" @input="queuePreview()" :aria-label="'Bracket Markup ' + (index + 1)"></td>
-                                    <td><span class="ops-parts-pricing-calculated" x-text="bracketMargin(row)"></span></td>
+                                    <td><span class="ark-parts-pricing-calculated" x-text="bracketMargin(row)"></span></td>
                                     <td class="text-end">
                                         <button type="button" class="btn btn-sm btn-outline-secondary" @click="removeDraftRow(index)" :disabled="draftRows.length <= 1">Remove</button>
                                     </td>
@@ -602,7 +602,7 @@
                 </div>
             </details>
 
-            <details class="ops-parts-pricing-surface mb-3" x-show="method === 'progressive'" x-cloak open>
+            <details class="ark-parts-pricing-surface mb-3" x-show="method === 'progressive'" x-cloak open>
                 <summary class="fw-medium">Reference Points</summary>
                 <p class="small text-secondary mt-2">
                     Reference points are example selling prices at selected costs. ARK interpolates between them. They are not brackets.
@@ -629,10 +629,10 @@
                                 <tr>
                                     <td><input class="form-control form-control-sm" inputmode="decimal" x-model="point.cost" @input="queuePreview()" :aria-label="'Acquisition Cost ' + (index + 1)"></td>
                                     <td><input class="form-control form-control-sm" inputmode="decimal" x-model="point.sell" @input="queuePreview()" :aria-label="'Baseline Selling Price ' + (index + 1)"></td>
-                                    <td><span class="ops-parts-pricing-calculated" x-text="adjustedSell(point, index)"></span></td>
-                                    <td><span class="ops-parts-pricing-calculated" x-text="adjustedProfit(point, index)"></span></td>
-                                    <td><span class="ops-parts-pricing-calculated" x-text="adjustedMargin(point, index)"></span></td>
-                                    <td><span class="ops-parts-pricing-calculated" x-text="adjustedMarkup(point, index)"></span></td>
+                                    <td><span class="ark-parts-pricing-calculated" x-text="adjustedSell(point, index)"></span></td>
+                                    <td><span class="ark-parts-pricing-calculated" x-text="adjustedProfit(point, index)"></span></td>
+                                    <td><span class="ark-parts-pricing-calculated" x-text="adjustedMargin(point, index)"></span></td>
+                                    <td><span class="ark-parts-pricing-calculated" x-text="adjustedMarkup(point, index)"></span></td>
                                     <td class="text-end">
                                         <button type="button" class="btn btn-sm btn-outline-secondary" @click="removePoint(index)" :disabled="points.length <= 2">Remove</button>
                                     </td>
@@ -644,7 +644,7 @@
                 <p class="small text-secondary mt-1 mb-0">Gross profit, margin, and markup above use the adjusted selling price.</p>
             </details>
 
-            <div class="ops-parts-pricing-footer">
+            <div class="ark-parts-pricing-footer">
                 <span class="small text-secondary" x-text="draftStatusLabel()"></span>
                 <div class="d-flex flex-wrap gap-2">
                     <button type="button" class="btn btn-outline-secondary" @click="saveDraft()">Save Draft</button>
@@ -654,14 +654,14 @@
         </div>
     </section>
 
-    <div class="ops-parts-category-drawer" x-show="manageGroupsOpen" x-cloak @keydown.escape.window="manageGroupsOpen = false">
-        <div class="ops-parts-category-drawer__backdrop" @click="manageGroupsOpen = false"></div>
-        <div class="ops-parts-category-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="parts-manage-groups-title">
+    <div class="ark-parts-category-drawer" x-show="manageGroupsOpen" x-cloak @keydown.escape.window="manageGroupsOpen = false">
+        <div class="ark-parts-category-drawer__backdrop" @click="manageGroupsOpen = false"></div>
+        <div class="ark-parts-category-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="parts-manage-groups-title">
             <div class="d-flex justify-content-between align-items-center border-bottom p-3">
                 <h2 class="h3 mb-0" id="parts-manage-groups-title">Manage Pricing Groups</h2>
                 <button type="button" class="btn btn-sm btn-outline-secondary" @click="manageGroupsOpen = false">Close</button>
             </div>
-            <div class="ops-parts-category-drawer__body">
+            <div class="ark-parts-category-drawer__body">
                 <p class="small text-secondary">Rename groups, choose the default, or delete a group that is not the default. Edit prices in Pricing Rules. Group names and the default do not change live bracket prices by themselves.</p>
                 <template x-for="matrix in matrices" :key="'manage-' + matrix.key">
                     <div class="border rounded p-3 mb-2">
@@ -774,14 +774,14 @@
             <button type="button" class="btn btn-outline-primary" @click="setPricingTab('review')">Review & Activate</button>
         </div>
 
-        <div class="ops-parts-category-drawer" x-show="editingCategory()" x-cloak @keydown.escape.window="cancelCategoryEdit()">
-            <div class="ops-parts-category-drawer__backdrop" @click="cancelCategoryEdit()"></div>
-            <div class="ops-parts-category-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="parts-category-editor-title">
+        <div class="ark-parts-category-drawer" x-show="editingCategory()" x-cloak @keydown.escape.window="cancelCategoryEdit()">
+            <div class="ark-parts-category-drawer__backdrop" @click="cancelCategoryEdit()"></div>
+            <div class="ark-parts-category-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="parts-category-editor-title">
                 <div class="d-flex justify-content-between align-items-center border-bottom p-3">
                     <h2 class="h3 mb-0" id="parts-category-editor-title" x-text="editingCategory()?.name"></h2>
                     <button type="button" class="btn btn-sm btn-outline-secondary" @click="cancelCategoryEdit()">Close</button>
                 </div>
-                <div class="ops-parts-category-drawer__body">
+                <div class="ark-parts-category-drawer__body">
                     <div class="mb-3">
                         <label class="form-label" for="parts-category-edit-name">Category Name</label>
                         <input id="parts-category-edit-name" class="form-control" :value="editingCategory()?.name" @input="updateEditingCategory('name', $event.target.value)">
@@ -877,7 +877,7 @@
                                             <tr>
                                                 <td><input class="form-control form-control-sm" inputmode="decimal" :value="point.cost" @input="updateEditingPoint(pointIndex, 'cost', $event.target.value)" :aria-label="'Acquisition Cost ' + (pointIndex + 1)"></td>
                                                 <td><input class="form-control form-control-sm" inputmode="decimal" :value="point.sell" @input="updateEditingPoint(pointIndex, 'sell', $event.target.value)" :aria-label="'Baseline Selling Price ' + (pointIndex + 1)"></td>
-                                                <td><span class="ops-parts-pricing-calculated" x-text="categoryAdjustedSell(point, pointIndex)"></span></td>
+                                                <td><span class="ark-parts-pricing-calculated" x-text="categoryAdjustedSell(point, pointIndex)"></span></td>
                                                 <td class="text-end">
                                                     <button type="button" class="btn btn-sm btn-outline-secondary" @click="removeEditingPoint(pointIndex)" :disabled="(editingCategory()?.progressive_points || []).length <= 2">Remove</button>
                                                 </td>

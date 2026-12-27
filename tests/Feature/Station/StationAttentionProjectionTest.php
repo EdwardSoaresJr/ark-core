@@ -253,6 +253,8 @@ test('station dashboard serves attention rows and coming in without dragon', fun
 });
 
 test('hosted attention nudge uses snapshot only and failure does not break dashboard', function (): void {
+    requireHostedDragon();
+    migrateHostedDragon();
     config()->set('dragon.hosted_chat_enabled', true);
 
     $issued = StationDeviceToken::issue('front-counter-glass', 'test.demo-auto.local');

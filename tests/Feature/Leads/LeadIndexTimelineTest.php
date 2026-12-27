@@ -33,7 +33,17 @@ test('lead-linked inbox context shows check in and disposal actions', function (
         ->assertSee('Check In', false)
         ->assertSee('Website Lead', false)
         ->assertSee('lead_id='.$lead->id, false)
-        ->assertSee('Mark as Spam', false);
+        ->assertSee('Mark as Spam', false)
+        ->assertSee('data-comms-lead-actions', false)
+        ->assertSee('Mark Contacted', false)
+        ->assertSee('Mark Lost', false)
+        ->assertSee('Mark Spam', false);
+
+    $this->actingAs($advisor)
+        ->patch(route('operations.leads.state', $lead), ['state' => LeadState::Contacted->value])
+        ->assertRedirect();
+
+    expect($lead->fresh()->state)->toBe(LeadState::Contacted);
 });
 
 test('leads index redirects instead of rendering timeline drawer', function (): void {

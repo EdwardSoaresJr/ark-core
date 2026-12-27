@@ -8961,7 +8961,7 @@
         color: theme('colors.red.700');
     }
 
-    .ops-help-tip {
+    .ark-help-tip {
         position: relative;
         display: inline-flex;
         flex-shrink: 0;
@@ -8970,7 +8970,7 @@
         outline: none;
     }
 
-    .ops-help-tip__trigger {
+    .ark-help-tip__trigger {
         display: inline-flex;
         height: 0.875rem;
         width: 0.875rem;
@@ -8986,14 +8986,14 @@
         cursor: help;
     }
 
-    .ops-help-tip:hover .ops-help-tip__trigger,
-    .ops-help-tip:focus-visible .ops-help-tip__trigger {
+    .ark-help-tip:hover .ark-help-tip__trigger,
+    .ark-help-tip:focus-visible .ark-help-tip__trigger {
         border-color: theme('colors.slate.400');
         color: theme('colors.slate.700');
         background: theme('colors.slate.50');
     }
 
-    .ops-help-tip__content {
+    .ark-help-tip__content {
         position: absolute;
         right: 0;
         top: calc(100% + 0.3125rem);
@@ -9014,13 +9014,13 @@
         text-align: left;
     }
 
-    .ops-help-tip__content--list {
+    .ark-help-tip__content--list {
         max-width: 19rem;
         padding: 0.5625rem 0.6875rem;
         white-space: normal;
     }
 
-    .ops-help-tip__title {
+    .ark-help-tip__title {
         margin: 0 0 0.4375rem;
         color: rgb(148 163 184);
         font-size: 0.5625rem;
@@ -9030,7 +9030,7 @@
         text-transform: uppercase;
     }
 
-    .ops-help-tip__list {
+    .ark-help-tip__list {
         display: grid;
         gap: 0.4375rem;
         margin: 0;
@@ -9038,64 +9038,64 @@
         list-style: none;
     }
 
-    .ops-help-tip__item {
+    .ark-help-tip__item {
         display: grid;
         gap: 0.125rem;
         padding-top: 0.4375rem;
         border-top: 1px solid rgb(51 65 85);
     }
 
-    .ops-help-tip__item:first-child {
+    .ark-help-tip__item:first-child {
         padding-top: 0;
         border-top: 0;
     }
 
-    .ops-help-tip__term {
+    .ark-help-tip__term {
         color: theme('colors.white');
         font-size: 0.6875rem;
         font-weight: 800;
         line-height: 1.2;
     }
 
-    .ops-help-tip__detail {
+    .ark-help-tip__detail {
         color: rgb(203 213 225);
         font-size: 0.6875rem;
         font-weight: 500;
         line-height: 1.4;
     }
 
-    .ops-help-tip:hover,
-    .ops-help-tip:focus-within {
+    .ark-help-tip:hover,
+    .ark-help-tip:focus-within {
         z-index: 50;
     }
 
-    .ops-help-tip--align-start .ops-help-tip__content,
-    .ops-scope-header-toolbar .ops-help-tip__content {
+    .ark-help-tip--align-start .ark-help-tip__content,
+    .ops-scope-header-toolbar .ark-help-tip__content {
         left: 0;
         right: auto;
     }
 
-    .ops-help-tip--align-end .ops-help-tip__content {
+    .ark-help-tip--align-end .ark-help-tip__content {
         left: auto;
         right: 0;
     }
 
-    .ops-help-tip:hover .ops-help-tip__content,
-    .ops-help-tip:focus-within .ops-help-tip__content {
+    .ark-help-tip:hover .ark-help-tip__content,
+    .ark-help-tip:focus-within .ark-help-tip__content {
         display: block;
     }
 
-    .ops-help-tip--above .ops-help-tip__content {
+    .ark-help-tip--above .ark-help-tip__content {
         top: auto;
         bottom: calc(100% + 0.3125rem);
     }
 
-    .ops-help-tip--interactive .ops-help-tip__trigger {
+    .ark-help-tip--interactive .ark-help-tip__trigger {
         padding: 0;
         cursor: pointer;
     }
 
-    .ops-help-tip--interactive .ops-help-tip__content {
+    .ark-help-tip--interactive .ark-help-tip__content {
         pointer-events: auto;
         max-width: min(18rem, calc(100vw - 1.5rem));
         text-transform: none;
@@ -9103,13 +9103,13 @@
         font-weight: 400;
     }
 
-    .ops-help-tip--interactive.is-open .ops-help-tip__content,
-    .ops-help-tip--interactive:focus-within .ops-help-tip__content {
+    .ark-help-tip--interactive.is-open .ark-help-tip__content,
+    .ark-help-tip--interactive:focus-within .ark-help-tip__content {
         display: block;
     }
 
-    .ops-help-tip__more,
-    .ops-help-tip__close {
+    .ark-help-tip__more,
+    .ark-help-tip__close {
         display: inline-block;
         margin-top: 0.4375rem;
         color: rgb(191 219 254);
@@ -9117,7 +9117,7 @@
         font-weight: 700;
     }
 
-    .ops-help-tip__close {
+    .ark-help-tip__close {
         margin-left: 0.75rem;
         border: 0;
         background: transparent;
@@ -9415,13 +9415,13 @@
         color: rgb(241 245 249);
     }
 
-    .ops-worksheet-concern:has(.ops-help-tip:hover),
-    .ops-worksheet-concern:has(.ops-help-tip:focus-within),
+    .ops-worksheet-concern:has(.ark-help-tip:hover),
+    .ops-worksheet-concern:has(.ark-help-tip:focus-within),
     .ops-worksheet-concern:has(.ops-inspect-popover:hover),
     .ops-worksheet-concern:has(.ops-inspect-popover--open),
     .ops-worksheet-concern:has(.ops-scope-more[open]),
-    .ops-review-concern:has(.ops-help-tip:hover),
-    .ops-review-concern:has(.ops-help-tip:focus-within),
+    .ops-review-concern:has(.ark-help-tip:hover),
+    .ops-review-concern:has(.ark-help-tip:focus-within),
     .ops-review-concern:has(.ops-inspect-popover:hover),
     .ops-review-concern:has(.ops-inspect-popover--open) {
         z-index: 20;
@@ -9431,24 +9431,24 @@
         z-index: 40;
     }
 
-    .ops-intent-group:has(.ops-help-tip:hover),
-    .ops-intent-group:has(.ops-help-tip:focus-within),
+    .ops-intent-group:has(.ark-help-tip:hover),
+    .ops-intent-group:has(.ark-help-tip:focus-within),
     .ops-intent-group:has(.ops-inspect-popover:hover),
     .ops-intent-group:has(.ops-inspect-popover--open) {
         z-index: 18;
         overflow: visible;
     }
 
-    .ops-worksheet-concern-header:has(.ops-help-tip:hover),
-    .ops-worksheet-concern-header:has(.ops-help-tip:focus-within),
-    .ops-review-concern-header:has(.ops-help-tip:hover),
-    .ops-review-concern-header:has(.ops-help-tip:focus-within) {
+    .ops-worksheet-concern-header:has(.ark-help-tip:hover),
+    .ops-worksheet-concern-header:has(.ark-help-tip:focus-within),
+    .ops-review-concern-header:has(.ark-help-tip:hover),
+    .ops-review-concern-header:has(.ark-help-tip:focus-within) {
         z-index: 3;
         overflow: visible;
     }
 
-    .ops-scope-header-toolbar:has(.ops-help-tip:hover),
-    .ops-scope-header-toolbar:has(.ops-help-tip:focus-within) {
+    .ops-scope-header-toolbar:has(.ark-help-tip:hover),
+    .ops-scope-header-toolbar:has(.ark-help-tip:focus-within) {
         overflow: visible;
     }
 
