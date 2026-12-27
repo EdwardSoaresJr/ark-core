@@ -6,6 +6,7 @@ use App\Ark\Operations\Documents\EstimateDocument;
 use App\Ark\Operations\Documents\PdfRenderer;
 use App\Ark\Operations\Messaging\PhoneSmsCapability;
 use App\Ark\Operations\Messaging\ReviewRequestAuthority;
+use App\Ark\Operations\Messaging\ReviewRequestProjection;
 use App\Ark\Operations\RepairOrders\RepairOrderConcurrency;
 use App\Ark\Operations\RepairOrders\RepairOrderStatus;
 use App\Ark\Operations\Settings\ShopSettings;
@@ -192,6 +193,36 @@ test('review request text and email both send once', function (): void {
     expect(ConversationMessage::query()->count())->toBe(2)
         ->and(ConversationMessage::query()->pluck('channel')->map->value->sort()->values()->all())
         ->toBe(['email', 'sms']);
+});
+
+test('review request distinguishes missing contact details from unavailable sending', function (): void {
+    $repairOrder = financialCloseoutRepairOrder(RepairOrderStatus::ReadyPickup);
+    $repairOrder->customer->forceFill([
+        'phone' => '7195558080',
+        'email' => 'customer@example.test',
+    ])->save();
+
+    config([
+        'services.twilio.account_sid' => null,
+        'services.twilio.auth_token' => null,
+        'services.twilio.from' => null,
+        'mail.default' => 'array',
+    ]);
+    app()->forgetInstance(\App\Ark\Operations\Messaging\OutboundSmsTransport::class);
+    app()->forgetInstance(\App\Ark\Operations\Communications\CommunicationsDeliveryResolver::class);
+
+    $withContact = app(ReviewRequestProjection::class)->for($repairOrder->fresh(['customer']));
+
+    $repairOrder->customer->forceFill([
+        'phone' => null,
+        'email' => null,
+    ])->save();
+    $withoutContact = app(ReviewRequestProjection::class)->for($repairOrder->fresh(['customer']));
+
+    expect($withContact['can_text'])->toBeFalse()
+        ->and($withContact['can_email'])->toBeFalse()
+        ->and($withContact['no_contact_message'])->toBe('Contact details are on file, but text and email sending are not available for this customer.')
+        ->and($withoutContact['no_contact_message'])->toBe('No text or email contact is available for this customer.');
 });
 
 test('review request with no contact method does not send', function (): void {
