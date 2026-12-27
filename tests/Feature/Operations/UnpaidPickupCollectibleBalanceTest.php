@@ -64,6 +64,24 @@ test('unpaid pickup reports remaining invoice balance after partial payment', fu
         ->assertSee('$125.12 · collect before keys');
 });
 
+test('unpaid pickup opened before the report range still counts remaining balance', function () {
+    $repairOrder = unpaidPickupCollectibleFixture(invoiceTotalCents: 38958, paymentCents: 26446);
+    $repairOrder->forceFill([
+        'opened_at' => now()->subDays(4),
+        'created_at' => now()->subDays(4),
+    ])->save();
+
+    [$from, $to] = OperationalReportDateScope::resolveRange(
+        OperationalReportDateScope::shopNow()->toDateString(),
+        OperationalReportDateScope::shopNow()->toDateString(),
+    );
+
+    $kpi = collect((new OperationalReportRangeMetrics($from, $to))->kpis())->firstWhere('label', 'Unpaid Pickups');
+
+    expect($kpi['value'] ?? null)->toBe('$125.12')
+        ->and($kpi['hint'] ?? null)->toBe('1 awaiting collection');
+});
+
 test('uninvoiced unpaid pickup still reports the authorized estimate total', function () {
     unpaidPickupCollectibleFixture(invoiceTotalCents: null, paymentCents: 0, soldTotalCents: 18000);
 
