@@ -70,11 +70,9 @@
     );
     $timeOptionsAll = AppointmentSlotMinutes::timeOptions($slotMinutes);
     $selectedTime = old('starts_time', $start['time']);
-    // Never invent the first slot as selected when converting a preference.
-    if ($preferredPeriod !== null && ($selectedTime === null || $selectedTime === '')) {
+    // Never invent midnight or any other clock time. Advisors choose the exact slot.
+    if ($selectedTime === null || $selectedTime === '') {
         $selectedTime = '';
-    } elseif ($selectedTime === null || $selectedTime === '') {
-        $selectedTime = array_key_first($timeOptionsAll);
     }
 
     $outsidePreference = is_string($selectedTime)
@@ -134,6 +132,7 @@
                         @endforeach
                     </optgroup>
                 @else
+                    <option value="" @selected($selectedTime === '' || $selectedTime === null)>Select a time…</option>
                     @foreach ($timeOptionsAll as $value => $label)
                         <option value="{{ $value }}" @selected($selectedTime === $value)>{{ $label }}</option>
                     @endforeach

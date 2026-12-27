@@ -353,7 +353,7 @@
                 <div class="ms-lg-auto small text-secondary">
                     Selected group: <strong x-text="currentMatrix()?.name || 'Pricing group'"></strong><br>
                     Active: <strong x-text="methodLabel(currentMatrix()?.pricing_method || 'matrix')"></strong>
-                    · Draft: <strong x-text="methodLabel(method)"></strong>
+                    · Draft: <strong x-text="selectedGroupDraftLabel()"></strong>
                 </div>
             </div>
 
@@ -1588,11 +1588,22 @@
                 if (! Number.isFinite(markup)) return '—';
                 return (100 * markup / (100 + markup)).toFixed(2) + '%';
             },
+            selectedGroupDraftLabel() {
+                if (this.hasUnsavedEdits()) {
+                    return this.methodLabel(this.method);
+                }
+                if (this.draft && this.draft.key === this.matrixKey) {
+                    return this.methodLabel(this.draft.pricing_method || this.method);
+                }
+                return 'None';
+            },
             groupDraftMethodLabel(matrix) {
                 if (this.draft && this.draft.key === matrix.key) {
                     return this.methodLabel(this.draft.pricing_method || matrix.pricing_method || 'matrix');
                 }
-                if (matrix.key === this.matrixKey) return this.methodLabel(this.method);
+                if (matrix.key === this.matrixKey && this.hasUnsavedEdits()) {
+                    return this.methodLabel(this.method);
+                }
                 return 'same as active';
             },
             selectGroup(key) {
