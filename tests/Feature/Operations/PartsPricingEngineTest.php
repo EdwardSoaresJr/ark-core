@@ -343,7 +343,28 @@ test('parts pricing opens on the configured default group when no draft is saved
         ->getContent();
 
     expect($html)->toContain('matrixKey: (draft && draft.key) ? draft.key : (((strategy || {}).defaultKey)')
-        ->and($html)->not->toContain('matrixKey: (draft && draft.key) ? draft.key : (matrices[0]?.key || \'\')');
+        ->and($html)->not->toContain('matrixKey: (draft && draft.key) ? draft.key : (matrices[0]?.key || \'\')')
+        ->and($html)->toContain('selectedGroupDraftLabel()')
+        ->and($html)->toContain("return 'None';")
+        ->and($html)->not->toContain('· Draft: <strong x-text="methodLabel(method)"></strong>')
+        ->and($html)->not->toContain('if (matrix.key === this.matrixKey) return this.methodLabel(this.method);');
+});
+
+test('parts pricing draft labels stay empty when no draft is stored', function () {
+    $this->actingAs(partsPricingAdmin());
+
+    ShopSettings::current()->update([
+        'parts_pricing_draft' => null,
+    ]);
+
+    $html = $this->get(route('operations.settings.shop.edit', ['section' => 'financial', 'financial-tab' => 'parts']))
+        ->assertOk()
+        ->getContent();
+
+    expect(ShopSettings::current()->fresh()->parts_pricing_draft)->toBeNull()
+        ->and($html)->toContain('x-text="selectedGroupDraftLabel()"')
+        ->and($html)->toContain("return 'same as active';")
+        ->and($html)->not->toContain('if (matrix.key === this.matrixKey) return this.methodLabel(this.method);');
 });
 
 test('parts pricing opens on a configured default group other than parts', function () {
