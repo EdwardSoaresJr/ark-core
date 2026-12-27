@@ -12,6 +12,7 @@ use App\Ark\Runtime\Preferences\EcosystemDisplayTheme;
 use App\Ark\Runtime\Preferences\JobBoardLayoutPreference;
 use App\Ark\Runtime\Preferences\UiLayoutPreference;
 use App\Http\Middleware\ApplyDevRolePretend;
+use App\Http\Middleware\ApplyPublicRequestRootUrl;
 use App\Http\Middleware\CommitRepairOrderEstimateLock;
 use App\Http\Middleware\ConfigureSessionCookieDomain;
 use App\Http\Middleware\EnsureApiStaffActive;
@@ -65,6 +66,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(at: '*');
 
+        // Public request hosts own generated links after boot pins a local process root.
+        $middleware->prepend(ApplyPublicRequestRootUrl::class);
         // Before StartSession - company host must not inherit Domain=.demo-auto.test.
         $middleware->prepend(ConfigureSessionCookieDomain::class);
         $middleware->prepend(RedirectCrossSurfaceRequests::class);

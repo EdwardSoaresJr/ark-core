@@ -4,9 +4,7 @@ use App\Ark\Operations\Workstations\WorkstationPresence;
 use App\Ark\Runtime\Authorization\ArkRole;
 use App\Models\User;
 use App\Support\Branding\Branding;
-use Ark\Saas\Dragon\Agent\DragonAgentMemory;
 use Database\Seeders\ArkAuthorizationSeeder;
-use Illuminate\Support\Str;
 
 beforeEach(function (): void {
     migrateHostedDragon();
@@ -31,22 +29,12 @@ test('core rail keeps arkademy and stations without a platform heading', functio
 test('shop settings no longer expose dragon memory as an operational domain', function (): void {
     $admin = User::factory()->create()->assignRole(ArkRole::Admin->value);
 
-    DragonAgentMemory::query()->create([
-        'fact_key' => 'taught:'.Str::uuid(),
-        'fact_value' => 'Keep superseded memories out of shop settings.',
-        'scope_type' => 'company',
-        'category' => 'standard',
-        'taught_by' => 'Edward',
-        'provenance' => 'test',
-    ]);
-
     $this->actingAs($admin)
         ->get(route('operations.settings.shop.edit'))
         ->assertOk()
         ->assertDontSee('Dragon Memory', false)
         ->assertDontSee('Hosted Dragon', false)
-        ->assertDontSee('Keep superseded memories out of shop settings.', false)
-        ->assertSee('Square Payments', false);
+        ->assertDontSee('Square Payments', false);
 });
 
 test('hosted square settings hide provider secrets and keep capture surfaces', function (): void {

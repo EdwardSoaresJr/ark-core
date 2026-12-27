@@ -38,6 +38,8 @@ final class RecordPortalEstimateViewAction
 
         $this->portalInterrupts->broadcastEstimateView($repairOrder, $message);
 
+        $accessToken->forceFill(['last_viewed_at' => now()])->save();
+
         app(\App\Ark\Mobile\Push\NotifyMobileLifecyclePushAction::class)->forEstimateViewed($repairOrder);
     }
 }

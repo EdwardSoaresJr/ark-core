@@ -5,7 +5,6 @@ use App\Ark\Operations\Leads\LeadContactPreference;
 use App\Ark\Operations\Leads\LeadFormRenderStamp;
 use App\Ark\Operations\Leads\LeadSource;
 use App\Ark\Operations\Leads\LeadState;
-use App\Ark\Operations\Leads\Public\LeadThanksProjection;
 use App\Ark\Operations\Leads\Public\PublicAppointmentRequest;
 use App\Ark\Operations\Settings\ShopSettings;
 use App\Ark\Website\PublishWebsiteCatalog;
@@ -29,17 +28,16 @@ test('lead thanks projection personalizes request summary', function (): void {
         'vehicle_model' => 'RAV4 LE',
     ]);
 
-    $projection = LeadThanksProjection::forLead($lead)->data;
+    publishThanksWebsite();
 
-    expect($projection['has_lead'])->toBeTrue()
-        ->and($projection['appointment_request'])->toBeFalse()
-        ->and($projection['status_eyebrow'])->toBe('Request received')
-        ->and($projection['first_name'])->toBe('Corrine')
-        ->and($projection['vehicle_label'])->toBe('2017 Toyota RAV4 LE')
-        ->and($projection['concern'])->toBe('Front brake maintenance')
-        ->and($projection)->not->toHaveKey('reference')
-        ->and($projection['related_common_problem']['title'] ?? null)->toBe('Brake Noise')
-        ->and($projection['next_steps'])->toHaveCount(4);
+    $this->get(route('public.leads.thanks'))
+        ->assertOk()
+        ->assertSee('Message received', false)
+        ->assertSee('The shop has your message.', false)
+        ->assertDontSee('Corrine', false)
+        ->assertDontSee('Front brake maintenance', false)
+        ->assertDontSee('LEAD-', false)
+        ->assertDontSee('scheduled', false);
 });
 
 test('appointment request thanks projection does not imply a scheduled appointment', function (): void {
@@ -58,16 +56,15 @@ test('appointment request thanks projection does not imply a scheduled appointme
         ),
     ]);
 
-    $projection = LeadThanksProjection::forLead($lead)->data;
+    publishThanksWebsite();
 
-    expect($projection['appointment_request'])->toBeTrue()
-        ->and($projection['status_eyebrow'])->toBe('Appointment Requested')
-        ->and($projection['preferred_availability'])->toBe('Tuesday, July 28 · Morning')
-        ->and($projection['summary_line'])->toContain('review your request')
-        ->and($projection['summary_line'])->toContain('check availability')
-        ->and($projection['summary_line'])->toContain('contact you to confirm')
-        ->and($projection['next_steps'])->toHaveCount(3)
-        ->and($projection['next_steps'][2])->toContain('confirm');
+    $this->get(route('public.leads.thanks'))
+        ->assertOk()
+        ->assertSee('Message received', false)
+        ->assertSee('An advisor follows up during business hours.', false)
+        ->assertDontSee('Appointment Requested', false)
+        ->assertDontSee('Tuesday, July 28', false)
+        ->assertDontSee('scheduled', false);
 });
 
 test('lead thanks page shows personalized onboarding after submit', function (): void {

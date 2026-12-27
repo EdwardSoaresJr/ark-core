@@ -13,15 +13,7 @@ beforeEach(function () {
 });
 
 test('payment send projection explains missing issued invoice', function () {
-    ShopSettings::current()->update([
-        'telephony_inbound_number' => '7195559999',
-        'square_enabled' => true,
-        'square_portal_pay_enabled' => true,
-    ]);
-
-    config()->set('services.square.application_id', 'sq0idp-test-app');
-    config()->set('services.square.access_token', 'test-token');
-    config()->set('services.square.location_id', 'LOC123');
+    fakeHostedPlatformPaymentCapture();
 
     $repairOrder = repairOrderForCommunication(status: RepairOrderStatus::Invoiced);
     $projection = app(RepairOrderConversationSendProjection::class)
@@ -33,9 +25,8 @@ test('payment send projection explains missing issued invoice', function () {
 });
 
 test('estimate send projection allows sms when customer and twilio are ready', function () {
-    ShopSettings::current()->update([
-        'telephony_inbound_number' => '7195559999',
-    ]);
+    enableHostedPlatformSendWithoutCoreMirror();
+    enableHostedPlatformMail();
 
     $repairOrder = repairOrderForCommunication(status: RepairOrderStatus::Estimate);
     $projection = app(RepairOrderConversationSendProjection::class)
@@ -96,13 +87,11 @@ test('payment send projection allows email via platform without core postmark', 
     config()->set('services.square.location_id', 'LOC123');
 
     enableHostedPlatformMail();
-    config()->set('services.ark_platform.payments_capture', false);
+    fakeHostedPlatformPaymentCapture();
     config()->set('services.postmark.token', null);
     ShopSettings::current()->persistTrusted([
         'postmark_token' => null,
         'telephony_inbound_number' => '7195559999',
-        'square_enabled' => true,
-        'square_portal_pay_enabled' => true,
     ]);
 
     $repairOrder = financialCloseoutRepairOrder();
@@ -117,18 +106,12 @@ test('payment send projection allows email via platform without core postmark', 
 });
 
 test('deposit send projection allows email via platform without core postmark', function () {
-    config()->set('services.square.application_id', 'sq0idp-test-app');
-    config()->set('services.square.access_token', 'test-token');
-    config()->set('services.square.location_id', 'LOC123');
-
     enableHostedPlatformMail();
-    config()->set('services.ark_platform.payments_capture', false);
+    fakeHostedPlatformPaymentCapture();
     config()->set('services.postmark.token', null);
     ShopSettings::current()->persistTrusted([
         'postmark_token' => null,
         'telephony_inbound_number' => '7195559999',
-        'square_enabled' => true,
-        'square_portal_pay_enabled' => true,
     ]);
 
     $repairOrder = financialCloseoutRepairOrder();

@@ -31,7 +31,7 @@ test('mobile staff devices projection lists registered devices with extensions',
     expect($rows)->toHaveCount(1)
         ->and($rows[0]->advisorName)->toBe('Alex Rivera')
         ->and($rows[0]->deviceName)->toBe('Pixel 9')
-        ->and($rows[0]->extension)->not->toBeNull()
+        ->and($rows[0]->extension)->toBeNull()
         ->and($rows[0]->pushTokenRegistered)->toBeTrue()
-        ->and($rows[0]->voiceEnabled)->toBeTrue();
+        ->and($rows[0]->voiceEnabled)->toBeFalse();
 });

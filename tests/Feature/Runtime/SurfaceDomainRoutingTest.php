@@ -27,6 +27,10 @@ beforeEach(function (): void {
     $this->withoutVite();
 });
 
+afterEach(function (): void {
+    restoreCoreTestingProcessEnvironment();
+});
+
 test('portal estimate links use the Core application origin when a public website domain is set', function (): void {
     $url = route('portal.estimates.show', ['token' => str_repeat('a', 64)]);
 

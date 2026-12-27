@@ -92,6 +92,7 @@
         @if (filled($publicSurfacePage)) data-public-surface-page="{{ $publicSurfacePage }}" @endif
     >
         @include('partials.public-notice')
+        <a class="customer-skip-link sr-only focus:not-sr-only" href="#customer-main">Skip to content</a>
         <div class="customer-shell flex flex-1 flex-col">
             @if ($designedHeader)
                 {!! $headerHtml !!}
@@ -103,7 +104,7 @@
                 @include('partials.customer.breadcrumb-subheader')
             @endif
 
-            <main @class([
+            <main id="customer-main" @class([
                 $mainClass,
                 'flex-1',
                 'customer-shell__main--editorial' => $editorialSections,

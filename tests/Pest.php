@@ -49,6 +49,7 @@ require_once __DIR__.'/Support/HostedTenantCatalog.php';
 require_once __DIR__.'/Support/FakeStanclTenancy.php';
 require_once __DIR__.'/Support/RteWorksheetFixture.php';
 require_once __DIR__.'/Support/HostedDragon.php';
+require_once __DIR__.'/Support/ProcessEnvironment.php';
 require_once __DIR__.'/Support/EstimatePresentationFixture.php';
 
 /*

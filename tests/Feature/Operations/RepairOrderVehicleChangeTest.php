@@ -166,7 +166,8 @@ test('repair order workspace exposes vehicle change affordance before scopes or 
         ->withSession([WorkstationPresence::SESSION_BIND_DISMISSED => true])
         ->get(route('operations.repair-orders.show', $repairOrder))
         ->assertOk()
+        ->assertSee('data-vehicle-change', false)
         ->assertSee('Wrong vehicle?', false)
         ->assertSee('arkRepairOrderVehicleChange', false)
-        ->assertSee(route('operations.repair-orders.vehicle.update', $repairOrder), false);
+        ->assertSee(str_replace('/', '\\/', route('operations.repair-orders.vehicle.update', $repairOrder)), false);
 });

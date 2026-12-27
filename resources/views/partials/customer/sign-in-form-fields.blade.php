@@ -27,7 +27,7 @@
                 name="contact"
                 type="text"
                 inputmode="email"
-                autocomplete="email tel"
+                autocomplete="username"
                 value="{{ old('contact') }}"
                 required
                 class="public-surface-input mt-2 w-full rounded-[var(--public-radius-control)] border border-[color:var(--public-border)] bg-[color:var(--public-surface-input,#fff)] px-3 py-2.5 text-sm text-[color:var(--public-text)] shadow-sm focus:border-[color:var(--public-link)] focus:outline-none focus:ring-2 focus:ring-[color:rgb(var(--public-link-rgb)/0.22)]"

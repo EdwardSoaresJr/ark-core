@@ -396,9 +396,7 @@ test('core settings no longer expose call intelligence provider configuration', 
 
     $this->actingAs($admin)
         ->get(route('operations.settings.shop.edit', ['section' => 'ark-cloud']))
-        ->assertOk()
-        ->assertDontSee('OpenAI API key')
-        ->assertDontSee('name="openai_api_key"');
+        ->assertRedirect(route('operations.settings.shop.edit', ['section' => 'general']));
 
     $this->actingAs($admin)
         ->get(route('operations.settings.shop.edit', ['section' => 'customer-messaging']))
@@ -413,7 +411,7 @@ test('core settings no longer expose call intelligence provider configuration', 
             'openai_transcription_model' => 'whisper-1',
             'openai_analysis_model' => 'gpt-4o-mini',
         ])
-        ->assertRedirect();
+        ->assertRedirect(route('operations.settings.shop.edit', ['section' => 'general']));
 
     expect(ShopSettings::query()->value('openai_api_key'))->toBeNull();
 });

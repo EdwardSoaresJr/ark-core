@@ -9,6 +9,7 @@
 @endphp
 
 <x-portal.app>
+    <div data-ark-a11y-screen="portal-access">
     <x-customer.split-page variant="public">
         <x-slot:primary>
             <div class="public-hero">
@@ -54,4 +55,5 @@
             ])
         </x-slot:rail>
     </x-customer.split-page>
+    </div>
 </x-portal.app>

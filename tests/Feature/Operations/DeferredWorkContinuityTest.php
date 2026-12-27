@@ -80,7 +80,7 @@ test('current deferred work feeds queue pressure and document snapshots', functi
 
     expect($repairOrder->fresh()->futureWorkSummary())->toBe('1 Deferred')
         ->and($repairOrder->fresh()->futureWorkSubtotalCents())->toBe(26000)
-        ->and($repairOrder->fresh()->futureWorkNextAction())->toBe('Schedule maintenance due at next service');
+        ->and($repairOrder->fresh()->futureWorkNextAction())->toBe('Keep deferred work visible in vehicle history');
 
     $this->post(route('operations.repair-orders.estimate-documents.store', $repairOrder))
         ->assertRedirect();
@@ -90,7 +90,7 @@ test('current deferred work feeds queue pressure and document snapshots', functi
     expect($document->snapshot_json['repair_order']['future_work_count'])->toBe(1)
         ->and($document->snapshot_json['repair_order']['future_work_subtotal'])->toBe('$260.00')
         ->and($document->snapshot_json['repair_order']['future_work_summary'])->toBe('1 Deferred')
-        ->and($document->snapshot_json['repair_order']['future_work_next_action'])->toBe('Schedule maintenance due at next service')
+        ->and($document->snapshot_json['repair_order']['future_work_next_action'])->toBe('Keep deferred work visible in vehicle history')
         ->and($document->snapshot_json['totals']['total_cents'])->toBe(0);
 
     $this->get(route('operations.repair-orders.estimate-documents.show', [$repairOrder, $document]))

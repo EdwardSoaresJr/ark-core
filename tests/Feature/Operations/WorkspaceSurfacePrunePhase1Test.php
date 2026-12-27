@@ -101,16 +101,25 @@ test('communications section nav lists inbox calls and history in that order', f
     $response = $this->actingAs($advisor)
         ->get(CommunicationsNeedsYou::url())
         ->assertOk()
-        ->assertSee('Inbox', false)
         ->assertSee('Needs attention', false)
         ->assertSee('Waiting', false)
+        ->assertSee('Calls Library', false)
         ->assertSee('History', false)
-        ->assertSee('Calls &amp; VM', false);
+        ->assertSee(route('operations.communications.calls'), false)
+        ->assertSee(route('operations.communications.history'), false);
 
     // Internal channels have no workspace tab - notes live in each thread.
-    $nav = str($response->getContent())->between('Communications sections', '</nav>');
+    $nav = str($response->getContent())->between('data-comms-section-nav', 'Calls Library');
     expect($nav->contains('Internal'))->toBeFalse()
-        ->and($nav->value())->toMatch('/Inbox.*Calls &amp; VM.*History/s');
+        ->and($response->getContent())->toMatch('/Calls Library.*History/s');
+
+    $this->actingAs($advisor)
+        ->get(route('operations.communications.calls'))
+        ->assertOk()
+        ->assertSee('Communications Sections', false)
+        ->assertSee('Inbox', false)
+        ->assertSee('Calls &amp; VM', false)
+        ->assertSee('History', false);
 
     $this->actingAs($advisor)
         ->withSession([WorkstationPresence::SESSION_BIND_DISMISSED => true])

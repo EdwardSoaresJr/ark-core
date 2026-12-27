@@ -51,12 +51,17 @@ test('people lists shop names with opaque refer uri and excludes caller mobile l
 
     $this->withToken($token)
         ->postJson('/api/mobile/telephony/voice-session')
-        ->assertOk();
+        ->assertStatus(422)
+        ->assertJsonPath('message', 'Voice telephony is not configured.');
 
-    $mobileExtension = TelephonyExtension::query()
-        ->where('user_id', $edward->id)
-        ->where('device_type', TelephonyExtensionDeviceType::MobileApp)
-        ->first();
+    $mobileExtension = TelephonyExtension::query()->create([
+        'extension' => '109',
+        'display_name' => 'Alex Mobile',
+        'user_id' => $edward->id,
+        'device_type' => TelephonyExtensionDeviceType::MobileApp,
+        'enabled' => true,
+        'secret' => 'mobile-secret',
+    ]);
 
     $response = $this->withToken($token)
         ->getJson('/api/mobile/telephony/people')

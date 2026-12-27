@@ -54,7 +54,7 @@
         </div>
     @else
         @if ($showNewButton)
-            <div class="d-flex justify-content-end mb-1" style="min-height: 1.5rem;" x-show="! selected && ! creating" x-cloak>
+            <div class="d-flex justify-content-end mb-1" style="min-height: 1.5rem;" x-show.important="! selected && ! creating" x-cloak>
                 <button type="button" class="btn btn-sm btn-ghost-primary py-0" data-directory-new @click="startCreate()">
                     <span x-text="newActionLabel"></span>
                 </button>
