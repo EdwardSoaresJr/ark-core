@@ -1142,7 +1142,7 @@ test('kanban cards stay content-height instead of filling the column', function 
 .text-secondary { color: #6c757d; }
 </style>
 </head>
-<body style="margin:0;font-family:system-ui,sans-serif">
+<body style="margin:0;font-family:Arial,'Liberation Sans',Helvetica,sans-serif;line-height:1.25">
 <div class="ark-job-board-cards ark-job-board-kanban" style="width:1200px">
   <div class="ark-job-board-kanban-scroller">
     <div class="ark-job-board-kanban-track">

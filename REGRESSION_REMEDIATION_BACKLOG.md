@@ -53,6 +53,7 @@ These were genuine defects or obsolete assertions with independently verified re
 - Public website tests pin the hosted HTTPS application URL so generated links keep the request host and TLS scheme.
 - Host-canonical website tests emit Vite `/build/assets/` URLs on the request host. CI checkouts have no gitignored `public/build`, so the test installs a fixture manifest when needed and removes only that fixture afterward.
 - Oil-change sticker print still asserts HTTP 200. GitHub focused and regression jobs now install Node and Chromium so that route can return a real PDF. The known-failure baseline was not expanded.
+- Kanban card-height measurement still asserts each card stays under 320px. The hermetic fixture now uses Arial / Liberation Sans so Mac and Linux Chromium measure the same content height.
 - Surface-domain tests restore process environment so a later public-demo request still sees a non-demo shop front door.
 - A missed call marked handled leaves the conversation waiting on the shop. The call leaves the call list; the shop-turn row remains.
 - Hosted unit tests that create Core tables on the central schema now drop only the tables they created, so later tenancy assertions still see a central database without `repair_orders`.
