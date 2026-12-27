@@ -648,8 +648,8 @@ class OperationalReportRangeMetrics
 
     private function unpaidPickupCents(): int
     {
-        return OperationalReportTotals::sumTotalCents(
-            $this->unpaidReadyPickupRepairOrders()->pluck('id'),
+        return OperationalReportTotals::sumCollectibleCentsFor(
+            $this->unpaidReadyPickupRepairOrders(),
         );
     }
 
@@ -669,7 +669,8 @@ class OperationalReportRangeMetrics
      */
     private function resolveUnpaidReadyPickupRepairOrders(): Collection
     {
-        $repairOrders = OperationalReportDateScope::openedBetween(RepairOrder::query(), $this->from, $this->to)
+        $repairOrders = RepairOrder::query()
+            ->tap(fn ($query) => OperationalReportDateScope::applyTrustworthyDataFloor($query))
             ->where('status', RepairOrderStatus::ReadyPickup)
             ->get();
 

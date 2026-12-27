@@ -267,7 +267,7 @@ final class MobileOwnerOperationalReportProjection
             [
                 'pressure' => 'Unpaid pickup',
                 'count' => $unpaidPickups->count(),
-                'value' => $this->money(OperationalReportTotals::sumTotalCentsFor($unpaidPickups, $totalsByRepairOrder)),
+                'value' => $this->money(OperationalReportTotals::sumCollectibleCentsFor($unpaidPickups)),
                 'action' => 'Collect before release',
             ],
             [

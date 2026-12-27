@@ -3,6 +3,7 @@
 namespace App\Ark\Operations\Reports;
 
 use App\Ark\Operations\Documents\EstimateDocument;
+use App\Ark\Operations\Financial\BalanceDueCalculator;
 use App\Ark\Operations\Financial\EstimateTotalsCalculator;
 use App\Ark\Operations\Financial\FinancialDocumentType;
 use App\Ark\Operations\Financial\InvoiceStatus;
@@ -315,6 +316,33 @@ class OperationalReportTotals
         return (int) $repairOrders->sum(
             fn ($repairOrder): int => (int) ($totalsByRepairOrderId[$repairOrder->id] ?? 0),
         );
+    }
+
+    /**
+     * Cash still due before keys. Issued invoices use remaining balance after
+     * deposits, payments, credits, and write-offs. Uninvoiced pickups keep the
+     * authorized estimate total.
+     *
+     * @param  Collection<int, RepairOrder>  $repairOrders
+     */
+    public static function sumCollectibleCentsFor(Collection $repairOrders): int
+    {
+        if ($repairOrders->isEmpty()) {
+            return 0;
+        }
+
+        $balances = app(BalanceDueCalculator::class)->mapForRepairOrders($repairOrders);
+        $soldTotals = self::totalCentsByRepairOrderId($repairOrders->pluck('id'));
+
+        return (int) $repairOrders->sum(function (RepairOrder $repairOrder) use ($balances, $soldTotals): int {
+            $balance = $balances[$repairOrder->id] ?? null;
+
+            if ($balance?->hasIssuedInvoice) {
+                return (int) $balance->balanceDueCents;
+            }
+
+            return (int) ($soldTotals[$repairOrder->id] ?? 0);
+        });
     }
 
     public static function closedLaborCostCents(Carbon $from, Carbon $to): int
