@@ -31,7 +31,11 @@ function publishHostedWebsite(string $host, string $headline): WebsitePublicatio
 function useLugsNPlugsWebsite(bool $preferred = true): void
 {
     config([
+        'app.url' => 'https://lugsnplugs.arksms.com',
         'app.asset_url' => null,
+        'surfaces.enabled' => true,
+        'surfaces.app' => 'lugsnplugs.arksms.com',
+        'surfaces.public' => 'lugsnplugs.com',
         'surfaces.public_aliases' => ['www.lugsnplugs.com', 'lugsnplugs.arksms.com'],
         'website.custom_domains' => [[
             'domain' => 'lugsnplugs.com',
@@ -65,6 +69,7 @@ test('native host and custom domain resolve one publication', function (): void 
 
 test('preferred custom domain is the public canonical on both hosts', function (): void {
     useLugsNPlugsWebsite();
+    $this->withVite();
     publishHostedWebsite('lugsnplugs.arksms.com', 'Native headline');
     Http::fake();
 
@@ -74,19 +79,19 @@ test('preferred custom domain is the public canonical on both hosts', function (
         ->assertSee('rel="canonical" href="https://lugsnplugs.com/"', false)
         ->assertSee('property="og:url" content="https://lugsnplugs.com/"', false)
         ->assertSee('"url":"https://lugsnplugs.com/"', false)
-        ->assertSee('href="https://lugsnplugs.arksms.com/assets/', false)
+        ->assertSee('https://lugsnplugs.arksms.com/build/assets/', false)
         ->assertDontSee('https://lugsnplugs.com/build', false);
 
     $this->get('http://lugsnplugs.com/')
         ->assertOk()
         ->assertSee('Native headline')
         ->assertSee('rel="canonical" href="https://lugsnplugs.com/"', false)
-        ->assertSee('href="https://lugsnplugs.com/assets/', false)
+        ->assertSee('https://lugsnplugs.com/build/assets/', false)
         ->assertDontSee('Stray custom-domain headline');
 
     $this->get('http://lugsnplugs.com/book')
         ->assertOk()
-        ->assertSee('action="/leads"', false)
+        ->assertSee('Request an appointment', false)
         ->assertSee('rel="canonical" href="https://lugsnplugs.com/book"', false);
 
     $this->get('http://lugsnplugs.arksms.com/sitemap.xml')

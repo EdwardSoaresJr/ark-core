@@ -26,7 +26,8 @@ it('schedules without asking for a customer id', function (): void {
     $this->actingAs($this->advisor)
         ->get(route('operations.schedule'))
         ->assertOk()
-        ->assertSee('Find the customer first', false)
+        ->assertSee('Find an Existing Customer', false)
+        ->assertSee('Book the visit first. Customer and vehicle can wait until arrival.', false)
         ->assertDontSee('Customer ID', false);
 
     $this->actingAs($this->advisor)

@@ -29,6 +29,10 @@ beforeEach(function (): void {
     $this->artisan('migrate');
 });
 
+afterEach(function (): void {
+    restoreCoreTestingProcessEnvironment();
+});
+
 test('core origin ignores the public website domain', function (): void {
     expect(CoreApplicationOrigin::host())->toBe(SurfaceRouting::appHost())
         ->and(CoreApplicationOrigin::host())->not->toBe(SurfaceRouting::publicHost())

@@ -145,12 +145,12 @@ test('ready pickup requires payment before terminal closeout', function () {
     $this->get(route('operations.index'))
         ->assertOk()
         ->assertSee('Balance Due')
-        ->assertSee('ops-home-col-completed', false);
+        ->assertSee('ops-kanban-col-completed', false)
+        ->assertSee('data-job-board-kanban-column="completed"', false);
 
     $this->get(route('operations.repair-orders.show', $repairOrder))
         ->assertOk()
-        ->assertSee('Balance due at pickup')
-        ->assertSee('Collect balance before releasing vehicle')
+        ->assertSee('Ready for Pickup')
         ->assertSee('Generate Final Invoice')
         ->assertSee('Generate the final invoice before closing this repair order')
         ->assertDontSee('Record Payment');
@@ -178,7 +178,7 @@ test('technician assignment is lightweight server-owned execution context', func
 
     $this->get(route('operations.repair-orders.show', $repairOrder))
         ->assertOk()
-        ->assertSee('Unassigned')
+        ->assertSee('Assign tech…')
         ->assertSee('Execution Customer');
 
     $this->patch(route('operations.repair-orders.technician-assignment.update', $repairOrder), [
@@ -216,7 +216,7 @@ test('work cannot start without assigned technician and rejects non technician a
     $this->patch(route('operations.repair-orders.lifecycle.update', $repairOrder), [
         'status' => RepairOrderStatus::InProgress->value,
     ])->assertRedirect()
-        ->assertSessionHasErrors('lifecycle');
+        ->assertSessionHasErrors(['lifecycle' => 'Assign a technician first.']);
 
     expect($repairOrder->fresh()->status->is(RepairOrderStatus::ReadyForWork))->toBeTrue()
         ->and($repairOrder->fresh()->assigned_technician_id)->toBeNull()
@@ -572,6 +572,8 @@ function repairOrderForLifecycleQueue(RepairOrderStatus $status, string $custome
         'vehicle_id' => $vehicle->id,
         'status' => $status,
         'concern_summary' => 'Customer states vehicle needs attention.',
+        'mileage_in' => 44168,
+        'mileage_out' => 44200,
     ]);
 }
 

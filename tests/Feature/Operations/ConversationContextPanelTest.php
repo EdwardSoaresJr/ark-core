@@ -127,12 +127,19 @@ test('estimate review renders relationship context with fleet open ros', functio
 
     $this->get(route('operations.repair-orders.show', $repairOrders[1]))
         ->assertOk()
-        ->assertSee('Relationship Context')
-        ->assertSee('RO #4101')
         ->assertSee('RO #4102')
+        ->assertSee('Transit');
+
+    $this->get(route('operations.repair-orders.workspace-tabs.show', [
+        'repairOrder' => $repairOrders[1],
+        'tab' => 'history',
+    ]))
+        ->assertOk()
+        ->assertSee('Other Open Work for Customer')
+        ->assertSee('RO #4101')
         ->assertSee('RO #4103')
-        ->assertSee('This RO')
-        ->assertSee('Customer relationship projection');
+        ->assertSee('F-150')
+        ->assertSee('Silverado');
 });
 
 function conversationContextRepairOrder(

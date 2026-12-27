@@ -37,7 +37,7 @@ test('technician show lands on production work order not estimate review', funct
         ->assertSee('Bay Layout', false)
         ->assertDontSee('Open Tablet View', false)
         ->assertSee(route('operations.repair-orders.inspection.show', $repairOrder), false)
-        ->assertDontSee('ops-estimate-workspace--review', false)
+        ->assertDontSee('id="repair-order-workspace-tabs"', false)
         ->assertDontSee('Approval Forecast', false)
         ->assertDontSee('ops-inspection-walk', false)
         ->assertDontSee('id="inspection-walk"', false);
@@ -97,13 +97,13 @@ test('advisor and admin keep estimate review on show', function () {
     $this->actingAs($advisor)
         ->get(route('operations.repair-orders.show', $repairOrder))
         ->assertOk()
-        ->assertSee('ops-estimate-workspace--review', false)
+        ->assertSee('id="repair-order-workspace-tabs"', false)
         ->assertDontSee('data-technician-production-landing', false);
 
     $this->actingAs($admin)
         ->get(route('operations.repair-orders.show', $repairOrder))
         ->assertOk()
-        ->assertSee('ops-estimate-workspace--review', false)
+        ->assertSee('id="repair-order-workspace-tabs"', false)
         ->assertDontSee('data-technician-production-landing', false);
 });
 
@@ -117,7 +117,7 @@ test('multi-role advisor technician keeps estimate review', function () {
     $this->actingAs($user)
         ->get(route('operations.repair-orders.show', $repairOrder))
         ->assertOk()
-        ->assertSee('ops-estimate-workspace--review', false)
+        ->assertSee('id="repair-order-workspace-tabs"', false)
         ->assertDontSee('data-technician-production-landing', false);
 });
 
@@ -129,7 +129,7 @@ test('technician estimate-review url also uses production landing', function () 
         ->get(route('operations.repair-orders.show', $repairOrder))
         ->assertOk()
         ->assertSee('data-technician-production-landing', false)
-        ->assertDontSee('ops-estimate-workspace--review', false);
+        ->assertDontSee('id="repair-order-workspace-tabs"', false);
 });
 
 function techLandingRepairOrder(?User $assignedTechnician = null): RepairOrder

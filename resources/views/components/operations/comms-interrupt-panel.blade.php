@@ -167,7 +167,7 @@
                                     x-text="snippetPreview()"
                                 ></p>
                                 <a
-                                    x-show="moreCount > 0 && waitingUrl() !== ''"
+                                    x-show.important="moreCount > 0 && waitingUrl() !== ''"
                                     :href="waitingUrl()"
                                     class="d-inline-block small mt-2"
                                     data-comms-interrupt-more

@@ -379,11 +379,16 @@ test('handled call disappears from needs attention', function () {
         ->postJson(route('operations.telephony.call-queue.worked', $session))
         ->assertOk();
 
-    $this->actingAs($advisor)
+    // Marking the missed call handled removes the call. The conversation stays
+    // waiting on the shop until the advisor resolves that turn.
+    $queue = $this->actingAs($advisor)
         ->getJson(route('operations.communications.queue.api'))
-        ->assertOk()
-        ->assertJsonPath('count', 0)
-        ->assertJsonPath('needs_attention', []);
+        ->assertOk();
+
+    $queue->assertJsonPath('calls', [])
+        ->assertJsonPath('count', 1)
+        ->assertJsonPath('needs_attention.0.kind', 'message')
+        ->assertJsonPath('needs_attention.0.state', 'shop_turn');
 });
 
 test('read message without reply stays in needs attention via shop turn', function () {

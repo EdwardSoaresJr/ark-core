@@ -7,65 +7,14 @@
 # ScheduleWeekAllocationTest, which is intermittent and listed at the end.
 # Focused refresh from Tests run 45517041901 (PR #262): add 21 Communications* baseline drifts pulled in by
 # ShopSettings/RepairOrder fan-out; remove 4 now-passing entries (#147).
-# tests: 4375
-tests/Feature/Acceptance/RapidWorkflowAcceptanceTest.php::workflow communications saves settings and sends inspection through platform
+# Canonical qualification refresh 2026-12-26: full Pest on the release candidate, 6027 tests. Remove 56 entries
+# whose tests now pass. Remaining entries are standalone Dragon overlay gaps and Tabler ops-fin leftover classes.
+# tests: 6027
 tests/Feature/Desk/ArkDeskApiTest.php::desk dragon uses staff hosted chat and stays useful when Dragon is down
-tests/Feature/Import/LegacyArkSmsImportTest.php::legacy imported estimate can render pdf without overwriting imported snapshot
-tests/Feature/Leads/LeadIndexTimelineTest.php::lead-linked inbox context shows check in and disposal actions
-tests/Feature/Leads/LeadThanksProjectionTest.php::appointment request thanks projection does not imply a scheduled appointment
-tests/Feature/Leads/LeadThanksProjectionTest.php::lead thanks projection personalizes request summary
-tests/Feature/Mobile/MobilePhonePeopleTest.php::people lists shop names with opaque refer uri and excludes caller mobile leg
-tests/Feature/Mobile/MobileStaffDevicesProjectionTest.php::mobile staff devices projection lists registered devices with extensions
-tests/Feature/Operations/ArkManagerTest.php::work page renders ark manager brief instead of coming soon
-tests/Feature/Operations/CommunicationsChannelSettingsTest.php::legacy messenger settings url redirects away from removed core transport ui
-tests/Feature/Operations/CommunicationsQueueTest.php::handled call disappears from needs attention
-tests/Feature/Operations/CommunicationsQuickReplyTemplatesTest.php::communications settings can add and delete canned responses
-tests/Feature/Operations/ConversationContextPanelTest.php::estimate review renders relationship context with fleet open ros
-tests/Feature/Operations/CoreBoundaryCleanupPhase1Test.php::shop settings no longer expose dragon memory as an operational domain
-tests/Feature/Operations/DeferredWorkContinuityTest.php::current deferred work feeds queue pressure and document snapshots
-tests/Feature/Operations/InspectionTemplatesV1Test.php::builder shows Standard and PPI selection
-tests/Feature/Operations/InspectionTemplatesV1Test.php::seed creates Standard default and PPI; archives GVI
-tests/Feature/Operations/OperationalCommunicationWorkflowTest.php::ready pickup communication tracks customer notification posture
-tests/Feature/Operations/OperationalCommunicationWorkflowTest.php::viewed estimate and customer reply drive advisor next action in queue and review
-tests/Feature/Operations/OperationalIdentityHeaderTest.php::repair order review header shows service lane identity band without presentation card
-tests/Feature/Operations/OperatorAdoptionPassTest.php::it schedules without asking for a customer id
-tests/Feature/Operations/OwnerCallIntelligenceTest.php::core settings no longer expose call intelligence provider configuration
-tests/Feature/Operations/PortalCustomerActivityInterruptTest.php::record portal estimate view action broadcasts interrupt once
 tests/Feature/Operations/RepairOrderAppointmentSchedulingTest.php::dragon can read appointments and cannot write through the tool
-tests/Feature/Operations/RepairOrderBuilderAdvisorTortureTest.php::advisor builder workflow keeps projections and totals coherent through approve path
 tests/Feature/Operations/RepairOrderBuilderWorkspaceModalTest.php::builder Dragon generate is labeled Generate and is not gated on empty field lists
 tests/Feature/Operations/RepairOrderBuilderWorkspaceModalTest.php::builder workspace modal keeps dormant rose text in Dragon slots without treating them as field errors
-tests/Feature/Operations/RepairOrderConversationSendProjectionTest.php::deposit send projection allows email via platform without core postmark
-tests/Feature/Operations/RepairOrderConversationSendProjectionTest.php::estimate send projection allows sms when customer and twilio are ready
-tests/Feature/Operations/RepairOrderConversationSendProjectionTest.php::payment send projection allows email via platform without core postmark
-tests/Feature/Operations/RepairOrderConversationSendProjectionTest.php::payment send projection explains missing issued invoice
-tests/Feature/Operations/RepairOrderLifecycleQueueTest.php::assigned work can move into progress and snapshot execution posture
-tests/Feature/Operations/RepairOrderLifecycleQueueTest.php::ready pickup requires payment before terminal closeout
-tests/Feature/Operations/RepairOrderLifecycleQueueTest.php::solo owner shop without advisor staff can start work without technician assignment
-tests/Feature/Operations/RepairOrderLifecycleQueueTest.php::technician assignment cannot be cleared while work is in progress
-tests/Feature/Operations/RepairOrderLifecycleQueueTest.php::technician assignment is lightweight server-owned execution context
 tests/Feature/Operations/RepairOrderPanelsTablerTest.php::the repair order workspace modal is a Tabler modal with every authoring panel and form
-tests/Feature/Operations/RepairOrderRelationshipTimelineTest.php::ro comms tab uses event-bubble and conversation message history for reply label
-tests/Feature/Operations/RepairOrderVehicleChangeTest.php::repair order workspace exposes vehicle change affordance before scopes or line items
-tests/Feature/Operations/RepairOrderVisitPostureTest.php::advisor can update visit posture from repair order workspace
-tests/Feature/Operations/ShopInternalMailerTest.php::broken postmark mailer falls back to log when no core token exists
-tests/Feature/Operations/ShopInternalMailerTest.php::connected shop does not apply leftover postmark tokens to laravel mail
-tests/Feature/Operations/ShopInternalMailerTest.php::disconnected shop keeps postmark when a core token exists
-tests/Feature/Operations/TechRoProductionLandingTest.php::advisor and admin keep estimate review on show
-tests/Feature/Operations/TechRoProductionLandingTest.php::multi-role advisor technician keeps estimate review
-tests/Feature/Operations/VehicleIntelligenceProviderTest.php::partstech and nhtsa payloads normalize to the same canonical key
-tests/Feature/Operations/VehicleIntelligenceProviderTest.php::vehicle intelligence decodes plate via partstech and enriches from vin when returned
-tests/Feature/Operations/VehicleIntelligenceProviderTest.php::vehicle intelligence merges nhtsa only into missing partstech fields
-tests/Feature/Operations/VisitReasonPhase01PolishTest.php::advisor worksheet presents visit reason as intake context with add concern
-tests/Feature/Operations/VisitReasonPhase01PolishTest.php::printed estimate pdf omits preliminary notice when VIN is on record
-tests/Feature/Operations/WorkspaceSurfacePrunePhase1Test.php::communications section nav lists inbox calls and history in that order
-tests/Feature/Platform/PublicWebsiteCutoverContentTest.php::book verification controls follow the sent and verified state
-tests/Feature/Platform/PublicWebsiteHomepageTest.php::site foundation exposes services, problems, and an appointment request
-tests/Feature/Platform/PublicWebsiteHostResolutionTest.php::preferred custom domain is the public canonical on both hosts
-tests/Feature/Platform/PublicWebsiteLegacySurfaceTest.php::useful legacy urls redirect and homepage dumps do not
-tests/Feature/Platform/PublicWebsiteRoutePrecedenceTest.php::custom domain renders the website and does not serve staff routes
-tests/Feature/Runtime/PublicDemoGithubTest.php::a shop that is not the public demo keeps its own front door
-tests/Feature/Runtime/PublicRootUrlConfiguratorTest.php::a public https app url forces the https scheme
 tests/Feature/Station/AdvisorStationApiTest.php::Dragon unavailable returns 503 and the glass dashboard still loads
 tests/Feature/Station/AdvisorStationApiTest.php::advisor_tasks.query tool is read only
 tests/Feature/Station/AdvisorStationApiTest.php::dragon service principal cannot use station Ask Dragon
@@ -77,6 +26,3 @@ tests/Feature/Station/AdvisorStationApiTest.php::station dashboard rejects Drago
 tests/Feature/Station/AdvisorStationApiTest.php::station token can start a hosted Dragon conversation without a staff PAT
 tests/Feature/Station/StationAttentionProjectionTest.php::hosted attention nudge uses snapshot only and failure does not break dashboard
 tests/Feature/Tech/TechApiTest.php::dragon rewrite failure leaves original text for manual dvi
-tests/Unit/Communications/PolyPhoneClockProvisioningTest.php::america denver matches working vvx profile
-tests/Unit/Communications/PolyPhoneProvServerProvisioningTest.php::poly phone provision server points at ark provision path
-tests/Unit/TablerXShowDisplayUtilityTest.php::no view hides an element with x-show while a Bootstrap display utility forces it visible

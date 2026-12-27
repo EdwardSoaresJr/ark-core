@@ -13,7 +13,7 @@ test('legacy messenger settings url redirects away from removed core transport u
             'section' => 'communications',
             'communications-tab' => 'messenger',
         ]))
-        ->assertRedirect(route('operations.settings.shop.edit', ['section' => 'customer-messaging']));
+        ->assertRedirect(route('operations.settings.shop.edit', ['section' => 'general']));
 });
 
 test('messenger page id cannot belong to two shops', function () {

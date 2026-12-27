@@ -89,7 +89,7 @@
                         <template x-for="person in selected" :key="person.id">
                             <input type="hidden" name="mentioned_user_ids[]" :value="person.id">
                         </template>
-                        <div class="d-flex flex-wrap gap-1 mb-1" x-show="selected.length > 0" x-cloak data-comms-mention-chips>
+                        <div class="d-flex flex-wrap gap-1 mb-1" x-show.important="selected.length > 0" x-cloak data-comms-mention-chips>
                             <template x-for="person in selected" :key="'chip-'+person.id">
                                 <span class="badge bg-azure-lt text-azure d-inline-flex align-items-center gap-1">
                                     <span x-text="'@' + person.name"></span>

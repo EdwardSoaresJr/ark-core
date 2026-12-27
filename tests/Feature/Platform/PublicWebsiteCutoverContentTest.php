@@ -264,13 +264,48 @@ test('book verification is required when the phone gate is ready and does not se
 
 test('book verification controls follow the sent and verified state', function (): void {
     publishCutoverSite();
-    fakePermissivePlatformMail();
     Mail::fake();
     config(['mail.from.address' => 'shop@example.test']);
 
     ShopSettings::current()->update(['telephony_inbound_number' => '7195559999']);
     ShopSettings::forgetCurrent();
     bindFakeOutboundSms();
+    // Email verification is offered only when customer mail can send. Connecting the
+    // shop for that mail also selects the platform SMS transport. Http::fake merges
+    // callbacks and the first match wins, so this fixture installs one callback for
+    // both the mail readiness check and the phone-code send.
+    enableHostedPlatformMail();
+    Http::fake(function (\Illuminate\Http\Client\Request $request) {
+        $url = $request->url();
+
+        if (str_contains($url, '/api/v1/services/mail/messages/transactional')) {
+            return Http::response([
+                'ok' => true,
+                'status' => 'provider_sent',
+                'message_id' => 'mail-test-1',
+            ], 200);
+        }
+
+        if (str_contains($url, '/api/v1/services/sms/messages/conversation')) {
+            return Http::response([
+                'ok' => true,
+                'status' => 'queued',
+                'provider_message_id' => 'SMbookverify1',
+                'message_id' => 'plat-book-1',
+            ], 200);
+        }
+
+        if (str_contains($url, 'cloud.test/api/v1/status')) {
+            return Http::response([
+                'ok' => true,
+                'services' => [
+                    ['key' => 'voice', 'label' => 'ARK Voice', 'status' => 'not_enabled', 'status_label' => 'Not enabled', 'detail' => null, 'runtime_owner' => 'core'],
+                ],
+            ], 200);
+        }
+
+        return Http::response(['unexpected' => true, 'url' => $url], 599);
+    });
 
     $this->get('http://lugsnplugs.arksms.com/book')
         ->assertOk()

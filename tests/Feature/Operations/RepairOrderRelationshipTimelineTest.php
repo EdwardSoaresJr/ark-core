@@ -221,5 +221,8 @@ test('ro comms tab uses event-bubble and conversation message history for reply 
         ->assertSee('data-timeline-refresh="comms-tab"', false)
         ->assertDontSee('Estimate activity', false)
         ->assertDontSee('Communications timeline', false)
-        ->assertSee('Text Customer', false);
+        ->assertSee('data-comms-composer', false)
+        ->assertSee('showSmsComposer', false)
+        ->assertDontSee('data-composer-mode="reply"', false)
+        ->assertDontSee('Text Customer', false);
 });

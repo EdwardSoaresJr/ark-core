@@ -33,7 +33,7 @@
 
         <div x-ref="results" class="overflow-auto" style="max-height: 12rem"></div>
 
-        <div x-show="selectedCustomerId" x-cloak class="d-flex flex-wrap align-items-center gap-2 border-top pt-2">
+        <div x-show.important="selectedCustomerId" x-cloak class="d-flex flex-wrap align-items-center gap-2 border-top pt-2">
             <p class="small fw-semibold mb-0">
                 Link to <span x-text="selectedCustomerName"></span>
             </p>

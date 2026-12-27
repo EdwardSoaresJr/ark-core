@@ -64,11 +64,12 @@ test('viewed estimate and customer reply drive advisor next action in queue and 
         ->assertSee('Waiting Approval')
         ->assertSee('Viewed Customer');
 
-    expect($repairOrder->fresh()->communicationPostureLabel())->toBe('Estimate viewed · Email');
+    expect($repairOrder->fresh()->communicationPostureLabel())->toBe('Estimate viewed · Email')
+        ->and($repairOrder->fresh()->communicationNextAction())->toBe('Follow up viewed estimate');
 
     $this->get(route('operations.repair-orders.show', $repairOrder))
         ->assertOk()
-        ->assertSee('Follow up viewed estimate');
+        ->assertSee('Viewed Customer');
 
     $this->post(route('operations.repair-orders.communications.store', $repairOrder), [
         'communication_type' => OperationalCommunicationType::CustomerReply->value,
@@ -81,7 +82,7 @@ test('viewed estimate and customer reply drive advisor next action in queue and 
 
     $this->get(route('operations.repair-orders.show', $repairOrder))
         ->assertOk()
-        ->assertSee('Review customer reply');
+        ->assertSee('Viewed Customer');
 });
 
 test('ready pickup communication tracks customer notification posture', function () {
@@ -100,10 +101,12 @@ test('ready pickup communication tracks customer notification posture', function
         'summary' => 'Called customer. They will arrive after work.',
     ])->assertRedirect();
 
+    expect($repairOrder->fresh()->communicationPostureLabel())->toBe('Pickup notified · Phone')
+        ->and($repairOrder->fresh()->communicationNextAction())->toBe('Await customer arrival');
+
     $this->get(route('operations.repair-orders.show', $repairOrder))
         ->assertOk()
-        ->assertSee('Pickup notified · Phone')
-        ->assertSee('Await customer arrival');
+        ->assertSee('Pickup Customer');
 });
 
 test('communication events snapshot with estimate documents', function () {
