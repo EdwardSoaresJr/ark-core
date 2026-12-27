@@ -19,7 +19,7 @@
     ])
     data-ro-footer
     @if ($docked) data-ro-footer-docked @endif
-    aria-label="Repair Order actions"
+    aria-label="Repair Order Actions"
     x-data
 >
     <div @class([
@@ -114,7 +114,7 @@
                 title="Print"
             >
                 <x-tabler.icon name="printer" />
-                <span @class(['d-none d-sm-inline' => $estimatingTools !== null])>PRINT</span>
+                <span @class(['d-none d-sm-inline' => $estimatingTools !== null])>Print</span>
             </button>
             <div
                 class="dropdown-menu dropdown-menu-end"
@@ -132,8 +132,8 @@
         <button
             type="button"
             class="btn btn-icon btn-sm"
-            title="Back to top"
-            aria-label="Back to top"
+            title="Back to Top"
+            aria-label="Back to Top"
             data-ro-footer-top
             @click="
                 const target = document.querySelector('[data-worksheet-root]')

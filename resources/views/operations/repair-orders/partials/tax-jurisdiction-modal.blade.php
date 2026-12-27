@@ -81,7 +81,7 @@
                             @click.stop
                         >
                             <div class="modal-header">
-                                <h2 class="modal-title" id="ro-tax-jurisdiction-title">Tax jurisdiction</h2>
+                                <h2 class="modal-title" id="ro-tax-jurisdiction-title">Tax Jurisdiction</h2>
                                 <button type="button" class="btn-close" aria-label="Close" @click="hide()"></button>
                             </div>
                             <form
@@ -119,7 +119,7 @@
                                     @endforeach
 
                                     <div>
-                                        <label class="form-label" for="ro-tax-profile-{{ $repairOrder->id }}">Tax profile</label>
+                                        <label class="form-label" for="ro-tax-profile-{{ $repairOrder->id }}">Tax Profile</label>
                                         <select id="ro-tax-profile-{{ $repairOrder->id }}" name="tax_profile_key" class="form-select @error('tax_profile_key') is-invalid @enderror" required>
                                             @foreach ($taxProfiles as $profile)
                                                 <option value="{{ $profile['key'] }}" @selected($selectedKey === (string) $profile['key'])>
@@ -130,7 +130,7 @@
                                     </div>
 
                                     <div>
-                                        <label class="form-label" for="ro-tax-sourcing-{{ $repairOrder->id }}">Sourcing location</label>
+                                        <label class="form-label" for="ro-tax-sourcing-{{ $repairOrder->id }}">Sourcing Location</label>
                                         <select
                                             id="ro-tax-sourcing-{{ $repairOrder->id }}"
                                             name="tax_sourcing_location_kind"
@@ -145,7 +145,7 @@
 
                                     <div class="row g-2" x-show="needsAddress()" x-cloak data-tax-jurisdiction-address>
                                         <div class="col-12">
-                                            <label class="form-label" for="ro-tax-service-line1-{{ $repairOrder->id }}">Service address</label>
+                                            <label class="form-label" for="ro-tax-service-line1-{{ $repairOrder->id }}">Service Address</label>
                                             <input id="ro-tax-service-line1-{{ $repairOrder->id }}" name="service_address_line1" class="form-control" value="{{ old('service_address_line1', $sourcing['address']['line1'] ?? '') }}" placeholder="Street">
                                         </div>
                                         <div class="col-md-5">
@@ -176,7 +176,7 @@
                                 </div>
                                 <div class="modal-footer">
                                     <button type="button" class="btn btn-ghost-secondary" data-tax-jurisdiction-cancel @click="hide()">Cancel</button>
-                                    <button type="submit" class="btn btn-primary" data-tax-jurisdiction-save>Save tax jurisdiction</button>
+                                    <button type="submit" class="btn btn-primary" data-tax-jurisdiction-save>Save Tax Jurisdiction</button>
                                 </div>
                             </form>
                         </div>

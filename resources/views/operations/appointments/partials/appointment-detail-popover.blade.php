@@ -12,7 +12,7 @@
 @endphp
 
 {{-- Shown by .is-open on the event and placed by arkScheduleAppointmentPopover through --ark-cal-pop-* on the board. --}}
-<div class="card card-sm shadow ark-cal-popover" data-schedule-popover @click.stop role="dialog" aria-label="Appointment details">
+<div class="card card-sm shadow ark-cal-popover" data-schedule-popover @click.stop role="dialog" aria-label="Appointment Details">
     <div class="card-body">
         <div class="subheader">{{ $popoverTitle }}</div>
         <div class="fw-bold">{{ $card['customer_name'] }}</div>
@@ -50,7 +50,7 @@
             @if (filled($card['repair_order_url'] ?? null))
                 <a href="{{ $card['repair_order_url'] }}" class="btn btn-sm btn-primary">Open RO</a>
             @endif
-            <a href="{{ $card['show_url'] }}?edit=1" class="btn btn-sm">Edit appointment</a>
+            <a href="{{ $card['show_url'] }}?edit=1" class="btn btn-sm">Edit Appointment</a>
             @if (! empty($card['call_url']))
                 <a href="{{ $card['call_url'] }}" class="btn btn-sm">Call</a>
             @endif
@@ -101,7 +101,7 @@
                     @endforeach
                 </select>
 
-                <button type="submit" class="btn btn-sm btn-primary">Save assignment</button>
+                <button type="submit" class="btn btn-sm btn-primary">Save Assignment</button>
             </form>
         @endif
     </div>

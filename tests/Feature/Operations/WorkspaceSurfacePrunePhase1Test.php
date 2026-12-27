@@ -67,25 +67,26 @@ test('staff with admin permissions see full operations left rail destinations', 
     $response = $this->actingAs($advisor)->get(route('operations.index'));
 
     $response->assertOk()
-        ->assertSee('ops-rail-nav', false)
+        ->assertSee('id="ark-sidebar-menu"', false)
         ->assertSee(route('operations.index'), false)
         ->assertSee(CommunicationsNeedsYou::url(), false)
         ->assertSee(route('operations.intake.create'), false)
         ->assertDontSee('>Intake</span>', false)
-        ->assertDontSee('ops-rail-section__label">Home</p>', false)
-        ->assertSee('ops-rail-section__label">Records</p>', false)
-        ->assertDontSee('ops-rail-section__label">Customers</p>', false)
+        ->assertDontSee('nav-section-title">Home</div>', false)
+        ->assertSee('nav-section-title">Records</div>', false)
+        ->assertDontSee('nav-section-title">Customers</div>', false)
         ->assertDontSee(route('operations.leads.index'), false)
         ->assertSee(route('operations.repair-orders.index'), false)
         ->assertSee(route('operations.customers.search'), false)
         ->assertSee(route('operations.vehicles.search'), false)
         ->assertSee(route('operations.shop.communications'), false)
         ->assertSee('Stations &amp; Phones', false)
-        ->assertDontSee('ops-rail-section__label">Platform</p>', false)
-        ->assertFalse(\Illuminate\Support\Facades\Route::has('website.manage'))
-        ->assertFalse(\Illuminate\Support\Facades\Route::has('growth.dashboard'))
+        ->assertDontSee('nav-section-title">Platform</div>', false)
         ->assertDontSee('>Website</span>', false)
         ->assertDontSee('>Growth</span>', false);
+
+    expect(\Illuminate\Support\Facades\Route::has('website.manage'))->toBeFalse()
+        ->and(\Illuminate\Support\Facades\Route::has('growth.dashboard'))->toBeFalse();
 
     $this->actingAs($advisor)
         ->get(route('operations.settings.shop.edit'))
@@ -100,16 +101,25 @@ test('communications section nav lists inbox calls and history in that order', f
     $response = $this->actingAs($advisor)
         ->get(CommunicationsNeedsYou::url())
         ->assertOk()
-        ->assertSee('Inbox', false)
         ->assertSee('Needs attention', false)
         ->assertSee('Waiting', false)
+        ->assertSee('Calls Library', false)
         ->assertSee('History', false)
-        ->assertSee('Calls &amp; VM', false);
+        ->assertSee(route('operations.communications.calls'), false)
+        ->assertSee(route('operations.communications.history'), false);
 
     // Internal channels have no workspace tab - notes live in each thread.
-    $nav = str($response->getContent())->between('Communications sections', '</nav>');
+    $nav = str($response->getContent())->between('data-comms-section-nav', 'Calls Library');
     expect($nav->contains('Internal'))->toBeFalse()
-        ->and($nav->value())->toMatch('/Inbox.*Calls &amp; VM.*History/s');
+        ->and($response->getContent())->toMatch('/Calls Library.*History/s');
+
+    $this->actingAs($advisor)
+        ->get(route('operations.communications.calls'))
+        ->assertOk()
+        ->assertSee('Communications Sections', false)
+        ->assertSee('Inbox', false)
+        ->assertSee('Calls &amp; VM', false)
+        ->assertSee('History', false);
 
     $this->actingAs($advisor)
         ->withSession([WorkstationPresence::SESSION_BIND_DISMISSED => true])

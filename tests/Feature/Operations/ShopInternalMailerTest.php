@@ -2,8 +2,9 @@
 
 use App\Ark\Operations\Settings\ShopIntegrationRuntimeConfig;
 use App\Ark\Operations\Settings\ShopSettings;
+use Illuminate\Support\Facades\Schema;
 
-test('broken postmark mailer falls back to log when no core token exists', function () {
+test('shop runtime config does not switch a broken postmark mailer', function () {
     config()->set('mail.default', 'postmark');
     config()->set('services.postmark.token', null);
 
@@ -13,11 +14,12 @@ test('broken postmark mailer falls back to log when no core token exists', funct
 
     ShopIntegrationRuntimeConfig::apply();
 
-    expect(config('mail.default'))->toBe('log');
+    expect(config('mail.default'))->toBe('postmark')
+        ->and(config('services.postmark.token'))->toBeNull();
 });
 
-test('disconnected shop keeps postmark when a core token exists', function () {
-    config()->set('mail.default', 'postmark');
+test('disconnected shop does not copy a stored postmark token into laravel mail', function () {
+    config()->set('mail.default', 'smtp');
     config()->set('services.postmark.token', null);
 
     ShopSettings::current()->persistTrusted([
@@ -28,19 +30,27 @@ test('disconnected shop keeps postmark when a core token exists', function () {
 
     ShopIntegrationRuntimeConfig::apply();
 
-    expect(config('mail.default'))->toBe('postmark')
-        ->and(config('services.postmark.token'))->toBe('shop-postmark-token');
+    expect(config('mail.default'))->toBe('smtp')
+        ->and(config('services.postmark.token'))->toBeNull();
+
+    if (Schema::hasColumn('shop_settings', 'postmark_token')) {
+        expect(ShopSettings::current()->fresh()->postmark_token)->toBe('shop-postmark-token');
+    }
 });
 
 test('connected shop does not apply leftover postmark tokens to laravel mail', function () {
-    config()->set('mail.default', 'postmark');
+    config()->set('mail.default', 'smtp');
+    config()->set('services.postmark.token', null);
 
     enableHostedPlatformMail();
     ShopIntegrationRuntimeConfig::apply();
 
-    expect(config('mail.default'))->toBe('log')
-        ->and(config('services.postmark.token'))->toBeNull()
-        ->and(ShopSettings::current()->fresh()->postmark_token)->toBe('leftover-shop-postmark');
+    expect(config('mail.default'))->toBe('smtp')
+        ->and(config('services.postmark.token'))->toBeNull();
+
+    if (Schema::hasColumn('shop_settings', 'postmark_token')) {
+        expect(ShopSettings::current()->fresh()->postmark_token)->toBe('leftover-shop-postmark');
+    }
 });
 
 test('configured smtp and log mailers are left alone', function () {

@@ -1,4 +1,4 @@
-<x-operations.app title="RO #{{ $snapshot['repair_order']['repair_order_id'] }} Estimate" ui="tabler">
+<x-operations.app title="RO #{{ $snapshot['repair_order']['repair_order_id'] }} Estimate" ui="tabler" :document-surface="true">
     @php
         $shopName = $snapshot['shop']['name'] ?: config('app.name');
         $shopLogoSrc = $snapshot['shop']['logo_data_uri'] ?? $snapshot['shop']['logo_url'] ?? null;
@@ -46,7 +46,7 @@
         layout="focused"
         :title="'RO #'.$snapshot['repair_order']['repair_order_id'].' Estimate'"
         :breadcrumbs="[['label' => 'Repair Orders', 'url' => route('operations.repair-orders.index')]]"
-        actions-label="Estimate document commands"
+        actions-label="Estimate Document Commands"
     >
         <x-slot:actions>
             <x-tabler.page-action :href="route('operations.repair-orders.show', $repairOrder)" icon="arrow-left" label="Back to RO Review" />
@@ -78,14 +78,14 @@
              authorization context appears nowhere else. Reading the document itself belongs in the RO's inline PDF viewer. --}}
         <div class="alert alert-info d-print-none" role="note" data-estimate-document-staff-record>
             Staff record of this document as issued. It includes internal context that is not on the customer PDF.
-            <a href="{{ route('operations.repair-orders.show', [$repairOrder, 'view_document' => $document->id]) }}">View the {{ $document->isInvoice() ? 'invoice' : 'estimate' }} PDF in the repair order</a>
+            <a href="{{ route('operations.repair-orders.show', [$repairOrder, 'view_document' => $document->id]) }}">View The {{ $document->isInvoice() ? 'invoice' : 'estimate' }} PDF in the Repair Order</a>
         </div>
 
         {{-- The printable estimate document body, not staff chrome: it keeps its own markup and print rules. --}}
         @if ($documentTypography->css('[data-estimate-document-body]') !== '')
             <style>{!! $documentTypography->css('[data-estimate-document-body]') !!}</style>
         @endif
-        <div class="ark-legacy bg-white text-dark" data-estimate-document-body data-document-typography="{{ $documentTypography->value }}">
+        <div class="bg-white text-dark" data-document-surface data-estimate-document-body data-document-typography="{{ $documentTypography->value }}">
         <article class="bg-white px-4 pb-4 pt-2 ring-1 ring-slate-300 print:p-0 print:ring-0">
             <header class="border-b border-slate-300 px-3 pb-2 pt-1">
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -211,7 +211,7 @@
 
             @if (count($snapshot['concerns']) === 0)
                 <div class="border-b border-slate-100 py-2.5">
-                    <h2 class="text-sm font-semibold text-slate-950">Check In Concern</h2>
+                    <h2 class="text-sm font-semibold text-slate-950">Check in Concern</h2>
                     <p class="mt-1.5 whitespace-pre-line text-sm leading-6 text-slate-700">{{ $snapshot['intake']['concern_summary'] }}</p>
                 </div>
             @endif
@@ -337,7 +337,7 @@
                                                     @endif
                                                     @if ($line['type'] === 'part' && $line['matrix_suggested_price_cents'] !== null)
                                                         <span class="text-slate-300">·</span>
-                                                        <span>{{ $line['pricing_matrix_name'] ?: 'Matrix' }} suggested ${{ number_format($line['matrix_suggested_price_cents'] / 100, 2) }}</span>
+                                                        <span>{{ $line['pricing_matrix_name'] ?: 'Suggested price' }} suggested ${{ number_format($line['matrix_suggested_price_cents'] / 100, 2) }}</span>
                                                     @endif
                                                 </div>
                                             </div>

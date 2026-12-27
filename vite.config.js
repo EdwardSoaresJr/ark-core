@@ -14,7 +14,9 @@ export default defineConfig({
         laravel({
             input: [
                 'resources/css/app.css',
+                'resources/css/staff-behavior.css',
                 'resources/css/tabler.css',
+                'resources/css/document.css',
                 'resources/js/app.js',
                 'resources/js/tabler.js',
                 'resources/js/cloud-funnel.js',

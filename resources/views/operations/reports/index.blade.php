@@ -1,7 +1,7 @@
 <x-operations.app title="Reports" ui="tabler">
     <x-tabler.page
         layout="fluid"
-        title="Pick a report"
+        title="Pick a Report"
         pretitle="Reports"
         subtitle="Same operational truth as before - one entry point instead of landing inside Executive Pulse. End of Day first; drill into tabs when you need depth."
     >

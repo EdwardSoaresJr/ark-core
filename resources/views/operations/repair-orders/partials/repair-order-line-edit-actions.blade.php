@@ -57,8 +57,8 @@
         type="submit"
         form="line-update-{{ $line->id }}"
         class="btn btn-primary btn-sm"
-        aria-label="Save line"
-        title="Save line"
+        aria-label="Save Line"
+        title="Save Line"
     >
         <x-tabler.icon name="check" />
         <span>Save</span>
@@ -83,8 +83,8 @@
                         type="button"
                         x-show="! confirmDelete"
                         class="btn btn-ghost-danger btn-sm"
-                        aria-label="Delete line"
-                        title="Remove this line (requires confirmation)"
+                        aria-label="Delete Line"
+                        title="Remove This Line (Requires Confirmation)"
                         @click="armDelete()"
                     >
                         <x-tabler.icon name="trash" />
@@ -97,7 +97,7 @@
                         x-cloak
                         class="btn btn-danger btn-sm"
                     >
-                        Confirm delete
+                        Confirm Delete
                     </button>
 
                     <button

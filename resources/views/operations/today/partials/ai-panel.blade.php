@@ -18,7 +18,7 @@
         </p>
     </div>
 
-    <article class="ops-today-ai__brief" aria-label="Morning brief">
+    <article class="ops-today-ai__brief" aria-label="Morning Brief">
         @foreach ($arkManagerBrief->paragraphs as $paragraph)
             <p class="ops-today-ai__paragraph">{!! nl2br(e($paragraph)) !!}</p>
         @endforeach

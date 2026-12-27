@@ -19,7 +19,7 @@ function settingsNavXpath(string $html): DOMXPath
 }
 
 test('the settings menu links Website and Booking Builder only when a product registered them', function (): void {
-    $nav = '//nav[@aria-label="Shop settings sections"]';
+    $nav = '//nav[@aria-label="Shop Settings Sections"]';
     $xpath = settingsNavXpath($this->actingAs($this->admin)->get(route('operations.settings.shop.edit'))->assertOk()->getContent());
 
     expect($xpath->query($nav.'//*[normalize-space()="Website" or normalize-space()="Booking Builder"]')->length)->toBe(0)

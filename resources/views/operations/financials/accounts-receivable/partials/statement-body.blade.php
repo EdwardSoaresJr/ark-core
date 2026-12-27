@@ -31,11 +31,11 @@
 
         <div class="row g-3 mb-3">
             <div class="col-auto">
-                <div class="subheader">Balance due</div>
+                <div class="subheader">Balance Due</div>
                 <div class="h3 mb-0">{{ $money($statement['total_outstanding_cents']) }}</div>
             </div>
             <div class="col-auto">
-                <div class="subheader">Past due</div>
+                <div class="subheader">Past Due</div>
                 <div class="h3 mb-0 {{ $statement['past_due_cents'] > 0 ? 'text-danger' : '' }}">{{ $money($statement['past_due_cents']) }}</div>
             </div>
             <div class="col-auto">
@@ -44,13 +44,13 @@
             </div>
             @if ($statement['customer']['store_credit_cents'] > 0)
                 <div class="col-auto">
-                    <div class="subheader">Store credit</div>
+                    <div class="subheader">Store Credit</div>
                     <div class="h3 mb-0">{{ $money($statement['customer']['store_credit_cents']) }}</div>
                 </div>
             @endif
         </div>
 
-        <h3 class="mb-2">Outstanding invoices</h3>
+        <h3 class="mb-2">Outstanding Invoices</h3>
         <div class="table-responsive mb-3">
             <table class="table table-sm">
                 <thead>
@@ -84,7 +84,7 @@
         </div>
 
         @if (count($statement['payments']) > 0)
-            <h3 class="mb-2">Recent payments</h3>
+            <h3 class="mb-2">Recent Payments</h3>
             <div class="table-responsive mb-3">
                 <table class="table table-sm">
                     <thead>
@@ -110,7 +110,7 @@
         @endif
 
         @if (count($statement['paid_invoices']) > 0)
-            <h3 class="mb-2">Recently paid invoices</h3>
+            <h3 class="mb-2">Recently Paid Invoices</h3>
             <div class="table-responsive">
                 <table class="table table-sm">
                     <thead>

@@ -23,7 +23,7 @@
 >
     <div class="card">
         <div class="card-body p-2 p-md-3">
-            <h2 class="card-title mb-1">Choose vehicle</h2>
+            <h2 class="card-title mb-1">Choose Vehicle</h2>
             <div class="text-secondary">
                 @if ($vehicleCount === 0)
                     Add a vehicle to continue intake.
@@ -41,7 +41,7 @@
                     data-intake-last-vehicle
                 >
                     <span class="d-block">
-                        <span class="d-block small">Continue with last vehicle</span>
+                        <span class="d-block small">Continue with Last Vehicle</span>
                         <span class="d-block fw-bold">{{ $lastVisitVehicle->display_name }}</span>
                         @if ($lastVisitVehicle->plate)
                             <span class="d-block small">Plate {{ $lastVisitVehicle->plate }}</span>
@@ -52,7 +52,7 @@
 
             @if ($showVehicleSearch)
                 <div class="mt-3">
-                    <label for="intake-vehicle-filter" class="form-label">Find vehicle</label>
+                    <label for="intake-vehicle-filter" class="form-label">Find Vehicle</label>
                     <input
                         id="intake-vehicle-filter"
                         type="search"
@@ -111,7 +111,7 @@
                                     No plate or VIN on file
                                 @endif
                             </div>
-                            <a href="{{ $intakeVehicleUrl }}" class="btn btn-primary w-100 mt-2">Use this vehicle</a>
+                            <a href="{{ $intakeVehicleUrl }}" class="btn btn-primary w-100 mt-2">Use This Vehicle</a>
                         </div>
                         @if ($activeRepairOrder)
                             <div class="card-footer p-2 small text-secondary" data-intake-vehicle-active-ro>

@@ -34,7 +34,7 @@ final readonly class OperationalReportsCatalog
         return [
             [
                 'key' => 'daily',
-                'label' => 'Daily rhythm',
+                'label' => 'Daily Rhythm',
                 'description' => 'Close the shop day before you leave.',
                 'cards' => [
                     [
@@ -74,7 +74,7 @@ final readonly class OperationalReportsCatalog
             ],
             [
                 'key' => 'shop',
-                'label' => 'Shop operations',
+                'label' => 'Shop Operations',
                 'description' => 'Queue pressure, workflow truth, and production.',
                 'cards' => [
                     [
@@ -91,7 +91,7 @@ final readonly class OperationalReportsCatalog
                     ],
                     [
                         'key' => 'technician-production-assist',
-                        'title' => 'Technician production assist',
+                        'title' => 'Technician Production Assist',
                         'hint' => 'Recognized vs pending flag, clock hours, and base compensation assist - not a paycheck.',
                         'url' => $this->canAccessBookend
                             ? route('operations.owner.technician-production.index')

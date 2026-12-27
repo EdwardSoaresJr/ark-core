@@ -83,13 +83,13 @@ test('operations settings page shows appointments section', function () {
         ->get(route('operations.settings.shop.edit', ['section' => 'operations']))
         ->assertOk()
         ->assertSee('Enable Appointments', false)
-        ->assertSee('Appointment time steps', false)
-        ->assertSee('Scheduling capacity', false)
-        ->assertSee('Scheduling hours', false)
+        ->assertSee('Appointment Time Steps', false)
+        ->assertSee('Scheduling Capacity', false)
+        ->assertSee('Scheduling Hours', false)
         ->assertSee('Follow Business Hours', false)
         ->assertSee('Bays', false)
-        ->assertSee('Station presence', false)
-        ->assertSee('Save appointment settings', false)
+        ->assertSee('Station Presence', false)
+        ->assertSee('Save Appointment Settings', false)
         ->assertDontSee('Save operations settings', false);
 });
 

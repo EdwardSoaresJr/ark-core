@@ -31,16 +31,16 @@
                 </summary>
                 <div class="px-3 pb-3 small">
                     <div class="d-flex flex-wrap gap-2 mb-2" data-history-documents>
-                        <a class="btn btn-sm" href="{{ route('operations.repair-orders.show', $prior) }}" target="_blank" rel="noopener">Open RO in new tab</a>
+                        <a class="btn btn-sm" href="{{ route('operations.repair-orders.show', $prior) }}" target="_blank" rel="noopener">Open RO in New Tab</a>
                         @forelse ($row['estimates'] as $estimate)
-                            <a class="btn btn-sm" href="{{ $estimate['view_url'] }}" target="_blank" rel="noopener">View estimate</a>
-                            <a class="btn btn-sm" href="{{ $estimate['print_url'] }}" target="_blank" rel="noopener">Print estimate</a>
+                            <a class="btn btn-sm" href="{{ $estimate['view_url'] }}" target="_blank" rel="noopener">View Estimate</a>
+                            <a class="btn btn-sm" href="{{ $estimate['print_url'] }}" target="_blank" rel="noopener">Print Estimate</a>
                         @empty
                             <span class="text-secondary align-self-center">No estimate document</span>
                         @endforelse
                         @forelse ($row['invoices'] as $invoice)
-                            <a class="btn btn-sm" href="{{ $invoice['view_url'] }}" target="_blank" rel="noopener">View invoice</a>
-                            <a class="btn btn-sm" href="{{ $invoice['print_url'] }}" target="_blank" rel="noopener">Print invoice</a>
+                            <a class="btn btn-sm" href="{{ $invoice['view_url'] }}" target="_blank" rel="noopener">View Invoice</a>
+                            <a class="btn btn-sm" href="{{ $invoice['print_url'] }}" target="_blank" rel="noopener">Print Invoice</a>
                         @empty
                             <span class="text-secondary align-self-center">No invoice</span>
                         @endforelse
@@ -76,7 +76,7 @@
                     @endforelse
                     @if (count($row['notes']) > 0)
                         <div class="mt-2" data-history-ro-notes>
-                            <div class="subheader mb-1">Notes on this visit</div>
+                            <div class="subheader mb-1">Notes on This Visit</div>
                             @foreach ($row['notes'] as $noteBody)
                                 <div class="text-break border-start ps-2 mb-1" style="white-space: pre-wrap;">{{ $noteBody }}</div>
                             @endforeach
@@ -91,7 +91,7 @@
     @elseif ($tab === 'deferred')
         @if ($canAddToEstimate && $paginator->count() > 0)
             <div class="d-flex align-items-center gap-2 mb-2">
-                <button type="button" class="btn btn-primary btn-sm" data-history-add-selected>Add selected to current estimate</button>
+                <button type="button" class="btn btn-primary btn-sm" data-history-add-selected>Add Selected to Current Estimate</button>
                 <span class="small text-secondary">Adds as a recommendation the customer still has to approve; it does not authorize, resolve, or dismiss anything. Review the price after adding.</span>
             </div>
         @elseif (! $canAddToEstimate)
@@ -118,12 +118,12 @@
                         @endif
                     </div>
                     @if ($item['on_estimate'])
-                        <span class="badge bg-green-lt">On this estimate</span>
+                        <span class="badge bg-green-lt">On This Estimate</span>
                     @elseif ($item['addable'])
-                        <button type="button" class="btn btn-sm" data-history-add="history-add-{{ $item['key'] }}">Add to estimate</button>
+                        <button type="button" class="btn btn-sm" data-history-add="history-add-{{ $item['key'] }}">Add to Estimate</button>
                         <form id="history-add-{{ $item['key'] }}" method="POST" action="{{ $item['add_url'] }}" class="d-none" data-refresh-scope="worksheet">@csrf</form>
                     @elseif ($canAddToEstimate)
-                        <span class="badge bg-secondary-lt" title="Only work for this vehicle can be added to this estimate.">Other vehicle</span>
+                        <span class="badge bg-secondary-lt" title="Only work for this vehicle can be added to this estimate.">Other Vehicle</span>
                     @endif
                 </div>
             @empty
@@ -136,14 +136,14 @@
             <form method="POST" action="{{ route('operations.repair-orders.scoped-notes.store', $repairOrder) }}" class="border rounded p-2 mb-3" data-history-json-form data-history-note-form>
                 @csrf
                 <input type="hidden" name="scope" value="vehicle">
-                <label class="form-label" for="history-note-body">Add a vehicle note</label>
+                <label class="form-label" for="history-note-body">Add a Vehicle Note</label>
                 <textarea id="history-note-body" name="body" rows="2" maxlength="5000" class="form-control" required placeholder="Stays with the vehicle. Internal only - never shown to the customer."></textarea>
                 <div class="d-flex flex-wrap align-items-center gap-3 mt-2">
-                    <label class="form-check mb-0"><input class="form-check-input" type="checkbox" name="pinned" value="1"><span class="form-check-label small">Pin</span></label>
+                    <label class="form-check mb-0"><input class="form-check-input" type="checkbox" name="pinned" value="1"><span class="form-check-label small">PIN</span></label>
                     @unless ($repairOrder->isTerminal())
-                        <label class="form-check mb-0"><input class="form-check-input" type="checkbox" name="link_to_repair_order" value="1"><span class="form-check-label small">Also add to this repair order</span></label>
+                        <label class="form-check mb-0"><input class="form-check-input" type="checkbox" name="link_to_repair_order" value="1"><span class="form-check-label small">Also Add to This Repair Order</span></label>
                     @endunless
-                    <button type="submit" class="btn btn-sm btn-primary ms-auto">Save note</button>
+                    <button type="submit" class="btn btn-sm btn-primary ms-auto">Save Note</button>
                 </div>
             </form>
         @endif
@@ -151,8 +151,8 @@
         @if ($canManage && ! $repairOrder->isTerminal() && $paginator->count() > 0)
             <form method="POST" action="{{ route('operations.repair-orders.scoped-notes.link', [$repairOrder, '__NOTE__']) }}" class="d-flex flex-wrap align-items-center gap-3 mb-2" data-history-json-form data-history-link-notes>
                 @csrf
-                <button type="submit" class="btn btn-sm">Add selected to this repair order</button>
-                <label class="form-check mb-0"><input class="form-check-input" type="checkbox" name="snapshot" value="1"><span class="form-check-label small">Keep a text snapshot on the repair order</span></label>
+                <button type="submit" class="btn btn-sm">Add Selected to This Repair Order</button>
+                <label class="form-check mb-0"><input class="form-check-input" type="checkbox" name="snapshot" value="1"><span class="form-check-label small">Keep a Text Snapshot on the Repair Order</span></label>
             </form>
         @endif
 
@@ -161,7 +161,7 @@
                 @php($onRo = in_array($note->id, $linkedNoteIds, true))
                 <div class="list-group-item d-flex align-items-start gap-2" role="listitem" data-history-note="{{ $note->id }}">
                     @if ($canManage && ! $repairOrder->isTerminal())
-                        <input class="form-check-input mt-1" type="checkbox" value="{{ $note->id }}" data-history-note-select aria-label="Select note">
+                        <input class="form-check-input mt-1" type="checkbox" value="{{ $note->id }}" data-history-note-select aria-label="Select Note">
                     @endif
                     <div class="flex-fill min-w-0">
                         <div class="text-break" style="white-space: pre-wrap;">{{ $note->body }}</div>
@@ -172,7 +172,7 @@
                     </div>
                     @if ($note->pinned)<span class="badge bg-yellow-lt" title="Pinned">Pinned</span>@endif
                     @if ($onRo)
-                        <span class="badge bg-green-lt">On this RO</span>
+                        <span class="badge bg-green-lt">On This RO</span>
                         @if ($canManage && ! $repairOrder->isTerminal())
                             <button type="button" class="btn btn-sm btn-ghost-secondary" data-history-unlink="{{ route('operations.repair-orders.history.notes.unlink', [$repairOrder, $note]) }}">Remove</button>
                         @endif
@@ -196,7 +196,7 @@
                 <div class="px-3 pb-3 small">
                     @if ($inspection->repairOrder)
                         <div class="mb-2">
-                            <a class="btn btn-sm" href="{{ route('operations.repair-orders.inspection.print', $inspection->repairOrder) }}" target="_blank" rel="noopener">View / print inspection</a>
+                            <a class="btn btn-sm" href="{{ route('operations.repair-orders.inspection.print', $inspection->repairOrder) }}" target="_blank" rel="noopener">View / Print Inspection</a>
                         </div>
                     @endif
                     @forelse ($detail['findings'] as $finding)

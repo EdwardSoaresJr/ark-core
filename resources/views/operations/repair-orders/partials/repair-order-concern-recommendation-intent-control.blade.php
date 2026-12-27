@@ -17,7 +17,7 @@
         @if ($presentation->staffLabel())
             <span class="badge bg-{{ $presentation->tablerColor() }}-lt">{{ $presentation->staffLabel() }}</span>
         @else
-            <span class="badge bg-secondary-lt">No priority</span>
+            <span class="badge bg-secondary-lt">No Priority</span>
         @endif
     </div>
 @else
@@ -45,7 +45,7 @@
                     <span class="status-dot status-{{ $currentPriority->tablerColor() }} me-2"></span>
                     <span class="fw-medium">{{ $currentPriority->staffLabel() }}</span>
                 @else
-                    <span class="text-secondary">Set priority</span>
+                    <span class="text-secondary">Set Priority</span>
                 @endif
             </button>
             <div class="dropdown-menu">

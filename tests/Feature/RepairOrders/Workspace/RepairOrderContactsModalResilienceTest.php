@@ -32,6 +32,6 @@ test('manage contacts modal loads even when a legacy override purpose is invalid
 
     $this->get(route('operations.repair-orders.contacts-modal', $ro))
         ->assertOk()
-        ->assertSee('Recipients for this repair order only', false)
+        ->assertSee('Recipients for This Repair Order Only', false)
         ->assertDontSee('Server Error', false);
 });

@@ -24,7 +24,7 @@ test('staff additional permissions show inherited and direct canned job grants',
     $this->actingAs($admin)
         ->get(route('operations.settings.shop.edit', ['section' => 'staff']))
         ->assertOk()
-        ->assertSee('Additional permissions')
+        ->assertSee('Additional Permissions')
         ->assertSee('Create canned jobs')
         ->assertSee('Included with role')
         ->assertSee('Canned jobs: none from role');

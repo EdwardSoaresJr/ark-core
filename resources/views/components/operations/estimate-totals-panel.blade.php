@@ -49,7 +49,7 @@
 >
     <div class="card-header">
         @if ($hasCloseout)
-            <ul class="nav nav-tabs card-header-tabs" role="tablist" aria-label="Estimate money">
+            <ul class="nav nav-tabs card-header-tabs" role="tablist" aria-label="Estimate Money">
                 <li class="nav-item" role="presentation">
                     <button
                         type="button"

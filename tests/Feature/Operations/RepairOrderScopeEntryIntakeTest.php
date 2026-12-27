@@ -29,7 +29,7 @@ test('worksheet intake uses a single conversational field without category radio
         ->assertOk()
         ->assertSee('+ Add Work', false)
         ->assertSee('Customer Concern', false)
-        ->assertSee('What would you like to add?', false)
+        ->assertSee('What Would You Like to Add?', false)
         ->assertSee('scope-entry-summary', false)
         ->assertSee('Create Concern', false)
         ->assertDontSee('scope_entry_kind_choice', false)

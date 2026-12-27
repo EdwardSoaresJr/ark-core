@@ -21,7 +21,7 @@
 @endphp
 
 <div class="mt-4 pt-3 border-top" data-ro-contact-overrides>
-    <div class="subheader mb-1">Recipients for this repair order only</div>
+    <div class="subheader mb-1">Recipients for This Repair Order Only</div>
     <p class="small text-secondary mb-2">
         Use this when one visit needs a different person or company to receive a message (for example, the fleet manager for this estimate).
         It does not change the customer or vehicle contacts above.
@@ -61,7 +61,7 @@
                 @include('operations.directory.partials.ro-picker', ['type' => 'organization', 'field' => 'organization_id', 'label' => 'or company', 'placeholder' => 'Search companies', 'kind' => ''])
             </div>
             <div class="col-12">
-                <label class="form-label" for="ro-override-endpoint">Specific email or phone (optional)</label>
+                <label class="form-label" for="ro-override-endpoint">Specific Email or Phone (Optional)</label>
                 <input type="number" class="form-control" id="ro-override-endpoint" name="endpoint_id" min="1" placeholder="Endpoint id from the contact's card" inputmode="numeric">
                 <div class="form-hint">Leave blank to use their primary email/phone. Must belong to the person or company above.</div>
             </div>
@@ -73,6 +73,6 @@
                 give portal access, authorize work, or make them responsible for the bill.
             </span>
         </label>
-        <div class="text-end"><button type="submit" class="btn btn-primary btn-sm">Save recipient for this repair order</button></div>
+        <div class="text-end"><button type="submit" class="btn btn-primary btn-sm">Save Recipient for This Repair Order</button></div>
     </form>
 </div>

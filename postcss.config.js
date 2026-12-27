@@ -1,11 +1,11 @@
 import tailwindcss from 'tailwindcss';
 import autoprefixer from 'autoprefixer';
-import excludeLegacyIslands from './resources/css/postcss-exclude-legacy-islands.js';
+import scopeDocumentSurface from './resources/css/postcss-scope-document-surface.js';
 
 export default {
     plugins: [
         tailwindcss(),
         autoprefixer(),
-        excludeLegacyIslands({ entry: 'resources/css/tabler.css' }),
+        scopeDocumentSurface({ entry: 'resources/css/document.css' }),
     ],
 };

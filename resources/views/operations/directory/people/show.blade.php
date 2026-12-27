@@ -3,7 +3,7 @@
         layout="fluid"
         :title="$person->name()"
         :breadcrumbs="[['label' => 'Contacts', 'url' => route('operations.directory.index')]]"
-        actions-label="Contact commands"
+        actions-label="Contact Commands"
     >
         <x-slot:actions>
             <x-tabler.page-action :href="route('operations.directory.people.correspondence', $person)" icon="message" label="Correspondence" />
@@ -49,7 +49,7 @@
                 </div>
 
                 <div class="card mb-3">
-                    <div class="card-header"><h3 class="card-title">Contact info</h3></div>
+                    <div class="card-header"><h3 class="card-title">Contact Info</h3></div>
                     @include('operations.directory.partials.endpoint-list', ['endpoints' => $person->endpoints])
                 </div>
 
@@ -57,7 +57,7 @@
                     <div class="card-body">
                         <form method="post" action="{{ route('operations.directory.contact-links.claim-history', ['type' => 'person', 'id' => $person->id]) }}">
                             @csrf
-                            <button class="btn btn-sm">Link past threads from this phone/email</button>
+                            <button class="btn btn-sm">Link Past Threads from This Phone/Email</button>
                         </form>
                         <div class="text-secondary small mt-1">Links existing threads only; nothing is copied, and shared numbers are skipped for review.</div>
                     </div>
@@ -99,7 +99,7 @@
                                 @csrf
                                 <input type="hidden" name="person_id" value="{{ $person->id }}">
                                 <div class="col-12 col-md">
-                                    <label class="form-label" for="attach-org">Attach to organization</label>
+                                    <label class="form-label" for="attach-org">Attach to Organization</label>
                                     <select id="attach-org" name="organization_id" class="form-select" required>
                                         <option value="">Choose&hellip;</option>
                                         @foreach ($organizations as $organization)
@@ -121,7 +121,7 @@
 
                 @if ($person->customerAssignments->isNotEmpty())
                     <div class="card mb-3">
-                        <div class="card-header"><h3 class="card-title">Customer roles</h3></div>
+                        <div class="card-header"><h3 class="card-title">Customer Roles</h3></div>
                         <div class="list-group list-group-flush">
                             @foreach ($person->customerAssignments as $assignment)
                                 <div class="list-group-item">
@@ -142,13 +142,13 @@
                             @if ($person->isArchived())
                                 <form method="POST" action="{{ route('operations.directory.people.restore', $person) }}">
                                     @csrf
-                                    <button type="submit" class="btn">Restore contact</button>
+                                    <button type="submit" class="btn">Restore Contact</button>
                                 </form>
                             @else
                                 <p class="text-secondary small">Archived contacts drop out of pickers and search but stay on past repair orders.</p>
                                 <form method="POST" action="{{ route('operations.directory.people.archive', $person) }}" onsubmit="return confirm('Archive {{ e($person->name()) }}?');">
                                     @csrf
-                                    <button type="submit" class="btn btn-outline-danger"><x-tabler.icon name="archive" /> Archive contact</button>
+                                    <button type="submit" class="btn btn-outline-danger"><x-tabler.icon name="archive" /> Archive Contact</button>
                                 </form>
                             @endif
                         </div>
@@ -157,7 +157,7 @@
 
                 @if ($mergeEvents->isNotEmpty())
                     <div class="card mb-3">
-                        <div class="card-header"><h3 class="card-title">Merge history</h3></div>
+                        <div class="card-header"><h3 class="card-title">Merge History</h3></div>
                         <div class="list-group list-group-flush">
                             @foreach ($mergeEvents as $event)
                                 <div class="list-group-item">

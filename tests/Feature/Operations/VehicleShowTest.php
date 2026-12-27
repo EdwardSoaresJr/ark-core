@@ -36,8 +36,8 @@ test('vehicle show uses the shared Tabler shell and identity', function () {
         ->assertSee('Jordan Hale', false)
         ->assertSee('2018 Subaru Outback', false)
         ->assertSee('Create RO', false)
-        ->assertSee('Current work', false)
-        ->assertSee('Service history', false)
+        ->assertSee('Current Work', false)
+        ->assertSee('Service History', false)
         ->assertSee('vehicle:'.$vehicle->id, false);
 });
 

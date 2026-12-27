@@ -308,7 +308,7 @@ test('explicit reserved labor override is preserved and used for capacity', func
         ->get(route('operations.appointments.show', $appointment))
         ->assertOk()
         ->assertSee('· Manual', false)
-        ->assertSee('Reset to appointment length', false);
+        ->assertSee('Reset to Appointment Length', false);
 
     Carbon::setTestNow();
 });
@@ -398,7 +398,7 @@ test('unassigned appointments appear on the agenda scheduler', function () {
         ->assertSee('Unassigned plan', false)
         ->assertSee('data-schedule-card', false)
         ->assertSee('data-schedule-popover', false)
-        ->assertSee('Edit appointment', false);
+        ->assertSee('Edit Appointment', false);
 
     Carbon::setTestNow();
 });

@@ -6,7 +6,7 @@
 
 <nav
     class="ark-job-board-lane-tabs"
-    aria-label="Shop Board queues"
+    aria-label="Shop Board Queues"
     data-job-board-lane-tabs
 >
     {{-- Desktop: Kanban-header-style lane tiles. Mobile ≤991.98px uses the Queue select below. --}}
@@ -40,7 +40,7 @@
                     <span
                         class="badge bg-secondary-lt text-secondary ark-job-board-lane-tabs__count"
                         data-job-board-lane-count="{{ $tab['key'] }}"
-                        title="Total in this queue"
+                        title="Total in This Queue"
                     >{{ $tab['count'] }}</span>
                 </span>
                 {{-- Same bg-* as card-status-top so the active underline tracks the lane accent (incl. tenant colors). --}}

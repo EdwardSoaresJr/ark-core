@@ -31,13 +31,13 @@
         </div>
         @if ($workspace['provision_url'])
             <div class="mt-3">
-                <div class="datagrid-title">Bench test URL (G4)</div>
+                <div class="datagrid-title">Bench Test URL (G4)</div>
                 <code class="d-block text-break mt-1">{{ $workspace['provision_url'] }}</code>
             </div>
         @endif
         @if ($workspace['provisioning_host'])
             <div class="mt-3">
-                <div class="datagrid-title">Voice host</div>
+                <div class="datagrid-title">Voice Host</div>
                 <div class="font-monospace small">{{ $workspace['provisioning_host'] }}</div>
             </div>
         @endif
@@ -57,7 +57,7 @@
                     <td class="fw-bold">G1</td>
                     <td>Is production healthy?</td>
                     <td>
-                        <a href="{{ url('/up') }}" target="_blank" rel="noopener">/up</a> = 200
+                        <a href="{{ url('/up') }}" target="_blank" rel="noopener">/Up</a> = 200
                     </td>
                 </tr>
                 <tr>

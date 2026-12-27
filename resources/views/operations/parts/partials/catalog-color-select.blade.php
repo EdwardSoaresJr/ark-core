@@ -3,11 +3,11 @@
     $colorValue = $value ?? '';
     $allowAutomatic = $allowAutomatic ?? false;
 @endphp
-<label class="block">
-    <span class="{{ $labelClass ?? 'text-xs font-medium text-slate-500' }}">Button color</span>
+<label class="d-block">
+    <span class="{{ $labelClass ?? 'form-label' }}">Button Color</span>
     <select
         name="{{ $colorName }}"
-        class="mt-1 h-9 w-full border-slate-300 text-sm text-slate-800 {{ $selectClass ?? '' }}"
+        class="form-select {{ $selectClass ?? '' }}"
     >
         @if ($allowAutomatic)
             <option value="" @selected($colorValue === '' || $colorValue === null)>Automatic</option>

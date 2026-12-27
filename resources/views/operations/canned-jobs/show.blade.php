@@ -33,7 +33,7 @@
                 </ul>
             </div>
             <div class="card-footer d-flex flex-wrap gap-2">
-                <a href="{{ route('operations.canned-jobs.index') }}" class="btn">Back to catalog</a>
+                <a href="{{ route('operations.canned-jobs.index') }}" class="btn">Back to Catalog</a>
                 @if ($canCreate)
                     <form method="POST" action="{{ route('operations.canned-jobs.duplicate', $template) }}" class="d-flex flex-wrap gap-2 align-items-end">
                         @csrf
@@ -73,7 +73,7 @@
                 @method('PUT')
                 <input type="hidden" name="updated_at" value="{{ $template->updated_at?->toJSON() }}">
                 <input type="hidden" name="lock_version" value="{{ $template->lock_version ?? 1 }}">
-                <div class="card-header"><h3 class="card-title">Edit canned job</h3></div>
+                <div class="card-header"><h3 class="card-title">Edit Canned Job</h3></div>
                 <div class="card-body">
                     @include('operations.canned-jobs.partials.definition-fields', [
                         'canPrice' => $canPrice,
@@ -101,7 +101,7 @@
                     ])
                 </div>
                 <div class="card-footer text-end">
-                    <button type="submit" class="btn btn-primary">Save changes</button>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
                 </div>
             </form>
         @endif

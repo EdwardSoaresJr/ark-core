@@ -58,27 +58,27 @@ test('llms txt describes the published site on the canonical host', function ():
 test('useful legacy urls redirect and homepage dumps do not', function (): void {
     publishLegacySurface();
 
-    $this->get('http://lugsnplugs.com/appointment?concern=Brakes')
+    $this->get('https://lugsnplugs.com/appointment?concern=Brakes')
         ->assertStatus(301)
         ->assertHeader('Location', 'https://lugsnplugs.com/book?concern=Brakes');
 
-    $this->get('http://lugsnplugs.com/blog/flashing-check-engine-light-what-it-means')
+    $this->get('https://lugsnplugs.com/blog/flashing-check-engine-light-what-it-means')
         ->assertStatus(301)
         ->assertHeader('Location', 'https://lugsnplugs.com/common-problems/check-engine-light');
 
-    $this->get('http://lugsnplugs.com/blog/some-unmatched-shop-note')
+    $this->get('https://lugsnplugs.com/blog/some-unmatched-shop-note')
         ->assertStatus(301)
         ->assertHeader('Location', 'https://lugsnplugs.com/common-problems');
 
-    $this->get('http://lugsnplugs.com/no-crank-no-start')
+    $this->get('https://lugsnplugs.com/no-crank-no-start')
         ->assertStatus(301)
         ->assertHeader('Location', 'https://lugsnplugs.com/common-problems/car-wont-start');
 
-    $this->get('http://lugsnplugs.com/common-problems/coolant-loss')
+    $this->get('https://lugsnplugs.com/common-problems/coolant-loss')
         ->assertStatus(301)
         ->assertHeader('Location', 'https://lugsnplugs.com/common-problems/engine-overheating');
 
-    $this->get('http://lugsnplugs.com/tag/jeep')
+    $this->get('https://lugsnplugs.com/tag/jeep')
         ->assertStatus(301)
         ->assertHeader('Location', 'https://lugsnplugs.com/common-problems/jeep-overheating');
 

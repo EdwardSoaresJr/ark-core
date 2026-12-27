@@ -72,7 +72,7 @@ test('month week and day share the canonical appointment popover surface', funct
         '2020 Toyota Camry',
         'Brake noise at low speed',
         'Open RO',
-        'Edit appointment',
+        'Edit Appointment',
         'arkScheduleAppointmentPopover',
         "'is-open': openAppointmentId",
     ];
@@ -91,7 +91,7 @@ test('month week and day share the canonical appointment popover surface', funct
     foreach ($canonical as $needle) {
         $weekDay->assertSee($needle, false);
     }
-    $weekDay->assertDontSee('Save assignment', false);
+    $weekDay->assertDontSee('Save Assignment', false);
 
     $weekTech = $this->actingAs($advisor)->withSession($session)
         ->get(route('operations.appointments.index', [
@@ -104,7 +104,7 @@ test('month week and day share the canonical appointment popover surface', funct
         $weekTech->assertSee($needle, false);
     }
     $weekTech->assertSee('data-schedule-assign', false)
-        ->assertSee('Save assignment', false)
+        ->assertSee('Save Assignment', false)
         ->assertSee('Assignment', false);
 
     $day = $this->actingAs($advisor)->withSession($session)
@@ -114,7 +114,7 @@ test('month week and day share the canonical appointment popover surface', funct
         $day->assertSee($needle, false);
     }
     $day->assertDontSee('ops-cal-card__detail', false)
-        ->assertDontSee('Save assignment', false);
+        ->assertDontSee('Save Assignment', false);
 
     Carbon::setTestNow();
 });

@@ -6,7 +6,7 @@
     <div class="card-header py-2 d-xl-none">
         <button type="button" class="btn btn-sm btn-ghost-secondary ps-0" @click="contextOpen = false">
             <x-tabler.icon name="arrow-left" />
-            Back to conversation
+            Back to Conversation
         </button>
     </div>
     @if ($context === null)
@@ -21,7 +21,7 @@
 
             @if (($context['repair_orders'] ?? []) !== [])
                 <section class="p-3 border-bottom">
-                    <h4 class="card-title mb-2">Repair orders</h4>
+                    <h4 class="card-title mb-2">Repair Orders</h4>
                     <ul class="list-unstyled mb-0">
                         @foreach ($context['repair_orders'] as $repairOrder)
                             <li><a href="{{ $repairOrder['url'] }}">{{ $repairOrder['label'] }}</a></li>

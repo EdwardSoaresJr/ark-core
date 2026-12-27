@@ -12,14 +12,14 @@
         @if ($approvedConcerns->isNotEmpty())
             <details class="card card-sm mt-2" data-authorization-revoke>
                 <summary class="card-body py-2 small fw-bold text-orange">
-                    Revoke authorization
+                    Revoke Authorization
                 </summary>
                 <form
                     method="POST"
                     action="{{ route('operations.repair-orders.authorization.revoke', [$repairOrder, $approvalEvent]) }}"
                     data-worksheet-continuity
                     data-refresh-scope="auth"
-                    data-saving-label="Revoking authorization…"
+                    data-saving-label="Revoking Authorization…"
                     @submit.prevent="window.arkWorksheetFormSubmit($event)"
                     class="card-body border-top"
                 >
@@ -28,7 +28,7 @@
                     <p class="small text-secondary">Customer changed their mind or the authorization was recorded incorrectly. Reverts selected approved scopes and records the revocation.</p>
 
                     <fieldset class="mb-3">
-                        <legend class="form-label">Scopes to revoke</legend>
+                        <legend class="form-label">Scopes to Revoke</legend>
                         @foreach ($approvedConcerns as $concern)
                             <label class="form-check">
                                 <input
@@ -44,9 +44,9 @@
                     </fieldset>
 
                     <div class="mb-3">
-                        <label class="form-label" for="authorization-revert-{{ $approvalEvent->id }}">Return scopes to</label>
+                        <label class="form-label" for="authorization-revert-{{ $approvalEvent->id }}">Return Scopes To</label>
                         <select id="authorization-revert-{{ $approvalEvent->id }}" name="revert_disposition" required class="form-select">
-                            <option value="{{ RepairOrderConcernDisposition::Recommended->value }}" @selected(old('revert_disposition', RepairOrderConcernDisposition::Recommended->value) === RepairOrderConcernDisposition::Recommended->value)>Recommended (pending again)</option>
+                            <option value="{{ RepairOrderConcernDisposition::Recommended->value }}" @selected(old('revert_disposition', RepairOrderConcernDisposition::Recommended->value) === RepairOrderConcernDisposition::Recommended->value)>Recommended (Pending Again)</option>
                             <option value="{{ RepairOrderConcernDisposition::Deferred->value }}" @selected(old('revert_disposition') === RepairOrderConcernDisposition::Deferred->value)>Deferred</option>
                         </select>
                     </div>
@@ -61,7 +61,7 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label" for="authorization-revoked-by-{{ $approvalEvent->id }}">Revoked by</label>
+                        <label class="form-label" for="authorization-revoked-by-{{ $approvalEvent->id }}">Revoked By</label>
                         <input
                             id="authorization-revoked-by-{{ $approvalEvent->id }}"
                             type="text"
@@ -82,7 +82,7 @@
                     @enderror
 
                     <button type="submit" class="btn btn-outline-warning w-100">
-                        Revoke this authorization
+                        Revoke This Authorization
                     </button>
                 </form>
             </details>

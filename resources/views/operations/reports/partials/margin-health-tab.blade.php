@@ -27,7 +27,7 @@
                     <th scope="col" class="text-end">Actual</th>
                     <th scope="col" class="text-end">Target</th>
                     <th scope="col">Posture</th>
-                    <th scope="col">Next action</th>
+                    <th scope="col">Next Action</th>
                 </tr>
             </thead>
             <tbody>
@@ -47,7 +47,7 @@
 
 @if ($breakEvenSummary !== null)
     <section class="mb-3" aria-labelledby="report-break-even" data-report-section="break-even">
-        <h3 class="mb-0" id="report-break-even">Break-even pulse</h3>
+        <h3 class="mb-0" id="report-break-even">Break-Even Pulse</h3>
         <p class="text-secondary small mb-2">
             Closed labor + parts GP vs prorated monthly fixed costs ({{ $breakEvenSummary['range_days'] }} days in range).
             Monthly fixed: {{ $breakEvenSummary['monthly_fixed_label'] }}.
@@ -74,7 +74,7 @@
             <div class="col-6 col-sm-3">
                 <div class="card card-sm h-100">
                     <div class="card-body">
-                        <div class="subheader">Surplus / gap</div>
+                        <div class="subheader">Surplus / Gap</div>
                         <div class="h3 mb-0 mt-1 ark-money {{ $toneText($breakEvenSummary['tone'], '') }}">{{ $breakEvenSummary['surplus_label'] }}</div>
                         <div class="small fw-medium mt-1 {{ $toneText($breakEvenSummary['tone']) }}">{{ $breakEvenSummary['posture'] }}</div>
                     </div>
@@ -83,7 +83,7 @@
             <div class="col-6 col-sm-3">
                 <div class="card card-sm h-100">
                     <div class="card-body">
-                        <div class="subheader">Monthly break-even sales</div>
+                        <div class="subheader">Monthly Break-Even Sales</div>
                         <div class="h3 mb-0 mt-1 ark-money">{{ $breakEvenSummary['monthly_break_even_sales_label'] ?? 'n/a' }}</div>
                         <div class="small text-secondary mt-1">At current closed GP margin</div>
                     </div>

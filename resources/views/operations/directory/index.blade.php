@@ -11,8 +11,8 @@
         subtitle="People and organizations: warranty companies, suppliers, adjusters, and the contacts behind customers."
     >
         <x-slot:actions>
-            <x-tabler.page-action :href="route('operations.directory.organizations.create')" icon="building" label="New organization" />
-            <x-tabler.page-action :href="route('operations.directory.people.create')" icon="plus" label="New contact" primary />
+            <x-tabler.page-action :href="route('operations.directory.organizations.create')" icon="building" label="New Organization" />
+            <x-tabler.page-action :href="route('operations.directory.people.create')" icon="plus" label="New Contact" primary />
         </x-slot:actions>
 
         @if (session('status'))
@@ -24,7 +24,7 @@
             :action="route('operations.directory.index')"
             :query="$filters['q']"
             placeholder="Name, organization, phone, or email"
-            label="Search contacts"
+            label="Search Contacts"
             :clear-url="$clearUrl"
             :has-filters="$hasFilters"
             :active-filter-count="$activeFilterCount"
@@ -32,15 +32,15 @@
             <div class="col-6 col-md-3 col-xxl-auto">
                 <label for="directory-type" class="form-label">Show</label>
                 <select id="directory-type" name="type" class="form-select">
-                    <option value="all" @selected($filters['type'] === 'all')>People and organizations</option>
+                    <option value="all" @selected($filters['type'] === 'all')>People and Organizations</option>
                     <option value="person" @selected($filters['type'] === 'person')>People</option>
                     <option value="organization" @selected($filters['type'] === 'organization')>Organizations</option>
                 </select>
             </div>
             <div class="col-6 col-md-3 col-xxl-auto">
-                <label for="directory-kind" class="form-label">Organization kind</label>
+                <label for="directory-kind" class="form-label">Organization Kind</label>
                 <select id="directory-kind" name="kind" class="form-select">
-                    <option value="">Any kind</option>
+                    <option value="">Any Kind</option>
                     @foreach ($kinds as $kind)
                         <option value="{{ $kind->value }}" @selected(($filters['kind'] ?? '') === $kind->value)>{{ $kind->label() }}</option>
                     @endforeach
@@ -53,7 +53,7 @@
             <div class="col-6 col-md-3 col-xxl-auto">
                 <label class="form-check mb-2">
                     <input type="checkbox" class="form-check-input" name="archived" value="1" @checked($filters['include_archived'])>
-                    <span class="form-check-label">Include archived</span>
+                    <span class="form-check-label">Include Archived</span>
                 </label>
             </div>
         </x-tabler.search-filters>

@@ -137,11 +137,11 @@ test('advisor can open the full scoreboard and a technician cannot', function ()
     $this->actingAs($advisor)
         ->get(route('operations.owner.scoreboard'))
         ->assertOk()
-        ->assertSee('Shop scoreboard')
+        ->assertSee('Shop Scoreboard')
         ->assertSee('Dollar close')
-        ->assertSee('How dollar close is counted')
-        ->assertSee('Authorized backlog')
-        ->assertSee('Not authorized')
+        ->assertSee('How Dollar Close Is Counted')
+        ->assertSee('Authorized Backlog')
+        ->assertSee('Not Authorized')
         ->assertSee('Presentation / decision needed');
 
     $this->actingAs($technician)
@@ -162,7 +162,7 @@ test('operational access does not include financial cards', function () {
         ->assertSee('ROs / open day')
         ->assertDontSee('Dollar close')
         ->assertDontSee('Money flow')
-        ->assertDontSee('Authorized backlog');
+        ->assertDontSee('Authorized Backlog');
 });
 
 test('wall mode refreshes without customer identity', function () {

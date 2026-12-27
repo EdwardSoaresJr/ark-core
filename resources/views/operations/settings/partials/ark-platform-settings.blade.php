@@ -58,14 +58,12 @@
                 <a
                     href="{{ route('operations.cloud.connecting') }}"
                     class="btn btn-primary"
-                >
-                    Continue connecting
-                </a>
+                >Continue Connecting</a>
                 <form method="POST" action="{{ route('operations.settings.shop.ark-cloud.claim') }}">
                     @csrf
                     <input type="hidden" name="pairing_public_id" value="{{ $pairingPublicId }}">
                     <button type="submit" class="btn">
-                        Check now
+                        Check Now
                     </button>
                 </form>
             </div>
@@ -74,7 +72,7 @@
                 @csrf
                 @if (! config('services.ark_cloud.base_url') && ! config('services.ark_mail.base_url'))
                     <div class="mb-3" style="max-width: 28rem">
-                        <label for="settings-ark-cloud-url" class="form-label">Cloud URL (dev)</label>
+                        <label for="settings-ark-cloud-url" class="form-label">Cloud URL (Dev)</label>
                         <input
                             id="settings-ark-cloud-url"
                             type="url"
@@ -91,11 +89,11 @@
                 </button>
             </form>
             <details class="mt-3 small">
-                <summary class="fw-medium" style="cursor: pointer">Use pairing code</summary>
+                <summary class="fw-medium" style="cursor: pointer">Use Pairing Code</summary>
                 <form method="POST" action="{{ route('operations.settings.shop.ark-cloud.connect-manual') }}" class="mt-2">
                     @csrf
                     <button type="submit" class="btn btn-sm">
-                        Create pairing code
+                        Create Pairing Code
                     </button>
                 </form>
             </details>

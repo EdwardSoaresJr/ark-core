@@ -9,7 +9,7 @@
 
 @if (! $concern->tracksProduction())
     @if ($isTerminal ?? false)
-        <span class="badge bg-secondary-lt">Not in production</span>
+        <span class="badge bg-secondary-lt">Not in Production</span>
     @endif
 @elseif ($isTerminal ?? false)
     <span class="badge bg-{{ $currentProduction->value === 'completed' ? 'green' : 'secondary' }}-lt">
@@ -43,7 +43,7 @@
                 <span class="fw-medium">{{ $currentProduction->workStatusLabel() }}</span>
             </button>
             <div class="dropdown-menu">
-                <h6 class="dropdown-header">Work status</h6>
+                <h6 class="dropdown-header">Work Status</h6>
                 @foreach (App\Ark\Operations\RepairOrders\ScopeProductionStatus::cases() as $status)
                     @php $isCurrent = $status === $currentProduction; @endphp
                     <button
@@ -76,8 +76,8 @@
                     >
                         <x-tabler.icon name="file-description" class="text-yellow me-2" />
                         <span class="d-flex flex-column me-3">
-                            <span>Record exception</span>
-                            <span class="small text-secondary">Not customer-approved</span>
+                            <span>Record Exception</span>
+                            <span class="small text-secondary">Not Customer-Approved</span>
                         </span>
                     </button>
                 @endif

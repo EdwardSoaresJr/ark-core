@@ -91,7 +91,7 @@ test('caller lookup renders unmatched conversation through shared panel', functi
 
     $this->get(route('operations.caller-lookup', ['phone' => '719-555-0000']))
         ->assertOk()
-        ->assertSee('No customer matched')
+        ->assertSee('No Customer Matched')
         ->assertSee('Recent Conversation')
         ->assertSee('Unmatched number')
         ->assertSee('oil change tomorrow');
@@ -127,12 +127,19 @@ test('estimate review renders relationship context with fleet open ros', functio
 
     $this->get(route('operations.repair-orders.show', $repairOrders[1]))
         ->assertOk()
-        ->assertSee('Relationship Context')
-        ->assertSee('RO #4101')
         ->assertSee('RO #4102')
+        ->assertSee('Transit');
+
+    $this->get(route('operations.repair-orders.workspace-tabs.show', [
+        'repairOrder' => $repairOrders[1],
+        'tab' => 'history',
+    ]))
+        ->assertOk()
+        ->assertSee('Other Open Work for Customer')
+        ->assertSee('RO #4101')
         ->assertSee('RO #4103')
-        ->assertSee('This RO')
-        ->assertSee('Customer relationship projection');
+        ->assertSee('F-150')
+        ->assertSee('Silverado');
 });
 
 function conversationContextRepairOrder(

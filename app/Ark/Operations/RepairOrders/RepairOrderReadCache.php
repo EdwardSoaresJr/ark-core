@@ -14,6 +14,7 @@ use App\Ark\Operations\Inspections\InspectionItemMeasurement;
 use App\Ark\Operations\Inspections\InspectionItemPhoto;
 use App\Ark\Operations\Messaging\PhoneSmsCapability;
 use App\Ark\Operations\Reports\OperationalReportTotals;
+use App\Ark\Operations\Settings\ShopSettings;
 use App\Ark\Operations\Settings\ShopSettingsSchema;
 use App\Ark\Runtime\DatabaseReadScope;
 use Illuminate\Database\Eloquent\Model;
@@ -84,6 +85,7 @@ final class RepairOrderReadCache
             PhoneSmsCapability::class,
             LaborPolicy::class,
             OperationClass::class,
+            ShopSettings::class,
         ] as $model) {
             /** @var class-string<Model> $model */
             $model::saved($flush);

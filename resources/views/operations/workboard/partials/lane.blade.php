@@ -23,7 +23,7 @@
         @endforelse
 
         @if ($lane->hiddenCount > 0 && $lane->viewAllUrl)
-            <a href="{{ $lane->viewAllUrl }}" class="ops-workboard-lane__more">+{{ $lane->hiddenCount }} more</a>
+            <a href="{{ $lane->viewAllUrl }}" class="ops-workboard-lane__more">+{{ $lane->hiddenCount }} More</a>
         @endif
     </div>
 </section>

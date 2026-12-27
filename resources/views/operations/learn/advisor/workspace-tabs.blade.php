@@ -1,8 +1,8 @@
 <div class="ops-learn-prose">
-    <h3>Why tabs exist</h3>
+    <h3>Why Tabs Exist</h3>
     <p>Workspace tabs let you keep several repair orders, customers, and intakes open at once - like papers on the counter. ARK keeps working in the background and nudges you when something on another tab needs attention.</p>
 
-    <h3>Tab signals</h3>
+    <h3>Tab Signals</h3>
     <table class="ops-learn-table">
         <thead>
             <tr>
@@ -34,7 +34,7 @@
         </tbody>
     </table>
 
-    <h3>What to do</h3>
+    <h3>What to Do</h3>
     <ul>
         <li><strong>Yellow bar on an RO?</strong> Open it and check approval status - call the customer or send the estimate if you have not already.</li>
         <li><strong>Orange dot?</strong> You have unsaved work. Finish the edit or save before switching away.</li>
@@ -42,6 +42,6 @@
         <li><strong>Pin a tab</strong> when you are bouncing between two jobs all morning and do not want one to disappear from the bar.</li>
     </ul>
 
-    <h3>What tabs do not mean</h3>
+    <h3>What Tabs Do Not Mean</h3>
     <p>Tab signals are reminders, not errors. A yellow bar does not mean something is broken - it means that job still wants advisor attention while you are multitasking.</p>
 </div>

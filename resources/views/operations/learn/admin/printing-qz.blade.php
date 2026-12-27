@@ -1,5 +1,5 @@
 <div class="ops-learn-prose">
-    <h3>QZ Tray for silent labels</h3>
+    <h3>QZ Tray for Silent Labels</h3>
     <p>Key tags and oil change stickers print through QZ Tray signing from the browser - advisors click print on the RO; QZ talks to the local label printer without PDF save dialogs.</p>
     <p>On each counter workstation, install QZ Tray once, then open <a href="{{ route('operations.printing.setup') }}">Set Up Printing</a> and run ARK Print Setup so QZ Tray trusts this shop's printing certificate. Run it again after updating QZ Tray.</p>
     <p>Health endpoint <a href="{{ route('operations.printing.health') }}">printing health</a> surfaces broken signing before counter rush.</p>
@@ -31,6 +31,6 @@
         poster-file="poster.jpg"
     />
 
-    <h3>Related guides</h3>
+    <h3>Related Guides</h3>
     <p>Admin overview: <a href="{{ route('operations.learn.show', ['role' => 'admin', 'article' => 'getting-started']) }}">Admin getting started</a>.</p>
 </div>

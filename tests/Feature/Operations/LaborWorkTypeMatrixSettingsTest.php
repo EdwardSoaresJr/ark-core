@@ -29,7 +29,7 @@ test('labor settings show hybrid inline work-type matrix without a save button',
             'financial-tab' => 'labor',
         ]))
         ->assertOk()
-        ->assertSee('Labor rate matrix')
+        ->assertSee('Labor Rate Matrix')
         ->assertSee('data-labor-work-type-nav', false)
         ->assertSee('+ Add Work Type')
         ->assertSee('+ Add Billing Class')
@@ -41,7 +41,7 @@ test('labor settings show hybrid inline work-type matrix without a save button',
         ->assertSee('Hourly Rate')
         ->assertSee('Min Hrs')
         ->assertSee('Round To')
-        ->assertSee('>Per concern</option>', false)
+        ->assertSee('>Per Concern</option>', false)
         ->assertSee('data-labor-hourly-rate', false)
         ->assertSee('data-labor-min-hours', false)
         ->assertSee('data-labor-rounding', false)

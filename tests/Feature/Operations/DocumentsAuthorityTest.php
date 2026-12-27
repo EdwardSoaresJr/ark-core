@@ -359,7 +359,7 @@ test('advisor can email paperwork from the viewer with attachment', function () 
     $this->actingAs($admin)
         ->get(route('operations.customers.documents.viewer', [$customer, $document]))
         ->assertOk()
-        ->assertSee('Email log', false)
+        ->assertSee('Email Log', false)
         ->assertSee('dana@example.test', false)
         ->assertSee('Here is your warranty paperwork.', false);
 });
@@ -440,6 +440,6 @@ test('document viewer shows email form', function () {
     $this->actingAs($admin)
         ->get(route('operations.customers.documents.viewer', [$customer, $document]))
         ->assertOk()
-        ->assertSee('Email document', false)
+        ->assertSee('Email Document', false)
         ->assertSee(route('operations.customers.documents.email', [$customer, $document]), false);
 });

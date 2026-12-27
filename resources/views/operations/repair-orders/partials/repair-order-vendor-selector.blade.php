@@ -63,7 +63,7 @@
                 @click="clearSelection()"
                 @mouseenter="activeIndex = -1"
             >
-                <span class="ops-fin-dropdown__option-label">No vendor</span>
+                <span class="ops-fin-dropdown__option-label">No Vendor</span>
             </button>
             <template x-for="(vendor, index) in vendors" :key="vendor.id">
                 <button
@@ -101,7 +101,7 @@
                     <input
                         type="text"
                         class="form-control form-control-sm"
-                        placeholder="Vendor name"
+                        placeholder="Vendor Name"
                         x-model="createName"
                         @keydown.enter.prevent="submitInlineCreate()"
                         x-ref="createInput"
@@ -109,7 +109,7 @@
                     <div class="text-danger small" x-show="createError" x-text="createError"></div>
                     <div class="d-flex gap-2">
                         <button type="button" class="btn btn-sm btn-primary" :disabled="createBusy" @click="submitInlineCreate()">
-                            Save vendor
+                            Save Vendor
                         </button>
                         <button type="button" class="btn btn-sm btn-ghost-secondary" @click="cancelInlineCreate()">Cancel</button>
                     </div>

@@ -38,6 +38,23 @@ jobs:
       - name: Install PHP dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install PDF runtime
+        env:
+          PUPPETEER_CACHE_DIR: ${{ github.workspace }}/.cache/puppeteer
+          PDF_NO_SANDBOX: "true"
+        run: |
+          set -euo pipefail
+          bash scripts/ci-install-pdf-runtime.sh | tee "$RUNNER_TEMP/pdf-runtime.txt"
+          echo "PDF_NODE_BINARY=$(command -v node)" >> "$GITHUB_ENV"
+          echo "PDF_NPM_BINARY=$(command -v npm)" >> "$GITHUB_ENV"
+          echo "PUPPETEER_CACHE_DIR=${{ github.workspace }}/.cache/puppeteer" >> "$GITHUB_ENV"
+          echo "PDF_NO_SANDBOX=true" >> "$GITHUB_ENV"
+
       - name: Run the full suite
         id: suite
         timeout-minutes: 80

@@ -86,7 +86,7 @@
                     <a href="#communication-rail" class="ops-page-link shrink-0 text-[11px]">Message</a>
                 @endif
                 @if ($scheduleFromRoHref)
-                    <a href="{{ $scheduleFromRoHref }}" class="ops-page-link shrink-0 text-[11px]">Schedule Follow-up</a>
+                    <a href="{{ $scheduleFromRoHref }}" class="ops-page-link shrink-0 text-[11px]">Schedule Follow-Up</a>
                 @endif
                 @if (! empty($newRoFromExistingHref))
                     <a href="{{ $newRoFromExistingHref }}" class="ops-page-link shrink-0 text-[11px]" title="Open another repair order for this customer and vehicle">Create RO</a>

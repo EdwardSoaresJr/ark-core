@@ -34,7 +34,7 @@ final class SettingsAuthorizationFailureResponse
         }
 
         if (DevRolePretend::isActive()) {
-            $message = 'Choose "Return to admin access" in the account menu before using shop settings.';
+            $message = 'Choose "Return to Admin Access" in the account menu before using shop settings.';
 
             if ($request->expectsJson()) {
                 return response()->json(['message' => $message], 403);

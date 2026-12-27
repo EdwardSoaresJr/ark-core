@@ -85,7 +85,7 @@
                     <div class="progress-bar" style="width: {{ $pct }}%"></div>
                 </div>
             @else
-                <nav class="d-flex flex-wrap gap-1 mt-3" aria-label="Inspection walk order">
+                <nav class="d-flex flex-wrap gap-1 mt-3" aria-label="Inspection Walk Order">
                     @foreach ($walk_points as $point)
                         <a
                             href="{{ $point['url'] }}"
@@ -114,9 +114,9 @@
     @if ($isAxleGate && $canEdit)
         <section class="card" aria-labelledby="inspection-axle-heading">
             <div class="card-body p-3">
-                <h3 id="inspection-axle-heading" class="card-title mb-1">Rear axle brake type</h3>
+                <h3 id="inspection-axle-heading" class="card-title mb-1">Rear Axle Brake Type</h3>
                 <p class="text-secondary mb-2">One choice for the rear axle - Disc or Drum.</p>
-                <div class="d-flex gap-2" role="group" aria-label="Rear axle type">
+                <div class="d-flex gap-2" role="group" aria-label="Rear Axle Type">
                     <button type="button" @class(['btn flex-fill', 'btn-xl' => $tabletMode, 'btn-lg' => ! $tabletMode]) :class="rearAxleBrakeType === 'disc' ? 'btn-primary' : 'btn-outline-primary'" :aria-pressed="rearAxleBrakeType === 'disc' ? 'true' : 'false'" x-on:click="setRearAxle('disc')">Disc</button>
                     <button type="button" @class(['btn flex-fill', 'btn-xl' => $tabletMode, 'btn-lg' => ! $tabletMode]) :class="rearAxleBrakeType === 'drum' ? 'btn-primary' : 'btn-outline-primary'" :aria-pressed="rearAxleBrakeType === 'drum' ? 'true' : 'false'" x-on:click="setRearAxle('drum')">Drum</button>
                 </div>
@@ -128,7 +128,7 @@
             <div class="card-body p-3">
                 <h3 id="inspection-condition-heading" class="card-title mb-2">
                     @if (($living_record['gate_group'] ?? null) === 'road_test_performed')
-                        Road test performed
+                        Road Test Performed
                     @else
                         Condition
                     @endif
@@ -137,7 +137,7 @@
                     <p class="text-secondary mb-0">Mark road test performed before recording findings.</p>
                 @elseif ($canEdit)
                     @if ($tabletMode)
-                        <div class="row g-2" role="group" aria-label="Set condition">
+                        <div class="row g-2" role="group" aria-label="Set Condition">
                             @foreach ($conditionOptions as $option)
                                 <div @class(['col-12' => $loop->last && $loop->count % 2 === 1, 'col-6' => ! ($loop->last && $loop->count % 2 === 1)])>
                                     <button
@@ -152,7 +152,7 @@
                             @endforeach
                         </div>
                     @else
-                        <div class="d-flex flex-wrap gap-2" role="group" aria-label="Set condition">
+                        <div class="d-flex flex-wrap gap-2" role="group" aria-label="Set Condition">
                             @foreach ($conditionOptions as $option)
                                 <button
                                     type="button"
@@ -286,7 +286,7 @@
     @endif
 
     <template x-if="brakePrompts.length">
-        <section class="alert alert-info mb-0" aria-label="Brake comparison">
+        <section class="alert alert-info mb-0" aria-label="Brake Comparison">
             <template x-for="(prompt, index) in brakePrompts" :key="index">
                 <div class="mb-2">
                     <div class="fw-bold" x-text="prompt.message"></div>
@@ -343,7 +343,7 @@
                         <input type="hidden" name="surface" value="tablet">
                         <input type="hidden" name="purpose" value="{{ $photo_purposes[0]->value ?? 'internal' }}">
                         <label class="btn btn-primary btn-xl w-100">
-                            Take photo
+                            Take Photo
                             <input
                                 type="file"
                                 name="photo"
@@ -375,7 +375,7 @@
                             data-bs-target="#inspection-walk-more"
                             aria-controls="inspection-walk-more"
                             aria-expanded="{{ $priorOpen ? 'true' : 'false' }}"
-                        >Previous visit &amp; notes</button>
+                        >Previous Visit &amp; Notes</button>
                     </h3>
                     <div
                         id="inspection-walk-more"
@@ -384,7 +384,7 @@
                     >
                         <div class="accordion-body d-flex flex-column gap-3">
                             <section aria-labelledby="inspection-prior-heading">
-                                <h4 id="inspection-prior-heading" class="subheader mb-2">Previous visit</h4>
+                                <h4 id="inspection-prior-heading" class="subheader mb-2">Previous Visit</h4>
                                 @if ($prior['available'] && count($prior['items']) > 0)
                                     <div class="list-group">
                                         @foreach ($prior['items'] as $visit)
@@ -437,7 +437,7 @@
     @else
         <section class="card" aria-labelledby="inspection-prior-heading">
             <div class="card-header">
-                <h3 id="inspection-prior-heading" class="card-title">Previous visit</h3>
+                <h3 id="inspection-prior-heading" class="card-title">Previous Visit</h3>
             </div>
             @if ($prior['available'] && count($prior['items']) > 0)
                 <div class="list-group list-group-flush">
@@ -463,7 +463,7 @@
         <section class="card" aria-labelledby="inspection-evidence-heading">
             <div class="card-header">
                 <h3 id="inspection-evidence-heading" class="card-title">
-                    Photos &amp; video
+                    Photos &amp; Video
                     @if (($living_record['requires_photo'] ?? false) && count($living_record['photos'] ?? []) === 0)
                         <span class="text-warning">· required for documentation</span>
                     @endif
@@ -486,7 +486,7 @@
                     >
                         @csrf
                         <div class="col-12 col-sm-4">
-                            <select name="purpose" class="form-select" aria-label="Photo purpose">
+                            <select name="purpose" class="form-select" aria-label="Photo Purpose">
                                 @foreach ($photo_purposes as $purpose)
                                     <option value="{{ $purpose->value }}">{{ $purpose->label() }}</option>
                                 @endforeach
@@ -499,7 +499,7 @@
                                 accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime"
                                 capture="environment"
                                 class="form-control"
-                                aria-label="Take or choose a photo or video"
+                                aria-label="Take or Choose a Photo or Video"
                                 onchange="this.form.submit()"
                             >
                         </div>
@@ -538,7 +538,7 @@
 
         @if ($living_record['recommendation_hint'] ?? null)
             <div class="alert alert-info mb-0">
-                <h4 class="alert-title">Recommendation hint</h4>
+                <h4 class="alert-title">Recommendation Hint</h4>
                 <div>{{ $living_record['recommendation_hint']['label'] }}</div>
                 @if ($living_record['recommendation_hint']['summary'] ?? null)
                     <div class="text-secondary">{{ $living_record['recommendation_hint']['summary'] }}</div>
@@ -557,7 +557,7 @@
                             <input type="hidden" name="safety_related" value="1">
                             <input type="hidden" name="due_kind" value="now">
                         @endif
-                        <button type="submit" class="btn w-100">Create recommendation</button>
+                        <button type="submit" class="btn w-100">Create Recommendation</button>
                     </form>
                 </div>
             </section>
@@ -568,7 +568,7 @@
             </div>
         </div>
 
-        <nav class="sticky-bottom bg-body border-top py-2" aria-label="Walk navigation" data-inspection-walk-nav>
+        <nav class="sticky-bottom bg-body border-top py-2" aria-label="Walk Navigation" data-inspection-walk-nav>
             <div class="row g-2 align-items-center">
                 <div class="col">
                     @if ($nav['prior_url'] ?? null)

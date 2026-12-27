@@ -44,7 +44,7 @@
                 @if (filled($today->caughtUpDetail))
                     <p class="text-secondary mb-3">{{ $today->caughtUpDetail }}</p>
                 @endif
-                <div class="subheader">Today&apos;s focus</div>
+                <div class="subheader">Today&apos;S Focus</div>
                 <div class="fw-medium">{{ $today->caughtUpFocus }}</div>
             </div>
         </div>

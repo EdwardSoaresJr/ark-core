@@ -131,7 +131,7 @@ test('a legacy unlinked class that names its concern billing applies to inheriti
         ->assertDontSee('Manage Billing Classes')
         ->assertSee('+ Add Billing Class')
         ->assertSee('aria-label="Class Settings"', false)
-        ->assertSee('New concerns bill as', false)
+        ->assertSee('New Concerns Bill As', false)
         ->assertSee('concern_billing_posture', false);
 
     $rows[0]['concern_billing_posture'] = 'warranty_repairpal';

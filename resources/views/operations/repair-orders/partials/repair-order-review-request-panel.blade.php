@@ -35,7 +35,7 @@
                 <input type="hidden" name="{{ App\Ark\Operations\RepairOrders\RepairOrderConcurrency::FIELD }}" value="{{ $estimateVersion }}">
                 <input type="hidden" name="status" value="closed:paid">
                 <button type="submit" class="{{ $primaryButtonClass }}">
-                    Close paid
+                    Close Paid
                 </button>
             </form>
         </div>
@@ -56,7 +56,7 @@
                 <input type="hidden" name="{{ App\Ark\Operations\RepairOrders\RepairOrderConcurrency::FIELD }}" value="{{ $estimateVersion }}">
                 <input type="hidden" name="status" value="closed:paid">
                 <button type="submit" class="{{ $primaryButtonClass }}">
-                    Close paid
+                    Close Paid
                 </button>
             </form>
         </div>

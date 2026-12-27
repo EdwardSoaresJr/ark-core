@@ -11,9 +11,9 @@ test('learn ark print selection page lists visible guides', function () {
     $this->get(route('operations.learn.print'))
         ->assertOk()
         ->assertSee('Print '.\App\Support\Branding\Branding::learnName())
-        ->assertSee('Five steps to healthier margins')
-        ->assertSee('Advisor basics')
-        ->assertSee('Preview & print');
+        ->assertSee('Five Steps to Healthier Margins')
+        ->assertSee('Advisor Basics')
+        ->assertSee('Preview &amp; Print', false);
 });
 
 test('learn ark print preview renders only selected authorized guides', function () {
@@ -27,10 +27,10 @@ test('learn ark print preview renders only selected authorized guides', function
         ],
     ]))
         ->assertOk()
-        ->assertSee('KPIs to review daily')
-        ->assertSee('Repair actions')
+        ->assertSee('KPIs to Review Daily')
+        ->assertSee('Repair Actions')
         ->assertSee('Gross margin')
-        ->assertDontSee('Five steps to healthier margins');
+        ->assertDontSee('Five Steps to Healthier Margins');
 });
 
 test('advisors cannot print owner guides', function () {
@@ -45,7 +45,7 @@ test('advisors cannot print owner guides', function () {
         'pick' => ['advisor:repair-actions'],
     ]))
         ->assertOk()
-        ->assertSee('Repair actions');
+        ->assertSee('Repair Actions');
 });
 
 test('learn ark index links to print selection', function () {
@@ -57,5 +57,5 @@ test('learn ark index links to print selection', function () {
 
     $this->get(route('operations.learn.show', ['role' => 'advisor', 'article' => 'getting-started']))
         ->assertOk()
-        ->assertSee('Print guides');
+        ->assertSee('Print Guides');
 });

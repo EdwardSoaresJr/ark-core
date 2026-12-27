@@ -43,10 +43,16 @@ test('operational events record after successful server mutations with minimal p
 
     $this->post(route('operations.customers.repair-orders.drafts.store', $customer), [
         'vehicle_id' => $vehicle->id,
-        'concern_summary' => 'Customer states brakes pulse.',
+        'visit_reason' => 'Customer states brakes pulse.',
     ])->assertRedirect();
 
     $repairOrder = RepairOrder::query()->firstOrFail();
+
+    $this->post(route('operations.repair-orders.concerns.store', $repairOrder), [
+        'scope_entry_kind' => 'customer_concern',
+        'summary' => 'Customer states brakes pulse.',
+    ])->assertRedirect();
+
     $concern = RepairOrderConcern::query()->firstOrFail();
 
     $this->post(route('operations.repair-orders.lines.store', $repairOrder), [
@@ -81,6 +87,7 @@ test('operational events record after successful server mutations with minimal p
 
     expect($events->pluck('event_name')->all())->toBe([
         OperationalEventName::RepairOrderCreated->value,
+        OperationalEventName::RepairOrderTechnicianAssigned->value,
         OperationalEventName::ConcernCreated->value,
         OperationalEventName::RepairOrderLifecycleChanged->value,
         OperationalEventName::EstimateLineAdded->value,
@@ -98,10 +105,14 @@ test('operational events record after successful server mutations with minimal p
         ->aggregate_type->toBe(RepairOrder::class)
         ->aggregate_id->toBe($repairOrder->id)
         ->actor_user_id->toBe($advisor->id)
-        ->and($created->payload_json)->toHaveCount(3)
+        ->and($created->payload_json)->toHaveCount(5)
+        ->and($created->payload_json)->toHaveKeys(['customer_id', 'vehicle_id', 'status', 'intake', 'has_visit_reason'])
         ->and($created->payload_json['customer_id'])->toBe($customer->id)
         ->and($created->payload_json['vehicle_id'])->toBe($vehicle->id)
         ->and($created->payload_json['status'])->toBe(RepairOrderStatus::Draft->value)
+        ->and($created->payload_json['intake'])->toBe('customer_hub')
+        ->and($created->payload_json['has_visit_reason'])->toBeTrue()
+        ->and($created->payload_json)->not->toHaveKeys(['description', 'snapshot_json', 'totals'])
         ->and($lineAdded->payload_json)->toHaveKeys(['line_id', 'concern_id', 'type', 'subtotal_cents', 'total_cents'])
         ->and($lineAdded->payload_json)->not->toHaveKeys(['description', 'snapshot_json', 'totals'])
         ->and($documentGenerated->payload_json)->toHaveKeys(['repair_order_id', 'estimate_document_id', 'document_number', 'status'])
@@ -164,7 +175,7 @@ test('failed and unauthorized mutations do not emit operational events', functio
     $this->actingAs($technician)
         ->post(route('operations.customers.repair-orders.drafts.store', $customer), [
             'vehicle_id' => $vehicle->id,
-            'concern_summary' => 'Should not be created.',
+            'visit_reason' => 'Should not be created.',
         ])->assertForbidden();
 
     expect(OperationalEvent::query()->count())->toBe(0);
@@ -174,7 +185,7 @@ test('failed and unauthorized mutations do not emit operational events', functio
     $this->actingAs($advisor)
         ->post(route('operations.customers.repair-orders.drafts.store', $customer), [
             'vehicle_id' => 999999,
-            'concern_summary' => 'Invalid vehicle.',
+            'visit_reason' => 'Invalid vehicle.',
         ])->assertSessionHasErrors('vehicle_id');
 
     expect(OperationalEvent::query()->count())->toBe(0);

@@ -12,24 +12,24 @@
 @endphp
 
 <div class="card-body" data-runtime-live-clocks>
-    <div class="subheader mb-2">Live clocks</div>
+    <div class="subheader mb-2">Live Clocks</div>
     <div
         class="row g-2"
         title="{{ $operationalClockTitle }}"
         x-data="arkOperationalClock(@js($operationalClock->toArray()))"
         x-init="init()"
-        aria-label="Operational clocks"
+        aria-label="Operational Clocks"
         data-runtime-operational-clock
     >
         <div class="col-12 col-sm-4">
             <div class="border rounded px-3 py-2" :class="{ 'border-warning bg-warning-lt': !phpIsUtc }" data-runtime-clock-segment="utc">
-                <div class="subheader">UTC</div>
+                <div class="subheader">Utc</div>
                 <div class="font-monospace fw-bold" x-text="serverUtc"></div>
             </div>
         </div>
         <div class="col-12 col-sm-4">
             <div class="border rounded px-3 py-2" :class="{ 'border-warning bg-warning-lt': dbAvailable && !dbMatchesUtc }" data-runtime-clock-segment="db">
-                <div class="subheader">DB</div>
+                <div class="subheader">Db</div>
                 <div class="font-monospace fw-bold" x-text="dbUtc"></div>
             </div>
         </div>
@@ -52,7 +52,7 @@
 <div class="card-body">
     <div class="row g-4">
         <div class="col-12 col-lg-6" data-runtime-timezone-sources>
-            <div class="subheader mb-2">Time zone sources</div>
+            <div class="subheader mb-2">Time Zone Sources</div>
             <div class="list-group small">
                 <div class="list-group-item d-flex align-items-baseline justify-content-between gap-3">
                     <span class="text-secondary">Laravel <code>app.timezone</code></span>
@@ -77,7 +77,7 @@
         </div>
 
         <div class="col-12 col-lg-6" data-runtime-mysql-session>
-            <div class="subheader mb-2">MySQL session</div>
+            <div class="subheader mb-2">MySQL Session</div>
             @if ($operationalClock->dbUtc !== null)
                 <div class="list-group small">
                     <div class="list-group-item d-flex align-items-baseline justify-content-between gap-3">
@@ -113,7 +113,7 @@
 </div>
 
 <div class="card-body" data-runtime-realtime>
-    <div class="subheader mb-2">Realtime endpoint</div>
+    <div class="subheader mb-2">Realtime Endpoint</div>
     <div class="row g-2 small">
         <div class="col-12 col-sm-6">
             <div class="list-group">
@@ -132,7 +132,7 @@
                 <div class="list-group-item d-flex align-items-baseline justify-content-between gap-3">
                     <span class="text-secondary">Health JSON</span>
                     <a href="{{ route('health.reverb') }}" target="_blank" rel="noopener" class="font-monospace fw-bold">
-                        /up/reverb
+                        /Up/Reverb
                     </a>
                 </div>
                 <div class="list-group-item d-flex align-items-baseline justify-content-between gap-3">

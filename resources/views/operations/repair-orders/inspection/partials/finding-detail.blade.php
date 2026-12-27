@@ -24,7 +24,7 @@
                 <span class="ops-inspection-field__label">Notes</span>
                 <textarea name="notes" rows="2" class="ops-inspection-field__input">{{ old('notes', $item->notes) }}</textarea>
             </label>
-            <button type="submit" class="ops-inspection-btn ops-inspection-btn--secondary">Update finding</button>
+            <button type="submit" class="ops-inspection-btn ops-inspection-btn--secondary">Update Finding</button>
         </form>
     @elseif (filled($item->notes))
         <p class="ops-inspection-detail__readonly">{{ $item->notes }}</p>
@@ -63,7 +63,7 @@
     </div>
 
     <div class="ops-inspection-detail__section">
-        <p class="ops-inspection-detail__section-label">Photos &amp; video</p>
+        <p class="ops-inspection-detail__section-label">Photos &amp; Video</p>
         @if ($item->photos->isNotEmpty())
             @php
                 $canContributeEvidence = auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersManage->value)
@@ -114,8 +114,8 @@
                                     <button
                                         type="submit"
                                         class="ops-inspection-detail__photo-delete-btn"
-                                        aria-label="Remove photo"
-                                        title="Remove photo"
+                                        aria-label="Remove Photo"
+                                        title="Remove Photo"
                                     >×</button>
                                 </form>
                             @endif
@@ -194,7 +194,7 @@
                 <input type="hidden" name="safety_related" value="1">
                 <input type="hidden" name="due_kind" value="now">
             @endif
-            <button type="submit" class="ops-inspection-btn ops-inspection-btn--secondary">Create recommendation</button>
+            <button type="submit" class="ops-inspection-btn ops-inspection-btn--secondary">Create Recommendation</button>
         </form>
     @endif
 </div>

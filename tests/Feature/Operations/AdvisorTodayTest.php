@@ -30,7 +30,7 @@ test('advisor home renders customer first attention cockpit', function () {
     $this->actingAs(actingAsLearnCurrentAdvisor())
         ->get(route('operations.index'))
         ->assertOk()
-        ->assertSee('Search shop board', false)
+        ->assertSee('Search Shop Board', false)
         ->assertDontSee('+ Create Repair Order', false)
         ->assertSee('Estimates', false)
         ->assertSee('Waiting Approval', false)
@@ -42,7 +42,7 @@ test('advisor home renders customer first attention cockpit', function () {
         ->assertDontSee('ops-advisor-home-cockpit', false)
         ->assertDontSee('Overview', false)
         ->assertDontSee('My work', false)
-        ->assertDontSee('ARK Manager brief')
+        ->assertDontSee('ARK Manager Brief')
         ->assertDontSee('Work queues');
 });
 

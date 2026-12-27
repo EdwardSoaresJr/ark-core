@@ -27,10 +27,10 @@
                 <form method="POST" action="{{ route('operations.financials.accounts-receivable.statement.email', $customer) }}" data-suggested-recipient>
                     @csrf
                     <input type="hidden" name="recipient" value="suggested">
-                    <button type="submit" class="btn btn-ghost-secondary" title="Sends only to {{ $suggestedRecipient->email }}">Email to {{ $suggestedRecipient->emailPreview() }}</button>
+                    <button type="submit" class="btn btn-ghost-secondary" title="Sends only to {{ $suggestedRecipient->email }}">Email To {{ $suggestedRecipient->emailPreview() }}</button>
                 </form>
             @endif
-            <a href="{{ route('operations.financials.accounts-receivable.customer', $customer) }}" class="btn btn-ghost-secondary">Back to account</a>
+            <a href="{{ route('operations.financials.accounts-receivable.customer', $customer) }}" class="btn btn-ghost-secondary">Back to Account</a>
         </div>
 
         <div class="card">

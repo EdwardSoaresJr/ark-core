@@ -54,7 +54,7 @@
         @if ($rows === [])
             <div class="card-body text-secondary">{{ $empty }}</div>
         @elseif ($compactActions)
-            <ul class="divide-y divide-slate-100">
+            <ul class="list-unstyled mb-0">
                 @include('operations.attention.partials.customer-decision-pressure-rows', [
                     'rows' => $rows,
                     'showScheduleActions' => $showScheduleActions,
@@ -81,9 +81,9 @@
         </div>
 
         @if ($rows === [])
-            <p class="px-3 py-2 text-sm text-slate-600">{{ $empty }}</p>
+            <p class="px-3 py-2 text-secondary mb-0">{{ $empty }}</p>
         @else
-            <ul class="divide-y divide-slate-100">
+            <ul class="list-unstyled mb-0">
                 @include('operations.attention.partials.customer-decision-pressure-rows', [
                     'rows' => $rows,
                     'showScheduleActions' => $showScheduleActions,

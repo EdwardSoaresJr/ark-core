@@ -189,10 +189,10 @@ test('ro inspection tab is control center without walk', function () {
         ->assertOk()
         ->assertSee('data-inspection-control', false)
         ->assertSee('Open Inspection', false)
-        ->assertSee('Send walk link', false)
+        ->assertSee('Send Walk Link', false)
         ->assertSee('data-inspection-handoff-sms', false)
         ->assertSee('data-inspection-handoff-email', false)
-        ->assertSee('Bay layout', false)
+        ->assertSee('Bay Layout', false)
         ->assertDontSee('Open Tablet View', false)
         ->assertDontSee('Send to Technician', false)
         ->assertDontSee('ops-inspection-walk', false)
@@ -361,8 +361,8 @@ test('save and add another reopens capture sheet with concern preserved', functi
             'concern' => $concern->id,
         ]))
         ->assertOk()
-        ->assertSee('Record finding', false)
-        ->assertSee('Save &amp; add another', false)
+        ->assertSee('Record Finding', false)
+        ->assertSee('Save &amp; Add Another', false)
         ->assertSee('Other Findings', false);
 });
 

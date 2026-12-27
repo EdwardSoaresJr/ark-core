@@ -22,16 +22,16 @@ test('admins can open owner day review workspace', function () {
         ->assertOk()
         ->assertSee('Day Review', false)
         ->assertSee('End of Day Report', false)
-        ->assertSee('How effective is your shop at selling work?', false)
+        ->assertSee('How Effective Is Your Shop at Selling Work?', false)
         ->assertSee('RO Summary', false)
-        ->assertSee('Sales after Discounts', false)
-        ->assertSee('Tomorrow\'s queue pressure', false)
+        ->assertSee('Sales After Discounts', false)
+        ->assertSee('Tomorrow\'s Queue Pressure', false)
         ->assertSee('Car count', false)
         ->assertSee('Effective labor rate', false)
         ->assertSee('Closing ratio (hours)', false)
         ->assertSee('Pending work is included', false)
-        ->assertSee('Invoice total', false)
-        ->assertSee('Write-offs', false)
+        ->assertSee('Invoice Total', false)
+        ->assertSee('Write-Offs', false)
         ->assertSee('Cash Collected', false);
 
     $this->get(route('operations.owner.bookend'))
@@ -125,11 +125,11 @@ test('advisors can read client retention and financial literacy guides', functio
 
     $this->get(route('operations.learn.show', ['role' => 'advisor', 'article' => 'client-retention-growth']))
         ->assertOk()
-        ->assertSee('Client attrition and growth')
+        ->assertSee('Client Attrition and Growth')
         ->assertSee('always needs new clients');
 
     $this->get(route('operations.learn.show', ['role' => 'advisor', 'article' => 'financial-literacy-basics']))
         ->assertOk()
-        ->assertSee('Effective labor rate')
+        ->assertSee('Effective Labor Rate')
         ->assertSee('parts matrix');
 });

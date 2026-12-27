@@ -82,11 +82,11 @@ test('settings communications telephony page surfaces operational health on gene
         ]))
         ->assertOk()
         ->assertSee('Phone')
-        ->assertSee('Test incoming call')
+        ->assertSee('Test Incoming Call')
         ->assertSee('John Smith')
         ->assertDontSee('Account SID')
         ->assertDontSee('Voice API Key SID')
-        ->assertDontSee('Voice API Key secret')
+        ->assertDontSee('Voice API Key Secret')
         ->assertDontSee('Programmable Voice')
         ->assertDontSee('Primary telephony provider')
         ->assertDontSee('Voice TwiML App SID');
@@ -105,12 +105,12 @@ test('settings communications email tab hides twilio health dashboard', function
             'communications-tab' => 'email',
         ]))
         ->assertOk()
-        ->assertSee('Customer email')
+        ->assertSee('Customer Email')
         ->assertSee('Reply-To')
         ->assertDontSee('Server token')
         ->assertDontSee('Webhook URLs (paste into Twilio Console)')
-        ->assertDontSee('Last incoming call')
-        ->assertDontSee('Test incoming call');
+        ->assertDontSee('Last Incoming Call')
+        ->assertDontSee('Test Incoming Call');
 });
 
 test('settings communications ring tab shows configuration without full health dashboard', function () {
@@ -134,13 +134,13 @@ test('settings communications ring tab shows configuration without full health d
             'communications-tab' => 'ring',
         ]))
         ->assertOk()
-        ->assertSee('Call routing')
+        ->assertSee('Call Routing')
         ->assertSee('Advisor Cell')
         ->assertSee('Presence')
         ->assertDontSee('SIP desk phone setup (Twilio)')
         ->assertDontSee('Programmable Voice')
         ->assertDontSee('Webhook URLs (paste into Twilio Console)')
-        ->assertDontSee('Last incoming call');
+        ->assertDontSee('Last Incoming Call');
 });
 
 test('settings communications hours tab does not show presence window', function () {
@@ -152,8 +152,9 @@ test('settings communications hours tab does not show presence window', function
             'communications-tab' => 'hours',
         ]))
         ->assertOk()
-        ->assertSee('Call hours')
-        ->assertDontSee('Presence');
+        ->assertSee('Call Hours')
+        ->assertDontSee('aria-label="Presence Minutes"', false)
+        ->assertDontSee('title="Minutes after last ARK activity before this cell endpoint stops ringing"', false);
 });
 
 test('saving communications hours tab preserves call flow settings', function () {

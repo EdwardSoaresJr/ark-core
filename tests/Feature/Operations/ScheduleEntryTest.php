@@ -36,7 +36,7 @@ test('schedule from customer prefills customer and skips search', function () {
         ->get(ScheduleUrl::to(['customer' => $customer->id]))
         ->assertOk()
         ->assertSee('Pat Lane', false)
-        ->assertDontSee('Find an existing customer', false)
+        ->assertDontSee('Find an Existing Customer', false)
         ->assertSee('name="vehicle_id"', false)
         ->assertSee('value="'.$vehicle->id.'"', false);
 });
@@ -137,7 +137,7 @@ test('schedule from repair order prefills customer vehicle and concern', functio
     $this->actingAs($advisor)
         ->get(route('operations.repair-orders.show', $repairOrder))
         ->assertOk()
-        ->assertSee('Schedule Follow-up', false)
+        ->assertSee('Schedule Follow-Up', false)
         ->assertSee('/app/schedule?repair_order='.$repairOrder->id, false);
 });
 
@@ -197,19 +197,19 @@ test('legacy appointments create still works alongside schedule entry', function
         ->get(route('operations.appointments.create', ['customer_id' => $customer->id]))
         ->assertOk()
         ->assertSee('Legacy Link', false)
-        ->assertSee('Appointment length', false)
-        ->assertSee('Reserved labor', false)
+        ->assertSee('Appointment Length', false)
+        ->assertSee('Reserved Labor', false)
         ->assertSee('· Auto', false)
         ->assertSee('Automatically matches appointment length unless you override it.', false)
         ->assertSee('Override', false)
         ->assertDontSee('Capacity details (optional)', false)
-        ->assertDontSee('RO # (optional)', false)
+        ->assertDontSee('RO # (Optional)', false)
         ->assertDontSee('Scheduled work', false);
 
     $this->actingAs($advisor)
         ->get(route('operations.schedule'))
         ->assertOk()
-        ->assertSee('Find an existing customer', false);
+        ->assertSee('Find an Existing Customer', false);
 });
 
 test('schedule create renders on tabler in its search, new caller, and customer states', function () {
@@ -232,7 +232,7 @@ test('schedule create renders on tabler in its search, new caller, and customer 
     $search = $xpathFor(route('operations.schedule', ['q' => 'Booker']));
     $searchCard = $search->query('//*[@data-schedule-customer-search]')->item(0);
 
-    expect(trim($search->query('//*[contains(@class, "page-title")]')->item(0)->textContent))->toBe('Schedule appointment')
+    expect(trim($search->query('//*[contains(@class, "page-title")]')->item(0)->textContent))->toBe('Schedule Appointment')
         ->and($searchCard)->toBeInstanceOf(DOMElement::class)
         ->and($search->query($legacyAncestor, $searchCard)->length)->toBe(0)
         ->and($search->query('.//form[@method="GET"][@action="'.route('operations.schedule').'"]//input[@name="q"][@value="Booker"]', $searchCard)->length)->toBe(1)

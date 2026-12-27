@@ -22,7 +22,7 @@
 
         @if (count($invoices) === 0)
             <div class="alert alert-info">No outstanding invoices on this account.</div>
-            <a href="{{ route('operations.financials.accounts-receivable.customer', $customer) }}" class="btn btn-ghost-secondary">Back to account</a>
+            <a href="{{ route('operations.financials.accounts-receivable.customer', $customer) }}" class="btn btn-ghost-secondary">Back to Account</a>
         @else
             @php
                 $initialDisposition = old(
@@ -67,7 +67,7 @@
                 <div class="card-body border-bottom">
                     <div class="row g-3">
                         <div class="col-12 col-md-3">
-                            <label class="form-label" for="ar-payment-amount">Payment amount</label>
+                            <label class="form-label" for="ar-payment-amount">Payment Amount</label>
                             <div class="input-group">
                                 <span class="input-group-text">$</span>
                                 <input
@@ -98,10 +98,10 @@
                                     </option>
                                 @endforeach
                                 <template x-if="keyedEnabled">
-                                    <option value="ark_card_keyed">Card (keyed / phone)</option>
+                                    <option value="ark_card_keyed">Card (Keyed / Phone)</option>
                                 </template>
                                 <template x-if="terminalEnabled">
-                                    <option value="ark_card_terminal">Card (terminal)</option>
+                                    <option value="ark_card_terminal">Card (Terminal)</option>
                                 </template>
                             </select>
                             @if (! ($cardCapture['keyedEnabled'] ?? false) && ! ($cardCapture['terminalEnabled'] ?? false))
@@ -114,14 +114,14 @@
                         <div class="col-12 col-md-3" x-show="method === 'ark_card_terminal'">
                             <label class="form-label" for="ar-device-ref">Reader</label>
                             <select id="ar-device-ref" name="device_ref" class="form-select" x-bind:disabled="method !== 'ark_card_terminal'">
-                                <option value="">Choose a reader</option>
+                                <option value="">Choose a Reader</option>
                                 @foreach (($cardCapture['readers'] ?? []) as $reader)
                                     <option value="{{ $reader['device_ref'] }}">{{ $reader['label'] }}</option>
                                 @endforeach
                             </select>
                         </div>
                         <div class="col-12" x-show="method === 'ark_card_keyed'">
-                            <label class="form-label">Card details</label>
+                            <label class="form-label">Card Details</label>
                             <div id="ar-receive-payment-card" class="form-control" style="min-height: 48px"></div>
                             <div class="form-hint">Card numbers are tokenized by ARK Pay. Raw PAN/CVV are never stored in ARK.</div>
                             <p class="small text-danger mb-0" x-show="cardError" x-text="cardError"></p>
@@ -131,11 +131,11 @@
                             <input id="ar-payment-reference" type="text" name="reference" class="form-control" value="{{ old('reference') }}" maxlength="128" placeholder="Check # / confirmation">
                         </div>
                         <div class="col-12 col-md-3" x-show="!isCardMethod()">
-                            <label class="form-label" for="ar-payment-paid-at">Paid on</label>
+                            <label class="form-label" for="ar-payment-paid-at">Paid On</label>
                             <input id="ar-payment-paid-at" type="date" name="paid_at" class="form-control" value="{{ old('paid_at', now()->toDateString()) }}" max="{{ now()->toDateString() }}" :disabled="isCardMethod()">
                         </div>
                         <div class="col-12 col-md-3" x-show="isCardMethod()" x-cloak>
-                            <span class="form-label">Paid on</span>
+                            <span class="form-label">Paid On</span>
                             <p class="form-control-plaintext mb-0">Automatically recorded</p>
                             <input type="hidden" name="paid_at" value="" x-bind:disabled="!isCardMethod()">
                         </div>
@@ -212,20 +212,20 @@
                 <div class="card-body border-top" x-show="showsExcess()" x-cloak>
                     <div class="row g-3 align-items-start">
                         <div class="col-12 col-lg-4">
-                            <div class="subheader">Customer tendered</div>
+                            <div class="subheader">Customer Tendered</div>
                             <div class="h3 mb-0" x-text="'$' + paymentDollars()"></div>
                         </div>
                         <div class="col-12 col-lg-4">
-                            <div class="subheader">Invoices selected</div>
+                            <div class="subheader">Invoices Selected</div>
                             <div class="h3 mb-0" x-text="'$' + allocatedDollars()"></div>
                         </div>
                         <div class="col-12 col-lg-4">
-                            <div class="subheader text-warning">Excess payment</div>
+                            <div class="subheader text-warning">Excess Payment</div>
                             <div class="h3 mb-0 text-warning" x-text="'$' + remainingDollars()"></div>
                         </div>
                         <div class="col-12">
                             <fieldset>
-                                <legend class="form-label mb-2">How should we handle the excess?</legend>
+                                <legend class="form-label mb-2">How Should We Handle the Excess?</legend>
                                 <div class="form-selectgroup form-selectgroup-boxes d-flex flex-column flex-md-row">
                                     <label class="form-selectgroup-item flex-fill" x-show="allowsKeepCredit()">
                                         <input type="radio" name="disposition" value="keep_credit" class="form-selectgroup-input" x-model="disposition">
@@ -275,9 +275,9 @@
                     <div class="d-flex flex-wrap gap-2 w-100 w-sm-auto justify-content-end">
                         <a href="{{ route('operations.financials.accounts-receivable.customer', $customer) }}" class="btn btn-ghost-secondary">Cancel</a>
                         <button type="submit" class="btn btn-primary" :disabled="busy || allocatedCents() <= 0 || (showsExcess() && !disposition)">
-                            <span x-show="!isCardMethod() && !isStoreCredit()">Record payment</span>
-                            <span x-show="isStoreCredit()">Apply account credit</span>
-                            <span x-show="isCardMethod()" x-text="'Charge $' + allocatedDollars()">Charge card</span>
+                            <span x-show="!isCardMethod() && !isStoreCredit()">Record Payment</span>
+                            <span x-show="isStoreCredit()">Apply Account Credit</span>
+                            <span x-show="isCardMethod()" x-text="'Charge $' + allocatedDollars()">Charge Card</span>
                         </button>
                     </div>
                 </div>

@@ -90,7 +90,7 @@
                         @click="preserveRepairOrderConcernScroll({{ $concern->id }}); $el.form.elements.billing_posture.value = 'inherit'; $el.form.requestSubmit()"
                     >
                         <span class="d-flex flex-column me-3">
-                            <span>Use customer default</span>
+                            <span>Use Customer Default</span>
                             <span class="small text-secondary">Follow {{ $repairOrder->customer?->billingClassName() ?? 'Retail' }}</span>
                         </span>
                     </button>

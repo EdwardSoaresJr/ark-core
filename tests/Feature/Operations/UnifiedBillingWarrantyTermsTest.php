@@ -578,9 +578,9 @@ test('concern warranty control is on the repair order worksheet', function () {
         ->get(route('operations.repair-orders.show', $repairOrder))
         ->assertOk()
         ->assertSee('data-concern-warranty-choices', false)
-        ->assertSee('Effective warranty', false)
+        ->assertSee('Effective Warranty', false)
         ->assertSee('Override for this concern', false)
-        ->assertSee('Save concern warranty', false);
+        ->assertSee('Save Concern Warranty', false);
 });
 
 test('closed RO financial fingerprint stays stable after class settings change', function () {

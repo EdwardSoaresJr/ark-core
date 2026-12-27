@@ -184,7 +184,7 @@ test('parts rail exposes print all for received parts and per-line labels', func
 
     $this->get(route('operations.repair-orders.workspace-tabs.show', [$repairOrder, 'parts']))
         ->assertOk()
-        ->assertSee('Print all received labels', false)
+        ->assertSee('Print All Received Labels', false)
         ->assertSee('Print labels', false)
         ->assertSee('arkPrintPartsLabelsBatch', false)
         ->assertSee('copy=1', false)

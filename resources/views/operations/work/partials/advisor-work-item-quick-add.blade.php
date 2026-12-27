@@ -46,7 +46,7 @@
                 @endif
                 <input type="hidden" name="repair_order_shop_number" value="{{ (int) $row['repair_order_shop_number'] }}">
                 <div class="mb-2">
-                    <label class="form-label small mb-1" for="{{ $quickAddId }}-notes">What needs to happen?</label>
+                    <label class="form-label small mb-1" for="{{ $quickAddId }}-notes">What Needs to Happen?</label>
                     <textarea
                         id="{{ $quickAddId }}-notes"
                         name="notes"
@@ -57,7 +57,7 @@
                     >{{ $defaultNote }}</textarea>
                 </div>
                 <div class="mb-2">
-                    <label class="form-label small mb-1" for="{{ $quickAddId }}-due">Remind on</label>
+                    <label class="form-label small mb-1" for="{{ $quickAddId }}-due">Remind On</label>
                     <input
                         id="{{ $quickAddId }}-due"
                         type="datetime-local"

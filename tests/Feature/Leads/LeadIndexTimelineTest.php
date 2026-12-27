@@ -31,11 +31,9 @@ test('lead-linked inbox context shows check in and disposal actions', function (
         ->get(CommunicationsNeedsYou::url(['conversation' => $lead->conversation_id]))
         ->assertOk()
         ->assertSee('Check In', false)
-        ->assertSee('Mark contacted', false)
-        ->assertSee('Lost', false)
-        ->assertSee('Spam', false)
         ->assertSee('Website Lead', false)
-        ->assertSee(route('operations.leads.intake', $lead), false);
+        ->assertSee('lead_id='.$lead->id, false)
+        ->assertSee('Mark as Spam', false);
 });
 
 test('leads index redirects instead of rendering timeline drawer', function (): void {

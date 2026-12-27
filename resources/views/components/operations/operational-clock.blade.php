@@ -18,7 +18,7 @@
     title="{{ $title }}"
     x-data="arkOperationalClock(@js($clock->toArray()))"
     x-init="init()"
-    aria-label="Operational clocks"
+    aria-label="Operational Clocks"
 >
     <span class="{{ $rootClass }}__segment" :class="{ '{{ $rootClass }}__segment--warn': !phpIsUtc }">
         <span class="{{ $rootClass }}__label">UTC</span>

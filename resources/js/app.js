@@ -164,6 +164,63 @@ Alpine.data('arkSavedWorkPicker', (config = {}) => arkSavedWorkPicker(config));
 Alpine.data('arkDocumentAdd', (config = {}) => arkDocumentAdd(config));
 Alpine.data('arkRoMention', (visits = []) => arkRoMention(visits));
 
+window.opsQuestionHelp = function opsQuestionHelp() {
+    return {
+        open: false,
+        pinned: false,
+        panelStyle: '',
+        show() {
+            this.open = true;
+            this.$nextTick(() => this.place());
+        },
+        close() {
+            this.open = false;
+            this.pinned = false;
+        },
+        toggle() {
+            if (this.open && this.pinned) {
+                this.close();
+                return;
+            }
+            this.pinned = true;
+            this.show();
+        },
+        hideUnlessPinned() {
+            if (! this.pinned) {
+                this.open = false;
+            }
+        },
+        place() {
+            const panel = this.$refs.content;
+            if (! panel) {
+                return;
+            }
+            panel.style.left = '0';
+            panel.style.right = 'auto';
+            panel.style.top = 'calc(100% + 0.3125rem)';
+            panel.style.bottom = 'auto';
+            const rect = panel.getBoundingClientRect();
+            const pad = 8;
+            let shiftX = 0;
+            if (rect.right > window.innerWidth - pad) {
+                shiftX = window.innerWidth - pad - rect.right;
+            }
+            if (rect.left + shiftX < pad) {
+                shiftX = pad - rect.left;
+            }
+            let top = 'calc(100% + 0.3125rem)';
+            let bottom = 'auto';
+            const trigger = this.$el.querySelector('.ops-help-tip__trigger');
+            const triggerRect = trigger ? trigger.getBoundingClientRect() : rect;
+            if (rect.bottom > window.innerHeight - pad || triggerRect.top > window.innerHeight * 0.45) {
+                top = 'auto';
+                bottom = 'calc(100% + 0.3125rem)';
+            }
+            this.panelStyle = `left:${shiftX}px;right:auto;top:${top};bottom:${bottom};`;
+        },
+    };
+};
+
 Alpine.start();
 
 initWorkspaceTabs();

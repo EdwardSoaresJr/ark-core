@@ -9,7 +9,7 @@
 
 @if ($showActionSuggestions)
     <div class="card-body border-bottom py-2" data-repair-action-suggestions>
-        <div class="subheader">Suggested repairs</div>
+        <div class="subheader">Suggested Repairs</div>
         <p class="small text-secondary mb-2">One tap - nothing is committed until you add lines.</p>
         <ul class="list-unstyled d-flex flex-wrap gap-1 mb-0">
             @foreach ($actionSuggestions['titles'] as $title)

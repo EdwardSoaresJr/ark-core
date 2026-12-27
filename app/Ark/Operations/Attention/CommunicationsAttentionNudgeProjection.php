@@ -159,14 +159,14 @@ final class CommunicationsAttentionNudgeProjection
             $nudges[] = [
                 'key' => 'call.mark_handled',
                 'entity_key' => $entityKey,
-                'headline' => 'Mark call handled',
+                'headline' => 'Mark Call Handled',
                 'message' => 'This call is still on Needs attention. Mark handled once follow-up is covered or the floor has context.',
                 'rationale' => $session->status->operationalLabel().' · not marked handled',
                 'priority' => $session->status === CallSessionStatus::Missed ? 95 : 88,
                 'sources' => ['call.unhandled'],
                 'primary_action' => [
                     'type' => 'form',
-                    'label' => 'Mark handled',
+                    'label' => 'Mark Handled',
                     'method' => 'POST',
                     'url' => route('operations.communications.calls.mark-handled', $session),
                     'fields' => [
@@ -182,14 +182,14 @@ final class CommunicationsAttentionNudgeProjection
             $nudges[] = [
                 'key' => 'call.log_note',
                 'entity_key' => $entityKey,
-                'headline' => 'Log call note',
+                'headline' => 'Log Call Note',
                 'message' => 'No call note on this session yet. Log what happened so the next advisor has context.',
                 'rationale' => 'Missing call note',
                 'priority' => 72,
                 'sources' => ['call.no_note'],
                 'primary_action' => [
                     'type' => 'anchor',
-                    'label' => 'Log call note',
+                    'label' => 'Log Call Note',
                     'url' => '#comms-call-note-composer',
                 ],
             ];
@@ -203,7 +203,7 @@ final class CommunicationsAttentionNudgeProjection
             $nudges[] = [
                 'key' => 'call.analysis_follow_up',
                 'entity_key' => $entityKey,
-                'headline' => 'Follow-up suggested',
+                'headline' => 'Follow-Up Suggested',
                 'message' => $notes !== ''
                     ? $notes
                     : trim((string) data_get($session->analysis_json, 'summary', 'Review this call and decide next step.')),
@@ -214,12 +214,12 @@ final class CommunicationsAttentionNudgeProjection
                 'primary_action' => $this->callNeedsNote($session)
                     ? [
                         'type' => 'anchor',
-                        'label' => 'Log call note',
+                        'label' => 'Log Call Note',
                         'url' => '#comms-call-note-composer',
                     ]
                     : [
                         'type' => 'form',
-                        'label' => 'Mark handled',
+                        'label' => 'Mark Handled',
                         'method' => 'POST',
                         'url' => route('operations.communications.calls.mark-handled', $session),
                         'fields' => [
@@ -399,7 +399,7 @@ final class CommunicationsAttentionNudgeProjection
                     'sources' => ['observation.conversation_unassigned'],
                     'primary_action' => [
                         'type' => 'form',
-                        'label' => 'Assign to me',
+                        'label' => 'Assign to Me',
                         'method' => 'POST',
                         'url' => route('operations.communications.conversations.assign', $conversation),
                         'fields' => [
@@ -440,7 +440,7 @@ final class CommunicationsAttentionNudgeProjection
         if (! $conversation->acceptsSmsComposer()) {
             return [
                 'type' => 'form',
-                'label' => 'Mark read',
+                'label' => 'Mark Read',
                 'method' => 'POST',
                 'url' => route('operations.communications.conversations.mark-read', $conversation),
                 'fields' => [
@@ -470,7 +470,7 @@ final class CommunicationsAttentionNudgeProjection
         if ($customer instanceof Customer) {
             return [
                 'type' => 'composer',
-                'label' => 'Reply with draft',
+                'label' => 'Reply with Draft',
                 'url' => '#comms-thread-composer',
             ];
         }

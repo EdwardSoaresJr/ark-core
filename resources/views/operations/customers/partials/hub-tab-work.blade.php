@@ -19,6 +19,6 @@
 @endif
 
 <div class="card-body border-top py-2">
-    <div class="subheader">All visits</div>
+    <div class="subheader">All Visits</div>
     <div class="text-secondary small">Closed and historical repair orders live on the History tab.</div>
 </div>

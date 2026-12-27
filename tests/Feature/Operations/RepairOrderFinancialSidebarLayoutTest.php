@@ -16,7 +16,7 @@ function seedFinancialSidebarLayout(): void
 }
 
 test('desktop financial sidebar stays 360px until 1440px then locks 380px on the review rail', function () {
-    $css = (string) file_get_contents(resource_path('css/app.css'));
+    $css = (string) file_get_contents(resource_path('css/staff-behavior.css'));
 
     expect($css)
         ->not->toContain('--ops-estimate-rail-width: 320px;')
@@ -29,7 +29,7 @@ test('desktop financial sidebar stays 360px until 1440px then locks 380px on the
         ->toContain('overflow-y: auto');
 
     expect($css)->toMatch(
-        '/:root \{\s*--ops-workspace-max: 1680px;\s*--ops-left-rail-width: 13rem;\s*--ops-estimate-rail-width: 360px;/'
+        '/:root \{\s*--ops-workspace-max: 1680px;\s*--ops-estimate-rail-width: 360px;/'
     );
 
     expect($css)->toMatch(
@@ -113,7 +113,7 @@ test('fully paid invoice keeps totals and balance in the right rail', function (
 });
 
 test('review rail bounding rectangle is 380px at a 1600px CSS viewport', function () {
-    $css = (string) file_get_contents(resource_path('css/app.css'));
+    $css = (string) file_get_contents(resource_path('css/staff-behavior.css'));
     $chrome = PdfRuntimePaths::resolveChromePath();
     $node = PdfRuntimePaths::resolveNodeBinary();
     $nodeModules = collect([

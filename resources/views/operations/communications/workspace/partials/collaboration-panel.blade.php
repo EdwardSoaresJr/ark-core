@@ -4,7 +4,7 @@
 
 @if (is_array($panel ?? null))
     <section class="p-3 border-bottom" data-comms-follow-ups>
-        <h4 class="card-title mb-2">Follow-ups</h4>
+        <h4 class="card-title mb-2">Follow-Ups</h4>
 
         @forelse ($panel['pending'] as $row)
             <div class="border rounded p-2 mb-2" data-comms-follow-up="{{ $row['id'] }}">
@@ -62,7 +62,7 @@
 
         @if ($panel['can_create'])
             <details>
-                <summary class="small" data-comms-follow-up-new>New follow-up</summary>
+                <summary class="small" data-comms-follow-up-new>New Follow-Up</summary>
                 <form method="POST" action="{{ $panel['create_url'] }}" class="d-flex flex-column gap-1 mt-1">
                     @csrf
                     <input type="hidden" name="conversation_id" value="{{ $panel['conversation_id'] }}">
@@ -77,14 +77,14 @@
                             @endforeach
                         </select>
                     @endif
-                    <button type="submit" class="btn btn-sm btn-primary align-self-start">Add follow-up</button>
+                    <button type="submit" class="btn btn-sm btn-primary align-self-start">Add Follow-Up</button>
                 </form>
             </details>
         @endif
     </section>
 
     <section class="p-3" data-comms-collaborators>
-        <h4 class="card-title mb-2">Included staff</h4>
+        <h4 class="card-title mb-2">Included Staff</h4>
         @forelse ($panel['collaborators'] as $row)
             <div class="d-flex align-items-center gap-2 small mb-1" data-comms-collaborator="{{ $row['user_id'] }}">
                 <span class="flex-fill">{{ $row['name'] }}</span>
@@ -104,8 +104,8 @@
             <form method="POST" action="{{ $panel['add_collaborator_url'] }}" class="d-flex gap-1 mt-1" data-comms-collaborator-add>
                 @csrf
                 <input type="hidden" name="redirect" value="{{ $panel['redirect'] }}">
-                <select name="user_id" required class="form-select form-select-sm" aria-label="Add staff">
-                    <option value="">Add staff…</option>
+                <select name="user_id" required class="form-select form-select-sm" aria-label="Add Staff">
+                    <option value="">Add Staff…</option>
                     @foreach ($panel['addable_staff'] as $person)
                         <option value="{{ $person['id'] }}">{{ $person['name'] }}</option>
                     @endforeach

@@ -6,12 +6,12 @@
 @endphp
 
 <x-operations.app title="Operational Report" ui="tabler">
-    <x-tabler.page layout="fluid" title="Executive Pulse" :breadcrumbs="[['label' => 'Reports', 'url' => route('operations.reports.index')], ['label' => $activeTab->label()]]" actions-label="Report shortcuts">
+    <x-tabler.page layout="fluid" title="Executive Pulse" :breadcrumbs="[['label' => 'Reports', 'url' => route('operations.reports.index')], ['label' => $activeTab->label()]]" actions-label="Report Shortcuts">
         <x-slot:actions>
-            <x-tabler.page-action :href="route('operations.reports.index')" icon="arrow-left" label="All reports" />
+            <x-tabler.page-action :href="route('operations.reports.index')" icon="arrow-left" label="All Reports" />
         </x-slot:actions>
 
-        <section class="card mb-3" aria-label="Report range" data-report-range>
+        <section class="card mb-3" aria-label="Report Range" data-report-range>
             <div class="card-body p-2 p-md-3">
                 <div class="row g-3 align-items-end">
                     <div class="col-12 col-lg">

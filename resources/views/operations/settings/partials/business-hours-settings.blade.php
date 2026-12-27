@@ -20,7 +20,7 @@
     @method('PATCH')
 
     <div class="alert alert-info" role="status">
-        <div class="fw-medium mb-1">How hours relate</div>
+        <div class="fw-medium mb-1">How Hours Relate</div>
         <ul class="mb-0 small">
             <li><strong>Business Hours</strong> (this page) — shop-owned public open/closed schedule and timezone. Phone open/closed routing follows these hours when voice is configured.</li>
             <li><strong>Appointment scheduling</strong> — follows Business Hours by default; override under Appointments &amp; Setup when booking windows should differ.</li>
@@ -29,7 +29,7 @@
     </div>
 
     <div class="mb-4" style="max-width: 28rem">
-        <label for="settings-business-hours-timezone" class="form-label">Shop timezone</label>
+        <label for="settings-business-hours-timezone" class="form-label">Shop Timezone</label>
         <select
             id="settings-business-hours-timezone"
             name="shop_timezone"
@@ -37,7 +37,7 @@
             @class(['form-select', 'is-invalid' => $errors->has('shop_timezone')])
         >
             @if ($timezoneValue !== '' && ! in_array($timezoneValue, $timezoneOptions, true))
-                <option value="{{ $timezoneValue }}" selected>{{ $timezoneValue }} — choose a listed timezone</option>
+                <option value="{{ $timezoneValue }}" selected>{{ $timezoneValue }} — Choose a Listed Timezone</option>
             @endif
             @foreach ($timezoneOptions as $tz)
                 <option value="{{ $tz }}" @selected($timezoneValue === $tz)>{{ $tz }}</option>
@@ -50,7 +50,7 @@
     </div>
 
     <div class="mb-4">
-        <div class="subheader mb-2">Weekly schedule</div>
+        <div class="subheader mb-2">Weekly Schedule</div>
         <p class="text-secondary small">Toggle a day closed, or set opening and closing times. Times use 24-hour shop local time.</p>
         <div class="list-group">
             @foreach ($weekdayLabels as $dayKey => $dayLabel)
@@ -72,7 +72,7 @@
                                 <span class="form-check-label fw-medium">{{ $dayLabel }}</span>
                             </label>
                         </div>
-                        <div class="col-sm-2 d-none d-sm-block small text-secondary">Open hours</div>
+                        <div class="col-sm-2 d-none d-sm-block small text-secondary">Open Hours</div>
                         <div class="col-6 col-sm-3">
                             <input
                                 type="time"
@@ -103,7 +103,7 @@
     </div>
 
     <div class="mb-4">
-        <label for="settings-business-hours-closed-dates" class="form-label">Holiday closures (one YYYY-MM-DD per line)</label>
+        <label for="settings-business-hours-closed-dates" class="form-label">Holiday Closures (One YYYY-MM-DD per Line)</label>
         <textarea
             id="settings-business-hours-closed-dates"
             name="business_hours[closed_dates]"

@@ -35,7 +35,7 @@
     <div class="border rounded p-3 d-flex flex-column gap-3">
         <div class="border-bottom pb-2">
             <div class="subheader">ARK Mobile</div>
-            <h4 class="mb-1">Staff app voice and push</h4>
+            <h4 class="mb-1">Staff App Voice and Push</h4>
             <p class="text-secondary small mb-0">
                 Registered devices appear when staff log into the ARK Staff app. Voice extensions and ring targets are provisioned automatically - not edited here.
             </p>
@@ -54,7 +54,7 @@
                     </div>
                     <div class="mt-1">
                         @if ($platformVoiceManaged)
-                            Inbound Voice and phone credentials are configured under Phone settings in ARK Cloud. Device list and push below remain shop operational tooling.
+                            Inbound Voice and phone credentials are configured under Phone Settings in ARK Cloud. Device list and push below remain shop operational tooling.
                         @elseif ($arkVoiceConfigured)
                             Twilio Client is configured. In-app calls use the Companion call screen.
                         @else
@@ -65,7 +65,7 @@
             </div>
             <div class="col-12 col-md-6">
                 <div class="{{ $toneClasses[$pushTone] ?? $toneClasses['muted'] }} mb-0 py-2 small h-100">
-                    <div class="subheader">Push notifications</div>
+                    <div class="subheader">Push Notifications</div>
                     <div class="fw-bold">
                         @if ($mobilePush->isOperational())
                             Operational
@@ -90,13 +90,13 @@
                     <table class="table table-sm table-vcenter card-table mb-0">
                         <thead>
                             <tr>
-                                <th>Advisor · device</th>
+                                <th>Advisor · Device</th>
                                 <th>Platform</th>
                                 <th>Ext</th>
                                 <th>Voice</th>
-                                <th>Push token</th>
+                                <th>Push Token</th>
                                 <th>Version</th>
-                                <th>Last seen</th>
+                                <th>Last Seen</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -144,7 +144,7 @@
     <div class="border rounded p-3 d-flex flex-column gap-3">
         <div class="border-bottom pb-2">
             <div class="subheader">Twilio Client</div>
-            <h4 class="mb-1">In-app calling credentials</h4>
+            <h4 class="mb-1">In-App Calling Credentials</h4>
             <p class="text-secondary small mb-0">
                 Required for ARK Phone / Companion in-app voice after Twilio-native transport. Secrets are encrypted - leave blank to keep the current value.
             </p>
@@ -166,7 +166,7 @@
             </div>
             <div class="col-12 col-md-6">
                 <label class="d-block">
-                    <span class="form-label">Voice API Key secret</span>
+                    <span class="form-label">Voice API Key Secret</span>
                     <input
                         type="password"
                         name="twilio_api_key_secret"
@@ -191,7 +191,7 @@
             </div>
             <div class="col-12 col-md-6">
                 <label class="d-block">
-                    <span class="form-label">Twilio FCM credential SID</span>
+                    <span class="form-label">Twilio FCM Credential SID</span>
                     <input
                         type="text"
                         name="twilio_fcm_credential_sid"
@@ -205,7 +205,7 @@
             </div>
             <div class="col-12 col-md-6">
                 <label class="d-block">
-                    <span class="form-label">Twilio iOS VoIP push credential SID</span>
+                    <span class="form-label">Twilio iOS VoIP Push Credential SID</span>
                     <input
                         type="text"
                         name="twilio_apns_voip_credential_sid"
@@ -230,7 +230,7 @@
             </div>
             <div class="col-12 col-md-4">
                 <div class="border rounded px-3 py-2 h-100">
-                    <div class="subheader">iOS VoIP push SID</div>
+                    <div class="subheader">iOS VoIP Push SID</div>
                     <div class="small fw-semibold {{ $telephonyHealth->mobileVoiceIosVoipPushCredentialPresent() ? 'text-success' : 'text-warning' }}">
                         {{ $telephonyHealth->mobileVoiceIosVoipPushCredentialPresent() ? 'Present' : 'Missing' }}
                     </div>
@@ -238,7 +238,7 @@
             </div>
             <div class="col-12 col-md-4">
                 <div class="border rounded px-3 py-2 h-100">
-                    <div class="subheader">Client inbound</div>
+                    <div class="subheader">Client Inbound</div>
                     <div class="small fw-semibold {{ $telephonyHealth->mobileVoiceClientInboundEnabled() ? 'text-success' : 'text-warning' }}">
                         {{ $telephonyHealth->mobileVoiceClientInboundEnabled() ? 'Enabled' : 'Blocked' }}
                     </div>
@@ -267,7 +267,7 @@
             }"
         >
             <div class="list-group-item py-2">
-                <div class="subheader">TwiML App webhooks</div>
+                <div class="subheader">TwiML App Webhooks</div>
             </div>
             @foreach ($clientWebhookRows as $webhook)
                 <button
@@ -293,7 +293,7 @@
     </div>
     @else
     <div class="border rounded p-3 small text-secondary">
-        <div class="fw-semibold text-body">In-app calling credentials</div>
+        <div class="fw-semibold text-body">In-App Calling Credentials</div>
         <p class="mt-1 mb-0">
             Twilio Client / TwiML App / VoIP push SIDs for Hosted Voice are managed in ARK Cloud - not edited here.
             <a href="https://cloud.arksms.com" class="fw-semibold" target="_blank" rel="noopener">Open ARK Cloud</a>
@@ -304,7 +304,7 @@
     <div class="border rounded p-3 d-flex flex-column gap-3">
         <div class="border-bottom pb-2">
             <div class="subheader">Push</div>
-            <h4 class="mb-1">Shop dispatch toggle</h4>
+            <h4 class="mb-1">Shop Dispatch Toggle</h4>
             <p class="text-secondary small mb-0">
                 Firebase credentials are platform infrastructure - mounted on the server, not configured per shop.
             </p>
@@ -313,19 +313,19 @@
         <div class="row g-2">
             <div class="col-12 col-md-4">
                 <div class="border rounded px-3 py-2 h-100">
-                    <div class="subheader">Platform credentials</div>
+                    <div class="subheader">Platform Credentials</div>
                     <div class="fw-bold">{{ $mobilePush->credentialsSourceLabel() }}</div>
                 </div>
             </div>
             <div class="col-12 col-md-4">
                 <div class="border rounded px-3 py-2 h-100">
-                    <div class="subheader">Firebase project</div>
+                    <div class="subheader">Firebase Project</div>
                     <div class="fw-bold font-monospace text-truncate">{{ $resolvedProjectId ?? '-' }}</div>
                 </div>
             </div>
             <div class="col-12 col-md-4">
                 <div class="border rounded px-3 py-2 h-100">
-                    <div class="subheader">Device register API</div>
+                    <div class="subheader">Device Register API</div>
                     <div class="fw-bold">
                         {{ $mobilePush->isOperational() ? 'push_enabled: true' : 'push_enabled: false' }}
                     </div>
@@ -343,7 +343,7 @@
                 class="form-check-input"
             >
             <span class="form-check-label">
-                <span class="fw-semibold">Dispatch push for this shop</span>
+                <span class="fw-semibold">Dispatch Push for This Shop</span>
                 <span class="form-hint d-block mt-0">When off, devices still register but ARK does not send push packets for this shop.</span>
             </span>
         </label>
@@ -351,7 +351,7 @@
 
     <div class="d-flex justify-content-end">
         <button type="submit" class="btn btn-primary">
-            Save mobile settings
+            Save Mobile Settings
         </button>
     </div>
 </form>

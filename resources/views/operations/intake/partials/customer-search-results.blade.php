@@ -45,7 +45,7 @@
             @empty
                 <div class="text-secondary small">
                     No customers found for &ldquo;{{ $searchQuery }}&rdquo;.
-                    <a href="{{ route('operations.customers.search', ['q' => $searchQuery, 'intake' => 1]) }}">Open full customer search</a>
+                    <a href="{{ route('operations.customers.search', ['q' => $searchQuery, 'intake' => 1]) }}">Open Full Customer Search</a>
                 </div>
             @endforelse
         </div>

@@ -85,7 +85,7 @@ test('admin can save a shop nexpart url and a custom catalog link', function () 
         ->and($oreillyButton['can_pull_quote'])->toBeFalse()
         ->and($oreillyButton['mode'])->toBe(PartsCatalogLinks::MODE_LINK)
         ->and($oreillyButton['color'])->toBe('green')
-        ->and($oreillyButton['button_class'])->toContain('catalog-green');
+        ->and($oreillyButton['button_class'])->toContain('btn-outline-green');
 });
 
 test('advisor cannot modify shop catalog links', function () {

@@ -10,7 +10,7 @@
         $captureSurface = $landing['capture_surface'] ?? $coverage['capture_surface'] ?? 'desktop_walk';
     @endphp
 
-    <x-tabler.page layout="focused" pretitle="Work order" :title="$landing['vehicle_label']">
+    <x-tabler.page layout="focused" pretitle="Work Order" :title="$landing['vehicle_label']">
         <x-slot:actions>
             <x-tabler.page-action :href="$landing['back_url']" icon="arrow-left" label="Shop Board" />
         </x-slot:actions>
@@ -24,7 +24,7 @@
 
             <div class="card" data-tech-why-here>
                 <div class="card-body p-3">
-                    <div class="subheader">Why it’s here</div>
+                    <div class="subheader">Why It’s Here</div>
                     <div class="fw-medium mt-1">{{ $landing['why_here'] }}</div>
                 </div>
             </div>
@@ -80,10 +80,10 @@
                             data-tablet-url="{{ $tabletUrl }}"
                         >{{ $coverage['cta_label'] }}</a>
                         <details class="mt-3">
-                            <summary class="text-secondary fw-medium py-2">Other layout</summary>
+                            <summary class="text-secondary fw-medium py-2">Other Layout</summary>
                             <div class="btn-list mt-1">
-                                <a href="{{ $tabletUrl }}" class="btn" data-inspection-tablet>Bay layout</a>
-                                <a href="{{ $walkUrl }}" class="btn" data-inspection-desk>Desk layout</a>
+                                <a href="{{ $tabletUrl }}" class="btn" data-inspection-tablet>Bay Layout</a>
+                                <a href="{{ $walkUrl }}" class="btn" data-inspection-desk>Desk Layout</a>
                             </div>
                         </details>
                     </div>

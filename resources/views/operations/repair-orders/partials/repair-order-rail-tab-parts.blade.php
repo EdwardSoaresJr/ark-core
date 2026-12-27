@@ -52,7 +52,7 @@
                 data-linked-parts-quote-open
                 @click="window.dispatchEvent(new CustomEvent('ark:linked-parts-quote-open', { detail: { invokeEl: $event.currentTarget } }))"
             >
-                Manage linked quote
+                Manage Linked Quote
             </button>
         @endif
         @if ($repairOrder->status === \App\Ark\Operations\RepairOrders\RepairOrderStatus::WaitingParts)
@@ -68,7 +68,7 @@
                 class="btn btn-sm mt-2"
                 @click="window.arkPrintPartsLabelsBatch(@js($receivedPrintUrls), $event.currentTarget)"
             >
-                Print all received labels
+                Print All Received Labels
                 <span class="text-secondary ms-1 ark-money">({{ count($receivedPrintUrls) }})</span>
             </button>
         @endif

@@ -83,13 +83,18 @@ test('the payment workspace and deposit breakdown cover the sticky shell, and th
     expect(tablerCssRule($css, $open.' .ark-topbar'))
         ->toContain('position: relative;');
 
-    $legacy = (string) file_get_contents(resource_path('css/app.css'));
+    $legacy = (string) file_get_contents(resource_path('css/staff-behavior.css'));
     expect($legacy)
         ->toMatch('/\.ops-workspace-modal \{[^}]*z-index: 130;/')
         ->toMatch('/\.ops-deposit-breakdown-modal \{[^}]*z-index: 140;/')
         ->toMatch('/\.ops-review-rail--pinned\.ops-review-rail--payment-open \{[^}]*z-index: 130;/');
+    expect($css)
+        ->toContain('.page > .navbar-vertical')
+        ->toContain("@import '@tabler/core/dist/css/tabler.css'")
+        ->toContain('Modals (1055) stay above it.');
     expect((string) file_get_contents(resource_path('views/components/operations/workstation-presence.blade.php')))
-        ->toMatch('/\.ws-presence-overlay \{[^}]*z-index: 145;/');
+        ->toContain('data-ws-overlay')
+        ->toContain('class="modal d-block"');
 });
 
 test('every Tabler staff page has one top bar, followed by the workspace strip', function (string $route): void {

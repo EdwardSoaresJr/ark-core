@@ -37,7 +37,7 @@ final class RepairOrderMention
                     return $match[0];
                 }
 
-                return '<a class="ops-page-link" href="'.e($href).'">@RO'.$number.'</a>';
+                return '<a href="'.e($href).'">@RO'.$number.'</a>';
             },
             $escaped,
         );

@@ -126,7 +126,7 @@ test('a host site navigation replaces the website links, keeps booking and sign-
     $items = app(CustomerSurfaceNavigation::class)->items();
     $labels = array_column($items, 'label');
 
-    expect($labels)->toBe(['Home', 'Services', 'Request an appointment', 'Sign In'])
+    expect($labels)->toBe(['Home', 'Services', 'Request Appointment', 'Sign In'])
         ->and(array_column($items, 'href'))->not->toContain('https://evil.test/')->not->toContain('//evil.test/');
 });
 

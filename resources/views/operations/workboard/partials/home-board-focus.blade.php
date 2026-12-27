@@ -58,7 +58,7 @@
                             href="{{ route('operations.index', $jobBoardListPage->queryParams(['q' => '', 'tech' => '', 'page' => 1])) }}"
                             class="btn btn-sm btn-ghost-secondary ms-1"
                             data-job-board-focus-clear
-                        >Clear filters</a>
+                        >Clear Filters</a>
                     @endif
                 </div>
             </div>
@@ -96,7 +96,7 @@
                     href="{{ $loadMoreUrl }}"
                     class="btn btn-outline-secondary"
                     data-job-board-focus-load-more
-                >Load more</a>
+                >Load More</a>
             </div>
         @elseif ($shown < $total)
             <p class="text-secondary small mt-3 mb-0" data-job-board-focus-capped>

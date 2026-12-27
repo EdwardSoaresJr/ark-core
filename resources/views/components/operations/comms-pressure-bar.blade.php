@@ -1,6 +1,6 @@
 @props([
     'pressure',
-    'ui' => 'legacy',
+    'ui' => 'tabler',
 ])
 
 @php
@@ -10,40 +10,19 @@
     $live = (bool) ($pressure['has_live_calls'] ?? false);
 @endphp
 
-{{-- Tabler shell: ordinary attention is already in the header Inbox and the sidebar count; a page-level alert is for a live call. --}}
-@if ($count > 0 && $ui === 'tabler')
-    @if ($live)
-        <div class="container-fluid pt-3">
-            <div class="alert alert-danger mb-0" role="status" aria-live="polite" data-ops-comms-pressure-bar="live">
-                <div class="d-flex flex-wrap align-items-center gap-2">
-                    <div class="flex-fill">
-                        <strong>Live call now</strong>
-                        @if (($summary['breakdown_label'] ?? '') !== '')
-                            <span class="text-secondary">· {{ $summary['breakdown_label'] }}</span>
-                        @endif
-                    </div>
-                    <a href="{{ $url }}" class="btn btn-sm">Open Communications</a>
+{{-- Ordinary attention is already in the header Inbox and the sidebar count; a page-level alert is for a live call. --}}
+@if ($count > 0 && $live)
+    <div class="container-fluid pt-3">
+        <div class="alert alert-danger mb-0" role="status" aria-live="polite" data-ops-comms-pressure-bar="live">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <div class="flex-fill">
+                    <strong>Live call now</strong>
+                    @if (($summary['breakdown_label'] ?? '') !== '')
+                        <span class="text-secondary">· {{ $summary['breakdown_label'] }}</span>
+                    @endif
                 </div>
+                <a href="{{ $url }}" class="btn btn-sm">Open Communications</a>
             </div>
-        </div>
-    @endif
-@elseif ($count > 0)
-    <div
-        class="ops-comms-pressure-bar {{ $live ? 'ops-comms-pressure-bar--live' : 'ops-comms-pressure-bar--attention' }}"
-        role="status"
-        aria-live="polite"
-    >
-        <div class="ops-comms-pressure-bar__inner">
-            <p class="ops-comms-pressure-bar__copy">
-                <span class="ops-comms-pressure-bar__count">{{ $count }}</span>
-                {{ $count === 1 ? 'customer needs you' : 'customers need you' }}
-                @if (($summary['breakdown_label'] ?? '') !== '')
-                    <span class="ops-comms-pressure-bar__meta">· {{ $summary['breakdown_label'] }}</span>
-                @endif
-            </p>
-            <a href="{{ $url }}" class="ops-comms-pressure-bar__action">
-                Open Communications
-            </a>
         </div>
     </div>
 @endif

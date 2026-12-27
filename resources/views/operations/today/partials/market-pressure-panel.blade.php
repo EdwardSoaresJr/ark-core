@@ -36,7 +36,7 @@
 
     @if (! empty($panel['advisor_breakdown']))
         <div class="border-top mt-3 pt-3">
-            <div class="subheader">Advisor breakdown</div>
+            <div class="subheader">Advisor Breakdown</div>
             <ul class="list-unstyled mt-2 mb-0">
                 @foreach ($panel['advisor_breakdown'] as $advisor)
                     @php

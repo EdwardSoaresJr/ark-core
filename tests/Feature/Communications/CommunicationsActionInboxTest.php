@@ -113,7 +113,7 @@ test('action inbox classifies Core threads from durable conversation work', func
         ->assertSee('Avairee Foote')
         ->assertSee('Is there an update?')
         ->assertSee('Assign')
-        ->assertSee('Follow-up')
+        ->assertSee('Follow-Up')
         ->assertSee('Resolve');
 
     $this->actingAs($advisor)

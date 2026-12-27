@@ -1,11 +1,11 @@
 @php
     $narrativeRows = [
         'customer_states' => [
-            'label' => 'Customer states',
+            'label' => 'Customer States',
             'value' => $concern->customer_states,
         ],
         'verified_findings' => [
-            'label' => 'Verified findings',
+            'label' => 'Verified Findings',
             'value' => $concern->verified_findings,
         ],
         'dtcs_summary' => [
@@ -46,14 +46,14 @@
                         class="btn btn-sm btn-ghost-secondary"
                         @click="window.dispatchEvent(new CustomEvent('ark-workspace-modal-open', { detail: { task: 'review-estimate-notes', context: { concernId: {{ $concern->id }} }, invokeEl: $event.currentTarget } }))"
                     >
-                        Review this concern
+                        Review This Concern
                     </button>
                     <button
                         type="button"
                         class="btn btn-sm btn-ghost-secondary"
                         @click="window.dispatchEvent(new CustomEvent('ark-workspace-modal-open', { detail: { task: 'dragon-service-advisor', context: { concernId: {{ $concern->id }} }, invokeEl: $event.currentTarget } }))"
                     >
-                        Rewrite notes
+                        Rewrite Notes
                     </button>
                 @endif
                 <button

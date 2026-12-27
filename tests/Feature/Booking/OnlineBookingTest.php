@@ -165,13 +165,13 @@ test('staff see the request on the schedule, schedule it, and the request is ans
 
     $this->actingAs($this->admin)->get(route('operations.appointments.index', ['day' => '2026-11-10']))
         ->assertOk()
-        ->assertSee('Appointment requests')
+        ->assertSee('Appointment Requests')
         ->assertSee('Pat Example')
         ->assertSee('Tue, Nov 10 · Morning');
 
     $this->actingAs($this->admin)->get(route('operations.schedule', ['lead' => $request->lead_id, 'appointment_request' => $request->id, 'preferred_date' => '2026-11-10']))
         ->assertOk()
-        ->assertSee('Online request')
+        ->assertSee('Online Request')
         ->assertSee('name="appointment_request_id" value="'.$request->id.'"', false);
 
     // Staff picks 1 PM, outside the customer's morning preference: the shop decides the time.
@@ -196,11 +196,11 @@ test('staff see the request on the schedule, schedule it, and the request is ans
 
     Event::assertDispatched(AppointmentRequestDecided::class);
 
-    // The schedule still labels the day-availability control "Appointment requests".
+    // The schedule still labels the day-availability control "Appointment Requests".
     // After answering, only the pending-request panel must be gone.
     $this->actingAs($this->admin)->get(route('operations.appointments.index', ['day' => '2026-11-10']))
         ->assertOk()
-        ->assertSee('Appointment requests')
+        ->assertSee('Appointment Requests')
         ->assertDontSee('data-schedule-booking-requests', false)
         ->assertDontSee('data-booking-request-row="'.$request->id.'"', false);
 });
@@ -360,8 +360,8 @@ test('spam is recorded as a quiet lead without a request', function (): void {
 test('settings hold only the scheduling policy, and staff without settings access cannot change it', function (): void {
     $this->actingAs($this->admin)->get(route('operations.settings.booking'))->assertOk()
         ->assertSee('Booking Settings')
-        ->assertSee('Requests or confirmed appointments')
-        ->assertSee('Several services in one visit')
+        ->assertSee('Requests or Confirmed Appointments')
+        ->assertSee('Several Services in One Visit')
         ->assertDontSee('Website popup');
 
     $this->actingAs($this->admin)->patch(route('operations.settings.booking.update'), [
@@ -387,14 +387,14 @@ test('booking settings keeps the shop settings menu, with booking settings curre
     $dom = new DOMDocument;
     @$dom->loadHTML($this->actingAs($this->admin)->get(route('operations.settings.booking'))->assertOk()->getContent());
     $xpath = new DOMXPath($dom);
-    $nav = '//nav[@aria-label="Shop settings sections"]';
+    $nav = '//nav[@aria-label="Shop Settings Sections"]';
     $current = $xpath->query($nav.'//a[@aria-current="page"]');
 
     expect($current->length)->toBe(1)
         ->and(trim($current->item(0)->textContent))->toBe('Booking Settings')
         ->and($current->item(0)->getAttribute('href'))->toBe(route('operations.settings.booking'))
         ->and($xpath->query($nav.'//a[@href="'.route('operations.settings.shop.edit', ['section' => 'general']).'"]')->length)->toBe(1)
-        ->and($xpath->query($nav.'//a[@href="'.route('operations.settings.shop.edit', ['section' => 'financial']).'"]')->length)->toBe(1)
+        ->and($xpath->query($nav.'//a[@href="'.route('operations.settings.shop.edit', ['section' => 'financial', 'financial-tab' => 'labor']).'"]')->length)->toBeGreaterThan(0)
         ->and($xpath->query($nav.'//a[@href="'.route('operations.shop.communications').'"]')->length)->toBe(1)
         ->and($xpath->query($nav.'//button')->length)->toBe(0)
         ->and($xpath->query('//select[@id="settings-section"]/optgroup/option[@selected]')->item(0)?->getAttribute('value'))->toBe(route('operations.settings.booking'))
@@ -500,7 +500,7 @@ test('when a required travel check cannot run, nothing is confirmed and the book
 
     $this->actingAs($this->admin)->get(route('operations.appointments.index', ['day' => '2026-11-10']))
         ->assertOk()
-        ->assertSee('Not checked online: Travel time');
+        ->assertSee('Not Checked Online: Travel time');
 
     Exceptions::assertReported(fn (RuntimeException $e): bool => $e->getMessage() === 'Maps provider timed out');
     Log::shouldHaveReceived('warning')->withArgs(fn (string $message, array $context = []): bool => $message === 'Online booking check could not run.' && $context['required'] === true);

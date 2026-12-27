@@ -12,8 +12,8 @@
 
     <x-tabler.page
         layout="focused"
-        pretitle="User settings"
-        title="Profile settings"
+        pretitle="User Settings"
+        title="Profile Settings"
         subtitle="Staff identity, appearance, password, station PIN, PartsTech seat, and catalog defaults - each tab saves independently."
     >
         <section
@@ -54,9 +54,9 @@
 
             <div class="row g-3 align-items-start">
                 <div class="col-12 col-lg-4 col-xl-3">
-                    <aside class="card" aria-label="Signed in as">
+                    <aside class="card" aria-label="Signed in As">
                         <div class="card-body p-3">
-                            <div class="subheader">Signed in as</div>
+                            <div class="subheader">Signed in As</div>
                             <div class="d-flex align-items-center gap-2 mt-2">
                                 <span class="avatar bg-primary-lt" aria-hidden="true">{{ str($user->name)->substr(0, 1) }}</span>
                                 <div style="min-width: 0">
@@ -99,7 +99,7 @@
                         <div class="card-header d-md-none">
                             <select
                                 class="form-select"
-                                aria-label="Settings section"
+                                aria-label="Settings Section"
                                 x-on:change="setTab($event.target.value)"
                             >
                                 @foreach ($profileTabs as $tabKey => $tabLabel)

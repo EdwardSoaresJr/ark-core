@@ -69,7 +69,7 @@ final class PartsCatalogConnections
                     $fallbackUrl,
                     PartsCatalogLinks::MODE_LINK,
                     $repairOrder,
-                    'Add a PartsTech address on Settings → Parts catalogs.',
+                    'Add a PartsTech address on Settings → Parts Catalogs.',
                     $user,
                 );
             }
@@ -82,7 +82,7 @@ final class PartsCatalogConnections
                 $repairLinkUrl,
                 PartsCatalogLinks::MODE_LINK,
                 $repairOrder,
-                'Add a RepairLink address on Profile → Catalogs or Settings → Parts catalogs.',
+                'Add a RepairLink address on Profile → Catalogs or Settings → Parts Catalogs.',
                 $user,
             );
         }
@@ -94,7 +94,7 @@ final class PartsCatalogConnections
                 $nexpartUrl,
                 $platformCatalog ? PartsCatalogLinks::MODE_CATALOG : PartsCatalogLinks::MODE_LINK,
                 $repairOrder,
-                'Add a Nexpart address on Profile → Catalogs or Settings → Parts catalogs.',
+                'Add a Nexpart address on Profile → Catalogs or Settings → Parts Catalogs.',
                 $user,
             );
         }
@@ -123,7 +123,7 @@ final class PartsCatalogConnections
                 $link['url'],
                 $link['mode'] ?? PartsCatalogLinks::MODE_LINK,
                 $repairOrder,
-                'Add an https:// address for '.$link['label'].' on Profile → Catalogs or Settings → Parts catalogs.',
+                'Add an https:// address for '.$link['label'].' on Profile → Catalogs or Settings → Parts Catalogs.',
                 $user,
                 $link['color'] ?? null,
             );

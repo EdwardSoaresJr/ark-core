@@ -26,7 +26,7 @@
         class="card sticky-bottom mt-3 shadow-lg"
         id="ro-orientation-header"
         data-ro-orientation-header
-        aria-label="Repair Order next step"
+        aria-label="Repair Order Next Step"
     >
         <div class="card-status-top bg-primary"></div>
         <div class="card-body px-2 px-md-3 py-1 py-md-2">

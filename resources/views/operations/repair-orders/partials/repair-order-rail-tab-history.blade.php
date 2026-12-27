@@ -31,7 +31,7 @@
 
     <section class="card card-sm" data-history-deferred>
         <div class="card-body">
-            <div class="subheader mb-2">Deferred work to revisit</div>
+            <div class="subheader mb-2">Deferred Work to Revisit</div>
             @if ($hasDeferredFromPrior || $hasDeferredOnCurrent)
                 <div class="row g-2">
                     <div class="col-6">
@@ -73,7 +73,7 @@
 
     <section class="card card-sm" data-history-prior-visits>
         <div class="card-header">
-            <h3 class="card-title">Prior visits on this vehicle</h3>
+            <h3 class="card-title">Prior Visits on This Vehicle</h3>
         </div>
         <div class="list-group list-group-flush">
             @forelse ($priorVisits as $priorVisit)
@@ -106,7 +106,7 @@
         <section class="card card-sm" data-history-other-open>
             <div class="card-header">
                 <div>
-                    <h3 class="card-title">Other open work for customer</h3>
+                    <h3 class="card-title">Other Open Work for Customer</h3>
                     <p class="card-subtitle">Different vehicle - open only when the customer asks about another car.</p>
                 </div>
             </div>

@@ -58,7 +58,7 @@ test('advisor can create a repair action and attach supporting lines', function 
 
     $this->get(route('operations.repair-orders.show', $repairOrder))
         ->assertOk()
-        ->assertSee('What are we doing?', false)
+        ->assertSee('What Are We Doing?', false)
         ->assertDontSee('+ Another Repair', false)
         ->assertSee('+ Add Work', false)
         ->assertSee('Replace Water Pump')

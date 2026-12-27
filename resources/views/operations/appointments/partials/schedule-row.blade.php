@@ -3,25 +3,25 @@
     'showDayLabel' => false,
 ])
 
-<li class="ops-schedule-row">
-    <div class="flex flex-wrap items-start justify-between gap-2">
-        <div class="flex min-w-0 flex-1 items-start gap-3">
-            <div class="w-16 shrink-0">
+<li class="list-group-item">
+    <div class="d-flex flex-wrap align-items-start justify-content-between gap-2">
+        <div class="d-flex min-w-0 flex-fill align-items-start gap-3">
+            <div class="text-nowrap" style="width: 4rem">
                 @if ($showDayLabel && ! empty($row['day_label']))
-                    <p class="ops-schedule-row__day">{{ $row['day_label'] }}</p>
+                    <div class="small text-secondary">{{ $row['day_label'] }}</div>
                 @endif
-                <p class="ops-schedule-row__time">{{ $row['time_label'] }}</p>
+                <div class="fw-medium">{{ $row['time_label'] }}</div>
             </div>
             <div class="min-w-0">
-                <a href="{{ $row['show_url'] }}" class="ops-schedule-row__customer">{{ $row['customer_name'] }}</a>
+                <a href="{{ $row['show_url'] }}" class="fw-medium">{{ $row['customer_name'] }}</a>
                 @if ($row['vehicle_label'])
-                    <p class="ops-schedule-row__vehicle">{{ $row['vehicle_label'] }}</p>
+                    <div class="small">{{ $row['vehicle_label'] }}</div>
                 @else
-                    <p class="ops-schedule-row__vehicle text-slate-400">Vehicle not set yet</p>
+                    <div class="small text-secondary">Vehicle not set yet</div>
                 @endif
-                <p class="ops-schedule-row__meta">
+                <div class="small text-secondary">
                     @if (! empty($row['is_mine']))
-                        <span class="font-semibold text-slate-900">Yours</span>
+                        <span class="fw-medium text-body">Yours</span>
                         <span>·</span>
                     @endif
                     <span>{{ $row['concern'] }}</span>
@@ -45,22 +45,22 @@
                         <span>·</span>
                         <span>{{ $row['advisor_label'] }}</span>
                     @endif
-                </p>
+                </div>
             </div>
         </div>
-        <div class="ops-call-queue__actions shrink-0">
-            <span class="ops-call-queue__action ops-call-queue__action--ghost pointer-events-none">{{ $row['status_label'] }}</span>
+        <div class="btn-list flex-nowrap">
+            <span class="badge bg-secondary-lt">{{ $row['status_label'] }}</span>
             @if (! empty($row['call_url']))
-                <a href="{{ $row['call_url'] }}" class="ops-call-queue__action">Call</a>
+                <a href="{{ $row['call_url'] }}" class="btn btn-sm">Call</a>
             @endif
             @if (! empty($row['text_url']))
-                <a href="{{ $row['text_url'] }}" class="ops-call-queue__action">Text</a>
+                <a href="{{ $row['text_url'] }}" class="btn btn-sm">Text</a>
             @endif
             @if (! empty($row['customer_url']))
-                <a href="{{ $row['customer_url'] }}" class="ops-call-queue__action">Customer</a>
+                <a href="{{ $row['customer_url'] }}" class="btn btn-sm">Customer</a>
             @endif
             @if (! empty($row['repair_order_url']))
-                <a href="{{ $row['repair_order_url'] }}" class="ops-call-queue__action">RO</a>
+                <a href="{{ $row['repair_order_url'] }}" class="btn btn-sm">RO</a>
             @endif
         </div>
     </div>

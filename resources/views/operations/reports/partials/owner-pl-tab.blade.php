@@ -27,7 +27,7 @@
                 <tr>
                     <th scope="col">Line</th>
                     <th scope="col" class="text-end">Amount</th>
-                    <th scope="col" class="text-end">% rev</th>
+                    <th scope="col" class="text-end">% Rev</th>
                     <th scope="col">Note</th>
                 </tr>
             </thead>
@@ -56,7 +56,7 @@
 
 @if ($summary['benchmark'] !== null)
     <section class="mb-3" aria-labelledby="report-net-benchmark" data-report-section="net-benchmark">
-        <h3 class="mb-0" id="report-net-benchmark">Net profit benchmark</h3>
+        <h3 class="mb-0" id="report-net-benchmark">Net Profit Benchmark</h3>
         <p class="text-secondary small mb-2">
             {{ $summary['benchmark']['net_target_percent'] }}% net on service revenue - after prorated fixed costs and estimated tax reserves.
         </p>
@@ -64,7 +64,7 @@
             <div class="col-6 col-sm-3">
                 <div class="card card-sm h-100">
                     <div class="card-body">
-                        <div class="subheader">{{ $summary['benchmark']['net_target_percent'] }}% target</div>
+                        <div class="subheader">{{ $summary['benchmark']['net_target_percent'] }}% Target</div>
                         <div class="h3 mb-0 mt-1 ark-money">{{ $summary['benchmark']['net_target_label'] }}</div>
                     </div>
                 </div>
@@ -72,7 +72,7 @@
             <div class="col-6 col-sm-3">
                 <div class="card card-sm h-100">
                     <div class="card-body">
-                        <div class="subheader">Est. net after reserves</div>
+                        <div class="subheader">Est. Net After Reserves</div>
                         <div class="h3 mb-0 mt-1 ark-money">{{ $summary['benchmark']['estimated_net_label'] ?? 'Configure fixed costs' }}</div>
                     </div>
                 </div>
@@ -80,7 +80,7 @@
             <div class="col-6 col-sm-3">
                 <div class="card card-sm h-100">
                     <div class="card-body">
-                        <div class="subheader">Gap to target</div>
+                        <div class="subheader">Gap to Target</div>
                         <div class="h3 mb-0 mt-1 ark-money {{ $toneText($summary['benchmark']['tone'] ?? null, '') }}">{{ $summary['benchmark']['gap_label'] ?? '-' }}</div>
                     </div>
                 </div>
@@ -100,7 +100,7 @@
 <section class="card mb-3" data-report-section="tax-remittance">
     <div class="card-header">
         <div>
-            <h3 class="card-title">Tax &amp; remittance posture</h3>
+            <h3 class="card-title">Tax &amp; Remittance Posture</h3>
             <div class="card-subtitle">Sales tax is from posted RO lines. Payroll and income lines are planning reserves - not filing amounts.</div>
         </div>
     </div>

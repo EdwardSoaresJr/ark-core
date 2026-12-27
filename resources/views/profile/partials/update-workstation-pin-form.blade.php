@@ -1,6 +1,6 @@
 <section>
     <div class="mb-3">
-        <div class="subheader">Station presence</div>
+        <div class="subheader">Station Presence</div>
         <h2 class="h3 mb-1">Workstation PIN</h2>
         <p class="text-secondary mb-0">
             Optional 4-digit PIN for legacy station handoff flows - not your ARK login password. Daily ARK use no longer requires a lock screen.
@@ -17,7 +17,7 @@
             @method('patch')
 
             <div class="mb-3">
-                <label for="update_workstation_pin_password" class="form-label">ARK password</label>
+                <label for="update_workstation_pin_password" class="form-label">ARK Password</label>
                 <input id="update_workstation_pin_password" name="password" type="password" @class(['form-control', 'is-invalid' => $errors->updateWorkstationPin->has('password')]) autocomplete="current-password">
                 @foreach ($errors->updateWorkstationPin->get('password') as $message)
                     <div class="invalid-feedback">{{ $message }}</div>

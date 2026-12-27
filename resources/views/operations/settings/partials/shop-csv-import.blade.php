@@ -5,7 +5,7 @@
 @endphp
 
 <div data-settings-shop-import>
-    <h3 class="mb-1">Shop import</h3>
+    <h3 class="mb-1">Shop Import</h3>
     <p class="text-secondary small">
         Bring customers (and vehicles) from a spreadsheet so the shop feels familiar on day one.
         Creates customer and vehicle records only. Repair history is not imported.
@@ -19,7 +19,7 @@
     <form method="POST" action="{{ route('operations.settings.shop.import.preview') }}" enctype="multipart/form-data" class="row g-2 align-items-end" style="max-width: 36rem">
         @csrf
         <div class="col-12 col-sm">
-            <label for="shop-csv-file" class="form-label required">CSV file</label>
+            <label for="shop-csv-file" class="form-label required">CSV File</label>
             <input id="shop-csv-file" type="file" name="csv" accept=".csv,text/csv" required @class(['form-control', 'is-invalid' => $errors->has('csv')])>
             @error('csv')
                 <div class="invalid-feedback">{{ $message }}</div>
@@ -96,7 +96,7 @@
                             @csrf
                             <input type="hidden" name="token" value="{{ $token }}">
                             <button type="submit" class="btn btn-primary">
-                                Import {{ $report['create'] + $report['update'] }} customers
+                                Import {{ $report['create'] + $report['update'] }} Customers
                             </button>
                         </form>
                     @endif

@@ -45,6 +45,8 @@ Explainable results → approval / invoice
 
 `RepairOrderPricingContext` does **not** invent a second calculator. It coordinates frozen inputs.
 
+Automatic part sell prices resolve through `PartsPricingCalculator`. Matrix brackets remain the default method. See [PARTS_PRICING.md](PARTS_PRICING.md).
+
 ---
 
 ## Historical / legacy policy

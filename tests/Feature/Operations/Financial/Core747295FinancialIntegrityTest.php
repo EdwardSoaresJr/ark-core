@@ -80,7 +80,7 @@ test('core 95 raised approved line shows approved ceiling and pending increase n
 
     $html = $this->get(route('operations.repair-orders.show', $repairOrder))
         ->assertOk()
-        ->assertSee('Increase needs authorization', false)
+        ->assertSee('Increase Needs Authorization', false)
         ->assertSee('data-line-pending-increase="'.$part->id.'"', false)
         ->assertSee('data-line-approved-ceiling="'.$part->id.'"', false)
         ->assertSee('Approved at $100.00', false)

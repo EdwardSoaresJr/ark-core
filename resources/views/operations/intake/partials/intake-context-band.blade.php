@@ -60,9 +60,9 @@
             <div class="col-12 col-md-auto">
                 <div class="btn-list">
                     @if ($intakeStep === 'open')
-                        <a href="{{ route('operations.intake.create', array_merge($intakeWorkspaceParams, ['customer_id' => $customer->id, 'select_vehicle' => 1])) }}" class="btn">Change vehicle</a>
+                        <a href="{{ route('operations.intake.create', array_merge($intakeWorkspaceParams, ['customer_id' => $customer->id, 'select_vehicle' => 1])) }}" class="btn">Change Vehicle</a>
                     @endif
-                    <a href="{{ route('operations.intake.create', array_merge($intakeWorkspaceParams, ['q' => $searchQuery])) }}" class="btn">Change customer</a>
+                    <a href="{{ route('operations.intake.create', array_merge($intakeWorkspaceParams, ['q' => $searchQuery])) }}" class="btn">Change Customer</a>
                 </div>
             </div>
         </div>

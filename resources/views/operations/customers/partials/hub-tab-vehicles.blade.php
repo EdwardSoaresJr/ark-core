@@ -4,11 +4,11 @@
         <button
             type="button"
             class="btn"
-            title="Open to add vehicle"
+            title="Open to Add Vehicle"
             x-on:click="window.dispatchEvent(new CustomEvent('ark-workspace-modal-open', { detail: { task: 'hub-vehicle-create', invokeEl: $event.currentTarget } }))"
         >
             <x-tabler.icon name="plus" />
-            Add vehicle
+            Add Vehicle
         </button>
     @endcan
 </div>
@@ -22,7 +22,7 @@
                     type="button"
                     class="btn btn-link px-1"
                     x-on:click="window.dispatchEvent(new CustomEvent('ark-workspace-modal-open', { detail: { task: 'hub-vehicle-create', invokeEl: $event.currentTarget } }))"
-                >Add one</button>
+                >Add One</button>
                 to open an RO draft.
             @endcan
         </div>
@@ -97,7 +97,7 @@
                                 href="{{ route('operations.repair-orders.show', $vehicleLastRepairOrder) }}"
                                 class="d-block mt-2 small text-secondary"
                             >
-                                <span class="subheader">Last visit</span>
+                                <span class="subheader">Last Visit</span>
                                 RO #{{ $vehicleLastRepairOrder->repair_order_id }}
                                 · {{ $vehicleLastRepairOrder->status->label() }}
                                 · {{ $vehicleLastRepairOrder->updated_at->timezone(config('app.display_timezone'))->format('M j') }}
@@ -157,7 +157,7 @@
                             >
                                 @csrf
                                 <input type="hidden" name="vehicle_id" value="{{ $vehicle->id }}">
-                                <label for="vehicle-ro-reason-{{ $vehicle->id }}" class="form-label">Reason for visit</label>
+                                <label for="vehicle-ro-reason-{{ $vehicle->id }}" class="form-label">Reason for Visit</label>
                                 <textarea
                                     id="vehicle-ro-reason-{{ $vehicle->id }}"
                                     name="visit_reason"
@@ -175,7 +175,7 @@
                     </div>
 
                     <div class="card-footer">
-                        <div class="btn-list" aria-label="Vehicle commands">
+                        <div class="btn-list" aria-label="Vehicle Commands">
                             @if (\App\Ark\Operations\OperationsFeatures::appointmentsEnabled())
                                 <a
                                     href="{{ \App\Ark\Operations\Appointments\ScheduleUrl::to([
@@ -204,7 +204,7 @@
                                 <button
                                     type="button"
                                     class="btn"
-                                    title="Open to edit vehicle"
+                                    title="Open to Edit Vehicle"
                                     x-on:click="window.dispatchEvent(new CustomEvent('ark-workspace-modal-open', { detail: { task: 'hub-vehicle', context: { vehicleId: {{ $vehicle->id }} }, invokeEl: $event.currentTarget } }))"
                                 >
                                     <x-tabler.icon name="pencil" />

@@ -93,7 +93,15 @@ final class PartsCatalogButtonColor
 
     public static function className(string $color): string
     {
-        return 'ops-review-action--catalog-'.self::normalize($color);
+        return match (self::normalize($color)) {
+            self::YELLOW => 'btn-outline-yellow',
+            self::GREEN => 'btn-outline-green',
+            self::ORANGE => 'btn-outline-orange',
+            self::RED => 'btn-outline-red',
+            self::BLUE => 'btn-outline-blue',
+            self::NAVY => 'btn-outline-indigo',
+            default => 'btn-outline-secondary',
+        };
     }
 
     /**

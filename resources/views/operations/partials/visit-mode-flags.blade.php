@@ -14,7 +14,7 @@
     <div
         class="ops-intake-flags-row"
         role="radiogroup"
-        aria-label="Visit posture"
+        aria-label="Visit Posture"
         @if ($required) aria-required="true" @endif
     >
         @foreach ([

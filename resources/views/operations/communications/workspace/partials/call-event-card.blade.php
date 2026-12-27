@@ -52,7 +52,7 @@
 
             @if ($showRecording && $recordingState === 'playable' && filled($event['recording_url'] ?? null))
                 <div class="small fw-medium mt-1">Recording</div>
-                <audio controls preload="none" class="mw-100" src="{{ $event['recording_url'] }}" aria-label="Call recording" data-comms-call-audio></audio>
+                <audio controls preload="none" class="mw-100" src="{{ $event['recording_url'] }}" aria-label="Call Recording" data-comms-call-audio></audio>
             @elseif ($showRecording && $recordingState === 'pending')
                 <div class="small text-secondary mt-1">Recording · processing</div>
             @elseif ($showRecording && $recordingState === 'failed')
@@ -82,7 +82,7 @@
                     @endif
                     <button type="submit" class="btn btn-sm">
                         <x-tabler.icon name="check" />
-                        Mark handled
+                        Mark Handled
                     </button>
                 </form>
             @elseif (! empty($event['handled']))

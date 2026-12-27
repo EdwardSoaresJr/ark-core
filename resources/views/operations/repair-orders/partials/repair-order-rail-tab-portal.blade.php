@@ -31,7 +31,7 @@
     ])
 
     <section class="card-body" data-portal-activity>
-        <div class="subheader">Portal activity</div>
+        <div class="subheader">Portal Activity</div>
         <p class="small text-secondary mb-2">Vehicle records, documents, and portal navigation - not estimate sends or estimate link opens.</p>
         <div class="list-group">
             @forelse ($portalActivity as $event)

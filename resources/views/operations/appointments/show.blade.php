@@ -14,7 +14,7 @@
         :breadcrumbs="[['label' => 'Schedule', 'url' => route('operations.appointments.index')]]"
         :subtitle="\App\Ark\Operations\Settings\ShopDisplayTimezone::format($appointment->starts_at, 'l, M j · g:i A')"
         :title="$appointment->displayName()"
-        actions-label="Appointment navigation"
+        actions-label="Appointment Navigation"
     >
         <x-slot:actions>
             <a href="{{ route('operations.appointments.index') }}" class="btn">
@@ -52,7 +52,7 @@
                     @if ($appointment->bookingRequest || $appointment->service_location_type?->isOnSite())
                         <div class="d-flex flex-wrap gap-2 mt-2" data-appointment-booking-origin>
                             @if ($appointment->bookingRequest)
-                                <span class="badge bg-blue-lt">{{ $appointment->bookingRequest->mode === \App\Ark\Operations\Booking\BookingMode::Instant ? 'Booked online' : 'Online request' }}</span>
+                                <span class="badge bg-blue-lt">{{ $appointment->bookingRequest->mode === \App\Ark\Operations\Booking\BookingMode::Instant ? 'Booked Online' : 'Online Request' }}</span>
                             @endif
                             @if ($appointment->service_location_type?->isOnSite())
                                 <span class="badge bg-azure-lt">{{ $appointment->service_location_type->label() }}</span>
@@ -116,7 +116,7 @@
                             @if (filled($createCustomerUrl ?? null))
                                 <a href="{{ $createCustomerUrl }}" class="btn">
                                     <x-tabler.icon name="plus" />
-                                    Create customer
+                                    Create Customer
                                 </a>
                             @endif
                             @if (filled($customerPhone))
@@ -147,20 +147,20 @@
             @if ($appointment->status !== App\Ark\Operations\Appointments\AppointmentStatus::Canceled && ($emailCanSend ?? false))
                 <div class="card" data-appointment-email-confirmation>
                     <div class="card-body p-2 p-md-3">
-                        <div class="fw-medium mb-1">Email confirmation</div>
+                        <div class="fw-medium mb-1">Email Confirmation</div>
                         <form method="POST" action="{{ route('operations.appointments.email.confirmation', $appointment) }}" class="d-flex flex-column gap-2">
                             @csrf
                             <label class="form-check mb-0">
                                 <input class="form-check-input" type="radio" name="recipient" value="default" checked>
-                                <span class="form-check-label small">Booking email: {{ $emailDefault }}</span>
+                                <span class="form-check-label small">Booking Email: {{ $emailDefault }}</span>
                             </label>
                             @if ($suggestedRecipient ?? null)
                                 <label class="form-check mb-0" data-suggested-recipient>
                                     <input class="form-check-input" type="radio" name="recipient" value="suggested">
-                                    <span class="form-check-label small">Suggested scheduling contact: {{ $suggestedRecipient->emailPreview() }}</span>
+                                    <span class="form-check-label small">Suggested Scheduling Contact: {{ $suggestedRecipient->emailPreview() }}</span>
                                 </label>
                             @endif
-                            <div><button type="submit" class="btn btn-outline-primary btn-sm">Email confirmation</button></div>
+                            <div><button type="submit" class="btn btn-outline-primary btn-sm">Email Confirmation</button></div>
                         </form>
                     </div>
                 </div>
@@ -168,7 +168,7 @@
 
             @if ($appointment->status !== App\Ark\Operations\Appointments\AppointmentStatus::Canceled)
                 <details class="card" @if ($openCommsPrompt ?? false) open @endif data-appointment-sms>
-                    <summary class="card-body p-2 p-md-3 fw-medium">Customer text - confirmation &amp; reminders</summary>
+                    <summary class="card-body p-2 p-md-3 fw-medium">Customer Text - Confirmation &amp; Reminders</summary>
                     <div class="card-body p-2 p-md-3 d-flex flex-column gap-3">
                         <div class="small text-secondary">
                             Texts go through Conversation (same as Hub). Nothing sends until you choose - confirmation is one click; reminders only fire if you opt in below.
@@ -191,7 +191,7 @@
                                         @csrf
                                         <button type="submit" class="btn btn-outline-primary">
                                             <x-tabler.icon name="message" />
-                                            Send confirmation SMS
+                                            Send Confirmation SMS
                                         </button>
                                     </form>
                                 @endif
@@ -200,21 +200,21 @@
                             <form method="POST" action="{{ route('operations.appointments.sms.reminders', $appointment) }}" class="border-top pt-3">
                                 @csrf
                                 @method('PATCH')
-                                <div class="subheader mb-2">Reminders (opt in)</div>
+                                <div class="subheader mb-2">Reminders (Opt In)</div>
                                 <label class="form-check">
                                     <input type="checkbox" name="reminder_day_before" value="1" class="form-check-input" @checked(old('reminder_day_before', $appointment->reminder_day_before))>
-                                    <span class="form-check-label">Day before</span>
+                                    <span class="form-check-label">Day Before</span>
                                     @if ($appointment->reminder_day_before_sent_at)
                                         <span class="form-check-description">Sent {{ \App\Ark\Operations\Settings\ShopDisplayTimezone::format($appointment->reminder_day_before_sent_at, 'M j · g:i A') }}</span>
                                     @endif
                                 </label>
                                 <div class="mb-3">
-                                    <label class="form-label" for="appointment-reminder-hours">Hours before</label>
+                                    <label class="form-label" for="appointment-reminder-hours">Hours Before</label>
                                     <select id="appointment-reminder-hours" name="reminder_hours_before" class="form-select">
-                                        <option value="">- none -</option>
+                                        <option value="">- None -</option>
                                         @foreach ($reminderHoursOptions as $hours)
                                             <option value="{{ $hours }}" @selected((string) old('reminder_hours_before', $appointment->reminder_hours_before) === (string) $hours)>
-                                                {{ $hours }} hour{{ $hours === 1 ? '' : 's' }} before
+                                                {{ $hours }} Hour{{ $hours === 1 ? '' : 's' }} Before
                                             </option>
                                         @endforeach
                                     </select>
@@ -222,7 +222,7 @@
                                         <div class="form-hint">Sent {{ \App\Ark\Operations\Settings\ShopDisplayTimezone::format($appointment->reminder_hours_before_sent_at, 'M j · g:i A') }}</div>
                                     @endif
                                 </div>
-                                <button type="submit" class="btn">Save reminder plan</button>
+                                <button type="submit" class="btn">Save Reminder Plan</button>
                             </form>
                         @endif
                     </div>
@@ -248,7 +248,7 @@
                 </div>
 
                 <details class="card" @if ($openEditor ?? false) open @endif data-appointment-editor>
-                    <summary class="card-body p-2 p-md-3 fw-medium">Reschedule or edit</summary>
+                    <summary class="card-body p-2 p-md-3 fw-medium">Reschedule or Edit</summary>
                     <form method="POST" action="{{ route('operations.appointments.update', $appointment) }}" class="card-body p-2 p-md-3">
                         @csrf
                         @method('PATCH')
@@ -258,7 +258,7 @@
                         @endif
 
                         <fieldset class="form-fieldset">
-                            <div class="subheader mb-1">Booking contact</div>
+                            <div class="subheader mb-1">Booking Contact</div>
                             <div class="form-hint mb-3">Appointment-owned - correcting a typo here does not change the Customer record.</div>
                             <div class="row g-3">
                                 <div class="col-12">
@@ -324,7 +324,7 @@
                             <textarea id="appointment-notes" name="notes" rows="2" class="form-control">{{ old('notes', $appointment->notes) }}</textarea>
                         </div>
                         <input type="hidden" name="advisor_user_id" value="{{ $appointment->advisor_user_id }}">
-                        <button type="submit" class="btn btn-primary">Save changes</button>
+                        <button type="submit" class="btn btn-primary">Save Changes</button>
                     </form>
                 </details>
             @endif

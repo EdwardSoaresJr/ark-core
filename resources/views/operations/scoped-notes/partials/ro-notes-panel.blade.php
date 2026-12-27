@@ -71,14 +71,14 @@
         <div class="card-body border-top">
             <form method="post" action="{{ route('operations.repair-orders.scoped-notes.store', $repairOrder) }}" data-scoped-note-form>
                 @csrf
-                <div class="subheader mb-2">Add a note</div>
+                <div class="subheader mb-2">Add a Note</div>
                 <div class="mb-2">
                     <label class="form-label small mb-1" for="scoped-note-target-{{ $repairOrder->id }}">About</label>
                     <select name="target" id="scoped-note-target-{{ $repairOrder->id }}" class="form-select form-select-sm" data-scoped-note-scope>
                         @php($defaultTarget = old('target', $repairOrder->vehicle_id ? 'vehicle' : 'repair_order'))
-                        @if ($repairOrder->vehicle_id)<option value="vehicle" @selected($defaultTarget === 'vehicle')>This vehicle (remembered on future visits)</option>@endif
-                        <option value="repair_order" @selected($defaultTarget === 'repair_order')>This repair order only</option>
-                        @if ($repairOrder->customer_id)<option value="customer" @selected($defaultTarget === 'customer')>The customer</option>@endif
+                        @if ($repairOrder->vehicle_id)<option value="vehicle" @selected($defaultTarget === 'vehicle')>This Vehicle (Remembered on Future Visits)</option>@endif
+                        <option value="repair_order" @selected($defaultTarget === 'repair_order')>This Repair Order Only</option>
+                        @if ($repairOrder->customer_id)<option value="customer" @selected($defaultTarget === 'customer')>The Customer</option>@endif
                         @foreach ($directoryTargets as $target)
                             <option value="{{ $target['value'] }}" @selected($defaultTarget === $target['value'])>{{ $target['label'] }}</option>
                         @endforeach
@@ -88,16 +88,16 @@
                 <div class="d-flex flex-wrap align-items-center gap-3">
                     <label class="form-check mb-0">
                         <input class="form-check-input" type="checkbox" name="pinned" value="1">
-                        <span class="form-check-label small">Pin as an alert</span>
+                        <span class="form-check-label small">PIN as an Alert</span>
                     </label>
-                    <button class="btn btn-sm btn-primary ms-auto">Add note</button>
+                    <button class="btn btn-sm btn-primary ms-auto">Add Note</button>
                 </div>
             </form>
         </div>
 
         @if ($linkableNotes->isNotEmpty())
             <div class="card-body border-top" data-scoped-note-linkable>
-                <div class="subheader mb-2">Link an existing note to this repair order</div>
+                <div class="subheader mb-2">Link an Existing Note to This Repair Order</div>
                 @foreach ($linkableNotes as $linkable)
                     <form method="post" action="{{ route('operations.repair-orders.scoped-notes.link', [$repairOrder, $linkable]) }}" class="d-flex align-items-start gap-2 mb-2">
                         @csrf
@@ -106,7 +106,7 @@
                         </div>
                         <label class="form-check mb-0 flex-shrink-0">
                             <input class="form-check-input" type="checkbox" name="snapshot" value="1">
-                            <span class="form-check-label small">Freeze wording</span>
+                            <span class="form-check-label small">Freeze Wording</span>
                         </label>
                         <button class="btn btn-sm flex-shrink-0">Link</button>
                     </form>

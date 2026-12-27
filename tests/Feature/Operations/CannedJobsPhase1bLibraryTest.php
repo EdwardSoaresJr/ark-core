@@ -176,7 +176,7 @@ test('manage can create rename reorder archive and restore categories including 
         ->get(route('operations.canned-jobs.categories.index'))
         ->assertOk()
         ->assertSee('Diagnostics', false)
-        ->assertSee('Back to library', false);
+        ->assertSee('Back to Library', false);
 
     $this->actingAs($admin)
         ->post(route('operations.canned-jobs.categories.store'), ['name' => ' Courtesy '])
@@ -839,7 +839,7 @@ test('empty catalog and no-match states name the condition', function (): void {
         ->get(route('operations.canned-jobs.index'))
         ->assertOk()
         ->assertSee('No canned jobs yet.')
-        ->assertSee('New canned job');
+        ->assertSee('New Canned Job');
 
     phase1bJob('Only job');
 
@@ -847,7 +847,7 @@ test('empty catalog and no-match states name the condition', function (): void {
         ->get(route('operations.canned-jobs.index', ['q' => 'no-such-job']))
         ->assertOk()
         ->assertSee('No canned jobs match these filters.')
-        ->assertSee('Clear search');
+        ->assertSee('Clear Search');
 });
 
 test('reserved category keys stay unavailable', function (): void {

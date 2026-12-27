@@ -4,7 +4,7 @@
     /** @var \Illuminate\Support\Collection $targets */
 @endphp
 <div class="card mb-3">
-    <div class="card-header"><h3 class="card-title">Merge into another record</h3></div>
+    <div class="card-header"><h3 class="card-title">Merge Into Another Record</h3></div>
     <div class="card-body">
         <p class="text-secondary small mb-3">
             Pick the record to keep. You review what moves before anything changes. The record you merge away is archived, not deleted.
@@ -13,7 +13,7 @@
             <input type="hidden" name="subject" value="{{ $subject }}">
             <input type="hidden" name="source" value="{{ $sourceId }}">
             <div class="col">
-                <label class="form-label" for="merge-target-{{ $subject }}">Keep this record</label>
+                <label class="form-label" for="merge-target-{{ $subject }}">Keep This Record</label>
                 <select id="merge-target-{{ $subject }}" name="target" class="form-select" required>
                     <option value="">Choose&hellip;</option>
                     @foreach ($targets as $target)
@@ -22,7 +22,7 @@
                 </select>
             </div>
             <div class="col-auto">
-                <button type="submit" class="btn"><x-tabler.icon name="git-merge" /> Review merge</button>
+                <button type="submit" class="btn"><x-tabler.icon name="git-merge" /> Review Merge</button>
             </div>
         </form>
     </div>

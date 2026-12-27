@@ -53,17 +53,17 @@
                         class="mt-3 pt-3 border-top"
                     >
                         @csrf
-                        <label class="visually-hidden" for="new-station-name-{{ $device->deviceId }}">New station name</label>
+                        <label class="visually-hidden" for="new-station-name-{{ $device->deviceId }}">New Station Name</label>
                         <input
                             id="new-station-name-{{ $device->deviceId }}"
                             type="text"
                             name="new_station_name"
                             value="{{ old('new_station_name') }}"
-                            placeholder="New station name"
+                            placeholder="New Station Name"
                             class="form-control mb-2"
                         >
                         <div class="d-grid">
-                            <button type="submit" class="btn">Create station</button>
+                            <button type="submit" class="btn">Create Station</button>
                         </div>
                     </form>
                 </div>

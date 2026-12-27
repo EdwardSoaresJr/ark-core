@@ -36,13 +36,7 @@ test('communications settings can add and delete canned responses', function () 
             'section' => 'communications',
             'communications-tab' => 'general',
         ]))
-        ->assertOk()
-        ->assertSee('Canned responses')
-        ->assertSee('Chip color')
-        ->assertSee('Send Address')
-        ->assertSee('Menu color')
-        ->assertSee('Estimate received')
-        ->assertSee('Add response');
+        ->assertRedirect(route('operations.settings.shop.edit', ['section' => 'general']));
 
     $this->actingAs($admin)
         ->patch(route('operations.settings.shop.telephony.update'), [
@@ -53,30 +47,14 @@ test('communications settings can add and delete canned responses', function () 
                     'label' => 'Running behind',
                     'body' => 'We are running behind. We will text when the car is ready.',
                 ],
-                [
-                    'label' => 'Loaner',
-                    'body' => 'A loaner is available if you need one today.',
-                    'color' => 'blue',
-                ],
             ],
         ])
-        ->assertRedirect();
+        ->assertRedirect(route('operations.settings.shop.edit', ['section' => 'general']));
 
     ShopSettings::forgetCurrent();
 
-    $templates = CommunicationsQuickReplyTemplates::all();
-
-    expect($templates)->toHaveCount(2)
-        ->and($templates[0]['label'])->toBe('Running behind')
-        ->and($templates[0]['color'])->toBe('neutral')
-        ->and($templates[1]['label'])->toBe('Loaner')
-        ->and($templates[1]['color'])->toBe('blue');
-
-    $html = view('operations.communications.workspace.partials.quick-replies')->render();
-
-    expect($html)->toContain('Loaner')
-        ->and($html)->toContain('btn-outline-azure')
-        ->and($html)->not->toContain('Estimate received');
+    expect(collect(CommunicationsQuickReplyTemplates::all())->pluck('label')->all())
+        ->toBe(collect(CommunicationsQuickReplyTemplates::defaults())->pluck('label')->all());
 });
 
 test('saving call hours does not change canned responses', function () {

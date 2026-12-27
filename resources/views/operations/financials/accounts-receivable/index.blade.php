@@ -31,7 +31,7 @@
             <div class="col-sm-6 col-lg-3">
                 <div class="card card-sm">
                     <div class="card-body">
-                        <div class="subheader">Total outstanding</div>
+                        <div class="subheader">Total Outstanding</div>
                         <div class="h2 mb-0">{{ $money($dashboard['total_outstanding_cents']) }}</div>
                     </div>
                 </div>
@@ -39,7 +39,7 @@
             <div class="col-sm-6 col-lg-3">
                 <div class="card card-sm">
                     <div class="card-body">
-                        <div class="subheader">Past due</div>
+                        <div class="subheader">Past Due</div>
                         <div class="h2 mb-0 text-danger">{{ $money($dashboard['past_due_cents']) }}</div>
                     </div>
                 </div>
@@ -93,17 +93,17 @@
             <div class="col-lg-5">
                 <div class="card">
                     <div class="card-header">
-                        <h3 class="card-title">Customer accounts</h3>
+                        <h3 class="card-title">Customer Accounts</h3>
                     </div>
                     <div class="card-body border-bottom py-2">
                         <div class="d-flex flex-wrap gap-2 align-items-center">
                             <select name="action" class="form-select form-select-sm" style="max-width: 14rem;" required>
-                                <option value="statements_print">Print statements</option>
-                                <option value="statements_pdf">Download combined PDF</option>
-                                <option value="labels">Address labels</option>
-                                <option value="email">Email statements</option>
+                                <option value="statements_print">Print Statements</option>
+                                <option value="statements_pdf">Download Combined PDF</option>
+                                <option value="labels">Address Labels</option>
+                                <option value="email">Email Statements</option>
                             </select>
-                            <button type="submit" class="btn btn-sm btn-primary">Run for selected</button>
+                            <button type="submit" class="btn btn-sm btn-primary">Run for Selected</button>
                         </div>
                     </div>
                     <div class="table-responsive">
@@ -146,14 +146,14 @@
             <div class="col-lg-7">
                 <div class="card">
                     <div class="card-header">
-                        <h3 class="card-title">Outstanding invoices</h3>
+                        <h3 class="card-title">Outstanding Invoices</h3>
                     </div>
                     <div class="table-responsive">
                         <table class="table table-vcenter card-table">
                             <thead>
                                 <tr>
                                     <th>Invoice</th>
-                                    <th>Customer / vehicle</th>
+                                    <th>Customer / Vehicle</th>
                                     <th>Due</th>
                                     <th class="text-end">Balance</th>
                                 </tr>

@@ -55,7 +55,7 @@
     @enderror
 
     <div class="mt-3">
-        <button type="submit" class="btn btn-primary">Save inspection policy</button>
+        <button type="submit" class="btn btn-primary">Save Inspection Policy</button>
         <span class="form-hint d-inline-block ms-2 mb-0">
             Changing this does not rewrite open repair orders that already have their own Required / Optional override or waiver.
         </span>

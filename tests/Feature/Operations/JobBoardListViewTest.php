@@ -675,7 +675,7 @@ test('cards kanban marks the first lane active for mobile single-column Cards', 
         ->and($kanban->getAttribute('data-job-board-kanban-active-column'))->not->toBe('')
         ->and($xpath->query('//*[@data-job-board-kanban-column-select]')->length)->toBe(1)
         ->and($xpath->query('//*[@data-job-board-kanban-column-select]/@aria-label')->item(0)?->nodeValue)
-        ->toBe('Kanban column');
+        ->toBe('Kanban Column');
 
     $active = $xpath->query('//*[@data-job-board-kanban-column][contains(concat(" ", normalize-space(@class), " "), " is-kanban-column-active ")]');
     expect($active->length)->toBe(1)
@@ -1142,7 +1142,7 @@ test('kanban cards stay content-height instead of filling the column', function 
 .text-secondary { color: #6c757d; }
 </style>
 </head>
-<body style="margin:0;font-family:system-ui,sans-serif">
+<body style="margin:0;font-family:Arial,'Liberation Sans',Helvetica,sans-serif;line-height:1.25">
 <div class="ark-job-board-cards ark-job-board-kanban" style="width:1200px">
   <div class="ark-job-board-kanban-scroller">
     <div class="ark-job-board-kanban-track">

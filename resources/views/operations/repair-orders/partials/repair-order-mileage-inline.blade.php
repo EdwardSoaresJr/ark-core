@@ -57,7 +57,7 @@
             @if (! $loop->first)
                 <span class="{{ $mileageInlineAsFacts ? 'text-secondary' : 'text-slate-400' }}" aria-hidden="true">·</span>
             @endif
-            <span class="inline-flex items-center gap-1" data-mileage-field="{{ $key }}">
+            <span class="{{ $mileageInlineAsFacts ? 'd-inline-flex align-items-center gap-1' : 'inline-flex items-center gap-1' }}" data-mileage-field="{{ $key }}">
                 <button
                     type="button"
                     x-show="!editing{{ $studly }}"

@@ -143,6 +143,14 @@ beforeEach(function (): void {
     $this->priorWebsiteHostEnv = useNativeWebsiteHost();
     resetEnvRepository();
     $this->refreshApplication();
+    // createApplication() resets APP_URL to localhost. Reapply the public host contract after boot.
+    useNativeWebsiteHost();
+    config([
+        'app.url' => 'https://lugsnplugs.arksms.com',
+        'surfaces.enabled' => true,
+        'surfaces.app' => 'lugsnplugs.arksms.com',
+        'surfaces.public' => 'lugsnplugs.com',
+    ]);
     $this->withoutVite();
 });
 

@@ -25,9 +25,9 @@
         <label class="form-label" for="{{ $idPrefix }}-plate">Plate</label>
         <div class="input-group">
             <input id="{{ $idPrefix }}-plate" name="plate" value="{{ old('plate', $vehicle?->plate) }}" autocomplete="off" autocapitalize="characters" @class(['form-control', 'is-invalid' => $invalid('plate')]) />
-            <input name="plate_state" value="{{ old('plate_state', $defaultPlateState) }}" maxlength="32" autocomplete="off" autocapitalize="characters" aria-label="Plate state" size="3" @class(['form-control flex-grow-0 w-auto', 'is-invalid' => $invalid('plate_state')]) />
+            <input name="plate_state" value="{{ old('plate_state', $defaultPlateState) }}" maxlength="32" autocomplete="off" autocapitalize="characters" aria-label="Plate State" size="3" @class(['form-control flex-grow-0 w-auto', 'is-invalid' => $invalid('plate_state')]) />
             <button type="button" @click="decodePlate($event)" :disabled="decoding" class="btn">
-                <span x-show="!decoding">Decode plate</span>
+                <span x-show="!decoding">Decode Plate</span>
                 <span x-show="decoding" x-cloak>Decoding…</span>
             </button>
             @error('plate')<div class="invalid-feedback">{{ $message }}</div>@enderror
@@ -72,15 +72,15 @@
         <input id="{{ $idPrefix }}-color" name="color" value="{{ old('color', $vehicle?->color) }}" class="form-control" />
     </div>
     <div class="col-sm-6">
-        <label class="form-label" for="{{ $idPrefix }}-nickname">Tag / nickname</label>
+        <label class="form-label" for="{{ $idPrefix }}-nickname">Tag / Nickname</label>
         <input id="{{ $idPrefix }}-nickname" name="nickname" value="{{ old('nickname', $vehicle?->nickname) }}" class="form-control" />
     </div>
     <div class="col-12">
-        <label class="form-label" for="{{ $idPrefix }}-public-notes">Public notes</label>
+        <label class="form-label" for="{{ $idPrefix }}-public-notes">Public Notes</label>
         <input id="{{ $idPrefix }}-public-notes" name="public_notes" value="{{ old('public_notes', $vehicle?->public_notes) }}" class="form-control" />
     </div>
     <div class="col-12">
-        <label class="form-label" for="{{ $idPrefix }}-private-notes">Private notes</label>
+        <label class="form-label" for="{{ $idPrefix }}-private-notes">Private Notes</label>
         <input id="{{ $idPrefix }}-private-notes" name="private_notes" value="{{ old('private_notes', $vehicle?->private_notes) }}" class="form-control" />
     </div>
 </div>

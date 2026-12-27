@@ -83,6 +83,6 @@ test('financial rail exposes void and refund controls after payment', function (
 
     $this->get(route('operations.repair-orders.show', $repairOrder))
         ->assertOk()
-        ->assertSee('Void entry')
+        ->assertSee('Void Entry')
         ->assertSee('Record Refund');
 });

@@ -2,6 +2,7 @@
 
 namespace App\Ark\Runtime\Surfaces;
 
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\URL;
 
@@ -26,6 +27,14 @@ final class PublicRootUrlConfigurator
         if ($host !== null && ! self::isLocalHost($host)) {
             if (str_starts_with($configured, 'https://')) {
                 URL::forceScheme('https');
+            }
+
+            // Hosted shops generate links from the shop request host. Pin APP_URL
+            // only when the current request host is missing or local, so signed
+            // URLs and CLI-style roots follow the public application URL.
+            $requestHost = self::currentRequestHost();
+            if ($requestHost === null || self::isLocalHost($requestHost)) {
+                URL::forceRootUrl($configured);
             }
 
             return;
@@ -68,6 +77,40 @@ final class PublicRootUrlConfigurator
         }
 
         return 'https://'.(string) $appDomain;
+    }
+
+    /**
+     * Re-bind URL generation to this request after boot.
+     * Public request hosts own their links. Local hosts keep the public APP_URL root.
+     */
+    public static function applyForRequest(Request $request): void
+    {
+        self::apply();
+
+        $host = $request->getHost();
+        if ($host === '' || self::isLocalHost($host)) {
+            return;
+        }
+
+        $configured = rtrim((string) config('app.url'), '/');
+        $scheme = str_starts_with($configured, 'https://') ? 'https' : $request->getScheme();
+        URL::forceRootUrl($scheme.'://'.$request->getHttpHost());
+        URL::forceScheme($scheme);
+    }
+
+    private static function currentRequestHost(): ?string
+    {
+        if (! app()->bound('request')) {
+            return null;
+        }
+
+        try {
+            $host = request()->getHost();
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return filled($host) ? $host : null;
     }
 
     private static function isLocalHost(string $host): bool

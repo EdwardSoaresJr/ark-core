@@ -210,7 +210,7 @@ class OperationalReportRangeMetrics
                 $breakEven['tone'],
             );
             $supplemental[] = $this->kpi(
-                'Prorated Fixed',
+                'Prorated fixed',
                 $breakEven['prorated_fixed_label'],
                 $breakEven['range_days'].' days · monthly '.$breakEven['monthly_fixed_label'],
             );

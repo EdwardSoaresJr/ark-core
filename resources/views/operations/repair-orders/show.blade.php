@@ -73,6 +73,7 @@
             defaultPricingMode: config.defaultPricingMode || 'matrix',
             defaultPartSell: config.defaultPartSell ?? '',
             matrixKey: config.matrixKey || defaultMatrixKey || (matrices.find((matrix) => matrix.is_default)?.key ?? matrices[0]?.key ?? ''),
+            previewPricingMethod: '',
             defaultMatrixKey: defaultMatrixKey || (matrices.find((matrix) => matrix.is_default)?.key ?? matrices[0]?.key ?? ''),
             defaultLaborRate: config.defaultLaborRate || '',
             laborCategories: config.laborCategories || [],
@@ -394,6 +395,7 @@
                 const selection = event?.target?.value ?? this.pricingSelection;
                 this.pricingSelection = selection;
                 this.pricingMode = selection === 'manual' ? 'manual' : 'matrix';
+                this.previewPricingMethod = '';
                 this.releasePersistedSell();
 
                 if (this.pricingMode === 'matrix') {
@@ -520,45 +522,45 @@
                     labor: 'e.g. Diagnose check engine light',
                     part: 'e.g. Oil filter - OEM',
                     note: 'e.g. Customer will decide at next visit',
-                    fee: 'e.g. Shop supplies / hazmat',
+                    fee: 'e.g. Shop Supplies / Hazmat',
                     sublet: 'e.g. Alignment at tire shop',
                 };
                 const labels = {
-                    labor: 'Labor description',
-                    part: 'Part description',
-                    note: 'Note for this scope',
-                    fee: 'Fee description',
-                    sublet: 'Sublet description',
+                    labor: 'Labor Description',
+                    part: 'Part Description',
+                    note: 'Note for This Scope',
+                    fee: 'Fee Description',
+                    sublet: 'Sublet Description',
                 };
 
-                return `${labels[this.type] || 'Line description'}${this.scopeHint()} - ${examples[this.type] || 'required'}`;
+                return `${labels[this.type] || 'Line Description'}${this.scopeHint()} - ${examples[this.type] || 'required'}`;
             },
             descriptionFieldLabel() {
                 const labels = {
-                    labor: 'Labor description',
-                    note: 'Note for this scope',
-                    fee: 'Fee description',
-                    sublet: 'Sublet description',
+                    labor: 'Labor Description',
+                    note: 'Note for This Scope',
+                    fee: 'Fee Description',
+                    sublet: 'Sublet Description',
                 };
 
                 return labels[this.type] || 'Description';
             },
             pricingHeading() {
                 const headings = {
-                    labor: 'Labor rate',
-                    fee: 'Fee amount',
-                    sublet: 'Sublet pricing',
+                    labor: 'Labor Rate',
+                    fee: 'Fee Amount',
+                    sublet: 'Sublet Pricing',
                 };
 
                 return headings[this.type] || 'Pricing';
             },
             sellFieldLabel() {
                 if (this.type === 'labor') {
-                    return 'Labor rate';
+                    return 'Labor Rate';
                 }
 
                 if (this.type === 'sublet') {
-                    return 'Sublet rate';
+                    return 'Sublet Rate';
                 }
 
                 return 'Amount';
@@ -866,37 +868,55 @@
 
                 return 'Qty';
             },
+            sellFieldLabel() {
+                if (this.pricingMode !== 'matrix' || this.sellEdited) {
+                    return 'Sell Price';
+                }
+
+                const matrix = (matrices || []).find((candidate) => candidate.key === this.matrixKey);
+                const method = this.previewPricingMethod || (matrix && matrix.pricing_method) || 'matrix';
+
+                if (method === 'progressive') {
+                    return 'Sell (Progressive)';
+                }
+
+                if (method === 'target_gross_margin') {
+                    return 'Sell (Target Margin)';
+                }
+
+                return 'Sell (From Matrix)';
+            },
             sellPlaceholder() {
                 if (this.type === 'part' && this.pricingMode === 'matrix') {
-                    return 'Matrix sell $';
+                    return 'Suggested Sell $';
                 }
 
                 if (this.type === 'labor') {
-                    return 'Labor rate $';
+                    return 'Labor Rate $';
                 }
 
                 if (this.type === 'sublet') {
-                    return 'Sell price $';
+                    return 'Sell Price $';
                 }
 
                 if (this.type === 'fee') {
-                    return 'Fee amount $';
+                    return 'Fee Amount $';
                 }
 
                 if (this.type === 'note') {
-                    return 'No charge';
+                    return 'No Charge';
                 }
 
                 return 'Sell $';
             },
             costPlaceholder() {
-                return 'Your cost $';
+                return 'Your Cost $';
             },
             vendorPlaceholder() {
                 return 'Vendor - e.g. Worldpac, NAPA';
             },
             partNumberPlaceholder() {
-                return 'Manufacturer part #';
+                return 'Manufacturer Part #';
             },
             sourcingPlaceholder() {
                 return 'Source, ETA, or order note';
@@ -1023,6 +1043,9 @@
                 const timeoutId = setTimeout(() => controller.abort(), 8000);
 
                 try {
+                    const description = this.$el?.querySelector?.('[name="description"]')?.value
+                        || this.$el?.closest?.('form')?.querySelector?.('[name="description"]')?.value
+                        || '';
                     const params = {
                         type: this.type,
                         part_cost: this.cost,
@@ -1030,6 +1053,7 @@
                         pricing_matrix_key: this.matrixKey,
                         pricing_matrix_explicit: this.explicitMatrix ? '1' : '0',
                         unit_price_override: this.sellEdited ? '1' : '0',
+                        description,
                     };
 
                     if (this.sellEdited || this.pricingMode === 'manual') {
@@ -1064,6 +1088,7 @@
                     this.marginPercentage = payload.margin_percentage;
                     this.matrixMarginPercentage = payload.matrix_margin_percentage;
                     this.markupPercentage = payload.markup_percentage;
+                    this.previewPricingMethod = payload.pricing_method || payload.parts_pricing_provenance?.pricing_method || '';
                     this.applyMatrixSellFromServer(payload);
 
                     if (this.type === 'sublet' && ! this.sellEdited && ! this.preservePersistedSell && payload.markup_percentage) {
@@ -1667,7 +1692,7 @@
             layout="fluid"
             :title="'RO #'.$repairOrder->repair_order_id"
             :breadcrumbs="[['label' => 'Repair Orders', 'url' => auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersView->value) ? route('operations.repair-orders.index') : null]]"
-            actions-label="Repair order commands"
+            actions-label="Repair Order Commands"
         >
             @unless ($statusSelectShown)
                 <x-slot:meta>
@@ -1748,9 +1773,7 @@
                         type="button"
                         class="btn btn-warning btn-sm mt-2"
                         @click="switchPartsTechToThisRo()"
-                    >
-                        Switch PartsTech to this RO
-                    </button>
+                    >Switch PartsTech to This RO</button>
                 </div>
                 <button type="button" class="btn btn-ghost-warning btn-sm" @click="clearPartstechNotice()">Dismiss</button>
             </div>
@@ -2053,12 +2076,14 @@
                 ])
 
                 @if (($operationalJourney ?? null) !== null)
-                    <x-operations.worksheet-island stack>
-                        @include('operations.repair-orders.partials.operational-journey-card', [
-                            'operationalJourney' => $operationalJourney,
-                            'journeyComparison' => $journeyComparison ?? null,
-                        ])
-                    </x-operations.worksheet-island>
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            @include('operations.repair-orders.partials.operational-journey-card', [
+                                'operationalJourney' => $operationalJourney,
+                                'journeyComparison' => $journeyComparison ?? null,
+                            ])
+                        </div>
+                    </div>
                 @endif
 
                 @if (($openFollowUps ?? []) !== [] || ($openTasks ?? []) !== [])

@@ -36,7 +36,7 @@
                                 · RO #{{ $doc['repair_order_number'] }}
                             @endif
                             @if ($doc['customer_visible'] ?? false)
-                                · <span class="badge bg-azure-lt">Customer visible</span>
+                                · <span class="badge bg-azure-lt">Customer Visible</span>
                             @else
                                 · Shop only
                             @endif
@@ -89,7 +89,7 @@
                     <form method="POST" action="{{ route('operations.customers.documents.attach', [$customer, $doc['id']]) }}" class="row g-2 align-items-end mt-1">
                         @csrf
                         <div class="col-12 col-sm-auto">
-                            <label class="form-label small mb-1" for="document-attach-ro-{{ $doc['id'] }}">Attach to current RO</label>
+                            <label class="form-label small mb-1" for="document-attach-ro-{{ $doc['id'] }}">Attach to Current RO</label>
                             <select id="document-attach-ro-{{ $doc['id'] }}" name="repair_order_id" required class="form-select form-select-sm">
                                 @foreach ($activeRepairOrders as $ro)
                                     <option value="{{ $ro->id }}">RO #{{ $ro->repair_order_id }}</option>

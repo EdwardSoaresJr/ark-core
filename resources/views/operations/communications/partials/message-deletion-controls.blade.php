@@ -22,14 +22,14 @@
                 <form method="POST" action="{{ route('operations.conversations.messages.purge-request', ['conversation' => $message->conversation_id, 'message' => $message->id]) }}" class="d-flex flex-wrap gap-1 align-items-center">
                     @csrf
                     <input type="text" name="reason" class="form-control form-control-sm" style="min-width: 12rem" placeholder="Permanent deletion reason" required maxlength="2000">
-                    <button type="submit" class="btn btn-sm btn-outline-danger">Request permanent deletion</button>
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Request Permanent Deletion</button>
                 </form>
             @endif
         </div>
     @endif
 @elseif ($canSoftDelete && $message !== null)
     <div class="dropdown mt-1 px-1" data-comms-message-actions>
-        <button type="button" class="btn btn-sm btn-ghost-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Message actions">
+        <button type="button" class="btn btn-sm btn-ghost-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Message Actions">
             Actions
         </button>
         <div class="dropdown-menu">
@@ -37,7 +37,7 @@
                 @csrf
                 <input type="hidden" name="reason" value="">
                 <button type="submit" class="dropdown-item text-danger" onclick="return confirm('Remove this message from ordinary view? Authorized staff can restore it.');">
-                    Delete message
+                    Delete Message
                 </button>
             </form>
         </div>

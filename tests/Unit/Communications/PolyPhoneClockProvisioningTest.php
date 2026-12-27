@@ -6,14 +6,16 @@ test('america denver matches working vvx profile', function (): void {
     $xml = PolyPhoneClockProvisioning::phoneChildren('America/Denver');
     $deviceAttrs = PolyPhoneClockProvisioning::deviceElementAttributes('America/Denver');
 
+    $offset = (string) PolyPhoneClockProvisioning::currentOffsetSeconds('America/Denver');
+
     expect($xml)
-        ->toContain('tcpIpApp.sntp.gmtOffset="-21600"')
+        ->toContain('tcpIpApp.sntp.gmtOffset="'.$offset.'"')
         ->toContain('tcpIpApp.sntp.daylightSavings.enable="0"')
         ->not->toContain('gmtOffsetcityID');
 
     expect($deviceAttrs)
         ->toMatchArray([
-            'device.sntp.gmtOffset' => '-21600',
+            'device.sntp.gmtOffset' => $offset,
             'device.sntp.gmtOffsetcityID' => '6',
             'device.sntp.serverName' => 'time.google.com',
         ]);

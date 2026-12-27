@@ -32,7 +32,7 @@
                     <div class="card-body p-3">
                         <div class="row g-2 align-items-center">
                             <div class="col-12 col-sm" style="min-width: 0">
-                                <div class="subheader">Vehicle inspection</div>
+                                <div class="subheader">Vehicle Inspection</div>
                                 <h1 class="mb-1 text-break">{{ $vehicleTitle }}</h1>
                                 <div class="text-secondary fw-medium">
                                     RO #{{ $repairOrder->repair_order_id }}
@@ -43,7 +43,7 @@
                                 <div class="col-12 col-sm-auto">
                                     <a href="{{ $sectionsUrl }}" class="btn btn-lg w-100" data-inspection-sections-back>
                                         <x-tabler.icon name="arrow-left" />
-                                        Back to sections
+                                        Back to Sections
                                     </a>
                                 </div>
                             @endif
@@ -116,10 +116,10 @@
     </x-layouts.inspection-tablet>
 @else
     <x-operations.app title="Vehicle Inspection - RO #{{ $repairOrder->repair_order_id }}" ui="tabler">
-        <x-tabler.page layout="focused" pretitle="Vehicle inspection" :title="$vehicleTitle">
+        <x-tabler.page layout="focused" pretitle="Vehicle Inspection" :title="$vehicleTitle">
             @if ($isPointWalk)
                 <x-slot:actions>
-                    <x-tabler.page-action :href="$sectionsUrl" icon="arrow-left" label="Back to sections" data-inspection-sections-back />
+                    <x-tabler.page-action :href="$sectionsUrl" icon="arrow-left" label="Back to Sections" data-inspection-sections-back />
                 </x-slot:actions>
             @endif
 

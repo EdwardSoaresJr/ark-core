@@ -211,7 +211,7 @@ test('the link panel offers a suggestion, shows linked records, and unlink contr
     $this->actingAs($this->advisor);
 
     $suggest = view('operations.directory.partials.contact-link-panel', ['conversationId' => $conversation->id])->render();
-    expect($suggest)->toContain('data-directory-suggestion="unambiguous"')->toContain('Dana Adjuster')->not->toContain('Create contact from this');
+    expect($suggest)->toContain('data-directory-suggestion="unambiguous"')->toContain('Dana Adjuster')->not->toContain('Create Contact from This');
 
     app(DirectoryContactLinker::class)->link($conversation, $person, $this->advisor);
     $linked = view('operations.directory.partials.contact-link-panel', ['conversationId' => $conversation->id])->render();
@@ -219,5 +219,5 @@ test('the link panel offers a suggestion, shows linked records, and unlink contr
 
     $unknown = app(ConversationResolver::class)->forPhone('7195559000');
     $create = view('operations.directory.partials.contact-link-panel', ['conversationId' => $unknown->id])->render();
-    expect($create)->toContain('Create contact from this phone');
+    expect($create)->toContain('Create Contact from This phone');
 });

@@ -160,7 +160,7 @@ test('workflow terminal payment writes one ledger entry and ignores replay', fun
         && ! str_contains($request->url(), 'squareup'));
 });
 
-test('workflow communications saves settings and sends inspection through platform', function () {
+test('workflow communications refuses platform provider settings on standalone core', function () {
     fakePlatformSandbox();
 
     $this->actingAs(acceptanceAdmin())
@@ -171,42 +171,12 @@ test('workflow communications saves settings and sends inspection through platfo
                 'missed_call_rescue_delay_seconds' => 90,
             ],
         ])
-        ->assertRedirect(route('operations.settings.shop.edit', ['section' => 'customer-messaging']));
+        ->assertRedirect(route('operations.settings.shop.edit', ['section' => 'general']));
 
     ShopSettings::forgetCurrent();
-    expect(ShopSettings::current()->postmark_reply_to)->toBe('shop@example.test');
+    expect(ShopSettings::current()->postmark_reply_to)->not->toBe('shop@example.test');
 
-    $phone = '7195551212';
-    PhoneSmsCapability::query()->updateOrCreate(
-        ['normalized_phone' => PhoneNumber::normalize($phone) ?? $phone],
-        [
-            'valid' => true,
-            'line_type' => 'mobile',
-            'sms_capable' => true,
-            'checked_at' => now(),
-        ],
-    );
-
-    $repairOrder = repairOrderWithSuggestedPartDeposit(RepairOrderStatus::InProgress);
-    $repairOrder->customer->update(['phone' => $phone]);
-    $inspection = app(EnsureInspectionAction::class)->execute($repairOrder, null);
-    InspectionItem::query()->create([
-        'inspection_id' => $inspection->id,
-        'category' => 'brakes',
-        'label' => 'Front pads',
-        'observed_state' => InspectionObservedState::Fail->value,
-        'position' => 0,
-    ]);
-
-    $response = $this->actingAs(acceptanceAdvisor())
-        ->postJson(route('operations.repair-orders.conversation-actions.send-inspection', $repairOrder->fresh()));
-
-    $response->assertOk();
-    expect($response->json('inspection_url'))->toContain('/portal/inspections/');
-
-    Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/api/v1/services/sms/messages/conversation')
-        && ($request->data()['operation'] ?? null) === 'conversation.send'
-        && ! str_contains($request->url(), 'twilio.com'));
+    Http::assertNothingSent();
 });
 
 test('workflow inspections generate a token portal that customers can open', function () {

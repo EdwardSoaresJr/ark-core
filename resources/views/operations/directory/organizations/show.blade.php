@@ -3,13 +3,13 @@
         layout="fluid"
         :title="$organization->name"
         :breadcrumbs="[['label' => 'Contacts', 'url' => route('operations.directory.index')]]"
-        actions-label="Organization commands"
+        actions-label="Organization Commands"
     >
         <x-slot:actions>
             @unless ($organization->merged_into_id)
                 <x-tabler.page-action :href="route('operations.directory.organizations.edit', $organization)" icon="pencil" label="Edit" />
                 <x-tabler.page-action :href="route('operations.directory.organizations.correspondence', $organization)" icon="message" label="Correspondence" />
-                <x-tabler.page-action :href="route('operations.directory.people.create', ['organization_id' => $organization->id])" icon="plus" label="Add contact" primary />
+                <x-tabler.page-action :href="route('operations.directory.people.create', ['organization_id' => $organization->id])" icon="plus" label="Add Contact" primary />
             @endunless
         </x-slot:actions>
 
@@ -57,7 +57,7 @@
                 </div>
 
                 <div class="card mb-3">
-                    <div class="card-header"><h3 class="card-title">Contact info</h3></div>
+                    <div class="card-header"><h3 class="card-title">Contact Info</h3></div>
                     @include('operations.directory.partials.endpoint-list', ['endpoints' => $organization->endpoints])
                 </div>
 
@@ -107,7 +107,7 @@
                                 @csrf
                                 <input type="hidden" name="organization_id" value="{{ $organization->id }}">
                                 <div class="col-12 col-md">
-                                    <label class="form-label" for="attach-person">Attach existing person</label>
+                                    <label class="form-label" for="attach-person">Attach Existing Person</label>
                                     <select id="attach-person" name="person_id" class="form-select" required>
                                         <option value="">Choose&hellip;</option>
                                         @foreach ($addablePeople as $candidate)
@@ -136,13 +136,13 @@
                             @if ($organization->isArchived())
                                 <form method="POST" action="{{ route('operations.directory.organizations.restore', $organization) }}">
                                     @csrf
-                                    <button type="submit" class="btn">Restore organization</button>
+                                    <button type="submit" class="btn">Restore Organization</button>
                                 </form>
                             @else
                                 <p class="text-secondary small">Archived organizations drop out of pickers and search but stay on past repair orders.</p>
                                 <form method="POST" action="{{ route('operations.directory.organizations.archive', $organization) }}" onsubmit="return confirm('Archive {{ e($organization->name) }}?');">
                                     @csrf
-                                    <button type="submit" class="btn btn-outline-danger"><x-tabler.icon name="archive" /> Archive organization</button>
+                                    <button type="submit" class="btn btn-outline-danger"><x-tabler.icon name="archive" /> Archive Organization</button>
                                 </form>
                             @endif
                         </div>
@@ -151,7 +151,7 @@
 
                 @if ($mergeEvents->isNotEmpty())
                     <div class="card mb-3">
-                        <div class="card-header"><h3 class="card-title">Merge history</h3></div>
+                        <div class="card-header"><h3 class="card-title">Merge History</h3></div>
                         <div class="list-group list-group-flush">
                             @foreach ($mergeEvents as $event)
                                 <div class="list-group-item">

@@ -49,6 +49,7 @@ test('parts matrix tune assistant simulates markup changes on closed sample', fu
     $repairOrder->forceFill([
         'opened_at' => matrixTuneOpenedAt(),
         'closed_at' => now(),
+        'posted_at' => now(),
         'updated_at' => now(),
     ])->save();
 
@@ -83,8 +84,8 @@ test('admin can open parts matrix tune tool and advisor cannot', function () {
     $this->actingAs($admin)
         ->get(route('operations.owner.parts-matrix-tune'))
         ->assertOk()
-        ->assertSee('Matrix tune assistant')
-        ->assertSee('Simulate parts matrix changes');
+        ->assertSee('Matrix Tune Assistant')
+        ->assertSee('Simulate Parts Matrix Changes');
 
     $this->actingAs($advisor)
         ->get(route('operations.owner.parts-matrix-tune'))

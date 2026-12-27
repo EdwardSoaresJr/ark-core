@@ -28,7 +28,7 @@
             class="card-body"
             data-authorization-record
         >
-            <div class="subheader">Record approval</div>
+            <div class="subheader">Record Approval</div>
             <p class="small text-secondary mb-3">
                 @if ($includesRecommendedWork)
                     Records the customer's approval of the recommended work on this estimate. Deferred and declined work is not included. Work added after this stays unauthorized.
@@ -46,7 +46,7 @@
                 action="{{ route('operations.repair-orders.authorization.store', $repairOrder) }}"
                 data-worksheet-continuity
                 data-refresh-scope="auth"
-                data-saving-label="Recording authorization…"
+                data-saving-label="Recording Authorization…"
                 data-continuity-focus="#financial-rail button[type='submit']"
                 @submit.prevent="window.arkWorksheetFormSubmit($event)"
             >
@@ -66,7 +66,7 @@
                 </div>
 
                 <div class="mb-3">
-                    <label class="form-label" for="authorization-approved-by-{{ $repairOrder->repair_order_id }}">Approved by</label>
+                    <label class="form-label" for="authorization-approved-by-{{ $repairOrder->repair_order_id }}">Approved By</label>
                     <input
                         id="authorization-approved-by-{{ $repairOrder->repair_order_id }}"
                         type="text"
@@ -78,7 +78,7 @@
                 </div>
 
                 <div class="mb-3">
-                    <label class="form-label" for="authorization-approved-amount-{{ $repairOrder->repair_order_id }}">Authorized amount</label>
+                    <label class="form-label" for="authorization-approved-amount-{{ $repairOrder->repair_order_id }}">Authorized Amount</label>
                     <p class="small mb-2" data-authorization-scope-total>
                         Work this approval records: <span class="fw-medium ark-money">${{ $defaultApprovedAmount }}</span>
                     </p>
@@ -115,7 +115,7 @@
                 @enderror
 
                 <button type="submit" class="btn btn-primary w-100">
-                    Record approval
+                    Record Approval
                 </button>
             </form>
         </div>

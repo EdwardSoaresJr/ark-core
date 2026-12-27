@@ -30,7 +30,7 @@
 >
     <x-slot:actions>
         @unless ($compact)
-            <a href="{{ route('operations.index') }}" class="ops-page-link">Back to Work</a>
+            <a href="{{ route('operations.index') }}" class="btn btn-sm btn-outline-secondary">Back to Work</a>
         @endunless
 
         @if (filled($addLabel ?? null) && filled($addStoreRoute ?? null))

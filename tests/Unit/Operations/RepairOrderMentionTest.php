@@ -12,7 +12,7 @@ test('repair order mention html links same-customer shop numbers', function () {
     expect($html)
         ->toContain('href="https://shop.test/app/repair-orders/1677"')
         ->toContain('@RO1677')
-        ->toContain('ops-page-link');
+        ->not->toContain('ops-page-link');
 });
 
 test('repair order mention html is case insensitive and escapes surrounding text', function () {

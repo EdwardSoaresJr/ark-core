@@ -39,7 +39,7 @@
 
         <div class="ops-queue-page-header__actions">
             @if ($showBack)
-                <a href="{{ $backUrl }}" class="ops-page-link">{{ $backLabel }}</a>
+                <a href="{{ $backUrl }}" class="btn btn-sm btn-outline-secondary">{{ $backLabel }}</a>
             @endif
 
             {{ $actions ?? '' }}

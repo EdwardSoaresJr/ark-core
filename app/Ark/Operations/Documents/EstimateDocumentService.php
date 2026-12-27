@@ -171,8 +171,9 @@ class EstimateDocumentService
     {
         $path = $this->renderer->renderEstimate($document);
 
-        // Issued final invoices are immutable evidence - never rewrite snapshot_json for PDF metadata.
-        if ($document->isIssuedInvoice()) {
+        // Issued invoices and imported contractual snapshots are immutable evidence.
+        // PDF presentation metadata must not rewrite those stored snapshots.
+        if ($document->isIssuedInvoice() || $this->isLegacyImportFrozen($document)) {
             $document->forceFill([
                 'needs_pdf_refresh' => false,
                 'pdf_refreshed_at' => now(),
@@ -539,6 +540,12 @@ class EstimateDocumentService
         $stored = data_get($document->snapshot_json, self::PDF_APPROVAL_PRESENTATION_KEY);
 
         if (! is_string($stored) || $stored === '') {
+            // Imported snapshots stay byte-for-byte frozen, so a missing presentation
+            // key is not itself a reason to rewrite or endlessly regenerate the PDF.
+            if ($this->isLegacyImportFrozen($document)) {
+                return (bool) $document->needs_pdf_refresh || ! $this->pdfExists($document);
+            }
+
             return true;
         }
 

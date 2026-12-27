@@ -4,7 +4,7 @@
 @endphp
 
 <div class="ops-lead-row-actions">
-    <a href="{{ route('operations.leads.intake', $lead) }}" class="ops-page-link ops-page-link--primary text-xs">Check In</a>
+    <a href="{{ route('operations.leads.intake', $lead) }}" class="btn btn-sm btn-primary">Check In</a>
 
     <div
         class="ops-comms-menu ops-lead-row-actions__menu"
@@ -14,7 +14,7 @@
         <button
             type="button"
             x-ref="menuTrigger"
-            class="ops-page-link text-xs ops-lead-row-actions__more"
+            class="btn btn-sm btn-outline-secondary ops-lead-row-actions__more"
             @click.stop="toggleMenu()"
             :aria-expanded="menuOpen"
             aria-haspopup="menu"
@@ -45,7 +45,7 @@
                 @endif
 
                 @if ($createContactUrl = \App\Ark\Operations\Leads\IngressCreateContactUrl::forLead($lead))
-                    <a href="{{ $createContactUrl }}" role="menuitem" class="ops-comms-menu__item">Create contact</a>
+                    <a href="{{ $createContactUrl }}" role="menuitem" class="ops-comms-menu__item">Create Contact</a>
                 @endif
 
                 @if ($lead->state !== \App\Ark\Operations\Leads\LeadState::Contacted)
@@ -53,7 +53,7 @@
                         @csrf
                         @method('PATCH')
                         <input type="hidden" name="state" value="contacted">
-                        <button type="submit" role="menuitem" class="ops-comms-menu__item">Mark contacted</button>
+                        <button type="submit" role="menuitem" class="ops-comms-menu__item">Mark Contacted</button>
                     </form>
                 @endif
 
@@ -61,7 +61,7 @@
                     @csrf
                     @method('PATCH')
                     <input type="hidden" name="state" value="waiting_customer">
-                    <button type="submit" role="menuitem" class="ops-comms-menu__item">Waiting on customer</button>
+                    <button type="submit" role="menuitem" class="ops-comms-menu__item">Waiting on Customer</button>
                 </form>
 
                 <form method="POST" action="{{ route('operations.leads.state', $lead) }}">
@@ -76,14 +76,14 @@
                     @method('PATCH')
                     <input type="hidden" name="state" value="lost">
                     <input type="hidden" name="lost_reason" value="Closed without RO">
-                    <button type="submit" role="menuitem" class="ops-comms-menu__item ops-comms-menu__item--danger">Mark lost</button>
+                    <button type="submit" role="menuitem" class="ops-comms-menu__item ops-comms-menu__item--danger">Mark Lost</button>
                 </form>
 
                 <form method="POST" action="{{ route('operations.leads.state', $lead) }}">
                     @csrf
                     @method('PATCH')
                     <input type="hidden" name="state" value="spam">
-                    <button type="submit" role="menuitem" class="ops-comms-menu__item ops-comms-menu__item--muted">Mark spam</button>
+                    <button type="submit" role="menuitem" class="ops-comms-menu__item ops-comms-menu__item--muted">Mark Spam</button>
                 </form>
             </div>
         </template>

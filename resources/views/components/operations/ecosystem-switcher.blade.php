@@ -1,6 +1,6 @@
 @if ($visible)
     <details class="ops-ecosystem-switcher">
-        <summary class="ops-ecosystem-switcher__trigger" aria-label="ARK ecosystem products">
+        <summary class="ops-ecosystem-switcher__trigger" aria-label="ARK Ecosystem Products">
             <img
                 src="{{ \App\Support\Branding\Branding::favicon('16') }}"
                 alt=""

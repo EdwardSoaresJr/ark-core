@@ -38,7 +38,7 @@ test('intake qualification projection surfaces missing phone and vin with next a
     expect($projection->completeCount)->toBe(1)
         ->and($projection->totalCount)->toBe(5)
         ->and($projection->qualificationLabel())->toBe('1/5 complete')
-        ->and($projection->missingLabels)->toContain('Phone', 'VIN', 'Visit type', 'Scope opened')
+        ->and($projection->missingLabels)->toContain('Phone', 'VIN', 'Visit Type', 'Scope Opened')
         ->and($projection->nextAction)->toBe('Get phone number')
         ->and($projection->concernPreview)->toBe('Customer has replaced 19 batteries this year.')
         ->and($projection->isReady)->toBeFalse();
@@ -130,7 +130,7 @@ test('intake qualification next action prioritizes visit type after concern is c
 
     $projection = IntakeQualificationProjection::forRepairOrder($repairOrder->fresh(['customer', 'vehicle', 'concerns', 'lines']));
 
-    expect($projection->missingLabels)->toBe(['Visit type'])
+    expect($projection->missingLabels)->toBe(['Visit Type'])
         ->and($projection->nextAction)->toBe('Set visit type');
 
     RepairOrderVisitMode::DropOff->applyTo($repairOrder);

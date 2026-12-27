@@ -2,7 +2,7 @@
     $activeType = $activeType ?? '';
 @endphp
 
-<div class="ops-line-type-picker" role="group" aria-label="Add line to this scope">
+<div class="ops-line-type-picker" role="group" aria-label="Add Line to This Scope">
     <input type="hidden" name="type" :value="type">
     <div class="ops-line-type-picker__buttons">
         <button

@@ -47,7 +47,7 @@
         </button>
         <div class="dropdown-menu dropdown-menu-card p-3" style="min-width: 18rem;">
             <div class="mb-2">
-                <div class="subheader mb-1">Effective warranty</div>
+                <div class="subheader mb-1">Effective Warranty</div>
                 <div class="small">{{ $warrantySummary }}</div>
                 <div class="form-hint mb-0">
                     @if ($inheritsWarranty)
@@ -72,7 +72,7 @@
                     <input type="hidden" name="{{ App\Ark\Operations\RepairOrders\RepairOrderConcurrency::FIELD }}" value="{{ $estimateVersion }}">
                     <input type="hidden" name="action" value="inherit">
                     <button type="submit" class="btn btn-outline-primary btn-sm w-100" data-warranty-action="inherit">
-                        Restore class inheritance
+                        Restore Class Inheritance
                     </button>
                 </form>
             @endunless
@@ -101,15 +101,15 @@
                     <div class="col-12">
                         <label class="form-check">
                             <input class="form-check-input" type="checkbox" name="warranty[covers_parts]" value="1" @checked($override['covers_parts'])>
-                            <span class="form-check-label">Covers parts</span>
+                            <span class="form-check-label">Covers Parts</span>
                         </label>
                         <label class="form-check">
                             <input class="form-check-input" type="checkbox" name="warranty[covers_labor]" value="1" @checked($override['covers_labor'])>
-                            <span class="form-check-label">Covers labor</span>
+                            <span class="form-check-label">Covers Labor</span>
                         </label>
                         <label class="form-check">
                             <input class="form-check-input" type="checkbox" name="warranty[third_party]" value="1" @checked($override['third_party'])>
-                            <span class="form-check-label">Third-party</span>
+                            <span class="form-check-label">Third-Party</span>
                         </label>
                     </div>
                     <div class="col-12">
@@ -122,7 +122,7 @@
                     </div>
                 </div>
                 <button type="submit" class="btn btn-primary btn-sm w-100" data-warranty-action="override">
-                    Save concern warranty
+                    Save Concern Warranty
                 </button>
             </form>
         </div>

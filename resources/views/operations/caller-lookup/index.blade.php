@@ -1,7 +1,7 @@
 <x-operations.app title="Lookup Caller" ui="tabler">
     <x-tabler.page
         layout="focused"
-        title="Lookup caller"
+        title="Lookup Caller"
         subtitle="Who is calling and what is going on? Paste a phone number to resolve customer, vehicles, open ROs, and recent conversation."
     >
         <x-slot:actions>
@@ -14,7 +14,7 @@
         <div class="d-flex flex-column gap-3" data-caller-lookup>
             <div class="card">
                 <div class="card-body p-2 p-md-3">
-                    <form method="GET" action="{{ route('operations.caller-lookup') }}" role="search" aria-label="Lookup caller">
+                    <form method="GET" action="{{ route('operations.caller-lookup') }}" role="search" aria-label="Lookup Caller">
                         <label for="caller-phone" class="form-label d-none d-md-block">Phone Number</label>
                         <div class="input-group">
                             <input
@@ -45,7 +45,7 @@
             @if ($context && ! $context->hasMatch())
                 <div class="card" data-caller-lookup-unmatched>
                     <div class="card-body p-2 p-md-3">
-                        <h2 class="card-title mb-1">No customer matched {{ $context->displayPhone }}</h2>
+                        <h2 class="card-title mb-1">No Customer Matched {{ $context->displayPhone }}</h2>
                         @if ($context->recentConversationMessages->isEmpty())
                             <p class="text-secondary mb-0">No conversation history on this number yet.</p>
                         @endif

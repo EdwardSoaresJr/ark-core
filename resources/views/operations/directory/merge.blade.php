@@ -11,10 +11,10 @@
     ];
 @endphp
 
-<x-operations.app title="Confirm merge" ui="tabler">
+<x-operations.app title="Confirm Merge" ui="tabler">
     <x-tabler.page
         layout="focused"
-        title="Confirm merge"
+        title="Confirm Merge"
         :breadcrumbs="[['label' => 'Contacts', 'url' => route('operations.directory.index')]]"
     >
         @if ($errors->any())
@@ -41,7 +41,7 @@
         </div>
 
         <div class="card mb-3">
-            <div class="card-header"><h3 class="card-title">What moves to the kept record</h3></div>
+            <div class="card-header"><h3 class="card-title">What Moves to the Kept Record</h3></div>
             <div class="list-group list-group-flush">
                 @foreach ($impact as $key => $count)
                     <div class="list-group-item d-flex justify-content-between">
@@ -64,10 +64,10 @@
             <input type="hidden" name="confirm_target_id" value="{{ $target->id }}">
             <label class="form-check mb-3">
                 <input type="checkbox" class="form-check-input" name="confirmed" value="1" required>
-                <span class="form-check-label">I confirm that &ldquo;{{ $label($source) }}&rdquo; and &ldquo;{{ $label($target) }}&rdquo; are the same {{ $isPerson ? 'person' : 'organization' }}.</span>
+                <span class="form-check-label">I Confirm That &ldquo;{{ $label($source) }}&rdquo; And &ldquo;{{ $label($target) }}&rdquo; Are the Same {{ $isPerson ? 'person' : 'organization' }}.</span>
             </label>
             <div class="d-flex gap-2">
-                <button type="submit" class="btn btn-danger"><x-tabler.icon name="git-merge" /> Merge records</button>
+                <button type="submit" class="btn btn-danger"><x-tabler.icon name="git-merge" /> Merge Records</button>
                 <a href="{{ route($showRoute, $source) }}" class="btn">Cancel</a>
             </div>
         </form>

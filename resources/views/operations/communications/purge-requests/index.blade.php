@@ -1,7 +1,7 @@
-<x-operations.app title="Permanent deletion requests" ui="tabler">
+<x-operations.app title="Permanent Deletion Requests" ui="tabler">
     <x-tabler.page
         layout="fluid"
-        title="Permanent deletion requests"
+        title="Permanent Deletion Requests"
         subtitle="Review soft-deleted messages before ARK permanently removes their content. External provider copies may still exist."
     >
         @if (session('status'))

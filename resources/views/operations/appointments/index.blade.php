@@ -14,9 +14,9 @@
             .((($w['lens'] ?? 'agenda') !== 'agenda' && ($w['agenda_count'] ?? 0) !== ($w['total_count'] ?? 0)) ? ' · '.$w['agenda_count'].' on this day' : '');
     @endphp
 
-    <x-tabler.page layout="fluid" :title="$w['focus_label']" pretitle="Schedule" :subtitle="$countLabel" actions-label="Schedule navigation">
+    <x-tabler.page layout="fluid" :title="$w['focus_label']" pretitle="Schedule" :subtitle="$countLabel" actions-label="Schedule Navigation">
         <x-slot:actions>
-            <form method="POST" action="{{ route('operations.appointments.board-view') }}" class="btn-group" role="group" aria-label="Schedule view" data-schedule-view-switch>
+            <form method="POST" action="{{ route('operations.appointments.board-view') }}" class="btn-group" role="group" aria-label="Schedule View" data-schedule-view-switch>
                 @csrf
                 <input type="hidden" name="day" value="{{ $w['focus_date'] }}">
                 @if (($w['lens'] ?? 'agenda') !== 'agenda')
@@ -35,7 +35,7 @@
                     >{{ $option['label'] }}</button>
                 @endforeach
             </form>
-            <div class="btn-group" role="group" aria-label="Move through the schedule">
+            <div class="btn-group" role="group" aria-label="Move Through the Schedule">
                 <a href="{{ route('operations.appointments.index', array_merge($queryBase, ['day' => $w['nav_prev_date']])) }}" class="btn btn-icon" aria-label="Previous" title="Previous">
                     <x-tabler.icon name="arrow-left" />
                 </a>
@@ -66,7 +66,7 @@
             @endif
 
             @if ($boardView === 'week')
-                <nav class="nav nav-pills mb-2" aria-label="Week allocation">
+                <nav class="nav nav-pills mb-2" aria-label="Week Allocation">
                     @foreach ($w['allocate_options'] ?? [] as $option)
                         <a
                             href="{{ route('operations.appointments.index', array_filter([
@@ -82,7 +82,7 @@
                 </nav>
             @endif
             @if (! empty($w['chips']) && count($w['chips']) > 1)
-                <nav class="nav nav-pills mb-2" aria-label="Day schedule perspectives" data-schedule-lenses>
+                <nav class="nav nav-pills mb-2" aria-label="Day Schedule Perspectives" data-schedule-lenses>
                     @foreach ($w['chips'] as $chip)
                         <a
                             href="{{ route('operations.appointments.index', array_filter([

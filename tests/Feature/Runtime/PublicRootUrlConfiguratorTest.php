@@ -23,6 +23,10 @@ function bootPublicRootUrl(string $appUrl, array $config): void
     PublicRootUrlConfigurator::apply();
 }
 
+afterEach(function (): void {
+    restoreCoreTestingProcessEnvironment();
+});
+
 test('signed urls use app domain when app url is localhost', function (): void {
     bootPublicRootUrl('http://localhost', [
         'app.url' => 'http://localhost',

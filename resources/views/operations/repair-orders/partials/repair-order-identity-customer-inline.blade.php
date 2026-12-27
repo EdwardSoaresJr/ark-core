@@ -15,7 +15,7 @@
                     'ops-identity-title-link text-left',
                     'ops-service-lane-customer-name' => $serviceLaneLayout,
                 ])
-                title="Open to edit customer"
+                title="Open to Edit Customer"
                 @click="window.dispatchEvent(new CustomEvent('ark-workspace-modal-open', { detail: { task: 'customer-identity', invokeEl: $event.currentTarget } }))"
             >
                 {{ $identity['customer']['title'] }}
@@ -26,12 +26,12 @@
                 <span class="ops-state-pill shrink-0">{{ $identity['customer']['type'] ?? ($customer->customer_type ?: 'Retail') }}</span>
                 <x-operations.help-tip
                     text="Billing class sets default scope billing and standing discounts. Scope billing posture on each concern is financial authority. Changing billing class does not change billing on scopes already on this estimate."
-                    label="Billing class help"
+                    label="Billing Class Help"
                 />
             </span>
             <a href="#communication-rail" class="ops-page-link shrink-0 text-[11px]">Message</a>
             @if (! empty($scheduleFromRoHref))
-                <a href="{{ $scheduleFromRoHref }}" class="ops-page-link shrink-0 text-[11px]">Schedule Follow-up</a>
+                <a href="{{ $scheduleFromRoHref }}" class="ops-page-link shrink-0 text-[11px]">Schedule Follow-Up</a>
             @endif
             @if (! empty($newRoFromExistingHref))
                 <a href="{{ $newRoFromExistingHref }}" class="ops-page-link shrink-0 text-[11px]" title="Open another repair order for this customer and vehicle">Create RO</a>

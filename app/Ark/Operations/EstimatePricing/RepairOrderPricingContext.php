@@ -97,6 +97,28 @@ final class RepairOrderPricingContext
     }
 
     /**
+     * Frozen category policies for this RO. Null means the stamp predates category
+     * pricing, so live category policies must not reprice the existing RO.
+     *
+     * @return list<array<string, mixed>>|null
+     */
+    public function partsCategoryPolicies(): ?array
+    {
+        $stamped = is_array($this->repairOrder->commercial_pricing_profile)
+            && $this->repairOrder->commercial_pricing_profile !== [];
+
+        if ($stamped) {
+            return $this->commercial?->partsCategoryPolicies;
+        }
+
+        if (! $this->allowsLiveCommercialFallback) {
+            return null;
+        }
+
+        return $this->shopSettings->categoryPolicies();
+    }
+
+    /**
      * @return array{type: string, percent: string}|null
      */
     public function standingDiscountPolicy(?string $customerType): ?array

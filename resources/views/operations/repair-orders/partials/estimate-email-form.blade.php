@@ -13,7 +13,7 @@
             method="POST"
             action="{{ route('operations.repair-orders.estimate.email', $repairOrder) }}"
             data-refresh-scope="send"
-            data-saving-label="Sending estimate email…"
+            data-saving-label="Sending Estimate Email…"
             x-data="{
                 confirmSend: false,
                 sending: false,
@@ -85,7 +85,7 @@
             <input type="hidden" name="{{ App\Ark\Operations\RepairOrders\RepairOrderConcurrency::FIELD }}" value="{{ $estimateVersion }}">
             <input type="hidden" name="acknowledge_missing_vin" :value="vinAcknowledged ? 1 : 0">
             <div class="mb-3">
-                <div class="subheader">Email estimate</div>
+                <div class="subheader">Email Estimate</div>
                 <p class="small text-secondary mb-0">Sends the current estimate PDF, portal review link, and optional note. Moves the RO to awaiting approval when sent from estimate posture.</p>
                 @if ($contactPreference === LeadContactPreference::Email)
                     <div class="small fw-bold text-azure mt-1">Customer prefers email for follow-up.</div>
@@ -116,13 +116,13 @@
                 @if ($suggestedRecipient = app(App\Ark\Operations\Directory\Routing\RecipientRoutingResolver::class)->suggestedEmail($repairOrder, App\Ark\Operations\Directory\Routing\RoutingPurpose::Estimate))
                     <div class="form-hint mt-1" data-suggested-recipient>
                         Suggested: {{ $suggestedRecipient->emailPreview() }}
-                        <button type="button" class="btn btn-link btn-sm p-0 ms-1" @click="$refs.emailInput.value = @js($suggestedRecipient->email); cancelConfirm()">Use suggested</button>
+                        <button type="button" class="btn btn-link btn-sm p-0 ms-1" @click="$refs.emailInput.value = @js($suggestedRecipient->email); cancelConfirm()">Use Suggested</button>
                     </div>
                 @endif
             </div>
 
             <div class="mb-3">
-                <label class="form-label" for="estimate-email-message-{{ $repairOrder->repair_order_id }}">Optional note</label>
+                <label class="form-label" for="estimate-email-message-{{ $repairOrder->repair_order_id }}">Optional Note</label>
                 <textarea
                     id="estimate-email-message-{{ $repairOrder->repair_order_id }}"
                     name="message"
@@ -146,7 +146,7 @@
                 </div>
                 <div class="btn-list mt-2">
                     <a href="#ro-identity-band" class="btn btn-sm" @click="cancelVinWarning()">Add VIN</a>
-                    <button type="button" class="btn btn-sm btn-warning" @click="continueWithoutVin()">Continue anyway</button>
+                    <button type="button" class="btn btn-sm btn-warning" @click="continueWithoutVin()">Continue Anyway</button>
                 </div>
             </div>
 
@@ -156,9 +156,9 @@
                     x-show="! confirmSend && ! sending"
                     x-on:click="armConfirm()"
                     class="btn btn-primary"
-                    @if ($customerEmail === '') title="Enter customer email to send" @endif
+                    @if ($customerEmail === '') title="Enter Customer Email to Send" @endif
                 >
-                    Email estimate
+                    Email Estimate
                 </button>
 
                 <button
@@ -167,7 +167,7 @@
                     x-cloak
                     class="btn btn-warning"
                 >
-                    Confirm send
+                    Confirm Send
                 </button>
 
                 <button

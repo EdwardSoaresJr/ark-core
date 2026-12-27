@@ -73,12 +73,12 @@
                     || $line->fitment_status === \App\Ark\Operations\RepairOrders\FitmentStatus::Unknown)
                     <label class="form-check">
                         <input type="checkbox" class="form-check-input" name="confirm_fitment" value="1">
-                        <span class="form-check-label">Confirm required fitment for this vehicle</span>
+                        <span class="form-check-label">Confirm Required Fitment for This Vehicle</span>
                     </label>
                 @endif
                 <label class="form-check">
                     <input type="checkbox" class="form-check-input" name="cost_is_estimated" value="1" @checked($line->acquisition_cost_basis === \App\Ark\Operations\RepairOrders\AcquisitionCostBasis::Estimated)>
-                    <span class="form-check-label">Acquisition cost is estimated (not yet verified)</span>
+                    <span class="form-check-label">Acquisition Cost Is Estimated (Not Yet Verified)</span>
                 </label>
             </div>
 

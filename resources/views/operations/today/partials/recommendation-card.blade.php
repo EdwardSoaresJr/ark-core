@@ -25,8 +25,8 @@
             <div class="ops-today-card__signals-head">
                 <p class="ops-today-card__signals-label">Why</p>
                 <details class="ops-today-card__context">
-                    <summary class="ops-today-card__context-trigger">Full context</summary>
-                    <div class="ops-today-card__context-panel" role="region" aria-label="Full recommendation context">
+                    <summary class="ops-today-card__context-trigger">Full Context</summary>
+                    <div class="ops-today-card__context-panel" role="region" aria-label="Full Recommendation Context">
                         <p class="ops-today-card__context-impact">{{ $recommendation->impactLabel }}</p>
                         <p class="ops-today-card__context-action">{{ $recommendation->suggestedAction }}</p>
                         <ul class="ops-today-card__context-list">
@@ -74,12 +74,12 @@
                     method="POST"
                     action="{{ route('operations.today.close-lost') }}"
                     class="ops-today-card__close-lost-menu"
-                    aria-label="Close repair order lost"
+                    aria-label="Close Repair Order Lost"
                 >
                     @csrf
                     <input type="hidden" name="repair_order_id" value="{{ $recommendation->repairOrderId }}">
                     <p class="ops-today-card__close-lost-label">Why is this repair order closing lost?</p>
-                    <label for="today-lost-reason-{{ $recommendation->repairOrderId }}" class="sr-only">Lost reason</label>
+                    <label for="today-lost-reason-{{ $recommendation->repairOrderId }}" class="sr-only">Lost Reason</label>
                     <select
                         id="today-lost-reason-{{ $recommendation->repairOrderId }}"
                         name="lost_reason_key"
@@ -93,7 +93,7 @@
                             </option>
                         @endforeach
                     </select>
-                    <label for="today-lost-note-{{ $recommendation->repairOrderId }}" class="sr-only">Lost reason note</label>
+                    <label for="today-lost-note-{{ $recommendation->repairOrderId }}" class="sr-only">Lost Reason Note</label>
                     <input
                         id="today-lost-note-{{ $recommendation->repairOrderId }}"
                         type="text"
@@ -104,7 +104,7 @@
                         class="ops-today-card__close-lost-note"
                     >
                     <button type="submit" class="ops-today-card__close-lost-submit">
-                        Confirm close lost
+                        Confirm Close Lost
                     </button>
                 </form>
             </details>
@@ -116,7 +116,7 @@
                     <path d="M5 7.5l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
             </summary>
-            <div class="ops-today-card__snooze-menu" role="menu" aria-label="Snooze duration">
+            <div class="ops-today-card__snooze-menu" role="menu" aria-label="Snooze Duration">
                 @foreach (\App\Ark\Operations\Today\TodayRecommendationSnoozeDuration::cases() as $duration)
                     <form method="POST" action="{{ route('operations.today.snooze') }}" role="none">
                         @csrf

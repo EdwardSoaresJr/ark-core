@@ -71,38 +71,38 @@
     $commandCards = $dashboard === null ? [] : [
         [
             'tone' => 'estimate',
-            'title' => 'Estimates to finish',
+            'title' => 'Estimates to Finish',
             'count' => (int) ($estimateRow['car_count'] ?? 0),
             'money' => $estimateRow['pending_label'] ?? $moneyLabel(0),
             'hint' => 'Recommendations awaiting estimates',
-            'cta' => 'Open estimates',
+            'cta' => 'Open Estimates',
             'url' => $estimateUrl,
         ],
         [
             'tone' => 'decision',
-            'title' => 'Awaiting decision',
+            'title' => 'Awaiting Decision',
             'count' => (int) ($decisionRow['car_count'] ?? 0),
             'money' => $decisionRow['pending_label'] ?? $moneyLabel(0),
             'hint' => 'Pending customer recommendations',
-            'cta' => 'Review approvals',
+            'cta' => 'Review Approvals',
             'url' => $decisionUrl,
         ],
         [
             'tone' => 'approved',
-            'title' => 'Approved work',
+            'title' => 'Approved Work',
             'count' => $approvedWorkCount,
             'money' => $moneyLabel($approvedWorkCents),
             'hint' => 'Approved invoiceable work in the shop',
-            'cta' => 'View approved jobs',
+            'cta' => 'View Approved Jobs',
             'url' => $dashboard->approvedUrl,
         ],
         [
             'tone' => 'pickup',
-            'title' => 'Ready for pickup',
+            'title' => 'Ready for Pickup',
             'count' => $pickupCount,
             'money' => $moneyLabel($pickupCents),
             'hint' => 'Approved work on pickup-ready ROs. Not an amount due.',
-            'cta' => 'View pickup queue',
+            'cta' => 'View Pickup Queue',
             'url' => $pickupUrl,
         ],
     ];
@@ -134,7 +134,7 @@
 
 <x-operations.app title="Today" ui="tabler">
     @if ($dashboard !== null)
-        <x-tabler.page layout="fluid" title="Shop Dashboard" :subtitle="$headlineDate" actions-label="Dashboard shortcuts">
+        <x-tabler.page layout="fluid" title="Shop Dashboard" :subtitle="$headlineDate" actions-label="Dashboard Shortcuts">
             <x-slot:actions>
                 <x-tabler.page-action :href="$dashboard->openQueueUrl" icon="file-text" :label="$openRepairOrdersLabel" />
                 <x-tabler.page-action :href="$dashboard->jobBoardUrl" icon="layout-grid" label="Shop Board" />
@@ -148,7 +148,7 @@
 
             @include('operations.dashboard.tabs', ['ui' => 'tabler'])
 
-            <section class="row row-cards mb-3" aria-label="What needs you">
+            <section class="row row-cards mb-3" aria-label="What Needs You">
                 @foreach ($commandCards as $card)
                     <div class="col-12 col-sm-6 col-xl-3">
                         <a
@@ -172,10 +172,10 @@
                 @endforeach
             </section>
 
-            <section class="card mb-3" aria-label="Repair order workflow">
+            <section class="card mb-3" aria-label="Repair Order Workflow">
                 <div class="card-header">
                     <div>
-                        <h2 class="card-title">Repair order workflow</h2>
+                        <h2 class="card-title">Repair Order Workflow</h2>
                         <div class="card-subtitle">{{ $openRepairOrdersLabel }} by current status</div>
                     </div>
                 </div>
@@ -212,8 +212,8 @@
                 </div>
             </section>
 
-            <section class="mb-3" aria-label="Financial overview">
-                <h2 class="mb-2">Financial overview</h2>
+            <section class="mb-3" aria-label="Financial Overview">
+                <h2 class="mb-2">Financial Overview</h2>
                 <div class="row row-cards" role="list" aria-label="Shop KPIs">
                     @foreach ($dashboard->kpis as $kpi)
                         @continue($kpi['label'] === 'Car Count' || $kpi['label'] === 'Declined Sales')
@@ -243,10 +243,10 @@
                 </p>
             </section>
 
-            <section class="card" aria-label="Sales by status">
+            <section class="card" aria-label="Sales by Status">
                 <div class="card-header">
                     <div>
-                        <h2 class="card-title">Sales by status</h2>
+                        <h2 class="card-title">Sales by Status</h2>
                         <div class="card-subtitle">{{ $dashboard->footnote }}</div>
                     </div>
                 </div>
@@ -313,7 +313,7 @@
             </section>
         </x-tabler.page>
     @else
-        <x-tabler.page layout="fluid" title="Today" :title-count="$today->attentionCount" :subtitle="$today->greeting" actions-label="Today shortcuts">
+        <x-tabler.page layout="fluid" title="Today" :title-count="$today->attentionCount" :subtitle="$today->greeting" actions-label="Today Shortcuts">
             <x-slot:actions>
                 <x-tabler.page-action :href="route('operations.workboard')" icon="layout-grid" label="Shop Board" />
             </x-slot:actions>

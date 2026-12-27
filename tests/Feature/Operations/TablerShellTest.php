@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Support\Branding\Branding;
 use Database\Seeders\ArkAuthorizationSeeder;
 use Illuminate\Foundation\Vite;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\HtmlString;
 use Illuminate\View\ViewException;
 
@@ -40,11 +41,12 @@ function primaryNavHrefs(string $html, string $start, string $end): array
     ));
 }
 
-test('customer search renders in the Tabler shell after the legacy stylesheet', function (): void {
+test('customer search renders in the Tabler shell without the legacy stylesheet', function (): void {
     $this->actingAs(actingAsLearnCurrentAdvisor())
         ->get(route('operations.customers.search'))
         ->assertOk()
-        ->assertSee('<!-- vite: resources/css/app.css,resources/css/tabler.css,resources/js/app.js,resources/js/tabler.js -->', false)
+        ->assertSee('<!-- vite: resources/css/staff-behavior.css,resources/css/tabler.css,resources/js/app.js,resources/js/tabler.js -->', false)
+        ->assertDontSee('resources/css/app.css', false)
         ->assertSee('navbar navbar-vertical', false)
         ->assertSee('id="ark-sidebar-menu"', false)
         ->assertSee('class="page-title">Customers</h2>', false)
@@ -52,26 +54,29 @@ test('customer search renders in the Tabler shell after the legacy stylesheet', 
         ->assertDontSee('class="ops-left-rail"', false);
 });
 
-test('unmigrated views keep the legacy shell and never load Tabler', function (): void {
+test('ARKademy pages use the Tabler shell', function (): void {
     $this->actingAs(actingAsLearnCurrentAdvisor())
         ->followingRedirects()->get(route('operations.learn.index'))
         ->assertOk()
-        ->assertSee('<!-- vite: resources/css/app.css,resources/js/app.js -->', false)
-        ->assertSee('data-ops-mobile-nav', false)
-        ->assertSee('ops-rail-nav', false)
-        ->assertDontSee('tabler', false)
-        ->assertDontSee('navbar-vertical', false);
+        ->assertSee('<!-- vite: resources/css/staff-behavior.css,resources/css/tabler.css,resources/js/app.js,resources/js/tabler.js -->', false)
+        ->assertDontSee('resources/css/app.css', false)
+        ->assertSee('navbar navbar-vertical', false)
+        ->assertSee('id="ark-sidebar-menu"', false)
+        ->assertDontSee('data-ops-mobile-nav', false)
+        ->assertDontSee('class="ops-left-rail"', false);
 });
 
-test('the Tabler sidebar lists the same destinations as the legacy rail', function (User $user): void {
-    $legacy = $this->actingAs($user)->followingRedirects()->get(route('operations.learn.index'))->assertOk()->getContent();
-    $tabler = $this->actingAs($user)->get(route('operations.customers.search'))->assertOk()->getContent();
+test('the Tabler sidebar lists the same destinations as a default staff shell render', function (User $user): void {
+    $this->actingAs($user);
+    $tabler = $this->get(route('operations.customers.search'))->assertOk()->getContent();
+    $rendered = Blade::render('<x-operations.app>body</x-operations.app>');
 
-    $legacyHrefs = primaryNavHrefs($legacy, '<nav aria-label="Primary operations" class="ops-rail-nav">', '</nav>');
     $tablerHrefs = primaryNavHrefs($tabler, 'id="ark-sidebar-menu"', '</ul>');
+    $renderedHrefs = primaryNavHrefs($rendered, 'id="ark-sidebar-menu"', '</ul>');
 
     expect($tablerHrefs)->not->toBeEmpty()
-        ->and($tablerHrefs)->toBe($legacyHrefs);
+        ->and($renderedHrefs)->toBe($tablerHrefs)
+        ->and($rendered)->not->toContain('ops-rail-nav');
 })->with([
     'admin' => fn () => User::factory()->create()->assignRole(ArkRole::Admin->value),
     'advisor' => fn () => User::factory()->create()->assignRole(ArkRole::Advisor->value),
@@ -246,7 +251,7 @@ test('customer search shows a Tabler empty state with a way back', function (): 
         ->assertOk()
         ->assertSee('class="empty"', false)
         ->assertSee('No customers match &ldquo;Nobody Here&rdquo;.', false)
-        ->assertSee('Clear search');
+        ->assertSee('Clear Search');
 });
 
 test('the Tabler sidebar uses fold-aware section titles and dual brand marks', function (): void {
@@ -261,7 +266,7 @@ test('the Tabler sidebar uses fold-aware section titles and dual brand marks', f
         ->assertSee(Branding::logo('full_white'), false)
         ->getContent();
 
-    $sidebarStart = strpos($html, 'aria-label="Primary operations"');
+    $sidebarStart = strpos($html, 'aria-label="Primary Operations"');
     expect($sidebarStart)->not->toBeFalse();
     $menuStart = strpos($html, 'id="ark-sidebar-menu"', $sidebarStart);
     expect($menuStart)->not->toBeFalse();

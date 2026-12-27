@@ -4,7 +4,7 @@
 
 <div class="card-body">
     <div class="border rounded px-3 py-2 small" style="max-width: 48rem" data-excellence-posted-sales>
-        <div class="subheader mb-1">Posted sales</div>
+        <div class="subheader mb-1">Posted Sales</div>
         <p class="text-secondary mb-0">
             <strong class="text-body">Posted invoice sales</strong> uses the frozen invoice on repair orders posted in the range, before tax.
             <strong class="text-body">Cash Collected</strong> uses ledger payment/deposit dates (Payment Details / Total Cashiered).
@@ -20,17 +20,17 @@
 
     <div class="card-body">
         <div style="max-width: 48rem">
-            <h3 class="mb-1">Margin targets</h3>
+            <h3 class="mb-1">Margin Targets</h3>
             <p class="text-secondary small mb-1">ELR floor, ARO, parts margin, sales mix, and net profit targets.</p>
             <p class="text-secondary small">Posted labor rate comes from <a href="{{ route('operations.settings.shop.edit', ['section' => 'financial', 'financial-tab' => 'labor']) }}" @click.prevent="setActive('financial'); setFinancialTab('labor')">Financial Rules → Labor</a>.</p>
 
             <div class="row g-3">
                 <div class="col-12 col-sm-6">
                     <div class="d-flex align-items-center gap-1 mb-2">
-                        <label for="excellence-elr-floor" class="form-label mb-0">ELR floor</label>
+                        <label for="excellence-elr-floor" class="form-label mb-0">ELR Floor</label>
                         <x-tabler.help-tip
                             text="Minimum acceptable effective labor rate on posted work."
-                            label="ELR floor help"
+                            label="ELR Floor Help"
                         />
                     </div>
                     <div @class(['input-group', 'has-validation' => $errors->has('effective_labor_rate_floor')])>
@@ -51,7 +51,7 @@
                 </div>
 
                 <div class="col-12 col-sm-6">
-                    <label for="excellence-aro-target" class="form-label required">ARO target</label>
+                    <label for="excellence-aro-target" class="form-label required">ARO Target</label>
                     <div @class(['input-group', 'has-validation' => $errors->has('aro_target')])>
                         <span class="input-group-text">$</span>
                         <input
@@ -69,7 +69,7 @@
                 </div>
 
                 <div class="col-12 col-sm-6">
-                    <label for="excellence-parts-margin" class="form-label required">Parts margin target</label>
+                    <label for="excellence-parts-margin" class="form-label required">Parts Margin Target</label>
                     <div @class(['input-group', 'has-validation' => $errors->has('parts_margin_target_percent')])>
                         <input
                             id="excellence-parts-margin"
@@ -88,13 +88,13 @@
 
                 @if (($overheadWorksheetMonthlyFixedCostsCents ?? null) !== null)
                     <div class="col-12 col-sm-6" data-excellence-fixed-costs-from-overhead>
-                        <div class="form-label">Monthly fixed costs ($)</div>
+                        <div class="form-label">Monthly Fixed Costs ($)</div>
                         <div class="form-control-plaintext font-monospace py-0">{{ number_format($overheadWorksheetMonthlyFixedCostsCents / 100, 2) }}</div>
-                        <div class="form-hint">Break-even on Margin Health. Comes from the fixed costs in the <a href="{{ route('operations.settings.shop.edit', ['section' => 'overhead']) }}" @click.prevent="setActive('overhead')">Shop Overhead worksheet</a>. Change it there.</div>
+                        <div class="form-hint">Break-even on Margin Health. Comes from the fixed costs in the <a href="{{ route('operations.settings.shop.edit', ['section' => 'overhead']) }}" @click.prevent="setActive('overhead')">Shop Overhead Worksheet</a>. Change it there.</div>
                     </div>
                 @else
                     <div class="col-12 col-sm-6">
-                        <label for="excellence-monthly-fixed-costs" class="form-label">Monthly fixed costs ($)</label>
+                        <label for="excellence-monthly-fixed-costs" class="form-label">Monthly Fixed Costs ($)</label>
                         <div @class(['input-group', 'has-validation' => $errors->has('monthly_fixed_costs')])>
                             <span class="input-group-text">$</span>
                             <input
@@ -109,12 +109,12 @@
                             >
                             @error('monthly_fixed_costs')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
-                        <div class="form-hint">Break-even on Margin Health. Once you save fixed costs in the <a href="{{ route('operations.settings.shop.edit', ['section' => 'overhead']) }}" @click.prevent="setActive('overhead')">Shop Overhead worksheet</a>, its monthly total is used here instead.</div>
+                        <div class="form-hint">Break-even on Margin Health. Once you save fixed costs in the <a href="{{ route('operations.settings.shop.edit', ['section' => 'overhead']) }}" @click.prevent="setActive('overhead')">Shop Overhead Worksheet</a>, its monthly total is used here instead.</div>
                     </div>
                 @endif
 
                 <div class="col-12 col-sm-6">
-                    <label for="excellence-labor-sales-mix" class="form-label required">Labor sales mix target</label>
+                    <label for="excellence-labor-sales-mix" class="form-label required">Labor Sales Mix Target</label>
                     <div @class(['input-group', 'has-validation' => $errors->has('labor_sales_target_percent')])>
                         <input
                             id="excellence-labor-sales-mix"
@@ -132,7 +132,7 @@
                 </div>
 
                 <div class="col-12 col-sm-6">
-                    <label for="excellence-parts-sales-mix" class="form-label required">Parts sales mix target</label>
+                    <label for="excellence-parts-sales-mix" class="form-label required">Parts Sales Mix Target</label>
                     <div @class(['input-group', 'has-validation' => $errors->has('parts_sales_target_percent')])>
                         <input
                             id="excellence-parts-sales-mix"
@@ -150,14 +150,14 @@
                 </div>
             </div>
 
-            <h4 class="mt-4 mb-2">P&amp;L &amp; tax estimates</h4>
+            <h4 class="mt-4 mb-2">P&amp;L &amp; Tax Estimates</h4>
             <div class="row g-3">
                 <div class="col-12 col-sm-6">
                     <div class="d-flex align-items-center gap-1 mb-2">
-                        <label for="excellence-net-profit" class="form-label required mb-0">Net profit target</label>
+                        <label for="excellence-net-profit" class="form-label required mb-0">Net Profit Target</label>
                         <x-tabler.help-tip
                             text="~20% net on service revenue benchmark."
-                            label="Net profit target help"
+                            label="Net Profit Target Help"
                         />
                     </div>
                     <div @class(['input-group', 'has-validation' => $errors->has('net_profit_target_percent')])>
@@ -177,7 +177,7 @@
                 </div>
 
                 <div class="col-12 col-sm-6">
-                    <label for="excellence-income-tax-reserve" class="form-label required">Income tax reserve</label>
+                    <label for="excellence-income-tax-reserve" class="form-label required">Income Tax Reserve</label>
                     <div @class(['input-group', 'has-validation' => $errors->has('income_tax_reserve_percent')])>
                         <input
                             id="excellence-income-tax-reserve"
@@ -195,7 +195,7 @@
                 </div>
 
                 <div class="col-12 col-sm-6">
-                    <label for="excellence-payroll-tax-reserve" class="form-label required">Payroll tax reserve</label>
+                    <label for="excellence-payroll-tax-reserve" class="form-label required">Payroll Tax Reserve</label>
                     <div @class(['input-group', 'has-validation' => $errors->has('payroll_tax_reserve_percent')])>
                         <input
                             id="excellence-payroll-tax-reserve"
@@ -214,7 +214,7 @@
                 </div>
 
                 <div class="col-12 col-sm-6">
-                    <label for="excellence-monthly-payroll-tax" class="form-label">Monthly payroll tax</label>
+                    <label for="excellence-monthly-payroll-tax" class="form-label">Monthly Payroll Tax</label>
                     <div @class(['input-group', 'has-validation' => $errors->has('monthly_payroll_tax')])>
                         <span class="input-group-text">$</span>
                         <input
@@ -237,7 +237,7 @@
 
     <div class="card-body">
         <div style="max-width: 48rem">
-            <h3 class="mb-1">Operating scoreboard</h3>
+            <h3 class="mb-1">Operating Scoreboard</h3>
             <p class="text-secondary small">Blank means this shop has not set a target. The scoreboard shows the actual number and does not mark it good or behind. A blank stall age uses the median cycle target. If that is also blank, the stalled queue stays off.</p>
             <div class="row g-3">
                 @foreach ([
@@ -268,7 +268,7 @@
 
     <div class="card-body">
         <div style="max-width: 48rem">
-            <h3 class="mb-1">Owner digest and review</h3>
+            <h3 class="mb-1">Owner Digest and Review</h3>
             <p class="text-secondary small">Daily digest timing and quarterly target review.</p>
 
             <div class="row g-3 align-items-end">
@@ -281,12 +281,12 @@
                             @checked(old('owner_digest_enabled', $excellenceTargets['owner_digest_enabled']))
                             class="form-check-input"
                         >
-                        <span class="form-check-label">Email daily owner digest</span>
+                        <span class="form-check-label">Email Daily Owner Digest</span>
                     </label>
                 </div>
 
                 <div class="col-12 col-sm-6">
-                    <label for="excellence-owner-digest-time" class="form-label required">Digest send time (shop time)</label>
+                    <label for="excellence-owner-digest-time" class="form-label required">Digest Send Time (Shop Time)</label>
                     <input
                         id="excellence-owner-digest-time"
                         type="time"
@@ -307,7 +307,7 @@
                         value="1"
                         class="form-check-input"
                     >
-                    <span class="form-check-label">Mark quarterly target review complete today</span>
+                    <span class="form-check-label">Mark Quarterly Target Review Complete Today</span>
                 </label>
                 @if ($excellenceTargetReview)
                     <span class="small text-secondary">Last review: {{ $excellenceTargetReview }}</span>
@@ -320,7 +320,7 @@
         <div class="btn-list justify-content-end">
             <a href="{{ route('operations.reports.operational', ['tab' => 'margin-health']) }}" class="btn">Open Margin Health</a>
             <a href="{{ route('operations.owner.day-review') }}" class="btn">Day Review</a>
-            <button type="submit" class="btn btn-primary">Save owner targets</button>
+            <button type="submit" class="btn btn-primary">Save Owner Targets</button>
         </div>
     </div>
 </form>

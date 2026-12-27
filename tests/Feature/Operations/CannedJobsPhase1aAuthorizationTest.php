@@ -203,9 +203,9 @@ test('create only users review before save and cannot edit after', function (): 
             ],
         ])
         ->assertOk()
-        ->assertSee('Review canned job')
+        ->assertSee('Review Canned Job')
         ->assertSee('Create only job')
-        ->assertDontSee('Edit canned job');
+        ->assertDontSee('Edit Canned Job');
 
     expect(WorkTemplate::query()->where('title', 'Create only job')->exists())->toBeFalse();
 
@@ -238,7 +238,7 @@ test('create only users review before save and cannot edit after', function (): 
         ->get(route('operations.canned-jobs.show', $template))
         ->assertOk()
         ->assertSee('Editing it requires Manage canned jobs')
-        ->assertDontSee('Edit canned job')
+        ->assertDontSee('Edit Canned Job')
         ->assertDontSee('Retire');
 
     $this->actingAs($creator)
@@ -561,7 +561,7 @@ test('create-only users cannot retire restore or duplicate-write before review',
     $this->actingAs($creator)
         ->post(route('operations.canned-jobs.duplicate', $template))
         ->assertOk()
-        ->assertSee('Review canned job')
+        ->assertSee('Review Canned Job')
         ->assertSee('Priced brakes (copy)');
 
     expect(WorkTemplate::query()->where('title', 'Priced brakes (copy)')->exists())->toBeFalse();

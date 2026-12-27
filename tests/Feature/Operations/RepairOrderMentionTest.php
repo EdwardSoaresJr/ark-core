@@ -48,7 +48,7 @@ test('intake visit reason suggests previous visits for the same customer', funct
             'source_repair_order_id' => $prior->id,
         ]))
         ->assertOk()
-        ->assertSee('Previous visits', false)
+        ->assertSee('Previous Visits', false)
         ->assertSee('RO 1677', false)
         ->assertSee('@RO1677', false)
         ->assertSee('Previous RO: @RO1677', false);
@@ -199,7 +199,7 @@ test('repair order concern authoring suggests only this vehicle previous visits'
     $html = $this->actingAs($advisor)
         ->get(route('operations.repair-orders.show', $current))
         ->assertOk()
-        ->assertSee('Previous visits', false)
+        ->assertSee('Previous Visits', false)
         ->assertSee('Deferred', false)
         ->assertSee('None for this vehicle', false)
         ->assertSee('RO 1478', false)

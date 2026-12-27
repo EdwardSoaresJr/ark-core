@@ -4,14 +4,14 @@
     $work = is_array($context['work'] ?? null) ? $context['work'] : null;
     $visits = is_array($context['recent_visits'] ?? null) ? $context['recent_visits'] : [];
     $actions = is_array($context['actions'] ?? null) ? $context['actions'] : [];
-    $match = collect($actions)->first(fn ($action): bool => in_array($action['label'] ?? '', ['Find customer', 'Create contact', 'Create customer'], true));
+    $match = collect($actions)->first(fn ($action): bool => in_array($action['label'] ?? '', ['Find Customer', 'Create Contact', 'Create Customer'], true));
 @endphp
 
 <div class="card flex-fill overflow-hidden" data-comms-context-card>
     <div class="card-header py-2 d-xl-none">
         <button type="button" class="btn btn-sm btn-ghost-secondary ps-0" @click="contextOpen = false">
             <x-tabler.icon name="arrow-left" />
-            Back to conversation
+            Back to Conversation
         </button>
     </div>
     @if ($context === null)
@@ -135,9 +135,9 @@
                 </div>
                 <div class="btn-list mt-2">
                     @if (filled($context['customer_url'] ?? null))
-                        <a href="{{ $context['customer_url'] }}" class="btn btn-sm" title="View full profile">
+                        <a href="{{ $context['customer_url'] }}" class="btn btn-sm" title="View Full Profile">
                             <x-tabler.icon name="user" />
-                            View full profile
+                            View Full Profile
                         </a>
                     @elseif (is_array($match) && filled($match['url'] ?? null))
                         <a href="{{ $match['url'] }}" class="btn btn-sm">{{ $match['label'] }}</a>
@@ -182,14 +182,14 @@
                         <dt class="col-4 text-secondary fw-normal">Assigned</dt>
                         <dd class="col-8 mb-1 fw-medium" data-comms-assigned-advisor>{{ $work['owner_name'] ?? 'Unassigned' }}</dd>
                         @if (filled($work['last_replied_by'] ?? null))
-                            <dt class="col-4 text-secondary fw-normal">Last reply</dt>
+                            <dt class="col-4 text-secondary fw-normal">Last Reply</dt>
                             <dd class="col-8 mb-1" data-comms-last-replied title="Staff who last sent a customer-facing message — viewing does not count">{{ $work['last_replied_by'] }}</dd>
                         @endif
                         @if (filled($work['last_noted_by'] ?? null))
-                            <dt class="col-4 text-secondary fw-normal">Last note</dt>
+                            <dt class="col-4 text-secondary fw-normal">Last Note</dt>
                             <dd class="col-8 mb-1" data-comms-last-noted title="Staff who last added an internal note — not sent to the customer">{{ $work['last_noted_by'] }}</dd>
                         @elseif (filled($work['last_handled_by'] ?? null) && ($work['last_handled_by'] ?? null) !== ($work['last_replied_by'] ?? null))
-                            <dt class="col-4 text-secondary fw-normal">Last handled</dt>
+                            <dt class="col-4 text-secondary fw-normal">Last Handled</dt>
                             <dd class="col-8 mb-1" data-comms-last-handled title="Staff who most recently acted — may differ from the assigned advisor">{{ $work['last_handled_by'] }}</dd>
                         @endif
                         <dt class="col-4 text-secondary fw-normal">Follow-up</dt>
@@ -214,7 +214,7 @@
                 {{-- Check In must not depend on work-lane / assignment controls. --}}
                 <section class="p-3 border-bottom" aria-labelledby="comms-context-work" data-comms-check-in-fallback>
                     <div class="subheader mb-1" id="comms-context-work">Conversation</div>
-                    <div class="ark-comms-work-grid" role="group" aria-label="Conversation work">
+                    <div class="ark-comms-work-grid" role="group" aria-label="Conversation Work">
                         <div data-comms-context-check-in="{{ $checkIn['key'] ?? 'check_in' }}">
                             <a
                                 href="{{ $checkIn['url'] }}"
@@ -231,7 +231,7 @@
             @endif
 
             <section class="p-3 border-bottom" aria-labelledby="comms-context-vehicle">
-                <div class="subheader mb-1" id="comms-context-vehicle">Vehicle &amp; visit</div>
+                <div class="subheader mb-1" id="comms-context-vehicle">Vehicle &amp; Visit</div>
                 @php
                     $openOrders = is_array($context['open_repair_orders'] ?? null) ? $context['open_repair_orders'] : [];
                     $shop = is_array($context['shop'] ?? null) ? $context['shop'] : [];
@@ -250,7 +250,7 @@
                                 <span class="badge bg-secondary-lt mt-1">{{ $order['status'] }}</span>
                             @endif
                             @if (filled($order['url'] ?? null))
-                                <a href="{{ $order['url'] }}">View repair order</a>
+                                <a href="{{ $order['url'] }}">View Repair Order</a>
                             @endif
                         </div>
                     @endforeach
@@ -266,7 +266,7 @@
                             <span class="badge bg-secondary-lt mt-1">{{ $vehicle['status'] }}</span>
                         @endif
                         @if (filled($vehicle['url'] ?? null))
-                            <a href="{{ $vehicle['url'] }}">View repair order</a>
+                            <a href="{{ $vehicle['url'] }}">View Repair Order</a>
                         @endif
                     </div>
                 @else
@@ -283,7 +283,7 @@
                             <dd class="col-8 mb-1"><span class="badge bg-{{ $shop['balance_tone'] }}-lt">{{ $shop['balance'] }}</span></dd>
                         @endif
                         @if (filled($shop['appointment'] ?? null))
-                            <dt class="col-4 text-secondary fw-normal">Next visit</dt>
+                            <dt class="col-4 text-secondary fw-normal">Next Visit</dt>
                             <dd class="col-8 mb-1">
                                 @if (filled($shop['appointment_url'] ?? null))
                                     <a href="{{ $shop['appointment_url'] }}">{{ $shop['appointment'] }}</a>
@@ -299,7 +299,7 @@
             @include('operations.communications.workspace.partials.collaboration-panel', ['panel' => $context['collaboration'] ?? null])
 
             <section class="p-3 border-bottom" aria-labelledby="comms-context-visits">
-                <div class="subheader mb-1" id="comms-context-visits">Recent visits</div>
+                <div class="subheader mb-1" id="comms-context-visits">Recent Visits</div>
                 @forelse ($visits as $visit)
                     <a href="{{ $visit['url'] }}" class="d-flex gap-2 small text-reset py-1">
                         <span class="fw-medium">{{ $visit['number'] }}</span>

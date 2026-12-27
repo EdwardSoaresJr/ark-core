@@ -39,7 +39,7 @@
     <x-tabler.page layout="fluid" title="Repair Orders" pretitle="Records" :subtitle="$subtitle">
         <x-slot:actions>
             @if ($workboardReturnUrl ?? null)
-                <x-tabler.page-action :href="$workboardReturnUrl" icon="arrow-left" label="Shop Board triage" />
+                <x-tabler.page-action :href="$workboardReturnUrl" icon="arrow-left" label="Shop Board Triage" />
             @endif
             <x-tabler.page-action :href="route('operations.workboard')" icon="layout-grid" label="Shop Board" />
             <x-tabler.page-action :href="route('operations.customers.search')" icon="users" label="Customers" />
@@ -61,7 +61,7 @@
                 :action="route('operations.repair-orders.index')"
                 :query="$query"
                 placeholder="RO #, customer, phone, vehicle, VIN, plate"
-                label="Search repair orders"
+                label="Search Repair Orders"
                 :clear-url="$clearUrl"
                 :has-filters="$hasFilters"
                 :active-filter-count="$activeFilterCount"
@@ -104,7 +104,7 @@
                 <div class="col-12 col-md-4 col-xxl-auto">
                     <label for="ro-status" class="form-label">Status</label>
                     <select id="ro-status" name="status" class="form-select">
-                        <option value="">Any status</option>
+                        <option value="">Any Status</option>
                         @foreach ($statusFilterOptions as $statusOption)
                             <option value="{{ $statusOption['value'] }}" @selected($selectedStatus === $statusOption['value'])>{{ $statusOption['label'] }}</option>
                         @endforeach
@@ -128,7 +128,7 @@
                 :has-filters="$hasFilters"
                 :clear-url="$clearUrl"
             >
-                <x-tabler.layout-toggle :mode="$collectionLayoutMode" aria-label="Repair Orders layout" class="ms-md-2" />
+                <x-tabler.layout-toggle :mode="$collectionLayoutMode" aria-label="Repair Orders Layout" class="ms-md-2" />
             </x-tabler.collection-summary>
 
             @if ($repairOrders->isEmpty())
@@ -147,7 +147,7 @@
                                 :sort="$collectionSort"
                                 :route-name="$routeName"
                                 :filter-query="$filterQuery"
-                                label="Sort repair orders"
+                                label="Sort Repair Orders"
                                 :columns="['ro' => 'RO #', 'vehicle' => 'Vehicle', 'customer' => 'Customer', 'status' => 'Status', 'opened' => 'Opened', 'updated' => 'Updated']"
                             />
                         </x-slot:sort>

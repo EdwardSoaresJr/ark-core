@@ -8,7 +8,7 @@
         type="button"
         class="ops-inspection-posture mt-1.5 w-full rounded-sm text-left hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-slate-400"
         data-inspection-posture="{{ $inspectionPosture->key }}"
-        title="Open Inspection tab"
+        title="Open Inspection Tab"
         onclick="window.arkSelectRepairOrderWorkspaceTab?.('inspect')"
     >
         <p class="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">Inspection</p>

@@ -168,7 +168,7 @@ test('financial rail prefills suggested deposit amount', function () {
         ->assertSee('data-payment-workspace-suggested="285.00"', false)
         ->assertDontSee('Suggested deposit: $285.00', false)
         ->assertSee('data-payment-workspace-keypad', false)
-        ->assertSee('Deposit line breakdown', false)
+        ->assertSee('Deposit Line Breakdown', false)
         ->assertSee('data-deposit-line-checkbox', false)
         ->assertSee('Cooling system diagnostic', false)
         ->assertSee('Thermostat', false)

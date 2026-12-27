@@ -218,7 +218,8 @@ test('an unknown call stays unknown in the thread', function () {
         ->assertSee('Incoming call · Unknown')
         ->assertDontSee('Incoming call · missed')
         ->assertDontSee('Incoming call · Completed')
-        ->assertDontSee('Voicemail');
+        ->assertDontSee('Voicemail ·')
+        ->assertDontSee('Voicemail on file');
 });
 
 test('mark handled changes only that call', function () {

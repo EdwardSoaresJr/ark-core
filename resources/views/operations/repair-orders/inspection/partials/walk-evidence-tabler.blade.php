@@ -13,7 +13,7 @@
                             target="_blank"
                             rel="noopener noreferrer"
                             class="d-block"
-                            aria-label="Open video full size"
+                            aria-label="Open Video Full Size"
                         >
                             <video
                                 src="{{ $photo['url'] }}"
@@ -22,7 +22,7 @@
                                 preload="metadata"
                                 class="w-100 h-100 object-fit-cover"
                             ></video>
-                            <span class="badge bg-secondary text-secondary-fg position-absolute bottom-0 start-0 m-1">Open video</span>
+                            <span class="badge bg-secondary text-secondary-fg position-absolute bottom-0 start-0 m-1">Open Video</span>
                         </a>
                     @else
                         <button
@@ -30,7 +30,7 @@
                             class="btn p-0 border-0 w-100 h-100"
                             data-ops-lightbox="{{ $photo['url'] }}"
                             data-ops-lightbox-alt="{{ $label ?? 'Inspection photo' }}"
-                            aria-label="View photo larger"
+                            aria-label="View Photo Larger"
                         >
                             <img
                                 src="{{ $photo['url'] }}"
@@ -57,8 +57,8 @@
                         <button
                             type="submit"
                             @class(['btn btn-ghost-danger w-100', 'btn-sm' => $evidenceSurface !== 'tablet'])
-                            aria-label="Remove photo"
-                            title="Remove photo"
+                            aria-label="Remove Photo"
+                            title="Remove Photo"
                         >
                             <x-tabler.icon name="trash" />
                             Remove

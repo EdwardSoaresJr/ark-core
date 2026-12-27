@@ -5,7 +5,7 @@
         intakeUrl: @js(route('operations.intake.create', $intakeWorkspaceParams ?? [])),
     })"
 >
-    <label for="intake-vehicle-checkin" class="form-label mb-0">Quick check-in</label>
+    <label for="intake-vehicle-checkin" class="form-label mb-0">Quick Check-In</label>
     <div class="form-hint mt-0 mb-2">VIN or plate on file - open RO directly.</div>
     <div class="input-group">
         <input

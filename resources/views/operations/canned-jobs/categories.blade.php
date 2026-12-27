@@ -1,7 +1,7 @@
-<x-operations.app title="Canned job categories" ui="tabler">
+<x-operations.app title="Canned Job Categories" ui="tabler">
     <x-tabler.page layout="fluid" title="Categories" pretitle="Canned Jobs">
         <x-slot:actions>
-            <x-tabler.page-action :href="route('operations.canned-jobs.index')" icon="arrow-left" label="Back to library" />
+            <x-tabler.page-action :href="route('operations.canned-jobs.index')" icon="arrow-left" label="Back to Library" />
         </x-slot:actions>
 
         @if (session('status'))
@@ -15,11 +15,11 @@
             @csrf
             <div class="card-body row g-2 align-items-end">
                 <div class="col-md-6">
-                    <label for="canned-job-category-name" class="form-label">New category</label>
+                    <label for="canned-job-category-name" class="form-label">New Category</label>
                     <input id="canned-job-category-name" type="text" name="name" maxlength="80" required class="form-control">
                 </div>
                 <div class="col-md-auto">
-                    <button type="submit" class="btn btn-primary">Save category</button>
+                    <button type="submit" class="btn btn-primary">Save Category</button>
                 </div>
             </div>
         </form>
@@ -42,7 +42,7 @@
                                     <form method="POST" action="{{ route('operations.canned-jobs.categories.update', $category) }}" class="d-flex gap-2">
                                         @csrf
                                         @method('PATCH')
-                                        <label class="visually-hidden" for="category-name-{{ $category->id }}">Category name</label>
+                                        <label class="visually-hidden" for="category-name-{{ $category->id }}">Category Name</label>
                                         <input id="category-name-{{ $category->id }}" type="text" name="name" value="{{ $category->name }}" maxlength="80" required class="form-control form-control-sm">
                                         <button type="submit" class="btn btn-sm">Rename</button>
                                     </form>
@@ -55,14 +55,14 @@
                                         @method('PATCH')
                                         <input type="hidden" name="category_id" value="{{ $category->id }}">
                                         <input type="hidden" name="direction" value="up">
-                                        <button type="submit" class="btn btn-sm">Move up</button>
+                                        <button type="submit" class="btn btn-sm">Move Up</button>
                                     </form>
                                     <form method="POST" action="{{ route('operations.canned-jobs.categories.reorder') }}" class="d-inline">
                                         @csrf
                                         @method('PATCH')
                                         <input type="hidden" name="category_id" value="{{ $category->id }}">
                                         <input type="hidden" name="direction" value="down">
-                                        <button type="submit" class="btn btn-sm">Move down</button>
+                                        <button type="submit" class="btn btn-sm">Move Down</button>
                                     </form>
                                     @if ($category->isArchived())
                                         <form method="POST" action="{{ route('operations.canned-jobs.categories.restore', $category) }}" class="d-inline">

@@ -204,7 +204,7 @@ final class AdvisorHomeCardSurfaceProjection
         }
 
         if ($this->scheduleTone($appointment) === 'missed') {
-            $candidates[] = ['Missed appointment', 'critical', 35];
+            $candidates[] = ['Missed Appointment', 'critical', 35];
         }
 
         if ($this->promiseTone($commitment) === 'overdue') {
@@ -305,7 +305,7 @@ final class AdvisorHomeCardSurfaceProjection
 
         $when = $startsAt->format('D M j, g:i A');
 
-        return $startsAt->lt($now) ? 'Missed appointment · '.$when : 'Appointment · '.$when;
+        return $startsAt->lt($now) ? 'Missed Appointment · '.$when : 'Appointment · '.$when;
     }
 
     private function scheduleTone(?Appointment $appointment): string

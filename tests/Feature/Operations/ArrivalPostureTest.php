@@ -236,7 +236,7 @@ test('ro show renders arrival posture and schedule follow-up when absent', funct
     $this->actingAs($advisor)
         ->get(route('operations.repair-orders.show', $repairOrder))
         ->assertOk()
-        ->assertSee('Schedule Follow-up', false)
+        ->assertSee('Schedule Follow-Up', false)
         ->assertDontSee('Vehicle has not arrived.', false);
 
     arrivalPostureAppointment($repairOrder, $customer, $vehicle);

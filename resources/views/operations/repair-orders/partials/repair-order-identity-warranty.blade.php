@@ -47,7 +47,7 @@
             <i class="ti {{ $warrantyIcon }}" aria-hidden="true"></i>
             <span class="text-truncate" style="max-width: 11rem;" data-ro-warranty-label>{{ $warrantyLabel }}</span>
             @if ($warrantyState === 'incomplete')
-                <span class="badge bg-warning-lt text-warning-fg">Needs info</span>
+                <span class="badge bg-warning-lt text-warning-fg">Needs Info</span>
             @elseif ($warrantyState === 'assigned')
                 <span class="badge bg-secondary-lt">Assigned</span>
             @endif

@@ -61,7 +61,7 @@ test('queue drill-downs keep their hidden filters and an empty result offers a w
         ->assertSee('Unassigned shop floor queue')
         ->assertSee('<input type="hidden" name="unassigned" value="1">', false)
         ->assertSee('No repair orders match these filters.')
-        ->assertSee('Clear search');
+        ->assertSee('Clear Search');
 });
 
 test('the repair order list renders hybrid records with the vehicle first and a money region', function (): void {

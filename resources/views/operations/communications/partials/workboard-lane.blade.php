@@ -9,7 +9,7 @@
     /** @var string $emptyLabel */
 @endphp
 
-<section id="{{ $id }}" class="ops-pressure-band ops-pressure-band--{{ $tone }} ops-queue-band--{{ $tone }}">
+<section id="{{ $id }}" class="card mb-3">
     <x-operations.queue-band-header
         variant="lane"
         :id="$id.'-header'"
@@ -18,11 +18,11 @@
         :count="$count"
     />
 
-    <div class="ops-radar-cards">
+    <div class="list-group list-group-flush">
         @forelse ($rows as $row)
             @include($cardPartial, ['row' => $row])
         @empty
-            <p class="px-1 py-2 text-[11px] font-semibold text-slate-400">{{ $emptyLabel }}</p>
+            <p class="list-group-item text-secondary small mb-0">{{ $emptyLabel }}</p>
         @endforelse
     </div>
 </section>

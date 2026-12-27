@@ -27,7 +27,7 @@
             <span class="text-secondary small">{{ $summary }}</span>
         @endif
         @if ($hasFilters && $clearUrl)
-            <a href="{{ $clearUrl }}" class="btn btn-sm btn-ghost-secondary">Clear filters</a>
+            <a href="{{ $clearUrl }}" class="btn btn-sm btn-ghost-secondary">Clear Filters</a>
         @endif
         {{ $slot }}
     </div>

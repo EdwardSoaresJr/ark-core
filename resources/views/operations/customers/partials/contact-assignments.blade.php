@@ -27,7 +27,7 @@
     </div>
 
     <div class="mb-3">
-        <div class="subheader mb-1">Customer record (default)</div>
+        <div class="subheader mb-1">Customer Record (Default)</div>
         <div class="border rounded px-2 py-1 small" data-contact-default>
             <span class="fw-medium">{{ $customer->name }}</span>
             <span class="text-secondary">· {{ $customer->display_phone ?: 'no phone' }} · {{ $customer->email ?: 'no email' }}</span>
@@ -41,7 +41,7 @@
     @endphp
 
     <div class="mb-3">
-        <div class="subheader mb-1">Account contacts</div>
+        <div class="subheader mb-1">Account Contacts</div>
         @forelse ($accountAssignments as $assignment)
             <div class="d-flex flex-wrap align-items-center gap-2 border rounded px-2 py-1 mb-1 small" data-contact-assignment="{{ $assignment->id }}">
                 <span class="badge bg-blue-lt">{{ $assignment->role->label() }}</span>
@@ -65,7 +65,7 @@
     </div>
 
     <div class="mb-3">
-        <div class="subheader mb-1">Vehicle drivers</div>
+        <div class="subheader mb-1">Vehicle Drivers</div>
         <p class="small text-secondary mb-1">Permanent drivers belong on a vehicle. Temporary drop-off contacts belong on the visit.</p>
         @forelse ($vehicleAssignments as $assignment)
             <div class="d-flex flex-wrap align-items-center gap-2 border rounded px-2 py-1 mb-1 small" data-contact-assignment="{{ $assignment->id }}">
@@ -99,7 +99,7 @@
         x-data="{ role: '{{ CustomerContactRole::Primary->value }}' }"
     >
         @csrf
-        <div class="subheader mb-2">Add a contact</div>
+        <div class="subheader mb-2">Add a Contact</div>
         <div class="row g-2">
             <div class="col-12 col-md-5">
                 @include('operations.directory.partials.ro-picker', ['type' => 'person', 'field' => 'person_id', 'label' => 'Contact', 'placeholder' => 'Search people or create new'])
@@ -115,7 +115,7 @@
             <div class="col-12 col-md-4" x-show="role === '{{ CustomerContactRole::Driver->value }}'" x-cloak>
                 <label class="form-label" for="contact-vehicle-{{ $submitMode }}">Vehicle</label>
                 <select class="form-select" name="vehicle_id" id="contact-vehicle-{{ $submitMode }}" :disabled="role !== '{{ CustomerContactRole::Driver->value }}'">
-                    <option value="">Select vehicle</option>
+                    <option value="">Select Vehicle</option>
                     @foreach ($contactVehicles as $contactVehicle)
                         <option value="{{ $contactVehicle->id }}" @selected((int) $currentVehicleId === (int) $contactVehicle->id)>
                             {{ $contactVehicle->display_name }}
@@ -127,9 +127,9 @@
         <div class="d-flex align-items-center gap-3 mt-2">
             <label class="form-check mb-0">
                 <input class="form-check-input" type="checkbox" name="is_default" value="1">
-                <span class="form-check-label small">Default for this role</span>
+                <span class="form-check-label small">Default for This Role</span>
             </label>
-            <button type="submit" class="btn btn-primary btn-sm ms-auto">Add contact</button>
+            <button type="submit" class="btn btn-primary btn-sm ms-auto">Add Contact</button>
         </div>
     </form>
 </div>

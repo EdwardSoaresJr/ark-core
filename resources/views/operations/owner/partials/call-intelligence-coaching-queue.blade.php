@@ -3,11 +3,11 @@
         <div class="card-status-top bg-yellow"></div>
         <div class="card-header">
             <div>
-                <h3 class="card-title">Most needed coaching</h3>
+                <h3 class="card-title">Most Needed Coaching</h3>
                 <div class="card-subtitle">Pinned follow-ups stay at top. Remaining slots ranked by coaching priority, empathy gaps, and missed upsells.</div>
             </div>
             <div class="card-actions">
-                <a href="{{ route('operations.owner.call-intelligence', array_merge($filters, ['analysis' => 'coaching'])) }}">View all coaching</a>
+                <a href="{{ route('operations.owner.call-intelligence', array_merge($filters, ['analysis' => 'coaching'])) }}">View All Coaching</a>
             </div>
         </div>
 
@@ -55,7 +55,7 @@
                                 @if ($row['coaching_pdf_url'])
                                     <a href="{{ $row['coaching_pdf_url'] }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm">Handout</a>
                                 @endif
-                                <a href="{{ $row['show_url'] }}?{{ http_build_query($filters) }}" class="btn btn-sm btn-primary">{{ $row['open_label'] ?? 'Open call' }}</a>
+                                <a href="{{ $row['show_url'] }}?{{ http_build_query($filters) }}" class="btn btn-sm btn-primary">{{ $row['open_label'] ?? 'Open Call' }}</a>
                             </div>
                         </div>
                     </div>

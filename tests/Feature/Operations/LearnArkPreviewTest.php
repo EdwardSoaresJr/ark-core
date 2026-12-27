@@ -17,7 +17,7 @@ test('learn preview returns article json for authorized staff', function () {
         ->assertOk()
         ->assertJsonPath('role', 'admin')
         ->assertJsonPath('slug', 'comms-health-check')
-        ->assertJsonPath('title', 'Communications health check')
+        ->assertJsonPath('title', 'Communications Health Check')
         ->assertJsonStructure(['summary', 'section_label', 'html', 'arkademy_url']);
 });
 
@@ -37,7 +37,7 @@ test('learn preview denies articles outside staff visibility', function () {
 test('learn preview html rewrites internal guide links for modal navigation', function () {
     $html = LearnArkPreviewHtml::render('admin', [
         'slug' => 'getting-started',
-        'title' => 'Admin overview',
+        'title' => 'Admin Overview',
         'summary' => 'Shop settings and staff.',
         'view' => 'operations.learn.admin.getting-started',
     ]);

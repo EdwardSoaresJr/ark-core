@@ -1,4 +1,4 @@
-@props(['message', 'ui' => 'tabler'])
+@props(['message'])
 
 @php
     use App\Ark\Operations\Communications\OperationalCommunicationChannel;
@@ -47,24 +47,6 @@
     $occurredLabel = $message->occurred_at?->timezone(config('app.display_timezone'))->format('M j, g:i A');
 @endphp
 
-@if ($ui === 'legacy')
-    <div {{ $attributes->class(['px-3 py-2.5 text-xs leading-5 text-slate-700']) }} data-conversation-message-id="{{ $message->id }}">
-        <div class="mb-1 flex flex-wrap items-center gap-2">
-            <span class="ops-state-pill {{ $typePillClass }}">{{ $typePill }}</span>
-            <span class="text-[11px] font-semibold text-slate-400">
-                {{ $occurredLabel }}
-            </span>
-        </div>
-        <p class="text-sm font-black text-slate-950">
-            {{ $message->participant->displayLabel() }}
-            <span class="font-semibold text-slate-500">· {{ $message->direction->label() }}</span>
-        </p>
-        @if (filled($message->body) && $message->body !== '(attachment)')
-            <p class="mt-1 text-sm leading-5 text-slate-700">{{ $message->body }}</p>
-        @endif
-        @include('operations.conversations.partials.message-attachments', ['message' => $message])
-    </div>
-@else
     {{-- Server-rendered messages (ConversationMessageRenderer) pass legacy Tailwind classes; this row sets its own. --}}
     <div {{ $attributes->except('class') }} class="px-3 py-2 border-bottom" data-conversation-message-id="{{ $message->id }}">
         <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
@@ -80,4 +62,3 @@
         @endif
         @include('operations.conversations.partials.message-attachments', ['message' => $message, 'mediaUi' => 'tabler'])
     </div>
-@endif

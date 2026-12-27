@@ -69,8 +69,8 @@ test('repairs rows show date, mileage, number, status, summary, totals, and link
         ->toContain('61,000 mi')
         ->toContain('data-history-total')
         ->toContain('Prior service')
-        ->toContain('View estimate')->toContain('Print estimate')
-        ->toContain('View invoice')->toContain('Print invoice')
+        ->toContain('View Estimate')->toContain('Print Estimate')
+        ->toContain('View Invoice')->toContain('Print Invoice')
         ->toContain(route('operations.repair-orders.estimate-documents.show', [$prior, $invoice]))
         ->toContain('Rear pad labor')->toContain('$260.00')
         ->toContain('Mileage in 61,000')->toContain('out 61,010')
@@ -195,7 +195,7 @@ test('a new vehicle note is created and linked to the current repair order in on
     expect(ScopedNote::query()->count())->toBe(2)->and(ScopedNoteLink::query()->count())->toBe(1);
 
     $html = overlayJson($this, $current, ['tab' => 'notes'])['html'];
-    expect($html)->toContain('Wheel locks in glovebox.')->toContain('Vehicle-only note.')->toContain('On this RO');
+    expect($html)->toContain('Wheel locks in glovebox.')->toContain('Vehicle-only note.')->toContain('On This RO');
 
     // Selecting an existing vehicle note and linking it is a separate, idempotent action.
     $vehicleOnly = ScopedNote::query()->where('body', 'Vehicle-only note.')->sole();

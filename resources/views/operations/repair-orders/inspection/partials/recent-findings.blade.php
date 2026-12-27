@@ -1,6 +1,6 @@
 <section class="ops-inspection-recent" aria-labelledby="recent-findings-heading">
     <div class="ops-inspection-recent__head">
-        <h2 id="recent-findings-heading" class="ops-inspection-recent__title">Recent findings</h2>
+        <h2 id="recent-findings-heading" class="ops-inspection-recent__title">Recent Findings</h2>
         @if ($has_recorded_findings)
             <span class="ops-inspection-recent__count">{{ $total_recorded_finding_count ?? count($recent_finding_rows) }}</span>
         @endif

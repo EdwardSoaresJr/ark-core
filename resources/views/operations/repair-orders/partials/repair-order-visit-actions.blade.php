@@ -1,5 +1,5 @@
 {{-- The RO editor's top bar actions. Paperwork is in the sticky footer (RepairOrderFooterProjection), so it is not repeated here. --}}
-<div class="btn-list flex-nowrap" role="group" aria-label="Repair order commands" data-ro-command-actions>
+<div class="btn-list flex-nowrap" role="group" aria-label="Repair Order Commands" data-ro-command-actions>
     @unless ($isTerminal ?? false)
         @if ($canAuthorRepairOrder ?? false)
             <button

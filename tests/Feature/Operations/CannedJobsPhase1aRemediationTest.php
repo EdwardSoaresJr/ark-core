@@ -223,7 +223,7 @@ test('create-only review confirmation is required and a bare review flag cannot 
     $this->actingAs($creator)
         ->post(route('operations.canned-jobs.store'), remediationCreatePayload(['review_confirmed' => '1']))
         ->assertOk()
-        ->assertSee('Review canned job');
+        ->assertSee('Review Canned Job');
 
     expect(WorkTemplate::query()->where('title', 'Create only job')->exists())->toBeFalse();
 

@@ -12,7 +12,7 @@
     <div class="card card-sm mb-3">
         <div class="card-header">
             <div>
-                <h4 class="card-title">Shop Board lanes</h4>
+                <h4 class="card-title">Shop Board Lanes</h4>
                 <div class="card-subtitle">These are the workflow lanes on the Shop Board. Rename, reorder, and recolor them. Lane color is visual identity - it is not ARK attention.</div>
             </div>
         </div>
@@ -75,7 +75,7 @@
     <div class="card card-sm">
         <div class="card-header">
             <div>
-                <h4 class="card-title">Add lane</h4>
+                <h4 class="card-title">Add Lane</h4>
                 <div class="card-subtitle">Add another shop board, then assign statuses to it below.</div>
             </div>
         </div>
@@ -103,7 +103,7 @@
                     ])
                 </div>
                 <div class="col-12 col-md-3 d-grid d-md-flex justify-content-md-end">
-                    <button type="submit" class="btn btn-primary">Save Shop Board lanes</button>
+                    <button type="submit" class="btn btn-primary">Save Shop Board Lanes</button>
                 </div>
             </div>
             @error('create.name')

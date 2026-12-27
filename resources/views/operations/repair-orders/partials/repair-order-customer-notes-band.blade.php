@@ -17,9 +17,9 @@
         :aria-expanded="open"
         aria-controls="ro-customer-notes"
     >
-        <span class="subheader text-warning flex-shrink-0">Customer notes</span>
+        <span class="subheader text-warning flex-shrink-0">Customer Notes</span>
         <span class="small text-truncate flex-fill text-reset" x-show="! open">{{ $notesPreview }}</span>
-        <span class="small flex-shrink-0 ms-auto" x-text="open ? 'Hide notes' : 'Show notes'">Show notes</span>
+        <span class="small flex-shrink-0 ms-auto" x-text="open ? 'Hide notes' : 'Show notes'">Show Notes</span>
     </button>
     <div id="ro-customer-notes" x-show="open" x-cloak class="px-3 pb-3 pt-2 border-top">
         <p class="small mb-0" style="white-space: pre-line">{{ $customerNotes }}</p>

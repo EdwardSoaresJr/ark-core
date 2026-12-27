@@ -3,10 +3,10 @@
         layout="focused"
         :title="$dealerQuote->sourceHeadline()"
         pretitle="Dealer Quote"
-        actions-label="Dealer quote commands"
+        actions-label="Dealer Quote Commands"
     >
         <x-slot:actions>
-            <x-tabler.page-action :href="route('operations.repair-orders.show', $repairOrder).'#estimate-lines'" icon="arrow-left" label="Back to estimate" />
+            <x-tabler.page-action :href="route('operations.repair-orders.show', $repairOrder).'#estimate-lines'" icon="arrow-left" label="Back to Estimate" />
             @if ($dealerQuote->hasOriginalDocument())
                 <x-tabler.page-action
                     :href="route('operations.repair-orders.dealer-quotes.download', [$repairOrder, $dealerQuote])"
@@ -28,7 +28,7 @@
                         <div class="datagrid-content">{{ $dealerQuote->supplier_name ?: '-' }}</div>
                     </div>
                     <div class="datagrid-item">
-                        <div class="datagrid-title">Quote number</div>
+                        <div class="datagrid-title">Quote Number</div>
                         <div class="datagrid-content">{{ $dealerQuote->quote_number ?: '-' }}</div>
                     </div>
                     <div class="datagrid-item">
@@ -40,11 +40,11 @@
                         <div class="datagrid-content text-break">{{ $dealerQuote->vin ?: '-' }}</div>
                     </div>
                     <div class="datagrid-item">
-                        <div class="datagrid-title">Captured by</div>
+                        <div class="datagrid-title">Captured By</div>
                         <div class="datagrid-content">{{ $dealerQuote->capturedBy?->name ?: '-' }}</div>
                     </div>
                     <div class="datagrid-item">
-                        <div class="datagrid-title">Captured at</div>
+                        <div class="datagrid-title">Captured At</div>
                         <div class="datagrid-content">{{ $dealerQuote->captured_at?->timezone(config('app.timezone'))->format('M j, Y g:i A') ?: '-' }}</div>
                     </div>
                 </div>
@@ -53,7 +53,7 @@
 
         <div class="card" data-dealer-quote-lines>
             <div class="card-header">
-                <h3 class="card-title">Quote lines</h3>
+                <h3 class="card-title">Quote Lines</h3>
             </div>
             <div class="table-responsive">
                 <table class="table card-table table-vcenter">

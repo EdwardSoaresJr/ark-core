@@ -38,7 +38,7 @@
                 :action="route('operations.customers.search')"
                 :query="$query"
                 placeholder="Name, phone, email, plate, or VIN"
-                label="Search customers"
+                label="Search Customers"
                 :clear-url="$clearUrl"
                 :has-filters="$hasFilters ?? false"
                 :active-filter-count="$activeFilterCount"
@@ -63,7 +63,7 @@
                 <div class="col-12 col-md-4 col-xxl-auto">
                     <label for="customer-type" class="form-label">Type</label>
                     <select id="customer-type" name="type" class="form-select">
-                        <option value="">Any type</option>
+                        <option value="">Any Type</option>
                         @foreach ($customerTypes as $customerType)
                             <option value="{{ $customerType['name'] }}" @selected(($selectedType ?? '') === $customerType['name'])>{{ $customerType['name'] }}</option>
                         @endforeach
@@ -82,7 +82,7 @@
             </x-tabler.search-filters>
 
             <x-tabler.collection-summary title="Customers" :paginator="$customers" :has-filters="$hasFilters ?? false" :clear-url="$clearUrl">
-                <x-tabler.layout-toggle :mode="$collectionLayoutMode" aria-label="Customers layout" class="ms-md-2" />
+                <x-tabler.layout-toggle :mode="$collectionLayoutMode" aria-label="Customers Layout" class="ms-md-2" />
             </x-tabler.collection-summary>
 
             @if ($customers->isEmpty())
@@ -101,7 +101,7 @@
                                 :sort="$collectionSort"
                                 :route-name="$routeName"
                                 :filter-query="$filterQuery"
-                                label="Sort customers"
+                                label="Sort Customers"
                                 :columns="['name' => 'Customer', 'phone' => 'Phone', 'email' => 'Email', 'type' => 'Type', 'vehicles' => 'Vehicles', 'updated' => 'Updated']"
                             />
                         </x-slot:sort>

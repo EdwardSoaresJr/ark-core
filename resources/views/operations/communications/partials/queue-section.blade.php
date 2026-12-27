@@ -8,18 +8,25 @@
     $count = $count ?? null;
 @endphp
 
-<div class="ops-board-shell">
-    <x-operations.queue-band-header
-        variant="section"
-        :label="$title"
-        :description="$note"
-        :count="$count"
-    />
+<div class="card mb-3">
+    <div class="card-header">
+        <div>
+            <h3 class="card-title">
+                {{ $title }}
+                @if ($count !== null && (int) $count > 0)
+                    <span class="badge bg-secondary-lt ms-1">{{ $count }}</span>
+                @endif
+            </h3>
+            @if (filled($note))
+                <div class="card-subtitle">{{ $note }}</div>
+            @endif
+        </div>
+    </div>
 
     @if ($rows === [])
-        <p class="px-3 py-3 text-sm text-slate-600">{{ $empty }}</p>
+        <div class="card-body text-secondary">{{ $empty }}</div>
     @else
-        <ul class="divide-y divide-slate-100">
+        <ul class="list-group list-group-flush">
             @foreach ($rows as $row)
                 @include('operations.communications.partials.queue-row', [
                     'row' => $row,

@@ -1,7 +1,7 @@
 <section class="card" data-call-coaching-debrief>
     <div class="card-header">
         <div>
-            <h3 class="card-title">Coaching debrief</h3>
+            <h3 class="card-title">Coaching Debrief</h3>
             <div class="card-subtitle">Log what you discussed with the team member. Saved to their coaching profile - owner-only, not visible to advisors.</div>
         </div>
     </div>
@@ -13,7 +13,7 @@
         <form method="POST" action="{{ route('operations.owner.call-intelligence.coaching-log.store', $row['id']) }}">
             @csrf
             <div class="mb-3">
-                <label class="form-label" for="coaching-staff-user-id">Discussed with</label>
+                <label class="form-label" for="coaching-staff-user-id">Discussed With</label>
                 <select id="coaching-staff-user-id" name="staff_user_id" required @class(['form-select', 'is-invalid' => $errors->has('staff_user_id')])>
                     @foreach ($coachingStaffOptions as $staffMember)
                         <option value="{{ $staffMember->id }}" @selected(old('staff_user_id', $defaultCoachingStaffUserId) == $staffMember->id)>
@@ -26,7 +26,7 @@
                 @enderror
             </div>
             <div class="mb-3">
-                <label class="form-label" for="coaching-notes">How coaching went</label>
+                <label class="form-label" for="coaching-notes">How Coaching Went</label>
                 <textarea
                     id="coaching-notes"
                     name="notes"
@@ -44,13 +44,13 @@
                 <input type="hidden" name="complete_follow_up" value="0">
                 <label class="form-check mb-3">
                     <input type="checkbox" name="complete_follow_up" value="1" checked class="form-check-input">
-                    <span class="form-check-label">Clear pinned follow-up after saving</span>
+                    <span class="form-check-label">Clear Pinned Follow-up After Saving</span>
                 </label>
             @endif
             <div class="btn-list align-items-center">
-                <button type="submit" class="btn btn-primary">Save coaching debrief</button>
+                <button type="submit" class="btn btn-primary">Save Coaching Debrief</button>
                 @if ($defaultCoachingStaffUserId)
-                    <a href="{{ route('operations.owner.staff.coaching', $defaultCoachingStaffUserId) }}" class="btn btn-ghost-secondary">View team member coaching history</a>
+                    <a href="{{ route('operations.owner.staff.coaching', $defaultCoachingStaffUserId) }}" class="btn btn-ghost-secondary">View Team Member Coaching History</a>
                 @endif
             </div>
         </form>

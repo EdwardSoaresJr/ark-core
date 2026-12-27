@@ -46,8 +46,8 @@
             <input type="hidden" name="scope_id" value="{{ $scopeId }}">
             <textarea name="body" class="form-control form-control-sm mb-2" rows="2" maxlength="5000" required placeholder="Add an internal note"></textarea>
             <div class="d-flex align-items-center gap-3">
-                <label class="form-check mb-0"><input class="form-check-input" type="checkbox" name="pinned" value="1"><span class="form-check-label small">Pin</span></label>
-                <button class="btn btn-sm btn-primary ms-auto">Add note</button>
+                <label class="form-check mb-0"><input class="form-check-input" type="checkbox" name="pinned" value="1"><span class="form-check-label small">PIN</span></label>
+                <button class="btn btn-sm btn-primary ms-auto">Add Note</button>
             </div>
         </form>
     @endif

@@ -31,7 +31,7 @@
     </div>
     @if (count($operationalTruth['drilldown']) > 0)
         <div class="card-body border-top py-2">
-            <div class="subheader">Drill-down</div>
+            <div class="subheader">Drill-Down</div>
         </div>
         <div class="table-responsive">
             <table class="table table-vcenter card-table">
@@ -93,7 +93,7 @@
     </div>
     @if (count($approvalMomentum['drilldown']) > 0)
         <div class="card-body border-top py-2">
-            <div class="subheader">Drill-down</div>
+            <div class="subheader">Drill-Down</div>
         </div>
         <div class="table-responsive">
             <table class="table table-vcenter card-table">

@@ -48,7 +48,7 @@ test('standalone communications settings are refused; hosted email still has no 
                 'communications-tab' => 'email',
             ]))
             ->assertOk()
-            ->assertSee('Customer email')
+            ->assertSee('Customer Email')
             ->assertDontSee('Connect ARK Email', false)
             ->assertDontSee('Disconnect ARK Email', false)
             ->assertDontSee('action="'.route('operations.settings.shop.email.ark-mail.enable').'"', false)

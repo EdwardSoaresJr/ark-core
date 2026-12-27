@@ -12,9 +12,7 @@
                     <a href="{{ url()->previous() }}" class="btn btn-primary">
                         Review Latest State
                     </a>
-                    <a href="{{ route('operations.index') }}" class="btn">
-                        Return To Queue
-                    </a>
+                    <a href="{{ route('operations.index') }}" class="btn">Return to Queue</a>
                 </div>
             </div>
         </div>

@@ -50,7 +50,7 @@
         <div class="col-12 col-sm-4">
             <div class="card card-sm h-100">
                 <div class="card-body">
-                    <div class="subheader">Repair approved</div>
+                    <div class="subheader">Repair Approved</div>
                     <div class="h3 mb-0 mt-1 ark-money">{{ $diagnosticRepairFollowThrough['repair_follow_through'] }}</div>
                 </div>
             </div>
@@ -58,7 +58,7 @@
         <div class="col-12 col-sm-4">
             <div class="card card-sm h-100">
                 <div class="card-body">
-                    <div class="subheader">Follow-through rate</div>
+                    <div class="subheader">Follow-Through Rate</div>
                     <div class="h3 mb-0 mt-1 ark-money">{{ $diagnosticRepairFollowThrough['rate_label'] }}</div>
                 </div>
             </div>

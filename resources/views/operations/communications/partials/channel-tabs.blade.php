@@ -5,7 +5,7 @@
 
 <nav
     class="ops-comms-channel-tabs"
-    aria-label="Filter communications by channel"
+    aria-label="Filter Communications by Channel"
 >
     @foreach ($comms_channel_tabs as $tab)
         <a

@@ -1,8 +1,8 @@
 <x-operations.app title="Operational Observations" ui="tabler">
     <x-tabler.page
         layout="fluid"
-        pretitle="Observation layer"
-        title="Operational observations"
+        pretitle="Observation Layer"
+        title="Operational Observations"
         subtitle="Admin debug view - observations derived from timeline events. Not pressure. Not tasks. No authority writes."
     >
         <x-slot:actions>
@@ -35,7 +35,7 @@
                                 <th>Source</th>
                                 <th>Entity</th>
                                 <th>Age</th>
-                                <th>Source events</th>
+                                <th>Source Events</th>
                                 <th>Metadata</th>
                             </tr>
                         </thead>

@@ -32,7 +32,7 @@ test('platform connection without voice service keeps core hours settings', func
             'communications-tab' => 'hours',
         ]))
         ->assertOk()
-        ->assertSee('Call hours')
+        ->assertSee('Call Hours')
         ->assertDontSee('This phone control moved to ARK Cloud', false)
         ->assertDontSee('Phone settings are managed in ARK Cloud', false);
 });
@@ -74,7 +74,7 @@ test('unavailable voice status keeps core phone settings', function (): void {
             'communications-tab' => 'ring',
         ]))
         ->assertOk()
-        ->assertSee('Call routing')
+        ->assertSee('Call Routing')
         ->assertDontSee('This phone control moved to ARK Cloud', false);
 });
 
@@ -88,7 +88,7 @@ test('entitled voice without runtime ownership keeps core hours settings', funct
             'communications-tab' => 'hours',
         ]))
         ->assertOk()
-        ->assertSee('Call hours')
+        ->assertSee('Call Hours')
         ->assertSee('Weekly open/closed comes from Business Hours', false)
         ->assertSee(route('operations.settings.shop.edit', ['section' => 'hours']), false)
         ->assertDontSee('name="telephony_call_flow[weekly_hours][monday][open]"', false)
@@ -140,7 +140,7 @@ test('missing voice runtime owner keeps core phone settings', function (): void 
             'communications-tab' => 'hours',
         ]))
         ->assertOk()
-        ->assertSee('Call hours')
+        ->assertSee('Call Hours')
         ->assertDontSee('Phone settings are managed in ARK Cloud', false);
 });
 
@@ -219,7 +219,7 @@ test('recording core ownership after rollback restores hours settings', function
             'communications-tab' => 'hours',
         ]))
         ->assertOk()
-        ->assertSee('Call hours')
+        ->assertSee('Call Hours')
         ->assertDontSee('Phone settings are managed in ARK Cloud', false);
 });
 

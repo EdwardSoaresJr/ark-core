@@ -193,7 +193,7 @@
                         :disabled="busy || !terminalCancelUrl"
                         @click="cancelTerminal()"
                     >
-                        Cancel terminal
+                        Cancel Terminal
                     </button>
                     </div>
                 </div>
@@ -212,7 +212,7 @@
                                 @csrf
                                 @method('PATCH')
                                 <input type="hidden" name="processor" value="{{ $recoveryProcessor['id'] }}">
-                                <button type="submit" class="btn btn-outline-primary btn-sm">Use {{ $recoveryProcessor['label'] }} for future payments</button>
+                                <button type="submit" class="btn btn-outline-primary btn-sm">Use {{ $recoveryProcessor['label'] }} For Future Payments</button>
                             </form>
                         @endif
                     @elseif (! $captureReady && ($financial['canTakePaymentCapture'] ?? false) && filled($readiness['message'] ?? null))
@@ -228,12 +228,12 @@
                             <form method="POST" action="{{ $attempt['reconcileUrl'] }}" class="border rounded p-2" data-payment-reconcile>
                                 @csrf
                                 <p class="small mb-2">Card capture {{ $attempt['publicId'] }} needs reconciliation. Do not collect this amount again until the processor outcome is confirmed.</p>
-                                <button type="submit" class="btn btn-outline-secondary btn-sm">Check processor outcome</button>
+                                <button type="submit" class="btn btn-outline-secondary btn-sm">Check Processor Outcome</button>
                                 @can(\App\Ark\Runtime\Authorization\ArkCapability::FinancialManage->value)
-                                    <label class="form-label small mt-2">If the processor collected more than is due</label>
+                                    <label class="form-label small mt-2">If the Processor Collected More Than Is Due</label>
                                     <select name="disposition" class="form-select form-select-sm">
-                                        <option value="keep_credit">Keep excess as account credit</option>
-                                        <option value="refund">Hold excess for refund review</option>
+                                        <option value="keep_credit">Keep Excess as Account Credit</option>
+                                        <option value="refund">Hold Excess for Refund Review</option>
                                     </select>
                                 @endcan
                             </form>
@@ -264,7 +264,7 @@
                         @endforeach
                     </div>
 
-                    <div class="d-flex flex-wrap gap-2" role="group" aria-label="Payment method">
+                    <div class="d-flex flex-wrap gap-2" role="group" aria-label="Payment Method">
                         <button
                             type="button"
                             class="btn flex-fill"
@@ -282,14 +282,14 @@
                             :aria-pressed="method === 'keyed' && methodAvailability.keyed.available"
                             :aria-disabled="! methodAvailability.keyed.available"
                             @click="selectKeyed()"
-                        >Keyed card</button>
+                        >Keyed Card</button>
                         @if ($canLedger)
                             <button type="button" class="btn flex-fill" :class="method === 'cash' ? 'btn-primary' : 'btn-outline-secondary'" :aria-pressed="method === 'cash'" @click="method = 'cash'">Cash</button>
                         @endif
                     </div>
 
                     @if ($canLedger && $manualMethods !== [])
-                        <div class="d-flex flex-wrap gap-2" role="group" aria-label="Other payment methods">
+                        <div class="d-flex flex-wrap gap-2" role="group" aria-label="Other Payment Methods">
                             @foreach ($manualMethods as $manualMethod)
                                 <button type="button" class="btn flex-fill" :class="method === @js($manualMethod['key']) ? 'btn-primary' : 'btn-outline-secondary'" :aria-pressed="method === @js($manualMethod['key'])" @click="method = @js($manualMethod['key'])">{{ $manualMethod['label'] }}</button>
                             @endforeach
@@ -309,16 +309,16 @@
                             :disabled="transactionBound()"
                             :aria-expanded="paidDateOpen"
                         >
-                            Payment date <span class="ms-1" x-text="paidDateLabel()">{{ $paidDateTodayLabel }}</span>
+                            Payment Date <span class="ms-1" x-text="paidDateLabel()">{{ $paidDateTodayLabel }}</span>
                         </button>
                         <div class="card card-sm mt-1" style="width: 16rem" x-show="isLedgerMethod() && paidDateOpen" x-cloak>
                             <div class="card-body p-2">
                                 <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
-                                    <button type="button" class="btn btn-sm btn-icon btn-ghost-secondary" aria-label="Previous month" @click="shiftCalendar(-1)">
+                                    <button type="button" class="btn btn-sm btn-icon btn-ghost-secondary" aria-label="Previous Month" @click="shiftCalendar(-1)">
                                         <x-tabler.icon name="arrow-left" />
                                     </button>
                                     <span class="small fw-bold" x-text="calendarTitle()"></span>
-                                    <button type="button" class="btn btn-sm btn-icon btn-ghost-secondary" aria-label="Next month" @click="shiftCalendar(1)" :disabled="!canShiftCalendar(1)">
+                                    <button type="button" class="btn btn-sm btn-icon btn-ghost-secondary" aria-label="Next Month" @click="shiftCalendar(1)" :disabled="!canShiftCalendar(1)">
                                         <x-tabler.icon name="arrow-right" />
                                     </button>
                                 </div>
@@ -366,7 +366,7 @@
                             @endphp
                             @if ($showProcessorChoice)
                                 <label class="d-block mb-2">
-                                    <span class="form-label">Card processor for this payment</span>
+                                    <span class="form-label">Card Processor for This Payment</span>
                                     <select name="processor" class="form-select" data-payment-processor-choice @change="selectProcessor($event.target.value)">
                                         @foreach ($processorChoices as $choice)
                                             <option value="{{ $choice['id'] }}" @selected($selectedProcessor === $choice['id'])>
@@ -387,16 +387,16 @@
                                     {{-- The transparent select over the display keeps native keyboard and touch selection; the display adds the device id line. --}}
                                     <span class="form-select position-relative d-block" data-payment-reader-control>
                                         <span class="d-block" aria-hidden="true" data-payment-reader-display>
-                                            <span class="d-block text-truncate fw-medium" x-text="readerDisplay().primary">Choose a reader</span>
+                                            <span class="d-block text-truncate fw-medium" x-text="readerDisplay().primary">Choose a Reader</span>
                                             <span class="d-block text-truncate small text-secondary font-monospace" x-text="readerDisplay().secondary"></span>
                                         </span>
                                         <select class="position-absolute top-0 start-0 w-100 h-100 opacity-0" style="cursor: pointer" x-model="deviceRef" @change="rememberReader()" data-payment-reader-select>
-                                        <option value="" :selected="deviceRef === ''">Choose a reader</option>
+                                        <option value="" :selected="deviceRef === ''">Choose a Reader</option>
                                         @foreach ($readers as $reader)
                                             @if ($reader['available'])
                                                 <option value="{{ $reader['device_ref'] }}" data-payment-reader-label="{{ $reader['label'] }}">{{ $reader['label'] }}</option>
                                             @else
-                                                <option value="{{ $reader['device_ref'] }}" data-payment-reader-label="{{ $reader['label'] }}" disabled>{{ $reader['label'] }} (offline)</option>
+                                                <option value="{{ $reader['device_ref'] }}" data-payment-reader-label="{{ $reader['label'] }}" disabled>{{ $reader['label'] }} (Offline)</option>
                                             @endif
                                         @endforeach
                                         </select>
@@ -414,8 +414,8 @@
                                 class="btn btn-primary btn-lg w-100 mt-3"
                                 :disabled="busy || !amountCanSubmit() || (method === 'terminal' && !selectedReader())"
                             >
-                                <span x-show="method === 'terminal'" x-text="presentToReaderLabel(amount)" data-payment-reader-button>Present to reader</span>
-                                <span x-show="method === 'keyed'" x-text="'Take $' + amount">Take payment</span>
+                                <span x-show="method === 'terminal'" x-text="presentToReaderLabel(amount)" data-payment-reader-button>Present to Reader</span>
+                                <span x-show="method === 'keyed'" x-text="'Take $' + amount">Take Payment</span>
                             </button>
                         </form>
                     @endif
@@ -447,7 +447,7 @@
                                 @if ($financial['canRecordPayment'] ?? false)
                                     <span x-text="'Record $' + amount">Record Payment</span>
                                 @else
-                                    <span x-text="method === 'cash' ? ('Record $' + amount + ' cash') : ('Record $' + amount)">Record deposit in ledger</span>
+                                    <span x-text="method === 'cash' ? ('Record $' + amount + ' cash') : ('Record $' + amount)">Record Deposit in Ledger</span>
                                 @endif
                             </button>
                         </form>
@@ -472,18 +472,18 @@
             <button type="button" class="ops-workspace-modal__backdrop" aria-label="Close" @click="closeAvailabilityDialog()"></button>
             <div class="card shadow-lg position-relative mx-3" style="max-width: 28rem; width: 100%" @click.stop>
                 <div class="card-header">
-                    <h3 id="ark-pay-availability-title-{{ $repairOrder->getKey() }}" class="card-title mb-0" x-text="availabilityDialogTitle">Payment method unavailable</h3>
+                    <h3 id="ark-pay-availability-title-{{ $repairOrder->getKey() }}" class="card-title mb-0" x-text="availabilityDialogTitle">Payment Method Unavailable</h3>
                     <button type="button" class="btn-close ms-auto" aria-label="Close" @click="closeAvailabilityDialog()"></button>
                 </div>
                 <div class="card-body d-flex flex-column gap-3">
                     <p class="mb-0" x-text="availabilityDialogBody"></p>
                     <div class="d-flex flex-wrap gap-2 justify-content-end">
-                        <button type="button" class="btn btn-outline-secondary" @click="closeAvailabilityDialog()" x-text="availabilityDialogSecondaryLabel">Not now</button>
+                        <button type="button" class="btn btn-outline-secondary" @click="closeAvailabilityDialog()" x-text="availabilityDialogSecondaryLabel">Not Now</button>
                         <template x-if="availabilityDialogLearnMoreUrl">
-                            <a class="btn btn-outline-primary" :href="availabilityDialogLearnMoreUrl" target="_blank" rel="noopener noreferrer" x-text="availabilityDialogLearnMoreLabel">Learn more</a>
+                            <a class="btn btn-outline-primary" :href="availabilityDialogLearnMoreUrl" target="_blank" rel="noopener noreferrer" x-text="availabilityDialogLearnMoreLabel">Learn More</a>
                         </template>
                         <template x-if="availabilityDialogPrimaryUrl">
-                            <a class="btn btn-primary" :href="availabilityDialogPrimaryUrl" x-text="availabilityDialogPrimaryLabel">Get started with ARK Pay</a>
+                            <a class="btn btn-primary" :href="availabilityDialogPrimaryUrl" x-text="availabilityDialogPrimaryLabel">Get Started with ARK Pay</a>
                         </template>
                     </div>
                 </div>

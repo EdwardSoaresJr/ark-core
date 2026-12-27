@@ -22,6 +22,14 @@ trait NormalizesShopPartsMatrices
             'parts_matrices.*.rows.*.max_cost' => ['nullable', 'numeric', 'min:0', 'max:999999.99'],
             'parts_matrices.*.rows.*.markup_percentage' => ['required', 'numeric', 'min:0', 'max:9999.99'],
             'parts_matrices.*.rows.*.sort_order' => ['required', 'integer', 'min:0', 'max:999'],
+            'parts_matrices.*.pricing_method' => ['nullable', 'string', 'max:40'],
+            'parts_matrices.*.target_gross_margin' => ['nullable', 'numeric', 'min:0', 'max:99.99'],
+            'parts_matrices.*.progressive_points' => ['nullable', 'array', 'max:30'],
+            'parts_matrices.*.progressive_points.*.cost' => ['nullable', 'numeric', 'min:0', 'max:999999.99'],
+            'parts_matrices.*.progressive_points.*.sell' => ['nullable', 'numeric', 'min:0', 'max:999999.99'],
+            'parts_matrices.*.gross_profit_adjustment' => ['nullable', 'numeric', 'min:50', 'max:150'],
+            'parts_matrices.*.extrapolation' => ['nullable', 'string', 'max:40'],
+            'parts_matrices.*.pricing_revision' => ['nullable', 'integer', 'min:1', 'max:999999'],
         ];
     }
 
@@ -56,6 +64,7 @@ trait NormalizesShopPartsMatrices
                         ->sortBy(fn (array $row): float => (float) $row['min_cost'])
                         ->values()
                         ->all(),
+                    ...\App\Ark\Operations\PartsPricing\PartsPricingConfiguration::methodFields($matrix),
                 ];
             })
             ->sortBy(fn (array $matrix): string => mb_strtolower($matrix['name']))

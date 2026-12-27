@@ -9,7 +9,7 @@
     <section class="card">
         <div class="card-header">
             <div>
-                <h2 class="card-title">Step 1 · Name a station</h2>
+                <h2 class="card-title">Step 1 · Name a Station</h2>
                 <div class="card-subtitle">Where does work happen? Front Counter, Service Desk, Bay 1.</div>
             </div>
         </div>
@@ -18,7 +18,7 @@
             @csrf
             <div class="card-body p-2 p-md-3">
                 <div class="mb-3">
-                    <label class="form-label" for="shop-station-name">Station name</label>
+                    <label class="form-label" for="shop-station-name">Station Name</label>
                     <input
                         id="shop-station-name"
                         type="text"
@@ -40,13 +40,13 @@
                         type="text"
                         name="location_label"
                         value="{{ old('location_label') }}"
-                        placeholder="Front desk"
+                        placeholder="Front Desk"
                         class="form-control"
                     >
                 </div>
             </div>
             <div class="card-footer d-grid d-sm-flex justify-content-sm-end">
-                <button type="submit" class="btn btn-primary">Add station</button>
+                <button type="submit" class="btn btn-primary">Add Station</button>
             </div>
         </form>
     </section>
@@ -61,7 +61,7 @@
 @if (auth()->user()?->is_master_admin)
     <details class="card" @if ($errors->any()) open @endif>
         <summary class="card-header">
-            <span class="card-title">Manual device entry (support)</span>
+            <span class="card-title">Manual Device Entry (Support)</span>
         </summary>
         <div class="card-body p-2 p-md-3">
             @include('operations.shop.communications.partials.add-device-form', ['shop' => $shop, 'workstation' => null])

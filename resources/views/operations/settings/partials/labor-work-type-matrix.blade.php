@@ -23,7 +23,7 @@
 >
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
         <div>
-            <h3 class="mb-1">Labor rate matrix</h3>
+            <h3 class="mb-1">Labor Rate Matrix</h3>
             <p class="text-secondary small mb-0">
                 Select a work type, then set hourly rates, billing minimums, and rounding for each billing class.
                 Mechanical is the Default Work Type. Changes apply to new repair orders only. Use $0.00 for no charge.
@@ -76,15 +76,15 @@
                         class="btn btn-ghost-secondary btn-icon btn-sm"
                         :aria-expanded="open"
                         aria-haspopup="true"
-                        aria-label="Work type actions"
-                        title="Work type actions"
+                        aria-label="Work Type Actions"
+                        title="Work Type Actions"
                         @click="open = !open"
                     >
                         <x-tabler.icon name="dots" class="icon icon-sm" />
                     </button>
                     <div class="dropdown-menu dropdown-menu-end" :class="{ show: open }" x-show="open" x-cloak>
-                        <button type="button" class="dropdown-item" x-show="selectedWorkTypeMeta()?.can_archive" @click="open = false; archiveSelectedWorkType()">Archive work type</button>
-                        <button type="button" class="dropdown-item text-danger" x-show="selectedWorkTypeMeta()?.can_archive" @click="open = false; deleteSelectedWorkType()">Delete work type</button>
+                        <button type="button" class="dropdown-item" x-show="selectedWorkTypeMeta()?.can_archive" @click="open = false; archiveSelectedWorkType()">Archive Work Type</button>
+                        <button type="button" class="dropdown-item text-danger" x-show="selectedWorkTypeMeta()?.can_archive" @click="open = false; deleteSelectedWorkType()">Delete Work Type</button>
                         <div class="dropdown-item-text text-secondary small" x-show="!selectedWorkTypeMeta()?.can_archive">
                             Choose another default before archiving or deleting this work type.
                         </div>
@@ -143,8 +143,8 @@
                                             data-labor-min-mode
                                         >
                                             <option value="none">None</option>
-                                            <option value="per_line">Per line</option>
-                                            <option value="per_concern">Per concern</option>
+                                            <option value="per_line">Per Line</option>
+                                            <option value="per_concern">Per Concern</option>
                                             <option value="per_ro">Per RO</option>
                                         </select>
                                         <input
@@ -171,10 +171,10 @@
                                         :aria-label="`${selectedWorkTypeLabel()} ${column.label} rounding`"
                                         data-labor-rounding
                                     >
-                                        <option value="exact">No rounding</option>
-                                        <option value="tenth">Round up to 0.1 hr</option>
-                                        <option value="quarter">Round up to 0.25 hr</option>
-                                        <option value="half">Round up to 0.5 hr</option>
+                                        <option value="exact">No Rounding</option>
+                                        <option value="tenth">Round Up to 0.1 Hr</option>
+                                        <option value="quarter">Round Up to 0.25 Hr</option>
+                                        <option value="half">Round Up to 0.5 Hr</option>
                                     </select>
                                 </td>
                                 <td class="py-1 text-end">
@@ -197,16 +197,16 @@
                                                 class="btn btn-ghost-secondary btn-icon btn-sm"
                                                 :aria-expanded="open"
                                                 aria-haspopup="true"
-                                                aria-label="Labor column actions"
-                                                title="Labor column actions"
+                                                aria-label="Labor Column Actions"
+                                                title="Labor Column Actions"
                                                 data-labor-only-column-actions
                                                 @click="open = !open"
                                             >
                                                 <x-tabler.icon name="dots" class="icon icon-sm" />
                                             </button>
                                             <div class="dropdown-menu dropdown-menu-end" :class="{ show: open }" x-show="open" x-cloak>
-                                                <button type="button" class="dropdown-item" @click="open = false; archiveLaborOnlyColumn(column)">Archive column</button>
-                                                <button type="button" class="dropdown-item text-danger" @click="open = false; deleteLaborOnlyColumn(column)">Delete column</button>
+                                                <button type="button" class="dropdown-item" @click="open = false; archiveLaborOnlyColumn(column)">Archive Column</button>
+                                                <button type="button" class="dropdown-item text-danger" @click="open = false; deleteLaborOnlyColumn(column)">Delete Column</button>
                                             </div>
                                         </div>
                                     </template>
@@ -255,16 +255,16 @@
                                             class="btn btn-ghost-secondary btn-icon btn-sm"
                                             :aria-expanded="open"
                                             aria-haspopup="true"
-                                            aria-label="Archived labor column actions"
-                                            title="Archived labor column actions"
+                                            aria-label="Archived Labor Column Actions"
+                                            title="Archived Labor Column Actions"
                                             data-labor-only-column-actions
                                             @click="open = !open"
                                         >
                                             <x-tabler.icon name="dots" class="icon icon-sm" />
                                         </button>
                                         <div class="dropdown-menu dropdown-menu-end" :class="{ show: open }" x-show="open" x-cloak>
-                                            <button type="button" class="dropdown-item" @click="open = false; restoreLaborOnlyColumn(column)">Restore column</button>
-                                            <button type="button" class="dropdown-item text-danger" @click="open = false; deleteLaborOnlyColumn(column)">Delete column</button>
+                                            <button type="button" class="dropdown-item" @click="open = false; restoreLaborOnlyColumn(column)">Restore Column</button>
+                                            <button type="button" class="dropdown-item text-danger" @click="open = false; deleteLaborOnlyColumn(column)">Delete Column</button>
                                         </div>
                                     </div>
                                 </td>

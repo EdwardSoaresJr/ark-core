@@ -2,7 +2,7 @@
     <h3>Operational Report</h3>
     <p><a href="{{ route('operations.reports.operational') }}">Operations → Operational Report</a>. Calm executive pulse - not dashboard theater. Two top-line numbers matter most: <strong>Sales Posted</strong> (revenue recognized) and <strong>Cash Collected</strong> (money in the drawer). They will not always match in the same day - that is normal; reconciliation explains why.</p>
 
-    <h3>Report tabs</h3>
+    <h3>Report Tabs</h3>
     <dl>
         <dt>Operations</dt>
         <dd>Queue pressure, approval momentum, liability, recommendation conversion.</dd>
@@ -47,7 +47,7 @@
         <dd>Ready for pickup but not collected - cash risk.</dd>
     </dl>
 
-    <h3>Financial tab - payments reconciliation</h3>
+    <h3>Financial Tab - Payments Reconciliation</h3>
     <p>Open <a href="{{ route('operations.reports.operational', ['tab' => 'financial']) }}">Operational Report → Financial</a>. The reconciliation block bridges <strong>Cash Collected</strong> to <strong>Sales Posted</strong>:</p>
     <ul>
         <li><strong>Total cashiered</strong> - all payments in range (matches Cash Collected KPI).</li>
@@ -57,19 +57,19 @@
         <li><strong>Legacy carryover excluded</strong> - ROs posted in range but outside Sales Posted scope (opened before reporting floor).</li>
         <li><strong>Reconciled</strong> - should equal Sales Posted when the day foots.</li>
     </ul>
-    <p>Each line expands to show repair orders - click through to the RO when a bucket looks wrong. Full walkthrough: <a href="{{ route('operations.learn.show', ['role' => 'owner', 'article' => 'payments-reconciliation']) }}">Payments reconciliation</a>.</p>
+    <p>Each line expands to show repair orders - click through to the RO when a bucket looks wrong. Full walkthrough: <a href="{{ route('operations.learn.show', ['role' => 'owner', 'article' => 'payments-reconciliation']) }}">Payments Reconciliation</a>.</p>
 
-    <h3>Production tab</h3>
+    <h3>Production Tab</h3>
     <p>Queue pressure (approvals, parts, unpaid pickup, ready execution) and <strong>technician efficiency</strong> - billed hours vs weekday capacity.</p>
 
-    <h3>Post workflow (advisor handoff)</h3>
+    <h3>Post Workflow (Advisor Handoff)</h3>
     <p>Advisors post ROs from the financial rail when invoice is ready - <strong>Post Repair Order</strong> records <code>posted_at</code> and includes the RO in Sales Posted. Close - Paid posts automatically. Unposted closed work does not appear in owner KPIs.</p>
 
-    <h3>Target hints</h3>
+    <h3>Target Hints</h3>
     <p>Green and amber hints on margin KPIs reflect targets in <strong>Settings → Owner Targets &amp; Reporting</strong>. Update there as shop targets evolve.</p>
 
-    <h3>Owner digest email</h3>
+    <h3>Owner Digest Email</h3>
     <p>When enabled, admins receive a daily email with Sales Posted, Cash Collected, reconciliation status, queue pressure, and links to Financial tab and Day Review. Schedule lives in Owner Targets settings.</p>
 
-    <p>Industry context: <a href="{{ route('operations.learn.show', ['role' => 'owner', 'article' => 'daily-kpis']) }}">KPIs to review daily</a> · <a href="{{ route('operations.learn.show', ['role' => 'owner', 'article' => 'weekly-owner-review']) }}">Weekly owner review</a>.</p>
+    <p>Industry context: <a href="{{ route('operations.learn.show', ['role' => 'owner', 'article' => 'daily-kpis']) }}">KPIs to Review Daily</a> · <a href="{{ route('operations.learn.show', ['role' => 'owner', 'article' => 'weekly-owner-review']) }}">Weekly Owner Review</a>.</p>
 </div>

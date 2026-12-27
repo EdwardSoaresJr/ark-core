@@ -51,7 +51,7 @@ test('builder loads without edit view toggle and exposes add work authoring', fu
         ->assertSee('+ Add Work', false)
         ->assertSee('data-workspace-modal-trigger="add-work"', false)
         ->assertSee('id="workspace-modal-host"', false)
-        ->assertSee('What would you like to add?', false)
+        ->assertSee('What Would You Like to Add?', false)
         ->assertSee('Customer Concern', false)
         ->assertSee('Engine Oil Service', false)
         ->assertSee('Testing Package', false)

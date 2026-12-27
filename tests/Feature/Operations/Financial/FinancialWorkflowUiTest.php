@@ -24,7 +24,7 @@ test('ro review shows generate final invoice when ready for pickup without invoi
     $this->get(route('operations.repair-orders.show', $repairOrder))
         ->assertOk()
         ->assertSee('Generate Final Invoice')
-        ->assertSee('Record deposit in ledger')
+        ->assertSee('Record Deposit in Ledger')
         ->assertSee('id="financial-rail"', false)
         ->assertSee('Ready for final invoice')
         ->assertSee('Not issued')
@@ -61,7 +61,7 @@ test('builder surface surfaces financial rail for deposits and payments', functi
 
     $this->get(route('operations.repair-orders.show', $repairOrder))
         ->assertOk()
-        ->assertSee('Record deposit in ledger')
+        ->assertSee('Record Deposit in Ledger')
         ->assertSee('id="financial-rail"', false);
 });
 
@@ -73,7 +73,7 @@ test('financial rail surfaces deposit capture before ready pickup', function () 
 
     $this->get(route('operations.repair-orders.show', $repairOrder))
         ->assertOk()
-        ->assertSee('Record deposit in ledger')
+        ->assertSee('Record Deposit in Ledger')
         ->assertSee('name="'.FinancialSubmissionIntentGate::FIELD.'"', false)
         ->assertSee('Pre-invoice')
         ->assertDontSee('Generate Final Invoice');
@@ -184,7 +184,7 @@ test('payment form is hidden before invoice and visible after invoice', function
 
     $this->get(route('operations.repair-orders.show', $repairOrder))
         ->assertOk()
-        ->assertSee('Record deposit in ledger')
+        ->assertSee('Record Deposit in Ledger')
         ->assertDontSee(route('operations.repair-orders.payment.update', $repairOrder).'"', false);
 
     issueFinalInvoiceFor($repairOrder);
@@ -449,7 +449,7 @@ test('manual deposit form stays available after suggested deposit is satisfied',
     $this->get(route('operations.repair-orders.show', $repairOrder->fresh()))
         ->assertOk()
         ->assertSee('Collect deposit / advance')
-        ->assertSee('Record deposit in ledger')
+        ->assertSee('Record Deposit in Ledger')
         ->assertSee('data-payment-workspace-error', false)
         ->assertDontSee('You may collect up to the authorized balance.')
         ->assertDontSee('Suggested deposit is covered.');

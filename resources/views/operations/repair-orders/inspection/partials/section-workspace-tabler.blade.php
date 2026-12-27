@@ -33,13 +33,13 @@
                     Vehicle Inspection
                 @endif
             </div>
-            <h2 class="card-title mb-1">Section walk</h2>
+            <h2 class="card-title mb-1">Section Walk</h2>
             <div class="text-secondary" x-text="`${progress.addressed} of ${progress.total} · ${progress.remaining} remaining`"></div>
             <div class="progress progress-sm mt-2">
                 <div
                     class="progress-bar bg-success"
                     role="progressbar"
-                    aria-label="Inspection coverage"
+                    aria-label="Inspection Coverage"
                     :style="{ width: (progress.total > 0 ? Math.round(progress.addressed / progress.total * 100) : 0) + '%' }"
                     :aria-valuenow="progress.addressed"
                     aria-valuemin="0"
@@ -49,7 +49,7 @@
         </div>
     </div>
 
-    <nav class="card" aria-label="Inspection coverage" data-inspection-sections-toc>
+    <nav class="card" aria-label="Inspection Coverage" data-inspection-sections-toc>
         <div class="card-header">
             <h2 class="card-title">Coverage</h2>
             <div class="card-actions d-md-none">
@@ -103,7 +103,7 @@
                 <span x-text="progress.remaining"></span> points remaining
             </p>
             <p class="mb-0 text-success fw-medium" x-show="progress.remaining === 0 && progress.total > 0" x-cloak>
-                All visible points addressed
+                All Visible Points Addressed
             </p>
         </div>
     </nav>
@@ -169,7 +169,7 @@
                                                 <x-tabler.icon name="circle-check" />
                                                 <span class="visually-hidden">Addressed</span>
                                             </span>
-                                            <span class="text-warning" x-show="point.addressed && point.evidence_gaps && point.evidence_gaps.length > 0" x-cloak title="Addressed — documentation still needed">
+                                            <span class="text-warning" x-show="point.addressed && point.evidence_gaps && point.evidence_gaps.length > 0" x-cloak title="Addressed — Documentation Still Needed">
                                                 <x-tabler.icon name="circle-dashed" />
                                                 <span class="visually-hidden">Addressed with documentation needed</span>
                                             </span>
@@ -245,7 +245,7 @@
                                                 x-show="point.saveState === 'error'"
                                                 x-cloak
                                                 x-on:click="retry(point)"
-                                            >Save failed · Retry</button>
+                                            >Save Failed · Retry</button>
                                         </div>
 
                                         {{-- Documentation tools only when Builder expand_when matches (Yellow/Red) --}}
@@ -289,7 +289,7 @@
 
                                                 @if ($canEdit)
                                                     <label class="d-block">
-                                                        <span class="form-label">Technician note</span>
+                                                        <span class="form-label">Technician Note</span>
                                                         <textarea
                                                             class="form-control"
                                                             rows="2"
@@ -307,10 +307,10 @@
                                                         data-inspection-point-photo
                                                     >
                                                         @csrf
-                                                        <div class="form-label">Photo / video</div>
+                                                        <div class="form-label">Photo / Video</div>
                                                         <div class="row g-2">
                                                             <div class="col-12 col-sm-4">
-                                                                <select name="purpose" @class(['form-select', 'form-select-lg' => $tabletMode]) aria-label="Photo purpose" required>
+                                                                <select name="purpose" @class(['form-select', 'form-select-lg' => $tabletMode]) aria-label="Photo Purpose" required>
                                                                     @foreach ($photoPurposes as $purpose)
                                                                         <option value="{{ $purpose->value }}" @selected($purpose === \App\Ark\Operations\Inspections\InspectionPhotoPurpose::Customer)>
                                                                             {{ $purpose->label() }}
@@ -319,7 +319,7 @@
                                                                 </select>
                                                             </div>
                                                             <div class="col-12 col-sm">
-                                                                <input type="file" name="photo" accept="image/*,video/mp4,video/quicktime,video/webm" required @class(['form-control', 'form-control-lg' => $tabletMode]) aria-label="Photo or video file">
+                                                                <input type="file" name="photo" accept="image/*,video/mp4,video/quicktime,video/webm" required @class(['form-control', 'form-control-lg' => $tabletMode]) aria-label="Photo or Video File">
                                                             </div>
                                                             <div class="col-12 col-sm-auto">
                                                                 <button type="submit" @class(['btn w-100', 'btn-lg' => $tabletMode])>Attach</button>
@@ -333,7 +333,7 @@
                                                 <div x-show="(point.photos ?? []).length > 0" x-cloak>
                                                     <div class="btn-list">
                                                         <template x-for="photo in point.photos" :key="photo.id">
-                                                            <a :href="photo.url" target="_blank" rel="noopener" class="avatar avatar-xl rounded" aria-label="Open photo or video">
+                                                            <a :href="photo.url" target="_blank" rel="noopener" class="avatar avatar-xl rounded" aria-label="Open Photo or Video">
                                                                 <img x-show="photo.is_image" :src="photo.url" alt="" class="avatar avatar-xl rounded object-fit-cover">
                                                                 <span class="small" x-show="photo.is_video" x-cloak>Video</span>
                                                             </a>

@@ -461,7 +461,7 @@ test('fees settings UI exposes Apply shop fees to for all methods', function () 
     ]))->assertOk()->getContent();
 
     expect($html)
-        ->toContain('Apply shop fees to')
+        ->toContain('Apply Shop Fees To')
         ->toContain('name="shop_fee_applies_to" value="labor"')
         ->toContain('name="shop_fee_applies_to" value="parts"')
         ->toContain('name="shop_fee_applies_to" value="both"')

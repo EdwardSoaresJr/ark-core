@@ -85,7 +85,7 @@
         {{-- Add Work chooser - radio list, not a menu of buttons --}}
         <div data-workspace-modal-panel x-show="task === 'add-work'" x-cloak>
             <fieldset class="form-selectgroup form-selectgroup-boxes d-flex flex-column" data-workspace-add-work-chooser>
-                <legend class="visually-hidden">What would you like to add?</legend>
+                <legend class="visually-hidden">What Would You Like to Add?</legend>
                 @foreach ([
                     'concern' => ['Customer Concern', 'The problem or request the customer brought in.'],
                     'oil' => ['Engine Oil Service', 'Authorize a maintenance oil package for this vehicle.'],
@@ -366,7 +366,7 @@
                     @csrf
                     <input type="hidden" name="{{ App\Ark\Operations\RepairOrders\RepairOrderConcurrency::FIELD }}" value="{{ $estimateVersion }}">
                     <input type="hidden" name="repair_order_concern_id" value="{{ $concern->id }}">
-                    <label class="form-label" for="workspace-repair-action-title-{{ $concern->id }}">What are we doing?</label>
+                    <label class="form-label" for="workspace-repair-action-title-{{ $concern->id }}">What Are We Doing?</label>
                     <input
                         id="workspace-repair-action-title-{{ $concern->id }}"
                         name="title"
@@ -456,7 +456,7 @@
                 <input type="hidden" name="historical_match_tier" :value="recall?.tier || ''">
                 <input type="hidden" name="historical_labor_confirmed" :value="laborConfirmed ? '1' : '0'">
 
-                <label class="form-label" for="workspace-saved-work-search">Search canned jobs</label>
+                <label class="form-label" for="workspace-saved-work-search">Search Canned Jobs</label>
                 <input
                     id="workspace-saved-work-search"
                     type="search"
@@ -497,7 +497,7 @@
                     class="list-group mt-3 overflow-auto"
                     style="max-height: 18rem"
                     role="listbox"
-                    aria-label="Canned jobs"
+                    aria-label="Canned Jobs"
                     @keydown="onSearchKey($event)"
                 >
                     <template x-for="(item, index) in results" :key="item.id">
@@ -523,7 +523,7 @@
                     x-show="hasMore && ! loading"
                     x-cloak
                     @click="loadMore()"
-                >More canned jobs</button>
+                >More Canned Jobs</button>
 
                 <div x-show="previewLoading" class="small text-secondary mt-3">Loading preview…</div>
 
@@ -540,7 +540,7 @@
                         <div x-show="! concernId" x-cloak class="mb-3">
                             <label class="form-label" for="workspace-saved-work-priority">Priority</label>
                             <select id="workspace-saved-work-priority" x-model="recommendationPosture" class="form-select">
-                                <option value="">Use canned job priority</option>
+                                <option value="">Use Canned Job Priority</option>
                                 <template x-for="opt in priorities" :key="opt.value">
                                     <option :value="opt.value" x-text="opt.label"></option>
                                 </template>
@@ -568,7 +568,7 @@
                         <div class="mb-3">
                             <div class="subheader mb-1">Labor</div>
                             <div x-show="recall?.prepares_labor">
-                                <label class="visually-hidden" for="workspace-saved-work-hours">Labor hours</label>
+                                <label class="visually-hidden" for="workspace-saved-work-hours">Labor Hours</label>
                                 <input
                                     id="workspace-saved-work-hours"
                                     type="number"
@@ -603,7 +603,7 @@
                             ></div>
                             <label x-show="recall?.requires_review" class="form-check mt-2 mb-0">
                                 <input type="checkbox" class="form-check-input" x-model="laborConfirmed">
-                                <span class="form-check-label">Use suggested hours from shop history</span>
+                                <span class="form-check-label">Use Suggested Hours from Shop History</span>
                             </label>
                         </div>
 
@@ -613,8 +613,8 @@
                                 <div>
                                     <span x-text="line.description"></span>
                                     <span x-text="' × ' + line.quantity"></span>
-                                    <span class="text-secondary" x-show="line.unknown_cost"> · Cost unknown</span>
-                                    <span class="text-secondary" x-show="line.unresolved_sell"> · Sell price unresolved</span>
+                                    <span class="text-secondary" x-show="line.unknown_cost"> · Cost Unknown</span>
+                                    <span class="text-secondary" x-show="line.unresolved_sell"> · Sell Price Unresolved</span>
                                 </div>
                             </template>
                         </div>
@@ -638,7 +638,7 @@
                         </div>
 
                         <div x-show="incompletePricing().length > 0" class="mb-3" role="status">
-                            <div class="subheader mb-1">Incomplete pricing</div>
+                            <div class="subheader mb-1">Incomplete Pricing</div>
                             <template x-for="line in incompletePricing()" :key="'incomplete-'+line.id">
                                 <div x-text="line.description"></div>
                             </template>
@@ -651,7 +651,7 @@
                             </template>
                             <label class="form-check mt-2 mb-0">
                                 <input type="checkbox" class="form-check-input" x-model="duplicateConfirmed">
-                                <span class="form-check-label">Apply it again</span>
+                                <span class="form-check-label">Apply It Again</span>
                             </label>
                         </div>
                     </div>
@@ -762,7 +762,7 @@
                             <input id="workspace-evidence-file" name="file" type="file" required accept="image/*,video/*,application/pdf" class="form-control">
                         </div>
                         <div class="col-12">
-                            <label class="form-label" for="workspace-evidence-target">Attach to</label>
+                            <label class="form-label" for="workspace-evidence-target">Attach To</label>
                             <select
                                 id="workspace-evidence-target"
                                 name="attachable_id"
@@ -770,7 +770,7 @@
                                 class="form-select"
                                 onchange="document.getElementById('workspace-evidence-attachable-kind').value = this.options[this.selectedIndex].dataset.kind"
                             >
-                                <option value="{{ $repairOrder->id }}" data-kind="repair_order" selected>General (this RO)</option>
+                                <option value="{{ $repairOrder->id }}" data-kind="repair_order" selected>General (This RO)</option>
                                 @foreach ($evidenceConcerns as $concern)
                                     <option value="{{ $concern['id'] }}" data-kind="concern">{{ \Illuminate\Support\Str::limit($concern['summary'], 40) }}</option>
                                 @endforeach

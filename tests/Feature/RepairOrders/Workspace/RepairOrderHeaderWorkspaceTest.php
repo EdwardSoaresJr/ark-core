@@ -60,8 +60,8 @@ test('the repair order header renders four sections with real service history co
     }
 
     expect($counts)->toMatchArray(['repairs' => 2, 'deferred' => 1, 'notes' => 1, 'inspections' => 1])
-        ->and($html)->toContain('View full history')
-        ->and($html)->toContain('Warranty history')
+        ->and($html)->toContain('View Full History')
+        ->and($html)->toContain('Warranty History')
         ->and($html)->not->toContain('Other participants:')
         ->and($html)->not->toContain('data-ro-participants-manage')
         ->and($html)->not->toContain('data-ro-modal="participants"')

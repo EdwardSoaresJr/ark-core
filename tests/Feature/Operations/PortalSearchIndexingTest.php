@@ -2,6 +2,7 @@
 
 use App\Ark\Operations\Portal\EstimateAccessToken;
 use App\Ark\Operations\RepairOrders\RepairOrderStatus;
+use App\Ark\Website\PublishWebsiteCatalog;
 use App\Http\Middleware\PreventPortalSearchIndexing;
 use Database\Seeders\ArkAuthorizationSeeder;
 
@@ -10,7 +11,15 @@ beforeEach(function () {
 });
 
 test('robots.txt disallows portal crawling', function () {
-    $this->get(route('robots.txt'))
+    $host = parse_url((string) config('app.url'), PHP_URL_HOST) ?: 'localhost';
+    app(PublishWebsiteCatalog::class)->publish($host, [
+        'headline' => 'Shop',
+        'seo' => [
+            'home' => ['title' => 'Auto Repair', 'description' => 'Testing before parts.'],
+        ],
+    ], true);
+
+    $this->get(route('public.robots'))
         ->assertOk()
         ->assertSee('Disallow: /portal/', false)
         ->assertSee('Sitemap:', false);

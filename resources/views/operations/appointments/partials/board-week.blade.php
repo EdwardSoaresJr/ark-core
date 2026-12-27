@@ -25,7 +25,7 @@
         data-schedule-board="week-allocation"
     >
         <div class="overflow-auto">
-            <div class="ark-cal-alloc" role="grid" aria-label="Week resource allocation">
+            <div class="ark-cal-alloc" role="grid" aria-label="Week Resource Allocation">
                 <div class="ark-cal-alloc__resource" aria-hidden="true"></div>
                 @foreach ($allocation['day_headers'] as $header)
                     @php $status = $header['capacity_status'] ?? null; @endphp
@@ -102,7 +102,7 @@
         @resize.window="reposition()"
         data-schedule-board="week"
     >
-        <div class="ark-cal-week" role="grid" aria-label="Week schedule">
+        <div class="ark-cal-week" role="grid" aria-label="Week Schedule">
             @foreach ($w['week_days'] as $day)
                 <section @class(['ark-cal-week__day', 'is-focus' => $day['date'] === $w['focus_date']])>
                     <a

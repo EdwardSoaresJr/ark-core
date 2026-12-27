@@ -44,14 +44,14 @@
         @if ($backHref !== null && $identity === null)
             <a class="btn btn-sm btn-ghost-secondary d-lg-none mb-1 ps-0" href="{{ $backHref }}">
                 <x-tabler.icon name="arrow-left" />
-                Back to list
+                Back to List
             </a>
         @endif
         @if ($identity !== null)
             {{-- Read and reply here; the customer, their details and the work controls are in the context lane. --}}
             <div class="d-flex align-items-center gap-2 ark-comms-thread-header-row">
                 @if ($backHref !== null)
-                    <a class="btn btn-icon btn-sm btn-ghost-secondary d-lg-none flex-shrink-0" href="{{ $backHref }}" aria-label="Back to list" title="Back to list">
+                    <a class="btn btn-icon btn-sm btn-ghost-secondary d-lg-none flex-shrink-0" href="{{ $backHref }}" aria-label="Back to List" title="Back to List">
                         <x-tabler.icon name="arrow-left" />
                     </a>
                 @endif
@@ -97,7 +97,7 @@
                 </div>
             </div>
         @else
-            <h3 class="card-title mb-0">Select a conversation</h3>
+            <h3 class="card-title mb-0">Select a Conversation</h3>
         @endif
     </div>
 
@@ -145,7 +145,7 @@
         @else
             @if (is_array($thread['older'] ?? null))
                 <div class="text-center" data-comms-older data-before="{{ $thread['older']['before'] }}" data-key="{{ $thread['older']['key'] }}" data-loaded="{{ count($events) }}">
-                    <button type="button" class="btn btn-sm btn-ghost-secondary" data-comms-older-load>Load earlier messages</button>
+                    <button type="button" class="btn btn-sm btn-ghost-secondary" data-comms-older-load>Load Earlier Messages</button>
                 </div>
             @endif
             @include('operations.communications.workspace.partials.thread-events', [
@@ -157,7 +157,7 @@
         @endif
     </div>
         <button type="button" class="btn btn-primary btn-sm rounded-pill shadow position-absolute bottom-0 start-50 translate-middle-x mb-2 d-none" data-comms-new-below>
-            New messages
+            New Messages
             <x-tabler.icon name="arrow-down" />
         </button>
     </div>

@@ -152,7 +152,7 @@ test('voicemail offered with nothing left previews as a missed call in Needs', f
         ->get(route('operations.communications.inbox', ['filter' => 'needs']))
         ->assertOk()
         ->assertSee('Missed call')
-        ->assertDontSee('Voicemail');
+        ->assertDontSee('>Voicemail<', false);
 });
 
 test('an answered call stays out of Needs and still reads as answered', function () {

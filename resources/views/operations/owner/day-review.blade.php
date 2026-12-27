@@ -7,7 +7,7 @@
                 @else
                     Shop excellence targets have not been reviewed yet.
                 @endif
-                <a href="{{ route('operations.settings.shop.edit', ['section' => 'excellence']) }}" class="alert-link ms-1">Update owner targets</a>
+                <a href="{{ route('operations.settings.shop.edit', ['section' => 'excellence']) }}" class="alert-link ms-1">Update Owner Targets</a>
             </div>
         @endif
 
@@ -16,7 +16,7 @@
         <section class="card mb-3" data-day-review-queue>
             <div class="card-header">
                 <div>
-                    <h3 class="card-title">Tomorrow's queue pressure</h3>
+                    <h3 class="card-title">Tomorrow's Queue Pressure</h3>
                     <div class="card-subtitle">name the first move before you leave. Numbers above; unfinished work below.</div>
                 </div>
             </div>
@@ -41,7 +41,7 @@
 
         @if (($nudgeInsight['acted'] ?? 0) + ($nudgeInsight['dismissed'] ?? 0) > 0)
             <details class="card mb-3" data-day-review-nudges>
-                <summary class="card-body py-2 fw-bold">Comms nudge measurement · 7 days</summary>
+                <summary class="card-body py-2 fw-bold">Comms Nudge Measurement · 7 Days</summary>
                 <div class="card-body border-top p-2 p-md-3">
                     <dl class="row g-3 mb-0">
                         <div class="col-4">
@@ -53,7 +53,7 @@
                             <dd class="h3 mb-0 ark-money">{{ $nudgeInsight['dismissed'] }}</dd>
                         </div>
                         <div class="col-4">
-                            <dt class="subheader">Action rate</dt>
+                            <dt class="subheader">Action Rate</dt>
                             <dd class="h3 mb-0 ark-money">{{ $nudgeInsight['action_rate'] !== null ? $nudgeInsight['action_rate'].'%' : '-' }}</dd>
                         </div>
                     </dl>
@@ -62,10 +62,10 @@
         @endif
 
         <div class="btn-list" data-day-review-links>
-            <a href="{{ route('operations.reports.index') }}" class="btn">All reports</a>
+            <a href="{{ route('operations.reports.index') }}" class="btn">All Reports</a>
             <a href="{{ $eod->reportUrl }}" class="btn">Operational Report</a>
             <a href="{{ route('operations.workboard') }}" class="btn">Shop Board</a>
-            <a href="{{ route('operations.learn.show', ['role' => 'owner', 'article' => 'bookend-walkthrough']) }}" class="btn">Day Review guide</a>
+            <a href="{{ route('operations.learn.show', ['role' => 'owner', 'article' => 'bookend-walkthrough']) }}" class="btn">Day Review Guide</a>
         </div>
     </x-tabler.page>
 </x-operations.app>

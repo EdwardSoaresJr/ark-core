@@ -2,7 +2,7 @@
     /** @var \App\Ark\Operations\Workboard\WorkboardQueueWorkspaceProjection $workboardWorkspace */
 @endphp
 
-<nav class="ops-ops-workspace__nav" aria-label="Operations queues">
+<nav class="ops-ops-workspace__nav" aria-label="Operations Queues">
     <p class="ops-ops-workspace__nav-title">Shop Board</p>
 
     <p class="ops-ops-workspace__nav-section">Needs Attention</p>

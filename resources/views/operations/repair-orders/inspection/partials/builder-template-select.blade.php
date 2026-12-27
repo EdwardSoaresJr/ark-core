@@ -59,7 +59,7 @@
             <input type="hidden" name="template_correction_reason" :value="reason">
 
             <div class="d-flex flex-wrap gap-3">
-                <label class="form-check form-check-inline mb-0" title="Included every vehicle">
+                <label class="form-check form-check-inline mb-0" title="Included Every Vehicle">
                     <input
                         type="radio"
                         name="inspection_template_choice"
@@ -84,18 +84,18 @@
             </div>
 
             <div x-show="confirmOpen" x-cloak class="alert alert-warning mt-2 mb-0" role="alert" data-inspection-template-confirm>
-                <h4 class="alert-title">Change inspection from {{ $currentTemplateName }}?</h4>
+                <h4 class="alert-title">Change Inspection From {{ $currentTemplateName }}?</h4>
                 <div class="text-secondary">Recorded points stay on this repair order as history. The new checklist starts fresh.</div>
                 <label class="form-label mt-2" for="inspection-template-reason-{{ $repairOrder->id }}">Reason</label>
                 <select id="inspection-template-reason-{{ $repairOrder->id }}" x-model="reason" class="form-select form-select-sm" style="max-width: 24rem">
-                    <option value="{{ AssignRepairOrderInspectionTemplateAction::REASON_WRONG_TEMPLATE }}">Wrong inspection chosen</option>
+                    <option value="{{ AssignRepairOrderInspectionTemplateAction::REASON_WRONG_TEMPLATE }}">Wrong Inspection Chosen</option>
                 </select>
                 <div class="btn-list mt-2">
                     <button
                         type="submit"
                         class="btn btn-sm btn-primary"
                         @click=" $refs.quickTemplateId.value = pendingId "
-                    >Change template</button>
+                    >Change Template</button>
                     <button
                         type="button"
                         class="btn btn-sm"

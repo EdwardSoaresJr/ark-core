@@ -60,9 +60,9 @@ test('saved shop overhead reloads on settings page', function () {
 
     $this->get(route('operations.settings.shop.edit', ['section' => 'overhead']))
         ->assertOk()
-        ->assertSee('Save shop overhead')
-        ->assertSee('Setup walkthrough')
-        ->assertSee('Add cost')
+        ->assertSee('Save Shop Overhead')
+        ->assertSee('Setup Walkthrough')
+        ->assertSee('Add Cost')
         ->assertSee('3200');
 });
 

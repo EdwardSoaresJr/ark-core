@@ -11,7 +11,7 @@
             <div class="small text-secondary">Next seven days of appointments.</div>
         </div>
         <div class="btn-list">
-            <a href="{{ route('operations.appointments.index') }}" class="btn btn-sm">Full schedule</a>
+            <a href="{{ route('operations.appointments.index') }}" class="btn btn-sm">Full Schedule</a>
             <a href="{{ route('operations.appointments.create') }}" class="btn btn-sm">Schedule</a>
         </div>
     </div>

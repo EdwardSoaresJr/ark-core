@@ -50,7 +50,7 @@
                         class="text-secondary"
                         data-bs-toggle="tooltip"
                         title="Visit bookkeeping only. Does not change billing class, tax, authorization, or who pays."
-                        aria-label="Warranty assignment is visit bookkeeping only"
+                        aria-label="Warranty Assignment Is Visit Bookkeeping Only"
                     >
                         <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler" width="16" height="16" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
@@ -80,7 +80,7 @@
                         <div class="mb-3" x-show="org && ! changingCompany" x-cloak>
                             <div class="d-flex flex-wrap align-items-start justify-content-between gap-2">
                                 <div class="min-w-0">
-                                    <div class="text-secondary small">Warranty company</div>
+                                    <div class="text-secondary small">Warranty Company</div>
                                     <div class="fw-medium text-truncate" data-ro-warranty-name x-text="org.name"></div>
                                     <div class="small text-secondary mt-1" x-show="org.phone || org.email">
                                         <span x-show="org.phone" x-text="org.phone"></span>
@@ -88,7 +88,7 @@
                                         <span x-show="org.email" x-text="org.email"></span>
                                     </div>
                                 </div>
-                                <button type="button" class="btn btn-sm" data-ro-warranty-change @click="startChangeCompany()">Change company</button>
+                                <button type="button" class="btn btn-sm" data-ro-warranty-change @click="startChangeCompany()">Change Company</button>
                             </div>
                         </div>
 
@@ -97,7 +97,7 @@
                                 'type' => 'organization',
                                 'field' => 'picker_organization_id',
                                 'kind' => 'warranty',
-                                'label' => 'Warranty company',
+                                'label' => 'Warranty Company',
                                 'placeholder' => 'Browse or search warranty companies',
                                 'createLabel' => 'company',
                             ])
@@ -164,7 +164,7 @@
                                 <a class="btn btn-sm" href="{{ $telHref }}" data-ro-warranty-call>Call</a>
                             @endif
                             @if ($canLogActivity)
-                                <button type="button" class="btn btn-sm btn-outline-primary" data-ro-warranty-log @click="$store.roOverlay.open('activity')">Log activity</button>
+                                <button type="button" class="btn btn-sm btn-outline-primary" data-ro-warranty-log @click="$store.roOverlay.open('activity')">Log Activity</button>
                             @endif
                             <button type="button" class="btn btn-sm" data-ro-warranty-correspondence @click="$store.roOverlay.open('correspondence')">
                                 Correspondence{{ $visitData['activity']->isNotEmpty() ? ' ('.$visitData['activity']->count().')' : '' }}
@@ -173,7 +173,7 @@
                     @endif
                 @elseif ($warrantyOrg)
                     <div class="mb-3">
-                        <div class="text-secondary small">Warranty company</div>
+                        <div class="text-secondary small">Warranty Company</div>
                         <div class="fw-medium" data-ro-warranty-name>{{ $warrantyOrg->displayName() }}</div>
                         @if ($warrantyEmail || $warrantyPhone)
                             <div class="small text-secondary mt-1">
@@ -201,13 +201,13 @@
                     <form method="POST" action="{{ route('operations.repair-orders.warranty.update', $repairOrder) }}" class="me-auto" {!! $submitWorksheet !!} data-ro-warranty-clear-form @submit="if (! confirm('Remove the warranty assignment from this visit? The company and history stay in the directory.')) { $event.preventDefault(); }">
                         @csrf
                         <input type="hidden" name="action" value="clear">
-                        <button type="submit" class="btn btn-outline-danger" data-ro-warranty-clear>Remove assignment</button>
+                        <button type="submit" class="btn btn-outline-danger" data-ro-warranty-clear>Remove Assignment</button>
                     </form>
                 @endif
 
                 <button type="button" class="btn" @click="requestClose()" data-ro-warranty-cancel>Cancel</button>
                 @if ($canManageRo && $canUseDirectory)
-                    <button type="button" class="btn btn-primary" data-ro-warranty-save :disabled="! canSave" @click="save()">Save changes</button>
+                    <button type="button" class="btn btn-primary" data-ro-warranty-save :disabled="! canSave" @click="save()">Save Changes</button>
                 @endif
             </div>
         </div>

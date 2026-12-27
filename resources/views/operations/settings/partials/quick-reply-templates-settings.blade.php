@@ -32,7 +32,7 @@
     <input type="hidden" name="quick_reply_templates_present" value="1">
 
     <div>
-        <div class="subheader">Canned responses</div>
+        <div class="subheader">Canned Responses</div>
         <p class="text-secondary small mb-0">
             Each block is one reply. The name is the chip. Color is how that chip looks in the composer.
         </p>
@@ -75,7 +75,7 @@
                             >
                         </label>
                         <label class="col-12 col-sm-4">
-                            <span class="form-label">Chip color</span>
+                            <span class="form-label">Chip Color</span>
                             <select
                                 :name="`quick_reply_templates[${index}][color]`"
                                 x-model="row.color"
@@ -109,7 +109,7 @@
             @click="add()"
             class="btn"
         >
-            Add response
+            Add Response
         </button>
     </div>
 </div>

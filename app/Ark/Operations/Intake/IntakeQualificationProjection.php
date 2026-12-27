@@ -84,23 +84,23 @@ final readonly class IntakeQualificationProjection
                 'complete' => $repairOrder->vehicle?->hasVin() ?? false,
             ],
             [
-                'label' => 'Customer concern',
+                'label' => 'Customer Concern',
                 'complete' => self::hasConcern($repairOrder),
             ],
             [
-                'label' => 'Visit type',
+                'label' => 'Visit Type',
                 'complete' => RepairOrderVisitMode::fromRepairOrder($repairOrder) !== null,
             ],
         ];
 
         if ($repairOrder->status->is(RepairOrderStatus::Draft)) {
             $items[] = [
-                'label' => 'Scope opened',
+                'label' => 'Scope Opened',
                 'complete' => $repairOrder->concerns->isNotEmpty(),
             ];
         } else {
             $items[] = [
-                'label' => 'Estimate lines',
+                'label' => 'Estimate Lines',
                 'complete' => $repairOrder->lines->isNotEmpty(),
             ];
         }
@@ -149,11 +149,11 @@ final readonly class IntakeQualificationProjection
             return 'Get phone number';
         }
 
-        if (in_array('Customer concern', $missingLabels, true)) {
+        if (in_array('Customer Concern', $missingLabels, true)) {
             return 'Capture customer concern';
         }
 
-        if (in_array('Visit type', $missingLabels, true)) {
+        if (in_array('Visit Type', $missingLabels, true)) {
             return 'Set visit type';
         }
 
@@ -162,14 +162,14 @@ final readonly class IntakeQualificationProjection
         }
 
         if ($repairOrder->status->is(RepairOrderStatus::Draft)) {
-            if (in_array('Scope opened', $missingLabels, true)) {
+            if (in_array('Scope Opened', $missingLabels, true)) {
                 return 'Open scope';
             }
 
             return 'Build estimate';
         }
 
-        if (in_array('Estimate lines', $missingLabels, true)) {
+        if (in_array('Estimate Lines', $missingLabels, true)) {
             return 'Add estimate lines';
         }
 

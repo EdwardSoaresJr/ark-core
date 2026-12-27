@@ -91,23 +91,23 @@ final class ConversationActivityActionBuilder
             if (($playback['has_recording'] ?? false) && filled($playback['recording_path'] ?? null)) {
                 $actions[] = $this->action(
                     'play_recording',
-                    'Play recording',
+                    'Play Recording',
                     'playback',
                     params: ['path' => $playback['recording_path']],
                 );
             } elseif ($metadata['has_recording'] ?? false) {
-                $actions[] = $this->webRecordingAction($session, 'recording', 'Play recording');
+                $actions[] = $this->webRecordingAction($session, 'recording', 'Play Recording');
             }
 
             if (($playback['has_voicemail'] ?? false) && filled($playback['voicemail_path'] ?? null)) {
                 $actions[] = $this->action(
                     'play_voicemail',
-                    'Play voicemail',
+                    'Play Voicemail',
                     'playback',
                     params: ['path' => $playback['voicemail_path']],
                 );
             } elseif ($metadata['has_voicemail'] ?? false) {
-                $actions[] = $this->webRecordingAction($session, 'voicemail', 'Play voicemail');
+                $actions[] = $this->webRecordingAction($session, 'voicemail', 'Play Voicemail');
             }
 
             $callbackPhone = $session->direction === CallSessionDirection::Inbound

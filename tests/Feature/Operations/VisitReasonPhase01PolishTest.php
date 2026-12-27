@@ -117,7 +117,8 @@ test('printed estimate pdf omits preliminary notice when VIN is on record', func
     ])->render();
 
     expect($html)
-        ->toContain('Reason for Visit')
+        ->toContain('Customer Concern')
+        ->toContain('Brake noise on hard stops.')
         ->not->toContain('Preliminary Estimate')
         ->not->toContain('Until we inspect the vehicle')
         ->not->toContain('Until we verify your VIN');
@@ -171,7 +172,7 @@ test('advisor worksheet presents visit reason as intake context with add concern
     $this->actingAs($advisor)
         ->get(route('operations.repair-orders.show', $repairOrder))
         ->assertOk()
-        ->assertSee('ops-visit-reason', false)
+        ->assertSee('id="visit-reason"', false)
         ->assertSee('Reason for Visit', false)
         ->assertSee('Customer says brakes squeal on hard stops.', false)
         ->assertSee("task: 'visit-reason'", false)

@@ -22,28 +22,28 @@
 
         <div class="col-12 col-md-6 col-xl-4">
             <div class="{{ $toneClasses[$telephonyHealth->voiceSignalTone()] ?? $toneClasses['muted'] }} mb-0 py-2 small h-100">
-                <div class="subheader">Voice webhook</div>
+                <div class="subheader">Voice Webhook</div>
                 <div class="fw-bold">{{ $telephonyHealth->voiceSignalLabel() }}</div>
             </div>
         </div>
 
         <div class="col-12 col-md-6 col-xl-4">
             <div class="{{ $toneClasses[$messagingHealth->webhookTone()] ?? $toneClasses['muted'] }} mb-0 py-2 small h-100">
-                <div class="subheader">SMS / MMS webhook</div>
+                <div class="subheader">SMS / MMS Webhook</div>
                 <div class="fw-bold">{{ $messagingHealth->webhookLabel() }}</div>
             </div>
         </div>
 
         <div class="col-12 col-md-6 col-xl-4">
             <div class="{{ $toneClasses[$messengerHealth->webhookTone()] ?? $toneClasses['muted'] }} mb-0 py-2 small h-100">
-                <div class="subheader">Messenger webhook</div>
+                <div class="subheader">Messenger Webhook</div>
                 <div class="fw-bold">{{ $messengerHealth->webhookLabel() }}</div>
             </div>
         </div>
 
         <div class="col-12 col-md-6 col-xl-4">
             <div class="{{ $toneClasses[$telephonyHealth->reverbTone()] ?? $toneClasses['muted'] }} mb-0 py-2 small h-100">
-                <div class="subheader">Screen pop</div>
+                <div class="subheader">Screen Pop</div>
                 <div class="fw-bold">{{ $telephonyHealth->reverbLabel() }}</div>
             </div>
         </div>
@@ -52,7 +52,7 @@
     <div class="row g-2">
         <div class="col-12 col-lg-6 col-xl-3">
             <div class="border rounded px-3 py-2 h-100">
-                <div class="subheader">Last incoming call</div>
+                <div class="subheader">Last Incoming Call</div>
                 @if ($lastCall)
                     <div class="fw-bold">
                         {{ $lastCall->customer?->name ?? $lastCall->from_number }}
@@ -71,7 +71,7 @@
 
         <div class="col-12 col-lg-6 col-xl-3">
             <div class="border rounded px-3 py-2 h-100">
-                <div class="subheader">Last voice webhook</div>
+                <div class="subheader">Last Voice Webhook</div>
                 @if ($lastVoiceWebhookAt)
                     <div class="fw-bold">{{ $telephonyHealth->formatRelative($lastVoiceWebhookAt) }}</div>
                     <div class="small text-secondary">{{ $telephonyHealth->formatTimestamp($lastVoiceWebhookAt) }}</div>
@@ -83,7 +83,7 @@
 
         <div class="col-12 col-lg-6 col-xl-3">
             <div class="border rounded px-3 py-2 h-100">
-                <div class="subheader">Last SMS / MMS webhook</div>
+                <div class="subheader">Last SMS / MMS Webhook</div>
                 @if ($lastSmsWebhookAt)
                     <div class="fw-bold">{{ $telephonyHealth->formatRelative($lastSmsWebhookAt) }}</div>
                     <div class="small text-secondary">{{ $telephonyHealth->formatTimestamp($lastSmsWebhookAt) }}</div>
@@ -95,7 +95,7 @@
 
         <div class="col-12 col-lg-6 col-xl-3">
             <div class="border rounded px-3 py-2 h-100">
-                <div class="subheader">Last Messenger webhook</div>
+                <div class="subheader">Last Messenger Webhook</div>
                 @if ($lastMessengerWebhookAt)
                     <div class="fw-bold">{{ $messengerHealth->formatRelative($lastMessengerWebhookAt) }}</div>
                     <div class="small text-secondary">{{ $messengerHealth->formatTimestamp($lastMessengerWebhookAt) }}</div>
@@ -118,7 +118,7 @@
 
     <div class="small text-secondary">
         <div class="d-flex flex-wrap align-items-baseline justify-content-between column-gap-3">
-            <p class="fw-semibold text-body mb-0">Connected transports</p>
+            <p class="fw-semibold text-body mb-0">Connected Transports</p>
             <p class="small text-muted mb-0">{{ $telephonyHealth->credentialSourceLabel() }}</p>
         </div>
         <div class="border rounded px-3 py-2 mt-2">

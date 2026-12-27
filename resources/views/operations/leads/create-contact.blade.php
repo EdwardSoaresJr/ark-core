@@ -1,5 +1,5 @@
 <x-operations.app title="Create Contact" ui="tabler">
-    <x-tabler.page layout="focused" title="Create contact">
+    <x-tabler.page layout="focused" title="Create Contact">
         <x-slot:actions>
             <x-tabler.page-action :href="$cancelUrl" icon="x" label="Cancel" />
         </x-slot:actions>
@@ -27,7 +27,7 @@
             <div class="card-body p-2 p-md-3">
                 <div class="row g-3">
                     <div class="col-12 col-sm-6">
-                        <label for="ingress-contact-first-name" class="form-label">First name</label>
+                        <label for="ingress-contact-first-name" class="form-label">First Name</label>
                         <input
                             id="ingress-contact-first-name"
                             name="first_name"
@@ -39,7 +39,7 @@
                         @error('first_name')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
                     <div class="col-12 col-sm-6">
-                        <label for="ingress-contact-last-name" class="form-label">Last name</label>
+                        <label for="ingress-contact-last-name" class="form-label">Last Name</label>
                         <input
                             id="ingress-contact-last-name"
                             name="last_name"
@@ -90,7 +90,7 @@
                     </div>
 
                     <div class="col-12 col-sm-6">
-                        <label for="ingress-contact-referral" class="form-label">Referral source</label>
+                        <label for="ingress-contact-referral" class="form-label">Referral Source</label>
                         <select id="ingress-contact-referral" name="referral_source" @class(['form-select', 'is-invalid' => $errors->has('referral_source')])>
                             @foreach (\App\Ark\Operations\Encounters\EncounterSource::cases() as $source)
                                 <option
@@ -103,7 +103,7 @@
                     </div>
 
                     <div class="col-12 col-sm-6">
-                        <label for="ingress-contact-type" class="form-label">Customer type</label>
+                        <label for="ingress-contact-type" class="form-label">Customer Type</label>
                         <select id="ingress-contact-type" name="customer_type" @class(['form-select', 'is-invalid' => $errors->has('customer_type')])>
                             @foreach ($customerTypes as $customerType)
                                 <option
@@ -120,7 +120,7 @@
             <div class="card-footer">
                 <div class="btn-list justify-content-end">
                     <a href="{{ $cancelUrl }}" class="btn btn-ghost-secondary">Cancel</a>
-                    <button type="submit" class="btn btn-primary">Save contact</button>
+                    <button type="submit" class="btn btn-primary">Save Contact</button>
                 </div>
             </div>
         </form>

@@ -35,7 +35,7 @@ it('saves inbound mailbox settings without flashing the password', function (): 
     $this->actingAs($admin)
         ->get(route('operations.settings.shop.edit', ['section' => 'email']))
         ->assertOk()
-        ->assertSee('Receive email')
+        ->assertSee('Receive Email')
         ->assertDontSee('imap-secret');
 });
 

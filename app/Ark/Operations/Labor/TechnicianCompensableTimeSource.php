@@ -10,8 +10,8 @@ enum TechnicianCompensableTimeSource: string
     public function label(): string
     {
         return match ($this) {
-            self::ManualOverride => 'Manual override',
-            self::PunchDerived => 'Time clock',
+            self::ManualOverride => 'Manual Override',
+            self::PunchDerived => 'Time Clock',
         };
     }
 }

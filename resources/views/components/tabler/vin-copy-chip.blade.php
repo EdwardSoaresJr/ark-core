@@ -39,7 +39,7 @@
                     class="card card-sm shadow position-fixed p-2 ops-vin-tooltip-layer ops-vin-readback-popover"
                     :style="tooltipStyle"
                     role="dialog"
-                    aria-label="VIN phonetic spelling"
+                    aria-label="VIN Phonetic Spelling"
                     tabindex="-1"
                     data-vin-phonetic-readback
                     @mouseenter="onReadbackHoverEnter()"
@@ -48,7 +48,7 @@
                 >
                     <div class="d-flex align-items-start justify-content-between gap-2 mb-1">
                         <span class="subheader mb-0 font-monospace">{{ $parts['vin'] }}</span>
-                        <button type="button" class="btn-close" aria-label="Close VIN readback" @click="closeReadback()"></button>
+                        <button type="button" class="btn-close" aria-label="Close VIN Readback" @click="closeReadback()"></button>
                     </div>
                     <div class="small mb-1" data-vin-copy-status>
                         <span class="text-green" x-show="copied" x-cloak>VIN copied</span>

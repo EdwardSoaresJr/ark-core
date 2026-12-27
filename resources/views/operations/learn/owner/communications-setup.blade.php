@@ -3,7 +3,7 @@
 @endphp
 
 <div class="ops-learn-prose">
-    <h3>What Communications covers in ARK</h3>
+    <h3>What Communications Covers in ARK</h3>
     <p>
         ARK keeps the shop’s conversation history, call sessions, ring-group intent, and advisor accountability
         in Core. Sending and receiving SMS or placing carrier voice calls requires a <strong>messaging / voice transport</strong>
@@ -15,7 +15,7 @@
         estimates keep working.
     </p>
 
-    <h3>What you can do in Settings today</h3>
+    <h3>What You Can Do in Settings Today</h3>
     <p>Open <a href="{{ $communicationsSettings }}">Settings → Communications</a> to review:</p>
     <ul>
         <li>Shop phone number shown to customers (identity / caller ID display)</li>
@@ -30,7 +30,7 @@
         There is no shop-owned commercial mail-token form in stock Core.
     </p>
 
-    <h3>Adding SMS or voice later</h3>
+    <h3>Adding SMS or Voice Later</h3>
     <p>
         A developer can implement Core’s outbound SMS and telephony contracts, or use managed ARK services
         when those products are available for the shop. This guide does not include carrier console recipes.

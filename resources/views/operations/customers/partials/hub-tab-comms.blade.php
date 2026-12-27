@@ -26,7 +26,7 @@
     <div class="card-body border-bottom py-2">
         <h3 class="card-title mb-0">Communications</h3>
         <div class="text-secondary small">One timeline for calls, text, and email - filter by type when you need to focus.</div>
-        <div class="btn-list mt-2" role="group" aria-label="Communication type filters">
+        <div class="btn-list mt-2" role="group" aria-label="Communication Type Filters">
             @foreach ($commsFilters as $filterKey => $filterLabel)
                 <button
                     type="button"

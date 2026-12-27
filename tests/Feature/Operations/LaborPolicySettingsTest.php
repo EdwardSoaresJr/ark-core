@@ -22,7 +22,7 @@ test('admin can view labor policies matrix on shop settings', function () {
             'financial-tab' => 'labor',
         ]))
         ->assertOk()
-        ->assertSee('Labor rate matrix')
+        ->assertSee('Labor Rate Matrix')
         ->assertSee('Hourly Rate')
         ->assertDontSee('Manage Billing Classes')
         ->assertSee('+ Add Billing Class')

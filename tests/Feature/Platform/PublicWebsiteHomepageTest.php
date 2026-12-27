@@ -46,8 +46,17 @@ function publishHomepageSurface(array $documentOverrides = []): void
     app(PublishWebsiteCatalog::class)->publish('lugsnplugs.arksms.com', $document, true);
 
     // These examples assert the public https URLs a TLS site emits. A fresh
-    // checkout has APP_URL=http://localhost, so force the scheme here instead
-    // of depending on a developer .env.
+    // checkout has APP_URL=http://localhost, and each public request binds
+    // generated links to that request host. Pin the hosted https application
+    // URL so the request-host middleware keeps the TLS scheme.
+    config([
+        'app.url' => 'https://lugsnplugs.arksms.com',
+        'app.asset_url' => null,
+        'surfaces.enabled' => true,
+        'surfaces.app' => 'lugsnplugs.arksms.com',
+        'surfaces.public' => 'lugsnplugs.com',
+        'surfaces.public_aliases' => ['www.lugsnplugs.com', 'lugsnplugs.arksms.com'],
+    ]);
     URL::forceScheme('https');
 }
 
@@ -163,7 +172,7 @@ test('site foundation exposes services, problems, and an appointment request', f
         ->and(strpos($desktopNav, 'Contact'))->toBeLessThan(strpos($desktopNav, 'Sign In'))
         ->and($desktopNav)->not->toContain('Request an appointment')
         ->and($headerBar)->toContain('class="customer-header__book"')
-        ->and($headerBar)->toContain('Request an appointment')
+        ->and($headerBar)->toContain('Request Appointment')
         ->and(strpos($mobileNav, 'Home'))->toBeLessThan(strpos($mobileNav, 'Services'))
         ->and($desktopNav)->toContain('href="https://lugsnplugs.com"');
 

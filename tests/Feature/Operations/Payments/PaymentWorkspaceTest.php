@@ -36,7 +36,7 @@ test('take payment is one workspace and the amount comes from the server present
         ->assertSee('data-payment-workspace-open', false)
         ->assertSee('data-payment-workspace-keypad', false)
         ->assertSee('data-payment-workspace-suggested="'.$suggested.'"', false)
-        ->assertSee('Record deposit in ledger', false)
+        ->assertSee('Record Deposit in Ledger', false)
         ->assertSee(route('operations.repair-orders.deposit.update', $repairOrder), false)
         ->assertDontSee(route('operations.repair-orders.payment.update', $repairOrder), false);
 });
@@ -181,7 +181,7 @@ test('a live reader wait stays in the workspace and cannot be dismissed casually
         ->assertOk()
         ->assertSee('data-payment-workspace-dismiss="locked"', false)
         ->assertSee('Waiting for customer', false)
-        ->assertSee('Cancel terminal', false)
+        ->assertSee('Cancel Terminal', false)
         ->assertSee(route('operations.repair-orders.payment-capture.cancel', [$repairOrder, $attempt->id]), false)
         ->assertDontSee('data-payment-workspace-keypad', false)
         ->assertDontSee('action="'.route('operations.repair-orders.payment-capture.store', $repairOrder).'"', false);
@@ -204,7 +204,7 @@ test('a shop can rename, add, and remove the methods under cash', function () {
 
     $this->get(route('operations.settings.shop.edit', ['section' => 'payments']))
         ->assertOk()
-        ->assertSee('Other ways to pay')
+        ->assertSee('Other Ways to Pay')
         ->assertSee('Check', false);
 
     $this->patch(route('operations.settings.shop.manual-payment-methods.update'), [

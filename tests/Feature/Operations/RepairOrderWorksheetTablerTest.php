@@ -144,7 +144,7 @@ test('the worksheet keeps the ids, hooks, and form routes its scripts and saves 
         ->and($xpath->query('ancestor::*[@data-worksheet-root]', $dock)->length)->toBe(1)
         ->and($xpath->query('.//footer[@data-ro-footer][@x-data]', $dock)->length)->toBe(1)
         ->and($xpath->query('.//*[@data-ro-dock-status]', $dock)->length)->toBe(1)
-        ->and($xpath->query('.//button[@data-ro-footer-top][@aria-label="Back to top"]', $dock)->length)->toBe(1)
+        ->and($xpath->query('.//button[@data-ro-footer-top][@aria-label="Back to Top"]', $dock)->length)->toBe(1)
         ->and($xpath->query('//*['.worksheetTablerHasClass('ark-legacy').']//*[@id="ro-orientation-header"]')->length)->toBe(0);
 });
 

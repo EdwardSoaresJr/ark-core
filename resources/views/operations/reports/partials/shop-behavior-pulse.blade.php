@@ -26,7 +26,7 @@
             <div class="col-12 col-sm-4">
                 <div class="card card-sm h-100">
                     <div class="card-body">
-                        <div class="subheader">Work first</div>
+                        <div class="subheader">Work First</div>
                         <div class="h3 mb-0 mt-1 ark-money">{{ $frontDoorLanding['attention'] }}</div>
                     </div>
                 </div>
@@ -34,7 +34,7 @@
             <div class="col-12 col-sm-4">
                 <div class="card card-sm h-100">
                     <div class="card-body">
-                        <div class="subheader">Shop Board first</div>
+                        <div class="subheader">Shop Board First</div>
                         <div class="h3 mb-0 mt-1 ark-money">{{ $frontDoorLanding['workboard'] }}</div>
                     </div>
                 </div>
@@ -42,7 +42,7 @@
             <div class="col-12 col-sm-4">
                 <div class="card card-sm h-100">
                     <div class="card-body">
-                        <div class="subheader">Work share</div>
+                        <div class="subheader">Work Share</div>
                         <div class="h3 mb-0 mt-1 ark-money">
                             @if ($frontDoorLanding['attention_share'] !== null)
                                 {{ $frontDoorLanding['attention_share'] }}%

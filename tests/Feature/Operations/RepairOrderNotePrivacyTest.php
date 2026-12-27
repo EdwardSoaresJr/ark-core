@@ -440,7 +440,7 @@ test('check in defaults set the same note views as a repair order', function () 
             'workflow-tab' => 'defaults',
         ]))
         ->assertOk()
-        ->assertSee('Visible to', false)
+        ->assertSee('Visible To', false)
         ->assertSee('Tech Sheet', false)
         ->assertDontSee('New notes default to Advisor only');
 

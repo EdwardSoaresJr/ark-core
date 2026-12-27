@@ -17,7 +17,7 @@
             x-ref="trigger"
             class="ops-vin-trigger ops-vin-copyable"
             @click="copy()"
-            title="Click to copy VIN"
+            title="Click to Copy VIN"
             :aria-label="'Copy VIN ' + vin"
         >
             @if ($parts['prefix'] !== '')
@@ -37,8 +37,8 @@
             :aria-expanded="readbackOpen ? 'true' : 'false'"
             aria-controls="{{ $readbackPanelId }}"
             aria-haspopup="dialog"
-            aria-label="VIN readback"
-            title="VIN readback"
+            aria-label="VIN Readback"
+            title="VIN Readback"
             data-vin-readback-trigger
         >
             <span class="ops-vin-readback-glyph" aria-hidden="true">Abc</span>
@@ -63,7 +63,7 @@
                     :style="sheetMode ? '' : tooltipStyle"
                     role="dialog"
                     aria-modal="true"
-                    aria-label="VIN readback"
+                    aria-label="VIN Readback"
                     tabindex="-1"
                     data-vin-phonetic-readback
                     @mouseenter="onReadbackHoverEnter()"
@@ -72,7 +72,7 @@
                 >
                     <div class="ops-vin-phonetic-head d-flex align-items-start justify-content-between gap-2">
                         <span class="ops-vin-phonetic-label">VIN readback</span>
-                        <button type="button" class="ops-vin-readback-close" aria-label="Close VIN readback" @click="closeReadback()">×</button>
+                        <button type="button" class="ops-vin-readback-close" aria-label="Close VIN Readback" @click="closeReadback()">×</button>
                     </div>
                     @include('operations.partials._vin-phonetic-tooltip', [
                         'sections' => $sections,

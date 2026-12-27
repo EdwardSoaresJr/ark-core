@@ -15,13 +15,13 @@
                 @if ($unread > 0)
                     <form method="POST" action="{{ route('operations.staff-notifications.read-all') }}">
                         @csrf
-                        <button type="submit" class="btn btn-sm btn-ghost-secondary" data-staff-notifications-read-all>Mark all read</button>
+                        <button type="submit" class="btn btn-sm btn-ghost-secondary" data-staff-notifications-read-all>Mark All Read</button>
                     </form>
                 @endif
             </div>
 
             <section class="card" data-staff-my-follow-ups>
-                <div class="card-header py-2"><h3 class="card-title mb-0">My follow-ups</h3></div>
+                <div class="card-header py-2"><h3 class="card-title mb-0">My Follow-Ups</h3></div>
                 <div class="list-group list-group-flush">
                     @forelse ($myFollowUps ?? [] as $row)
                         <div class="list-group-item d-flex align-items-start gap-2 py-2" data-staff-my-follow-up>
@@ -32,7 +32,7 @@
                                         <span @class(['text-danger' => $row['overdue']])>due {{ $row['due_label'] }}</span>
                                     @endif
                                     @if ($row['open_url'])
-                                        · <a href="{{ $row['open_url'] }}">Open conversation</a>
+                                        · <a href="{{ $row['open_url'] }}">Open Conversation</a>
                                     @endif
                                 </div>
                             </div>

@@ -64,7 +64,7 @@
 
                         <div x-show="step === 'upload'">
                             <div class="mb-3">
-                                <label class="form-label" for="dealer-quote-file">Upload PDF or photo</label>
+                                <label class="form-label" for="dealer-quote-file">Upload PDF or Photo</label>
                                 <input
                                     id="dealer-quote-file"
                                     type="file"
@@ -80,7 +80,7 @@
 
                             <div class="row g-3">
                                 <div class="col-12 col-lg-6">
-                                    <label class="form-label" for="dealer-quote-text">Paste copied text</label>
+                                    <label class="form-label" for="dealer-quote-text">Paste Copied Text</label>
                                     <textarea
                                         id="dealer-quote-text"
                                         x-model="quoteText"
@@ -91,7 +91,7 @@
                                 </div>
 
                                 <div class="col-12 col-lg-6">
-                                    <div class="form-label">Parts preview</div>
+                                    <div class="form-label">Parts Preview</div>
                                     <div class="border rounded p-2 small overflow-auto" style="height: 17.5rem">
                                         <template x-if="uploadPreviewLines().length === 0">
                                             <p class="text-secondary mb-0">Paste a quote to see part lines here · Analyze to confirm.</p>
@@ -199,7 +199,7 @@
 
                                 <details class="card card-sm mb-3" open>
                                     <summary class="card-body py-2 subheader">
-                                        Quote text · <span x-text="rows.length"></span> parts
+                                        Quote Text · <span x-text="rows.length"></span> Parts
                                     </summary>
                                     <pre
                                         class="card-body border-top mb-0 small overflow-auto"
@@ -217,14 +217,14 @@
                                             @change="onBulkConcernChange()"
                                             class="form-select form-select-sm"
                                         >
-                                            <option value="">Choose scope</option>
+                                            <option value="">Choose Scope</option>
                                             <template x-for="concern in concerns" :key="'bulk-c-' + concern.id">
                                                 <option :value="concern.id" x-text="concern.summary"></option>
                                             </template>
                                         </select>
                                     </div>
                                     <div class="col-6 col-sm-auto">
-                                        <label class="form-label" for="dealer-quote-bulk-work-group">Repair action</label>
+                                        <label class="form-label" for="dealer-quote-bulk-work-group">Repair Action</label>
                                         <select
                                             id="dealer-quote-bulk-work-group"
                                             x-model="bulk.work_group_id"
@@ -257,7 +257,7 @@
                                             @click="applyToSelected()"
                                             :disabled="importing || selectedCount() === 0"
                                         >
-                                            Apply to selected
+                                            Apply to Selected
                                         </button>
                                     </div>
                                 </div>
@@ -270,7 +270,7 @@
                                                     <input
                                                         type="checkbox"
                                                         class="form-check-input"
-                                                        aria-label="Select all parts"
+                                                        aria-label="Select All Parts"
                                                         x-model="allSelected"
                                                     >
                                                 </th>
@@ -288,7 +288,7 @@
                                             <template x-for="row in rows" :key="row.source_key">
                                                 <tr :class="row.selected ? '' : 'opacity-50'">
                                                     <td>
-                                                        <input type="checkbox" x-model="row.selected" class="form-check-input" :aria-label="'Add ' + (row.description || 'part')">
+                                                        <input type="checkbox" x-model="row.selected" class="form-check-input" :aria-label="'Add ' + (row.description || 'Part')">
                                                     </td>
                                                     <td class="text-end ark-money" x-text="row.quantity"></td>
                                                     <td class="font-monospace small" x-text="row.part_number || '-'"></td>
@@ -296,7 +296,7 @@
                                                         <input
                                                             type="text"
                                                             x-model="row.description"
-                                                            aria-label="Part name"
+                                                            aria-label="Part Name"
                                                             class="form-control form-control-sm"
                                                             style="min-width: 11rem"
                                                         >
@@ -333,7 +333,7 @@
                                                             aria-label="Scope"
                                                             class="form-select form-select-sm"
                                                         >
-                                                            <option value="">Choose scope</option>
+                                                            <option value="">Choose Scope</option>
                                                             <template x-for="concern in concerns" :key="row.source_key + '-c-' + concern.id">
                                                                 <option :value="concern.id" x-text="concern.summary"></option>
                                                             </template>
@@ -343,7 +343,7 @@
                                                         <select
                                                             x-model="row.work_group_id"
                                                             @change="onRowWorkGroupChange(row)"
-                                                            aria-label="Repair action"
+                                                            aria-label="Repair Action"
                                                             class="form-select form-select-sm"
                                                             style="max-width: 7.5rem"
                                                             :disabled="workGroupsForConcern(row.concern_id).length === 0"

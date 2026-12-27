@@ -68,7 +68,9 @@ class LeadReconciler
             ->first();
 
         if ($conversationLead instanceof Lead) {
-            if (! $this->concerns->isMateriallyDistinctConcern($conversationLead->concern, $concern)) {
+            $distinct = $this->concerns->isMateriallyDistinctConcern($conversationLead->concern, $concern);
+
+            if (! $distinct || $conversationLead->first_contacted_at !== null) {
                 return $this->reuseLead($conversationLead);
             }
         }
@@ -146,8 +148,11 @@ class LeadReconciler
             return null;
         }
 
-        // An open lead on this thread owns the reply, even when the wording differs
-        // from the original concern. A new lead is created only when none is open.
+        if ($this->concerns->isMateriallyDistinctConcern($conversationLead->concern, $concern)
+            && $conversationLead->first_contacted_at === null) {
+            return null;
+        }
+
         return $conversationLead;
     }
 }

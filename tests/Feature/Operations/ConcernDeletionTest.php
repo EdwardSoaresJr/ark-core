@@ -28,11 +28,11 @@ test('open repair orders surface a confirmable delete control for empty unapprov
     $html = $this->get(route('operations.repair-orders.show', $repairOrder))->assertOk()->getContent();
 
     expect($html)
-        ->toContain('aria-label="Delete concern"')
+        ->toContain('aria-label="Delete Concern"')
         ->toContain('Confirm delete')
-        ->toContain('Remove this unlinked concern (requires confirmation)')
+        ->toContain('Remove This Unlinked Concern (Requires Confirmation)')
         ->toContain('name="_method" value="DELETE"')
-        ->not->toContain('Cannot delete');
+        ->not->toContain('Cannot Delete');
 
     $this->delete(route('operations.repair-orders.concerns.destroy', [$repairOrder, $concern]))
         ->assertRedirect(route('operations.repair-orders.show', $repairOrder).'#estimate-lines');
@@ -62,10 +62,10 @@ test('concerns with linked lines explain why delete is unavailable', function ()
     $html = $this->get(route('operations.repair-orders.show', $repairOrder))->assertOk()->getContent();
 
     expect($html)
-        ->toContain('Cannot delete')
+        ->toContain('Cannot Delete')
         ->toContain($reason)
-        ->toContain('aria-label="Cannot delete concern"')
-        ->not->toContain('aria-label="Delete concern"');
+        ->toContain('aria-label="Cannot Delete Concern"')
+        ->not->toContain('aria-label="Delete Concern"');
 
     $this->delete(route('operations.repair-orders.concerns.destroy', [$repairOrder, $concern]))
         ->assertStatus(422);
@@ -114,9 +114,9 @@ test('approved concerns keep authorization history and explain the delete block'
     $html = $this->get(route('operations.repair-orders.show', $repairOrder))->assertOk()->getContent();
 
     expect($html)
-        ->toContain('Cannot delete')
+        ->toContain('Cannot Delete')
         ->toContain($reason)
-        ->not->toContain('aria-label="Delete concern"');
+        ->not->toContain('aria-label="Delete Concern"');
 
     $this->deleteJson(route('operations.repair-orders.concerns.destroy', [$repairOrder, $concern]))
         ->assertStatus(422)
@@ -145,9 +145,9 @@ test('closed repair orders reject concern deletion and hide the control', functi
     $html = $this->get(route('operations.repair-orders.show', $repairOrder))->assertOk()->getContent();
 
     expect($html)
-        ->not->toContain('aria-label="Delete concern"')
-        ->not->toContain('aria-label="Cannot delete concern"')
-        ->not->toContain('aria-label="Confirm delete concern"');
+        ->not->toContain('aria-label="Delete Concern"')
+        ->not->toContain('aria-label="Cannot Delete Concern"')
+        ->not->toContain('aria-label="Confirm Delete Concern"');
 
     $this->delete(route('operations.repair-orders.concerns.destroy', [$repairOrder, $concern]))
         ->assertStatus(423);
@@ -178,8 +178,8 @@ test('concern deletion requires destructive repair-order authority', function ()
     $html = $this->get(route('operations.repair-orders.show', $repairOrder))->assertOk()->getContent();
 
     expect($html)
-        ->not->toContain('aria-label="Delete concern"')
-        ->not->toContain('aria-label="Confirm delete concern"');
+        ->not->toContain('aria-label="Delete Concern"')
+        ->not->toContain('aria-label="Confirm Delete Concern"');
 
     $this->delete(route('operations.repair-orders.concerns.destroy', [$repairOrder, $concern]))
         ->assertForbidden();

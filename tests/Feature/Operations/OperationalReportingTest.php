@@ -570,9 +570,9 @@ test('margin health tab shows break even pulse when monthly fixed costs are conf
         'tab' => 'margin-health',
     ]))
         ->assertOk()
-        ->assertSee('Break-even pulse')
+        ->assertSee('Break-Even Pulse')
         ->assertSee('Prorated fixed')
-        ->assertSee('Monthly break-even sales');
+        ->assertSee('Monthly Break-Even Sales');
 });
 
 test('owner pl tab shows management p and l tax posture and net benchmark', function () {
@@ -609,7 +609,7 @@ test('owner pl tab shows management p and l tax posture and net benchmark', func
         ->assertSee('Operating income (est.)')
         ->assertSee('Sales tax to remit')
         ->assertSee('$8.00')
-        ->assertSee('Net profit benchmark')
+        ->assertSee('Net Profit Benchmark')
         ->assertSee('20% target')
         ->assertSee('Management estimate from posted sales')
         ->assertSee('Shop fees sold')

@@ -1,7 +1,7 @@
 @props([
     'orientation' => null,
     'density' => 'compact',
-    'ui' => 'legacy',
+    'ui' => 'tabler',
 ])
 
 @php
@@ -9,7 +9,7 @@
     $density = (string) ($orientation['density'] ?? $density ?? 'compact');
 @endphp
 
-@if ($orientation !== null && filled($orientation['situation'] ?? null) && ($ui ?? 'legacy') === 'tabler')
+@if ($orientation !== null && filled($orientation['situation'] ?? null) && ($ui ?? 'tabler') === 'tabler')
     @php
         $ownerSignal = (string) ($orientation['owner_signal'] ?? 'system');
         $ownerSignalColor = match ($ownerSignal) {

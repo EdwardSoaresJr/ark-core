@@ -316,8 +316,8 @@ test('time clock http doorway supports self punch and owner staff view', functio
     $this->actingAs($admin)
         ->get(route('operations.time-clock.staff', $technician))
         ->assertOk()
-        ->assertSee('Punch history')
-        ->assertSee('Tech production');
+        ->assertSee('Punch History')
+        ->assertSee('Tech Production');
 });
 
 test('admins and advisors can punch a technician in and out', function () {
@@ -330,14 +330,14 @@ test('admins and advisors can punch a technician in and out', function () {
     $this->actingAs($advisor)
         ->get(route('operations.time-clock.index'))
         ->assertOk()
-        ->assertSee('Staff punches')
+        ->assertSee('Staff Punches')
         ->assertSee($technician->name);
 
     $this->actingAs($advisor)
         ->get(route('operations.time-clock.staff', $technician))
         ->assertOk()
         ->assertSee('Clock In')
-        ->assertDontSee('Tech production');
+        ->assertDontSee('Tech Production');
 
     $this->actingAs($advisor)
         ->post(route('operations.time-clock.staff.in', $technician))

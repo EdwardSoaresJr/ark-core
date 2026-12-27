@@ -217,7 +217,7 @@ test('standalone inbox email composer shows subject and send when mail is config
             'conversation' => $conversation->id,
         ]))
         ->assertOk()
-        ->assertSee('Send email')
+        ->assertSee('Send Email')
         ->assertSee('name="subject"', false)
         ->assertSee('composer@vendor.test');
 });

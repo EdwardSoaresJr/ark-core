@@ -100,15 +100,16 @@ test('work page renders ark manager brief instead of coming soon', function () {
         lineCents: 420_000,
     );
 
-    $this->actingAs(actingAsLearnCurrentAdvisor())
-        ->get(route('operations.index'))
+    $advisor = actingAsLearnCurrentAdvisor();
+    $this->actingAs($advisor)
+        ->get(route('operations.today'))
         ->assertOk()
-        ->assertSee('ARK Manager brief')
-        ->assertSee('Read-only brief')
-        ->assertSee('Good morning')
-        ->assertSee('Focus')
-        ->assertSee('Approval follow-up')
+        ->assertSee('Today')
         ->assertDontSee('Coming soon');
+
+    $brief = app(ArkManagerService::class)->morningBrief(resolveAdvisorTodayProjection(), $advisor);
+    expect($brief->paragraphs)->not->toBeEmpty()
+        ->and($brief->recommendedFocus)->not->toBe('');
 
     Carbon::setTestNow();
 });

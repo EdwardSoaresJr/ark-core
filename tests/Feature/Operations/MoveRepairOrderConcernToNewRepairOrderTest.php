@@ -187,6 +187,6 @@ test('builder surfaces move to new RO for open pre-invoice scopes', function () 
     $this->actingAs(actingAsLearnCurrentAdvisor())
         ->get(route('operations.repair-orders.show', $source))
         ->assertOk()
-        ->assertSee('Move to new RO', false)
+        ->assertSee('Move to New RO', false)
         ->assertSee(route('operations.repair-orders.concerns.move-to-new-ro', [$source, $source->concerns()->orderByDesc('position')->first()]), false);
 });

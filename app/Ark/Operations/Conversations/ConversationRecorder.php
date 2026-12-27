@@ -394,7 +394,7 @@ class ConversationRecorder
             OperationalCommunicationDirection::Outbound,
             trim($body),
             metadata: array_filter(array_merge([
-                'twilio_message_sid' => $providerMessageSid,
+                'twilio_message_sid' => filled($providerMessageSid) ? $providerMessageSid : null,
                 'actor_user_id' => $actor->id,
                 'repair_order_id' => $repairOrder?->id,
             ], $metadata), fn (mixed $value): bool => $value !== null && $value !== []),
@@ -429,7 +429,7 @@ class ConversationRecorder
             OperationalCommunicationDirection::Outbound,
             trim($body),
             metadata: array_filter(array_merge([
-                'twilio_message_sid' => $providerMessageSid,
+                'twilio_message_sid' => filled($providerMessageSid) ? $providerMessageSid : null,
             ], $metadata)),
         );
     }
@@ -486,7 +486,7 @@ class ConversationRecorder
             OperationalCommunicationDirection::Outbound,
             trim($body),
             metadata: array_filter(array_merge([
-                'twilio_message_sid' => $providerMessageSid,
+                'twilio_message_sid' => filled($providerMessageSid) ? $providerMessageSid : null,
                 'actor_user_id' => $actor->id,
                 'repair_order_id' => $repairOrder?->id,
             ], $metadata), fn (mixed $value): bool => $value !== null && $value !== []),

@@ -189,10 +189,10 @@ test('hosted email settings hide postmark credentials and keep reply-to', functi
         'communications-tab' => 'email',
     ]))
         ->assertOk()
-        ->assertSee('Customer email')
+        ->assertSee('Customer Email')
         ->assertSee('Reply-To')
         ->assertSee('name="postmark_reply_to"', false)
-        ->assertSee('Save reply-to settings', false)
+        ->assertSee('Save Reply-To Settings', false)
         ->assertDontSee('name="postmark_token"', false)
         ->assertDontSee('Postmark email', false)
         ->assertDontSee('Server token', false);
@@ -245,7 +245,7 @@ test('integration settings pages omit dead provider credentials', function () {
     // HostedRuntime alone does not invent card-capture entitlement on stock Core.
     $this->get(route('operations.settings.shop.edit', ['section' => 'payments']))
         ->assertOk()
-        ->assertDontSee('Preferred terminal')
+        ->assertDontSee('Preferred Terminal')
         ->assertDontSee('Application ID')
         ->assertDontSee('Access token')
         ->assertDontSee('Webhook signature key');
@@ -256,8 +256,8 @@ test('integration settings pages omit dead provider credentials', function () {
 
     $this->get(route('operations.settings.shop.edit', ['section' => 'payments']))
         ->assertOk()
-        ->assertSee('Preferred terminal')
-        ->assertSee('Counter terminal')
+        ->assertSee('Preferred Terminal')
+        ->assertSee('Counter Terminal')
         ->assertDontSee('Application ID')
         ->assertDontSee('Access token')
         ->assertDontSee('Webhook signature key');
@@ -273,7 +273,7 @@ test('integration settings pages omit dead provider credentials', function () {
         'communications-tab' => 'email',
     ]))
         ->assertOk()
-        ->assertSee('Customer email')
+        ->assertSee('Customer Email')
         ->assertSee('Reply-To')
         ->assertDontSee('Server token');
 });

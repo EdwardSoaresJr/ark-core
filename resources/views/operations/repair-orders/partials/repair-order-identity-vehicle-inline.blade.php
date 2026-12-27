@@ -13,7 +13,7 @@
             'mt-0.5' => ! $serviceLaneLayout,
             'ops-service-lane-vehicle-name' => $serviceLaneLayout,
         ])
-        title="Open to edit vehicle"
+        title="Open to Edit Vehicle"
         @click="window.dispatchEvent(new CustomEvent('ark-workspace-modal-open', { detail: { task: 'vehicle-identity', invokeEl: $event.currentTarget } }))"
     >
         {{ $identity['vehicle']['title'] }}

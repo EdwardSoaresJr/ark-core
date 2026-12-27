@@ -60,7 +60,7 @@ test('owner day review surfaces weekly nudge measurement when responses exist', 
     $this->actingAs($admin)
         ->get(route('operations.owner.day-review'))
         ->assertOk()
-        ->assertSee('Comms nudge measurement', false)
+        ->assertSee('Comms Nudge Measurement', false)
         ->assertSee('Acted', false)
         ->assertSee('Dismissed', false);
 });

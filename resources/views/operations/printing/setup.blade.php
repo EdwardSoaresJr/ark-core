@@ -4,8 +4,8 @@
     $macCommand = $macosCommandUrl ? "curl -fsSL '".$macosCommandUrl."' -o /tmp/ark-print-setup.sh && sudo bash /tmp/ark-print-setup.sh" : null;
 @endphp
 
-<x-operations.app title="Set Up Printing" :printing="true" ui="tabler">
-    <x-tabler.page layout="focused" title="Set Up Printing" subtitle="Silent label printing through QZ Tray on this computer">
+<x-operations.app title="Set up Printing" :printing="true" ui="tabler">
+    <x-tabler.page layout="focused" title="Set up Printing" subtitle="Silent label printing through QZ Tray on this computer">
         <div data-printing-setup>
             @unless ($signingReady)
                 <div class="alert alert-danger" role="alert" data-printing-setup-server>
@@ -20,13 +20,13 @@
                 <div class="card-header"><h2 class="card-title">1. Install QZ Tray</h2></div>
                 <div class="card-body">
                     <p class="mb-2">ARK prints labels through QZ Tray, a free program from QZ Industries. If this computer does not have it yet, install it from QZ's official download page and start it once.</p>
-                    <a class="btn btn-outline-primary" href="https://qz.io/download/" target="_blank" rel="noopener">Open QZ Tray download page</a>
+                    <a class="btn btn-outline-primary" href="https://qz.io/download/" target="_blank" rel="noopener">Open QZ Tray Download Page</a>
                     <div class="form-hint mt-2">Version 2.2.5 or newer is recommended (2.1.6 at least).</div>
                 </div>
             </div>
 
             <div class="card mb-3">
-                <div class="card-header"><h2 class="card-title">2. Run ARK Print Setup on this computer</h2></div>
+                <div class="card-header"><h2 class="card-title">2. Run ARK Print Setup on This Computer</h2></div>
                 <div class="card-body">
                     @if ($setupAvailable)
                         <p class="mb-3">It lets QZ Tray trust this shop, so printing from ARK no longer asks to Allow. It changes only ARK's own entry in QZ Tray's settings and keeps a backup. Running it again is safe.</p>
@@ -53,7 +53,7 @@
                                             <li>Paste this command, press Return, and type this Mac's password.</li>
                                         </ol>
                                         <div class="input-group mb-2">
-                                            <input type="text" class="form-control font-monospace small" readonly value="{{ $macCommand }}" aria-label="Mac setup command" data-mac-command>
+                                            <input type="text" class="form-control font-monospace small" readonly value="{{ $macCommand }}" aria-label="Mac Setup Command" data-mac-command>
                                             <button type="button" class="btn btn-primary" data-copy-mac-command>Copy</button>
                                         </div>
                                         <div class="form-hint">The command works for 30 minutes; reload this page for a new one. <a href="{{ $macosDownloadUrl }}">Download the file instead</a> (then run <code>sudo bash</code> on it).</div>
@@ -72,23 +72,23 @@
             </div>
 
             <div class="card mb-3">
-                <div class="card-header"><h2 class="card-title">3. Check the connection</h2></div>
+                <div class="card-header"><h2 class="card-title">3. Check the Connection</h2></div>
                 <div class="card-body">
-                    <button type="button" class="btn btn-primary" data-check-connection>Check connection</button>
+                    <button type="button" class="btn btn-primary" data-check-connection>Check Connection</button>
                     <div class="mt-3" data-connection-result role="status" aria-live="polite"></div>
                 </div>
             </div>
 
             <div class="card mb-3" data-printer-step hidden>
-                <div class="card-header"><h2 class="card-title">4. Choose a printer and print a test label</h2></div>
+                <div class="card-header"><h2 class="card-title">4. Choose a Printer and Print a Test Label</h2></div>
                 <div class="card-body">
                     <div class="row g-3 align-items-end">
                         <div class="col-12 col-md-7">
-                            <label class="form-label" for="printing-setup-printer">Printer on this computer</label>
+                            <label class="form-label" for="printing-setup-printer">Printer on This Computer</label>
                             <select id="printing-setup-printer" class="form-select" data-printer-select></select>
                         </div>
                         <div class="col-12 col-md-5">
-                            <button type="button" class="btn btn-outline-primary w-100" data-print-test>Print a test label</button>
+                            <button type="button" class="btn btn-outline-primary w-100" data-print-test>Print a Test Label</button>
                         </div>
                     </div>
                     <div class="form-hint mt-2">The test label shows “ARK printing test” and the shop name. It is not a customer document.</div>
@@ -101,9 +101,9 @@
                     </div>
                     @if ($canManagePrinting)
                         <div class="btn-list">
-                            <button type="button" class="btn btn-outline-secondary" data-save-printer="qz_printing_key_tag_printer">Use for key tags</button>
-                            <button type="button" class="btn btn-outline-secondary" data-save-printer="qz_printing_oil_sticker_printer">Use for oil stickers</button>
-                            <a class="btn btn-link" href="{{ $printingSettingsUrl }}">Label sizes and other printing settings</a>
+                            <button type="button" class="btn btn-outline-secondary" data-save-printer="qz_printing_key_tag_printer">Use for Key Tags</button>
+                            <button type="button" class="btn btn-outline-secondary" data-save-printer="qz_printing_oil_sticker_printer">Use for Oil Stickers</button>
+                            <a class="btn btn-link" href="{{ $printingSettingsUrl }}">Label Sizes and Other Printing Settings</a>
                         </div>
                         <div class="mt-2" data-save-result role="status" aria-live="polite"></div>
                     @else

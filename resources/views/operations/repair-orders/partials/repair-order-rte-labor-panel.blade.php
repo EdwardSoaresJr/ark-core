@@ -43,7 +43,7 @@
 
                             @if (count($rteLaborGuide['car_candidates'] ?? []) > 0)
                                 <div class="{{ count($rteLaborConcerns ?? []) <= 1 ? 'col-12' : 'col-sm-6' }}">
-                                    <label class="form-label small mb-1" for="rte-labor-vehicle">Vehicle configuration</label>
+                                    <label class="form-label small mb-1" for="rte-labor-vehicle">Vehicle Configuration</label>
                                     <select
                                         id="rte-labor-vehicle"
                                         x-model="rteLabor.carIdCode"
@@ -100,7 +100,7 @@
                                 </div>
                                 <div x-show="rteLabor.vehicleMatchDetailsOpen" x-cloak class="border-top mt-2 pt-2">
                                     <p x-show="rteLabor.vehicleMatch?.engine_assumption?.label" class="fw-medium mb-0">
-                                        Engine assumption:
+                                        Engine Assumption:
                                         <span x-text="rteLabor.vehicleMatch?.engine_assumption?.label"></span>
                                         <span class="fw-normal text-secondary" x-text="rteLabor.vehicleMatch?.engine_assumption?.source ? ` (${rteLabor.vehicleMatch.engine_assumption.source})` : ''"></span>
                                     </p>
@@ -110,7 +110,7 @@
 
                         <div x-show="rteLabor.engineSelectionRequired() && rteLabor.hasEngineOptions()" x-cloak>
                             <fieldset class="alert alert-warning small py-2 mb-2">
-                                <legend class="fw-bold fs-5 mb-1">Select engine before recommendations</legend>
+                                <legend class="fw-bold fs-5 mb-1">Select Engine Before Recommendations</legend>
                                 <div class="d-flex flex-wrap gap-3">
                                     <template x-for="option in rteLabor.engineOptions" :key="option.eng_id_code">
                                         <label class="form-check form-check-inline mb-0">
@@ -134,7 +134,7 @@
                                 type="search"
                                 x-model="rteLabor.query"
                                 placeholder="Search jobs - brakes, water pump, A/C…"
-                                aria-label="Search labor jobs"
+                                aria-label="Search Labor Jobs"
                                 class="form-control"
                             >
                             <button
@@ -149,7 +149,7 @@
                         <div class="d-flex flex-wrap gap-3 small">
                             <label class="form-check mb-0">
                                 <input type="checkbox" x-model="rteLabor.includeAddOns" class="form-check-input">
-                                <span class="form-check-label fw-medium">Related labor</span>
+                                <span class="form-check-label fw-medium">Related Labor</span>
                             </label>
                             <label class="form-check mb-0">
                                 <input type="checkbox" x-model="rteLabor.includeVehicleAgePadding" class="form-check-input">
@@ -210,13 +210,13 @@
                                                             <div class="card-body small">
                                                                 <template x-if="rteLabor.packageMatchAttribution()">
                                                                     <div class="border-bottom pb-2 mb-2">
-                                                                        <div class="subheader mb-1">Match attribution</div>
+                                                                        <div class="subheader mb-1">Match Attribution</div>
                                                                         <p x-show="rteLabor.packageMatchAttribution().selected_application" class="text-secondary mb-1">
                                                                             <span class="fw-medium text-body">Application:</span>
                                                                             <span x-text="rteLabor.packageMatchAttribution().selected_application"></span>
                                                                         </p>
                                                                         <p class="text-secondary mb-1">
-                                                                            <span class="fw-medium text-body">Guide row:</span>
+                                                                            <span class="fw-medium text-body">Guide Row:</span>
                                                                             <span x-text="rteLabor.packageMatchAttribution().primary.guide_row"></span>
                                                                             <span class="ark-money" x-text="` · ${rteLabor.formatHours(rteLabor.packageMatchAttribution().primary.guide_hours)} hr`"></span>
                                                                         </p>
@@ -271,7 +271,7 @@
                                             <div x-show="rteLabor.hasOptionalDiagnosticOperations()" x-cloak>
                                                 <fieldset class="card card-sm mt-2">
                                                     <div class="card-body small">
-                                                        <legend class="subheader mb-1">Optional diagnostic operations</legend>
+                                                        <legend class="subheader mb-1">Optional Diagnostic Operations</legend>
                                                         <template x-for="(optional, index) in rteLabor.optionalDiagnosticOperations()" :key="`optional-diagnostic-${index}`">
                                                             <label class="form-check mb-1">
                                                                 <input
@@ -387,7 +387,7 @@
                                 </tr>
 
                                 <tr x-show="! rteLabor.loading && rteLabor.hasAlternateJobs()">
-                                    <td colspan="5" class="subheader bg-secondary-lt">Other options</td>
+                                    <td colspan="5" class="subheader bg-secondary-lt">Other Options</td>
                                 </tr>
 
                                 <template x-for="job in rteLabor.jobs" :key="job.lab_id">

@@ -28,18 +28,18 @@
 
             <div class="d-flex flex-column gap-3" data-line-entry-simple data-line-entry-type="fee">
                 <label class="d-block">
-                    <span class="form-label">Fee description</span>
+                    <span class="form-label">Fee Description</span>
                     <input
                         name="description"
                         value="{{ $line->description }}"
                         required
-                        placeholder="Shop supplies / hazmat"
+                        placeholder="Shop Supplies / Hazmat"
                         class="form-control"
                     >
                 </label>
 
                 <fieldset class="form-fieldset mb-0">
-                    <legend class="subheader mb-2">Fee amount</legend>
+                    <legend class="subheader mb-2">Fee Amount</legend>
                     <div class="row g-2">
                         <label class="col-6">
                             <span class="form-label">Amount</span>

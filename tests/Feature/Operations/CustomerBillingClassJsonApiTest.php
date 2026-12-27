@@ -129,7 +129,7 @@ test('labor settings page uses shared billing classes editor and renamed labor c
         ->assertSee('Linked labor pricing:', false)
         ->assertSee('Creates one billing class', false)
         ->assertSee('is_shop_default', false)
-        ->assertSee('Shop Default (new customers)', false);
+        ->assertSee('Shop Default (New Customers)', false);
 });
 
 test('legacy billing-classes deep link lands on Labor without Manage Billing Classes', function () {

@@ -53,15 +53,15 @@
     <div @class(['card-body' => ! $hideInlineChrome])>
     @unless ($hideInlineChrome)
         <div class="d-flex align-items-center justify-content-between gap-3 small mb-2">
-            <span class="fw-medium text-secondary">Editing labor</span>
+            <span class="fw-medium text-secondary">Editing Labor</span>
             <a
                 href="{{ $cancelUrl }}"
                 data-refresh-scope="worksheet"
                 data-continuity-focus="#line-{{ $line->id }} a[href*='editing_line']"
                 @click.prevent="editLine($event)"
                 class="btn btn-ghost-secondary btn-icon btn-sm"
-                aria-label="Cancel editing"
-                title="Cancel editing"
+                aria-label="Cancel Editing"
+                title="Cancel Editing"
             >
                 <x-tabler.icon name="x" />
             </a>
@@ -130,7 +130,7 @@
                         x-data="arkLaborMemorySuggest(@js($laborMemoryConfig), @js($line->description))"
                     >
                         <label class="d-block">
-                            <span class="form-label">Labor description</span>
+                            <span class="form-label">Labor Description</span>
                             <div class="position-relative">
                                 <input
                                     name="description"
@@ -139,7 +139,7 @@
                                     required
                                     autocomplete="off"
                                     spellcheck="false"
-                                    placeholder="Labor description"
+                                    placeholder="Labor Description"
                                     class="form-control"
                                     @input.debounce.150ms="handleInput()"
                                     @keydown="handleKeydown($event)"
@@ -151,7 +151,7 @@
                                     :class="{ show: suggestionsOpen && hasMatches }"
                                     @click.outside="closeSuggestions()"
                                     role="listbox"
-                                    aria-label="Shop labor language"
+                                    aria-label="Shop Labor Language"
                                 >
                                     <template x-for="(row, index) in suggestions" :key="row.id || row.text">
                                         <div role="option" :aria-selected="index === activeIndex">
@@ -182,7 +182,7 @@
                     x-data="arkLaborMemorySuggest(@js($laborMemoryConfig), @js($line->description))"
                 >
                     <label class="d-block">
-                        <span class="form-label">Labor description</span>
+                        <span class="form-label">Labor Description</span>
                         <div class="position-relative">
                             <input
                                 name="description"
@@ -191,7 +191,7 @@
                                 required
                                 autocomplete="off"
                                 spellcheck="false"
-                                placeholder="Labor description"
+                                placeholder="Labor Description"
                                 class="form-control"
                                 @input.debounce.150ms="handleInput()"
                                 @keydown="handleKeydown($event)"
@@ -203,7 +203,7 @@
                                 :class="{ show: suggestionsOpen && hasMatches }"
                                 @click.outside="closeSuggestions()"
                                 role="listbox"
-                                aria-label="Shop labor language"
+                                aria-label="Shop Labor Language"
                             >
                                 <template x-for="(row, index) in suggestions" :key="row.id || row.text">
                                     <div role="option" :aria-selected="index === activeIndex">

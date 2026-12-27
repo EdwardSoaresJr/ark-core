@@ -66,7 +66,7 @@ test('customer scope shows other vehicles on the account and labels them, same v
 
     // Fleet deferred work from another vehicle is visible but cannot be added to this vehicle's estimate.
     $deferred = historyFragment($this, $current, ['tab' => 'deferred', 'scope' => 'customer'])['html'];
-    expect($deferred)->toContain('Fleet van wiper motor')->toContain('Other vehicle');
+    expect($deferred)->toContain('Fleet van wiper motor')->toContain('Other Vehicle');
 });
 
 test('deferred work from the overlay is added through the existing action once and never duplicates', function () {
@@ -74,7 +74,7 @@ test('deferred work from the overlay is added through the existing action once a
     [, $deferred] = workspacePriorVisitWithDeferred($current);
 
     $before = historyFragment($this, $current, ['tab' => 'deferred']);
-    expect($before['html'])->toContain('Rear pads near minimum')->toContain('Add to estimate')
+    expect($before['html'])->toContain('Rear pads near minimum')->toContain('Add to Estimate')
         ->and($before['html'])->toContain(route('operations.repair-orders.deferred-work.add-to-estimate', [$current, $deferred]));
 
     $url = route('operations.repair-orders.deferred-work.add-to-estimate', [$current, $deferred]);
@@ -86,7 +86,7 @@ test('deferred work from the overlay is added through the existing action once a
         ->and($deferred->fresh()->disposition)->toBe(RepairOrderConcernDisposition::Deferred);
 
     $after = historyFragment($this, $current->fresh(), ['tab' => 'deferred']);
-    expect($after['html'])->toContain('On this estimate')->not->toContain('Add to estimate')
+    expect($after['html'])->toContain('On This Estimate')->not->toContain('Add to Estimate')
         ->and($after['counts']['deferred'])->toBe(0);
 });
 
@@ -130,7 +130,7 @@ test('vehicle notes from the overlay are written once and linked, never copied',
         ->and(ScopedNoteLink::query()->first()->snapshot_body)->toBe('Customer prefers OEM filters.');
 
     $html = historyFragment($this, $current, ['tab' => 'notes'])['html'];
-    expect($html)->toContain('Customer prefers OEM filters.')->toContain('On this RO')->toContain('Pinned');
+    expect($html)->toContain('Customer prefers OEM filters.')->toContain('On This RO')->toContain('Pinned');
 
     $this->deleteJson(route('operations.repair-orders.history.notes.unlink', [$current, $created['id']]))->assertOk();
     expect(ScopedNoteLink::query()->count())->toBe(0)->and(ScopedNote::query()->count())->toBe(1);

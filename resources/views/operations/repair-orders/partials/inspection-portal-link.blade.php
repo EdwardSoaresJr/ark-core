@@ -104,7 +104,7 @@
                 },
             }"
         >
-            <div class="subheader">Inspection portal link</div>
+            <div class="subheader">Inspection Portal Link</div>
             <p class="small text-secondary mb-2">
                 Share {{ $findingCount }} recorded {{ str('finding')->plural($findingCount) }} so the customer can review photos and notes.
             </p>
@@ -116,7 +116,7 @@
                         :disabled="sending"
                         @click="sendPortalLink()"
                     >
-                        <span x-show="! sending">Send inspection link</span>
+                        <span x-show="! sending">Send Inspection Link</span>
                         <span x-show="sending" x-cloak>Sending…</span>
                     </button>
                 @elseif (filled($portalSendBlockedReason))
@@ -131,7 +131,7 @@
                     :disabled="copying"
                     @click="copyPortalLink()"
                 >
-                    <span x-show="! copying && ! copied">Copy portal link</span>
+                    <span x-show="! copying && ! copied">Copy Portal Link</span>
                     <span x-show="copying" x-cloak>Copying…</span>
                     <span x-show="copied" x-cloak>Copied</span>
                 </button>
@@ -140,17 +140,13 @@
                     target="_blank"
                     rel="noopener noreferrer"
                     class="btn btn-sm"
-                >
-                    Preview customer inspection
-                </a>
+                >Preview Customer Inspection</a>
                 <a
                     href="{{ route('operations.repair-orders.inspection.pdf', $repairOrder) }}"
                     target="_blank"
                     rel="noopener noreferrer"
                     class="btn btn-sm"
-                >
-                    Inspection PDF
-                </a>
+                >Inspection PDF</a>
             </div>
             <div x-show="sendSuccess" x-text="sendSuccess" x-cloak class="small fw-bold text-success mt-2"></div>
             <div x-show="error" x-cloak class="alert alert-danger mt-2 mb-0" role="alert">

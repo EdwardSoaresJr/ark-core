@@ -69,7 +69,7 @@
     @if ($access['financial'])
         <section class="card mb-3" data-scoreboard-money>
             <div class="card-header">
-                <h3 class="card-title">Money flow</h3>
+                <h3 class="card-title">Money Flow</h3>
                 <div class="card-actions h3 mb-0">{{ $snapshot['money']['presented_label'] }} presented</div>
             </div>
             <div class="card-body p-2 p-md-3">
@@ -101,7 +101,7 @@
                     </div>
                 </dl>
                 <details class="small text-secondary mt-3">
-                    <summary class="fw-medium text-body">How dollar close is counted</summary>
+                    <summary class="fw-medium text-body">How Dollar Close Is Counted</summary>
                     <p class="mt-1 mb-0">{{ $snapshot['explanation'] }}</p>
                 </details>
             </div>
@@ -112,7 +112,7 @@
                 <div class="card card-sm h-100" data-scoreboard-authorized>
                     <div class="card-status-start bg-green"></div>
                     <div class="card-body">
-                        <div class="subheader text-green">Authorized backlog</div>
+                        <div class="subheader text-green">Authorized Backlog</div>
                         @php $authorizedHref = $linkFor('authorized'); @endphp
                         @if ($authorizedHref)
                             <a href="{{ $authorizedHref }}" class="h1 d-block mb-0 mt-1 text-reset">{{ $snapshot['now']['authorized_label'] }}</a>
@@ -127,7 +127,7 @@
                 <div class="card card-sm h-100" data-scoreboard-not-authorized>
                     <div class="card-status-start bg-secondary"></div>
                     <div class="card-body">
-                        <div class="subheader">Not authorized</div>
+                        <div class="subheader">Not Authorized</div>
                         @php $notAuthorizedHref = $linkFor('not_authorized'); @endphp
                         @if ($notAuthorizedHref)
                             <a href="{{ $notAuthorizedHref }}" class="h1 d-block mb-0 mt-1 text-reset">{{ $snapshot['now']['not_authorized_label'] }}</a>
@@ -145,7 +145,7 @@
         <section class="card mb-3" data-scoreboard-now>
             <div class="card-header">
                 <div>
-                    <h3 class="card-title">Right now</h3>
+                    <h3 class="card-title">Right Now</h3>
                     <div class="card-subtitle">Every repair order still open. The period rates above keep the reporting floor.</div>
                 </div>
                 <div class="card-actions text-secondary fw-medium">{{ $snapshot['now']['open_count'] }} open repair orders</div>
@@ -166,7 +166,7 @@
     @if ($access['queues'])
         <section class="card mb-3" data-scoreboard-queues>
             <div class="card-header">
-                <h3 class="card-title">Needs a person</h3>
+                <h3 class="card-title">Needs a Person</h3>
             </div>
             <div class="card-body p-2 p-md-3">
                 <div class="datagrid">
@@ -198,7 +198,7 @@
                     @foreach ($snapshot['cycle']['aging'] as $bucket)
                         @php $agingHref = $linkFor('aging', $bucket['days']); @endphp
                         <div class="datagrid-item">
-                            <div class="datagrid-title">Over {{ $bucket['days'] }} days</div>
+                            <div class="datagrid-title">Over {{ $bucket['days'] }} Days</div>
                             @if ($agingHref)
                                 <a href="{{ $agingHref }}" class="datagrid-content h2 d-block mb-0 text-reset">{{ $bucket['count'] }}</a>
                             @else
@@ -220,7 +220,7 @@
                         @php $lostHref = $linkFor('lost'); @endphp
                         @if ($lostHref)
                             <div class="card-actions">
-                                <a href="{{ $lostHref }}">Lost repair orders</a>
+                                <a href="{{ $lostHref }}">Lost Repair Orders</a>
                             </div>
                         @endif
                     </div>
@@ -251,7 +251,7 @@
                             @endforeach
                         </dl>
                         @if ($snapshot['production']['technicians'] !== [])
-                            <div class="subheader mt-3">Assigned on posted labor</div>
+                            <div class="subheader mt-3">Assigned on Posted Labor</div>
                             <ul class="list-unstyled small mt-1 mb-0">
                                 @foreach ($snapshot['production']['technicians'] as $technician)
                                     <li class="d-flex justify-content-between gap-3 py-1">

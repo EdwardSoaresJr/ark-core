@@ -33,7 +33,7 @@
         <div class="d-flex flex-wrap align-items-center gap-1 mb-2">
             <span class="badge bg-secondary-lt">{{ $row['direction_label'] }}</span>
             @if ($row['coaching_follow_up_pinned'])
-                <span class="badge bg-indigo-lt">Pinned follow-up</span>
+                <span class="badge bg-indigo-lt">Pinned Follow-Up</span>
             @endif
             <span class="badge badge-outline text-secondary">{{ $row['analysis_status_label'] }}</span>
         </div>
@@ -56,7 +56,7 @@
                                 <span class="badge bg-azure-lt text-wrap text-start" title="{{ $row['outcome'] }}">Outcome · {{ $compact ? Str::limit($row['outcome'], 40) : Str::limit($row['outcome'], 72) }}</span>
                             @endif
                             @if ($row['follow_up_needed'])
-                                <span class="badge bg-yellow-lt text-uppercase">Needs follow-up</span>
+                                <span class="badge bg-yellow-lt text-uppercase">Needs Follow-Up</span>
                             @endif
                         </div>
                     </div>
@@ -86,7 +86,7 @@
                                 ])>{{ $row['coaching_priority_label'] }}</span>
                             @endif
                             @if ($row['missed_upsell'])
-                                <span class="badge bg-red-lt text-uppercase">Missed upsell</span>
+                                <span class="badge bg-red-lt text-uppercase">Missed Upsell</span>
                             @endif
                             @if ($row['appointment_captured'] !== null)
                                 <span @class([

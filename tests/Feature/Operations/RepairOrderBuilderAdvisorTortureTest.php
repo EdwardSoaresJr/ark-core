@@ -332,5 +332,7 @@ test('advisor builder workflow keeps projections and totals coherent through app
         ->assertRedirect()
         ->assertSessionHas('status', 'Saved');
 
-    expect($page->getContent())->toContain('data-compose-save-clarity');
+    expect($page->getContent())
+        ->toContain('id="concern-store-form"')
+        ->toContain('data-workspace-modal-form="concern"');
 });

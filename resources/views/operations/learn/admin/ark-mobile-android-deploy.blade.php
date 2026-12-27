@@ -1,9 +1,9 @@
 <div class="ops-learn-prose">
-    <h3>What you are deploying</h3>
+    <h3>What You Are Deploying</h3>
     <p><strong>ARK Mobile</strong> is the Flutter staff app for advisors and technicians on the lot. Package ID: <code>com.lugsnplugs.ark_mobile</code>. It talks to the same ARK backend as desktop. The API host is the shop operations URL.</p>
     <p>This guide covers getting a <strong>native Android build</strong> onto shop devices. OBD / iCar Pro scanning requires the installed app - it does not work in a mobile browser.</p>
 
-    <h3>Recommended path - sideload release APK</h3>
+    <h3>Recommended Path - Sideload Release APK</h3>
     <p>Use this for floor rollout before Play Store signing is configured.</p>
     <ol>
         <li>On a build machine with Flutter installed, clone or open the <code>ark-mobile</code> repo.</li>
@@ -15,7 +15,7 @@
     </ol>
     <p>Reinstall the APK when a new build ships - there is no auto-update channel until Play Store or an MDM feed is wired.</p>
 
-    <h3>Floor test from USB (developers)</h3>
+    <h3>Floor Test from USB (Developers)</h3>
     <p>For same-day validation on a tethered device:</p>
     <ol>
         <li>Enable <strong>Developer options</strong> and <strong>USB debugging</strong> on the Android device.</li>
@@ -24,7 +24,7 @@
     </ol>
     <p>Release mode matches production performance; use this before handing APKs to the shop.</p>
 
-    <h3>Play Store (later)</h3>
+    <h3>Play Store (Later)</h3>
     <p>Production Play Store builds need a release keystore - the repo currently signs release APKs with debug keys (floor testing only).</p>
     <ol>
         <li>Create a keystore: <code>keytool -genkey -v -keystore upload-keystore.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload</code></li>
@@ -42,10 +42,10 @@
         <li>Grant location / nearby-devices permissions when Android prompts - required for BLE on modern Android versions.</li>
     </ul>
 
-    <h3>Push notifications</h3>
-    <p>Push is optional and currently deferred for floor observation. When enabled, configure Firebase per <a href="{{ route('operations.learn.show', ['role' => 'admin', 'article' => 'ark-mobile-push-setup']) }}">ARK Mobile push setup</a>.</p>
+    <h3>Push Notifications</h3>
+    <p>Push is optional and currently deferred for floor observation. When enabled, configure Firebase per <a href="{{ route('operations.learn.show', ['role' => 'admin', 'article' => 'ark-mobile-push-setup']) }}">ARK Mobile Push Setup</a>.</p>
 
     <h3>Related</h3>
-    <p>Advisor lot workflows: <a href="{{ route('operations.learn.show', ['role' => 'advisor', 'article' => 'ark-mobile-check-in']) }}">Mobile check-in and OBD</a>, <a href="{{ route('operations.learn.show', ['role' => 'advisor', 'article' => 'ark-mobile-attention']) }}">ARK Mobile Attention</a>.</p>
-    <p>Technician production: <a href="{{ route('operations.learn.show', ['role' => 'technician', 'article' => 'ark-mobile-concern-workspace']) }}">Concern workspace on mobile</a>.</p>
+    <p>Advisor lot workflows: <a href="{{ route('operations.learn.show', ['role' => 'advisor', 'article' => 'ark-mobile-check-in']) }}">Mobile Check-In and OBD</a>, <a href="{{ route('operations.learn.show', ['role' => 'advisor', 'article' => 'ark-mobile-attention']) }}">ARK Mobile Attention</a>.</p>
+    <p>Technician production: <a href="{{ route('operations.learn.show', ['role' => 'technician', 'article' => 'ark-mobile-concern-workspace']) }}">Concern Workspace on Mobile</a>.</p>
 </div>

@@ -25,6 +25,9 @@ class RepairOrderLinePricingPreviewController
                 'integer',
                 Rule::exists('repair_order_concerns', 'id')->where('repair_order_id', $repairOrder->id),
             ],
+            'description' => ['nullable', 'string', 'max:255'],
+            'part_number' => ['nullable', 'string', 'max:255'],
+            'vendor_name' => ['nullable', 'string', 'max:255'],
         ]);
 
         if ($data['type'] === RepairOrderLineType::Sublet->value) {

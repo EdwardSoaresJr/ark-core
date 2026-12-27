@@ -72,12 +72,15 @@ test('migrated settings forms keep their routes and field names', function (): v
         ->and($xpath->query($workflow.'//input[@type="hidden"][@name="default_notes_visible_to_advisor"]')->length)->toBe(1);
 });
 
-test('the note visibility field keeps its legacy markup outside settings', function (): void {
+test('the note visibility field uses Tabler markup outside settings', function (): void {
     $html = view('operations.repair-orders.partials.repair-order-note-privacy-field', ['inputId' => 'note-test'])->render();
 
-    expect($html)->toContain('ops-note-visibility--advisor')
+    expect($html)->toContain('form-selectgroup')
+        ->toContain('data-note-privacy-field')
         ->toContain('name="visible_to_advisor"')
-        ->not->toContain('form-selectgroup');
+        ->toContain('name="visible_to_technician"')
+        ->toContain('name="visible_to_customer"')
+        ->not->toContain('ops-note-visibility--advisor');
 });
 
 test('a printing save round-trips through the tabler form without dropping other settings', function (): void {

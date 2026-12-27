@@ -60,6 +60,7 @@ test('seed creates Standard default and PPI; archives GVI', function () {
         'position' => 0,
     ]);
 
+    DefaultInspectionTemplateCatalog::forgetSeededCache();
     $standard = DefaultInspectionTemplateCatalog::seedIfMissing();
     $ppi = DefaultInspectionTemplateCatalog::ppiTemplate();
     $legacy = InspectionTemplate::query()->where('slug', InspectionTemplateSlugs::GENERAL_LEGACY)->first();
@@ -307,6 +308,10 @@ test('builder shows Standard and PPI selection', function () {
 
     $this->actingAs($advisor)
         ->get(route('operations.repair-orders.show', $repairOrder))
+        ->assertOk();
+
+    $this->actingAs($advisor)
+        ->get(route('operations.repair-orders.workspace-tabs.show', [$repairOrder, 'inspect']))
         ->assertOk()
         ->assertSee('data-inspection-template-select', false)
         ->assertSee('Standard', false)

@@ -12,7 +12,7 @@
                 <x-tabler.page-action :href="route('operations.canned-jobs.categories.index')" icon="list" label="Categories" />
             @endif
             @if ($canCreate)
-                <x-tabler.page-action :href="route('operations.canned-jobs.create')" icon="plus" label="New canned job" primary />
+                <x-tabler.page-action :href="route('operations.canned-jobs.create')" icon="plus" label="New Canned Job" primary />
             @endif
         </x-slot:actions>
 
@@ -28,7 +28,7 @@
             :action="route('operations.canned-jobs.index')"
             :query="$term"
             placeholder="Title, description, note, or line"
-            label="Search canned jobs"
+            label="Search Canned Jobs"
             :clear-url="$clearUrl"
             :has-filters="$hasFilters"
             :active-filter-count="$activeFilterCount"
@@ -82,7 +82,7 @@
             </x-tabler.empty-state>
             @if (! $hasFilters && $canCreate)
                 <div class="mt-2">
-                    <a href="{{ route('operations.canned-jobs.create') }}" class="btn btn-primary">New canned job</a>
+                    <a href="{{ route('operations.canned-jobs.create') }}" class="btn btn-primary">New Canned Job</a>
                 </div>
             @endif
         @else
@@ -130,12 +130,12 @@
                             <div>
                                 <div class="text-secondary small" x-text="selected.length + ' selected'"></div>
                                 <div class="btn-list mt-1">
-                                    <button type="button" class="btn btn-sm" @click="selectPage()">Select this page</button>
-                                    <button type="button" class="btn btn-sm" @click="clearSelection()">Clear selection</button>
+                                    <button type="button" class="btn btn-sm" @click="selectPage()">Select This Page</button>
+                                    <button type="button" class="btn btn-sm" @click="clearSelection()">Clear Selection</button>
                                 </div>
                             </div>
                             <div class="ms-md-auto" style="min-width: 14rem">
-                                <label for="canned-jobs-bulk-destination" class="form-label">Move to</label>
+                                <label for="canned-jobs-bulk-destination" class="form-label">Move To</label>
                                 <select id="canned-jobs-bulk-destination" name="category_id" class="form-select" x-model="destination" x-ref="destination">
                                     <option value="">Uncategorized</option>
                                     @foreach ($activeCategories as $activeCategory)
@@ -159,7 +159,7 @@
                             </template>
                             <div class="btn-list">
                                 <button type="button" class="btn" @click="confirming = false">Cancel</button>
-                                <button type="submit" class="btn btn-primary">Move jobs</button>
+                                <button type="submit" class="btn btn-primary">Move Jobs</button>
                             </div>
                         </div>
                     </div>
@@ -177,7 +177,7 @@
                                 <tr>
                                     @if ($canManage && $schemaReady)
                                         <th class="w-1">
-                                            <input type="checkbox" class="form-check-input" aria-label="Select this page" @change="$event.target.checked ? selectPage() : clearSelection()" :checked="selected.length === pageIds.length && pageIds.length > 0">
+                                            <input type="checkbox" class="form-check-input" aria-label="Select This Page" @change="$event.target.checked ? selectPage() : clearSelection()" :checked="selected.length === pageIds.length && pageIds.length > 0">
                                         </th>
                                     @endif
                                     <th aria-sort="{{ $collectionSort->ariaSort('name') ?? 'none' }}">
@@ -248,7 +248,7 @@
                                 :sort="$collectionSort"
                                 route-name="operations.canned-jobs.index"
                                 :filter-query="$filterQuery"
-                                label="Sort canned jobs"
+                                label="Sort Canned Jobs"
                                 :columns="['name' => 'Name', 'category' => 'Category', 'updated' => 'Updated', 'shop_order' => 'Shop order']"
                             />
                         </x-slot:sort>
