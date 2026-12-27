@@ -116,6 +116,7 @@ targeted() {
 
 focused() {
   local base="$1"
+  bash scripts/ci-install-pdf-runtime.sh > "$OUT/pdf-runtime.txt"
   bash scripts/ci-focused-tests.sh "$base" > "$OUT/focused.txt" 2> "$OUT/focused-broad.txt" || return 1
   if [[ -s "$OUT/focused-broad.txt" ]]; then
     echo "broad change; run: bash scripts/local-ci.sh full"
@@ -168,6 +169,7 @@ gitleaks_scan() {
 
 full_suite() {
   local code=0
+  bash scripts/ci-install-pdf-runtime.sh > "$OUT/pdf-runtime.txt"
   php -d memory_limit=2048M bin/pest --no-coverage --log-junit "$OUT/full-junit.xml" || code=$?
   php scripts/ci-regression-report.php \
     --junit="$OUT/full-junit.xml" \
