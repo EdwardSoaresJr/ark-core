@@ -256,6 +256,13 @@ class RepairOrderLinePricing
         $matrixApplied = $pricingMode === 'matrix' && $suggestedPriceCents !== null && $unitPriceCents === $suggestedPriceCents;
         $isOverridden = $pricingMode === 'matrix' && $suggestedPriceCents !== null && $unitPriceCents !== $suggestedPriceCents;
 
+        if ($this->shouldZeroCustomerSuppliedSell($data)) {
+            $unitPriceCents = 0;
+            $pricingMode = 'manual';
+            $matrixApplied = false;
+            $isOverridden = false;
+        }
+
         return [
             'part_cost_cents' => $partCostCents,
             'unit_price_cents' => $unitPriceCents,
@@ -488,5 +495,23 @@ class RepairOrderLinePricing
         }
 
         return $suggestedPriceCents;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function shouldZeroCustomerSuppliedSell(array $data): bool
+    {
+        if (PartLineSource::fromStored($data['part_source'] ?? null) !== PartLineSource::CustomerSupplied) {
+            return false;
+        }
+
+        if (filter_var($data['unit_price_override'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+            return false;
+        }
+
+        $submitted = $this->submittedSellCents($data);
+
+        return ! (($data['pricing_mode'] ?? null) === 'manual' && $submitted !== null && $submitted > 0);
     }
 }

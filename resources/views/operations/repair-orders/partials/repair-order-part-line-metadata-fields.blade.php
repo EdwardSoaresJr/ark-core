@@ -15,7 +15,22 @@
     <div class="row g-2">
         <label class="col-sm-4">
             <span class="form-label">Part Source</span>
-            <select name="part_source" x-model="partSource" class="form-select">
+            <select name="part_source" x-model="partSource" class="form-select" @change="
+                const form = $el.closest('form');
+                const pricing = form && window.Alpine ? Alpine.$data(form) : null;
+                if (! pricing) {
+                    return;
+                }
+                if (partSource === '{{ PartLineSource::CustomerSupplied->value }}' && ! pricing.sellEdited) {
+                    pricing.pricingMode = 'manual';
+                    pricing.sell = '0.00';
+                    return;
+                }
+                if (partSource !== '{{ PartLineSource::CustomerSupplied->value }}' && pricing.type === 'part' && ! pricing.sellEdited) {
+                    pricing.pricingMode = pricing.defaultPricingMode || 'matrix';
+                    pricing.refreshPreview?.();
+                }
+            ">
                 @foreach (PartLineSource::cases() as $option)
                     <option value="{{ $option->value }}" @selected($partSource === $option)>{{ $option->label() }}</option>
                 @endforeach

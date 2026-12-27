@@ -28,6 +28,7 @@ class RepairOrderLinePricingPreviewController
             'description' => ['nullable', 'string', 'max:255'],
             'part_number' => ['nullable', 'string', 'max:255'],
             'vendor_name' => ['nullable', 'string', 'max:255'],
+            'part_source' => ['nullable', Rule::enum(PartLineSource::class)],
         ]);
 
         if ($data['type'] === RepairOrderLineType::Sublet->value) {
