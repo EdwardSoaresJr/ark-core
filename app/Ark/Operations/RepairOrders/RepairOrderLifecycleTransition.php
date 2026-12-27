@@ -74,7 +74,7 @@ class RepairOrderLifecycleTransition
             }
 
             if ($selectCache !== null && ! $this->statusCatalog->closeVariantBypassesRules($closeVariantKey)) {
-                $closeReason = $selectCache->standardCloseBlockingReason();
+                $closeReason = $selectCache->standardCloseBlockingReason($closeVariantKey);
             } else {
                 $closeReason = $this->closeout->blockingReason($repairOrder, $closeVariantKey);
             }
