@@ -65,6 +65,26 @@ test('advisor can record customer authorization from review without per-concern 
         ->and($approval->approved_amount_cents)->toBeGreaterThan(0);
 });
 
+test('duplicate staff authorization with the same worksheet key does not create a second approval event', function () {
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $this->actingAs($advisor);
+
+    [$repairOrder] = presentedEstimateForAuthorization();
+    $payload = [
+        'source' => ApprovalSource::InPerson->value,
+        'approved_by' => 'Morgan Brown',
+        'notes' => 'Customer approved the estimate at the counter.',
+        'worksheet_idempotency_key' => 'auth-dup-click-1',
+    ];
+
+    $this->post(route('operations.repair-orders.authorization.store', $repairOrder), $payload)
+        ->assertRedirect(route('operations.repair-orders.show', $repairOrder).'#authorization-rail');
+    $this->post(route('operations.repair-orders.authorization.store', $repairOrder), $payload)
+        ->assertRedirect(route('operations.repair-orders.show', $repairOrder).'#authorization-rail');
+
+    expect(ApprovalEvent::query()->where('visit_id', $repairOrder->id)->count())->toBe(1);
+});
+
 test('advisor authorization derives partial type from mixed scope dispositions', function () {
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
     $this->actingAs($advisor);

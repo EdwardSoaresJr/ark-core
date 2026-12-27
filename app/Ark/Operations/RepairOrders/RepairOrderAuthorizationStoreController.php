@@ -2,6 +2,7 @@
 
 namespace App\Ark\Operations\RepairOrders;
 
+use App\Ark\Operations\Approvals\ApprovalEvent;
 use App\Ark\Operations\Approvals\ApprovalSource;
 use App\Ark\Operations\Approvals\ApprovalType;
 use App\Ark\Operations\Approvals\RecordCustomerAuthorizationAction;
@@ -28,6 +29,27 @@ class RepairOrderAuthorizationStoreController
         $repairOrder->ensureOpenForEditing();
         $concurrency->guard($request, $repairOrder);
 
+        $idempotencyKey = WorksheetMutationIdempotency::keyFrom($request);
+        $cached = WorksheetMutationIdempotency::recall($repairOrder, 'authorization.store', $idempotencyKey);
+        if (is_array($cached) && isset($cached['approval_id'])) {
+            $existing = ApprovalEvent::query()
+                ->where('visit_id', $repairOrder->id)
+                ->whereKey($cached['approval_id'])
+                ->first();
+
+            if ($existing !== null) {
+                return redirect()
+                    ->route('operations.repair-orders.show', $repairOrder)
+                    ->withFragment('authorization-rail')
+                    ->with('status', 'Customer authorization recorded.')
+                    ->with(WorksheetContinuity::SESSION_SCOPE, WorksheetContinuity::declare(
+                        WorksheetContinuity::AUTHORIZATION,
+                        WorksheetContinuity::WORKFLOW,
+                        WorksheetContinuity::SETTLEMENT,
+                    ));
+            }
+        }
+
         $repairOrder->loadMissing(['concerns', 'customer']);
 
         $data = $request->validate([
@@ -35,6 +57,7 @@ class RepairOrderAuthorizationStoreController
             'approved_by' => ['required', 'string', 'max:255'],
             'approved_amount' => ['nullable', 'numeric', 'min:0'],
             'notes' => ['nullable', 'string', 'max:2000'],
+            WorksheetMutationIdempotency::FIELD => ['nullable', 'string', 'max:80'],
         ]);
 
         $concernDispositions = $this->presentedRecommendedDispositions($repairOrder);
@@ -116,7 +139,7 @@ class RepairOrderAuthorizationStoreController
             \App\Ark\Operations\Settings\ShopSettings::current(),
         );
 
-        $recordAuthorization->execute(
+        $approval = $recordAuthorization->execute(
             repairOrder: $repairOrder->fresh(['lines', 'concerns', 'customer']),
             approvalType: $approvalType,
             source: ApprovalSource::from($data['source']),
@@ -131,6 +154,10 @@ class RepairOrderAuthorizationStoreController
         );
 
         $totalsCalculator->recalculateRepairOrder($repairOrder->fresh());
+
+        WorksheetMutationIdempotency::remember($repairOrder, 'authorization.store', $idempotencyKey, [
+            'approval_id' => $approval->id,
+        ]);
 
         return redirect()
             ->route('operations.repair-orders.show', $repairOrder)

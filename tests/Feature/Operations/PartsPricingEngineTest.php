@@ -100,7 +100,9 @@ test('activating progressive pricing prices a new part line and leaves repairpal
         ->assertOk()
         ->assertSee('sellFieldLabel()', false)
         ->assertSee('Sell (Progressive)', false)
-        ->assertSee('Sell (Target Margin)', false);
+        ->assertSee('Sell (Target Margin)', false)
+        ->assertSee('Pricing Group', false)
+        ->assertDontSee('form-label">Parts Matrix', false);
 
     $fluids = app(RepairOrderLinePricing::class)->previewFor([
         'type' => RepairOrderLineType::Part->value,
@@ -637,4 +639,70 @@ test('activating a matrix draft applies the draft brackets to the selected group
         ->and(collect($settings->partsMatrixByKey('fluids')['rows'])->pluck('markup_percentage')->all())
         ->toBe(collect($fluidsRows)->pluck('markup_percentage')->all())
         ->and($settings->parts_pricing_draft)->toBeNull();
+});
+
+test('activating a later method records revision history and restoring the prior method leaves stored line prices', function () {
+    $this->actingAs(partsPricingAdmin());
+
+    $this->postJson(route('operations.settings.shop.parts-pricing.activate', 'aft-parts'), progressiveDraftPayload())
+        ->assertOk();
+
+    $customer = Customer::query()->create([
+        'first_name' => 'Pricing',
+        'last_name' => 'History',
+        'customer_type' => 'Retail',
+    ]);
+    $vehicle = Vehicle::query()->create([
+        'customer_id' => $customer->id,
+        'year' => 2018,
+        'make' => 'Honda',
+        'model' => 'Civic',
+    ]);
+    $repairOrder = RepairOrder::query()->create([
+        'customer_id' => $customer->id,
+        'vehicle_id' => $vehicle->id,
+        'status' => RepairOrderStatus::Estimate,
+        'concern_summary' => 'Pricing history',
+    ]);
+    $concern = RepairOrderConcern::query()->create([
+        'repair_order_id' => $repairOrder->id,
+        'summary' => 'Pricing history concern',
+        'disposition' => RepairOrderConcernDisposition::Recommended,
+        'sort_order' => 1,
+    ]);
+    $priced = app(RepairOrderLinePricing::class)->attributesFor([
+        'type' => RepairOrderLineType::Part->value,
+        'repair_order_concern_id' => $concern->id,
+        'description' => 'History oil filter',
+        'quantity' => '1.00',
+        'part_cost' => '100.00',
+        'pricing_matrix_key' => 'aft-parts',
+        'pricing_matrix_explicit' => true,
+    ], $repairOrder);
+    $line = RepairOrderLine::query()->create([
+        'repair_order_id' => $repairOrder->id,
+        'repair_order_concern_id' => $concern->id,
+        'type' => RepairOrderLineType::Part,
+        'description' => 'History oil filter',
+        'subtotal_cents' => (int) ($priced['unit_price_cents'] ?? 0),
+        ...$priced,
+    ]);
+    $storedSell = (int) $line->unit_price_cents;
+
+    $preset = PartsPricingPresets::find('matrix-competitive-retail');
+    $this->postJson(route('operations.settings.shop.parts-pricing.activate', 'aft-parts'), [
+        'pricing_method' => 'matrix',
+        'rows' => $preset['rows'],
+    ])->assertOk();
+
+    $revisions = collect(ShopSettings::current()->fresh()->parts_pricing_revisions);
+    expect($revisions->first()['pricing_method'] ?? null)->toBe('matrix')
+        ->and($revisions->contains(fn (array $revision): bool => ($revision['pricing_method'] ?? null) === 'progressive'))->toBeTrue()
+        ->and($line->fresh()->unit_price_cents)->toBe($storedSell);
+
+    $this->postJson(route('operations.settings.shop.parts-pricing.activate', 'aft-parts'), progressiveDraftPayload())
+        ->assertOk();
+
+    expect(ShopSettings::current()->fresh()->partsMatrixByKey('aft-parts')['pricing_method'])->toBe('progressive')
+        ->and($line->fresh()->unit_price_cents)->toBe($storedSell);
 });

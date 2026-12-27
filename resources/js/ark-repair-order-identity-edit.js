@@ -45,6 +45,14 @@ const syncEstimateVersion = (payload, estimateVersionField) => {
         return;
     }
 
+    const worksheet = window.Alpine?.$data?.(document.querySelector('[data-worksheet-root]'));
+
+    if (typeof worksheet?.markEstimateRendered === 'function') {
+        worksheet.markEstimateRendered(payload.estimate_version);
+
+        return;
+    }
+
     syncEstimateVersionInputs(estimateVersionField, payload.estimate_version);
 };
 
