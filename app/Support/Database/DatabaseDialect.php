@@ -64,6 +64,33 @@ final class DatabaseDialect
     }
 
     /**
+     * Schema or database that owns the current connection's tables.
+     * Laravel's unscoped MySQL listing includes every database the account can see.
+     */
+    public static function currentSchema(object|string|null $source = null): string
+    {
+        $connection = self::connection($source);
+
+        if ($connection->getDriverName() === 'pgsql') {
+            $configured = trim((string) ($connection->getConfig('search_path') ?: 'public'));
+            $first = trim(explode(',', $configured)[0], " \t\"'");
+
+            return $first !== '' && $first !== '$user' ? $first : 'public';
+        }
+
+        if ($connection->getDriverName() === 'sqlite') {
+            return 'main';
+        }
+
+        $database = (string) $connection->getDatabaseName();
+        if ($database === '') {
+            throw new InvalidArgumentException('The current connection has no database name.');
+        }
+
+        return $database;
+    }
+
+    /**
      * Case-insensitive equality on PostgreSQL, matching the default MySQL collation.
      *
      * @template T of object
@@ -155,11 +182,13 @@ final class DatabaseDialect
      */
     public static function tableNames(object|string|null $source = null): array
     {
-        $schema = self::connection($source)->getSchemaBuilder();
+        $connection = self::connection($source);
+        $schema = $connection->getSchemaBuilder();
+        $current = self::currentSchema($connection);
 
         return array_values(array_unique(array_merge(
-            $schema->getTableListing(schemaQualified: false),
-            array_column($schema->getViews(), 'name'),
+            $schema->getTableListing($current, schemaQualified: false),
+            array_column($schema->getViews($current), 'name'),
         )));
     }
 

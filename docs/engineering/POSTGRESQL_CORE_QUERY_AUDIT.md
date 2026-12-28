@@ -24,7 +24,7 @@ Audited Core application code in `app`, `routes`, `config`, `bootstrap`, and `re
 | `whereEqualText`, `firstByText` | Match text case-insensitively on PostgreSQL. |
 | `conditionOrder`, `boolean` | Convert ordering conditions and 0/1 boolean values. |
 | `withSavepoint` | Run a recoverable write inside a nested PostgreSQL transaction. |
-| `tableNames`, `advancePostgresSequence` | List tables and views; reconcile imported PostgreSQL IDs. |
+| `currentSchema`, `tableNames`, `advancePostgresSequence` | Resolve the active schema or database, list only those tables and views, and reconcile imported PostgreSQL IDs. |
 
 SQL fragments passed to `text` and `conditionOrder` must be trusted application expressions.
 

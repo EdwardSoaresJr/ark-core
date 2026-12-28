@@ -32,7 +32,8 @@ test('Core holds no communications code beyond the shrinking baseline, measured 
     $routes = tempnam(sys_get_temp_dir(), 'routes');
     file_put_contents($routes, Artisan::output());
     $tables = tempnam(sys_get_temp_dir(), 'tables');
-    file_put_contents($tables, json_encode(Schema::getTableListing(schemaQualified: false)));
+    $current = \App\Support\Database\DatabaseDialect::currentSchema();
+    file_put_contents($tables, json_encode(Schema::getTableListing($current, schemaQualified: false)));
 
     [$exit, $out] = communicationsCheck(['--routes', $routes, '--tables', $tables]);
 
