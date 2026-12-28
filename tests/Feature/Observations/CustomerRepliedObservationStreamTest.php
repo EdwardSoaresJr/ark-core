@@ -255,4 +255,4 @@ test('mobile customer workspace opens with customer_replied observation from str
         ->assertJsonPath('observation.key', 'customer_replied')
         ->assertJsonPath('orientation.next_best_action.key', 'reply')
         ->assertJsonPath('blocks.0.key', 'conversation');
-})->skip('Customer workspace API ships in a separate PR');
+});
