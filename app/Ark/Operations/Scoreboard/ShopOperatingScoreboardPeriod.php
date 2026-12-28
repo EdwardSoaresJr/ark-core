@@ -14,11 +14,11 @@ final class ShopOperatingScoreboardPeriod
     {
         return [
             ['key' => 'today', 'label' => 'Today'],
-            ['key' => 'this_week', 'label' => 'This week'],
-            ['key' => 'last_7', 'label' => 'Last 7 days'],
-            ['key' => 'this_month', 'label' => 'This month'],
-            ['key' => 'last_30', 'label' => 'Last 30 days'],
-            ['key' => 'last_90', 'label' => 'Last 90 days'],
+            ['key' => 'this_week', 'label' => 'This Week'],
+            ['key' => 'last_7', 'label' => 'Last 7 Days'],
+            ['key' => 'this_month', 'label' => 'This Month'],
+            ['key' => 'last_30', 'label' => 'Last 30 Days'],
+            ['key' => 'last_90', 'label' => 'Last 90 Days'],
         ];
     }
 

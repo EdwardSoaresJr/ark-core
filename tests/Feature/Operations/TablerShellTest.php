@@ -196,7 +196,7 @@ test('secondary actions are one labeled element each, marked for the overflow me
         ->assertSee('data-ark-page-action="secondary" aria-label="Vehicles"', false)
         ->assertSee('data-ark-page-action="secondary" aria-label="Shop Board"', false)
         ->assertSee('data-ark-page-overflow hidden', false)
-        ->assertSee('aria-label="More page actions"', false)
+        ->assertSee('aria-label="More Page Actions"', false)
         ->assertDontSee('btn-icon d-sm-none', false);
 });
 

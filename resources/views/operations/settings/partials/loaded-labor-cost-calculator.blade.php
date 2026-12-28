@@ -141,14 +141,14 @@
                 <div class="font-monospace">
                     <div class="mb-1" x-show="calculationBreakdown().showsFloorEquivalent">
                         <div class="d-flex justify-content-between gap-2">
-                            <span class="text-secondary">Floor-equivalent production cost</span>
+                            <span class="text-secondary">Floor-Equivalent Production Cost</span>
                             <span class="fw-medium" x-text="`${money(calculationBreakdown().floorEquivalent)}/billed hr`"></span>
                         </div>
                         <div class="text-secondary" x-text="`floor ÷ ${calculationBreakdown().utilization}% utilization - planning only`"></div>
                     </div>
                     <div class="mb-1" x-show="isFlagPay()">
                         <div class="d-flex justify-content-between gap-2">
-                            <span class="text-secondary">Effective wage cost</span>
+                            <span class="text-secondary">Effective Wage Cost</span>
                             <span class="fw-medium" x-text="`${money(calculationBreakdown().effectiveWage)}/billed hr`"></span>
                         </div>
                         <div class="text-secondary">max(flag rate, floor-equivalent) - not a stored pay rate</div>

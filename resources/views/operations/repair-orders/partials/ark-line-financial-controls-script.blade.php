@@ -162,12 +162,12 @@ window.arkLineFinancialControls = (config) => ({
 
     selectedTaxLabel() {
         const selected = this.taxOptions.find((o) => o.value === this.taxValue);
-        return selected ? selected.label : 'Select tax treatment';
+        return selected ? selected.label : 'Select Tax Treatment';
     },
 
     selectedFeeLabel() {
         const selected = this.feeOptions.find((o) => o.value === this.feeValue);
-        return selected ? selected.label : 'Select shop fee';
+        return selected ? selected.label : 'Select Shop Fee';
     },
 
     filteredTaxOptions() {

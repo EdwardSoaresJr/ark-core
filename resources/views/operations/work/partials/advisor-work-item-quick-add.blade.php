@@ -6,7 +6,7 @@
 
 @php
     $isFollowUp = $kind === 'follow-up';
-    $summaryLabel = $isFollowUp ? 'Follow-up' : 'Task';
+    $summaryLabel = $isFollowUp ? 'Follow-Up' : 'Task';
     $quickAddId = 'ops-decision-quick-add-'.$row['repair_order_shop_number'].'-'.$kind;
     $defaultDue = now()->addDay()->setHour(9)->setMinute(0)->format('Y-m-d\TH:i');
     $defaultNote = ($isFollowUp ? 'Follow up: ' : 'Task: ')
@@ -27,7 +27,7 @@
                     type="button"
                     class="btn-close ms-auto"
                     data-work-item-quick-add-cancel
-                    aria-label="Cancel {{ strtolower($summaryLabel) }}"
+                    aria-label="Cancel {{ $summaryLabel }}"
                 ></button>
             </div>
             <form
@@ -71,7 +71,7 @@
                 <div class="small fw-medium text-danger mb-2 hidden" role="alert" data-quick-add-error hidden></div>
                 <div class="btn-list justify-content-end">
                     <button type="button" class="btn btn-sm" data-work-item-quick-add-cancel>Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-primary">Save {{ strtolower($summaryLabel) }}</button>
+                    <button type="submit" class="btn btn-sm btn-primary">Save {{ $summaryLabel }}</button>
                 </div>
             </form>
         </div>

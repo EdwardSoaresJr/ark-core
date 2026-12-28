@@ -55,7 +55,7 @@
                 </select>
             </div>
             <div class="col-12 col-md-4">
-                @include('operations.directory.partials.ro-picker', ['type' => 'person', 'field' => 'person_id', 'label' => 'Send to person', 'placeholder' => 'Search people'])
+                @include('operations.directory.partials.ro-picker', ['type' => 'person', 'field' => 'person_id', 'label' => 'Send to Person', 'placeholder' => 'Search people'])
             </div>
             <div class="col-12 col-md-4">
                 @include('operations.directory.partials.ro-picker', ['type' => 'organization', 'field' => 'organization_id', 'label' => 'or company', 'placeholder' => 'Search companies', 'kind' => ''])

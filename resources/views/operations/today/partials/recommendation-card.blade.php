@@ -65,7 +65,7 @@
                 @if ((int) old('repair_order_id') === $recommendation->repairOrderId && $errors->has('close_lost')) open @endif
             >
                 <summary class="ops-today-card__action-link ops-today-card__close-lost-trigger">
-                    <span>Close lost</span>
+                    <span>Close Lost</span>
                     <svg class="ops-today-card__close-lost-chevron" aria-hidden="true" viewBox="0 0 20 20" fill="none">
                         <path d="M5 7.5l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
                     </svg>

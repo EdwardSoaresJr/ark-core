@@ -2,7 +2,7 @@
     $vehicle = $repairOrder->vehicle;
     $serviceLaneLayout = $serviceLaneLayout ?? false;
     $hideMileageLines = $hideMileageLines ?? true;
-    $mileageLineLabels = ['Mileage', 'Mileage in', 'Mileage out'];
+    $mileageLineLabels = ['Mileage', 'Mileage In', 'Mileage Out', 'Mileage in', 'Mileage out'];
 @endphp
 
 <div class="ops-identity-present" data-identity-present="vehicle">

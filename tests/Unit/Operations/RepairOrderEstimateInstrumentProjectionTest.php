@@ -77,7 +77,7 @@ test('estimate instrument strip exposes profitability and procurement gauges', f
     expect($totalInspect['title'])->toBe('Estimate total')
         ->and($totalLabels)->toContain('Labor', 'Parts', 'Subtotal', 'Customer total')
         ->and($totalLabels)->not->toContain('Parts GP', 'Effective labor rate', 'Warranty exposure')
-        ->and($marginInspect['title'])->toBe('Repair order profitability')
+        ->and($marginInspect['title'])->toBe('Repair Order Profitability')
         ->and($marginLabels)->toContain('Parts GP', 'Labor GP', 'Effective labor rate', 'Profit / hour', 'Warranty exposure')
         ->and($marginLabels)->not->toContain('Customer total', 'Tax');
 });

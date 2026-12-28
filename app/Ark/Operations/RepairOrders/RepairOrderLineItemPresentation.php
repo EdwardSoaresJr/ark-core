@@ -320,9 +320,9 @@ final class RepairOrderLineItemPresentation
             return [
                 'title' => 'Profitability',
                 'items' => [
-                    ['label' => 'Customer price', 'detail' => $totals->format($line->unit_price_cents)],
-                    ['label' => 'Unit cost', 'detail' => 'Unknown'],
-                    ['label' => 'Gross margin', 'detail' => 'Unknown'],
+                    ['label' => 'Customer Price', 'detail' => $totals->format($line->unit_price_cents)],
+                    ['label' => 'Unit Cost', 'detail' => 'Unknown'],
+                    ['label' => 'Gross Margin', 'detail' => 'Unknown'],
                     ['label' => 'Margin', 'detail' => 'Unknown'],
                 ],
                 'footer' => 'Acquisition cost is unknown — not treated as zero COGS.',
@@ -338,9 +338,9 @@ final class RepairOrderLineItemPresentation
         $target = ShopExcellenceTargets::current()['parts_margin_target_percent'];
 
         $items = [
-            ['label' => 'Customer price', 'detail' => $totals->format($sellCents)],
-            ['label' => 'Unit cost', 'detail' => $totals->format($costCents)],
-            ['label' => 'Gross margin', 'detail' => $totals->format($grossProfitCents)],
+            ['label' => 'Customer Price', 'detail' => $totals->format($sellCents)],
+            ['label' => 'Unit Cost', 'detail' => $totals->format($costCents)],
+            ['label' => 'Gross Margin', 'detail' => $totals->format($grossProfitCents)],
         ];
 
         if ($marginPercent !== null) {
@@ -352,7 +352,7 @@ final class RepairOrderLineItemPresentation
         }
 
         if ($line->shop_fee_cents > 0) {
-            $items[] = ['label' => 'Shop fee', 'detail' => $totals->format($line->shop_fee_cents)];
+            $items[] = ['label' => 'Shop Fee', 'detail' => $totals->format($line->shop_fee_cents)];
         }
 
         if ($line->tax_cents > 0) {
@@ -397,7 +397,7 @@ final class RepairOrderLineItemPresentation
 
         $items = [
             ['label' => 'Supplier', 'detail' => $supplier],
-            ['label' => 'Order status', 'detail' => $line->procurementStateLabel()],
+            ['label' => 'Order Status', 'detail' => $line->procurementStateLabel()],
         ];
 
         if ($line->dealer_quote_line_id) {
@@ -414,7 +414,7 @@ final class RepairOrderLineItemPresentation
                 ];
 
                 if (filled($quote->supplier_name)) {
-                    $items[] = ['label' => 'Quote supplier', 'detail' => (string) $quote->supplier_name];
+                    $items[] = ['label' => 'Quote Supplier', 'detail' => (string) $quote->supplier_name];
                 }
             }
         }
@@ -428,7 +428,7 @@ final class RepairOrderLineItemPresentation
         }
 
         if ($line->save_old_part) {
-            $items[] = ['label' => 'Save old part', 'detail' => 'Yes'];
+            $items[] = ['label' => 'Save Old Part', 'detail' => 'Yes'];
         }
 
         return [
@@ -459,7 +459,7 @@ final class RepairOrderLineItemPresentation
     {
         $items = [
             ['label' => 'Status', 'detail' => $line->procurementStateLabel()],
-            ['label' => 'Next action', 'detail' => $line->procurementNextAction()],
+            ['label' => 'Next Action', 'detail' => $line->procurementNextAction()],
         ];
 
         $vendor = trim((string) $line->vendor_name);
@@ -533,10 +533,10 @@ final class RepairOrderLineItemPresentation
 
         $items = [];
 
-        $items[] = ['label' => 'Pricing method', 'detail' => self::automaticPricingMethodLabel($line)];
+        $items[] = ['label' => 'Pricing Method', 'detail' => self::automaticPricingMethodLabel($line)];
 
         if ($line->pricing_matrix_name) {
-            $items[] = ['label' => 'Pricing category', 'detail' => $line->pricing_matrix_name];
+            $items[] = ['label' => 'Pricing Category', 'detail' => $line->pricing_matrix_name];
         }
 
         if ($line->matrix_suggested_price_cents !== null) {
@@ -551,10 +551,10 @@ final class RepairOrderLineItemPresentation
         };
 
         $items[] = ['label' => 'Decision', 'detail' => $decision];
-        $items[] = ['label' => 'Customer price', 'detail' => $totals->format($line->unit_price_cents)];
+        $items[] = ['label' => 'Customer Price', 'detail' => $totals->format($line->unit_price_cents)];
 
         if ($line->part_cost_cents !== null) {
-            $items[] = ['label' => 'Unit cost', 'detail' => $totals->format($line->part_cost_cents)];
+            $items[] = ['label' => 'Unit Cost', 'detail' => $totals->format($line->part_cost_cents)];
         }
 
         if ($markup = $line->matrixMarkupPercentage()) {

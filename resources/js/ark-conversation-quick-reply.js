@@ -674,7 +674,7 @@ export function arkConversationQuickReply(config = {}) {
                 const url = item?.url ? this.escapeHtml(item.url) : '';
 
                 if (item?.kind === 'image' && url !== '') {
-                    return `<button type="button" class="btn btn-ghost-secondary p-0" data-ops-lightbox="${url}" data-ops-lightbox-alt="Photo" aria-label="Open photo"><img src="${url}" alt="Photo" class="rounded border object-cover" width="96" height="96"></button>`;
+                    return `<button type="button" class="btn btn-ghost-secondary p-0" data-ops-lightbox="${url}" data-ops-lightbox-alt="Photo" aria-label="Open Photo"><img src="${url}" alt="Photo" class="rounded border object-cover" width="96" height="96"></button>`;
                 }
 
                 if (item?.kind === 'file' && url !== '') {

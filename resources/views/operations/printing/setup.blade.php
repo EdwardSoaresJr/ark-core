@@ -4,8 +4,8 @@
     $macCommand = $macosCommandUrl ? "curl -fsSL '".$macosCommandUrl."' -o /tmp/ark-print-setup.sh && sudo bash /tmp/ark-print-setup.sh" : null;
 @endphp
 
-<x-operations.app title="Set up Printing" :printing="true" ui="tabler">
-    <x-tabler.page layout="focused" title="Set up Printing" subtitle="Silent label printing through QZ Tray on this computer">
+<x-operations.app title="Set Up Printing" :printing="true" ui="tabler">
+    <x-tabler.page layout="focused" title="Set Up Printing" subtitle="Silent label printing through QZ Tray on this computer">
         <div data-printing-setup>
             @unless ($signingReady)
                 <div class="alert alert-danger" role="alert" data-printing-setup-server>

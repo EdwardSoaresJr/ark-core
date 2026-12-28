@@ -403,8 +403,8 @@ test('repair order toolbar exposes intake and tech sheet links', function () {
 
     $this->get(route('operations.repair-orders.show', $repairOrder))
         ->assertOk()
-        ->assertSee('Check In sheet')
-        ->assertSee('Tech sheet')
+        ->assertSee('Check-In Sheet')
+        ->assertSee('Tech Sheet')
         ->assertSee(route('operations.repair-orders.sheets.intake.pdf', $repairOrder))
         ->assertSee(route('operations.repair-orders.sheets.tech.pdf', $repairOrder));
 });

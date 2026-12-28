@@ -323,8 +323,8 @@ final class MobileCustomerWorkspaceProjection
             $actions[] = [
                 'key' => $hasHistory ? 'reply' : 'text_customer',
                 'label' => $hasHistory
-                    ? ($firstName !== '' ? "Reply to {$firstName}" : 'Reply to customer')
-                    : ($firstName !== '' ? "Text {$firstName}" : 'Text customer'),
+                    ? ($firstName !== '' ? "Reply to {$firstName}" : 'Reply to Customer')
+                    : ($firstName !== '' ? "Text {$firstName}" : 'Text Customer'),
                 'enabled' => true,
                 'params' => array_filter([
                     'conversation_id' => $conversationId,
@@ -337,7 +337,7 @@ final class MobileCustomerWorkspaceProjection
         if ($this->access->canManageAppointments($viewer)) {
             $actions[] = [
                 'key' => 'schedule_appointment',
-                'label' => 'Schedule appointment',
+                'label' => 'Schedule Appointment',
                 'enabled' => true,
                 'params' => [
                     'customer_id' => $customer->id,
@@ -356,7 +356,7 @@ final class MobileCustomerWorkspaceProjection
         if (($primaryRoMoney['has_lines'] ?? false) && ($estimateSend['can_sms'] ?? false)) {
             $actions[] = [
                 'key' => 'send_estimate',
-                'label' => 'Send estimate',
+                'label' => 'Send Estimate',
                 'enabled' => true,
                 'params' => [
                     'repair_order_id' => $primaryRo->repair_order_id,
@@ -365,7 +365,7 @@ final class MobileCustomerWorkspaceProjection
         } elseif (($primaryRoMoney['has_lines'] ?? false) && filled($estimateSend['sms_block_reason'] ?? null)) {
             $actions[] = [
                 'key' => 'send_estimate',
-                'label' => 'Send estimate',
+                'label' => 'Send Estimate',
                 'enabled' => false,
                 'params' => [
                     'repair_order_id' => $primaryRo->repair_order_id,
@@ -377,7 +377,7 @@ final class MobileCustomerWorkspaceProjection
         if (($primaryRoMoney['balance_due_outstanding'] ?? false) && ($paymentSend['can_sms'] ?? false)) {
             $actions[] = [
                 'key' => 'send_payment',
-                'label' => 'Send payment link',
+                'label' => 'Send Payment Link',
                 'enabled' => true,
                 'params' => [
                     'repair_order_id' => $primaryRo->repair_order_id,
@@ -386,7 +386,7 @@ final class MobileCustomerWorkspaceProjection
         } elseif (($primaryRoMoney['balance_due_outstanding'] ?? false) && filled($paymentSend['sms_block_reason'] ?? null)) {
             $actions[] = [
                 'key' => 'send_payment',
-                'label' => 'Send payment link',
+                'label' => 'Send Payment Link',
                 'enabled' => false,
                 'params' => [
                     'repair_order_id' => $primaryRo->repair_order_id,
@@ -398,7 +398,7 @@ final class MobileCustomerWorkspaceProjection
         if (($inspectionSend['can_sms'] ?? false)) {
             $actions[] = [
                 'key' => 'send_inspection',
-                'label' => 'Send inspection',
+                'label' => 'Send Inspection',
                 'enabled' => true,
                 'params' => [
                     'repair_order_id' => $primaryRo->repair_order_id,
@@ -407,7 +407,7 @@ final class MobileCustomerWorkspaceProjection
         } elseif (filled($inspectionSend['send_block_reason'] ?? $inspectionSend['sms_block_reason'] ?? null)) {
             $actions[] = [
                 'key' => 'send_inspection',
-                'label' => 'Send inspection',
+                'label' => 'Send Inspection',
                 'enabled' => false,
                 'params' => [
                     'repair_order_id' => $primaryRo->repair_order_id,

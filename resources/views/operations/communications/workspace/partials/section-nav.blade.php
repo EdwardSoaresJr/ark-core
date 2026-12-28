@@ -67,7 +67,7 @@
                 data-bs-popper-config='{"strategy":"fixed"}'
                 aria-expanded="false"
                 aria-haspopup="true"
-                aria-label="{{ $filtersActive ? 'Filters active' : 'Filters' }}"
+                aria-label="{{ $filtersActive ? 'Filters Active' : 'Filters' }}"
                 data-comms-filters-toggle
             >
                 <x-tabler.icon name="adjustments-horizontal" class="me-1" />

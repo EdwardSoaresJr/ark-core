@@ -209,7 +209,7 @@ final class MobileVehicleWorkspaceProjection
         if ($primaryOpen !== null) {
             $actions[] = [
                 'key' => 'open_repair_order',
-                'label' => 'Open repair order',
+                'label' => 'Open Repair Order',
                 'enabled' => true,
                 'params' => [
                     'repair_order_id' => $primaryOpen->repair_order_id,
@@ -220,7 +220,7 @@ final class MobileVehicleWorkspaceProjection
         if ($customer !== null && $this->access->canReplyToCustomer($viewer) && filled($customer->phone)) {
             $actions[] = [
                 'key' => 'text_customer',
-                'label' => 'Text customer',
+                'label' => 'Text Customer',
                 'enabled' => true,
                 'params' => [
                     'customer_id' => $customer->id,

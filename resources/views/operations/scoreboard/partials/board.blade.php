@@ -62,7 +62,7 @@
     @if ($access['financial'])
         <section class="border border-slate-300 bg-white px-3 py-3">
             <div class="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 class="text-sm font-black uppercase tracking-[0.08em] text-slate-700">Money flow</h2>
+                <h2 class="text-sm font-black uppercase tracking-[0.08em] text-slate-700">Money Flow</h2>
                 <p class="{{ $wall ? 'text-2xl' : 'text-xl' }} font-black text-slate-950">{{ $snapshot['money']['presented_label'] }} presented</p>
             </div>
             <p class="mt-1 text-sm font-semibold text-amber-900">{{ $snapshot['money']['waiting_label'] }} awaiting a decision</p>
@@ -94,7 +94,7 @@
                 </div>
             </dl>
             <details class="mt-3 text-xs leading-5 text-slate-600">
-                <summary class="cursor-pointer font-semibold text-slate-800">How dollar close is counted</summary>
+                <summary class="cursor-pointer font-semibold text-slate-800">How Dollar Close Is Counted</summary>
                 <p class="mt-1 max-w-4xl">{{ $snapshot['explanation'] }}</p>
             </details>
         </section>
@@ -126,7 +126,7 @@
     @if ($access['operational'] || $access['queues'])
         <section class="border border-slate-300 bg-white px-3 py-3">
             <div class="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 class="text-sm font-black uppercase tracking-[0.08em] text-slate-700">Right now</h2>
+                <h2 class="text-sm font-black uppercase tracking-[0.08em] text-slate-700">Right Now</h2>
                 <p class="text-sm font-semibold text-slate-600">{{ $snapshot['now']['open_count'] }} open repair orders</p>
             </div>
             @unless ($wall)
@@ -145,7 +145,7 @@
 
     @if ($access['queues'])
         <section class="border border-slate-300 bg-white px-3 py-3">
-            <h2 class="text-sm font-black uppercase tracking-[0.08em] text-slate-700">Needs a person</h2>
+            <h2 class="text-sm font-black uppercase tracking-[0.08em] text-slate-700">Needs a Person</h2>
             <div class="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-5">
                 @foreach ($snapshot['queues'] as $queue)
                     @php $queueHref = $linkFor($queue['focus']); @endphp
@@ -199,7 +199,7 @@
                 </dl>
                 @php $lostHref = $linkFor('lost'); @endphp
                 @if ($lostHref)
-                    <a href="{{ $lostHref }}" class="mt-2 inline-block text-xs font-bold text-slate-700 underline">Lost repair orders</a>
+                    <a href="{{ $lostHref }}" class="mt-2 inline-block text-xs font-bold text-slate-700 underline">Lost Repair Orders</a>
                 @endif
             </div>
             <div class="border border-slate-300 bg-white px-3 py-3">

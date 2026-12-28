@@ -1408,8 +1408,8 @@ function createTabElement(tab) {
             ${titleHtml}
             ${subtitleHtml}
         </span>
-        ${dirty ? `<span class="${ui.dirty}" title="Unsaved changes">●</span>` : ''}
-        ${isDock ? '' : `<button type="button" class="${ui.close}" data-workspace-tab-close aria-label="Close workspace">${ui.closeText}</button>`}
+        ${dirty ? `<span class="${ui.dirty}" title="Unsaved Changes">●</span>` : ''}
+        ${isDock ? '' : `<button type="button" class="${ui.close}" data-workspace-tab-close aria-label="Close Workspace">${ui.closeText}</button>`}
     `;
 
     tabEl.addEventListener('click', (event) => {
@@ -2184,7 +2184,7 @@ export function resetIntakeWorkspaceTab() {
     if (tab) {
         tab.route = '/app/intake/new';
         tab.title = 'Check In';
-        tab.subtitle = 'Recognize customer';
+        tab.subtitle = 'Recognize Customer';
         tab.activity = undefined;
         tab.dirty = false;
         tab.pinned = false;

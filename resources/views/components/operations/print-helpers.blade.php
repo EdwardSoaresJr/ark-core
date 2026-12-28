@@ -1794,13 +1794,13 @@ function arkUpdatePrinterStatusBadge(printers) {
         el.textContent = 'Printers ready' + suf + profileSuf;
         el.classList.add('badge-success');
     } else if (!hasKt && !hasDf) {
-        el.textContent = 'Check printers' + suf;
+        el.textContent = 'Check Printers' + suf;
         el.classList.add('badge-warning');
     } else if (!hasKt) {
-        el.textContent = 'Check key tag printer' + suf;
+        el.textContent = 'Check Key Tag Printer' + suf;
         el.classList.add('badge-warning');
     } else {
-        el.textContent = 'Check RO printer' + suf;
+        el.textContent = 'Check RO Printer' + suf;
         el.classList.add('badge-warning');
     }
     el.style.display = '';

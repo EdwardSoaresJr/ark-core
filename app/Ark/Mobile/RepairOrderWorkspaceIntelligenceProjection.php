@@ -402,7 +402,7 @@ final class RepairOrderWorkspaceIntelligenceProjection
 
         if ($profile !== 'technician' && $status->isIntake()) {
             return $this->nextPayload(
-                label: 'Review estimate scope',
+                label: 'Review Estimate Scope',
                 reason: 'Estimate is still being built on this RO',
                 actionKey: 'review_estimate',
                 section: 'concerns',

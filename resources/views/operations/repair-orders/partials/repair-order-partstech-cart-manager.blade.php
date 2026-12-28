@@ -68,7 +68,7 @@
                                 class="btn btn-sm"
                                 @click="window.dispatchEvent(new CustomEvent('ark:linked-parts-quote-open', { detail: { invokeEl: $event.currentTarget } }))"
                                 aria-haspopup="dialog"
-                                title="Manage the linked PartsTech quote for this RO"
+                                title="Manage the Linked PartsTech Quote for This RO"
                                 data-cart-linked-quote
                             >
                                 Linked Quote

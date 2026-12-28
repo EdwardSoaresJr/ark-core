@@ -135,7 +135,7 @@ class PartsPricingScenarioComparator
             ];
             $scenarios['progressive_with_commodities'] = [
                 'ok' => false,
-                'label' => 'Category pricing strategy',
+                'label' => 'Category Pricing Strategy',
                 'message' => $progressiveErrors[0],
             ];
             $scenarios['category_strategy'] = $scenarios['progressive_with_commodities'];
@@ -178,7 +178,7 @@ class PartsPricingScenarioComparator
         if ($targetErrors !== []) {
             $scenarios['target_gross_margin'] = [
                 'ok' => false,
-                'label' => 'Target Gross Margin pricing',
+                'label' => 'Target Gross Margin Pricing',
                 'message' => $targetErrors[0],
             ];
         } else {
@@ -234,7 +234,7 @@ class PartsPricingScenarioComparator
         } else {
             $scenarios['progressive_toward_target'] = [
                 'ok' => false,
-                'label' => 'Hybrid Progressive Pricing adjusted toward a blended margin target',
+                'label' => 'Hybrid Progressive Pricing Adjusted Toward a Blended Margin Target',
                 'message' => $recommend['message'] ?? 'Recommendation unavailable for this population.',
             ];
         }

@@ -246,7 +246,7 @@ test('failed delivery is distinguishable and keeps diagnostics in details', func
         ->toContain('Undelivered')
         ->toContain('text-danger')
         ->toContain('data-comms-details')
-        ->toContain('Delivery details')
+        ->toContain('Delivery Details')
         ->toContain('30007')
         ->toContain('Provider SID SMundelivered1')
         ->not->toContain('Technical details');
@@ -286,7 +286,7 @@ test('document context remains available under technical details without repeati
 
     expect($html)
         ->toContain('data-comms-details')
-        ->toContain('Technical details')
+        ->toContain('Technical Details')
         ->toContain('Document: Estimate PDF')
         ->toContain('Open estimate')
         ->toContain('Provider SID SMdocument00001')

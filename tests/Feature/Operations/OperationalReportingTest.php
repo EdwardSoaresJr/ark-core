@@ -47,7 +47,7 @@ test('financial users see operational reporting without dashboard theater', func
     ]))
         ->assertOk()
         ->assertSee('Executive Pulse')
-        ->assertSee('End of Day card')
+        ->assertSee('End of Day Card')
         ->assertSee('Posted invoice sales')
         ->assertSee('$550.00')
         ->assertSee('Car count')

@@ -78,7 +78,7 @@ test('admin can view operational shop settings defaults', function () {
         ->assertSee('Default Visit Type')
         ->assertDontSee('Default visit posture')
         ->assertSee('Check In visit')
-        ->assertSee('Worksheet notes')
+        ->assertSee('Worksheet Notes')
         ->assertSee('Estimate Logo')
         ->assertDontSee('name="default_labor_rate"', false)
         ->assertDontSee('Default Labor Rate')

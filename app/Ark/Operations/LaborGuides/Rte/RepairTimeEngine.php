@@ -13,6 +13,6 @@ final class RepairTimeEngine
 
     public static function panelTitle(): string
     {
-        return 'Labor times';
+        return 'Labor Times';
     }
 }

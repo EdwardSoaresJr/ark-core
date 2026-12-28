@@ -156,7 +156,7 @@
         :class="$store.partsCart.attention ? 'btn-primary' : 'btn-outline-primary'"
         @click="{{ $openCart }}"
         aria-label="PartsTech Cart"
-        title="Review and import the PartsTech cart for this RO"
+        title="Review and Import the PartsTech Cart for This RO"
         data-ro-footer-cart
     >
         <x-tabler.icon name="shopping-cart" />

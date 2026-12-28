@@ -34,7 +34,7 @@
                 <a href="{{ $scheduleFromRoHref }}" class="ops-page-link shrink-0 text-[11px]">Schedule Follow-Up</a>
             @endif
             @if (! empty($newRoFromExistingHref))
-                <a href="{{ $newRoFromExistingHref }}" class="ops-page-link shrink-0 text-[11px]" title="Open another repair order for this customer and vehicle">Create RO</a>
+                <a href="{{ $newRoFromExistingHref }}" class="ops-page-link shrink-0 text-[11px]" title="Open Another Repair Order for This Customer and Vehicle">Create RO</a>
             @endif
         @endunless
     </div>
@@ -42,7 +42,7 @@
     @if ($serviceLaneLayout)
         @php
             $recognitionParts = [];
-            $reachLine = collect($identity['customer']['lines'] ?? [])->firstWhere('label', 'Reach via');
+            $reachLine = collect($identity['customer']['lines'] ?? [])->first(fn (array $line): bool => in_array($line['label'] ?? null, ['Reach Via', 'Reach via'], true));
             if (filled($reachLine['value'] ?? null)) {
                 $recognitionParts[] = ['key' => 'reach', 'value' => $reachLine['value'], 'muted' => true, 'href' => null];
             }

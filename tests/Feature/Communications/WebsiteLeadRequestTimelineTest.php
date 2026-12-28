@@ -57,7 +57,7 @@ test('appointment request card is built from the lead record', function (): void
         ->and($card['body_label'])->toBe('Concern')
         ->and($card['body'])->toBe('There is a ticking noise from the engine when it is cold.')
         ->and($card['body'])->not->toContain('Preferred visit')
-        ->and(collect($card['fields'])->firstWhere('label', 'Preferred visit')['value'])->toBe('Monday, October 5 · Morning')
+        ->and(collect($card['fields'])->firstWhere('label', 'Preferred Visit')['value'])->toBe('Monday, October 5 · Morning')
         ->and(collect($card['fields'])->firstWhere('label', 'Vehicle')['value'])->toBe('2004 Toyota Corolla')
         ->and(collect($card['fields'])->firstWhere('label', 'Email')['value'])->toBe('riley.chen@example.com')
         ->and(collect($card['fields'])->firstWhere('label', 'Phone')['value'])->toBe('(719) 555-0111')
@@ -84,7 +84,7 @@ test('website message card keeps the submitted message when there is no visit wi
     expect($card['title'])->toBe('Website request')
         ->and($card['body_label'])->toBe('Message')
         ->and($card['body'])->toBe('I would like more information. Please contact me by email.')
-        ->and(collect($card['fields'])->pluck('label')->all())->not->toContain('Preferred visit')
+        ->and(collect($card['fields'])->pluck('label')->all())->not->toContain('Preferred Visit')
         ->and(collect($card['fields'])->pluck('label')->all())->not->toContain('Vehicle')
         ->and($card['attribution'])->toStartWith('Submitted from lugsnplugs.com ·');
 });

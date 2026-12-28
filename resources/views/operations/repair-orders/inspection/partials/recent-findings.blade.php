@@ -17,7 +17,7 @@
         </div>
         @if ($has_older_findings ?? false)
             <p class="ops-inspection-recent__more">
-                <a href="#browse-findings" class="ops-inspection-recent__more-link">Browse older findings by category</a>
+                <a href="#browse-findings" class="ops-inspection-recent__more-link">Browse Older Findings by Category</a>
             </p>
         @endif
     @else

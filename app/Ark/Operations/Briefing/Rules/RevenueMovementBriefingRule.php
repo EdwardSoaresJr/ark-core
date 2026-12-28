@@ -128,7 +128,7 @@ final class RevenueMovementBriefingRule implements BriefingRule
             actionUrl: route('operations.reports.end-of-day', [
                 'date' => OperationalReportDateScope::shopDateString($context->yesterdayFrom),
             ]),
-            actionLabel: 'View end of day',
+            actionLabel: 'View End of Day',
         );
     }
 

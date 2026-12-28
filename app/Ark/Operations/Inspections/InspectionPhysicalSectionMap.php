@@ -35,7 +35,7 @@ final class InspectionPhysicalSectionMap
                 'sections' => [
                     [
                         'key' => 'rear_axle',
-                        'label' => 'Rear axle',
+                        'label' => 'Rear Axle',
                         'categories' => ['Rear axle'],
                     ],
                     [
@@ -67,7 +67,7 @@ final class InspectionPhysicalSectionMap
             ],
             [
                 'key' => 'on_the_lift',
-                'label' => 'On the lift',
+                'label' => 'On the Lift',
                 'optional' => false,
                 'sections' => [
                     [
@@ -79,7 +79,7 @@ final class InspectionPhysicalSectionMap
             ],
             [
                 'key' => 'on_the_ground',
-                'label' => 'Back on the ground',
+                'label' => 'Back on the Ground',
                 'optional' => false,
                 'sections' => [
                     [
@@ -96,7 +96,7 @@ final class InspectionPhysicalSectionMap
             ],
             [
                 'key' => 'road_test',
-                'label' => 'Road test',
+                'label' => 'Road Test',
                 'optional' => true,
                 'sections' => [
                     [

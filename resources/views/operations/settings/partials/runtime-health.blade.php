@@ -59,14 +59,14 @@
                     <span class="font-monospace fw-bold">{{ config('app.timezone') }}</span>
                 </div>
                 <div class="list-group-item d-flex align-items-baseline justify-content-between gap-3">
-                    <span class="text-secondary">PHP default timezone</span>
+                    <span class="text-secondary">PHP Default Timezone</span>
                     <span @class([
                         'font-monospace fw-bold',
                         'text-warning' => ! $operationalClock->phpIsUtc,
                     ])>{{ $operationalClock->phpDefaultTimezone }}</span>
                 </div>
                 <div class="list-group-item d-flex align-items-baseline justify-content-between gap-3">
-                    <span class="text-secondary">Shop display timezone</span>
+                    <span class="text-secondary">Shop Display Timezone</span>
                     <span class="font-monospace fw-bold">{{ $operationalClock->shopTimezone }}</span>
                 </div>
                 <div class="list-group-item d-flex align-items-baseline justify-content-between gap-3">
@@ -118,11 +118,11 @@
         <div class="col-12 col-sm-6">
             <div class="list-group">
                 <div class="list-group-item d-flex align-items-baseline justify-content-between gap-3">
-                    <span class="text-secondary">WebSocket host</span>
+                    <span class="text-secondary">WebSocket Host</span>
                     <span class="font-monospace fw-bold text-break text-end">{{ ReverbDeployment::publicHost() }}</span>
                 </div>
                 <div class="list-group-item d-flex align-items-baseline justify-content-between gap-3">
-                    <span class="text-secondary">Host source</span>
+                    <span class="text-secondary">Host Source</span>
                     <span class="font-monospace fw-bold text-break text-end">{{ ReverbDeployment::publicHostSource() }}</span>
                 </div>
             </div>

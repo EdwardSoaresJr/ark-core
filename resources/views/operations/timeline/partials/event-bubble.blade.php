@@ -226,7 +226,7 @@
                     @endif
                     @if (! in_array($direction, ['internal', 'workflow'], true) && $hasExtraDetails)
                         <details class="mt-1 small" data-comms-details>
-                            <summary class="text-secondary">{{ ($delivery['failed'] ?? false) ? 'Delivery details' : 'Technical details' }}</summary>
+                            <summary class="text-secondary">{{ ($delivery['failed'] ?? false) ? 'Delivery Details' : 'Technical Details' }}</summary>
                             <ul class="list-unstyled mb-0 mt-1">
                                 @foreach ($detailLines as $bit)
                                     <li>{{ $bit }}</li>
