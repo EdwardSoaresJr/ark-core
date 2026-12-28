@@ -90,7 +90,7 @@ final class AccountsReceivableReceivePaymentController extends Controller
                 OverpaymentDisposition::cases(),
             ))],
             'reference' => ['nullable', 'string', 'max:128'],
-            'paid_at' => ['nullable', 'date', 'before_or_equal:today'],
+            'paid_at' => ['nullable', 'date', 'before_or_equal:'.RepairOrderPaymentPaidAt::shopTodayDate()],
             WorksheetMutationIdempotency::FIELD => ['required', 'uuid'],
             'allocations' => ['required', 'array', 'min:1'],
             'allocations.*.invoice_id' => ['required', 'integer'],
