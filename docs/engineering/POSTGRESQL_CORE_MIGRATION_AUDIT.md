@@ -74,7 +74,7 @@ The default fresh installation produces the same 176 tables on both engines, wit
 
 Remaining schema differences:
 
-- MySQL automatically creates indexes for foreign keys. PostgreSQL does not. Of the index differences, 176 are MySQL indexes supporting foreign keys. The foreign-key constraints themselves exist and are enforced on both engines. These missing PostgreSQL indexes can affect lookup and parent-deletion performance.
+- MySQL automatically creates indexes for foreign keys. PostgreSQL does not. Migration `2026_12_28_010000_add_postgresql_foreign_key_indexes` adds the missing PostgreSQL indexes. The foreign-key constraints themselves exist and are enforced on both engines.
 - `website_pub_one_current` is a MySQL functional unique index and a PostgreSQL partial unique index. Both enforce one current publication per website.
 - PostgreSQL represents MySQL unsigned integers as signed integers, and represents long text and UUID values with its native types.
 
