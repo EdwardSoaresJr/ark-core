@@ -167,6 +167,10 @@ final readonly class EndOfDayReportProjection
             $nonTaxable = self::categorySubtotalCents($from, $to, $type, taxable: false);
             $taxable = self::categorySubtotalCents($from, $to, $type, taxable: true);
 
+            if ($label === 'Fees') {
+                $nonTaxable += self::postedShopFeeCents($from, $to);
+            }
+
             $rows[] = [
                 'category' => $label,
                 'non_taxable' => self::money($nonTaxable),
@@ -223,6 +227,12 @@ final readonly class EndOfDayReportProjection
         }
 
         return (int) $query->sum('repair_order_lines.subtotal_cents');
+    }
+
+    private static function postedShopFeeCents(Carbon $from, Carbon $to): int
+    {
+        return (int) self::postedLineQuery($from, $to)
+            ->sum('repair_order_lines.shop_fee_cents');
     }
 
     /**
