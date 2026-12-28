@@ -6,6 +6,7 @@ use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Operations\RepairOrders\RepairOrderPaymentPaidAt;
 use App\Ark\Operations\RepairOrders\WorksheetMutationIdempotency;
 use App\Ark\Operations\Settings\ShopDisplayTimezone;
+use App\Support\Database\DatabaseDialect;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Validation\ValidationException;
 
@@ -79,7 +80,9 @@ final class FinancialSubmissionIntentGate
         $fingerprint = (string) $claim->fingerprint;
 
         try {
-            $intent = $this->insert($repairOrder, $operation, $claim->intentKey, $fingerprint);
+            $intent = DatabaseDialect::withSavepoint(function () use ($repairOrder, $operation, $claim, $fingerprint) {
+                return $this->insert($repairOrder, $operation, $claim->intentKey, $fingerprint);
+            });
         } catch (UniqueConstraintViolationException) {
             $existing = $this->locked($claim->intentKey);
 

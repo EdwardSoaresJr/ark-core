@@ -136,13 +136,13 @@ final class CallLibraryQuery
 
         $query->where(function ($scoped) use ($digits, $like): void {
             if ($digits !== null && $digits !== '') {
-                $scoped->where('normalized_from', 'like', '%'.$digits.'%')
-                    ->orWhere('normalized_to', 'like', '%'.$digits.'%');
+                $scoped->whereLike('normalized_from', '%'.$digits.'%')
+                    ->orWhereLike('normalized_to', '%'.$digits.'%');
             }
 
             $scoped->orWhereHas('customer', function ($customerQuery) use ($like): void {
-                $customerQuery->where('first_name', 'like', $like)
-                    ->orWhere('last_name', 'like', $like);
+                $customerQuery->whereLike('first_name', $like)
+                    ->orWhereLike('last_name', $like);
             });
         });
     }

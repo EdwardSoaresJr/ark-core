@@ -2,6 +2,7 @@
 
 namespace App\Ark\Operations\Telephony;
 
+use App\Support\Database\DatabaseDialect;
 use Illuminate\Database\UniqueConstraintViolationException;
 
 class CallSessionRecorder
@@ -24,20 +25,22 @@ class CallSessionRecorder
         }
 
         try {
-            $session = CallSession::query()->create([
-                'provider' => $payload->provider,
-                'provider_call_sid' => $payload->providerCallSid,
-                'direction' => $payload->direction,
-                'from_number' => $payload->fromNumber,
-                'to_number' => $payload->toNumber,
-                'normalized_from' => $payload->normalizedFrom,
-                'normalized_to' => $payload->normalizedTo,
-                'status' => $payload->status,
-                'customer_id' => $customerId,
-                'started_at' => $payload->occurredAt ?? now(),
-                'raw_payload' => $payload->rawPayload,
-                ...$this->initialHostedColumns($payload),
-            ]);
+            $session = DatabaseDialect::withSavepoint(function () use ($payload, $customerId) {
+                return CallSession::query()->create([
+                    'provider' => $payload->provider,
+                    'provider_call_sid' => $payload->providerCallSid,
+                    'direction' => $payload->direction,
+                    'from_number' => $payload->fromNumber,
+                    'to_number' => $payload->toNumber,
+                    'normalized_from' => $payload->normalizedFrom,
+                    'normalized_to' => $payload->normalizedTo,
+                    'status' => $payload->status,
+                    'customer_id' => $customerId,
+                    'started_at' => $payload->occurredAt ?? now(),
+                    'raw_payload' => $payload->rawPayload,
+                    ...$this->initialHostedColumns($payload),
+                ]);
+            });
         } catch (UniqueConstraintViolationException $exception) {
             $existing = $this->findByProviderCallSid($payload);
 

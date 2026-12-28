@@ -2,6 +2,7 @@
 
 namespace App\Ark\ShopArchive;
 
+use App\Support\Database\DatabaseDialect;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -45,12 +46,15 @@ final class ShopArchiveRowApplier
 
             $rows = $this->reader->readTableRows($archiveRoot, $manifest, $archiveTable);
             $importedIds[$archiveTable] = [];
+            $postgresTypes = $rows !== [] && DatabaseDialect::isPostgres()
+                ? $this->postgresColumnTypes($dbTable)
+                : [];
 
             foreach ($rows as $row) {
                 ShopArchiveFieldCatalog::assertRowFieldsAllowed($archiveTable, $row);
                 $this->exclusions->assertColumnsAllowed($archiveTable, array_keys($row));
                 $row = $this->exclusions->scrubRow($archiveTable, $row);
-                $row = $this->normalizeRow($archiveTable, $row);
+                $row = $this->normalizeRow($archiveTable, $row, $postgresTypes);
                 $row = $this->rewrap->rewrapRow($archiveTable, $row, $manifest, $legacyHostSourceAppKey);
                 $row = $this->nullExcludedStaffForeignKeys($archiveTable, $row, $manifest);
                 $this->assertForeignKeys($archiveTable, $row, $importedIds);
@@ -81,14 +85,44 @@ final class ShopArchiveRowApplier
     }
 
     /**
+     * Most portable archive fields are catalogued as scalars, so use the
+     * destination schema to identify PostgreSQL boolean and JSON columns.
+     *
+     * @return array<string, string>
+     */
+    private function postgresColumnTypes(string $dbTable): array
+    {
+        $types = [];
+        foreach (DB::connection()->getSchemaBuilder()->getColumns($dbTable) as $column) {
+            if (in_array($column['type_name'], ['bool', 'boolean', 'json', 'jsonb'], true)) {
+                $types[$column['name']] = $column['type_name'];
+            }
+        }
+
+        return $types;
+    }
+
+    /**
      * @param  array<string, mixed>  $row
+     * @param  array<string, string>|null  $postgresTypes
      * @return array<string, mixed>
      */
-    private function normalizeRow(string $archiveTable, array $row): array
+    private function normalizeRow(string $archiveTable, array $row, ?array $postgresTypes = null): array
     {
         $normalized = [];
+        if ($postgresTypes === null) {
+            $postgresTypes = $row !== [] && DatabaseDialect::isPostgres()
+                ? $this->postgresColumnTypes(ShopArchiveFieldCatalog::dbTable($archiveTable))
+                : [];
+        }
         foreach ($row as $column => $value) {
             $normalized[$column] = $this->values->normalize($archiveTable, (string) $column, $value);
+            $type = $postgresTypes[$column] ?? null;
+            if ($type === 'bool' || $type === 'boolean') {
+                $normalized[$column] = DatabaseDialect::boolean($normalized[$column]);
+            } elseif (($type === 'json' || $type === 'jsonb') && is_array($normalized[$column])) {
+                $normalized[$column] = json_encode($normalized[$column], JSON_THROW_ON_ERROR);
+            }
         }
 
         return $normalized;

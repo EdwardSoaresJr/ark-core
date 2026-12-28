@@ -179,7 +179,7 @@ class RecordCustomerSmsDeliveryStatusAction
         }
 
         return $query
-            ->where('summary', 'like', '%(Twilio '.$messageSid.')%')
+            ->whereLike('summary', '%(Twilio '.$messageSid.')%')
             ->exists();
     }
 }

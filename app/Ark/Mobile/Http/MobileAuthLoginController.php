@@ -6,6 +6,7 @@ use App\Ark\Mobile\MobileStaffAccess;
 use App\Ark\Mobile\MobileUserPresenter;
 use App\Ark\Runtime\Authorization\ArkRole;
 use App\Models\User;
+use App\Support\Database\DatabaseDialect;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -22,7 +23,7 @@ final class MobileAuthLoginController
         ]);
 
         /** @var User|null $user */
-        $user = User::query()->where('email', $credentials['email'])->first();
+        $user = DatabaseDialect::firstByText(User::query(), 'email', $credentials['email']);
 
         if ($user === null || ! Hash::check($credentials['password'], (string) $user->password)) {
             throw ValidationException::withMessages([

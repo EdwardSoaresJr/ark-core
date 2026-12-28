@@ -227,10 +227,10 @@ final class RteLaborLookup
             $jobCodes = $this->jobCodesMatchingSearchTerm($term);
 
             $query->where(function (Builder $builder) use ($like, $jobCodes): void {
-                $builder->where('l.lab_id', 'like', $like);
+                $builder->whereLike('l.lab_id', $like);
 
                 foreach ($jobCodes as $jobCode) {
-                    $builder->orWhere('l.lab_id', 'like', $jobCode.'%');
+                    $builder->orWhereLike('l.lab_id', $jobCode.'%');
                 }
             });
         } else {
@@ -425,7 +425,7 @@ final class RteLaborLookup
         $vehicleMeta = $this->vehicleMeta($carIdCode);
 
         $query = $this->baseLaborQuery($carIdCode, $modelYear)
-            ->where('l.lab_id', 'like', $jobIdCode.'%')
+            ->whereLike('l.lab_id', $jobIdCode.'%')
             ->select(self::LAB_SELECT_COLUMNS);
 
         $this->applyYearFilter($query, $modelYear);
@@ -582,7 +582,7 @@ final class RteLaborLookup
         $like = '%'.strtoupper(trim($term)).'%';
 
         return DB::table('rte_carlvl3')
-            ->where('car_desc', 'like', $like)
+            ->whereLike('car_desc', $like)
             ->orderBy('car_desc')
             ->limit($limit)
             ->get(['car_id_code', 'car_desc', 'lo_yr', 'hi_yr']);
@@ -604,11 +604,11 @@ final class RteLaborLookup
                         ->orWhere('l.model1', $carIdCode)
                         ->orWhere('l.model2', $carIdCode)
                         ->orWhere('l.model3', $carIdCode)
-                        ->orWhere('l.lab_id', 'like', '%'.$carIdCode.'%');
+                        ->orWhereLike('l.lab_id', '%'.$carIdCode.'%');
 
                     if (! $this->hasVehicleSegmentColumn()) {
                         foreach (RteLabVehicleSegment::labIdPatternsForCar($carIdCode) as $pattern) {
-                            $vehicleMatch->orWhere('l.lab_id', 'like', $pattern);
+                            $vehicleMatch->orWhereLike('l.lab_id', $pattern);
                         }
                     }
                 });
@@ -617,7 +617,7 @@ final class RteLaborLookup
                     $builder->orWhere(function (Builder $engineMatch) use ($enginePatterns): void {
                         foreach (['eng1', 'eng2', 'eng3', 'eng4', 'eng5', 'eng6', 'eng7', 'eng8', 'eng9'] as $column) {
                             foreach ($enginePatterns as $pattern) {
-                                $engineMatch->orWhere('l.'.$column, 'like', $pattern);
+                                $engineMatch->orWhereLike('l.'.$column, $pattern);
                             }
                         }
                     });
@@ -1127,10 +1127,10 @@ final class RteLaborLookup
 
         foreach ($words as $word) {
             $query->where(function (Builder $builder) use ($word): void {
-                $builder->where('job_desc', 'like', '%'.$word.'%');
+                $builder->whereLike('job_desc', '%'.$word.'%');
 
                 foreach ($this->searchSynonyms($word) as $synonym) {
-                    $builder->orWhere('job_desc', 'like', '%'.$synonym.'%');
+                    $builder->orWhereLike('job_desc', '%'.$synonym.'%');
                 }
             });
         }

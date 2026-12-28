@@ -19,12 +19,20 @@ return new class extends Migration
             });
 
             if (Schema::hasColumn('inspection_templates', 'slug')) {
-                try {
-                    Schema::table('inspection_templates', function (Blueprint $table): void {
-                        $table->unique('slug', 'insp_tpl_slug_unique');
-                    });
-                } catch (\Throwable) {
-                    // Index may already exist on re-run / SQLite quirks.
+                if (Schema::getConnection()->getDriverName() === 'pgsql') {
+                    if (! Schema::hasIndex('inspection_templates', 'insp_tpl_slug_unique')) {
+                        Schema::table('inspection_templates', function (Blueprint $table): void {
+                            $table->unique('slug', 'insp_tpl_slug_unique');
+                        });
+                    }
+                } else {
+                    try {
+                        Schema::table('inspection_templates', function (Blueprint $table): void {
+                            $table->unique('slug', 'insp_tpl_slug_unique');
+                        });
+                    } catch (\Throwable) {
+                        // Index may already exist on re-run / SQLite quirks.
+                    }
                 }
             }
         }

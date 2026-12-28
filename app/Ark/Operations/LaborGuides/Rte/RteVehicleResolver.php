@@ -57,7 +57,7 @@ final class RteVehicleResolver
             ->where('hi_yr', '>=', $yearStr)
             ->where(function ($builder) use ($searchTerms): void {
                 foreach ($searchTerms as $term) {
-                    $builder->orWhere('car_desc', 'like', '%'.$term.'%');
+                    $builder->orWhereLike('car_desc', '%'.$term.'%');
                 }
             })
             ->get([

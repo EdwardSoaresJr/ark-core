@@ -99,8 +99,8 @@ class CloudScreenshotStageSeeder extends Seeder
         ConversationParticipant::query()
             ->whereNotNull('user_id')
             ->where(function ($q): void {
-                $q->where('display_name', 'like', '%Demo%')
-                    ->orWhere('display_name', 'like', '%ARK Admin%');
+                $q->where('display_name', DB::getDriverName() === 'pgsql' ? 'ilike' : 'like', '%Demo%')
+                    ->orWhere('display_name', DB::getDriverName() === 'pgsql' ? 'ilike' : 'like', '%ARK Admin%');
             })
             ->get()
             ->each(function (ConversationParticipant $participant): void {

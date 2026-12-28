@@ -2,6 +2,7 @@
 
 namespace App\Ark\Operations\LaborGuides\Rte;
 
+use App\Support\Database\DatabaseDialect;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
 use PDO;
@@ -57,7 +58,13 @@ final class RteCsvImporter
         }
 
         if ($truncate) {
-            DB::table($table)->truncate();
+            if (DatabaseDialect::isPostgres()) {
+                // Never cascade an explicit import clear into dependent tables.
+                $connection = DB::connection();
+                $connection->statement('TRUNCATE TABLE '.$connection->getQueryGrammar()->wrapTable($table).' RESTART IDENTITY RESTRICT');
+            } else {
+                DB::table($table)->truncate();
+            }
         }
 
         if ($this->canUseMysqlLocalInfile()) {

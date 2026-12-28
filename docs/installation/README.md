@@ -11,8 +11,8 @@ You should **not** need to hand-edit a giant `.env` for a typical install.
 
 ## Prerequisites
 
-- PHP 8.4.1+ with extensions required by Composer (`pdo_mysql`, `mbstring`, `openssl`, `gd`, `zip`, …)
-- MySQL 8 (empty database)
+- PHP 8.4.1+ with extensions required by Composer (`pdo_mysql` for MySQL or `pdo_pgsql` for PostgreSQL, `mbstring`, `openssl`, `gd`, `zip`, …)
+- MySQL 8 (default) or PostgreSQL (empty database). Select the engine in the setup wizard, or set `DB_CONNECTION=mysql` with port `3306`, or `DB_CONNECTION=pgsql` with port `5432`. The installer refuses a database that already contains objects.
 - Writable `storage/` and `bootstrap/cache/`
 - Composer dependencies installed (`composer install`)
 

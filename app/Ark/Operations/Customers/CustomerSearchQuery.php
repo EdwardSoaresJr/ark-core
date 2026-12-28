@@ -5,6 +5,7 @@ namespace App\Ark\Operations\Customers;
 use App\Ark\Operations\PhoneNumber;
 use App\Ark\Operations\RepairOrders\RepairOrderStatus;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Expression;
 use Illuminate\Support\Collection;
 
 class CustomerSearchQuery
@@ -58,33 +59,33 @@ class CustomerSearchQuery
 
                         $nameScope->where(function (Builder $termScope) use ($termLike): void {
                             $termScope
-                                ->where('first_name', 'like', $termLike)
-                                ->orWhere('last_name', 'like', $termLike)
-                                ->orWhere('business_name', 'like', $termLike);
+                                ->whereLike('first_name', $termLike)
+                                ->orWhereLike('last_name', $termLike)
+                                ->orWhereLike('business_name', $termLike);
                         });
                     }
 
-                    $nameScope->orWhereRaw("CONCAT(first_name, ' ', last_name) LIKE ?", [$like])
-                        ->orWhereRaw("CONCAT(last_name, ' ', first_name) LIKE ?", [$like])
-                        ->orWhere('business_name', 'like', $like);
+                    $nameScope->orWhereLike(new Expression("CONCAT(first_name, ' ', last_name)"), $like)
+                        ->orWhereLike(new Expression("CONCAT(last_name, ' ', first_name)"), $like)
+                        ->orWhereLike('business_name', $like);
                 } else {
                     $nameScope
-                        ->where('first_name', 'like', $like)
-                        ->orWhere('last_name', 'like', $like)
-                        ->orWhere('business_name', 'like', $like);
+                        ->whereLike('first_name', $like)
+                        ->orWhereLike('last_name', $like)
+                        ->orWhereLike('business_name', $like);
                 }
             });
 
             $customers
-                ->orWhere('email', 'like', $like)
+                ->orWhereLike('email', $like)
                 ->orWhereHas('vehicles', function (Builder $vehicles) use ($like): void {
                     $vehicles
-                        ->where('plate', 'like', $like)
-                        ->orWhere('vin', 'like', $like);
+                        ->whereLike('plate', $like)
+                        ->orWhereLike('vin', $like);
                 });
 
             if (strlen($phoneDigits) >= 3) {
-                $customers->orWhere('phone', 'like', '%'.$phoneDigits.'%');
+                $customers->orWhereLike('phone', '%'.$phoneDigits.'%');
             }
         });
     }

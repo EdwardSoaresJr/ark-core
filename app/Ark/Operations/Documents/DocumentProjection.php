@@ -35,7 +35,7 @@ final class DocumentProjection
 
         if ($q !== null && trim($q) !== '') {
             $needle = '%'.str_replace(['%', '_'], ['\\%', '\\_'], trim($q)).'%';
-            $query->where('title', 'like', $needle);
+            $query->whereLike('title', $needle);
         }
 
         return $this->presentMany($query->get());

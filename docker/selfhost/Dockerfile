@@ -5,8 +5,8 @@ FROM php:8.4-apache-bookworm
 # Horizon, Reverb, scheduler) so self-host matches production runtime semantics.
 # Use this file only when you intentionally want a reduced stack.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        git unzip libzip-dev libicu-dev \
-    && docker-php-ext-install pdo_mysql zip bcmath intl pcntl \
+        git unzip libzip-dev libicu-dev libpq-dev \
+    && docker-php-ext-install pdo_mysql pdo_pgsql zip bcmath intl pcntl \
     && a2enmod rewrite headers \
     && rm -rf /var/lib/apt/lists/*
 

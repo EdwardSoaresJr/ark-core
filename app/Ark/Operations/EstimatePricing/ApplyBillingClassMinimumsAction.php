@@ -590,13 +590,13 @@ final class ApplyBillingClassMinimumsAction
                     $inner->where('system_line_kind', self::SYSTEM_KIND)
                         ->where(function ($scopeQuery) use ($scope): void {
                             $scopeQuery->where('system_line_scope', $scope)
-                                ->orWhere('system_line_scope', 'like', $scope.'|line:%')
-                                ->orWhere('system_line_scope', 'like', $scope.'|concern:%');
+                                ->orWhereLike('system_line_scope', $scope.'|line:%')
+                                ->orWhereLike('system_line_scope', $scope.'|concern:%');
                         });
                 })->orWhere(function ($legacy) use ($scope): void {
                     $label = LaborWorkTypeMatrix::billingColumnLabel($scope);
                     $legacy->whereNull('system_line_kind')
-                        ->where('description', 'like', self::SYSTEM_DESCRIPTION_PREFIX.$label.'%');
+                        ->whereLike('description', self::SYSTEM_DESCRIPTION_PREFIX.$label.'%');
                 });
             })
             ->get();
@@ -625,7 +625,7 @@ final class ApplyBillingClassMinimumsAction
             ->where('type', RepairOrderLineType::Fee->value)
             ->where(function ($query): void {
                 $query->where('system_line_kind', self::SYSTEM_KIND)
-                    ->orWhere('description', 'like', self::SYSTEM_DESCRIPTION_PREFIX.'%');
+                    ->orWhereLike('description', self::SYSTEM_DESCRIPTION_PREFIX.'%');
             })
             ->delete();
 

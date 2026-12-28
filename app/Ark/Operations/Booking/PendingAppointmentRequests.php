@@ -3,6 +3,7 @@
 namespace App\Ark\Operations\Booking;
 
 use App\Ark\Operations\Settings\ShopDisplayTimezone;
+use App\Support\Database\DatabaseDialect;
 use Carbon\CarbonInterface;
 
 /**
@@ -22,7 +23,7 @@ final class PendingAppointmentRequests
         $requests = AppointmentRequest::query()
             ->with('lead')
             ->where('status', AppointmentRequestStatus::Pending->value)
-            ->orderByRaw('preferred_date is null')
+            ->orderByRaw(DatabaseDialect::conditionOrder('preferred_date is null', new AppointmentRequest))
             ->orderBy('preferred_date')
             ->orderBy('id')
             ->limit(self::LIMIT)

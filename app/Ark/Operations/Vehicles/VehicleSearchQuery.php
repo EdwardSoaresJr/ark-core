@@ -54,15 +54,15 @@ class VehicleSearchQuery
 
         $vehicles->where(function (Builder $vehicles) use ($like, $query, $normalizedVin): void {
             $vehicles
-                ->where('plate', 'like', $like)
-                ->orWhere('vin', 'like', $like)
-                ->orWhere('nickname', 'like', $like)
-                ->orWhere('make', 'like', $like)
-                ->orWhere('model', 'like', $like)
-                ->orWhere('trim', 'like', $like);
+                ->whereLike('plate', $like)
+                ->orWhereLike('vin', $like)
+                ->orWhereLike('nickname', $like)
+                ->orWhereLike('make', $like)
+                ->orWhereLike('model', $like)
+                ->orWhereLike('trim', $like);
 
             if (strlen($normalizedVin) >= 4) {
-                $vehicles->orWhere('normalized_vin', 'like', '%'.$normalizedVin.'%');
+                $vehicles->orWhereLike('normalized_vin', '%'.$normalizedVin.'%');
             }
 
             if (preg_match('/^\d{4}$/', $query) === 1) {

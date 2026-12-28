@@ -43,7 +43,9 @@ return new class extends Migration
         ShopSettings::bindCurrent($settings);
 
         try {
-            $result = app(CreateCanonicalBillingClassAction::class)->linkLegacyCustomerOnlyClasses($settings);
+            $result = DB::getDriverName() === 'pgsql'
+                ? DB::transaction(fn () => app(CreateCanonicalBillingClassAction::class)->linkLegacyCustomerOnlyClasses($settings))
+                : app(CreateCanonicalBillingClassAction::class)->linkLegacyCustomerOnlyClasses($settings);
             Log::info('billing_class_legacy_links', $result);
         } catch (Throwable $e) {
             // Labor tables may be absent on very old databases; classes then stay unlinked and price at Retail.

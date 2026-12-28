@@ -57,7 +57,7 @@ class CustomerDuplicateQuery
 
             Customer::query()
                 ->whereNotNull('phone')
-                ->where('phone', 'like', '%'.$needle.'%')
+                ->whereLike('phone', '%'.$needle.'%')
                 ->limit($limit)
                 ->get()
                 ->each(fn (Customer $customer) => $remember($customer, 'Phone'));

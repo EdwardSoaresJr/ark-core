@@ -141,6 +141,7 @@ final class InstallJourney
 
         InstallDraft::merge([
             'app_url' => self::applicationUrl(),
+            'db_connection' => $runtime['connection'],
             'db_host' => $runtime['host'],
             'db_port' => $runtime['port'],
             'db_database' => $runtime['database'],

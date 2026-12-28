@@ -5,6 +5,7 @@ namespace App\Ark\Import\ShopCsv;
 use App\Ark\Import\LegacyArkSmsValueMapper;
 use App\Ark\Operations\Customers\Customer;
 use App\Ark\Operations\Vehicles\Vehicle;
+use App\Support\Database\DatabaseDialect;
 use Illuminate\Support\Str;
 
 /**
@@ -436,7 +437,7 @@ final class ShopCsvImporter
         }
 
         if ($email !== null) {
-            return Customer::query()->where('email', $email)->first();
+            return DatabaseDialect::whereEqualText(Customer::query(), 'email', $email)->first();
         }
 
         return null;
@@ -472,7 +473,7 @@ final class ShopCsvImporter
         $query = Vehicle::query()->where('customer_id', $customer->id);
 
         if (! empty($vehicleData['vin'])) {
-            $existing = (clone $query)->where('vin', $vehicleData['vin'])->first();
+            $existing = DatabaseDialect::whereEqualText(clone $query, 'vin', $vehicleData['vin'])->first();
             if ($existing !== null) {
                 $existing->fill($vehicleData);
                 $existing->save();
@@ -482,7 +483,7 @@ final class ShopCsvImporter
         }
 
         if (! empty($vehicleData['plate'])) {
-            $existing = (clone $query)->where('plate', $vehicleData['plate'])->first();
+            $existing = DatabaseDialect::whereEqualText(clone $query, 'plate', $vehicleData['plate'])->first();
             if ($existing !== null) {
                 $existing->fill($vehicleData);
                 $existing->save();

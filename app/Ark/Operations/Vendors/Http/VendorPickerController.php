@@ -29,8 +29,8 @@ final class VendorPickerController
             ->when($q !== '', function ($query) use ($q): void {
                 $like = '%'.$q.'%';
                 $query->where(function ($inner) use ($like): void {
-                    $inner->where('name', 'like', $like)
-                        ->orWhere('account_number', 'like', $like);
+                    $inner->whereLike('name', $like)
+                        ->orWhereLike('account_number', $like);
                 });
             })
             ->orderBy('name')

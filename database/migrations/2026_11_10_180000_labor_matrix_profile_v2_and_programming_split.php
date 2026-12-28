@@ -86,7 +86,7 @@ return new class extends Migration
         if (Schema::hasColumn('repair_order_lines', 'system_line_kind')) {
             DB::table('repair_order_lines')
                 ->where('type', 'fee')
-                ->where('description', 'like', 'Billing minimum · %')
+                ->where('description', DB::getDriverName() === 'pgsql' ? 'ilike' : 'like', 'Billing minimum · %')
                 ->whereNull('system_line_kind')
                 ->orderBy('id')
                 ->chunkById(200, function ($rows): void {

@@ -3,7 +3,7 @@ FROM php:8.4-fpm-bookworm
 RUN apt-get update && apt-get install -y \
     nginx supervisor git unzip curl wget \
     libzip-dev libpng-dev libjpeg-dev libfreetype6-dev libwebp-dev libonig-dev libicu-dev \
-    libmagickwand-dev \
+    libmagickwand-dev libpq-dev \
     ca-certificates fonts-dejavu-core fonts-dejavu-extra fonts-liberation fonts-noto-core \
     tesseract-ocr tesseract-ocr-eng poppler-utils \
     libasound2 libatk-bridge2.0-0 libatk1.0-0 \
@@ -14,7 +14,7 @@ RUN apt-get update && apt-get install -y \
     && pecl install redis imagick \
     && docker-php-ext-enable redis imagick \
     && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
-    && docker-php-ext-install pdo_mysql zip mbstring bcmath pcntl intl gd \
+    && docker-php-ext-install pdo_mysql pdo_pgsql zip mbstring bcmath pcntl intl gd \
     && rm -rf /var/lib/apt/lists/*
 
 # Documents allow 25 MB; keep PHP below nginx client_max_body_size (64M).

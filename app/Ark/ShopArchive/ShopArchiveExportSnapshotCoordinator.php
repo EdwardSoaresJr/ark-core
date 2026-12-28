@@ -2,6 +2,7 @@
 
 namespace App\Ark\ShopArchive;
 
+use App\Support\Database\DatabaseDialect;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -35,10 +36,19 @@ final class ShopArchiveExportSnapshotCoordinator
     public function captureSnapshotMeta(array $tables): array
     {
         $connection = DB::connection();
+        $postgres = DatabaseDialect::isPostgres($connection);
+
+        // PostgreSQL applies SET TRANSACTION to the current transaction, before its first query.
+        if ($postgres && $connection->transactionLevel() > 0) {
+            $connection->statement('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+        }
+
         $isolation = $this->readIsolationLevel($connection);
-        if ($this->supportsRepeatableRead($connection) && ! $this->isolationIsRepeatableRead($isolation)) {
+        if (($this->supportsRepeatableRead($connection) || $postgres) && ! $this->isolationIsRepeatableRead($isolation)) {
+            $database = $postgres ? 'PostgreSQL' : 'MySQL';
+
             throw ShopArchiveException::integrityFailure(
-                'MySQL export requires REPEATABLE READ; got '.$isolation.'.'
+                $database.' export requires REPEATABLE READ; got '.$isolation.'.'
             );
         }
 
@@ -106,6 +116,12 @@ final class ShopArchiveExportSnapshotCoordinator
 
     private function readIsolationLevel(Connection $connection): string
     {
+        if (DatabaseDialect::isPostgres($connection)) {
+            $row = $connection->selectOne("SELECT current_setting('transaction_isolation') AS isolation", [], false);
+
+            return strtoupper(str_replace('-', ' ', (string) ($row->isolation ?? 'UNKNOWN')));
+        }
+
         if ($this->supportsRepeatableRead($connection)) {
             $row = $connection->selectOne('SELECT @@transaction_isolation AS isolation');
 

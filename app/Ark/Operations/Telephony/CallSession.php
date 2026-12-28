@@ -294,14 +294,14 @@ class CallSession extends Model
             ->where(function (Builder $scoped): void {
                 $scoped->whereNull('to_number')
                     ->orWhere(function (Builder $inner): void {
-                        $inner->where('to_number', 'not like', '*%')
+                        $inner->whereNotLike('to_number', '*%')
                             ->whereNotIn('to_number', ['##', '*2']);
                     });
             })
             ->where(function (Builder $scoped): void {
                 $scoped->whereNull('normalized_to')
                     ->orWhere(function (Builder $inner): void {
-                        $inner->where('normalized_to', 'not like', '*%')
+                        $inner->whereNotLike('normalized_to', '*%')
                             ->whereNotIn('normalized_to', ['##', '*2']);
                     });
             })

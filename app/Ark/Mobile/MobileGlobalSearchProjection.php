@@ -70,8 +70,8 @@ final class MobileGlobalSearchProjection
             ->with(['customer:id,first_name,last_name', 'vehicle:id,year,make,model'])
             ->where(function ($builder) use ($like): void {
                 $builder
-                    ->where('concern_summary', 'like', $like)
-                    ->orWhereHas('concerns', fn ($concerns) => $concerns->where('summary', 'like', $like));
+                    ->whereLike('concern_summary', $like)
+                    ->orWhereHas('concerns', fn ($concerns) => $concerns->whereLike('summary', $like));
             })
             ->latest('updated_at')
             ->limit(5)

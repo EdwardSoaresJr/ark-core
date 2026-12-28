@@ -121,9 +121,9 @@ final class DirectorySearchQuery
         $like = '%'.$q.'%';
 
         $query->where(function (Builder $scope) use ($like, $q): void {
-            $scope->where('name', 'like', $like)
-                ->orWhere('account_reference', 'like', $like)
-                ->orWhere('website', 'like', $like)
+            $scope->whereLike('name', $like)
+                ->orWhereLike('account_reference', $like)
+                ->orWhereLike('website', $like)
                 ->orWhereHas('people', fn (Builder $people) => $this->constrainPeopleName($people, $q))
                 ->orWhereHas('endpoints', fn (Builder $endpoints) => $this->constrainEndpoints($endpoints, $q));
         });
@@ -135,7 +135,7 @@ final class DirectorySearchQuery
 
         $query->where(function (Builder $scope) use ($like, $q): void {
             $scope->where(fn (Builder $name) => $this->constrainPeopleName($name, $q))
-                ->orWhereHas('organizations', fn (Builder $organizations) => $organizations->where('directory_organizations.name', 'like', $like))
+                ->orWhereHas('organizations', fn (Builder $organizations) => $organizations->whereLike('directory_organizations.name', $like))
                 ->orWhereHas('endpoints', fn (Builder $endpoints) => $this->constrainEndpoints($endpoints, $q));
         });
     }
@@ -146,16 +146,16 @@ final class DirectorySearchQuery
         $terms = preg_split('/\s+/', $q, -1, PREG_SPLIT_NO_EMPTY) ?: [];
 
         $query->where(function (Builder $scope) use ($like, $terms): void {
-            $scope->where('first_name', 'like', $like)
-                ->orWhere('last_name', 'like', $like)
-                ->orWhere('display_name', 'like', $like);
+            $scope->whereLike('first_name', $like)
+                ->orWhereLike('last_name', $like)
+                ->orWhereLike('display_name', $like);
 
             // "Jane Smith" matches first + last even though no single column holds both.
             if (count($terms) >= 2) {
                 $scope->orWhere(function (Builder $both) use ($terms): void {
                     foreach ($terms as $term) {
                         $termLike = '%'.$term.'%';
-                        $both->where(fn (Builder $each) => $each->where('first_name', 'like', $termLike)->orWhere('last_name', 'like', $termLike));
+                        $both->where(fn (Builder $each) => $each->whereLike('first_name', $termLike)->orWhereLike('last_name', $termLike));
                     }
                 });
             }
@@ -169,14 +169,14 @@ final class DirectorySearchQuery
 
         $endpoints->where(function (Builder $scope) use ($like, $digits, $q): void {
             $scope->where(function (Builder $textual) use ($like): void {
-                $textual->where('channel', '!=', EndpointChannel::Phone->value)->where('value', 'like', $like);
+                $textual->where('channel', '!=', EndpointChannel::Phone->value)->whereLike('value', $like);
             });
 
             // Phone numbers match on digits only, and only when the search looks like a number.
             if (strlen($digits) >= 3 && strlen($digits) >= strlen(preg_replace('/[\s()+.\-]/', '', $q) ?? '')) {
                 $normalized = PhoneNumber::normalize($q) ?? $digits;
                 $scope->orWhere(function (Builder $phone) use ($normalized): void {
-                    $phone->where('channel', EndpointChannel::Phone->value)->where('normalized_value', 'like', '%'.$normalized.'%');
+                    $phone->where('channel', EndpointChannel::Phone->value)->whereLike('normalized_value', '%'.$normalized.'%');
                 });
             }
         });

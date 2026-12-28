@@ -7,6 +7,7 @@ use App\Ark\Mobile\MobileUserPresenter;
 use App\Ark\Runtime\Authorization\ArkRole;
 use App\Ark\Tech\TechStaffGate;
 use App\Models\User;
+use App\Support\Database\DatabaseDialect;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -27,7 +28,7 @@ final class TechLoginController
         ]);
 
         /** @var User|null $user */
-        $user = User::query()->where('email', $credentials['email'])->first();
+        $user = DatabaseDialect::firstByText(User::query(), 'email', $credentials['email']);
 
         if ($user === null || ! Hash::check($credentials['password'], (string) $user->password)) {
             throw ValidationException::withMessages([

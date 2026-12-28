@@ -53,7 +53,30 @@ final class CompleteInstallationAction
             InstallationState::markInProgress('start');
             Log::info('installer.started');
 
-            $db = $input['db'];
+            try {
+                $db = InstallerDatabase::normalize($input['db']);
+                InstallerDatabase::assertNoConflictingOverrides($db);
+                if ($this->envWriter->mode() !== 'writable') {
+                    $runtime = RuntimeDatabaseConfig::read();
+                    if (($db['connection'] === 'pgsql' || $runtime['connection'] === 'pgsql')
+                        && (! RuntimeDatabaseConfig::identityMatches($db, $runtime)
+                            || $db['password'] !== $runtime['password'])) {
+                        throw new \InvalidArgumentException('The hosting environment is immutable and specifies a different database. Set DB_CONNECTION, DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME, and DB_PASSWORD to the database you want to install, then retry.');
+                    }
+                }
+
+                if ($db['connection'] === 'pgsql') {
+                    $charset = config('database.connections.pgsql.charset');
+                    $normalizedCharset = InstallerDatabase::postgresCharset($charset);
+                    if ($this->envWriter->mode() !== 'writable' && $charset !== null && $charset !== '' && $charset !== $normalizedCharset) {
+                        throw new \InvalidArgumentException('Set DB_CHARSET to utf8 for PostgreSQL in the hosting environment before installing ARK.');
+                    }
+                }
+            } catch (\InvalidArgumentException $e) {
+                InstallationState::markFailed('database_test', $e->getMessage());
+
+                return ['ok' => false, 'message' => $e->getMessage(), 'checkpoint' => 'database_test'];
+            }
             $test = $this->tester->test($db);
             if (! $test['ok']) {
                 InstallationState::markFailed('database_test', $test['message']);
@@ -73,12 +96,19 @@ final class CompleteInstallationAction
             $this->ensureAppKey();
             $this->reloadDatabaseConfig($db);
 
+            $safety = $this->safety->inspect($db);
+            if (! $safety['ok']) {
+                InstallationState::markFailed('database_safety', $safety['message']);
+
+                return ['ok' => false, 'message' => $safety['message'], 'checkpoint' => 'database_safety'];
+            }
+
             InstallationState::markInProgress('migrate');
             Log::info('installer.migration_started');
             $this->pauseCompetingWorkers();
             $migrate = 1;
             try {
-                $migrate = Artisan::call('migrate', ['--force' => true]);
+                $migrate = Artisan::call('migrate', ['--force' => true, '--database' => $db['connection']]);
             } finally {
                 $this->resumeCompetingWorkers();
             }
@@ -139,7 +169,7 @@ final class CompleteInstallationAction
     }
 
     /**
-     * @param  array{host: string, port: string|int, database: string, username: string, password?: string|null}  $db
+     * @param  array{connection?: string, host: string, port: string|int, database: string, username: string, password?: string|null}  $db
      */
     private function persistBootstrap(string $appUrl, array $db): void
     {
@@ -147,14 +177,15 @@ final class CompleteInstallationAction
             return;
         }
 
-        $this->envWriter->write([
+        $db = InstallerDatabase::normalize($db);
+        $values = [
             'APP_URL' => rtrim($appUrl, '/'),
             'SHOP_BASE_URL' => rtrim($appUrl, '/'),
             'APP_ENV' => 'production',
             'APP_DEBUG' => 'false',
-            'DB_CONNECTION' => 'mysql',
+            'DB_CONNECTION' => $db['connection'],
             'DB_HOST' => $db['host'],
-            'DB_PORT' => (string) ($db['port'] ?: 3306),
+            'DB_PORT' => (string) $db['port'],
             'DB_DATABASE' => $db['database'],
             'DB_USERNAME' => $db['username'],
             'DB_PASSWORD' => (string) ($db['password'] ?? ''),
@@ -162,7 +193,16 @@ final class CompleteInstallationAction
             'SESSION_DRIVER' => 'database',
             'CACHE_STORE' => 'database',
             'QUEUE_CONNECTION' => 'database',
-        ]);
+        ];
+
+        if ($db['connection'] === 'pgsql') {
+            $charset = config('database.connections.pgsql.charset');
+            if (is_string($charset) && in_array(strtolower($charset), ['utf8mb4', 'utf8mb3'], true)) {
+                $values['DB_CHARSET'] = 'utf8';
+            }
+        }
+
+        $this->envWriter->write($values);
 
         // Keep a copy the Compose entrypoint can restore after container recreate.
         $persist = storage_path('app/install/dotenv');
@@ -206,16 +246,30 @@ final class CompleteInstallationAction
      */
     private function reloadDatabaseConfig(array $db): void
     {
+        $db = InstallerDatabase::normalize($db);
+        InstallerDatabase::assertNoConflictingOverrides($db);
+        $connection = $db['connection'];
+        $prefix = 'database.connections.'.$connection;
+
         config([
-            'database.default' => 'mysql',
-            'database.connections.mysql.host' => $db['host'],
-            'database.connections.mysql.port' => (string) ($db['port'] ?: 3306),
-            'database.connections.mysql.database' => $db['database'],
-            'database.connections.mysql.username' => $db['username'],
-            'database.connections.mysql.password' => (string) ($db['password'] ?? ''),
+            'database.default' => $connection,
+            $prefix.'.driver' => $connection,
+            $prefix.'.host' => $db['host'],
+            $prefix.'.port' => (string) $db['port'],
+            $prefix.'.database' => $db['database'],
+            $prefix.'.username' => $db['username'],
+            $prefix.'.password' => $db['password'],
+            'queue.batching.database' => $connection,
+            'queue.failed.database' => $connection,
         ]);
-        DB::purge('mysql');
-        DB::reconnect('mysql');
+
+        if ($connection === 'pgsql') {
+            config([$prefix.'.charset' => InstallerDatabase::postgresCharset(config($prefix.'.charset'))]);
+        }
+
+        DB::setDefaultConnection($connection);
+        DB::purge($connection);
+        DB::reconnect($connection);
     }
 
     private function seedOperationalCatalogs(): void

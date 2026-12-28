@@ -59,7 +59,36 @@ upsert_env CACHE_STORE "$CACHE_STORE"
 upsert_env QUEUE_CONNECTION "$QUEUE_CONNECTION"
 
 if [ -n "${DB_HOST:-}" ]; then
+  if [ -z "${DB_CONNECTION:-}" ]; then
+    saved_connection="$(sed -n 's/^DB_CONNECTION=//p' .env | tail -n 1)"
+    if [ "$saved_connection" = "pgsql" ]; then
+      DB_CONNECTION=pgsql
+    fi
+  fi
   export DB_CONNECTION="${DB_CONNECTION:-mysql}"
+  case "$DB_CONNECTION" in
+    mysql|pgsql) ;;
+    *) echo "Unsupported DB_CONNECTION. Use mysql or pgsql." >&2; exit 1 ;;
+  esac
+  if [ -n "${DB_PORT:-}" ]; then
+    case "$DB_PORT" in
+      *[!0-9]*|??????*) echo "Invalid DB_PORT. Use a port between 1 and 65535." >&2; exit 1 ;;
+    esac
+    normalized_port="$(printf '%s' "$DB_PORT" | sed 's/^0*//')"
+    if [ -z "$normalized_port" ] || [ "$normalized_port" -gt 65535 ]; then
+      echo "Invalid DB_PORT. Use a port between 1 and 65535." >&2
+      exit 1
+    fi
+  elif [ "$DB_CONNECTION" = "pgsql" ]; then
+    saved_connection="$(sed -n 's/^DB_CONNECTION=//p' .env | tail -n 1)"
+    saved_port="$(sed -n 's/^DB_PORT=//p' .env | tail -n 1)"
+    if [ "$saved_connection" = "pgsql" ] && [ -n "$saved_port" ]; then
+      DB_PORT="$saved_port"
+    else
+      DB_PORT=5432
+    fi
+    export DB_PORT
+  fi
   upsert_env DB_CONNECTION "$DB_CONNECTION"
   upsert_env DB_HOST "$DB_HOST"
   [ -n "${DB_PORT:-}" ] && upsert_env DB_PORT "$DB_PORT"

@@ -10,7 +10,7 @@
             --bg: #f1f5f9;
             --card: #ffffff;
             --ink: #0f172a;
-            --muted: #64748b;
+            --muted: #475569;
             --line: #e2e8f0;
             --accent: #0e7490;
             --accent-ink: #ffffff;
@@ -53,11 +53,17 @@
         p.lead { margin: 0 0 1.25rem; color: var(--muted); line-height: 1.5; }
         label { display: block; font-size: .85rem; font-weight: 600; margin: .85rem 0 .3rem; }
         input, select {
-            width: 100%; padding: .6rem .7rem; border: 1px solid #cbd5e1; border-radius: 8px;
+            width: 100%; min-height: 44px; padding: .6rem .7rem; border: 1px solid #64748b; border-radius: 8px;
             font: inherit; color: var(--ink); background: #fff;
         }
-        input:focus, select:focus { outline: 2px solid rgba(14, 116, 144, .35); border-color: var(--accent); }
-        .row { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+        input:focus, select:focus { outline: 3px solid var(--accent); outline-offset: 2px; border-color: var(--accent); }
+        a:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+        [aria-invalid="true"] { border-color: var(--fail); }
+        .field-error { color: var(--fail); font-size: .85rem; margin: .25rem 0 0; }
+        .warn-box { background: var(--warn-bg); color: #713f12; border-radius: 8px; padding: .75rem 1rem; margin: 1rem 0; }
+        .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+        .card { overflow-wrap: anywhere; }
+        .row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .75rem; }
         @media (max-width: 640px) { .row { grid-template-columns: 1fr; } }
         .actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.35rem; align-items: center; }
         .btn {
@@ -106,13 +112,13 @@
         <span>First-run setup</span>
     </div>
     @if(!empty($steps))
-        <div class="steps" aria-label="Setup progress">
+        <nav class="steps" aria-label="Setup progress">
             @foreach($steps as $s)
-                <span @class(['on' => ($step ?? 0) === $s['n']])>{{ $s['n'] }}. {{ $s['label'] }}</span>
+                <span @class(['on' => ($step ?? 0) === $s['n']]) @if (($step ?? 0) === $s['n']) aria-current="step" @endif>{{ $s['n'] }}. {{ $s['label'] }}</span>
             @endforeach
-        </div>
+        </nav>
     @endif
-    <div class="card">
+    <main class="card">
         @if ($errors->any())
             <div class="errors" role="alert">
                 <ul>
@@ -123,10 +129,10 @@
             </div>
         @endif
         @if (session('status'))
-            <div class="status">{{ session('status') }}</div>
+            <div class="status" role="status">{{ session('status') }}</div>
         @endif
         @yield('content')
-    </div>
+    </main>
 </div>
 </body>
 </html>

@@ -36,23 +36,44 @@ final class RuntimeDatabaseConfig
      */
     public static function read(): array
     {
-        $connection = (string) config('database.default', 'mysql');
-        $cfg = config('database.connections.'.$connection, []);
+        $configured = (string) config('database.default', 'mysql');
+        $connection = InstallerDatabase::runtimeConnection();
+
+        // Legacy implicit SQLite installations still read the values Laravel exposed.
+        $source = $configured !== '' ? $configured : 'mysql';
+        $cfg = config('database.connections.'.$source, []);
         if (! is_array($cfg)) {
             $cfg = [];
         }
 
-        $host = trim((string) ($cfg['host'] ?? ''));
-        $database = trim((string) ($cfg['database'] ?? ''));
-        $username = (string) ($cfg['username'] ?? '');
-        $password = (string) ($cfg['password'] ?? '');
-        $port = (int) ($cfg['port'] ?? 3306);
-        if ($port < 1 || $port > 65535) {
-            $port = 3306;
+        if (! empty($cfg['url'])) {
+            try {
+                $cfg = InstallerDatabase::effectiveConfig($source);
+                if ($source === 'sqlite' && $connection === 'mysql') {
+                    $connection = (string) ($cfg['driver'] ?? 'mysql');
+                } elseif (($cfg['driver'] ?? $connection) !== $connection) {
+                    $connection = 'invalid';
+                }
+            } catch (\Throwable) {
+                $connection = 'invalid';
+                unset($cfg['url']);
+            }
+        }
+
+        $host = is_scalar($cfg['host'] ?? null) ? trim((string) $cfg['host']) : '';
+        $database = is_scalar($cfg['database'] ?? null) ? trim((string) $cfg['database']) : '';
+        $username = is_scalar($cfg['username'] ?? null) ? (string) $cfg['username'] : '';
+        $password = is_scalar($cfg['password'] ?? null) ? (string) $cfg['password'] : '';
+        $rawPort = $cfg['port'] ?? null;
+        try {
+            $port = InstallerDatabase::port($rawPort === '' ? null : $rawPort, $connection);
+        } catch (\InvalidArgumentException) {
+            // Preserve an invalid sentinel so every installer step rejects it.
+            $port = 0;
         }
 
         return [
-            'connection' => $connection !== '' ? $connection : 'mysql',
+            'connection' => $connection,
             'host' => $host !== '' ? $host : '127.0.0.1',
             'port' => $port,
             'database' => $database !== '' ? $database : 'ark',
@@ -62,10 +83,25 @@ final class RuntimeDatabaseConfig
     }
 
     /**
+     * Drafts created before engine selection was introduced always used MySQL.
+     *
+     * @param  array<string, mixed>  $draft
+     */
+    public static function draftConnection(array $draft): string
+    {
+        if (! array_key_exists('db_connection', $draft)) {
+            return 'mysql';
+        }
+
+        return is_string($draft['db_connection']) ? $draft['db_connection'] : 'invalid';
+    }
+
+    /**
      * Non-secret form defaults: draft (explicit prior step) wins, else runtime.
      *
      * @param  array<string, mixed>  $draft
      * @return array{
+     *     db_connection: string,
      *     db_host: string,
      *     db_port: int,
      *     db_database: string,
@@ -76,10 +112,22 @@ final class RuntimeDatabaseConfig
     public static function formDefaults(array $draft): array
     {
         $runtime = self::read();
+        $connection = self::draftConnection($draft);
+
+        if (! array_key_exists('db_connection', $draft) && ! isset($draft['db_host'])) {
+            $connection = isset(InstallerDatabase::SUPPORTED[$runtime['connection']]) ? $runtime['connection'] : 'mysql';
+        }
+
+        $defaultPort = $connection === $runtime['connection']
+            ? $runtime['port']
+            : InstallerDatabase::defaultPort($connection);
 
         return [
+            'db_connection' => $connection,
             'db_host' => (string) ($draft['db_host'] ?? $runtime['host']),
-            'db_port' => (int) ($draft['db_port'] ?? $runtime['port']),
+            'db_port' => array_key_exists('db_port', $draft) && $draft['db_port'] !== null
+                ? (is_numeric($draft['db_port']) && (string) (int) $draft['db_port'] === (string) $draft['db_port'] ? (int) $draft['db_port'] : 0)
+                : $defaultPort,
             'db_database' => (string) ($draft['db_database'] ?? $runtime['database']),
             'db_username' => (string) ($draft['db_username'] ?? $runtime['username']),
             'runtime_password_configured' => $runtime['password'] !== '',
@@ -118,6 +166,7 @@ final class RuntimeDatabaseConfig
 
         $draft = InstallDraft::all();
         $prior = [
+            'connection' => self::draftConnection($draft),
             'host' => (string) ($draft['db_host'] ?? ''),
             'port' => (int) ($draft['db_port'] ?? 0),
             'database' => (string) ($draft['db_database'] ?? ''),
@@ -132,12 +181,13 @@ final class RuntimeDatabaseConfig
     }
 
     /**
-     * @param  array{host?: string, port?: string|int, database?: string, username?: string}  $a
-     * @param  array{host?: string, port?: string|int, database?: string, username?: string}  $b
+     * @param  array{connection?: string, host?: string, port?: string|int, database?: string, username?: string}  $a
+     * @param  array{connection?: string, host?: string, port?: string|int, database?: string, username?: string}  $b
      */
     public static function identityMatches(array $a, array $b): bool
     {
-        return trim((string) ($a['host'] ?? '')) === trim((string) ($b['host'] ?? ''))
+        return ($a['connection'] ?? 'mysql') === ($b['connection'] ?? 'mysql')
+            && trim((string) ($a['host'] ?? '')) === trim((string) ($b['host'] ?? ''))
             && (int) ($a['port'] ?? 0) === (int) ($b['port'] ?? 0)
             && trim((string) ($a['database'] ?? '')) === trim((string) ($b['database'] ?? ''))
             && (string) ($a['username'] ?? '') === (string) ($b['username'] ?? '');

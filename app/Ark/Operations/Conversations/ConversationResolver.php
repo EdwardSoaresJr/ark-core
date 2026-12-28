@@ -3,6 +3,7 @@
 namespace App\Ark\Operations\Conversations;
 
 use App\Ark\Operations\Customers\Customer;
+use App\Support\Database\DatabaseDialect;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -87,16 +88,18 @@ class ConversationResolver
 
             if (! $hub instanceof Conversation) {
                 try {
-                    $hub = Conversation::query()->firstOrCreate(
-                        [
-                            'contact_surface' => ConversationContactSurface::Customer,
-                            'contact_address' => $this->keys->customerAddress($customer),
-                        ],
-                        [
-                            'status' => ConversationStatus::Open,
-                            'customer_id' => $customer->id,
-                        ],
-                    );
+                    $hub = DatabaseDialect::withSavepoint(function () use ($customer) {
+                        return Conversation::query()->firstOrCreate(
+                            [
+                                'contact_surface' => ConversationContactSurface::Customer,
+                                'contact_address' => $this->keys->customerAddress($customer),
+                            ],
+                            [
+                                'status' => ConversationStatus::Open,
+                                'customer_id' => $customer->id,
+                            ],
+                        );
+                    });
                 } catch (UniqueConstraintViolationException) {
                     $hub = Conversation::query()
                         ->where('contact_surface', ConversationContactSurface::Customer)

@@ -11,6 +11,7 @@ use App\Ark\Operations\PhoneNumber;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Operations\Timeline\OperationalEventEntry;
 use App\Ark\Operations\Timeline\UnifiedOperationalTimeline;
+use App\Support\Database\DatabaseDialect;
 use Illuminate\Support\Collection;
 
 /**
@@ -59,7 +60,7 @@ final class UnifiedCustomerConversationProjection
 
         return $this->endpointsByCustomerId[$customerId] = Conversation::query()
             ->whereIn('id', $ids->all())
-            ->orderByRaw("contact_surface = 'customer' desc")
+            ->orderByRaw(DatabaseDialect::conditionOrder("contact_surface = 'customer'", new Conversation).' desc')
             ->orderBy('id')
             ->get()
             ->filter(fn (Conversation $conversation): bool => $conversation->isWithCustomer($customer))

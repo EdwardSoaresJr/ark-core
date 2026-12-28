@@ -106,23 +106,23 @@ class RepairOrderIndexController
                     }
 
                     $repairOrders
-                        ->orWhere('concern_summary', 'like', $like)
+                        ->orWhereLike('concern_summary', $like)
                         ->orWhereHas('customer', function (Builder $customers) use ($like): void {
                             $customers
-                                ->where('first_name', 'like', $like)
-                                ->orWhere('last_name', 'like', $like)
-                                ->orWhere('phone', 'like', $like)
-                                ->orWhere('email', 'like', $like);
+                                ->whereLike('first_name', $like)
+                                ->orWhereLike('last_name', $like)
+                                ->orWhereLike('phone', $like)
+                                ->orWhereLike('email', $like);
                         })
                         ->orWhereHas('vehicle', function (Builder $vehicles) use ($like): void {
                             $vehicles
-                                ->where('vin', 'like', $like)
-                                ->orWhere('normalized_vin', 'like', $like)
-                                ->orWhere('plate', 'like', $like)
-                                ->orWhere('year', 'like', $like)
-                                ->orWhere('make', 'like', $like)
-                                ->orWhere('model', 'like', $like)
-                                ->orWhere('trim', 'like', $like);
+                                ->whereLike('vin', $like)
+                                ->orWhereLike('normalized_vin', $like)
+                                ->orWhereLike('plate', $like)
+                                ->orWhereLike('year', $like)
+                                ->orWhereLike('make', $like)
+                                ->orWhereLike('model', $like)
+                                ->orWhereLike('trim', $like);
                         });
                 });
             })

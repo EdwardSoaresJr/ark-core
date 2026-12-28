@@ -71,7 +71,7 @@ final class ScopeEntryVocabularyQuery
                 'summary',
                 DB::raw('COUNT(*) as usage_count'),
             ])
-            ->where('summary', 'like', $like)
+            ->whereLike('summary', $like)
             ->groupBy('scope_entry_kind', 'summary')
             ->get();
 
@@ -87,7 +87,7 @@ final class ScopeEntryVocabularyQuery
                     'usage_count',
                     'id as concept_id',
                 ])
-                ->where('canonical_summary', 'like', $like)
+                ->whereLike('canonical_summary', $like)
                 ->get();
 
             foreach ($fromConcepts as $row) {
@@ -112,8 +112,8 @@ final class ScopeEntryVocabularyQuery
                     'c.id as concept_id',
                 ])
                 ->where(function ($query) use ($like, $aliasLike): void {
-                    $query->where('o.observed_summary', 'like', $like)
-                        ->orWhere('o.normalized_summary', 'like', $aliasLike);
+                    $query->whereLike('o.observed_summary', $like)
+                        ->orWhereLike('o.normalized_summary', $aliasLike);
                 })
                 ->get();
 

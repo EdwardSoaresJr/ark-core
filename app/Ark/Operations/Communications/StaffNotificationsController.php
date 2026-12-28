@@ -6,6 +6,7 @@ use App\Ark\Operations\Conversations\ConversationCollaborationAccess;
 use App\Ark\Operations\Conversations\StaffNotification;
 use App\Ark\Operations\Conversations\StaffNotifier;
 use App\Ark\Operations\Work\AdvisorFollowUp;
+use App\Support\Database\DatabaseDialect;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,7 +20,7 @@ final class StaffNotificationsController
 
         $notifications = StaffNotification::query()
             ->where('user_id', $user->id)
-            ->orderByRaw('read_at is null desc')
+            ->orderByRaw(DatabaseDialect::conditionOrder('read_at is null', new StaffNotification).' desc')
             ->orderByDesc('id')
             ->limit(50)
             ->get();
