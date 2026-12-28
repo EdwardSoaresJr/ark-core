@@ -4,6 +4,7 @@ namespace App\Ark\Operations\Vehicles;
 
 use App\Ark\Operations\Customers\CustomerSearchQuery;
 use App\Ark\Operations\RepairOrders\RepairOrderStatus;
+use App\Support\Database\DatabaseDialect;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
@@ -53,13 +54,12 @@ class VehicleSearchQuery
         $normalizedVin = strtoupper(preg_replace('/\s+/', '', $query));
 
         $vehicles->where(function (Builder $vehicles) use ($like, $query, $normalizedVin): void {
-            $vehicles
-                ->whereLike('plate', $like)
-                ->orWhereLike('vin', $like)
-                ->orWhereLike('nickname', $like)
-                ->orWhereLike('make', $like)
-                ->orWhereLike('model', $like)
-                ->orWhereLike('trim', $like);
+            DatabaseDialect::whereFoldedLike($vehicles, 'plate', $like);
+            DatabaseDialect::orWhereFoldedLike($vehicles, 'vin', $like);
+            DatabaseDialect::orWhereFoldedLike($vehicles, 'nickname', $like);
+            DatabaseDialect::orWhereFoldedLike($vehicles, 'make', $like);
+            DatabaseDialect::orWhereFoldedLike($vehicles, 'model', $like);
+            DatabaseDialect::orWhereFoldedLike($vehicles, 'trim', $like);
 
             if (strlen($normalizedVin) >= 4) {
                 $vehicles->orWhereLike('normalized_vin', '%'.$normalizedVin.'%');

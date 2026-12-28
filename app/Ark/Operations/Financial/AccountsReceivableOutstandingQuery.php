@@ -121,11 +121,11 @@ final class AccountsReceivableOutstandingQuery
         if (filled($search)) {
             $term = '%'.trim((string) $search).'%';
             $query->where(function ($builder) use ($term): void {
-                $builder->whereLike('customers.first_name', $term)
-                    ->orWhereLike('customers.last_name', $term)
-                    ->orWhereLike('customers.phone', $term)
-                    ->orWhereLike('customers.email', $term)
-                    ->orWhereLike(DatabaseDialect::text('repair_orders.repair_order_id', $builder), $term)
+                DatabaseDialect::whereFoldedLike($builder, 'customers.first_name', $term);
+                DatabaseDialect::orWhereFoldedLike($builder, 'customers.last_name', $term);
+                DatabaseDialect::orWhereFoldedLike($builder, 'customers.phone', $term);
+                DatabaseDialect::orWhereFoldedLike($builder, 'customers.email', $term);
+                $builder->orWhereLike(DatabaseDialect::text('repair_orders.repair_order_id', $builder), $term)
                     ->orWhereLike(DatabaseDialect::text('estimate_documents.document_number', $builder), $term);
             });
         }

@@ -21,7 +21,8 @@ Audited Core application code in `app`, `routes`, `config`, `bootstrap`, and `re
 | --- | --- |
 | `connection`, `isPostgres` | Resolve a connection and detect PostgreSQL. |
 | `text`, `likeOperator` | Produce a text cast or the case-insensitive pattern operator. |
-| `whereEqualText`, `firstByText` | Match text case-insensitively on PostgreSQL. |
+| `whereEqualText`, `firstByText` | Match text case-insensitively on PostgreSQL, and accent-insensitively when `unaccent` is installed. |
+| `whereFoldedLike`, `orWhereFoldedLike`, `hasUnaccent` | Search text with the same folding rules used for equality. |
 | `conditionOrder`, `boolean` | Convert ordering conditions and 0/1 boolean values. |
 | `withSavepoint` | Run a recoverable write inside a nested PostgreSQL transaction. |
 | `currentSchema`, `tableNames`, `advancePostgresSequence` | Resolve the active schema or database, list only those tables and views, and reconcile imported PostgreSQL IDs. |
@@ -38,7 +39,8 @@ Verified with synthetic data on isolated PostgreSQL 17, MySQL 8.4, and SQLite. T
 
 ## Remaining differences
 
-- PostgreSQL's default collations are case-sensitive and accent-sensitive. Other direct equality lookups, unique constraints, and text sorting can still differ from MySQL `utf8mb4_unicode_ci`. `LOWER()` comparisons also cannot use ordinary indexes on those columns.
+- Priority customer, vehicle, directory, repair-order, communications, and duplicate searches fold case, and fold accents on PostgreSQL when `unaccent` is installed. Other direct equality lookups and unique constraints can still differ from MySQL `utf8mb4_unicode_ci`. Folded comparisons cannot use ordinary indexes on those columns.
+- Default `last_name` sorting can still differ: MySQL `utf8mb4_unicode_ci` and PostgreSQL `C` locale order mixed-case names differently. `LOWER(last_name)` produced the same order in the synthetic fixture.
 - PostgreSQL places null values last in ascending order and first in descending order by default; MySQL does the opposite. Explicit null-ordering expressions were converted. Plain column sorts retain each engine's default.
 - Customer search uses `CONCAT`, which SQLite does not provide by default. The legacy ARK SMS reader uses `SHOW TABLES` outside PostgreSQL. Both are pre-existing SQLite limitations.
 - `WorkTemplateApplyLock` relies on PostgreSQL's default `READ COMMITTED` isolation. A non-default PostgreSQL session isolation level would affect that lock.

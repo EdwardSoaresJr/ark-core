@@ -9,6 +9,7 @@ use App\Ark\Operations\PhoneNumber;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Operations\Vehicles\Vehicle;
 use App\Ark\Operations\Vehicles\VehicleSearchQuery;
+use App\Support\Database\DatabaseDialect;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
@@ -106,9 +107,10 @@ final class OperationsGlobalSearchProjection
             RepairOrder::query()
                 ->with(['customer:id,first_name,last_name', 'vehicle:id,year,make,model'])
                 ->where(function ($builder) use ($like): void {
-                    $builder
-                        ->whereLike('concern_summary', $like)
-                        ->orWhereHas('concerns', fn ($concerns) => $concerns->whereLike('summary', $like));
+                    DatabaseDialect::whereFoldedLike($builder, 'concern_summary', $like);
+                    $builder->orWhereHas('concerns', function ($concerns) use ($like): void {
+                        DatabaseDialect::whereFoldedLike($concerns, 'summary', $like);
+                    });
                 })
                 ->latest('updated_at')
                 ->limit(4)
@@ -134,14 +136,13 @@ final class OperationsGlobalSearchProjection
                 Appointment::query()
                     ->with(['customer:id,first_name,last_name', 'vehicle:id,year,make,model'])
                     ->where(function ($builder) use ($like, $query): void {
-                        $builder->whereLike('notes', $like);
+                        DatabaseDialect::whereFoldedLike($builder, 'notes', $like);
                         if (preg_match('/^\d+$/', $query) === 1) {
                             $builder->orWhere('id', (int) $query);
                         }
                         $builder->orWhereHas('customer', function ($customers) use ($like): void {
-                            $customers
-                                ->whereLike('first_name', $like)
-                                ->orWhereLike('last_name', $like);
+                            DatabaseDialect::whereFoldedLike($customers, 'first_name', $like);
+                            DatabaseDialect::orWhereFoldedLike($customers, 'last_name', $like);
                         });
                     })
                     ->where('starts_at', '>=', now()->subDays(7))

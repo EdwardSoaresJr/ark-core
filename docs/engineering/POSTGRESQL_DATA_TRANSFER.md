@@ -17,7 +17,15 @@ Optionally set `ARK_TRANSFER_APP_KEY` to the synthetic application's key. Reconc
 ## Transfer
 
 1. Create an empty PostgreSQL database and run the same application migrations used by the MySQL source.
-2. Immediately capture a baseline if those migrations inserted catalog data:
+2. Run the dry-run assessment. It inventories the MySQL source, compares table and column sets, checks `unaccent` and `APP_KEY` presence, and writes no data:
+
+```bash
+php scripts/dual-db/transfer.php preflight --synthetic
+php scripts/dual-db/transfer.php inventory --synthetic
+php scripts/dual-db/transfer.php dry-run --synthetic --report=/tmp/ark-dry-run.json
+```
+
+3. Immediately capture a baseline if those migrations inserted catalog data:
 
 ```bash
 php scripts/dual-db/transfer.php baseline --synthetic --path=/tmp/ark-baseline.txt
@@ -47,7 +55,11 @@ For Stancl, back up the central database and every shop database separately whil
 
 ## Rollback
 
-The transfer never modifies the MySQL source. If import fails, PostgreSQL rolls back the transaction. If verification after import fails or the rehearsal is abandoned, discard only the disposable target database and continue using the unchanged source. Do not overwrite a database that has received new transactions.
+The transfer never modifies the MySQL source. If import fails, PostgreSQL rolls back the transaction. Resume by repeating `import` against the unchanged export after confirming the target still matches the captured fresh baseline. If verification after import fails or the rehearsal is abandoned, discard only the disposable target database and continue using the unchanged source. Do not overwrite a database that has received new transactions.
+
+## Historical PostgreSQL upgrades
+
+Previously applied migrations are not re-run. New PostgreSQL migrations are additive: foreign-key indexes, case-insensitive staff email uniqueness, and the optional `unaccent` extension. If an older compatibility branch applied a migration whose later revision changed, compare `migrations` rows with the current files and apply only the missing additive objects. Do not rewrite historical migration files that an existing database has already recorded.
 
 ## Limits
 

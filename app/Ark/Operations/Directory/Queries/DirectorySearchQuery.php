@@ -10,6 +10,7 @@ use App\Ark\Operations\Directory\DirectoryPerson;
 use App\Ark\Operations\Directory\Enums\EndpointChannel;
 use App\Ark\Operations\Directory\Enums\OrganizationKind;
 use App\Ark\Operations\PhoneNumber;
+use App\Support\Database\DatabaseDialect;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
@@ -121,10 +122,10 @@ final class DirectorySearchQuery
         $like = '%'.$q.'%';
 
         $query->where(function (Builder $scope) use ($like, $q): void {
-            $scope->whereLike('name', $like)
-                ->orWhereLike('account_reference', $like)
-                ->orWhereLike('website', $like)
-                ->orWhereHas('people', fn (Builder $people) => $this->constrainPeopleName($people, $q))
+            DatabaseDialect::whereFoldedLike($scope, 'name', $like);
+            DatabaseDialect::orWhereFoldedLike($scope, 'account_reference', $like);
+            DatabaseDialect::orWhereFoldedLike($scope, 'website', $like);
+            $scope->orWhereHas('people', fn (Builder $people) => $this->constrainPeopleName($people, $q))
                 ->orWhereHas('endpoints', fn (Builder $endpoints) => $this->constrainEndpoints($endpoints, $q));
         });
     }
@@ -134,9 +135,11 @@ final class DirectorySearchQuery
         $like = '%'.$q.'%';
 
         $query->where(function (Builder $scope) use ($like, $q): void {
-            $scope->where(fn (Builder $name) => $this->constrainPeopleName($name, $q))
-                ->orWhereHas('organizations', fn (Builder $organizations) => $organizations->whereLike('directory_organizations.name', $like))
-                ->orWhereHas('endpoints', fn (Builder $endpoints) => $this->constrainEndpoints($endpoints, $q));
+            $scope->where(fn (Builder $name) => $this->constrainPeopleName($name, $q));
+            $scope->orWhereHas('organizations', function (Builder $organizations) use ($like): void {
+                DatabaseDialect::whereFoldedLike($organizations, 'directory_organizations.name', $like);
+            });
+            $scope->orWhereHas('endpoints', fn (Builder $endpoints) => $this->constrainEndpoints($endpoints, $q));
         });
     }
 
@@ -146,16 +149,19 @@ final class DirectorySearchQuery
         $terms = preg_split('/\s+/', $q, -1, PREG_SPLIT_NO_EMPTY) ?: [];
 
         $query->where(function (Builder $scope) use ($like, $terms): void {
-            $scope->whereLike('first_name', $like)
-                ->orWhereLike('last_name', $like)
-                ->orWhereLike('display_name', $like);
+            DatabaseDialect::whereFoldedLike($scope, 'first_name', $like);
+            DatabaseDialect::orWhereFoldedLike($scope, 'last_name', $like);
+            DatabaseDialect::orWhereFoldedLike($scope, 'display_name', $like);
 
             // "Jane Smith" matches first + last even though no single column holds both.
             if (count($terms) >= 2) {
                 $scope->orWhere(function (Builder $both) use ($terms): void {
                     foreach ($terms as $term) {
                         $termLike = '%'.$term.'%';
-                        $both->where(fn (Builder $each) => $each->whereLike('first_name', $termLike)->orWhereLike('last_name', $termLike));
+                        $both->where(function (Builder $each) use ($termLike): void {
+                            DatabaseDialect::whereFoldedLike($each, 'first_name', $termLike);
+                            DatabaseDialect::orWhereFoldedLike($each, 'last_name', $termLike);
+                        });
                     }
                 });
             }
@@ -169,7 +175,8 @@ final class DirectorySearchQuery
 
         $endpoints->where(function (Builder $scope) use ($like, $digits, $q): void {
             $scope->where(function (Builder $textual) use ($like): void {
-                $textual->where('channel', '!=', EndpointChannel::Phone->value)->whereLike('value', $like);
+                $textual->where('channel', '!=', EndpointChannel::Phone->value);
+                DatabaseDialect::whereFoldedLike($textual, 'value', $like);
             });
 
             // Phone numbers match on digits only, and only when the search looks like a number.

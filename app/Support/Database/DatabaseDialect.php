@@ -11,6 +11,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Database\Query\Expression;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
+use Throwable;
 
 /**
  * Small set of dialect differences that Laravel's query builder does not cover.
@@ -19,6 +20,9 @@ use InvalidArgumentException;
  */
 final class DatabaseDialect
 {
+    /** @var array<int, bool> */
+    private static array $unaccent = [];
+
     public static function connection(object|string|null $source = null): Connection
     {
         if ($source instanceof Connection) {
@@ -107,8 +111,81 @@ final class DatabaseDialect
         }
 
         $wrapped = self::connection($query)->getQueryGrammar()->wrap($column);
+        $left = self::foldedText($wrapped, $query);
+        $right = self::foldedText('?', $query);
 
-        return $query->whereRaw('LOWER('.$wrapped.') = LOWER(?)', [$value], $boolean);
+        return $query->whereRaw($left.' = '.$right, [$value], $boolean);
+    }
+
+    /**
+     * Case-insensitive LIKE/ILIKE. On PostgreSQL, also ignore accents when unaccent is installed.
+     *
+     * @template T of object
+     *
+     * @param  T  $query
+     * @return T
+     */
+    public static function whereFoldedLike(object $query, mixed $column, string $value, string $boolean = 'and'): object
+    {
+        if (! self::isPostgres($query) || ! self::hasUnaccent($query)) {
+            return $boolean === 'or'
+                ? $query->orWhereLike($column, $value)
+                : $query->whereLike($column, $value);
+        }
+
+        $expression = $column instanceof Expression
+            ? (string) $column->getValue(self::connection($query)->getQueryGrammar())
+            : self::connection($query)->getQueryGrammar()->wrap($column);
+
+        return $query->whereRaw(
+            self::foldedText($expression, $query).' LIKE '.self::foldedText('?', $query),
+            [$value],
+            $boolean,
+        );
+    }
+
+    /**
+     * Case- and accent-insensitive OR LIKE for PostgreSQL search groups.
+     *
+     * @template T of object
+     *
+     * @param  T  $query
+     * @return T
+     */
+    public static function orWhereFoldedLike(object $query, mixed $column, string $value): object
+    {
+        return self::whereFoldedLike($query, $column, $value, 'or');
+    }
+
+    public static function forgetUnaccentCache(): void
+    {
+        self::$unaccent = [];
+    }
+
+    public static function hasUnaccent(object|string|null $source = null): bool
+    {
+        if (! self::isPostgres($source)) {
+            return false;
+        }
+
+        $connection = self::connection($source);
+        $key = spl_object_id($connection);
+        if (! array_key_exists($key, self::$unaccent)) {
+            try {
+                self::$unaccent[$key] = (bool) $connection->selectOne("SELECT 1 AS present FROM pg_extension WHERE extname = 'unaccent'");
+            } catch (Throwable) {
+                self::$unaccent[$key] = false;
+            }
+        }
+
+        return self::$unaccent[$key];
+    }
+
+    private static function foldedText(string $expression, object|string|null $source = null): string
+    {
+        $folded = 'LOWER('.$expression.')';
+
+        return self::hasUnaccent($source) ? 'unaccent('.$folded.')' : $folded;
     }
 
     /**

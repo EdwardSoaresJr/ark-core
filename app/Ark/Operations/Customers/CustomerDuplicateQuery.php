@@ -2,6 +2,7 @@
 
 namespace App\Ark\Operations\Customers;
 
+use App\Support\Database\DatabaseDialect;
 use Illuminate\Support\Collection;
 
 class CustomerDuplicateQuery
@@ -41,8 +42,7 @@ class CustomerDuplicateQuery
         };
 
         if (str_contains($email, '@') && strlen($email) >= 5) {
-            Customer::query()
-                ->whereRaw('LOWER(email) = ?', [$email])
+            DatabaseDialect::whereEqualText(Customer::query(), 'email', $email)
                 ->limit($limit)
                 ->get()
                 ->each(fn (Customer $customer) => $remember($customer, 'Email'));
@@ -64,10 +64,10 @@ class CustomerDuplicateQuery
         }
 
         if (strlen($lastName) >= 2 && strlen($firstName) >= 2) {
-            Customer::query()
-                ->whereRaw('LOWER(last_name) = ?', [strtolower($lastName)])
-                ->whereRaw('LOWER(first_name) = ?', [strtolower($firstName)])
-                ->limit($limit)
+            $names = Customer::query();
+            DatabaseDialect::whereEqualText($names, 'last_name', $lastName);
+            DatabaseDialect::whereEqualText($names, 'first_name', $firstName);
+            $names->limit($limit)
                 ->get()
                 ->each(fn (Customer $customer) => $remember($customer, 'Name'));
         }

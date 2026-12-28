@@ -16,6 +16,7 @@ use App\Ark\Operations\Reports\OperationalReportDateScope;
 use App\Ark\Operations\Reports\OperationalReportTotals;
 use App\Ark\Operations\Settings\ShopSettings;
 use App\Ark\Operations\Vehicles\Vehicle;
+use App\Ark\Operations\Vehicles\VehicleSearchQuery;
 use App\Models\User;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Carbon;
@@ -254,14 +255,29 @@ $check('reports_and_timezone', static function () use ($assert): array {
     return $out;
 });
 
-$check('search_filter_sort', static function () use ($assert): array {
+$check('search_filter_sort', static function () use ($assert, $make): array {
+    $jose = $make(Customer::class, [
+        'first_name' => 'José', 'last_name' => 'Núñez', 'email' => 'jose@dual-db.example.test',
+        'phone' => '7195550199', 'customer_type' => 'Retail',
+    ]);
+    $make(Vehicle::class, [
+        'customer_id' => $jose->id, 'vin' => 'SYNTHETICACCENT01', 'normalized_vin' => 'SYNTHETICACCENT01',
+        'plate' => 'ACCENT1', 'year' => 2021, 'make' => 'Citroën', 'model' => 'Mégane',
+    ]);
     $out = [];
-    foreach (['alice', 'ALICE', 'Alice Adams', 'dual101', 'synthetic00000002', '7195550100', 'no-such-customer'] as $term) {
+    foreach (['alice', 'ALICE', 'Alice Adams', 'dual101', 'synthetic00000002', '7195550100', 'jose', 'JOSE', 'nunez', 'no-such-customer'] as $term) {
         $out[$term] = CustomerSearchQuery::matching($term)->pluck('email')->values()->all();
     }
+    $out['citroen'] = VehicleSearchQuery::matching('citroen')->pluck('plate')->values()->all();
+    $out['megane'] = VehicleSearchQuery::matching('megane')->pluck('plate')->values()->all();
     $assert($out['alice'] === ['alice@dual-db.example.test'], 'Lowercase customer search failed.');
     $assert($out['ALICE'] === $out['alice'], 'Uppercase customer search differs.');
     $assert($out['dual101'] === ['bob@dual-db.example.test'], 'Vehicle search failed.');
+    $assert($out['jose'] === ['jose@dual-db.example.test'], 'Accent-folded customer search failed.');
+    $assert($out['JOSE'] === $out['jose'], 'Accent-folded uppercase customer search differs.');
+    $assert($out['nunez'] === ['jose@dual-db.example.test'], 'Accent-folded last-name search failed.');
+    $assert($out['citroen'] === ['ACCENT1'], 'Accent-folded vehicle make search failed.');
+    $assert($out['megane'] === ['ACCENT1'], 'Accent-folded vehicle model search failed.');
     $assert($out['no-such-customer'] === [], 'Empty search result expected.');
     $out['filtered'] = RepairOrder::query()->where('status', 'completed')->orderBy('id')->pluck('repair_order_id')->map(fn ($v) => (int) $v)->all();
     $out['sorted_exact_names'] = Customer::query()->orderByRaw('LOWER(last_name)')->pluck('last_name')->all();

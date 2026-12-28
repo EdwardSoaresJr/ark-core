@@ -6,6 +6,7 @@ use App\Ark\Operations\PhoneNumber;
 use App\Ark\Operations\Telephony\CallSession;
 use App\Ark\Operations\Telephony\CallSessionDirection;
 use App\Ark\Operations\Telephony\CallSessionStatus;
+use App\Support\Database\DatabaseDialect;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -141,8 +142,8 @@ final class CallLibraryQuery
             }
 
             $scoped->orWhereHas('customer', function ($customerQuery) use ($like): void {
-                $customerQuery->whereLike('first_name', $like)
-                    ->orWhereLike('last_name', $like);
+                DatabaseDialect::whereFoldedLike($customerQuery, 'first_name', $like);
+                DatabaseDialect::orWhereFoldedLike($customerQuery, 'last_name', $like);
             });
         });
     }

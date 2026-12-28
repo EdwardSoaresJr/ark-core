@@ -822,6 +822,127 @@ function importPostgres(string $dir, array $options): array
     }
 }
 
+function inventoryReport(PDO $db): array
+{
+    $schema = schema($db);
+    $driver = $db->getAttribute(PDO::ATTR_DRIVER_NAME);
+    $rows = [];
+    $total = 0;
+    foreach ($schema as $table => $columns) {
+        $count = (int) $db->query('SELECT COUNT(*) FROM '.q($table, $driver))->fetchColumn();
+        $rows[$table] = ['columns' => count($columns), 'rows' => $count];
+        $total += $count;
+    }
+    $migrations = [];
+    if (isset($schema['migrations'])) {
+        $migrations = $db->query('SELECT migration FROM '.q('migrations', $driver).' ORDER BY id')->fetchAll(PDO::FETCH_COLUMN);
+    }
+
+    return [
+        'driver' => $driver,
+        'database' => $driver === 'mysql' ? $db->query('SELECT DATABASE()')->fetchColumn() : $db->query('SELECT current_database()')->fetchColumn(),
+        'tables' => count($schema),
+        'rows' => $total,
+        'inventory' => $rows,
+        'migrations' => $migrations,
+        'media_tables' => array_values(array_intersect(array_keys($schema), ['media', 'media_attachments', 'shop_media', 'files'])),
+        'encrypted_probe' => encryptedProbe($db, $schema),
+    ];
+}
+
+function encryptedProbe(PDO $db, array $schema): array
+{
+    $found = 0;
+    foreach ($schema as $table => $cols) {
+        $text = array_filter($cols, static fn ($c) => in_array($c['type'], ['text', 'character varying', 'character', 'json', 'jsonb'], true));
+        if ($text === []) {
+            continue;
+        }
+        foreach (rows($db, $table, $text) as $r) {
+            foreach ($r as $v) {
+                if (is_string($v) && strlen($v) >= 40 && str_starts_with($v, 'eyJ')) {
+                    $found++;
+                }
+            }
+        }
+    }
+
+    return ['detected' => $found];
+}
+
+function transferInventory(): array
+{
+    $source = connect(settings('source', 'mysql'));
+
+    return ['source' => inventoryReport($source)];
+}
+
+function transferPreflight(): array
+{
+    $source = connect(settings('source', 'mysql'));
+    $target = connect(settings('target', 'pgsql'));
+    $sourceSchema = schema($source);
+    $targetSchema = schema($target);
+    $sourceNames = array_map('strval', array_keys($sourceSchema));
+    $targetNames = array_map('strval', array_keys($targetSchema));
+    sort($sourceNames);
+    sort($targetNames);
+    $columnMismatches = [];
+    foreach (array_intersect($sourceNames, $targetNames) as $table) {
+        $a = array_keys($sourceSchema[$table]);
+        $b = array_keys($targetSchema[$table]);
+        sort($a);
+        sort($b);
+        if ($a !== $b) {
+            $columnMismatches[$table] = [
+                'missing_in_postgresql' => array_values(array_diff($a, $b)),
+                'extra_in_postgresql' => array_values(array_diff($b, $a)),
+            ];
+        }
+    }
+    $unaccent = (bool) $target->query("SELECT 1 FROM pg_extension WHERE extname = 'unaccent'")->fetchColumn();
+    $key = getenv('ARK_TRANSFER_APP_KEY');
+    $targetObjects = (int) $target->query("SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('r','v','m')")->fetchColumn();
+
+    return [
+        'source_tables' => count($sourceSchema),
+        'target_tables' => count($targetSchema),
+        'missing_in_postgresql' => array_values(array_diff($sourceNames, $targetNames)),
+        'extra_in_postgresql' => array_values(array_diff($targetNames, $sourceNames)),
+        'column_mismatches' => $columnMismatches,
+        'unaccent_installed' => $unaccent,
+        'app_key_present' => is_string($key) && $key !== '',
+        'target_public_relations' => $targetObjects,
+        'compatible' => $sourceNames === $targetNames && $columnMismatches === [],
+        'rollback' => 'The MySQL source is never modified. Discard only the disposable PostgreSQL target if the rehearsal is abandoned.',
+    ];
+}
+
+function transferDryRun(): array
+{
+    $preflight = transferPreflight();
+    $source = connect(settings('source', 'mysql'));
+    $inventory = inventoryReport($source);
+    $financial = [];
+    $sourceSchema = schema($source);
+    foreach (['repair_order_lines' => 'subtotal_cents', 'repair_orders' => 'total_cents'] as $table => $column) {
+        if (! isset($sourceSchema[$table][$column])) {
+            continue;
+        }
+        $financial[$table.'.'.$column] = $source->query('SELECT COALESCE(SUM('.q($column, 'mysql').'),0) FROM '.q($table, 'mysql'))->fetchColumn();
+    }
+
+    return [
+        'dry_run' => true,
+        'writes' => false,
+        'preflight' => $preflight,
+        'inventory' => $inventory,
+        'financial_sums' => $financial,
+        'next_steps' => ['baseline', 'export', 'import', 'verify', 'backup', 'restore'],
+        'interruption' => 'Import runs in one PostgreSQL transaction. A failed import rolls back. Resume by repeating import against the unchanged export after confirming the target still matches the fresh baseline.',
+    ];
+}
+
 function fingerprint(PDO $db): string
 {
     $ctx = hash_init('sha256');
@@ -953,11 +1074,15 @@ try {
         fail('Pass --synthetic to confirm that all databases contain only synthetic data.');
     }
     $path = $options['path'] ?? null;
-    if (! is_string($path) || $path === '') {
+    $needsPath = ! in_array($command, ['preflight', 'inventory', 'dry-run'], true);
+    if ($needsPath && (! is_string($path) || $path === '')) {
         fail('Pass --path=<export directory, backup file, or baseline file>.');
     }
     $start = hrtime(true);
     $result = match ($command) {
+        'preflight' => transferPreflight(),
+        'inventory' => transferInventory(),
+        'dry-run' => transferDryRun(),
         'export' => exportMysql($path),
         'baseline' => (static function () use ($path): array {
             if (file_exists($path)) {
@@ -990,7 +1115,7 @@ try {
         })(),
         'backup' => backup($path),
         'restore' => restore($path),
-        default => fail('Commands: export, baseline, import, verify, backup, restore.'),
+        default => fail('Commands: preflight, inventory, dry-run, export, baseline, import, verify, backup, restore.'),
     };
     $result['elapsed_seconds'] = round((hrtime(true) - $start) / 1e9, 3);
     if (isset($options['report']) && is_string($options['report'])) {

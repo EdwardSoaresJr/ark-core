@@ -18,6 +18,7 @@ use App\Ark\Operations\PhoneNumber;
 use App\Ark\Operations\Telephony\CallSession;
 use App\Ark\Operations\Telephony\CallSessionStatus;
 use App\Ark\Operations\Telephony\InboundCallerDisplayPhone;
+use App\Support\Database\DatabaseDialect;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -125,7 +126,7 @@ final class CommunicationsHistoryQuery
                 ->authorities()
                 ->where('status', '!=', ConversationStatus::Spam)
                 ->where('contact_surface', ConversationContactSurface::Email)
-                ->whereLike('contact_address', '%'.addcslashes(mb_strtolower($q), '%_').'%')
+                ->tap(fn ($emailQuery) => DatabaseDialect::whereFoldedLike($emailQuery, 'contact_address', '%'.addcslashes(mb_strtolower($q), '%_').'%'))
                 ->with(['owner:id,name'])
                 ->orderByDesc('updated_at')
                 ->limit($limit)
@@ -259,13 +260,15 @@ final class CommunicationsHistoryQuery
         $links = [];
 
         if ($user->can(ArkCapability::DirectoryManage->value)) {
-            $organizationIds = DirectoryOrganization::query()->active()->whereLike('name', $like)->limit(25)->pluck('id');
+            $organizationIds = DatabaseDialect::whereFoldedLike(DirectoryOrganization::query()->active(), 'name', $like)->limit(25)->pluck('id');
             $people = DirectoryPerson::query()->active();
             foreach (preg_split('/\s+/', $q, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $token) {
                 $tokenLike = '%'.addcslashes($token, '%_').'%';
-                $people->where(fn ($query) => $query->whereLike('display_name', $tokenLike)
-                    ->orWhereLike('first_name', $tokenLike)
-                    ->orWhereLike('last_name', $tokenLike));
+                $people->where(function ($query) use ($tokenLike): void {
+                    DatabaseDialect::whereFoldedLike($query, 'display_name', $tokenLike);
+                    DatabaseDialect::orWhereFoldedLike($query, 'first_name', $tokenLike);
+                    DatabaseDialect::orWhereFoldedLike($query, 'last_name', $tokenLike);
+                });
             }
             $people = $people->limit(25)->pluck('id');
             $endpointOwners = $this->endpointOwnerIds($q);
@@ -298,8 +301,7 @@ final class CommunicationsHistoryQuery
 
         if (mb_strlen($q) >= 3) {
             $conversationIds = $conversationIds->merge(
-                ConversationMessage::query()
-                    ->whereLike('body', $like)
+                DatabaseDialect::whereFoldedLike(ConversationMessage::query(), 'body', $like)
                     ->orderByDesc('occurred_at')
                     ->limit(50)
                     ->pluck('conversation_id'),
@@ -418,8 +420,8 @@ final class CommunicationsHistoryQuery
             }
 
             $scoped->orWhereHas('customer', function ($customerQuery) use ($like): void {
-                $customerQuery->whereLike('first_name', $like)
-                    ->orWhereLike('last_name', $like);
+                DatabaseDialect::whereFoldedLike($customerQuery, 'first_name', $like);
+                DatabaseDialect::orWhereFoldedLike($customerQuery, 'last_name', $like);
             });
         });
     }
