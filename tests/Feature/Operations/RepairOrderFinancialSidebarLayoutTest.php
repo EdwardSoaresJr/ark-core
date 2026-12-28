@@ -97,6 +97,35 @@ test('partially paid invoice still exposes rail payment controls', function () {
         ->assertSee('EFT', false);
 });
 
+test('issued invoice payment actions stay reachable when Closeout is the landing tab', function () {
+    seedFinancialSidebarLayout();
+    $this->actingAs(User::factory()->create()->assignRole(ArkRole::Advisor->value));
+
+    $repairOrder = financialCloseoutRepairOrder();
+    issueFinalInvoiceFor($repairOrder);
+
+    $html = $this->get(route('operations.repair-orders.show', $repairOrder->fresh()).'#financial-rail')
+        ->assertOk()
+        ->assertSee('Pay invoice')
+        ->getContent();
+
+    $dom = new DOMDocument;
+    @$dom->loadHTML($html);
+    $panel = (new DOMXPath($dom))->query('//*[@id="financial-payment-panel"]')->item(0);
+
+    expect($panel)->not->toBeNull();
+
+    $hiddenByEstimateTab = false;
+    for ($node = $panel; $node instanceof DOMNode; $node = $node->parentNode) {
+        if ($node instanceof DOMElement && $node->getAttribute('x-show') === "totalsTab === 'estimate'") {
+            $hiddenByEstimateTab = true;
+            break;
+        }
+    }
+
+    expect($hiddenByEstimateTab)->toBeFalse();
+});
+
 test('fully paid invoice keeps totals and balance in the right rail', function () {
     seedFinancialSidebarLayout();
     $this->actingAs(User::factory()->create()->assignRole(ArkRole::Advisor->value));

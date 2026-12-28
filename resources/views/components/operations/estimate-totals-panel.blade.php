@@ -338,13 +338,13 @@
             </dl>
         @endif
     </div>
+    </div>
 
     @if (trim($slot ?? '') !== '')
         <div class="card-body border-top">
             {{ $slot }}
         </div>
     @endif
-    </div>
 
     @if ($hasCloseout)
         <div x-show="totalsTab === 'closeout'" x-cloak>
