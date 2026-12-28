@@ -448,7 +448,8 @@ test('customer supplied parts do not inherit matrix sell or parts tax unless the
     expect($line->unit_price_cents)->toBe(0)
         ->and($line->part_cost_cents)->toBe(8000)
         ->and($line->part_source)->toBe(PartLineSource::CustomerSupplied)
-        ->and($line->pricing_mode)->toBe('manual');
+        ->and($line->pricing_mode)->toBe('manual')
+        ->and($line->selling_price_basis)->toBe(\App\Ark\Operations\RepairOrders\SellingPriceBasis::IntentionalZero);
 
     $calculator = app(EstimateTotalsCalculator::class);
     $draft = $calculator->draftTotalsForRead($repairOrder->fresh(['lines', 'concerns']));
@@ -472,6 +473,125 @@ test('customer supplied parts do not inherit matrix sell or parts tax unless the
     $override = RepairOrderLine::query()->where('description', 'Customer supplied pads handling')->firstOrFail();
 
     expect($override->unit_price_cents)->toBe(2500);
+});
+
+test('customer supplied sell override to zero is intentional and does not block authorization', function () {
+    $this->seed(ArkAuthorizationSeeder::class);
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $this->actingAs($advisor);
+
+    ShopSettings::current()->update([
+        'tax_enabled' => false,
+        'shop_fee_enabled' => false,
+        'parts_matrices' => ShopSettings::DEFAULT_PARTS_MATRICES,
+    ]);
+
+    $repairOrder = repairOrderForEstimateWorkspace();
+    $concern = concernForEstimateWorkspace($repairOrder);
+
+    $this->post(route('operations.repair-orders.lines.store', $repairOrder), [
+        'repair_order_concern_id' => $concern->id,
+        'type' => RepairOrderLineType::Labor->value,
+        'description' => 'Customer supplied install labor',
+        'quantity' => '1.00',
+        'unit_price' => '145.00',
+    ])->assertRedirect();
+
+    $this->post(route('operations.repair-orders.lines.store', $repairOrder), [
+        'repair_order_concern_id' => $concern->id,
+        'type' => RepairOrderLineType::Part->value,
+        'description' => 'Customer supplied pads',
+        'part_cost' => '80.00',
+        'pricing_mode' => 'manual',
+        'unit_price' => '0.00',
+        'quantity' => '1.00',
+        'part_source' => 'customer_supplied',
+        'customer_part_posture' => 'waiting',
+    ])->assertRedirect();
+
+    $line = RepairOrderLine::query()->where('description', 'Customer supplied pads')->firstOrFail();
+    $line->forceFill([
+        'unit_price_cents' => 12360,
+        'selling_price_basis' => \App\Ark\Operations\RepairOrders\SellingPriceBasis::Established->value,
+        'is_overridden' => true,
+        'pricing_mode' => 'matrix',
+    ])->save();
+
+    $this->patch(route('operations.repair-orders.lines.update', [$repairOrder, $line]), [
+        'repair_order_concern_id' => $concern->id,
+        'type' => RepairOrderLineType::Part->value,
+        'description' => 'Customer supplied pads',
+        'part_cost' => '80.00',
+        'pricing_mode' => 'manual',
+        'unit_price' => '0.00',
+        'unit_price_override' => '1',
+        'quantity' => '1.00',
+        'part_source' => 'customer_supplied',
+        'customer_part_posture' => 'waiting',
+        'opened_estimate_version' => $repairOrder->fresh()->estimate_version,
+    ])->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    expect($line->fresh()->unit_price_cents)->toBe(0)
+        ->and($line->fresh()->selling_price_basis)->toBe(\App\Ark\Operations\RepairOrders\SellingPriceBasis::IntentionalZero);
+
+    $concern->update(['disposition' => RepairOrderConcernDisposition::Approved]);
+
+    $this->post(route('operations.repair-orders.authorization.store', $repairOrder), [
+        'source' => 'in_person',
+        'approved_by' => 'Rosa Garcia',
+        'approved_amount' => '145.00',
+    ])->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    expect($concern->fresh()->disposition)->toBe(RepairOrderConcernDisposition::Approved)
+        ->and(\App\Ark\Operations\Approvals\ApprovalEvent::query()->where('visit_id', $repairOrder->id)->count())->toBe(1);
+});
+
+test('shop supplied zero sell stays unresolved without an intentional zero flag', function () {
+    $this->seed(ArkAuthorizationSeeder::class);
+    $this->actingAs(User::factory()->create()->assignRole(ArkRole::Advisor->value));
+
+    ShopSettings::current()->update([
+        'tax_enabled' => false,
+        'shop_fee_enabled' => false,
+        'parts_matrices' => ShopSettings::DEFAULT_PARTS_MATRICES,
+    ]);
+
+    $repairOrder = repairOrderForEstimateWorkspace();
+    $concern = concernForEstimateWorkspace($repairOrder);
+
+    $this->post(route('operations.repair-orders.lines.store', $repairOrder), [
+        'repair_order_concern_id' => $concern->id,
+        'type' => RepairOrderLineType::Part->value,
+        'description' => 'Shop supplied promo pad',
+        'part_cost' => '10.00',
+        'pricing_mode' => 'manual',
+        'unit_price' => '25.00',
+        'quantity' => '1.00',
+        'part_source' => 'shop_supplied',
+    ])->assertRedirect();
+
+    $line = RepairOrderLine::query()->where('description', 'Shop supplied promo pad')->firstOrFail();
+    $line->forceFill([
+        'selling_price_basis' => \App\Ark\Operations\RepairOrders\SellingPriceBasis::Established->value,
+    ])->save();
+
+    $this->patch(route('operations.repair-orders.lines.update', [$repairOrder, $line]), [
+        'repair_order_concern_id' => $concern->id,
+        'type' => RepairOrderLineType::Part->value,
+        'description' => 'Shop supplied promo pad',
+        'part_cost' => '10.00',
+        'pricing_mode' => 'manual',
+        'unit_price' => '0.00',
+        'unit_price_override' => '1',
+        'quantity' => '1.00',
+        'part_source' => 'shop_supplied',
+        'opened_estimate_version' => $repairOrder->fresh()->estimate_version,
+    ])->assertRedirect();
+
+    expect($line->fresh()->unit_price_cents)->toBe(0)
+        ->and($line->fresh()->selling_price_basis)->toBe(\App\Ark\Operations\RepairOrders\SellingPriceBasis::Unresolved);
 });
 
 test('core part lines always save the old part on store and update', function () {

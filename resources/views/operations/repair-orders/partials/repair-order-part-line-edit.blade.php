@@ -62,9 +62,12 @@
             ])
 
             <div class="mt-3 d-flex flex-column gap-2">
-                @if ($line->selling_price_basis === \App\Ark\Operations\RepairOrders\SellingPriceBasis::Unresolved
-                    || ((int) $line->unit_price_cents === 0 && $line->selling_price_basis !== \App\Ark\Operations\RepairOrders\SellingPriceBasis::IntentionalZero))
-                    <label class="form-check">
+                @if ($line->selling_price_basis !== \App\Ark\Operations\RepairOrders\SellingPriceBasis::IntentionalZero)
+                    <label
+                        class="form-check"
+                        x-show="Number.parseFloat(String(sell ?? '').replace(/,/g, '')) === 0"
+                        x-cloak
+                    >
                         <input type="checkbox" class="form-check-input" name="intentional_zero_sell" value="1">
                         <span class="form-check-label">Set customer price as intentional $0 (authorized free / included)</span>
                     </label>

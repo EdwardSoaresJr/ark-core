@@ -67,7 +67,11 @@ class RepairOrderLineUpdateController
                 $pricingAttributes['part_cost_cents'] ?? null,
                 (int) ($pricingAttributes['unit_price_cents'] ?? 0),
                 $request->boolean('confirm_fitment'),
-                $request->boolean('intentional_zero_sell'),
+                SyncLinePricingReadiness::intentionalZeroSellForPart(
+                    $data['part_source'] ?? $line->part_source,
+                    (int) ($pricingAttributes['unit_price_cents'] ?? 0),
+                    $request->boolean('intentional_zero_sell'),
+                ),
                 $request->boolean('cost_is_estimated'),
                 [
                     'previous_quantity' => $prior['quantity'] ?? $line->quantity,

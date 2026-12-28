@@ -13,10 +13,31 @@ namespace App\Ark\Operations\RepairOrders;
  *   sell / quantity / part identity / description changes while acknowledgment is active.
  * - Unresolved $0 sell stays unresolved unless advisor marks intentional zero.
  * - New-part explicit $0 without intentionalZeroSell stays unresolved (never silent intentional).
+ * - Customer-supplied $0 sell is intentional zero: the shop is not charging for that part.
  * - Material part identity change clears fitment confirmation.
  */
 final class SyncLinePricingReadiness
 {
+    public static function intentionalZeroSellForPart(
+        mixed $partSource,
+        int $unitPriceCents,
+        bool $requestedIntentionalZero,
+    ): bool {
+        if ($unitPriceCents !== 0) {
+            return false;
+        }
+
+        if ($requestedIntentionalZero) {
+            return true;
+        }
+
+        $source = $partSource instanceof PartLineSource
+            ? $partSource
+            : PartLineSource::fromStored(is_string($partSource) ? $partSource : null);
+
+        return $source === PartLineSource::CustomerSupplied;
+    }
+
     /**
      * @param  array{
      *     previous_quantity?: float|string|null,
