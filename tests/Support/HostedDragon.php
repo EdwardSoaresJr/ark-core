@@ -1,8 +1,9 @@
 <?php
 
-function hostedDragonOverlayRoot(): ?string
-{
-    $provider = '/src/Dragon/Agent/DragonAgentServiceProvider.php';
+function hostedDragonOverlayRoot(
+    string $provider = '/src/Dragon/Agent/DragonAgentServiceProvider.php',
+    ?string $base = null,
+): ?string {
     $candidates = [];
 
     foreach (['ARK_SHOP_OVERLAY', 'ARK_SAAS_ROOT'] as $envName) {
@@ -12,7 +13,7 @@ function hostedDragonOverlayRoot(): ?string
         }
     }
 
-    $base = base_path();
+    $base ??= base_path();
     // Hosted Stancl pins Core at vendor/ark/core. The Shop overlay lives beside that pin.
     if (str_ends_with($base, '/vendor/ark/core')) {
         $candidates[] = dirname($base, 3).'/packages/ark-shop';

@@ -102,5 +102,5 @@
 
 <p class="small text-secondary mb-0">
     Weekly rhythm:
-    <a href="{{ route('operations.learn.show', ['role' => 'owner', 'article' => 'weekly-owner-review']) }}">Weekly owner review</a>.
+    <a href="{{ route('operations.learn.show', ['role' => 'owner', 'article' => 'weekly-owner-review']) }}">Weekly Owner Review</a>.
 </p>

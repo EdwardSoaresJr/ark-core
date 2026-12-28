@@ -27,7 +27,7 @@ final class WorkTemplatePreviewController
         $concernId = $request->query('concern_id');
         $destination = [
             'kind' => 'new_concern',
-            'label' => 'New concern',
+            'label' => 'New Concern',
         ];
 
         if (filled($concernId)) {

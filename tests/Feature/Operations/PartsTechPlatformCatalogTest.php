@@ -413,6 +413,6 @@ test('hosted shop settings do not collect a shop-wide PartsTech password', funct
     $this->actingAs($admin)
         ->get(route('operations.settings.shop.edit', ['section' => 'partstech']))
         ->assertOk()
-        ->assertSee('managed by ARK Platform')
+        ->assertSee('This shop does not store a shop-wide PartsTech password.')
         ->assertDontSee('name="partstech_password"', false);
 });

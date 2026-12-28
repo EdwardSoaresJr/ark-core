@@ -81,7 +81,7 @@ test('the footer carries the estimating tools and the cart manager sits outside 
         ->and($xpath->query('.//*[@data-ro-dock-summary][contains(@class, "flex-nowrap")]', $dock)->length)->toBe(1)
         ->and($xpath->query('.//*[@data-ro-dock-status][contains(@class, "d-none")][contains(@class, "d-sm-inline")]', $dock)->length)->toBe(1)
         ->and($xpath->query('.//button[@data-ro-footer-tools-toggle][@aria-label="Tools"]', $dock)->length)->toBe(1)
-        ->and($xpath->query('.//button[@data-ro-footer-cart][@aria-label="PartsTech cart"]', $dock)->length)->toBe(1)
+        ->and($xpath->query('.//button[@data-ro-footer-cart][@aria-label="PartsTech Cart"]', $dock)->length)->toBe(1)
         ->and($html)->toContain('repairOrderId: '.$repairOrder->id.', concernId: preferredConcernId')
         ->and($html)->toContain('arkPartsTechCartManager(')
         ->and($html)->toContain("'ark:partstech-launched'")
@@ -119,9 +119,10 @@ test('a closed repair order has no estimating tools or cart in its footer', func
 });
 
 test('on phones a line total that includes a shop fee and tax says so', function () {
+    // Repair orders freeze the shop's pricing and fee settings when they are opened.
+    ShopSettings::current()->update(['tax_enabled' => true, 'default_tax_rate' => '8.100', 'taxable_parts' => true, 'taxable_shop_fees' => true, 'shop_fee_enabled' => true, 'shop_fee_rate' => '5.000', 'shop_fee_cap_cents' => 3500]);
     [$repairOrder] = footerToolsRepairOrder();
     $concern = $repairOrder->concerns()->where('summary', 'Front Brake Noise')->sole();
-    ShopSettings::current()->update(['tax_enabled' => true, 'default_tax_rate' => '8.100', 'taxable_parts' => true, 'taxable_shop_fees' => true, 'shop_fee_enabled' => true, 'shop_fee_rate' => '5.000', 'shop_fee_cap_cents' => 3500]);
 
     $this->post(route('operations.repair-orders.lines.store', $repairOrder), [
         'repair_order_concern_id' => $concern->id,

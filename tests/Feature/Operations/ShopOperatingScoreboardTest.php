@@ -161,7 +161,7 @@ test('operational access does not include financial cards', function () {
         ->assertOk()
         ->assertSee('ROs / open day')
         ->assertDontSee('Dollar close')
-        ->assertDontSee('Money flow')
+        ->assertDontSee('Money Flow')
         ->assertDontSee('Authorized Backlog');
 });
 

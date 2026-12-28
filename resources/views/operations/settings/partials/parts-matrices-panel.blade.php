@@ -314,7 +314,7 @@
                 <div class="card-body">
                     <div class="subheader">Target</div>
                     <div class="h3 mb-0">{{ App\Ark\Operations\Settings\ShopSettings::SURVIVABILITY_TARGETS['parts_gp'] }}</div>
-                    <div class="small text-secondary">Parts GP health</div>
+                    <div class="small text-secondary">Parts GP Health</div>
                 </div>
             </div>
         </div>
@@ -504,7 +504,7 @@
                                                 >Delete Matrix…</button>
                                             </template>
                                             <template x-if="! canDelete(matrix) && matrix.key === defaultPartsMatrixKey && matrices.length > 1">
-                                                <span class="small text-secondary">Default matrix</span>
+                                                <span class="small text-secondary">Default Matrix</span>
                                             </template>
                                         </div>
                                         <div class="d-flex flex-wrap align-items-center gap-2">

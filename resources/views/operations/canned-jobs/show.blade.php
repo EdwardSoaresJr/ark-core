@@ -47,7 +47,7 @@
                                 ])
                             </div>
                         @endif
-                        <button type="submit" class="btn">{{ $canManage ? 'Duplicate' : 'Review duplicate' }}</button>
+                        <button type="submit" class="btn">{{ $canManage ? 'Duplicate' : 'Review Duplicate' }}</button>
                     </form>
                 @endif
                 @if ($canManage && ! $template->isRetired())

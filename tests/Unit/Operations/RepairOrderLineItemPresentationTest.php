@@ -124,7 +124,7 @@ test('profitability inspect card exposes margin detail for hover inspection', fu
 
     expect($card)->not->toBeNull()
         ->and($card['title'])->toBe('Profitability')
-        ->and(collect($card['items'])->pluck('label')->all())->toContain('Margin', 'Markup', 'Shop fee', 'Tax')
+        ->and(collect($card['items'])->pluck('label')->all())->toContain('Margin', 'Markup', 'Shop Fee', 'Tax')
         ->and($card['footer'])->toContain('Below target');
 });
 
@@ -165,5 +165,5 @@ test('procurement inspect card includes status timestamp and vendor context', fu
     $card = RepairOrderLineItemPresentation::procurementInspectCard($line);
     $labels = collect($card['items'])->pluck('label')->all();
 
-    expect($labels)->toContain('Status updated', 'Vendor', 'Status', 'Next action');
+    expect($labels)->toContain('Status updated', 'Vendor', 'Status', 'Next Action');
 });

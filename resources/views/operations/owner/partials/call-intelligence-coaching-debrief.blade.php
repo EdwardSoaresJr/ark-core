@@ -44,7 +44,7 @@
                 <input type="hidden" name="complete_follow_up" value="0">
                 <label class="form-check mb-3">
                     <input type="checkbox" name="complete_follow_up" value="1" checked class="form-check-input">
-                    <span class="form-check-label">Clear Pinned Follow-up After Saving</span>
+                    <span class="form-check-label">Clear Pinned Follow-Up After Saving</span>
                 </label>
             @endif
             <div class="btn-list align-items-center">

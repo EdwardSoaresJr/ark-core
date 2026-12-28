@@ -93,7 +93,7 @@ final class WebsiteLeadRequestPresentation
 
         $fields = [];
         if ($preferredVisit !== null) {
-            $fields[] = ['label' => 'Preferred visit', 'value' => $preferredVisit];
+            $fields[] = ['label' => 'Preferred Visit', 'value' => $preferredVisit];
         }
 
         $vehicle = $lead->roughVehicleLabel();

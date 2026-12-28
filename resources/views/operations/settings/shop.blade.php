@@ -338,7 +338,7 @@
                                 <textarea id="settings-invoice-disclaimer" name="invoice_disclaimer" rows="5" class="form-control">{{ old('invoice_disclaimer', $settings->invoice_disclaimer) }}</textarea>
                             </div>
 
-                            <div class="hr-text">Billing class disclaimers</div>
+                            <div class="hr-text">Billing Class Disclaimers</div>
                             <p class="text-secondary small">One disclaimer per configured billing class. Advisors do not pick these manually.</p>
                             @foreach ($settings->customerTypeRows() as $customerType)
                                 @php
@@ -482,7 +482,7 @@
                     </div>
                     <div class="card-header">
                         <ul class="nav nav-tabs card-header-tabs" role="tablist" aria-label="Label Printing">
-                            @foreach (['printers' => 'Printers & labels', 'certificates' => 'Certificates & setup'] as $printingTabKey => $printingTabLabel)
+                            @foreach (['printers' => 'Printers & Labels', 'certificates' => 'Certificates & Setup'] as $printingTabKey => $printingTabLabel)
                                 <li class="nav-item" role="presentation">
                                     <button
                                         type="button"
@@ -564,7 +564,7 @@
                                     <label for="settings-key-tag-mileage" class="form-label">Key Tag Mileage Required</label>
                                     <select id="settings-key-tag-mileage" name="key_tag_mileage_requirement" class="form-select">
                                         <option value="none" @selected($keyTagMileage === 'none')>None - Print Without Mileage In</option>
-                                        <option value="in" @selected($keyTagMileage === 'in')>Mileage in - Don't Print Until It Is Entered</option>
+                                        <option value="in" @selected($keyTagMileage === 'in')>Mileage In - Don't Print Until It Is Entered</option>
                                     </select>
                                     <div class="form-hint">A blocked print says mileage in is missing. It does not print a blank tag.</div>
                                 </div>
@@ -936,7 +936,7 @@
                 href="{{ route('operations.settings.shop.edit', ['section' => 'runtime-health']) }}"
                 class="text-secondary"
                 @click.prevent="setActive('runtime-health')"
-            >Runtime health</a>
+            >Runtime Health</a>
         </p>
     </section>
     </x-tabler.page>

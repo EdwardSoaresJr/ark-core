@@ -115,15 +115,15 @@ final class RepairOrderLinePartMetadata
     {
         return [
             [
-                'label' => 'Part source',
+                'label' => 'Part Source',
                 'detail' => 'Who supplied the part - shop inventory/order vs customer brought in.',
             ],
             [
-                'label' => 'Part type',
+                'label' => 'Part Type',
                 'detail' => 'OEM, aftermarket replacement, or performance/custom - not recommendation status.',
             ],
             [
-                'label' => 'Warranty impact',
+                'label' => 'Warranty Impact',
                 'detail' => 'How this part affects warranty posture on the line - separate from scope billing.',
             ],
         ];

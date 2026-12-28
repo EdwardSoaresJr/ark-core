@@ -11,7 +11,7 @@
     <div class="card-header">
         <div>
             <div class="subheader">Suggested Next Step</div>
-            <h4 class="card-title mb-0">{{ $nudge['headline'] ?? 'Follow up' }}</h4>
+            <h4 class="card-title mb-0">{{ $nudge['headline'] ?? 'Follow-Up' }}</h4>
         </div>
     </div>
     <div class="card-body">

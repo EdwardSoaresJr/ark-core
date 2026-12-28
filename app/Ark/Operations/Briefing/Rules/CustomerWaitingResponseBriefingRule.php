@@ -85,7 +85,7 @@ final class CustomerWaitingResponseBriefingRule implements BriefingRule
                 actionUrl: $candidate->customerId
                     ? route('operations.customers.show', $candidate->customerId).'?compose=text#customer-communication'
                     : route('operations.communications.queue'),
-                actionLabel: 'Reply to customer',
+                actionLabel: 'Reply to Customer',
                 customerId: $candidate->customerId,
             );
 

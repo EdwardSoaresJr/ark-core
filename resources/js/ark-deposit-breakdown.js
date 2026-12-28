@@ -63,7 +63,7 @@ function depositOverlay() {
         overlay.className = 'ops-deposit-breakdown-modal';
         overlay.setAttribute('aria-hidden', 'true');
         overlay.innerHTML = `
-            <button type="button" class="ops-deposit-breakdown-modal__backdrop" data-ops-deposit-breakdown-close aria-label="Close deposit breakdown"></button>
+            <button type="button" class="ops-deposit-breakdown-modal__backdrop" data-ops-deposit-breakdown-close aria-label="Close Deposit Breakdown"></button>
             <div data-deposit-breakdown-mount></div>
         `;
         document.body.appendChild(overlay);

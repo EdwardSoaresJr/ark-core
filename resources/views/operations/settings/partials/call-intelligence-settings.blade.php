@@ -3,7 +3,7 @@
         <div class="subheader">Call Intelligence (Ai)</div>
         <p class="text-secondary small mb-0">
             Transcribes recorded calls and generates owner summaries on
-            <a href="{{ route('operations.owner.call-intelligence') }}" class="fw-semibold">Call intelligence</a>.
+            <a href="{{ route('operations.owner.call-intelligence') }}" class="fw-semibold">Call Intelligence</a>.
         </p>
     </div>
 

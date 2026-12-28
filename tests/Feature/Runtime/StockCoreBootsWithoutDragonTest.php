@@ -3,6 +3,11 @@
 use Illuminate\Support\Facades\Route;
 
 test('stock core boots without dragon providers or routes', function () {
+    require_once __DIR__.'/../../Support/StandaloneCoreRunner.php';
+    if (runStandaloneCoreTestIfOverlaid($this, __FILE__, 'stock core boots without dragon providers or routes')) {
+        return;
+    }
+
     if (Route::getFacadeApplication() === null) {
         $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
         $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();

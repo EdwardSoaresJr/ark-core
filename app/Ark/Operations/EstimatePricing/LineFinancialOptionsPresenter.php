@@ -47,7 +47,7 @@ final class LineFinancialOptionsPresenter
         $resolved = $this->resolver->resolve($repairOrder, $concern, $line, $settings, $profile);
 
         $shopRate = BigDecimal::of((string) ($profile->rate ?: '0'))->toScale(3, RoundingMode::HALF_UP)->__toString();
-        $shopLabel = filled($profile->label) ? (string) $profile->label : 'Shop default';
+        $shopLabel = filled($profile->label) ? (string) $profile->label : 'Shop Default';
         $partsLabel = $profile->taxableParts ? $shopLabel.' ('.$shopRate.'%)' : 'Non-taxable for parts';
         $laborLabel = $profile->taxableLabor ? $shopLabel.' ('.$shopRate.'%)' : 'Non-taxable for labor';
         $typeHint = $this->typeTaxHint($line?->type, $profile, $shopLabel, $shopRate);
@@ -104,8 +104,8 @@ final class LineFinancialOptionsPresenter
                 'label' => 'Use concern default — '.$concernFeeLabel,
             ];
         }
-        $feeOptions[] = ['value' => FinancialTreatment::FEE_INCLUDE, 'label' => 'Include in shop fee calculation'];
-        $feeOptions[] = ['value' => FinancialTreatment::FEE_EXCLUDE, 'label' => 'Exclude from shop fee calculation'];
+        $feeOptions[] = ['value' => FinancialTreatment::FEE_INCLUDE, 'label' => 'Include in Shop Fee Calculation'];
+        $feeOptions[] = ['value' => FinancialTreatment::FEE_EXCLUDE, 'label' => 'Exclude from Shop Fee Calculation'];
 
         $lineTreatment = FinancialTreatment::fromStored($line?->financial_treatment ?? null);
         if ($line === null) {

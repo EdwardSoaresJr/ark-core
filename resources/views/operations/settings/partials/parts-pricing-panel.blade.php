@@ -305,7 +305,7 @@
             <p class="mb-2"><strong>Parts Matrix</strong> is the traditional bracket method. Choose it when the shop already prices by cost bands. <strong>Target Gross Margin</strong> aims for one margin on every part. A $100 part at 40% margin sells for $166.67. <strong>Progressive Pricing</strong> follows reference selling prices so nearby costs do not jump at a bracket edge.</p>
             <p class="mb-2">A gross profit adjustment changes only the profit dollars from the selected curve. 100% keeps the original gross profit. 110% increases gross profit by 10%. 90% reduces gross profit by 10%. This percentage is neither markup nor gross margin.</p>
             <p class="mb-2">Use Categories for commodity exceptions such as a 50% battery markup. Compare one part immediately, then run a historical simulation if the shop has closed work. Historical results replay past jobs. They are not a forecast.</p>
-            <p class="mb-0">Save Draft keeps a proposal. Activate Pricing changes new work only. Existing repair orders, manual selling-price overrides, and restricted billing channels keep their stored prices. <a href="{{ $partsPricingLearnMore }}">Learn more</a></p>
+            <p class="mb-0">Save Draft keeps a proposal. Activate Pricing changes new work only. Existing repair orders, manual selling-price overrides, and restricted billing channels keep their stored prices. <a href="{{ $partsPricingLearnMore }}">Learn More</a></p>
         </div>
     </details>
 
@@ -351,7 +351,7 @@
                 </div>
                 <button type="button" class="btn btn-outline-secondary" @click="openManageGroups()">Manage Groups</button>
                 <div class="ms-lg-auto small text-secondary">
-                    Selected group: <strong x-text="currentMatrix()?.name || 'Pricing group'"></strong><br>
+                    Selected group: <strong x-text="currentMatrix()?.name || 'Pricing Group'"></strong><br>
                     Active: <strong x-text="methodLabel(currentMatrix()?.pricing_method || 'matrix')"></strong>
                     · Draft: <strong x-text="selectedGroupDraftLabel()"></strong>
                 </div>
@@ -388,7 +388,7 @@
                         <div class="form-hint" x-show="selectedGroupPreset()" x-cloak>
                             <div class="fw-medium" x-text="selectedGroupPreset()?.name"></div>
                             <div x-text="selectedGroupPreset()?.description"></div>
-                            <div x-text="(selectedGroupPreset()?.category_label || currentMatrix()?.name || 'Pricing group') + ' · ' + methodLabel(selectedGroupPreset()?.method)"></div>
+                            <div x-text="(selectedGroupPreset()?.category_label || currentMatrix()?.name || 'Pricing Group') + ' · ' + methodLabel(selectedGroupPreset()?.method)"></div>
                             <div x-text="selectedGroupPreset()?.replaces_label"></div>
                             <div x-text="presetExampleLabel(selectedGroupPreset())"></div>
                         </div>
@@ -1242,7 +1242,7 @@
                     </table>
                 </div>
                 <div class="mb-3" x-show="(selectedScenario()?.review_flags || []).length">
-                    <div class="small text-secondary mb-1">Review flags</div>
+                    <div class="small text-secondary mb-1">Review Flags</div>
                     <template x-for="flag in selectedScenario()?.review_flags || []" :key="(flag.kind || '') + (flag.line_id || flag.repair_order_id || '') + (flag.delta_cents || 0)">
                         <div class="small" x-text="(flag.reason || '') + ' ' + (flag.description || ('RO ' + (flag.repair_order_id || ''))) + ' ' + signedMoney(flag.delta_cents)"></div>
                     </template>
@@ -1250,7 +1250,7 @@
 
                 <div class="row g-3">
                     <div class="col-12 col-lg-6">
-                        <div class="small text-secondary mb-1">Repair order impact</div>
+                        <div class="small text-secondary mb-1">Repair Order Impact</div>
                         <template x-for="bucket in selectedScenario()?.repair_order_delta_distribution || []" :key="bucket.bucket">
                             <div class="mb-2">
                                 <div class="d-flex justify-content-between small">
@@ -1264,7 +1264,7 @@
                         </template>
                     </div>
                     <div class="col-12 col-lg-6">
-                        <div class="small text-secondary mb-1">Price change by acquisition cost</div>
+                        <div class="small text-secondary mb-1">Price Change by Acquisition Cost</div>
                         <template x-for="range in selectedScenario()?.cost_ranges || []" :key="range.label">
                             <div class="mb-2">
                                 <div class="d-flex justify-content-between small">
@@ -1281,7 +1281,7 @@
                 </div>
 
                 <div class="table-responsive mt-3">
-                    <div class="small text-secondary mb-1">Billing channel</div>
+                    <div class="small text-secondary mb-1">Billing Channel</div>
                     <table class="table table-sm">
                         <thead>
                             <tr>
@@ -1308,7 +1308,7 @@
 
                 <div class="row g-3 mt-1">
                     <div class="col-12 col-lg-6">
-                        <div class="small text-secondary mb-1">Repair orders for review</div>
+                        <div class="small text-secondary mb-1">Repair Orders for Review</div>
                         <div class="small" x-show="!(selectedScenario()?.exceptional_repair_orders || []).length">None above $100.</div>
                         <ul class="small mb-0" x-show="(selectedScenario()?.exceptional_repair_orders || []).length">
                             <template x-for="row in selectedScenario()?.exceptional_repair_orders || []" :key="'ro-' + row.repair_order_id">
@@ -1320,7 +1320,7 @@
                         </ul>
                     </div>
                     <div class="col-12 col-lg-6">
-                        <div class="small text-secondary mb-1">Part lines for review</div>
+                        <div class="small text-secondary mb-1">Part Lines for Review</div>
                         <div class="small" x-show="!(selectedScenario()?.exceptional_lines || []).length">None above $50.</div>
                         <ul class="small mb-0" x-show="(selectedScenario()?.exceptional_lines || []).length">
                             <template x-for="row in selectedScenario()?.exceptional_lines || []" :key="'line-' + row.line_id">
@@ -1334,7 +1334,7 @@
                 </div>
 
                 <div class="mt-3">
-                    <div class="small text-secondary mb-1">Excluded costs and preserved selling prices</div>
+                    <div class="small text-secondary mb-1">Excluded Costs and Preserved Selling Prices</div>
                     <dl class="row small mb-2">
                         <template x-for="item in excludedRows()" :key="item.key">
                             <div class="contents">
@@ -1716,7 +1716,7 @@
                 const method = proposed && this.draft && this.draft.key === matrix?.key
                     ? (this.draft.pricing_method || matrix?.pricing_method || 'matrix')
                     : (matrix?.pricing_method || 'matrix');
-                let label = 'Assigned rule · ' + (matrix?.name || 'Pricing group') + ' · ' + this.methodLabel(method);
+                let label = 'Assigned rule · ' + (matrix?.name || 'Pricing Group') + ' · ' + this.methodLabel(method);
                 if (method === 'matrix' && (matrix?.rows || []).length === 1 && matrix.rows[0]?.markup_percentage) {
                     label += ' · ' + matrix.rows[0].markup_percentage + '% markup';
                 }

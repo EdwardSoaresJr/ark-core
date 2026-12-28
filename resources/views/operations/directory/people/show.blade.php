@@ -41,7 +41,7 @@
                         @endforeach
                         @if (filled($person->internal_notes))
                             <hr>
-                            <div class="text-secondary small">Internal notes</div>
+                            <div class="text-secondary small">Internal Notes</div>
                             <div style="white-space: pre-wrap;">{{ $person->internal_notes }}</div>
                         @endif
                         <div class="text-secondary small mt-3">Used on {{ $participantCount }} {{ \Illuminate\Support\Str::plural('repair order role', $participantCount) }}.</div>

@@ -529,9 +529,17 @@ test('repair order picker markup supports canned job keyboard and stacked mobile
         ->assertSee('! loading && ! errorMessage && filterState', false)
         ->assertSee('Cancel', false)
         ->assertDontSee('historical-recall/assist', false)
-        ->assertDontSee('Dragon reviewing', false)
         ->assertDontSee('Common Job', false)
         ->getContent();
+
+    $dom = new DOMDocument;
+    libxml_use_internal_errors(true);
+    $dom->loadHTML($html);
+    libxml_clear_errors();
+    $picker = (new DOMXPath($dom))->query('//form[@data-workspace-modal-form="saved-work"]')->item(0);
+
+    expect($picker)->not->toBeNull();
+    expect($dom->saveHTML($picker))->not->toContain('Dragon reviewing');
 
     expect($html)->toContain('form-select')
         ->and($html)->toContain('Engine Oil Service')

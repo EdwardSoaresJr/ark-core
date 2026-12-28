@@ -62,7 +62,7 @@ test('operational identity presenter includes mileage and advisor when data exis
     expect($identity['vehicle']['subtitle'])->toBe('Black · 3.7L V6')
         ->and(collect($identity['vehicle']['lines'])->pluck('label')->all())
         ->not->toContain('Mileage')
-        ->not->toContain('Mileage in')
+        ->not->toContain('Mileage In')
         ->not->toContain('Color')
         ->not->toContain('Engine')
         ->and(collect($identity['visit']['lines'])->firstWhere('label', 'Mileage')['value'])->toBe('165,604')
@@ -97,7 +97,7 @@ test('operational identity presenter surfaces customer preferred contact method'
     ]);
 
     $identity = OperationalIdentityPresenter::forRepairOrder($repairOrder->fresh(['customer']));
-    $reachLine = collect($identity['customer']['lines'])->firstWhere('label', 'Reach via');
+    $reachLine = collect($identity['customer']['lines'])->firstWhere('label', 'Reach Via');
 
     expect($reachLine)->not->toBeNull()
         ->and($reachLine['value'])->toBe('Prefers text');
@@ -249,8 +249,8 @@ test('closed repair order estimate snapshot still labels visit column as estimat
         ->and(collect($identity['visit']['lines'])->firstWhere('label', 'Technician')['value'])->toBe('Bay Tech')
         ->and(collect($identity['vehicle']['lines'])->pluck('label')->all())->toContain('Plate', 'VIN')
         ->and(collect($identity['vehicle']['lines'])->pluck('label')->all())->not->toContain('Mileage')
-        ->and(collect($identity['visit']['lines'])->firstWhere('label', 'Mileage in')['value'])->toBe('165,604')
-        ->and(collect($identity['visit']['lines'])->firstWhere('label', 'Mileage out')['value'])->toBe('165,650');
+        ->and(collect($identity['visit']['lines'])->firstWhere('label', 'Mileage In')['value'])->toBe('165,604')
+        ->and(collect($identity['visit']['lines'])->firstWhere('label', 'Mileage Out')['value'])->toBe('165,650');
 });
 
 test('estimate snapshot visit status follows concern authorization not lifecycle label', function () {
@@ -377,7 +377,7 @@ test('customer pdf identity puts a single mileage on visit when in and out match
         ->not->toContain('Mileage')
         ->and(collect($identity['visit']['lines'])->pluck('label')->all())
         ->toContain('Mileage')
-        ->not->toContain('Mileage in')
-        ->not->toContain('Mileage out')
+        ->not->toContain('Mileage In')
+        ->not->toContain('Mileage Out')
         ->and(collect($identity['visit']['lines'])->firstWhere('label', 'Mileage')['value'])->toBe('44,168');
 });

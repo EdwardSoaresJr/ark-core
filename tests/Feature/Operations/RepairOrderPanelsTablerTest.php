@@ -260,7 +260,7 @@ test('the estimate context panels render Tabler authorization, portal, and parts
 
     expect(panelsTablerLegacyClasses($parts))->toBe([])
         ->and($xpath->query('.//*[@data-parts-line="'.$part->id.'"]//span[contains(@class, "badge")][normalize-space()="Ordered"]', $parts)->length)->toBe(1)
-        ->and($xpath->query('.//*[@data-parts-line="'.$part->id.'"]//button[normalize-space()="Print label"]', $parts)->length)->toBe(1);
+        ->and($xpath->query('.//*[@data-parts-line="'.$part->id.'"]//button[normalize-space()="Print Label"]', $parts)->length)->toBe(1);
 });
 
 test('staff estimate preview stays available from the customer portal panel after toolbar relocation', function (): void {

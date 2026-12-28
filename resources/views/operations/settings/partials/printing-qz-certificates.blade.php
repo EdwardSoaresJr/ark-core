@@ -15,7 +15,7 @@
             <h3 class="mb-1">Ark-Owned QZ Tray Signing</h3>
             <p class="text-secondary small mb-0">The ARK server signs each print request with this shop's own certificate. Each print computer trusts it once, through ARK Print Setup; after that, printing needs no Allow prompt.</p>
         </div>
-        <a class="btn btn-primary" href="{{ $qz['setup_url'] ?? '#' }}">Set up Printing</a>
+        <a class="btn btn-primary" href="{{ $qz['setup_url'] ?? '#' }}">Set Up Printing</a>
     </div>
 
     <div class="row g-2 mb-3">
@@ -57,7 +57,7 @@
         </div>
     </div>
 
-    @foreach (['certificate_error_hint' => 'Certificate', 'private_key_error_hint' => 'Private key', 'trust_root_error_hint' => 'Trust root'] as $hintKey => $hintLabel)
+    @foreach (['certificate_error_hint' => 'Certificate', 'private_key_error_hint' => 'Private Key', 'trust_root_error_hint' => 'Trust Root'] as $hintKey => $hintLabel)
         @if (filled($health[$hintKey] ?? null))
             <div class="alert alert-warning mb-2" role="status">{{ $hintLabel }}: {{ $health[$hintKey] }}</div>
         @endif
@@ -71,7 +71,7 @@
 
     @if ($root)
         <dl class="row small border rounded mx-0 py-2 mb-3">
-            <dt class="col-12 col-sm-3 text-secondary">Trust root</dt>
+            <dt class="col-12 col-sm-3 text-secondary">Trust Root</dt>
             <dd class="col-12 col-sm-9">{{ $root['common_name'] }} / {{ $root['organization'] }}, until {{ $root['not_after'] }}</dd>
             <dt class="col-12 col-sm-3 text-secondary">SHA-256</dt>
             <dd class="col-12 col-sm-9 font-monospace text-break mb-0">{{ implode(':', str_split(strtoupper($root['sha256']), 2)) }}</dd>
@@ -80,17 +80,17 @@
 
     @if (filled($qz['certificate_path'] ?? ''))
         <dl class="row small border rounded mx-0 py-2 mb-3">
-            <dt class="col-12 col-sm-3 text-secondary">Cert path</dt>
+            <dt class="col-12 col-sm-3 text-secondary">Cert Path</dt>
             <dd class="col-12 col-sm-9 font-monospace text-break">{{ $qz['certificate_path'] }}</dd>
-            <dt class="col-12 col-sm-3 text-secondary">Key path</dt>
+            <dt class="col-12 col-sm-3 text-secondary">Key Path</dt>
             <dd class="col-12 col-sm-9 font-monospace text-break mb-0">{{ $qz['private_key_path'] }}</dd>
         </dl>
     @endif
 
     <p class="small text-secondary mb-0">
-        <a href="{{ $qz['sign_health_url'] ?? '#' }}" target="_blank" rel="noopener">Signing health check</a>
+        <a href="{{ $qz['sign_health_url'] ?? '#' }}" target="_blank" rel="noopener">Signing Health Check</a>
         @if (filled($qz['poc_url'] ?? null))
-            · <a href="{{ $qz['poc_url'] }}" target="_blank" rel="noopener">Local QZ proof page</a>
+            · <a href="{{ $qz['poc_url'] }}" target="_blank" rel="noopener">Local QZ Proof Page</a>
         @endif
         · Operator notes: <code>docs/printing/workstation-setup.md</code>.
     </p>

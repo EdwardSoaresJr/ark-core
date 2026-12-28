@@ -22,6 +22,10 @@ End every response about a feature with one state. The line is the last line of 
 
 Write it as `Release: PR OPEN`. Use the state that matches the repository, not the last command that was attempted.
 
+### Staging QA reports
+
+A staging QA report that requests `STAGING VERIFIED` or `STAGING BLOCKED` uses exactly one of those states in the response and in the saved inventory. Do not add a separate release-state footer to that report. Use `STAGING VERIFIED` only after every required staging check has passed. If any required check remains blocked, use `STAGING BLOCKED` and name the blocker. Neither state authorizes a production release.
+
 ## Architecture this protocol keeps
 
 - ARK Core stays independently deployable. A shop does not need ARK Shop or Landlord on its request path.

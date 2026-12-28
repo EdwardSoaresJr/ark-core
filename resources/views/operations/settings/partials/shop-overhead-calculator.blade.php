@@ -39,8 +39,8 @@
             <div class="alert alert-warning small mb-3" role="note">
                 <h4 class="alert-title">Payroll is split on purpose - there is no single “payroll” box for everything.</h4>
                 <ul class="text-secondary mb-0 ps-3" style="list-style: disc">
-                    <li><strong>Technician wages</strong> - Settings → Staff → each tech → Loaded cost calculator (base pay + burden % + shop overhead / hr).</li>
-                    <li><strong>Advisor, front desk, owner (non-billing)</strong> - Fixed Costs tab → <strong>Office and advisor payroll</strong> (monthly total).</li>
+                    <li><strong>Technician Wages</strong> - Settings → Staff → each tech → Loaded cost calculator (base pay + burden % + shop overhead / hr).</li>
+                    <li><strong>Advisor, front desk, owner (non-billing)</strong> - Fixed Costs tab → <strong>Office and Advisor Payroll</strong> (monthly total).</li>
                     <li><strong>Break-even on Margin Health</strong> - uses this worksheet’s fixed-cost monthly total once saved (shown under Owner Targets). Technician pay is already counted there as labor cost.</li>
                 </ul>
             </div>
@@ -163,7 +163,7 @@
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3">
             <button type="button" @click="addFixedCostLine()" class="btn btn-sm">Add Cost</button>
             <div class="small">
-                <span class="text-secondary">Fixed costs monthly total</span>
+                <span class="text-secondary">Fixed Costs Monthly Total</span>
                 <strong class="ms-2" x-text="money(monthlyFixedOverheadTotal())"></strong>
             </div>
         </div>
@@ -209,20 +209,20 @@
         </div>
         <div class="small mt-3">
             <div x-show.important="monthlyProcessingCost() > 0" class="d-flex justify-content-between gap-3">
-                <span class="text-secondary">Processing fees</span>
+                <span class="text-secondary">Processing Fees</span>
                 <span class="fw-medium" x-text="money(monthlyProcessingCost())"></span>
             </div>
             <div x-show.important="monthlyFinancingCost() > 0" class="d-flex justify-content-between gap-3">
-                <span class="text-secondary">Merchant financing</span>
+                <span class="text-secondary">Merchant Financing</span>
                 <span class="fw-medium" x-text="money(monthlyFinancingCost())"></span>
             </div>
             <div x-show.important="monthlyPaymentOverheadTotal() > 0" class="d-flex justify-content-between gap-3 border-top pt-1 mt-1">
-                <span class="text-secondary">Payment costs subtotal</span>
+                <span class="text-secondary">Payment Costs Subtotal</span>
                 <span class="fw-medium" x-text="money(monthlyPaymentOverheadTotal())"></span>
             </div>
         </div>
         <div class="d-flex justify-content-between gap-3 border-top pt-2 mt-2">
-            <strong>Monthly overhead total</strong>
+            <strong>Monthly Overhead Total</strong>
             <strong x-text="money(monthlyOverheadTotal())"></strong>
         </div>
     </div>
@@ -257,14 +257,14 @@
             <div class="subheader mb-2">How This Adds Up</div>
             <div class="mb-2">
                 <div class="d-flex justify-content-between gap-3">
-                    <span class="text-secondary">Monthly overhead pool</span>
+                    <span class="text-secondary">Monthly Overhead Pool</span>
                     <span class="fw-medium" x-text="money(monthlyOverheadTotal())"></span>
                 </div>
                 <div class="text-secondary">fixed costs + card processing + merchant financing</div>
             </div>
             <div class="mb-2">
                 <div class="d-flex justify-content-between gap-3">
-                    <span class="text-secondary">Monthly billable hours</span>
+                    <span class="text-secondary">Monthly Billable Hours</span>
                     <span class="fw-medium" x-text="`${monthlyBillableHours()} hr`"></span>
                 </div>
                 <div class="text-secondary">technicians × workdays × workday hours × utilization</div>

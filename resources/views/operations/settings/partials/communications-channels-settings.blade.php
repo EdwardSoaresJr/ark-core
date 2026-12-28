@@ -50,7 +50,7 @@
         @if ($hostedMessengerUrl)
             <div>
                 <a href="{{ $hostedMessengerUrl }}" class="btn btn-primary">
-                    {{ $shopConnection->isConfigured() ? __('Manage Facebook connection') : __('Connect Facebook') }}
+                    {{ $shopConnection->isConfigured() ? __('Manage Facebook Connection') : __('Connect Facebook') }}
                 </a>
             </div>
         @endif

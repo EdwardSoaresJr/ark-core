@@ -76,7 +76,7 @@ final class VisitCheckInAction
         if ($openVisitRoId !== null) {
             return [
                 'key' => 'new_visit',
-                'label' => 'New visit',
+                'label' => 'New Visit',
                 'url' => $url,
                 'style' => 'secondary',
                 'hint' => 'This visit already has an open repair order. Use New visit only for a different visit.',
