@@ -15,7 +15,7 @@ declare(strict_types=1);
  * occurs fails, and a missing baseline or route list fails. The baseline reaches zero when the extraction is done.
  */
 $options = getopt('', ['root:', 'baseline:', 'routes:', 'tables:', 'previous-baseline:', 'write-baseline']);
-$root = rtrim((string) ($options['root'] ?? dirname(__DIR__)), '/');
+$root = str_replace('\\', '/', rtrim((string) ($options['root'] ?? dirname(__DIR__)), '/\\'));
 $baselinePath = (string) ($options['baseline'] ?? $root.'/scripts/communications-baseline.json');
 $routesPath = (string) ($options['routes'] ?? '');
 
@@ -519,12 +519,13 @@ $files = function (string $dir, array $extensions) use ($root): iterable {
     $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root.'/'.$dir, FilesystemIterator::SKIP_DOTS));
     foreach ($iterator as $file) {
         $name = $file->getFilename();
-        if (str_contains($file->getPathname(), '/bootstrap/cache/')) {
+        $pathname = str_replace('\\', '/', $file->getPathname());
+        if (str_contains($pathname, '/bootstrap/cache/')) {
             continue;
         }
         foreach ($extensions as $extension) {
             if (str_ends_with($name, $extension)) {
-                yield substr($file->getPathname(), strlen($root) + 1) => (string) file_get_contents($file->getPathname());
+                yield substr($pathname, strlen($root) + 1) => (string) file_get_contents($file->getPathname());
                 break;
             }
         }
@@ -729,7 +730,7 @@ foreach (array_keys(WORKSPACE_EXCEPTION) as $path) {
     if (! str_contains($path, '/')) {
         continue;
     }
-    if ($root === dirname(__DIR__) && ! is_file($root.'/'.$path)) {
+    if ($root === str_replace('\\', '/', dirname(__DIR__)) && ! is_file($root.'/'.$path)) {
         fwrite(STDERR, "WORKSPACE_EXCEPTION lists {$path}, which does not exist. Remove the entry.\n");
         exit(1);
     }

@@ -8,10 +8,11 @@ use Tests\Support\TestEnvironment;
 
 test('environment and installer writes stay inside the process fixture', function () {
     $writer = app(InstallerEnvironmentWriter::class);
+    $root = str_replace('\\', '/', TestEnvironment::root());
     expect($writer->envPath())->toBe(app()->environmentFilePath())
-        ->toStartWith(TestEnvironment::root().'/environment/')
-        ->not->toBe(base_path('.env'))
-        ->and(InstallStorage::path('state.json'))->toStartWith(TestEnvironment::root().'/storage/');
+        ->and(str_replace('\\', '/', $writer->envPath()))->toStartWith($root.'/environment/')
+        ->and($writer->envPath())->not->toBe(base_path('.env'))
+        ->and(str_replace('\\', '/', InstallStorage::path('state.json')))->toStartWith($root.'/storage/');
 
     $writer->write(['APP_URL' => 'http://fixture.test']);
     expect(file_get_contents($writer->envPath()))->toContain('APP_URL=http://fixture.test');
