@@ -58,9 +58,9 @@ final class ConversationMessagePurgeProtection
                         'payment_received',
                         'invoice_sent',
                         'portal_signature',
-                    ])->orWhere('summary', 'like', '%authorization%')
-                        ->orWhere('summary', 'like', '%approved estimate%')
-                        ->orWhere('summary', 'like', '%payment%');
+                    ])->orWhereLike('summary', '%authorization%')
+                        ->orWhereLike('summary', '%approved estimate%')
+                        ->orWhereLike('summary', '%payment%');
                 })
                 ->exists();
 

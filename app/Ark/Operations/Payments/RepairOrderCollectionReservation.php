@@ -38,6 +38,14 @@ final class RepairOrderCollectionReservation
         }
 
         $driver = $db->getDriverName();
+        if ($driver === 'pgsql') {
+            return $db->transaction(function () use ($db, $callback): mixed {
+                $db->statement('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
+
+                return $callback($db);
+            });
+        }
+
         if (! in_array($driver, ['mysql', 'mariadb'], true)) {
             return $db->transaction($callback);
         }

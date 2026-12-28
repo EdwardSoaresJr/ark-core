@@ -100,7 +100,7 @@ class CallSessionQueue
                         $phoneQuery->where('normalized_from', $digits)
                             ->orWhere(function ($fallback) use ($digits): void {
                                 $fallback->whereNull('normalized_from')
-                                    ->where('from_number', 'like', '%'.$digits);
+                                    ->whereLike('from_number', '%'.$digits);
                             });
                     });
                 }

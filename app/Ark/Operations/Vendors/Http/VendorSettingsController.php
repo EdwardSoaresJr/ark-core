@@ -27,11 +27,11 @@ final class VendorSettingsController
             ->when($q !== '', function ($query) use ($q): void {
                 $like = '%'.$q.'%';
                 $query->where(function ($inner) use ($like): void {
-                    $inner->where('name', 'like', $like)
-                        ->orWhere('account_number', 'like', $like)
-                        ->orWhere('contact_name', 'like', $like)
-                        ->orWhere('phone', 'like', $like)
-                        ->orWhere('email', 'like', $like);
+                    $inner->whereLike('name', $like)
+                        ->orWhereLike('account_number', $like)
+                        ->orWhereLike('contact_name', $like)
+                        ->orWhereLike('phone', $like)
+                        ->orWhereLike('email', $like);
                 });
             })
             ->orderBy('name')

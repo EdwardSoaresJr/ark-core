@@ -77,13 +77,22 @@ final class OperationalClockProjection
      */
     private static function databaseClock(): array
     {
-        if (DB::connection()->getDriverName() !== 'mysql') {
+        $driver = DB::connection()->getDriverName();
+
+        if ($driver === 'pgsql') {
+            $row = DB::selectOne(
+                "SELECT to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS') AS utc_now, "
+                ."to_char(LOCALTIMESTAMP, 'YYYY-MM-DD HH24:MI:SS') AS session_now, "
+                ."current_setting('TimeZone') AS session_tz, "
+                ."(SELECT reset_val FROM pg_settings WHERE name = 'TimeZone') AS global_tz"
+            );
+        } elseif ($driver === 'mysql') {
+            $row = DB::selectOne(
+                'SELECT UTC_TIMESTAMP() AS utc_now, NOW() AS session_now, @@session.time_zone AS session_tz, @@global.time_zone AS global_tz'
+            );
+        } else {
             return [null, null, null, null];
         }
-
-        $row = DB::selectOne(
-            'SELECT UTC_TIMESTAMP() AS utc_now, NOW() AS session_now, @@session.time_zone AS session_tz, @@global.time_zone AS global_tz'
-        );
 
         if ($row === null) {
             return [null, null, null, null];

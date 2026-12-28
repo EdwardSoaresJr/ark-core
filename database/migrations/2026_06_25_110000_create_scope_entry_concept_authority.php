@@ -25,7 +25,11 @@ return new class extends Migration
             $table->string('audience', 32)->default('customer');
             $table->string('observed_summary');
             $table->string('normalized_summary');
-            $table->foreignId('repair_order_concern_id')->nullable()->constrained('repair_order_concerns')->nullOnDelete();
+            $table->foreignId('repair_order_concern_id')->nullable()->constrained(
+                'repair_order_concerns',
+                null,
+                Schema::getConnection()->getDriverName() === 'pgsql' ? 'scope_concept_obs_concern_fk' : null
+            )->nullOnDelete();
             $table->timestamps();
 
             $table->index('scope_entry_concept_id', 'scope_concept_obs_concept_idx');

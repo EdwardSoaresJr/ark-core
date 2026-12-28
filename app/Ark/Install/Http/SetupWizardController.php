@@ -12,6 +12,7 @@ use App\Ark\Install\InstallFinalizeRunner;
 use App\Ark\Install\InstallJourney;
 use App\Ark\Install\InstallMode;
 use App\Ark\Install\InstallationState;
+use App\Ark\Install\InstallerDatabase;
 use App\Ark\Install\InstallerEnvironmentWriter;
 use App\Ark\Install\PendingInstallPayload;
 use App\Ark\Install\RuntimeDatabaseConfig;
@@ -185,6 +186,7 @@ final class SetupWizardController
 
             $runtime = RuntimeDatabaseConfig::read();
             $db = [
+                'connection' => $runtime['connection'],
                 'host' => $runtime['host'],
                 'port' => $runtime['port'],
                 'database' => $runtime['database'],
@@ -204,6 +206,7 @@ final class SetupWizardController
 
             InstallDraft::merge([
                 'app_url' => rtrim($data['app_url'], '/'),
+                'db_connection' => $db['connection'],
                 'db_host' => $db['host'],
                 'db_port' => $db['port'],
                 'db_database' => $db['database'],
@@ -219,11 +222,23 @@ final class SetupWizardController
 
         $data = $request->validate([
             'app_url' => ['required', 'url', 'max:255', 'regex:/^https?:\/\//i'],
+            'db_connection' => ['sometimes', 'required', 'string', 'in:mysql,pgsql'],
             'db_host' => ['required', 'string', 'max:255'],
-            'db_port' => ['required', 'integer', 'min:1', 'max:65535'],
+            'db_port' => [
+                'required', 'integer', 'min:1', 'max:65535',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    try {
+                        InstallerDatabase::port($value, 'mysql');
+                    } catch (\InvalidArgumentException $e) {
+                        $fail($e->getMessage());
+                    }
+                },
+            ],
             'db_database' => ['required', 'string', 'max:255'],
             'db_username' => ['required', 'string', 'max:255'],
             'db_password' => ['nullable', 'string', 'max:255'],
+        ], [
+            'db_connection.in' => 'Choose MySQL or PostgreSQL as the database engine.',
         ]);
 
         if (str_starts_with(strtolower($data['app_url']), 'http://')) {
@@ -231,6 +246,7 @@ final class SetupWizardController
         }
 
         $identity = [
+            'connection' => $data['db_connection'] ?? 'mysql',
             'host' => $data['db_host'],
             'port' => $data['db_port'],
             'database' => $data['db_database'],
@@ -257,6 +273,7 @@ final class SetupWizardController
 
         InstallDraft::merge([
             'app_url' => rtrim($data['app_url'], '/'),
+            'db_connection' => $db['connection'],
             'db_host' => $db['host'],
             'db_port' => $db['port'],
             'db_database' => $db['database'],
@@ -409,23 +426,43 @@ final class SetupWizardController
             return redirect()->route('install.admin')->withErrors(['password' => 'Re-enter the administrator password to continue.']);
         }
 
+        $connection = RuntimeDatabaseConfig::draftConnection($draft);
+        try {
+            InstallerDatabase::connection(['connection' => $connection]);
+            $port = InstallerDatabase::port(
+                array_key_exists('db_port', $draft) ? $draft['db_port'] : null,
+                $connection,
+            );
+        } catch (\InvalidArgumentException $e) {
+            InstallDraft::merge(['db_tested' => false]);
+
+            return redirect()->route('install.database')->withErrors(['database' => $e->getMessage()]);
+        }
+
+        $identity = [
+            'connection' => $connection,
+            'host' => (string) ($draft['db_host'] ?? ''),
+            'port' => $port,
+            'database' => (string) ($draft['db_database'] ?? ''),
+            'username' => (string) ($draft['db_username'] ?? ''),
+        ];
+
         if ($dbPassword === '' && (bool) ($draft['db_managed'] ?? false)) {
-            $dbPassword = RuntimeDatabaseConfig::read()['password'];
+            $runtime = RuntimeDatabaseConfig::read();
+            if (RuntimeDatabaseConfig::identityMatches($identity, $runtime)) {
+                $dbPassword = $runtime['password'];
+            }
         }
 
         if ($dbPassword === '' && RuntimeDatabaseConfig::isManaged()) {
-            $dbPassword = RuntimeDatabaseConfig::resolvePassword('', [
-                'host' => (string) ($draft['db_host'] ?? ''),
-                'port' => (int) ($draft['db_port'] ?? 3306),
-                'database' => (string) ($draft['db_database'] ?? ''),
-                'username' => (string) ($draft['db_username'] ?? ''),
-            ]);
+            $dbPassword = RuntimeDatabaseConfig::resolvePassword('', $identity);
         }
 
         $input = [
             'db' => [
+                'connection' => $connection,
                 'host' => (string) $draft['db_host'],
-                'port' => (int) $draft['db_port'],
+                'port' => $port,
                 'database' => (string) $draft['db_database'],
                 'username' => (string) $draft['db_username'],
                 'password' => $dbPassword,
@@ -585,6 +622,7 @@ final class SetupWizardController
     ): array {
         $runtime = RuntimeDatabaseConfig::read();
         $db = [
+            'connection' => $runtime['connection'],
             'host' => $runtime['host'],
             'port' => $runtime['port'],
             'database' => $runtime['database'],

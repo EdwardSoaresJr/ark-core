@@ -23,13 +23,25 @@ final class SystemRequirementsChecker
             'detail' => 'PHP '.PHP_VERSION.($phpOk ? ' (requires 8.4.1+)' : ' - ARK requires PHP 8.4.1 or newer'),
         ];
 
-        foreach (['pdo', 'pdo_mysql', 'mbstring', 'openssl', 'tokenizer', 'xml', 'ctype', 'json', 'bcmath', 'fileinfo', 'gd', 'zip'] as $ext) {
+        $mysqlLoaded = extension_loaded('pdo_mysql');
+        $postgresLoaded = extension_loaded('pdo_pgsql');
+
+        foreach (['pdo', 'pdo_mysql', 'pdo_pgsql', 'mbstring', 'openssl', 'tokenizer', 'xml', 'ctype', 'json', 'bcmath', 'fileinfo', 'gd', 'zip'] as $ext) {
             $loaded = extension_loaded($ext);
+            $status = $loaded ? 'pass' : 'fail';
+            $detail = $loaded ? 'Loaded' : 'Required extension missing';
+
+            if (! $loaded && in_array($ext, ['pdo_mysql', 'pdo_pgsql'], true) && ($mysqlLoaded || $postgresLoaded)) {
+                $status = 'warning';
+                $engine = $ext === 'pdo_mysql' ? 'MySQL' : 'PostgreSQL';
+                $detail = 'Not loaded - required only if you install ARK with '.$engine;
+            }
+
             $checks[] = [
                 'id' => 'ext_'.$ext,
                 'label' => 'PHP extension: '.$ext,
-                'status' => $loaded ? 'pass' : 'fail',
-                'detail' => $loaded ? 'Loaded' : 'Required extension missing',
+                'status' => $status,
+                'detail' => $detail,
             ];
         }
 

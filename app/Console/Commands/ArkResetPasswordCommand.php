@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\User;
+use App\Support\Database\DatabaseDialect;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -21,7 +22,7 @@ class ArkResetPasswordCommand extends Command
 
     public function handle(): int
     {
-        $user = User::query()->where('email', (string) $this->argument('email'))->first();
+        $user = DatabaseDialect::firstByText(User::query(), 'email', (string) $this->argument('email'));
         if ($user === null) {
             $this->error('No staff account uses that email.');
 

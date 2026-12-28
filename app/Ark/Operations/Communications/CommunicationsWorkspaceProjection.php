@@ -36,6 +36,7 @@ use App\Ark\Operations\Timeline\UnifiedOperationalTimeline;
 use App\Ark\Operations\Work\AdvisorFollowUp;
 use App\Ark\Runtime\Database\SchemaPresence;
 use App\Models\User;
+use App\Support\Database\DatabaseDialect;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -3170,7 +3171,7 @@ final class CommunicationsWorkspaceProjection
         // aggregates — skip O(history) joins. Incomplete clocks keep the coalesce fallback.
         if ($hasClock && ! $this->needsHistoricalActivityFallback()) {
             $query
-                ->orderByRaw('(conversations.last_communication_at IS NULL) ASC')
+                ->orderByRaw('('.DatabaseDialect::conditionOrder('conversations.last_communication_at IS NULL', $query).') ASC')
                 ->orderByDesc('conversations.last_communication_at')
                 ->orderByDesc('conversations.id');
 
@@ -3184,7 +3185,7 @@ final class CommunicationsWorkspaceProjection
         $activity = $this->effectiveCommunicationActivitySql();
 
         $query
-            ->orderByRaw("({$activity} IS NULL) ASC")
+            ->orderByRaw('('.DatabaseDialect::conditionOrder("{$activity} IS NULL", $query).') ASC')
             ->orderByRaw("({$activity}) DESC")
             ->orderByDesc('conversations.id');
     }

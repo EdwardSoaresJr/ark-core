@@ -7,6 +7,7 @@ use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Operations\Vehicles\Vehicle;
 use App\Ark\Operations\Vehicles\VehicleSearchQuery;
 use App\Models\User;
+use App\Support\Database\DatabaseDialect;
 
 /**
  * Universal shop search for mobile - customers, vehicles, RO number hints.
@@ -69,9 +70,10 @@ final class MobileGlobalSearchProjection
         return RepairOrder::query()
             ->with(['customer:id,first_name,last_name', 'vehicle:id,year,make,model'])
             ->where(function ($builder) use ($like): void {
-                $builder
-                    ->where('concern_summary', 'like', $like)
-                    ->orWhereHas('concerns', fn ($concerns) => $concerns->where('summary', 'like', $like));
+                DatabaseDialect::whereFoldedLike($builder, 'concern_summary', $like);
+                $builder->orWhereHas('concerns', function ($concerns) use ($like): void {
+                    DatabaseDialect::whereFoldedLike($concerns, 'summary', $like);
+                });
             })
             ->latest('updated_at')
             ->limit(5)

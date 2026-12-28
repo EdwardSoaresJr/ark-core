@@ -3,6 +3,7 @@
 namespace App\Ark\Operations\Conversations;
 
 use App\Models\User;
+use App\Support\Database\DatabaseDialect;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\UniqueConstraintViolationException;
 
@@ -36,16 +37,18 @@ final class StaffNotifier
             : null;
 
         try {
-            return StaffNotification::query()->create([
-                'user_id' => $user->id,
-                'kind' => $kind,
-                'conversation_id' => $canonicalId,
-                'subject_type' => $subject?->getMorphClass(),
-                'subject_id' => $subject?->getKey(),
-                'title' => $title,
-                'body' => $body === null ? null : mb_substr($body, 0, 500),
-                'dedupe_key' => $dedupeKey,
-            ]);
+            return DatabaseDialect::withSavepoint(function () use ($user, $kind, $canonicalId, $subject, $title, $body, $dedupeKey) {
+                return StaffNotification::query()->create([
+                    'user_id' => $user->id,
+                    'kind' => $kind,
+                    'conversation_id' => $canonicalId,
+                    'subject_type' => $subject?->getMorphClass(),
+                    'subject_id' => $subject?->getKey(),
+                    'title' => $title,
+                    'body' => $body === null ? null : mb_substr($body, 0, 500),
+                    'dedupe_key' => $dedupeKey,
+                ]);
+            });
         } catch (UniqueConstraintViolationException) {
             return null;
         }

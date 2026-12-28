@@ -21,6 +21,8 @@ return new class extends Migration
 
         if ($driver === 'mysql') {
             DB::statement("ALTER TABLE users MODIFY display_theme VARCHAR(16) NOT NULL DEFAULT 'light'");
+        } elseif ($driver === 'pgsql') {
+            DB::statement("ALTER TABLE users ALTER COLUMN display_theme SET DEFAULT 'light'");
         } elseif ($driver === 'sqlite') {
             // SQLite ignores column default changes for existing tables in many Laravel setups;
             // application-layer DisplayTheme::default() covers fresh rows.
@@ -37,6 +39,8 @@ return new class extends Migration
 
         if ($driver === 'mysql') {
             DB::statement("ALTER TABLE users MODIFY display_theme VARCHAR(16) NOT NULL DEFAULT 'system'");
+        } elseif ($driver === 'pgsql') {
+            DB::statement("ALTER TABLE users ALTER COLUMN display_theme SET DEFAULT 'system'");
         }
     }
 };

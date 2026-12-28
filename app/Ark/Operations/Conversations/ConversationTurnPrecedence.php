@@ -212,7 +212,7 @@ final class ConversationTurnPrecedence
             ->where(function ($query) use ($phone, $conversation): void {
                 $query->where('normalized_to', $phone)
                     ->orWhere('normalized_from', $phone)
-                    ->orWhere('to_number', 'like', '%'.$phone.'%');
+                    ->orWhereLike('to_number', '%'.$phone.'%');
 
                 $customerId = $this->linkedCustomerId($conversation);
                 if ($customerId !== null) {

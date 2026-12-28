@@ -69,7 +69,7 @@ final class HistoricalLaborProvider implements SuggestionProvider
             ->where('type', RepairOrderLineType::Labor->value)
             ->whereNotNull('description')
             ->where('description', '!=', '')
-            ->where('description', 'like', $like)
+            ->whereLike('description', $like)
             ->groupBy('description')
             ->orderByDesc('usage_count')
             ->orderBy('description')

@@ -29,4 +29,7 @@ return [
 
     'mode' => env('ARK_INSTALL_MODE') === 'managed' ? 'managed' : 'self_hosted',
 
+    // Distinguishes an explicit DB_CONNECTION from Laravel's implicit SQLite fallback.
+    'database_connection_explicit' => env('DB_CONNECTION') !== null && env('DB_CONNECTION') !== '',
+
 ];

@@ -16,6 +16,8 @@ return new class extends Migration
         if (! Schema::hasColumn('rte_lab', 'vehicle_segment')) {
             if (Schema::getConnection()->getDriverName() === 'mysql') {
                 DB::statement('ALTER TABLE rte_lab ADD COLUMN vehicle_segment VARCHAR(4) AS (SUBSTRING(lab_id, 5, 4)) STORED');
+            } elseif (Schema::getConnection()->getDriverName() === 'pgsql') {
+                DB::statement('ALTER TABLE rte_lab ADD COLUMN vehicle_segment VARCHAR(4) GENERATED ALWAYS AS (SUBSTRING(lab_id, 5, 4)) STORED');
             } else {
                 Schema::table('rte_lab', function (Blueprint $table): void {
                     $table->string('vehicle_segment', 4)->nullable()->after('lab_id');

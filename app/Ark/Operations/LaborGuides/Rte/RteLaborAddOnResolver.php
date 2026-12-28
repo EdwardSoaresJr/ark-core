@@ -100,7 +100,7 @@ final class RteLaborAddOnResolver
 
         if (strlen($addId) >= 3) {
             $prefix = DB::table('rte_job_lku')
-                ->where('job_id_code', 'like', $addId.'%')
+                ->whereLike('job_id_code', $addId.'%')
                 ->orderBy('job_id_code')
                 ->value('job_desc');
 

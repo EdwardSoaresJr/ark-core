@@ -7,7 +7,18 @@ function communicationsCheck(array $arguments): array
 {
     $command = array_merge([PHP_BINARY, base_path('scripts/assert-no-communications.php')], $arguments);
     $process = proc_open($command, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
-    $out = stream_get_contents($pipes[1]).stream_get_contents($pipes[2]);
+    stream_set_blocking($pipes[1], false);
+    stream_set_blocking($pipes[2], false);
+    $out = '';
+    while (true) {
+        $out .= stream_get_contents($pipes[1]).stream_get_contents($pipes[2]);
+        $status = proc_get_status($process);
+        if (! $status['running']) {
+            $out .= stream_get_contents($pipes[1]).stream_get_contents($pipes[2]);
+            break;
+        }
+        usleep(20000);
+    }
     fclose($pipes[1]);
     fclose($pipes[2]);
 
@@ -32,7 +43,8 @@ test('Core holds no communications code beyond the shrinking baseline, measured 
     $routes = tempnam(sys_get_temp_dir(), 'routes');
     file_put_contents($routes, Artisan::output());
     $tables = tempnam(sys_get_temp_dir(), 'tables');
-    file_put_contents($tables, json_encode(Schema::getTableListing(schemaQualified: false)));
+    $current = \App\Support\Database\DatabaseDialect::currentSchema();
+    file_put_contents($tables, json_encode(Schema::getTableListing($current, schemaQualified: false)));
 
     [$exit, $out] = communicationsCheck(['--routes', $routes, '--tables', $tables]);
 

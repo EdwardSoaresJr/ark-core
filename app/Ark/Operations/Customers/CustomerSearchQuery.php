@@ -4,7 +4,9 @@ namespace App\Ark\Operations\Customers;
 
 use App\Ark\Operations\PhoneNumber;
 use App\Ark\Operations\RepairOrders\RepairOrderStatus;
+use App\Support\Database\DatabaseDialect;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Expression;
 use Illuminate\Support\Collection;
 
 class CustomerSearchQuery
@@ -50,41 +52,37 @@ class CustomerSearchQuery
         $phoneDigits = PhoneNumber::digits($query);
         $nameTerms = self::nameSearchTerms($query);
 
-            $customers->where(function (Builder $customers) use ($like, $phoneDigits, $nameTerms): void {
+        $customers->where(function (Builder $customers) use ($like, $phoneDigits, $nameTerms): void {
             $customers->where(function (Builder $nameScope) use ($like, $nameTerms): void {
                 if (count($nameTerms) >= 2) {
                     foreach ($nameTerms as $term) {
                         $termLike = '%'.$term.'%';
 
                         $nameScope->where(function (Builder $termScope) use ($termLike): void {
-                            $termScope
-                                ->where('first_name', 'like', $termLike)
-                                ->orWhere('last_name', 'like', $termLike)
-                                ->orWhere('business_name', 'like', $termLike);
+                            DatabaseDialect::whereFoldedLike($termScope, 'first_name', $termLike);
+                            DatabaseDialect::orWhereFoldedLike($termScope, 'last_name', $termLike);
+                            DatabaseDialect::orWhereFoldedLike($termScope, 'business_name', $termLike);
                         });
                     }
 
-                    $nameScope->orWhereRaw("CONCAT(first_name, ' ', last_name) LIKE ?", [$like])
-                        ->orWhereRaw("CONCAT(last_name, ' ', first_name) LIKE ?", [$like])
-                        ->orWhere('business_name', 'like', $like);
+                    DatabaseDialect::orWhereFoldedLike($nameScope, new Expression("CONCAT(first_name, ' ', last_name)"), $like);
+                    DatabaseDialect::orWhereFoldedLike($nameScope, new Expression("CONCAT(last_name, ' ', first_name)"), $like);
+                    DatabaseDialect::orWhereFoldedLike($nameScope, 'business_name', $like);
                 } else {
-                    $nameScope
-                        ->where('first_name', 'like', $like)
-                        ->orWhere('last_name', 'like', $like)
-                        ->orWhere('business_name', 'like', $like);
+                    DatabaseDialect::whereFoldedLike($nameScope, 'first_name', $like);
+                    DatabaseDialect::orWhereFoldedLike($nameScope, 'last_name', $like);
+                    DatabaseDialect::orWhereFoldedLike($nameScope, 'business_name', $like);
                 }
             });
 
-            $customers
-                ->orWhere('email', 'like', $like)
-                ->orWhereHas('vehicles', function (Builder $vehicles) use ($like): void {
-                    $vehicles
-                        ->where('plate', 'like', $like)
-                        ->orWhere('vin', 'like', $like);
+            DatabaseDialect::orWhereFoldedLike($customers, 'email', $like);
+            $customers->orWhereHas('vehicles', function (Builder $vehicles) use ($like): void {
+                    DatabaseDialect::whereFoldedLike($vehicles, 'plate', $like);
+                    DatabaseDialect::orWhereFoldedLike($vehicles, 'vin', $like);
                 });
 
             if (strlen($phoneDigits) >= 3) {
-                $customers->orWhere('phone', 'like', '%'.$phoneDigits.'%');
+                $customers->orWhereLike('phone', '%'.$phoneDigits.'%');
             }
         });
     }

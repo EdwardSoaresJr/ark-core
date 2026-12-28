@@ -2,6 +2,7 @@
 
 namespace App\Ark\ShopArchive;
 
+use App\Support\Database\DatabaseDialect;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -33,6 +34,8 @@ final class ShopArchiveSequenceReconciler
                 $next = (int) $max + 1;
                 // MySQL does not accept bound parameters for AUTO_INCREMENT assignments.
                 DB::statement('ALTER TABLE `'.$dbTable.'` AUTO_INCREMENT = '.$next);
+            } elseif ($driver === 'pgsql') {
+                DatabaseDialect::advancePostgresSequence($dbTable, 'id', (int) $max);
             } elseif ($driver === 'sqlite') {
                 DB::table('sqlite_sequence')->updateOrInsert(
                     ['name' => $dbTable],

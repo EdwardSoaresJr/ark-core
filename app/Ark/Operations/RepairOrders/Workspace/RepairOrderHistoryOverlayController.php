@@ -132,10 +132,10 @@ final class RepairOrderHistoryOverlayController
             ->when($q !== '', function (Builder $query) use ($q): void {
                 $like = '%'.$q.'%';
                 $query->where(function (Builder $match) use ($like, $q): void {
-                    $match->where('visit_reason', 'like', $like)
-                        ->orWhere('concern_summary', 'like', $like)
-                        ->orWhereHas('concerns', fn (Builder $concerns) => $concerns->where('summary', 'like', $like)->orWhere('recommendation', 'like', $like))
-                        ->orWhereHas('lines', fn (Builder $lines) => $lines->where('description', 'like', $like));
+                    $match->whereLike('visit_reason', $like)
+                        ->orWhereLike('concern_summary', $like)
+                        ->orWhereHas('concerns', fn (Builder $concerns) => $concerns->whereLike('summary', $like)->orWhereLike('recommendation', $like))
+                        ->orWhereHas('lines', fn (Builder $lines) => $lines->whereLike('description', $like));
 
                     if (ctype_digit(ltrim($q, '#'))) {
                         $match->orWhere('repair_order_id', (int) ltrim($q, '#'));
@@ -170,7 +170,7 @@ final class RepairOrderHistoryOverlayController
     {
         return $scope->notes()
             ->with('createdBy')
-            ->when($q !== '', fn (Builder $query) => $query->where('body', 'like', '%'.$q.'%'))
+            ->when($q !== '', fn (Builder $query) => $query->whereLike('body', '%'.$q.'%'))
             ->orderByDesc('pinned')
             ->orderByDesc('id')
             ->paginate(self::PER_PAGE, ['*'], 'page', $page);
@@ -186,7 +186,7 @@ final class RepairOrderHistoryOverlayController
             )
             ->with(['template', 'repairOrder'])
             ->when($q !== '', fn (Builder $query) => $query->where(function (Builder $match) use ($q): void {
-                $match->whereHas('template', fn (Builder $template) => $template->where('name', 'like', '%'.$q.'%'))
+                $match->whereHas('template', fn (Builder $template) => $template->whereLike('name', '%'.$q.'%'))
                     ->orWhereHas('repairOrder', fn (Builder $ro) => $ro->where('repair_order_id', ctype_digit(ltrim($q, '#')) ? (int) ltrim($q, '#') : 0));
             }))
             ->orderByDesc('id')
@@ -209,12 +209,12 @@ final class RepairOrderHistoryOverlayController
         return $this->applyVisitFilters($scope->warrantyRepairOrders(), $filters)
             ->with(['participants.organization', 'participants.person', 'warrantyOrganization'])
             ->when($q !== '', fn (Builder $query) => $query->where(function (Builder $match) use ($q): void {
-                $match->where('warranty_claim_reference', 'like', '%'.$q.'%')
-                    ->orWhereHas('warrantyOrganization', fn (Builder $org) => $org->where('name', 'like', '%'.$q.'%'))
+                $match->whereLike('warranty_claim_reference', '%'.$q.'%')
+                    ->orWhereHas('warrantyOrganization', fn (Builder $org) => $org->whereLike('name', '%'.$q.'%'))
                     ->orWhereHas('participants', fn (Builder $participants) => $participants
-                        ->where('claim_reference', 'like', '%'.$q.'%')
-                        ->orWhereHas('organization', fn (Builder $org) => $org->where('name', 'like', '%'.$q.'%'))
-                        ->orWhereHas('person', fn (Builder $person) => $person->where('first_name', 'like', '%'.$q.'%')->orWhere('last_name', 'like', '%'.$q.'%')));
+                        ->whereLike('claim_reference', '%'.$q.'%')
+                        ->orWhereHas('organization', fn (Builder $org) => $org->whereLike('name', '%'.$q.'%'))
+                        ->orWhereHas('person', fn (Builder $person) => $person->whereLike('first_name', '%'.$q.'%')->orWhereLike('last_name', '%'.$q.'%')));
             }))
             ->orderByDesc('opened_at')
             ->orderByDesc('id')

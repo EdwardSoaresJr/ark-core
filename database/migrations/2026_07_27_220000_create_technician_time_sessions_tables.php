@@ -32,7 +32,11 @@ return new class extends Migration
             $table->string('from_value', 64)->nullable();
             $table->string('to_value', 64)->nullable();
             $table->text('reason');
-            $table->foreignId('corrected_by_user_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignId('corrected_by_user_id')->nullable()->constrained(
+                'users',
+                null,
+                Schema::getConnection()->getDriverName() === 'pgsql' ? 'tech_time_session_corr_user_fk' : null
+            )->nullOnDelete();
             $table->timestamp('corrected_at');
             $table->timestamps();
 

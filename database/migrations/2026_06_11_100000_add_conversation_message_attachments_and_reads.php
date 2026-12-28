@@ -10,7 +10,11 @@ return new class extends Migration
     {
         Schema::create('conversation_message_attachments', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('conversation_message_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('conversation_message_id')->constrained(
+                null,
+                null,
+                Schema::getConnection()->getDriverName() === 'pgsql' ? 'conv_msg_attach_msg_fk' : null
+            )->cascadeOnDelete();
             $table->string('content_type', 127);
             $table->string('storage_path', 255)->nullable();
             $table->string('provider_url', 512)->nullable();

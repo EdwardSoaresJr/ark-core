@@ -13,6 +13,8 @@
     <dl class="review">
         <dt>Application URL</dt>
         <dd>{{ $draft['app_url'] ?? '-' }}</dd>
+        <dt>Database engine</dt>
+        <dd>{{ \App\Ark\Install\InstallerDatabase::label(\App\Ark\Install\RuntimeDatabaseConfig::draftConnection($draft)) }}</dd>
         <dt>Database</dt>
         <dd>@if (!empty($draft['db_managed'])) Connected @else {{ ($draft['db_username'] ?? '') }}@{{ ($draft['db_host'] ?? '') }}:{{ ($draft['db_port'] ?? '') }} / {{ ($draft['db_database'] ?? '') }} @endif</dd>
         <dt>Shop</dt>

@@ -3,6 +3,7 @@
 namespace App\Ark\Operations\Intake;
 
 use App\Ark\Operations\Vehicles\Vehicle;
+use App\Support\Database\DatabaseDialect;
 use Illuminate\Support\Str;
 
 final class VehicleIntakeLookup
@@ -22,8 +23,8 @@ final class VehicleIntakeLookup
                 ->with('customer')
                 ->where(function ($vehicles) use ($normalizedVin): void {
                     $vehicles
-                        ->where('normalized_vin', $normalizedVin)
-                        ->orWhere('vin', $normalizedVin);
+                        ->where('normalized_vin', $normalizedVin);
+                    DatabaseDialect::whereEqualText($vehicles, 'vin', $normalizedVin, 'or');
                 })
                 ->orderByDesc('id')
                 ->first();
@@ -40,7 +41,7 @@ final class VehicleIntakeLookup
             ->where(function ($vehicles) use ($query, $normalizedPlate): void {
                 $vehicles
                     ->where('plate', $query)
-                    ->orWhere('plate', 'like', '%'.$query.'%')
+                    ->orWhereLike('plate', '%'.$query.'%')
                     ->orWhereRaw(
                         "REPLACE(REPLACE(UPPER(plate), '-', ''), ' ', '') = ?",
                         [$normalizedPlate],

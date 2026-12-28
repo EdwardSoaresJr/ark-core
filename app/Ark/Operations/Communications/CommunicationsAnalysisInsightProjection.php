@@ -82,7 +82,7 @@ final class CommunicationsAnalysisInsightProjection
 
                 if ($phone !== '') {
                     $query->orWhere('normalized_from', $phone)
-                        ->orWhere('from_number', 'like', '%'.$phone);
+                        ->orWhereLike('from_number', '%'.$phone);
                 }
             })
             ->orderByDesc('started_at')

@@ -18,6 +18,7 @@ final class InstallerEnvironmentWriter
         'APP_ENV',
         'APP_DEBUG',
         'DB_CONNECTION',
+        'DB_CHARSET',
         'DB_HOST',
         'DB_PORT',
         'DB_DATABASE',

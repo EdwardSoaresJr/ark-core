@@ -62,9 +62,45 @@ if [ -s "${ARK_INSTALL_SECRETS_FILE:-/run/ark/secrets/install.env}" ]; then
         mv "$tmp" /app/.env
     }
     [ -n "${APP_KEY:-}" ] && upsert_dotenv APP_KEY "$APP_KEY"
-    upsert_dotenv DB_CONNECTION mysql
-    upsert_dotenv DB_HOST mysql
-    upsert_dotenv DB_PORT 3306
+    install_db_connection="${DB_CONNECTION:-}"
+    if [ -z "$install_db_connection" ]; then
+        saved_db_connection="$(sed -n 's/^DB_CONNECTION=//p' /app/.env | tail -n 1)"
+        install_db_connection=mysql
+        if [ "$saved_db_connection" = "pgsql" ]; then
+            install_db_connection=pgsql
+            if [ -z "${DB_HOST:-}" ]; then
+                DB_HOST="$(sed -n 's/^DB_HOST=//p' /app/.env | tail -n 1)"
+            fi
+            if [ -z "${DB_PORT:-}" ]; then
+                DB_PORT="$(sed -n 's/^DB_PORT=//p' /app/.env | tail -n 1)"
+            fi
+        fi
+    fi
+    case "$install_db_connection" in
+        mysql)
+            upsert_dotenv DB_CONNECTION mysql
+            upsert_dotenv DB_HOST mysql
+            upsert_dotenv DB_PORT 3306
+            ;;
+        pgsql)
+            postgres_port="${DB_PORT:-5432}"
+            case "$postgres_port" in
+                *[!0-9]*|??????*) echo "[entrypoint] Invalid DB_PORT." >&2; exit 1 ;;
+            esac
+            normalized_port="$(printf '%s' "$postgres_port" | sed 's/^0*//')"
+            if [ -z "$normalized_port" ] || [ "$normalized_port" -gt 65535 ]; then
+                echo "[entrypoint] Invalid DB_PORT." >&2
+                exit 1
+            fi
+            upsert_dotenv DB_CONNECTION pgsql
+            upsert_dotenv DB_HOST "${DB_HOST:-pgsql}"
+            upsert_dotenv DB_PORT "$postgres_port"
+            ;;
+        *)
+            echo "[entrypoint] Unsupported DB_CONNECTION. Use mysql or pgsql." >&2
+            exit 1
+            ;;
+    esac
     upsert_dotenv DB_DATABASE "${DB_DATABASE}"
     upsert_dotenv DB_USERNAME "${DB_USERNAME}"
     upsert_dotenv DB_PASSWORD "${DB_PASSWORD}"

@@ -9,6 +9,7 @@ use App\Ark\Operations\ScopedNotes\ScopedNote;
 use App\Ark\Operations\ScopedNotes\ScopedNoteLink;
 use App\Ark\Operations\ScopedNotes\ScopedNoteTargets;
 use App\Models\User;
+use App\Support\Database\DatabaseDialect;
 use Illuminate\Database\UniqueConstraintViolationException;
 use InvalidArgumentException;
 
@@ -36,12 +37,14 @@ final class LinkScopedNoteToRepairOrder
         }
 
         try {
-            return ScopedNoteLink::query()->create([
-                'scoped_note_id' => $note->id,
-                'repair_order_id' => $repairOrder->id,
-                'snapshot_body' => $snapshot ? $note->body : null,
-                'linked_by_user_id' => $actor?->id,
-            ]);
+            return DatabaseDialect::withSavepoint(function () use ($note, $repairOrder, $snapshot, $actor) {
+                return ScopedNoteLink::query()->create([
+                    'scoped_note_id' => $note->id,
+                    'repair_order_id' => $repairOrder->id,
+                    'snapshot_body' => $snapshot ? $note->body : null,
+                    'linked_by_user_id' => $actor?->id,
+                ]);
+            });
         } catch (UniqueConstraintViolationException) {
             return $this->existing($note, $repairOrder) ?? throw new InvalidArgumentException('Could not link the note.');
         }

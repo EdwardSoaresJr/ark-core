@@ -4,7 +4,7 @@ namespace App\Ark\Operations\Financial;
 
 use App\Ark\Operations\Customers\Customer;
 use App\Ark\Operations\Documents\EstimateDocument;
-use Illuminate\Support\Facades\DB;
+use App\Support\Database\DatabaseDialect;
 
 /**
  * Outstanding finalized invoices for Accounts Receivable.
@@ -121,17 +121,17 @@ final class AccountsReceivableOutstandingQuery
         if (filled($search)) {
             $term = '%'.trim((string) $search).'%';
             $query->where(function ($builder) use ($term): void {
-                $builder->where('customers.first_name', 'like', $term)
-                    ->orWhere('customers.last_name', 'like', $term)
-                    ->orWhere('customers.phone', 'like', $term)
-                    ->orWhere('customers.email', 'like', $term)
-                    ->orWhere(DB::raw('CAST(repair_orders.repair_order_id AS CHAR)'), 'like', $term)
-                    ->orWhere(DB::raw('CAST(estimate_documents.document_number AS CHAR)'), 'like', $term);
+                DatabaseDialect::whereFoldedLike($builder, 'customers.first_name', $term);
+                DatabaseDialect::orWhereFoldedLike($builder, 'customers.last_name', $term);
+                DatabaseDialect::orWhereFoldedLike($builder, 'customers.phone', $term);
+                DatabaseDialect::orWhereFoldedLike($builder, 'customers.email', $term);
+                $builder->orWhereLike(DatabaseDialect::text('repair_orders.repair_order_id', $builder), $term)
+                    ->orWhereLike(DatabaseDialect::text('estimate_documents.document_number', $builder), $term);
             });
         }
 
         $documents = $query
-            ->orderByRaw('estimate_documents.due_at is null')
+            ->orderByRaw(DatabaseDialect::conditionOrder('estimate_documents.due_at is null', $query))
             ->orderBy('estimate_documents.due_at')
             ->orderBy('estimate_documents.id')
             ->get();

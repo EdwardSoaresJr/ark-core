@@ -18,7 +18,11 @@ return new class extends Migration
         DB::table('shop_settings')->update([
             'default_notes_visible_to_advisor' => true,
             'default_notes_visible_to_technician' => false,
-            'default_notes_visible_to_customer' => DB::raw('CASE WHEN default_notes_private = 1 THEN 0 ELSE 1 END'),
+            'default_notes_visible_to_customer' => DB::raw(
+                Schema::getConnection()->getDriverName() === 'pgsql'
+                    ? 'NOT default_notes_private'
+                    : 'CASE WHEN default_notes_private = 1 THEN 0 ELSE 1 END'
+            ),
         ]);
     }
 

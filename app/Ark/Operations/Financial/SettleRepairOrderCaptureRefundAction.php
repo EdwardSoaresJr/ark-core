@@ -238,8 +238,8 @@ final class SettleRepairOrderCaptureRefundAction
             ->where('repair_order_id', $entry->repair_order_id)
             ->where('entry_type', LedgerEntryType::Refund->value)
             ->where(function ($query) use ($idempotencyKey): void {
-                $query->where('reference', 'like', 'processor-refund:'.$idempotencyKey.'%')
-                    ->orWhere('reference', 'like', 'processor-refund-external:'.$idempotencyKey.'%');
+                $query->whereLike('reference', 'processor-refund:'.$idempotencyKey.'%')
+                    ->orWhereLike('reference', 'processor-refund-external:'.$idempotencyKey.'%');
             })
             ->active()
             ->first();

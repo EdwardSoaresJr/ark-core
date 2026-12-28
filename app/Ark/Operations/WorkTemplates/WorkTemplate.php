@@ -6,6 +6,7 @@ use App\Ark\Operations\RepairOrders\RecommendationIntent;
 use App\Ark\Operations\RepairOrders\RecommendationIntentCast;
 use App\Ark\Operations\RepairOrders\RecommendationPresentation;
 use App\Ark\Operations\RepairOrders\RecommendationPriority;
+use App\Support\Database\DatabaseDialect;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -140,8 +141,8 @@ class WorkTemplate extends Model
         $like = '%'.str_replace(['%', '_'], ['\\%', '\\_'], $term).'%';
 
         return $query->where(function (Builder $inner) use ($like): void {
-            $inner->where('title', 'like', $like)
-                ->orWhere('description', 'like', $like);
+            $inner->whereLike('title', $like)
+                ->orWhereLike('description', $like);
         });
     }
 
@@ -156,11 +157,14 @@ class WorkTemplate extends Model
         $like = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $term).'%';
 
         return $query->where(function (Builder $inner) use ($like): void {
-            $inner->whereRaw("title LIKE ? ESCAPE '!'", [$like])
-                ->orWhereRaw("description LIKE ? ESCAPE '!'", [$like])
-                ->orWhereRaw("internal_note LIKE ? ESCAPE '!'", [$like])
+            $operator = DatabaseDialect::likeOperator($inner);
+
+            $inner->whereRaw("title {$operator} ? ESCAPE '!'", [$like])
+                ->orWhereRaw("description {$operator} ? ESCAPE '!'", [$like])
+                ->orWhereRaw("internal_note {$operator} ? ESCAPE '!'", [$like])
                 ->orWhereHas('lines', function (Builder $lines) use ($like): void {
-                    $lines->whereRaw("description LIKE ? ESCAPE '!'", [$like]);
+                    $operator = DatabaseDialect::likeOperator($lines);
+                    $lines->whereRaw("description {$operator} ? ESCAPE '!'", [$like]);
                 });
         });
     }

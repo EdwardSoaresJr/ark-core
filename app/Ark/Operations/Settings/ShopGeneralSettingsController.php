@@ -9,6 +9,7 @@ use App\Ark\Operations\Financial\EstimateTotalsCalculator;
 use App\Ark\Operations\Settings\BusinessHours;
 use App\Ark\Operations\Settings\Concerns\InteractsWithShopSettingsPersistence;
 use App\Ark\Operations\Telephony\TelephonyCallFlowSettings;
+use App\Support\Database\DatabaseDialect;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -163,7 +164,7 @@ class ShopGeneralSettingsController
         $name = basename($path);
 
         $referenced = EstimateDocument::query()
-            ->whereRaw('CAST(snapshot_json AS CHAR) LIKE ?', ['%'.addcslashes($name, '%_\\').'%'])
+            ->whereLike(DatabaseDialect::text('snapshot_json', EstimateDocument::query()), '%'.addcslashes($name, '%_\\').'%')
             ->exists();
 
         if (! $referenced) {

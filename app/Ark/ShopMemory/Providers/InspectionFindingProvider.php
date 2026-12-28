@@ -75,8 +75,8 @@ final class InspectionFindingProvider implements SuggestionProvider
                 }
 
                 $q->where(function ($inner) use ($like): void {
-                    $inner->where('inspection_items.notes', 'like', $like)
-                        ->orWhere('inspection_items.label', 'like', $like);
+                    $inner->whereLike('inspection_items.notes', $like)
+                        ->orWhereLike('inspection_items.label', $like);
                 });
             })
             ->orderByDesc('inspection_items.id')

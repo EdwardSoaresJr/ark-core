@@ -35,7 +35,7 @@ if (isset($options['files'])) {
         $problems[] = 'The list of selected test files is missing ('.(is_string($options['files']) ? $options['files'] : '').').';
         $files = [];
     } else {
-        $files = array_values(array_unique(array_filter(array_map('trim', file($options['files'], FILE_IGNORE_NEW_LINES) ?: []), fn (string $line): bool => $line !== '')));
+        $files = array_values(array_unique(array_filter(array_map(fn (string $line): string => str_replace('\\', '/', trim($line)), file($options['files'], FILE_IGNORE_NEW_LINES) ?: []), fn (string $line): bool => $line !== '')));
         if ($files === []) {
             $problems[] = 'The list of selected test files is empty.';
         }
@@ -59,7 +59,7 @@ if ($xml === false) {
 } else {
     foreach ($xml->xpath('//testcase') ?: [] as $case) {
         $total++;
-        $file = (string) ($case['file'] ?? '');
+        $file = str_replace('\\', '/', (string) ($case['file'] ?? ''));
         $reportedFiles[explode('::', $file, 2)[0]] = true;
         if (isset($case->failure) || isset($case->error)) {
             $failing[] = str_contains($file, '::') ? $file : $file.'::'.(string) $case['name'];
@@ -83,7 +83,7 @@ if (! is_file($options['known'])) {
         if (preg_match('/^#\s*tests:\s*(\d+)/i', $line, $match) === 1) {
             $expectedTests = (int) $match[1];
         } elseif ($line !== '' && ! str_starts_with($line, '#')) {
-            $known[] = $line;
+            $known[] = str_replace('\\', '/', $line);
         }
     }
 }

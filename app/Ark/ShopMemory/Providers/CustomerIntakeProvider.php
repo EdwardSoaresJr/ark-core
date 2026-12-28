@@ -80,7 +80,7 @@ final class CustomerIntakeProvider implements SuggestionProvider
                 ->select(['visit_reason as text', DB::raw('COUNT(*) as usage_count'), DB::raw('MAX(id) as last_id')])
                 ->whereNotNull('visit_reason')
                 ->where('visit_reason', '!=', '')
-                ->where('visit_reason', 'like', $like)
+                ->whereLike('visit_reason', $like)
                 ->groupBy('visit_reason')
                 ->orderByDesc('usage_count')
                 ->limit(24)

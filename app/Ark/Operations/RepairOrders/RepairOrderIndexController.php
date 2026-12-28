@@ -13,6 +13,7 @@ use App\Ark\Runtime\Preferences\CollectionLayoutModule;
 use App\Ark\Runtime\Preferences\CollectionLayoutPreference;
 use App\Ark\Runtime\Preferences\UiPreferenceScope;
 use App\Ark\Ui\Collection\CollectionSortState;
+use App\Support\Database\DatabaseDialect;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -105,24 +106,22 @@ class RepairOrderIndexController
                         $repairOrders->orWhere('repair_order_id', (int) $repairOrderNumber);
                     }
 
+                    DatabaseDialect::orWhereFoldedLike($repairOrders, 'concern_summary', $like);
                     $repairOrders
-                        ->orWhere('concern_summary', 'like', $like)
                         ->orWhereHas('customer', function (Builder $customers) use ($like): void {
-                            $customers
-                                ->where('first_name', 'like', $like)
-                                ->orWhere('last_name', 'like', $like)
-                                ->orWhere('phone', 'like', $like)
-                                ->orWhere('email', 'like', $like);
+                            DatabaseDialect::whereFoldedLike($customers, 'first_name', $like);
+                            DatabaseDialect::orWhereFoldedLike($customers, 'last_name', $like);
+                            DatabaseDialect::orWhereFoldedLike($customers, 'phone', $like);
+                            DatabaseDialect::orWhereFoldedLike($customers, 'email', $like);
                         })
                         ->orWhereHas('vehicle', function (Builder $vehicles) use ($like): void {
-                            $vehicles
-                                ->where('vin', 'like', $like)
-                                ->orWhere('normalized_vin', 'like', $like)
-                                ->orWhere('plate', 'like', $like)
-                                ->orWhere('year', 'like', $like)
-                                ->orWhere('make', 'like', $like)
-                                ->orWhere('model', 'like', $like)
-                                ->orWhere('trim', 'like', $like);
+                            DatabaseDialect::whereFoldedLike($vehicles, 'vin', $like);
+                            DatabaseDialect::orWhereFoldedLike($vehicles, 'normalized_vin', $like);
+                            DatabaseDialect::orWhereFoldedLike($vehicles, 'plate', $like);
+                            DatabaseDialect::orWhereFoldedLike($vehicles, 'year', $like);
+                            DatabaseDialect::orWhereFoldedLike($vehicles, 'make', $like);
+                            DatabaseDialect::orWhereFoldedLike($vehicles, 'model', $like);
+                            DatabaseDialect::orWhereFoldedLike($vehicles, 'trim', $like);
                         });
                 });
             })

@@ -7,6 +7,7 @@ use App\Ark\Operations\Telephony\CallSessionDirection;
 use App\Ark\Operations\Telephony\CallSessionStatus;
 use App\Ark\Operations\Telephony\TelephonyProviderType;
 use App\Models\User;
+use App\Support\Database\DatabaseDialect;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -53,20 +54,22 @@ final class RecordSessionEventAction
 
         if ($session === null) {
             try {
-                $session = CallSession::query()->create([
-                    'provider' => $provider,
-                    'provider_call_sid' => $providerCallSid,
-                    'direction' => $identity['direction'] ?? CallSessionDirection::Inbound,
-                    'from_number' => $identity['from_number'] ?? '7195550100',
-                    'to_number' => $identity['to_number'] ?? '7195551000',
-                    'normalized_from' => $identity['normalized_from'] ?? '7195550100',
-                    'normalized_to' => $identity['normalized_to'] ?? '7195551000',
-                    'status' => CallSessionStatus::Ringing,
-                    'customer_id' => $identity['customer_id'] ?? null,
-                    'repair_order_id' => $identity['repair_order_id'] ?? null,
-                    'started_at' => $occurredAt,
-                    'raw_payload' => $identity['raw_payload'] ?? ['source' => 'session_event'],
-                ]);
+                $session = DatabaseDialect::withSavepoint(function () use ($provider, $providerCallSid, $identity, $occurredAt) {
+                    return CallSession::query()->create([
+                        'provider' => $provider,
+                        'provider_call_sid' => $providerCallSid,
+                        'direction' => $identity['direction'] ?? CallSessionDirection::Inbound,
+                        'from_number' => $identity['from_number'] ?? '7195550100',
+                        'to_number' => $identity['to_number'] ?? '7195551000',
+                        'normalized_from' => $identity['normalized_from'] ?? '7195550100',
+                        'normalized_to' => $identity['normalized_to'] ?? '7195551000',
+                        'status' => CallSessionStatus::Ringing,
+                        'customer_id' => $identity['customer_id'] ?? null,
+                        'repair_order_id' => $identity['repair_order_id'] ?? null,
+                        'started_at' => $occurredAt,
+                        'raw_payload' => $identity['raw_payload'] ?? ['source' => 'session_event'],
+                    ]);
+                });
             } catch (UniqueConstraintViolationException) {
                 $session = CallSession::query()
                     ->where('provider', $provider)

@@ -62,7 +62,7 @@ final class TechnicianObservationProvider implements SuggestionProvider
             ->whereNotNull('verified_findings')
             ->where('verified_findings', '!=', '')
             ->when($context->repairOrderId, fn ($q) => $q->where('repair_order_id', $context->repairOrderId))
-            ->when($like, fn ($q) => $q->where('verified_findings', 'like', $like))
+            ->when($like, fn ($q) => $q->whereLike('verified_findings', $like))
             ->orderByDesc('id')
             ->limit(40)
             ->get();
@@ -77,7 +77,7 @@ final class TechnicianObservationProvider implements SuggestionProvider
             ->whereNotNull('description')
             ->where('description', '!=', '')
             ->when($context->repairOrderId, fn ($q) => $q->where('repair_order_id', $context->repairOrderId))
-            ->when($like, fn ($q) => $q->where('description', 'like', $like))
+            ->when($like, fn ($q) => $q->whereLike('description', $like))
             ->orderByDesc('id')
             ->limit(40)
             ->get();

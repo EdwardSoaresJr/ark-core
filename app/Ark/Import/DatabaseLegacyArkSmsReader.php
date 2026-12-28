@@ -2,6 +2,7 @@
 
 namespace App\Ark\Import;
 
+use App\Support\Database\DatabaseDialect;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -17,6 +18,10 @@ final class DatabaseLegacyArkSmsReader implements LegacyArkSmsReader
 
     public function tableNames(): array
     {
+        if ($this->connection->getDriverName() === 'pgsql') {
+            return DatabaseDialect::tableNames($this->connection);
+        }
+
         $rows = $this->connection->select('SHOW TABLES');
         $key = 'Tables_in_'.$this->connection->getDatabaseName();
 
@@ -179,7 +184,7 @@ final class DatabaseLegacyArkSmsReader implements LegacyArkSmsReader
             ->leftJoin("{$statusTable} as repair_order_statuses", 'repair_order_statuses.id', '=', 'repair_orders.status_id')
             ->leftJoin("{$invoicesTable} as invoices", function ($join): void {
                 $join->on('invoices.repair_order_id', '=', 'repair_orders.id')
-                    ->where('invoices.is_active_revision', '=', 1);
+                    ->where('invoices.is_active_revision', '=', DatabaseDialect::boolean(1, $this->connection));
             })
             ->select([
                 'repair_orders.*',

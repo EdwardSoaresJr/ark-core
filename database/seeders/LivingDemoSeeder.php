@@ -15,6 +15,7 @@ use App\Ark\Runtime\Authorization\ArkRole;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 /**
@@ -80,7 +81,7 @@ class LivingDemoSeeder extends Seeder
         );
 
         Appointment::query()
-            ->whereHas('customer', fn ($q) => $q->where('email', 'like', self::DEMO_EMAIL_PREFIX.'%'))
+            ->whereHas('customer', fn ($q) => $q->where('email', DB::getDriverName() === 'pgsql' ? 'ilike' : 'like', self::DEMO_EMAIL_PREFIX.'%'))
             ->delete();
 
         $timezone = (string) ($settings->shop_timezone ?: ShopSettings::INSTALL_DEFAULT_TIMEZONE);

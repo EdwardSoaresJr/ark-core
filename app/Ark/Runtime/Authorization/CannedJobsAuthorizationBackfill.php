@@ -3,6 +3,7 @@
 namespace App\Ark\Runtime\Authorization;
 
 use App\Models\User;
+use App\Support\Database\DatabaseDialect;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -147,12 +148,14 @@ final class CannedJobsAuthorizationBackfill
             }
 
             try {
-                DB::table('ark_authorization_backfills')->insert([
-                    'key' => self::CLAIM,
-                    'completed_at' => now(),
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
+                DatabaseDialect::withSavepoint(function () {
+                    DB::table('ark_authorization_backfills')->insert([
+                        'key' => self::CLAIM,
+                        'completed_at' => now(),
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                });
 
                 return true;
             } catch (UniqueConstraintViolationException $exception) {

@@ -27,7 +27,7 @@ afterEach(function () {
     InstallationState::resetForTests();
     InstallDraft::clear();
     InstallFinalizeRunner::$fakeStart = null;
-    config(['install.mode' => 'self_hosted', 'install.managed_database' => false]);
+    config(['install.mode' => 'self_hosted', 'install.managed_database' => false, 'database.default' => 'sqlite']);
 });
 
 it('treats any install mode other than managed as self-hosted', function () {
@@ -176,10 +176,11 @@ it('reaches CompleteInstallationAction from either install mode', function (stri
 
     if ($mode === 'managed') {
         config([
-            'database.connections.sqlite.host' => 'mysql',
-            'database.connections.sqlite.port' => 3306,
-            'database.connections.sqlite.username' => 'ark',
-            'database.connections.sqlite.password' => 'from-runtime',
+            'database.default' => 'mysql',
+            'database.connections.mysql.host' => 'mysql',
+            'database.connections.mysql.port' => 3306,
+            'database.connections.mysql.username' => 'ark',
+            'database.connections.mysql.password' => 'from-runtime',
         ]);
     } else {
         InstallDraft::merge([

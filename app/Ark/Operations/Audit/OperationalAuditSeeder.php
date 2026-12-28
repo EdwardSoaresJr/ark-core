@@ -65,7 +65,7 @@ final class OperationalAuditSeeder
     public function reset(): void
     {
         $customerIds = Customer::query()
-            ->where('notes', 'like', '%'.self::MARKER.'%')
+            ->whereLike('notes', '%'.self::MARKER.'%')
             ->pluck('id');
 
         if ($customerIds->isEmpty()) {

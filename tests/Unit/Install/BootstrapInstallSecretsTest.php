@@ -17,6 +17,25 @@ function arkParseInstallSecrets(string $path): array
     return $values;
 }
 
+function arkInstallSecretsShell(): string
+{
+    if (PHP_OS_FAMILY !== 'Windows') {
+        return '/bin/sh';
+    }
+
+    foreach ([
+        'C:\\Program Files\\Git\\bin\\bash.exe',
+        'C:\\Program Files\\Git\\usr\\bin\\sh.exe',
+        getenv('ARK_TEST_SH') ?: '',
+    ] as $candidate) {
+        if (is_string($candidate) && $candidate !== '' && is_file($candidate)) {
+            return $candidate;
+        }
+    }
+
+    throw new RuntimeException('Windows installer secret tests need Git bash or ARK_TEST_SH.');
+}
+
 function arkRunInstallSecretsBootstrap(string $workDir): Process
 {
     if (! is_dir($workDir.'/mysql-data')) {
@@ -24,7 +43,7 @@ function arkRunInstallSecretsBootstrap(string $workDir): Process
     }
 
     $process = new Process(
-        ['/bin/sh', base_path('docker/selfhost/bootstrap-install-secrets.sh')],
+        [arkInstallSecretsShell(), base_path('docker/selfhost/bootstrap-install-secrets.sh')],
         $workDir,
         [
             'ARK_INSTALL_SECRETS_FILE' => $workDir.'/install.env',

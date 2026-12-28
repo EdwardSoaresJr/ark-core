@@ -45,7 +45,7 @@ it('does not treat APP_KEY presence as installed', function () {
 });
 
 it('reads installation state without requiring application schema tables', function () {
-    expect(InstallationState::path())->toContain(DIRECTORY_SEPARATOR.'install'.DIRECTORY_SEPARATOR)
+    expect(str_replace('\\', '/', InstallationState::path()))->toContain('/install/')
         ->and(InstallationState::isInstalled())->toBeFalse();
 
     InstallationState::markInstalled();

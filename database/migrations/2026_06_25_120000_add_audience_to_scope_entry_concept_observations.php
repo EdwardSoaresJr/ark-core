@@ -80,6 +80,10 @@ return new class extends Migration
     {
         $driver = Schema::getConnection()->getDriverName();
 
+        if ($driver === 'pgsql') {
+            return Schema::hasIndex($table, $indexName);
+        }
+
         if ($driver === 'sqlite') {
             $rows = DB::select("PRAGMA index_list('{$table}')");
 
