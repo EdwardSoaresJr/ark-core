@@ -31,6 +31,8 @@ return new class extends Migration
 
         if (Schema::getConnection()->getDriverName() === 'mysql') {
             DB::statement('ALTER TABLE estimate_access_tokens MODIFY token_hash CHAR(64) NOT NULL');
+        } elseif (Schema::getConnection()->getDriverName() === 'pgsql') {
+            DB::statement('ALTER TABLE estimate_access_tokens ALTER COLUMN token_hash SET NOT NULL');
         }
     }
 
@@ -48,6 +50,8 @@ return new class extends Migration
 
         if (Schema::getConnection()->getDriverName() === 'mysql') {
             DB::statement('ALTER TABLE estimate_access_tokens MODIFY token CHAR(64) NOT NULL');
+        } elseif (Schema::getConnection()->getDriverName() === 'pgsql') {
+            DB::statement('ALTER TABLE estimate_access_tokens ALTER COLUMN token SET NOT NULL');
         }
     }
 };

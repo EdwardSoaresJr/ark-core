@@ -26,6 +26,18 @@ return new class extends Migration
                     AND ro.status = 'closed'
                     AND ro.close_variant_key = 'paid'
             ");
+        } elseif (Schema::getConnection()->getDriverName() === 'pgsql') {
+            DB::table('repair_orders')
+                ->whereNull('posted_at')
+                ->where('status', 'closed')
+                ->where('close_variant_key', 'paid')
+                ->whereExists(function ($query): void {
+                    $query->selectRaw('1')->from('estimate_documents')
+                        ->whereColumn('estimate_documents.repair_order_id', 'repair_orders.id')
+                        ->where('document_type', 'invoice')
+                        ->where('status', 'paid');
+                })
+                ->update(['posted_at' => DB::raw('COALESCE(closed_at, updated_at)')]);
         }
     }
 

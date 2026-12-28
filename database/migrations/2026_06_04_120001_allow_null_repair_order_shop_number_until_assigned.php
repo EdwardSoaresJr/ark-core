@@ -16,6 +16,12 @@ return new class extends Migration
             return;
         }
 
+        if (Schema::getConnection()->getDriverName() === 'pgsql') {
+            DB::statement('ALTER TABLE repair_orders ALTER COLUMN repair_order_id DROP NOT NULL');
+
+            return;
+        }
+
         DB::statement('ALTER TABLE repair_orders MODIFY repair_order_id BIGINT UNSIGNED NULL');
     }
 
@@ -26,6 +32,12 @@ return new class extends Migration
         }
 
         if (Schema::getConnection()->getDriverName() === 'sqlite') {
+            return;
+        }
+
+        if (Schema::getConnection()->getDriverName() === 'pgsql') {
+            DB::statement('ALTER TABLE repair_orders ALTER COLUMN repair_order_id SET NOT NULL');
+
             return;
         }
 

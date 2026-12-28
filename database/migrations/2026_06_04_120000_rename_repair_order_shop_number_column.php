@@ -17,7 +17,7 @@ return new class extends Migration
             $table->dropUnique('ro_legacy_ark_ro_unique');
         });
 
-        if (Schema::getConnection()->getDriverName() === 'sqlite') {
+        if (in_array(Schema::getConnection()->getDriverName(), ['sqlite', 'pgsql'], true)) {
             Schema::table('repair_orders', function (Blueprint $table) {
                 $table->renameColumn('legacy_arksms_repair_order_id', 'repair_order_id');
             });
@@ -44,7 +44,7 @@ return new class extends Migration
             $table->dropUnique('ro_shop_number_unique');
         });
 
-        if (Schema::getConnection()->getDriverName() === 'sqlite') {
+        if (in_array(Schema::getConnection()->getDriverName(), ['sqlite', 'pgsql'], true)) {
             Schema::table('repair_orders', function (Blueprint $table) {
                 $table->renameColumn('repair_order_id', 'legacy_arksms_repair_order_id');
             });

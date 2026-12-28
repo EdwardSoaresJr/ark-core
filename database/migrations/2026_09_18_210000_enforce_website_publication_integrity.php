@@ -34,6 +34,12 @@ return new class extends Migration
             return;
         }
 
+        if (Schema::getConnection()->getDriverName() === 'pgsql') {
+            DB::statement('CREATE UNIQUE INDEX website_pub_one_current ON website_publications (website_site_id) WHERE is_current');
+
+            return;
+        }
+
         // MySQL 8.4 error 1215: a stored generated column cannot reference
         // website_site_id while that column's foreign key exists.
         $expression = 'CASE WHEN is_current <> 0 THEN website_site_id ELSE NULL END';
@@ -60,6 +66,10 @@ return new class extends Migration
     private function hasIndex(string $table, string $index): bool
     {
         $connection = Schema::getConnection();
+
+        if ($connection->getDriverName() === 'pgsql') {
+            return Schema::hasIndex($table, $index);
+        }
 
         if ($connection->getDriverName() === 'sqlite') {
             return $connection->select(
