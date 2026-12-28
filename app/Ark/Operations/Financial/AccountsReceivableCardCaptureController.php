@@ -6,6 +6,7 @@ use App\Ark\Operations\Customers\Customer;
 use App\Ark\Operations\Payments\Capture\PaymentCaptureAttemptStatus;
 use App\Ark\Operations\Payments\Capture\PaymentCaptureMethod;
 use App\Ark\Operations\Payments\CardPresentCaptureProjection;
+use App\Ark\Operations\RepairOrders\RepairOrderPaymentPaidAt;
 use App\Ark\Operations\RepairOrders\WorksheetMutationIdempotency;
 use App\Ark\Runtime\Authorization\ArkCapability;
 use App\Http\Controllers\Controller;
@@ -48,7 +49,7 @@ final class AccountsReceivableCardCaptureController extends Controller
             'capture_method' => ['required', Rule::in($allowedMethods)],
             'source_token' => ['nullable', 'string', 'max:191'],
             'device_ref' => ['nullable', 'string', 'max:191'],
-            'paid_at' => ['nullable', 'date', 'before_or_equal:today'],
+            'paid_at' => ['nullable', 'date', 'before_or_equal:'.RepairOrderPaymentPaidAt::shopTodayDate()],
             'reference' => ['nullable', 'string', 'max:128'],
             'disposition' => ['nullable', Rule::in(array_map(
                 fn (OverpaymentDisposition $disposition): string => $disposition->value,

@@ -29,7 +29,7 @@ class RepairOrderDepositController
                 ManualPaymentMethods::keys(),
             ))],
             'reference' => ['nullable', 'string', 'max:255'],
-            'paid_at' => ['nullable', 'date', 'before_or_equal:today'],
+            'paid_at' => ['nullable', 'date', 'before_or_equal:'.RepairOrderPaymentPaidAt::shopTodayDate()],
             'deposit_confirmed' => ['accepted'],
             FinancialSubmissionIntentGate::FIELD => ['required', 'uuid'],
         ], [

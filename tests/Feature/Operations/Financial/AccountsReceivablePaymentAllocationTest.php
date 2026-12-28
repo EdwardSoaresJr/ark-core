@@ -15,6 +15,7 @@ use App\Ark\Operations\RepairOrders\Status\RepairOrderStatusCatalogDefaults;
 use App\Ark\Runtime\Authorization\ArkRole;
 use App\Models\User;
 use Database\Seeders\ArkAuthorizationSeeder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 beforeEach(function () {
@@ -414,4 +415,52 @@ test('receive payment form posts a multi-invoice allocation through the AR UI', 
 
     expect(app(BalanceDueCalculator::class)->forRepairOrder($roA->fresh())->balanceDueCents)->toBe(0)
         ->and(app(BalanceDueCalculator::class)->forRepairOrder($roB->fresh())->balanceDueCents)->toBe(0);
+});
+
+test('receive payment defaults and rejects paid-on dates using the shop day after UTC midnight', function () {
+    Carbon::setTestNow(Carbon::parse('2026-12-28 00:59:00', 'UTC'));
+
+    try {
+        [$repairOrder, $invoice] = arOnAccountInvoiceForCustomer();
+        $customer = $repairOrder->customer;
+
+        $this->get(route('operations.financials.accounts-receivable.receive-payment.create', $customer))
+            ->assertOk()
+            ->assertSee('value="2026-12-27"', false)
+            ->assertSee('max="2026-12-27"', false)
+            ->assertDontSee('value="2026-12-28"', false)
+            ->assertDontSee('max="2026-12-28"', false);
+
+        $this->from(route('operations.financials.accounts-receivable.receive-payment.create', $customer))
+            ->post(route('operations.financials.accounts-receivable.receive-payment.store', $customer), [
+                'amount' => '150.00',
+                'payment_method' => PaymentMethod::Cash->value,
+                'paid_at' => '2026-12-28',
+                'reference' => 'QA shop-day tomorrow',
+                \App\Ark\Operations\RepairOrders\WorksheetMutationIdempotency::FIELD => (string) Str::uuid(),
+                'allocations' => [
+                    ['invoice_id' => $invoice->id, 'selected' => '1', 'amount' => '150.00'],
+                ],
+            ])
+            ->assertSessionHasErrors('paid_at');
+
+        $this->post(route('operations.financials.accounts-receivable.receive-payment.store', $customer), [
+            'amount' => '150.00',
+            'payment_method' => PaymentMethod::Cash->value,
+            'paid_at' => '2026-12-27',
+            'reference' => 'QA shop-day today',
+            \App\Ark\Operations\RepairOrders\WorksheetMutationIdempotency::FIELD => (string) Str::uuid(),
+            'allocations' => [
+                ['invoice_id' => $invoice->id, 'selected' => '1', 'amount' => '150.00'],
+            ],
+        ])->assertRedirect(route('operations.financials.accounts-receivable.customer', $customer));
+
+        $receipt = CustomerPaymentReceipt::query()->where('reference', 'QA shop-day today')->sole();
+        $expected = \App\Ark\Operations\RepairOrders\RepairOrderPaymentPaidAt::fromDateInput('2026-12-27');
+
+        expect($receipt->recorded_at?->equalTo($expected))->toBeTrue()
+            ->and(app(BalanceDueCalculator::class)->forRepairOrder($repairOrder->fresh())->balanceDueCents)->toBe(0);
+    } finally {
+        Carbon::setTestNow();
+    }
 });
