@@ -14,6 +14,11 @@ use Database\Seeders\ArkAuthorizationSeeder;
 use Illuminate\Support\Facades\Http;
 
 test('stock core runs the shop without saas, twilio, or platform', function () {
+    require_once __DIR__.'/../../Support/StandaloneCoreRunner.php';
+    if (runStandaloneCoreTestIfOverlaid($this, __FILE__, 'stock core runs the shop without saas, twilio, or platform')) {
+        return;
+    }
+
     Http::fake();
 
     expect(class_exists('Ark\\Saas\\SaasServiceProvider'))->toBeFalse()

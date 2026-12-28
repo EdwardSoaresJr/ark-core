@@ -134,7 +134,7 @@ test('RO header mileage In and Out are single whole-area buttons with no nested 
         // The label is inside the button, so the label text, the value and the empty "-" all open the editor.
         expect(trim($button->getElementsByTagName('span')->item(0)->textContent))->toBe($label)
             ->and($button->getElementsByTagName('span')->length)->toBe(2)
-            ->and($button->getAttribute('aria-label'))->toBe('Edit mileage '.$key)
+            ->and($button->getAttribute('aria-label'))->toBe('Edit Mileage '.$label)
             ->and($button->getAttribute('@click'))->toBe('open'.ucfirst($key).'()')
             // No nested interactive controls.
             ->and($xpath->query('.//button|.//input|.//a|.//select', $button)->length)->toBe(0)
