@@ -100,7 +100,11 @@ final class UpdateRepairOrderLine
                 $pricingAttributes['part_cost_cents'] ?? null,
                 (int) ($pricingAttributes['unit_price_cents'] ?? 0),
                 filter_var($data['confirm_fitment'] ?? false, FILTER_VALIDATE_BOOLEAN),
-                filter_var($data['intentional_zero_sell'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                SyncLinePricingReadiness::intentionalZeroSellForPart(
+                    $validated['part_source'] ?? $data['part_source'] ?? $line->part_source,
+                    (int) ($pricingAttributes['unit_price_cents'] ?? 0),
+                    filter_var($data['intentional_zero_sell'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                ),
                 filter_var($data['cost_is_estimated'] ?? false, FILTER_VALIDATE_BOOLEAN),
                 [
                     'previous_quantity' => $prior['quantity'] ?? $line->quantity,

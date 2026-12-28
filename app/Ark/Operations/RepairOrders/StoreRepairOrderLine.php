@@ -81,7 +81,11 @@ final class StoreRepairOrderLine
                 array_key_exists('unit_price', $validated) || array_key_exists('unit_price_cents', $pricingAttributes)
                     ? (int) ($pricingAttributes['unit_price_cents'] ?? 0)
                     : null,
-                filter_var($data['intentional_zero_sell'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                SyncLinePricingReadiness::intentionalZeroSellForPart(
+                    $validated['part_source'] ?? $data['part_source'] ?? null,
+                    (int) ($pricingAttributes['unit_price_cents'] ?? 0),
+                    filter_var($data['intentional_zero_sell'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                ),
                 filter_var($data['cost_is_estimated'] ?? false, FILTER_VALIDATE_BOOLEAN),
             )
             : [

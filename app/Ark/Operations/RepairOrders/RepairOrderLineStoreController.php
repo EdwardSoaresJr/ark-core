@@ -59,6 +59,26 @@ class RepairOrderLineStoreController
         $this->authorizePricingAuthority($request, $pricingAttributes);
 
         $quantity = $pricingAttributes['quantity'] ?? $data['quantity'];
+        $readiness = $lineType->isPart()
+            ? app(SyncLinePricingReadiness::class)->attributesForNewPart(
+                $pricingAttributes['part_cost_cents'] ?? null,
+                array_key_exists('unit_price', $data) || array_key_exists('unit_price_cents', $pricingAttributes)
+                    ? (int) ($pricingAttributes['unit_price_cents'] ?? 0)
+                    : null,
+                SyncLinePricingReadiness::intentionalZeroSellForPart(
+                    $data['part_source'] ?? null,
+                    (int) ($pricingAttributes['unit_price_cents'] ?? 0),
+                    $request->boolean('intentional_zero_sell'),
+                ),
+                $request->boolean('cost_is_estimated'),
+            )
+            : [
+                'acquisition_cost_basis' => AcquisitionCostBasis::NotApplicable->value,
+                'selling_price_basis' => SellingPriceBasis::Established->value,
+                'fitment_status' => FitmentStatus::NotApplicable->value,
+                'unknown_cost_acknowledged_at' => null,
+                'unknown_cost_acknowledged_by_user_id' => null,
+            ];
         $explicitCustomerDescription = $lineType->isPart()
             ? ($data['customer_description'] ?? null)
             : null;
@@ -97,6 +117,7 @@ class RepairOrderLineStoreController
             'vendor_name' => $pricingAttributes['vendor_name'],
             'part_number' => $pricingAttributes['part_number'],
             'sourcing_notes' => $pricingAttributes['sourcing_notes'],
+            ...$readiness,
             ...RepairOrderLinePartMetadata::persistenceAttributes($data, $lineType->isPart()),
             'procurement_state' => RepairOrderLinePartMetadata::initialProcurementState($data, $lineType->isPart()),
             ...$lineType->isPart()
