@@ -120,7 +120,7 @@ test('inbox timeline shows the appointment request before the acknowledgement te
         ->assertSeeInOrder([
             'Your verification code is 100200',
             'Appointment request',
-            'Preferred visit:',
+            'Preferred Visit:',
             'Monday, October 5 · Morning',
             'Vehicle:',
             '2004 Toyota Corolla',

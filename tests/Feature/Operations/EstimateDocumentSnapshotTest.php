@@ -237,8 +237,8 @@ test('estimate pdf identity band shows repair order mileage in and out', functio
     ])->render();
 
     expect($identityHtml)
-        ->toContain('Mileage in: 165,604')
-        ->toContain('Mileage out: 165,892')
+        ->toContain('Mileage In: 165,604')
+        ->toContain('Mileage Out: 165,892')
         ->not->toContain('Mileage: 165,604 / 165,892');
 });
 

@@ -1683,7 +1683,7 @@ function nextIntakeTabTitle() {
 function intakeOpenSubtitle(route) {
     const search = route.includes('?') ? route.slice(route.indexOf('?')) : '';
 
-    return hasIncomingCallPhoneParam(search) ? 'Incoming call' : 'Recognize customer';
+    return hasIncomingCallPhoneParam(search) ? 'Incoming Call' : 'Recognize Customer';
 }
 
 function resolveIntakeWorkspaceKey(workspaceId = null) {

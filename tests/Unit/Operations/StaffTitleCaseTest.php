@@ -4,6 +4,12 @@ test('staff labels use the corrected Title Case', function (string $path, array 
     $source = file_get_contents(dirname(__DIR__, 3).'/'.$path);
     expect($source)->toBeString();
 
+    // Inspection category names are stored matching values, separate from display labels.
+    if ($path === 'app/Ark/Operations/Inspections/InspectionPhysicalSectionMap.php') {
+        expect($source)->toContain("'categories' => ['Rear axle']");
+        $source = str_replace("'categories' => ['Rear axle']", '', $source);
+    }
+
     foreach ($labels as [$previous, $expected]) {
         expect($source)->toContain($expected);
         foreach (["'", '"', '>'] as $open) {

@@ -169,8 +169,8 @@ final class MobileVehicleWorkspaceProjection
             : 'No open work on this vehicle';
 
         $nextLabel = $primaryOpen !== null
-            ? 'Open repair order'
-            : ($customer !== null ? 'Start repair order' : 'Vehicle');
+            ? 'Open Repair Order'
+            : ($customer !== null ? 'Start Repair Order' : 'Vehicle');
 
         return [
             'current_situation' => $situation,

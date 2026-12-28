@@ -168,8 +168,8 @@ test('operational sheets always show mileage capture fields with verify when val
         ->toContain('mileage-capture-value">165,604</p>')
         ->toContain('mileage-capture-value">165,892</p>')
         ->toContain('class="mileage-capture-verify"')
-        ->toContain('Mileage in: 165,604')
-        ->toContain('Mileage out: 165,892')
+        ->toContain('Mileage In: 165,604')
+        ->toContain('Mileage Out: 165,892')
         ->not->toContain('Mileage: 165,604 / 165,892');
 });
 
