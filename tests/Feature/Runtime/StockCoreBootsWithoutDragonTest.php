@@ -3,7 +3,7 @@
 use Illuminate\Support\Facades\Route;
 
 test('stock core boots without dragon providers or routes', function () {
-    require_once __DIR__.'/../../Support/StandaloneCoreTest.php';
+    require_once __DIR__.'/../../Support/StandaloneCoreRunner.php';
     if (runStandaloneCoreTestIfOverlaid($this, __FILE__, 'stock core boots without dragon providers or routes')) {
         return;
     }
