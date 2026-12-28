@@ -315,7 +315,7 @@ test('G: existing threads attached to the wrong customer are reported, repaired 
         ->sortByDesc(fn ($file): int => $file->getMTime())
         ->first();
 
-    $this->artisan('ark:documents:repair-email-recipients --rollback='.$backup->getPathname())->assertSuccessful();
+    $this->artisan('ark:documents:repair-email-recipients --rollback='.str_replace('\\', '/', $backup->getPathname()))->assertSuccessful();
 
     expect(linkedTo($legacy, $customer))->toBeTrue()
         ->and(lane($legacy))->toBe('needs')
