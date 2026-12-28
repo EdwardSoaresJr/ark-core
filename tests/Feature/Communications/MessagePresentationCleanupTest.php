@@ -365,3 +365,10 @@ test('fabric delivery mirror advances statuses and rejects stale or unknown valu
     $unknown = $send('carrier_magic');
     expect($unknown['ok'] ?? true)->toBeFalse();
 });
+
+test('call timeline uses Title Case for the voicemail transcript label', function (): void {
+    $source = file_get_contents(resource_path('views/operations/timeline/partials/call-event-bubble.blade.php'));
+
+    expect($source)->toContain('Voicemail Transcript')
+        ->not->toContain('Voicemail transcript');
+});

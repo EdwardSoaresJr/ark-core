@@ -319,9 +319,6 @@ test('staff labels use the corrected Title Case', function (string $path, array 
         ['Printers & labels', 'Printers & Labels'],
         ['Runtime health', 'Runtime Health'],
     ]],
-    'resources/views/operations/timeline/partials/call-event-bubble.blade.php' => ['resources/views/operations/timeline/partials/call-event-bubble.blade.php', [
-        ['Voicemail transcript', 'Voicemail Transcript'],
-    ]],
     'resources/views/operations/timeline/partials/event-bubble.blade.php' => ['resources/views/operations/timeline/partials/event-bubble.blade.php', [
         ['Delivery details', 'Delivery Details'],
         ['Technical details', 'Technical Details'],
