@@ -118,7 +118,7 @@ final class WorkspaceTabSupport
             $customer = Customer::query()->find($customerId);
 
             if ($customer === null) {
-                return 'Recognize customer';
+                return 'Recognize Customer';
             }
 
             if ($vehicleId) {
@@ -146,7 +146,7 @@ final class WorkspaceTabSupport
             return 'Search: '.$trimmed;
         }
 
-        return 'Recognize customer';
+        return 'Recognize Customer';
     }
 
     /**

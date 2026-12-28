@@ -6,7 +6,7 @@
         layout="fluid"
         title="Check In"
         subtitle="Recognize customer and vehicle, capture why they're here, open the RO."
-        actions-label="Check in Navigation"
+        actions-label="Check-In Navigation"
     >
         <x-slot:actions>
             <x-tabler.page-action :href="route('operations.workboard')" icon="layout-grid" label="Operations" />

@@ -78,7 +78,7 @@ final class WaitingPartsBriefingRule implements BriefingRule
                     ),
                 ],
                 actionUrl: route('operations.repair-orders.show', $repairOrder),
-                actionLabel: 'Open repair order',
+                actionLabel: 'Open Repair Order',
                 repairOrderId: $repairOrder->repair_order_id,
                 customerId: $repairOrder->customer_id,
             );

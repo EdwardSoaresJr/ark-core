@@ -4,7 +4,7 @@
 
     $identity = $identity ?? App\Ark\Operations\RepairOrders\OperationalIdentityPresenter::forRepairOrder($repairOrder);
     $visitMode = RepairOrderVisitMode::fromRepairOrder($repairOrder);
-    $mileageLineLabels = ['Mileage', 'Mileage in', 'Mileage out'];
+    $mileageLineLabels = ['Mileage', 'Mileage In', 'Mileage Out', 'Mileage in', 'Mileage out'];
     $canEditMileage = $identityVariant === 'staff'
         && isset($repairOrder)
         && auth()->user()?->can(ArkCapability::RepairOrdersManage->value);
@@ -89,7 +89,7 @@
                     <a href="{{ $scheduleFromRoHref }}" class="ops-page-link shrink-0 text-[11px]">Schedule Follow-Up</a>
                 @endif
                 @if (! empty($newRoFromExistingHref))
-                    <a href="{{ $newRoFromExistingHref }}" class="ops-page-link shrink-0 text-[11px]" title="Open another repair order for this customer and vehicle">Create RO</a>
+                    <a href="{{ $newRoFromExistingHref }}" class="ops-page-link shrink-0 text-[11px]" title="Open Another Repair Order for This Customer and Vehicle">Create RO</a>
                 @endif
             </div>
             @if ($identityVariant === 'staff' && isset($repairOrder) && $repairOrder->customerIdentityPressure()->showsChip())

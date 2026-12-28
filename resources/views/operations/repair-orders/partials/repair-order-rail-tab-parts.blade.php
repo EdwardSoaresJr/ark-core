@@ -130,7 +130,7 @@
                     class="btn btn-link btn-sm px-0 mt-1"
                     @click="window.arkPrintPartsLabelsBatch(@js($linePrintUrls), $event.currentTarget)"
                 >
-                    {{ $stickerCount > 1 ? 'Print labels' : 'Print label' }}
+                    {{ $stickerCount > 1 ? 'Print Labels' : 'Print Label' }}
                     @if ($stickerCount > 1)
                         <span class="text-secondary ms-1">({{ $stickerCount }})</span>
                     @endif

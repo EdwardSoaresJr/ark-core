@@ -173,12 +173,12 @@ test('work surface customer decision rows expose follow up and task quick add on
         ->get(route('operations.work.queue', 'decisions'))
         ->assertOk()
         ->assertSee('data-work-item-quick-add-form', false)
-        ->assertSee('Save follow-up', false)
-        ->assertSee('Save task', false)
+        ->assertSee('Save Follow-Up', false)
+        ->assertSee('Save Task', false)
         ->assertSee('data-work-item-quick-add-cancel', false)
         ->assertSee('Save Schedule', false)
         ->assertSee('Schedule · Ben Trainee', false)
-        ->assertSee('Follow-up · Ben Trainee', false);
+        ->assertSee('Follow-Up · Ben Trainee', false);
 });
 
 test('follow ups and tasks are visible shop wide with assigned advisor label', function () {
@@ -398,7 +398,7 @@ test('work surface bands link to full page queues', function () {
         ->get(route('operations.work.queue', 'tasks'))
         ->assertOk()
         ->assertSee('Order shop towels')
-        ->assertSee('Add task', false);
+        ->assertSee('Add Task', false);
 
     $this->actingAs($advisor)
         ->get(route('operations.work.queue', 'decisions'))

@@ -579,7 +579,7 @@ test('concern warranty control is on the repair order worksheet', function () {
         ->assertOk()
         ->assertSee('data-concern-warranty-choices', false)
         ->assertSee('Effective Warranty', false)
-        ->assertSee('Override for this concern', false)
+        ->assertSee('Override for This Concern', false)
         ->assertSee('Save Concern Warranty', false);
 });
 

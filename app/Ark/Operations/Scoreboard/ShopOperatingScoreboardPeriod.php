@@ -14,11 +14,11 @@ final class ShopOperatingScoreboardPeriod
     {
         return [
             ['key' => 'today', 'label' => 'Today'],
-            ['key' => 'this_week', 'label' => 'This week'],
-            ['key' => 'last_7', 'label' => 'Last 7 days'],
-            ['key' => 'this_month', 'label' => 'This month'],
-            ['key' => 'last_30', 'label' => 'Last 30 days'],
-            ['key' => 'last_90', 'label' => 'Last 90 days'],
+            ['key' => 'this_week', 'label' => 'This Week'],
+            ['key' => 'last_7', 'label' => 'Last 7 Days'],
+            ['key' => 'this_month', 'label' => 'This Month'],
+            ['key' => 'last_30', 'label' => 'Last 30 Days'],
+            ['key' => 'last_90', 'label' => 'Last 90 Days'],
         ];
     }
 
@@ -43,9 +43,9 @@ final class ShopOperatingScoreboardPeriod
         [$start, $end, $previousStart, $previousEnd, $label, $previousLabel] = match ($key) {
             'today' => self::today($now),
             'this_week' => self::thisWeek($now),
-            'last_7' => self::rollingDays($now, 7, 'Last 7 days', 'Prior 7 days'),
-            'last_30' => self::rollingDays($now, 30, 'Last 30 days', 'Prior 30 days'),
-            'last_90' => self::rollingDays($now, 90, 'Last 90 days', 'Prior 90 days'),
+            'last_7' => self::rollingDays($now, 7, 'Last 7 Days', 'Prior 7 Days'),
+            'last_30' => self::rollingDays($now, 30, 'Last 30 Days', 'Prior 30 Days'),
+            'last_90' => self::rollingDays($now, 90, 'Last 90 Days', 'Prior 90 Days'),
             default => self::thisMonth($now),
         };
 
@@ -84,7 +84,7 @@ final class ShopOperatingScoreboardPeriod
         $previousStart = $start->copy()->subWeek();
         $previousEnd = $previousStart->copy()->addDays($elapsed)->endOfDay();
 
-        return [$start, $now->copy(), $previousStart, $previousEnd, 'This week', 'Prior week'];
+        return [$start, $now->copy(), $previousStart, $previousEnd, 'This Week', 'Prior Week'];
     }
 
     /**
@@ -96,7 +96,7 @@ final class ShopOperatingScoreboardPeriod
         $previousStart = $start->copy()->subMonth()->startOfMonth();
         $previousEnd = $previousStart->copy()->day(min($now->day, $previousStart->daysInMonth))->endOfDay();
 
-        return [$start, $now->copy(), $previousStart, $previousEnd, 'This month', 'Prior month to date'];
+        return [$start, $now->copy(), $previousStart, $previousEnd, 'This Month', 'Prior Month to Date'];
     }
 
     /**

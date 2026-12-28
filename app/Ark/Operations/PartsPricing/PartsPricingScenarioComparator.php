@@ -110,7 +110,7 @@ class PartsPricingScenarioComparator
             $lines,
             $active,
             $fluids,
-            label: 'Actual historical selling prices',
+            label: 'Actual Historical Selling Prices',
             mode: 'historical',
             commodityMatrices: null,
             options: ['includeLow' => $includeLow, 'repriceOverrides' => $repriceOverrides, 'applyCategoryPolicies' => false],
@@ -120,7 +120,7 @@ class PartsPricingScenarioComparator
             $lines,
             $matrixScenario,
             $fluids,
-            label: 'Currently active Parts Matrix',
+            label: 'Currently Active Parts Matrix',
             mode: 'matrix',
             commodityMatrices: null,
             options: $shared,
@@ -135,7 +135,7 @@ class PartsPricingScenarioComparator
             ];
             $scenarios['progressive_with_commodities'] = [
                 'ok' => false,
-                'label' => 'Category pricing strategy',
+                'label' => 'Category Pricing Strategy',
                 'message' => $progressiveErrors[0],
             ];
             $scenarios['category_strategy'] = $scenarios['progressive_with_commodities'];
@@ -155,7 +155,7 @@ class PartsPricingScenarioComparator
                 $lines,
                 $progressive,
                 $fluids,
-                label: 'Category pricing strategy',
+                label: 'Category Pricing Strategy',
                 mode: 'category',
                 commodityMatrices: null,
                 options: $draftShared,
@@ -167,7 +167,7 @@ class PartsPricingScenarioComparator
                 $lines,
                 $progressive,
                 $fluids,
-                label: 'Category pricing strategy preserving historical manual overrides',
+                label: 'Category Pricing Strategy Preserving Historical Manual Overrides',
                 mode: 'category',
                 commodityMatrices: null,
                 options: $preserveShared,
@@ -178,7 +178,7 @@ class PartsPricingScenarioComparator
         if ($targetErrors !== []) {
             $scenarios['target_gross_margin'] = [
                 'ok' => false,
-                'label' => 'Target Gross Margin pricing',
+                'label' => 'Target Gross Margin Pricing',
                 'message' => $targetErrors[0],
             ];
         } else {
@@ -186,7 +186,7 @@ class PartsPricingScenarioComparator
                 $lines,
                 $targetMarginScenario,
                 $fluids,
-                label: 'Target Gross Margin pricing',
+                label: 'Target Gross Margin Pricing',
                 mode: 'matrix',
                 commodityMatrices: null,
                 options: ['includeLow' => $includeLow, 'repriceOverrides' => $repriceOverrides, 'applyCategoryPolicies' => false],
@@ -215,7 +215,7 @@ class PartsPricingScenarioComparator
                 $lines,
                 $adjusted,
                 $fluids,
-                label: 'Category pricing strategy adjusted toward a '.$blendedTarget.'% blended margin target',
+                label: 'Category Pricing Strategy Adjusted Toward a '.$blendedTarget.'% Blended Margin Target',
                 mode: 'category',
                 commodityMatrices: null,
                 options: $draftShared,
@@ -234,7 +234,7 @@ class PartsPricingScenarioComparator
         } else {
             $scenarios['progressive_toward_target'] = [
                 'ok' => false,
-                'label' => 'Hybrid Progressive Pricing adjusted toward a blended margin target',
+                'label' => 'Hybrid Progressive Pricing Adjusted Toward a Blended Margin Target',
                 'message' => $recommend['message'] ?? 'Recommendation unavailable for this population.',
             ];
         }
@@ -244,7 +244,7 @@ class PartsPricingScenarioComparator
             $lines,
             $active,
             $fluids,
-            label: 'Active pricing',
+            label: 'Active Pricing',
             mode: 'matrix',
             commodityMatrices: null,
             options: ['includeLow' => $includeLow, 'repriceOverrides' => $repriceOverrides, 'applyCategoryPolicies' => true, 'categoryPolicies' => $activeCategoryPolicies],

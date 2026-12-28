@@ -56,7 +56,7 @@
         </div>
     </div>
 
-    <div class="hr-text">Worksheet notes</div>
+    <div class="hr-text">Worksheet Notes</div>
     <div style="max-width: 32rem">
         @php
             $noteDefaults = \App\Ark\Operations\RepairOrders\NoteAudience::defaultsFromShop();

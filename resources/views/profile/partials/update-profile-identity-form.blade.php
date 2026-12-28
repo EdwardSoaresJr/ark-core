@@ -24,7 +24,7 @@
         </div>
 
         <div class="mb-3">
-            <label for="phone" class="form-label">{{ __('Cell phone') }}</label>
+            <label for="phone" class="form-label">{{ __('Cell Phone') }}</label>
             <input id="phone" name="phone" type="text" @class(['form-control', 'is-invalid' => $errors->has('phone')]) value="{{ old('phone', $user->phone) }}" autocomplete="tel" placeholder="(719) 555-0100">
             @foreach ($errors->get('phone') as $message)
                 <div class="invalid-feedback">{{ $message }}</div>

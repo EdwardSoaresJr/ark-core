@@ -18,7 +18,7 @@
                     'count' => $taskBandCount,
                     'queue' => 'tasks',
                     'compact' => true,
-                    'addLabel' => 'Add task',
+                    'addLabel' => 'Add Task',
                     'addStoreRoute' => route('operations.work.tasks.store'),
                 ])
 
@@ -37,7 +37,7 @@
                     'subtitle' => $followUpOverdueCount > 0
                         ? $followUpOverdueCount.' overdue'.(filled($followUpOverdueOpportunity) ? ' · '.$followUpOverdueOpportunity : '')
                         : null,
-                    'addLabel' => 'Add follow-up',
+                    'addLabel' => 'Add Follow-Up',
                     'addStoreRoute' => route('operations.work.follow-ups.store'),
                 ])
 

@@ -58,7 +58,7 @@
         {!! $hidden($pinPersonal ? 'unpin_personal' : 'pin_personal') !!}
         <button type="submit" class="dropdown-item">
             <x-tabler.icon name="pin" class="me-2" />
-            {{ $pinPersonal ? 'Unpin for me' : 'Pin for me' }}
+            {{ $pinPersonal ? 'Unpin for Me' : 'Pin for Me' }}
         </button>
     </form>
 @endif
@@ -69,7 +69,7 @@
         {!! $hidden($pinShop ? 'unpin_shop' : 'pin_shop') !!}
         <button type="submit" class="dropdown-item">
             <x-tabler.icon name="pin" class="me-2" />
-            {{ $pinShop ? 'Unpin for shop' : 'Pin for shop' }}
+            {{ $pinShop ? 'Unpin for Shop' : 'Pin for Shop' }}
         </button>
     </form>
 @endif

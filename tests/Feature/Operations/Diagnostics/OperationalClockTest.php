@@ -49,7 +49,7 @@ test('settings runtime health section renders operational clock strip', function
     $this->actingAs($user)
         ->get(route('operations.settings.shop.edit', ['section' => 'runtime-health']))
         ->assertOk()
-        ->assertSee('Runtime health', false)
+        ->assertSee('Runtime Health', false)
         ->assertSee('data-runtime-operational-clock', false)
         ->assertSee('x-data="arkOperationalClock(', false)
         ->assertSee('x-text="serverUtc"', false)

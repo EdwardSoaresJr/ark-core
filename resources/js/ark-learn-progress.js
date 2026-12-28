@@ -110,7 +110,7 @@ export function arkLearnProgress(config = {}) {
                 this.headings = [{
                     key: 'article',
                     index: 0,
-                    label: 'Full guide',
+                    label: 'Full Guide',
                     element: prose,
                     reached: this.reachedCheckpointKeys.includes('article'),
                 }];

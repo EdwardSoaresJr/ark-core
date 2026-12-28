@@ -90,7 +90,7 @@ final class RepairOrderEstimateInstrumentProjection
                     'tone' => $procurement['tone'],
                     'meter_percent' => $procurement['meter_percent'],
                     'inspect' => [
-                        'title' => 'Parts procurement',
+                        'title' => 'Parts Procurement',
                         'items' => $procurement['items'],
                         'footer' => $procurement['footer'],
                     ],
@@ -129,7 +129,7 @@ final class RepairOrderEstimateInstrumentProjection
                     'tone' => $approval['tone'],
                     'meter_percent' => $approval['percent'],
                     'inspect' => [
-                        'title' => 'Customer approval',
+                        'title' => 'Customer Approval',
                         'items' => $approval['items'],
                         'footer' => $approval['footer'],
                     ],
@@ -614,7 +614,7 @@ final class RepairOrderEstimateInstrumentProjection
         }
 
         return [
-            'title' => 'Repair order profitability',
+            'title' => 'Repair Order Profitability',
             'items' => $items,
             'footer' => implode(' ', $footerParts),
         ];

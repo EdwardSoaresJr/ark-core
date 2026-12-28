@@ -27,7 +27,7 @@
     }
 
     $queuePageTone = str_replace('ops-home-band--', '', $work_queue->bandClass());
-    $addLabel = $work_queue === \App\Ark\Operations\Work\WorkQueue::Tasks ? 'Add task' : ($work_queue === \App\Ark\Operations\Work\WorkQueue::FollowUps ? 'Add follow-up' : null);
+    $addLabel = $work_queue === \App\Ark\Operations\Work\WorkQueue::Tasks ? 'Add Task' : ($work_queue === \App\Ark\Operations\Work\WorkQueue::FollowUps ? 'Add Follow-Up' : null);
     $addStoreRoute = match ($work_queue) {
         \App\Ark\Operations\Work\WorkQueue::Tasks => route('operations.work.tasks.store'),
         \App\Ark\Operations\Work\WorkQueue::FollowUps => route('operations.work.follow-ups.store'),

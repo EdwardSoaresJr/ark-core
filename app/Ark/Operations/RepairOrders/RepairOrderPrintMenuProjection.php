@@ -60,7 +60,7 @@ final readonly class RepairOrderPrintMenuProjection
 
         $items[] = self::item(
             key: 'check_in_sheet',
-            label: 'Check In sheet',
+            label: 'Check-In Sheet',
             href: route('operations.repair-orders.sheets.intake.pdf', $repairOrder),
             opensInNewTab: true,
         );
@@ -69,7 +69,7 @@ final readonly class RepairOrderPrintMenuProjection
         if ($techOwners->isEmpty()) {
             $items[] = self::item(
                 key: 'tech_sheet',
-                label: 'Tech sheet',
+                label: 'Tech Sheet',
                 href: route('operations.repair-orders.sheets.tech.pdf', $repairOrder),
                 opensInNewTab: true,
             );
@@ -77,7 +77,7 @@ final readonly class RepairOrderPrintMenuProjection
             foreach ($techOwners as $techOwner) {
                 $items[] = self::item(
                     key: 'tech_sheet_'.$techOwner->id,
-                    label: 'Tech sheet · '.$techOwner->name,
+                    label: 'Tech Sheet · '.$techOwner->name,
                     href: route('operations.repair-orders.sheets.tech.pdf', [$repairOrder, 'owner' => $techOwner->id]),
                     opensInNewTab: true,
                 );

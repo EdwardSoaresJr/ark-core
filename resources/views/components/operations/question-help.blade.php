@@ -3,7 +3,7 @@
     'label' => 'Help',
     'title' => null,
     'learnMore' => null,
-    'learnMoreLabel' => 'Learn more',
+    'learnMoreLabel' => 'Learn More',
 ])
 
 @php

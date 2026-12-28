@@ -149,7 +149,7 @@ test('print dropdown still renders on the canonical repair order', function () {
         ->assertOk()
         ->assertSee('data-ro-print-menu', false)
         ->assertSee('data-bs-toggle="dropdown"', false)
-        ->assertSee('Check In sheet', false)
+        ->assertSee('Check-In Sheet', false)
         ->assertSee('Estimate PDF', false);
 });
 

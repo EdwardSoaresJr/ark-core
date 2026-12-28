@@ -118,8 +118,8 @@
                         {{ (int) $starter['used'] }} of {{ (int) $starter['limit'] }} included Cloud-enabled repair orders used this month.
                     </div>
                     <ul class="mt-2 mb-0 ps-3" style="list-style: disc">
-                        <li>Estimate delivery</li>
-                        <li>Final invoice delivery</li>
+                        <li>Estimate Delivery</li>
+                        <li>Final Invoice Delivery</li>
                         <li>Essential Delivery</li>
                     </ul>
                 </div>

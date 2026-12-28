@@ -540,8 +540,8 @@ document.addEventListener('alpine:init', () => {
             this.addDialogName = '';
             this.addDialog = {
                 kind: 'work_type',
-                title: 'Add work type',
-                label: 'Work type name',
+                title: 'Add Work Type',
+                label: 'Work Type Name',
                 hint: 'Creates a selectable work type with rates for every billing class. Applies to new repair orders only.',
             };
         },
@@ -549,8 +549,8 @@ document.addEventListener('alpine:init', () => {
             this.addDialogName = '';
             this.addDialog = {
                 kind: 'billing_class',
-                title: 'Add billing class',
-                label: 'Billing class name',
+                title: 'Add Billing Class',
+                label: 'Billing Class Name',
                 hint: 'Creates one billing class: customer assignment, concern override, labor matrix column and commercial rules. Applies to new repair orders only.',
             };
         },

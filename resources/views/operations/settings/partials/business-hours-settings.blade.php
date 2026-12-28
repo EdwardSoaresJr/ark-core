@@ -23,7 +23,7 @@
         <div class="fw-medium mb-1">How Hours Relate</div>
         <ul class="mb-0 small">
             <li><strong>Business Hours</strong> (this page) — shop-owned public open/closed schedule and timezone. Phone open/closed routing follows these hours when voice is configured.</li>
-            <li><strong>Appointment scheduling</strong> — follows Business Hours by default; override under Appointments &amp; Setup when booking windows should differ.</li>
+            <li><strong>Appointment Scheduling</strong> — follows Business Hours by default; override under Appointments &amp; Setup when booking windows should differ.</li>
             <li><strong>Staff / technician schedules</strong> — individual availability stays under Staff and scheduling tools, not here.</li>
         </ul>
     </div>

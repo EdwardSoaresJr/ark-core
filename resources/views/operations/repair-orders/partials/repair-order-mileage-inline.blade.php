@@ -17,8 +17,8 @@
 --}}
 @php
     $fields = [
-        'in' => ['Studly' => 'In', 'label' => 'In', 'name' => 'Mileage in', 'display' => $displayIn, 'placeholder' => $legacyMileageIn ? number_format($legacyMileageIn) : null],
-        'out' => ['Studly' => 'Out', 'label' => 'Out', 'name' => 'Mileage out', 'display' => $displayOut, 'placeholder' => null],
+        'in' => ['Studly' => 'In', 'label' => 'In', 'name' => 'Mileage In', 'display' => $displayIn, 'placeholder' => $legacyMileageIn ? number_format($legacyMileageIn) : null],
+        'out' => ['Studly' => 'Out', 'label' => 'Out', 'name' => 'Mileage Out', 'display' => $displayOut, 'placeholder' => null],
     ];
 @endphp
 
@@ -63,8 +63,8 @@
                     x-show="!editing{{ $studly }}"
                     @click="open{{ $studly }}()"
                     class="{{ $triggerClass }}"
-                    aria-label="Edit {{ strtolower($field['name']) }}"
-                    :aria-label="'Edit {{ strtolower($field['name']) }}, ' + (display{{ $studly }}() === '-' ? 'not set' : display{{ $studly }}())"
+                    aria-label="Edit {{ $field['name'] }}"
+                    :aria-label="'Edit {{ $field['name'] }}, ' + (display{{ $studly }}() === '-' ? 'not set' : display{{ $studly }}())"
                     data-mileage-trigger="{{ $key }}"
                 >
                     <span class="{{ $labelClass }}">{{ $field['label'] }}</span>

@@ -252,7 +252,7 @@ final class MobileCustomerWorkspaceLayoutEngine
             return $primaryRo->communicationPostureLabel();
         }
 
-        return 'No open repair order';
+        return 'No Open Repair Order';
     }
 
     /**
@@ -262,7 +262,7 @@ final class MobileCustomerWorkspaceLayoutEngine
     private function replyAction(Customer $customer, User $viewer, array $context): array
     {
         $firstName = trim((string) $customer->first_name);
-        $label = $firstName !== '' ? "Reply to {$firstName}" : 'Reply to customer';
+        $label = $firstName !== '' ? "Reply to {$firstName}" : 'Reply to Customer';
 
         return [
             'label' => $label,
@@ -278,7 +278,7 @@ final class MobileCustomerWorkspaceLayoutEngine
     private function callAction(Customer $customer, ?RepairOrder $primaryRo, string $dialMethod): array
     {
         $firstName = trim((string) $customer->first_name);
-        $label = $firstName !== '' ? "Call {$firstName}" : 'Call customer';
+        $label = $firstName !== '' ? "Call {$firstName}" : 'Call Customer';
 
         return [
             'label' => $label,
@@ -296,7 +296,7 @@ final class MobileCustomerWorkspaceLayoutEngine
     private function checkInAction(Customer $customer, User $viewer, bool $canIntake): array
     {
         return [
-            'label' => 'Check In customer',
+            'label' => 'Check-In Customer',
             'key' => 'check_in',
             'enabled' => $canIntake,
             'params' => [
@@ -308,7 +308,7 @@ final class MobileCustomerWorkspaceLayoutEngine
     private function reviewPaymentAction(Customer $customer, ?RepairOrder $primaryRo): array
     {
         return [
-            'label' => $primaryRo !== null ? 'Open repair order' : 'Review customer timeline',
+            'label' => $primaryRo !== null ? 'Open Repair Order' : 'Review Customer Timeline',
             'key' => $primaryRo !== null ? 'open_repair_order' : 'review_timeline',
             'enabled' => true,
             'params' => array_filter([
@@ -321,7 +321,7 @@ final class MobileCustomerWorkspaceLayoutEngine
     private function openRepairOrderAction(?RepairOrder $primaryRo): array
     {
         return [
-            'label' => $primaryRo !== null ? 'Open repair order' : 'No open repair order',
+            'label' => $primaryRo !== null ? 'Open Repair Order' : 'No Open Repair Order',
             'key' => 'open_repair_order',
             'enabled' => $primaryRo !== null,
             'params' => array_filter([

@@ -6,11 +6,15 @@ use App\Ark\Operations\Parts\PartsTechHttpClient;
 
 function bindHostedPartsTechHttpClient(): void
 {
-    $path = dirname(base_path()).'/ark-saas/saas/src/Catalog/HostedPartsTechHttpClient.php';
-    if (! is_file($path)) {
+    require_once __DIR__.'/HostedDragon.php';
+
+    $client = '/src/Catalog/HostedPartsTechHttpClient.php';
+    $root = hostedDragonOverlayRoot($client);
+    if ($root === null) {
         test()->markTestSkipped('PartsTech HTTP is owned by ARK Shop.');
     }
 
+    $path = $root.$client;
     require_once $path;
     $launcher = dirname($path).'/HostedPartsTechCatalogLauncher.php';
     if (is_file($launcher)) {

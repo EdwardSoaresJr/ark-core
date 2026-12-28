@@ -506,7 +506,7 @@
                                             data-tax-profile-active-button
                                             data-tax-profile-key="{{ $profile['key'] }}"
                                         >
-                                            {{ $profile['is_active'] ? 'Deactivate profile' : 'Reactivate profile' }}
+                                            {{ $profile['is_active'] ? 'Deactivate Profile' : 'Reactivate Profile' }}
                                         </button>
                                     </div>
                                 @endunless

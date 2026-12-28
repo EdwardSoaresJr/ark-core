@@ -396,8 +396,8 @@ final class OperationalIdentityPresenter
         }
 
         return [
-            ['label' => 'Mileage in', 'value' => self::formatMileage($mileageIn)],
-            ['label' => 'Mileage out', 'value' => self::formatMileage($mileageOut)],
+            ['label' => 'Mileage In', 'value' => self::formatMileage($mileageIn)],
+            ['label' => 'Mileage Out', 'value' => self::formatMileage($mileageOut)],
         ];
     }
 
@@ -415,11 +415,11 @@ final class OperationalIdentityPresenter
 
         return [
             [
-                'label' => 'Mileage in',
+                'label' => 'Mileage In',
                 'value' => self::formatMileageDisplay($mileageIn),
             ],
             [
-                'label' => 'Mileage out',
+                'label' => 'Mileage Out',
                 'value' => self::formatMileageDisplay($mileageOut),
             ],
         ];
@@ -557,7 +557,7 @@ final class OperationalIdentityPresenter
         }
 
         return [
-            'label' => 'Reach via',
+            'label' => 'Reach Via',
             'value' => $preference->outreachLabel(),
             'href' => null,
         ];
