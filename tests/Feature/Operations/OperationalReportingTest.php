@@ -157,6 +157,32 @@ test('operational report surfaces pressure production financial mix and deferred
         ->assertSee('Closed Customer');
 });
 
+test('recent posts show posted times in the shop timezone', function () {
+    $this->seed(ArkAuthorizationSeeder::class);
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $technician = User::factory()->create(['name' => 'Tina Tech'])->assignRole(ArkRole::Technician->value);
+
+    $this->actingAs($advisor);
+    operationalReportingFixture($technician);
+
+    $postedAt = now();
+    $shopLabel = $postedAt->copy()->timezone('America/Denver')->format('M j, g:i A');
+    $utcLabel = $postedAt->copy()->timezone('UTC')->format('M j, g:i A');
+
+    expect($shopLabel)->not->toBe($utcLabel);
+
+    $this->get(route('operations.reports.operational', [
+        'from' => operationalReportingShopToday(),
+        'to' => operationalReportingShopToday(),
+        'tab' => 'financial',
+    ]))
+        ->assertOk()
+        ->assertSee('Recent Posts')
+        ->assertSee('Closed Customer')
+        ->assertSee('2020 Toyota Camry · '.$shopLabel, false)
+        ->assertDontSee('2020 Toyota Camry · '.$utcLabel, false);
+});
+
 test('sales closed excludes imported carryover opened before the report range', function () {
     $this->seed(ArkAuthorizationSeeder::class);
     $this->actingAs(User::factory()->create()->assignRole(ArkRole::Advisor->value));

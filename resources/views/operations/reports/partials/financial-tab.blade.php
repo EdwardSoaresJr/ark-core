@@ -77,7 +77,7 @@
                 <div class="d-flex align-items-start justify-content-between gap-3">
                     <div style="min-width: 0">
                         <div class="fw-bold text-truncate">#{{ $closure['repair_order_id'] }} · {{ $closure['customer'] }}</div>
-                        <div class="small text-secondary text-truncate mt-1">{{ $closure['vehicle'] }} · {{ $closure['closed_at']?->format('M j, g:i A') }}</div>
+                        <div class="small text-secondary text-truncate mt-1">{{ $closure['vehicle'] }} · {{ $closure['closed_at']?->timezone(config('app.display_timezone'))->format('M j, g:i A') }}</div>
                     </div>
                     <div class="fw-bold ark-money text-nowrap">{{ $closure['total'] }}</div>
                 </div>
