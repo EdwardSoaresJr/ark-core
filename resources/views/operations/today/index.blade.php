@@ -142,7 +142,6 @@
                 <div>
                     <p class="ark-shop-dashboard__shop">{{ $board['shop_name'] ?? 'Shop' }}</p>
                     <h1 class="ark-shop-dashboard__title">Shop Dashboard</h1>
-                    <p class="ark-shop-dashboard__setup" id="ark-dashboard-setup" hidden></p>
                 </div>
                 <div class="ark-shop-dashboard__actions">
                     <a class="btn btn-outline-secondary" href="{{ $board['schedule_url'] ?? route('operations.schedule') }}">
@@ -162,6 +161,7 @@
                 </div>
             </header>
             @include('operations.dashboard.tabs', ['ui' => 'tabler', 'dashboardTabsStyle' => 'underline'])
+            <p class="ark-shop-dashboard__setup" id="ark-dashboard-setup" hidden></p>
 
             <section class="ark-shop-dashboard__cards" aria-label="What Needs You">
                 @foreach ($commandCards as $card)
@@ -188,7 +188,7 @@
                     <div class="card-header">
                         <h2 class="card-title"><x-tabler.icon name="clock" /> Needs attention</h2>
                         <span class="badge bg-yellow-lt">{{ $board['attention_total'] ?? count($board['attention'] ?? []) }}</span>
-                        <a class="ms-auto" href="{{ $board['attention_url'] ?? route('operations.communications.attention') }}">View all →</a>
+                        <a class="ms-auto" href="{{ $board['attention_url'] ?? route('operations.communications.attention') }}">View all {{ $board['attention_total'] ?? count($board['attention'] ?? []) }}</a>
                     </div>
                     <div class="list-group list-group-flush">
                         @forelse (($board['attention'] ?? []) as $item)
@@ -219,7 +219,7 @@
                                 <div class="ark-shop-dashboard__bay">
                                     <div class="ark-shop-dashboard__bay-head">
                                         <strong>{{ $bay['name'] }}</strong>
-                                        <span>{{ $bay['vehicle'] }}</span>
+                                        <span>{{ $bay['vehicle'] }} · {{ $bay['status'] ?? '' }}</span>
                                     </div>
                                     <div class="ark-shop-dashboard__hours" aria-hidden="true">
                                         @foreach (($board['bays']['hours'] ?? []) as $hourIndex => $hour)
@@ -315,6 +315,7 @@
                             slot.hidden = false;
                             slot.replaceChildren(document.createTextNode(text.textContent + ' '), link);
                         }
+                        prompt.remove();
                     }
                     document.querySelectorAll('.ark-shop-dashboard__appt').forEach((row) => {
                         row.addEventListener('click', (event) => {

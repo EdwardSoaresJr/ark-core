@@ -20,15 +20,15 @@
     --ark-work: #00747c;
     --ark-pickup: #15803d;
     --ark-radius: 0.5rem;
-    --ark-tile: 3.25rem;
-    --ark-glyph: 1.65rem;
+    --ark-tile: 4.05rem;
+    --ark-glyph: 2.2rem;
 }
 
 /* Shared shell */
 .page {
     --tblr-sidebar-gap: 0px;
-    --tblr-navbar-width: 14.5rem;
-    --tblr-sidebar-width: 14.5rem;
+    --tblr-navbar-width: 16rem;
+    --tblr-sidebar-width: 16rem;
 }
 
 .page > .navbar-vertical,
@@ -51,18 +51,28 @@
     color: #9f1239 !important;
 }
 
-.navbar-vertical .nav-link {
+.navbar-vertical .nav-link,
+.navbar-vertical .nav-link-title,
+.navbar-vertical .nav-item.active > .nav-link,
+.navbar-vertical .nav-item.active > .nav-link .nav-link-title {
     color: #f8fafc;
-    font-size: 0.9375rem;
-    font-weight: 600;
+    font-size: 1.05rem;
+    font-weight: 650;
     line-height: 1.35;
-    min-height: 2.35rem;
+}
+
+.navbar-vertical .nav-link {
+    min-height: 2.5rem;
+}
+
+.navbar-vertical .nav-link-title {
+    white-space: nowrap;
 }
 
 .navbar-vertical .nav-link-icon,
 .navbar-vertical .nav-link-icon .icon {
-    width: 1.2rem;
-    height: 1.2rem;
+    width: 1.35rem;
+    height: 1.35rem;
     color: #f8fafc;
     opacity: 1;
 }
@@ -165,7 +175,7 @@ body:has(.ark-shop-dashboard) .btn-primary {
 }
 
 .ark-shop-dashboard__setup {
-    margin: 0.2rem 0 0;
+    margin: 0;
     color: var(--ark-secondary);
     font-size: 0.8125rem;
     font-weight: 600;
@@ -179,9 +189,9 @@ body:has(.ark-shop-dashboard) .btn-primary {
 }
 
 .ark-shop-dashboard__actions .btn {
-    min-height: 2.6rem;
-    padding: 0.4rem 0.9rem;
-    font-size: 0.9375rem;
+    min-height: 2.75rem;
+    padding: 0.45rem 1rem;
+    font-size: 1.05rem;
     font-weight: 700;
 }
 
@@ -217,12 +227,12 @@ body:has(.ark-shop-dashboard) .btn-primary {
     height: auto;
     box-sizing: border-box;
     padding: 0.9rem 1rem;
-    border: 1px solid var(--ark-divider);
+    border: 1.5px solid #94a3b8;
     border-radius: 0.7rem;
     background: var(--ark-surface);
     color: inherit;
     text-decoration: none;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
 }
 
 .ark-shop-dashboard__card--estimate { border-top: 3px solid var(--ark-estimate); }
@@ -265,18 +275,19 @@ body:has(.ark-shop-dashboard) .btn-primary {
 
 .ark-shop-dashboard__card-title {
     color: var(--ark-ink);
-    font-size: 0.975rem;
+    font-size: 1.3rem;
     font-weight: 700;
     line-height: 1.3;
 }
 
 .ark-shop-dashboard__card-money {
     color: var(--ark-ink);
-    font-size: 2.05rem;
+    font-size: 2.55rem;
     font-weight: 800;
-    line-height: 1.1;
+    line-height: 1.05;
     letter-spacing: -0.03em;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
 
 .ark-shop-dashboard__card-count {
@@ -298,19 +309,31 @@ body:has(.ark-shop-dashboard) .btn-primary {
 }
 
 .ark-shop-dashboard__panel {
-    border: 1px solid var(--ark-divider);
+    border: 1.5px solid #94a3b8;
     border-radius: 0.7rem;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
     overflow: hidden;
 }
 
 .ark-shop-dashboard__panel .card-title {
     display: flex;
     align-items: center;
-    gap: 0.4rem;
+    gap: 0.45rem;
     color: var(--ark-ink);
-    font-size: 1.2rem;
+    font-size: 1.55rem;
     font-weight: 800;
+}
+
+.ark-shop-dashboard__panel .card-title .icon {
+    width: 1.45rem;
+    height: 1.45rem;
+}
+
+.ark-shop-dashboard__attention .btn {
+    min-height: 2.4rem;
+    padding: 0.35rem 0.85rem;
+    font-size: 0.975rem;
+    font-weight: 700;
 }
 
 .ark-shop-dashboard__attention {
@@ -349,12 +372,12 @@ body:has(.ark-shop-dashboard) .btn-primary {
 }
 
 .ark-shop-dashboard__attention .btn {
-    min-height: 2.25rem;
-    padding: 0.3rem 0.75rem;
+    min-height: 2.4rem;
+    padding: 0.35rem 0.85rem;
     border: 1.5px solid var(--ark-primary);
     color: var(--ark-primary);
     background: #fff;
-    font-size: 0.875rem;
+    font-size: 0.975rem;
     font-weight: 700;
     white-space: nowrap;
 }
@@ -376,8 +399,8 @@ body:has(.ark-shop-dashboard) .btn-primary {
 .ark-shop-dashboard__bay-head strong,
 .ark-shop-dashboard__bay strong {
     color: var(--ark-ink);
-    font-size: 0.95rem;
-    font-weight: 700;
+    font-size: 1.05rem;
+    font-weight: 800;
     white-space: nowrap;
 }
 
@@ -385,8 +408,8 @@ body:has(.ark-shop-dashboard) .btn-primary {
     min-width: 0;
     overflow: hidden;
     color: var(--ark-secondary);
-    font-size: 0.875rem;
-    font-weight: 600;
+    font-size: 0.975rem;
+    font-weight: 700;
     white-space: nowrap;
     text-overflow: ellipsis;
 }
@@ -524,23 +547,23 @@ body:has(.ark-shop-dashboard) .btn-primary {
 .ark-shop-dashboard__next {
     margin: 0.35rem 0 0;
     color: var(--ark-ink);
-    font-size: 0.9375rem;
-    font-weight: 700;
+    font-size: 1.05rem;
+    font-weight: 800;
 }
 
 .ark-shop-dashboard .table th {
     background: var(--ark-table-head);
     color: var(--ark-ink);
-    font-size: 0.75rem;
-    font-weight: 700;
+    font-size: 0.85rem;
+    font-weight: 800;
     letter-spacing: 0.04em;
 }
 
 .ark-shop-dashboard .table td,
 .ark-shop-dashboard .table td a {
     color: var(--ark-ink);
-    font-size: 0.9375rem;
-    font-weight: 600;
+    font-size: 1.05rem;
+    font-weight: 700;
 }
 
 .ark-shop-dashboard .table td a.ark-shop-dashboard__link {
@@ -575,11 +598,13 @@ body:has(.ark-shop-dashboard) .btn-primary {
     font-weight: 700;
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1500px) {
     .ark-shop-dashboard__cards {
         grid-template-columns: 1fr 1fr;
     }
+}
 
+@media (max-width: 1100px) {
     .ark-shop-dashboard__split {
         grid-template-columns: 1fr;
     }

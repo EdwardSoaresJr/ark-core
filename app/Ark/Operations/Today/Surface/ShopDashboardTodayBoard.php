@@ -2,7 +2,9 @@
 
 namespace App\Ark\Operations\Today\Surface;
 
+use App\Ark\Operations\Appointments\AppointmentSlotMinutes;
 use App\Ark\Operations\Appointments\AppointmentStaffOptions;
+use App\Ark\Operations\Appointments\SchedulingHours;
 use App\Ark\Operations\Appointments\SchedulingWorkspaceProjection;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Operations\RepairOrders\RepairOrderStatus;
@@ -17,7 +19,7 @@ use Illuminate\Support\Carbon;
  */
 final class ShopDashboardTodayBoard
 {
-    private const ATTENTION_LIMIT = 5;
+    private const ATTENTION_LIMIT = 3;
 
     private const BAY_LIMIT = 4;
 
@@ -97,23 +99,7 @@ final class ShopDashboardTodayBoard
 
         usort($ranked, static fn (array $left, array $right): int => $left['rank'] <=> $right['rank']);
 
-        $groups = [];
-        foreach ($ranked as $row) {
-            $groups[$row['rank']][] = $row;
-        }
-        $selected = [];
-        while (count($selected) < self::ATTENTION_LIMIT && $groups !== []) {
-            foreach (array_keys($groups) as $rank) {
-                if ($groups[$rank] === []) {
-                    unset($groups[$rank]);
-                    continue;
-                }
-                $selected[] = array_shift($groups[$rank]);
-                if (count($selected) === self::ATTENTION_LIMIT) {
-                    break;
-                }
-            }
-        }
+        $selected = array_slice($ranked, 0, self::ATTENTION_LIMIT);
 
         return array_map(static function (array $row): array {
             unset($row['rank']);
@@ -186,6 +172,12 @@ final class ShopDashboardTodayBoard
         }
 
         $visible = array_slice($rows, 0, self::BAY_LIMIT);
+        $slotMinutes = AppointmentSlotMinutes::resolve();
+        $openAt = Carbon::parse($now->toDateString().' '.$open, $now->timezone);
+        $closeAt = Carbon::parse($now->toDateString().' '.$close, $now->timezone);
+        foreach ($visible as $index => $row) {
+            $visible[$index]['status'] = $this->bayStatus($row, $cards, $now, $openAt, $closeAt, $slotMinutes);
+        }
 
         return [
             'configured' => count($physical),
@@ -193,9 +185,9 @@ final class ShopDashboardTodayBoard
             'hours' => $hours,
             'hour_count' => max(1, count($hours)),
             'rows' => $visible,
-            'next_opening' => $this->nextOpening($visible, $cards, $now, $open, $close, is_array($day['slots'] ?? null) ? $day['slots'] : []),
-            'closed' => $now->lt(Carbon::parse($now->toDateString().' '.$open, $now->timezone))
-                || $now->gte(Carbon::parse($now->toDateString().' '.$close, $now->timezone)),
+            'next_opening' => $this->nextOpening($visible, $cards, $now, $open, $close, $slotMinutes),
+            'closed' => $now->lt($openAt) || $now->gte($closeAt),
+            'slot_minutes' => $slotMinutes,
         ];
     }
 
@@ -203,7 +195,7 @@ final class ShopDashboardTodayBoard
      * @param  list<array<string, mixed>>  $rows
      * @param  list<array<string, mixed>>  $cards
      */
-    private function nextOpening(array $rows, array $cards, Carbon $now, string $open, string $close, array $slots): string
+    private function nextOpening(array $rows, array $cards, Carbon $now, string $open, string $close, int $slotMinutes): string
     {
         if ($rows === []) {
             return 'No bays are configured for scheduled work.';
@@ -215,68 +207,129 @@ final class ShopDashboardTodayBoard
             return 'The shop is closed for today.';
         }
 
-        $probe = $now->lt($openAt) ? $openAt->copy() : $now->copy();
+        $start = $this->nextBookableStart($now, $closeAt, $slotMinutes);
+        if ($start === null) {
+            return 'No remaining opening is on the schedule today.';
+        }
+
+        $openNow = [];
         foreach ($rows as $row) {
             if (! empty($row['unassigned'])) {
                 continue;
             }
-            if ($this->bayFreeAt((int) $row['id'], $cards, $probe)) {
-                return 'Next opening: '.$row['name'].' at '.$probe->format('g:i A');
+            if ($this->bayCanStart((int) $row['id'], $cards, $start, $slotMinutes, $closeAt)) {
+                $openNow[] = $row['name'];
             }
+        }
+        if ($openNow !== [] && $now->gte($openAt) && $start->lte($now->copy()->addMinutes($slotMinutes))) {
+            return 'Open now: '.$this->joinNames($openNow);
+        }
+        if ($openNow !== []) {
+            return 'Next opening: '.$this->joinNames($openNow).' at '.$start->format('g:i A');
         }
 
-        $moments = [];
-        foreach ($slots as $slot) {
-            if (empty($slot['starts_at'])) {
-                continue;
-            }
-            $start = Carbon::parse((string) $slot['starts_at'], $now->timezone);
-            if ($start->gt($probe) && $start->lt($closeAt)) {
-                $moments[$start->format('Y-m-d H:i:s')] = $start;
-            }
-        }
-        foreach ($cards as $card) {
-            if (empty($card['ends_at'])) {
-                continue;
-            }
-            $end = Carbon::parse((string) $card['ends_at'], $now->timezone);
-            if ($end->gt($probe) && $end->lt($closeAt)) {
-                $moments[$end->format('Y-m-d H:i:s')] = $end;
-            }
-        }
-        ksort($moments);
-
-        foreach ($moments as $moment) {
+        $cursor = $start->copy()->addMinutes($slotMinutes);
+        while ($cursor->copy()->addMinutes($slotMinutes)->lte($closeAt)) {
+            $names = [];
             foreach ($rows as $row) {
                 if (! empty($row['unassigned'])) {
                     continue;
                 }
-                if ($this->bayFreeAt((int) $row['id'], $cards, $moment)) {
-                    return 'Next opening: '.$row['name'].' at '.$moment->format('g:i A');
+                if ($this->bayCanStart((int) $row['id'], $cards, $cursor, $slotMinutes, $closeAt)) {
+                    $names[] = $row['name'];
                 }
             }
+            if ($names !== []) {
+                return 'Next opening: '.$this->joinNames($names).' at '.$cursor->format('g:i A');
+            }
+            $cursor->addMinutes($slotMinutes);
         }
 
         return 'No remaining opening is on the schedule today.';
     }
 
+    private function nextBookableStart(Carbon $now, Carbon $closeAt, int $slotMinutes): ?Carbon
+    {
+        $start = Carbon::instance(SchedulingHours::nextOpenSlot(
+            ShopSettings::current()->schedulingHours(),
+            $now,
+            $slotMinutes,
+        ));
+        if (! $start->isSameDay($now) || $start->copy()->addMinutes($slotMinutes)->gt($closeAt)) {
+            return null;
+        }
+
+        return $start;
+    }
+
     /**
      * @param  list<array<string, mixed>>  $cards
      */
-    private function bayFreeAt(int $bayId, array $cards, Carbon $moment): bool
+    private function bayCanStart(int $bayId, array $cards, Carbon $start, int $slotMinutes, Carbon $closeAt): bool
     {
+        $end = $start->copy()->addMinutes($slotMinutes);
+        if ($end->gt($closeAt)) {
+            return false;
+        }
         foreach ($cards as $card) {
             if ((int) ($card['workstation_id'] ?? 0) !== $bayId) {
                 continue;
             }
-            $start = Carbon::parse((string) $card['starts_at'], $moment->timezone);
-            $end = Carbon::parse((string) $card['ends_at'], $moment->timezone);
-            if ($moment->gte($start) && $moment->lt($end)) {
+            $bookedStart = Carbon::parse((string) $card['starts_at'], $start->timezone);
+            $bookedEnd = Carbon::parse((string) $card['ends_at'], $start->timezone);
+            if ($start->lt($bookedEnd) && $end->gt($bookedStart)) {
                 return false;
             }
         }
 
         return true;
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @param  list<array<string, mixed>>  $cards
+     */
+    private function bayStatus(array $row, array $cards, Carbon $now, Carbon $openAt, Carbon $closeAt, int $slotMinutes): string
+    {
+        if (! empty($row['unassigned'])) {
+            return 'Not assigned to a bay';
+        }
+        if ($now->gte($closeAt)) {
+            return 'Closed';
+        }
+        if ($now->lt($openAt)) {
+            return 'Opens at '.$openAt->format('g:i A');
+        }
+        $bayId = (int) $row['id'];
+        foreach ($cards as $card) {
+            if ((int) ($card['workstation_id'] ?? 0) !== $bayId) {
+                continue;
+            }
+            $bookedStart = Carbon::parse((string) $card['starts_at'], $now->timezone);
+            $bookedEnd = Carbon::parse((string) $card['ends_at'], $now->timezone);
+            if ($now->gte($bookedStart) && $now->lt($bookedEnd)) {
+                return 'Booked until '.$bookedEnd->format('g:i A');
+            }
+        }
+        $start = $this->nextBookableStart($now, $closeAt, $slotMinutes);
+        if ($start !== null && $this->bayCanStart($bayId, $cards, $start, $slotMinutes, $closeAt)) {
+            return ($row['blocks'] ?? []) === [] ? 'Available' : 'Open now';
+        }
+
+        return 'Booked for the rest of today';
+    }
+
+    /**
+     * @param  list<string>  $names
+     */
+    private function joinNames(array $names): string
+    {
+        if (count($names) === 1) {
+            return $names[0];
+        }
+        $last = array_pop($names);
+
+        return implode(', ', $names).' and '.$last;
     }
 
     private function isUnassignedGrouping(object $station, int $stationCount): bool
