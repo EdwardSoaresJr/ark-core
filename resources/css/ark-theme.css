@@ -444,18 +444,12 @@ body:has(.ark-shop-dashboard) .btn-primary {
 }
 
 @media (max-width: 1100px) {
-    .ark-shop-dashboard__cards,
-    .ark-shop-dashboard__split {
+    .ark-shop-dashboard__cards {
         grid-template-columns: 1fr 1fr;
     }
 
-    .ark-shop-dashboard__bay {
-        grid-template-columns: 7.4rem minmax(0, 1fr);
-    }
-
-    .ark-shop-dashboard__hours {
-        margin-left: 7.9rem;
-        font-size: 0.68rem;
+    .ark-shop-dashboard__split {
+        grid-template-columns: 1fr;
     }
 }
 
