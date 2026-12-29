@@ -104,8 +104,6 @@ final class CommunicationWorkboardProjection
             'sms_open_leads' => $smsOpenLeads,
         ];
 
-        $request?->attributes->set($cacheKey, $counts);
-
         return $counts;
     }
 
