@@ -48,7 +48,7 @@ test('today route still renders the today dashboard tab', function () {
         ->assertSee('Shop Dashboard')
         ->assertSee('Estimates to finish')
         ->assertSee('Needs attention')
-        ->assertSee('Bay schedule')
+        ->assertSee('Service Schedule')
         ->assertSeeText("Today's appointments")
         ->assertSeeInOrder([
             'class="nav-link active"',

@@ -206,9 +206,9 @@
                     </div>
                 </section>
 
-                <section class="card ark-shop-dashboard__panel" aria-label="Bay schedule">
+                <section class="card ark-shop-dashboard__panel" aria-label="Service Schedule">
                     <div class="card-header">
-                        <h2 class="card-title"><x-tabler.icon name="car" /> Bay schedule</h2>
+                        <h2 class="card-title"><x-tabler.icon name="car" /> Service Schedule</h2>
                         <a class="ms-auto" href="{{ $board['schedule_url'] ?? route('operations.schedule') }}">View schedule →</a>
                     </div>
                     <div class="card-body">
@@ -319,8 +319,20 @@
                         const link = prompt.querySelector('a');
                         const text = prompt.querySelector('span');
                         if (link && text) {
-                            slot.hidden = false;
-                            slot.replaceChildren(document.createTextNode(text.textContent + ' '), link);
+                            const tenant = document.querySelector('meta[name="ark-ui-tenant-key"]')?.content || 'local';
+                            const user = document.querySelector('meta[name="ark-current-user-id"]')?.content || 'anon';
+                            const key = 'ark:dashboard-setup-dismissed:' + tenant + ':' + user;
+                            if (window.localStorage.getItem(key) !== '1') {
+                                const dismiss = document.createElement('button');
+                                dismiss.type = 'button';
+                                dismiss.textContent = 'Dismiss';
+                                dismiss.addEventListener('click', () => {
+                                    window.localStorage.setItem(key, '1');
+                                    slot.hidden = true;
+                                });
+                                slot.hidden = false;
+                                slot.replaceChildren(document.createTextNode(text.textContent + ' '), link, dismiss);
+                            }
                         }
                         prompt.remove();
                     }
