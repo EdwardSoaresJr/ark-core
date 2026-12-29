@@ -159,6 +159,7 @@ final class ShopDashboardTodayBoard
                 $visible = trim(($service !== '' ? $service : ($vehicle !== '' ? $vehicle : 'Appointment')).($time !== '' ? ' · '.$time : ''));
                 $detail = trim(implode(' · ', array_filter([$vehicle, $service, $time])));
                 $blocks[] = [
+                    'vehicle' => $vehicle !== '' ? $vehicle : 'Appointment',
                     'label' => $visible,
                     'detail' => $detail !== '' ? $detail : $visible,
                     'left' => min(100, round($startMinutes / $grid * 100, 2)),
@@ -169,7 +170,7 @@ final class ShopDashboardTodayBoard
             $rows[] = [
                 'id' => (int) $station->id,
                 'name' => $station->displayLocation(),
-                'vehicle' => $blocks[0]['label'] ?? 'Available',
+                'vehicle' => $blocks[0]['vehicle'] ?? 'Available',
                 'blocks' => $blocks,
             ];
         }

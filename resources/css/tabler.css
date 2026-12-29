@@ -4145,6 +4145,7 @@ body:has(.ark-shop-dashboard) .navbar-vertical .nav-link.active {
     align-items: flex-start;
     min-height: 138px;
     height: 138px;
+    box-sizing: border-box;
     padding: 1rem 1.05rem;
     align-items: center;
     border: 1px solid var(--tblr-border-color);
@@ -4296,7 +4297,7 @@ body:has(.ark-shop-dashboard) .navbar-vertical .nav-link.active {
     position: absolute;
     top: 0.15rem;
     bottom: 0.15rem;
-    overflow: hidden;
+    overflow: visible;
     padding: 0 0.4rem;
     border-radius: 999px;
     background: #7dd3c7;
