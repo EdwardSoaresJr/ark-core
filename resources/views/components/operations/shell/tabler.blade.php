@@ -101,7 +101,17 @@
                     @can(App\Ark\Runtime\Authorization\ArkCapability::OperationsAccess->value)
                         <button
                             type="button"
-                            class="btn btn-icon"
+                            class="ark-topbar-search d-none d-lg-inline-flex"
+                            data-ops-global-search-open
+                            aria-label="Search customers, vehicles or repair orders"
+                            title="Search (⌘K)"
+                        >
+                            <x-tabler.icon name="search" />
+                            <span>Search customers, vehicles or ROs...</span>
+                        </button>
+                        <button
+                            type="button"
+                            class="btn btn-icon d-lg-none"
                             data-ops-global-search-open
                             aria-label="Search"
                             title="Search (⌘K)"

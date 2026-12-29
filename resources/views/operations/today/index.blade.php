@@ -190,7 +190,6 @@
                         <span class="badge bg-yellow-lt">{{ count($board['attention'] ?? []) }}</span>
                         <a class="ms-auto" href="{{ $board['attention_url'] ?? route('operations.communications.attention') }}">View all →</a>
                     </div>
-                    <p class="ark-shop-dashboard__note">Estimates to finish counts repair orders in Estimate. Drafts stay in this list as Needs diagnosis.</p>
                     <div class="list-group list-group-flush">
                         @forelse (($board['attention'] ?? []) as $item)
                             <div class="list-group-item ark-shop-dashboard__attention">

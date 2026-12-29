@@ -4374,3 +4374,82 @@ body:has(.ark-shop-dashboard) .navbar-vertical .nav-link.active {
         height: auto;
     }
 }
+
+/* Shared shell: near-black sidebar and a full desktop search field. */
+.page > .navbar-vertical,
+.navbar-vertical[data-bs-theme='dark'] {
+    background: #0b0f14 !important;
+    border-right: 0;
+}
+
+.navbar-vertical .nav-link {
+    color: #e8eef5;
+    font-size: 0.9375rem;
+    font-weight: 500;
+}
+
+.navbar-vertical .nav-link-icon,
+.navbar-vertical .nav-link-icon .icon {
+    width: 1.25rem;
+    height: 1.25rem;
+    color: #f8fafc;
+    opacity: 1;
+}
+
+.navbar-vertical .nav-section-title {
+    color: #94a3b8;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+}
+
+.navbar-vertical .nav-item.active > .nav-link,
+.navbar-vertical .nav-link.active {
+    color: #fff;
+    background: #0f8f86;
+}
+
+.ark-topbar-search {
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 18rem;
+    max-width: 28rem;
+    height: 2.25rem;
+    padding: 0 0.85rem;
+    border: 1px solid #d5dee8;
+    border-radius: 0.5rem;
+    background: #fff;
+    color: #64748b;
+    font-size: 0.875rem;
+}
+
+.ark-topbar-search .icon {
+    width: 1rem;
+    height: 1rem;
+}
+
+.ark-shop-dashboard__title {
+    font-size: 1.875rem;
+    font-weight: 700;
+}
+
+.ark-shop-dashboard__card {
+    min-height: 118px;
+    height: 118px;
+}
+
+.ark-shop-dashboard__card-money {
+    font-size: 1.875rem;
+    font-weight: 700;
+}
+
+.ark-shop-dashboard__card-icon,
+.ark-shop-dashboard__card-icon .icon {
+    width: 2.5rem;
+    height: 2.5rem;
+}
+
+.ark-shop-dashboard__card-icon .icon {
+    width: 1.35rem;
+    height: 1.35rem;
+}
