@@ -43,6 +43,7 @@ final class ShopDashboardTodayBoard
             'schedule_url' => route('operations.schedule'),
             'attention_url' => route('operations.communications.attention'),
             'attention' => $this->attention(),
+            'attention_total' => $this->attentionTotal(),
             'bays' => $this->bays($cards, $day, $now),
             'appointments' => $this->appointments($cards),
             'can_create_repair_order' => $user?->can('repair_orders.manage') ?? false,
@@ -56,11 +57,7 @@ final class ShopDashboardTodayBoard
      */
     private function attention(): array
     {
-        $repairOrders = RepairOrder::query()
-            ->with(['customer', 'vehicle'])
-            ->whereIn('status', RepairOrderStatus::operationalQueueValues())
-            ->orderBy('id')
-            ->get();
+        $repairOrders = $this->attentionOrders();
 
         $ranked = [];
         foreach ($repairOrders as $repairOrder) {
@@ -125,6 +122,25 @@ final class ShopDashboardTodayBoard
         }, $selected);
     }
 
+    private function attentionTotal(): int
+    {
+        return RepairOrder::query()
+            ->whereIn('status', RepairOrderStatus::operationalQueueValues())
+            ->count();
+    }
+
+    /**
+     * @return \Illuminate\Support\Collection<int, RepairOrder>
+     */
+    private function attentionOrders()
+    {
+        return RepairOrder::query()
+            ->with(['customer', 'vehicle'])
+            ->whereIn('status', RepairOrderStatus::operationalQueueValues())
+            ->orderBy('id')
+            ->get();
+    }
+
     /**
      * @param  list<array<string, mixed>>  $cards
      * @param  array<string, mixed>  $day
@@ -133,6 +149,15 @@ final class ShopDashboardTodayBoard
     private function bays(array $cards, array $day, Carbon $now): array
     {
         $stations = $this->staff->schedulableWorkstations();
+        $physical = [];
+        $groupingIds = [];
+        foreach ($stations as $station) {
+            if ($this->isUnassignedGrouping($station, $stations->count())) {
+                $groupingIds[] = (int) $station->id;
+                continue;
+            }
+            $physical[] = $station;
+        }
         $open = (string) ($day['open_time'] ?? '08:00');
         $close = (string) ($day['close_time'] ?? '17:00');
         $grid = max(60, (int) ($day['grid_minutes'] ?? 540));
@@ -145,45 +170,29 @@ final class ShopDashboardTodayBoard
         }
 
         $rows = [];
-        foreach ($stations as $station) {
-            $blocks = [];
-            foreach ($cards as $card) {
-                if ((int) ($card['workstation_id'] ?? 0) !== (int) $station->id) {
-                    continue;
-                }
-                $startMinutes = max(0, (int) ($card['minutes_from_open'] ?? 0));
-                $duration = max(15, (int) ($card['duration_minutes'] ?? 30));
-                $service = trim((string) ($card['concern'] ?? ''));
-                $time = trim((string) ($card['time_label'] ?? ''));
-                $vehicle = trim((string) ($card['vehicle_label'] ?? ''));
-                $visible = trim(($service !== '' ? $service : ($vehicle !== '' ? $vehicle : 'Appointment')).($time !== '' ? ' · '.$time : ''));
-                $detail = trim(implode(' · ', array_filter([$vehicle, $service, $time])));
-                $blocks[] = [
-                    'vehicle' => $vehicle !== '' ? $vehicle : 'Appointment',
-                    'label' => $visible,
-                    'bar' => $time !== '' ? $time : ($service !== '' ? $service : 'Scheduled'),
-                    'detail' => $detail !== '' ? $detail : $visible,
-                    'left' => min(100, round($startMinutes / $grid * 100, 2)),
-                    'width' => min(100, max(4, round($duration / $grid * 100, 2))),
-                    'url' => (string) ($card['show_url'] ?? route('operations.schedule')),
-                ];
+        foreach ($physical as $station) {
+            $rows[] = $this->bayRow((int) $station->id, $station->displayLocation(), $cards, $grid, false);
+        }
+
+        $unassigned = [];
+        foreach ($cards as $card) {
+            $workstationId = (int) ($card['workstation_id'] ?? 0);
+            if ($workstationId === 0 || in_array($workstationId, $groupingIds, true)) {
+                $unassigned[] = $card;
             }
-            $rows[] = [
-                'id' => (int) $station->id,
-                'name' => $station->displayLocation(),
-                'vehicle' => $blocks[0]['vehicle'] ?? 'Available',
-                'blocks' => $blocks,
-            ];
+        }
+        if ($unassigned !== []) {
+            $rows[] = $this->bayRow(0, 'Unassigned', $unassigned, $grid, true);
         }
 
         $visible = array_slice($rows, 0, self::BAY_LIMIT);
 
         return [
-            'configured' => $stations->count(),
+            'configured' => count($physical),
             'hidden' => max(0, count($rows) - count($visible)),
             'hours' => $hours,
             'rows' => $visible,
-            'next_opening' => $this->nextOpening($rows, $cards, $now, $open, $close, is_array($day['slots'] ?? null) ? $day['slots'] : []),
+            'next_opening' => $this->nextOpening($visible, $cards, $now, $open, $close, is_array($day['slots'] ?? null) ? $day['slots'] : []),
             'closed' => $now->lt(Carbon::parse($now->toDateString().' '.$open, $now->timezone))
                 || $now->gte(Carbon::parse($now->toDateString().' '.$close, $now->timezone)),
         ];
@@ -207,6 +216,9 @@ final class ShopDashboardTodayBoard
 
         $probe = $now->lt($openAt) ? $openAt->copy() : $now->copy();
         foreach ($rows as $row) {
+            if (! empty($row['unassigned'])) {
+                continue;
+            }
             if ($this->bayFreeAt((int) $row['id'], $cards, $probe)) {
                 return $now->lt($openAt)
                     ? 'Next opening at '.$openAt->format('g:i A')
@@ -223,6 +235,9 @@ final class ShopDashboardTodayBoard
                 continue;
             }
             foreach ($rows as $row) {
+                if (! empty($row['unassigned'])) {
+                    continue;
+                }
                 if ($this->bayFreeAt((int) $row['id'], $cards, $start)) {
                     return 'Next opening at '.$start->format('g:i A');
                 }
@@ -249,6 +264,63 @@ final class ShopDashboardTodayBoard
         }
 
         return true;
+    }
+
+    private function isUnassignedGrouping(object $station, int $stationCount): bool
+    {
+        if ($stationCount < 2) {
+            return false;
+        }
+
+        $name = strtolower(trim((string) $station->name));
+
+        return $name === 'main shop' && blank($station->location_label);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $cards
+     * @return array<string, mixed>
+     */
+    private function bayRow(int $id, string $name, array $cards, int $grid, bool $unassigned): array
+    {
+        $blocks = [];
+        $index = 0;
+        foreach ($cards as $card) {
+            if (! $unassigned && (int) ($card['workstation_id'] ?? 0) !== $id) {
+                continue;
+            }
+            $startMinutes = max(0, (int) ($card['minutes_from_open'] ?? 0));
+            $duration = max(15, (int) ($card['duration_minutes'] ?? 30));
+            $service = trim((string) ($card['concern'] ?? ''));
+            $time = trim((string) ($card['time_label'] ?? ''));
+            $ends = trim((string) ($card['ends_label'] ?? ''));
+            $vehicle = trim((string) ($card['vehicle_label'] ?? ''));
+            $range = $time !== '' && $ends !== '' ? $time.'–'.$ends : $time;
+            $width = min(100, max(4, round($duration / $grid * 100, 2)));
+            $bar = $width >= 18
+                ? trim(($service !== '' ? $service : ($vehicle !== '' ? $vehicle : 'Appointment')).($range !== '' ? ' · '.$range : ''))
+                : ($range !== '' ? $range : ($service !== '' ? $service : 'Scheduled'));
+            $detail = trim(implode(' · ', array_filter([$vehicle, $service, $range])));
+            $blocks[] = [
+                'vehicle' => $vehicle !== '' ? $vehicle : 'Appointment',
+                'label' => $detail !== '' ? $detail : $bar,
+                'bar' => $bar,
+                'detail' => $detail !== '' ? $detail : $bar,
+                'tone' => $index % 4,
+                'left' => min(100, round($startMinutes / $grid * 100, 2)),
+                'width' => $width,
+                'url' => (string) ($card['show_url'] ?? route('operations.schedule')),
+            ];
+            $index++;
+        }
+
+        return [
+            'id' => $id,
+            'name' => $name,
+            'vehicle' => $blocks[0]['vehicle'] ?? 'Available',
+            'blocks' => $blocks,
+            'unassigned' => $unassigned,
+        ];
     }
 
     /**

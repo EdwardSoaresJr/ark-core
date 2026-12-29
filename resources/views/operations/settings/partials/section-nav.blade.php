@@ -53,6 +53,8 @@
             ['key' => 'workflow', 'label' => 'Workflow Defaults'],
             ['key' => 'printing', 'label' => 'Label Printing'],
             ['key' => 'stations', 'label' => 'Stations & Phones', 'href' => route('operations.shop.communications'), 'hidden' => $hostedShop],
+            ['key' => 'portability', 'label' => 'Data portability', 'href' => $productUrl('saas.portability.index'), 'hidden' => $productUrl('saas.portability.index') === null || ! class_exists(\Ark\Saas\Portability\PortabilityStore::class) || ! \Ark\Saas\Portability\PortabilityStore::allowed(auth()->user())],
+            ['key' => 'diagnostics', 'label' => 'Run Diagnostics', 'href' => $productUrl('saas.diagnostics.index'), 'hidden' => $productUrl('saas.diagnostics.index') === null || ! class_exists(\Ark\Saas\Diagnostics\DiagnosticAccess::class) || \Ark\Saas\Diagnostics\DiagnosticAccess::scope(auth()->user()) === null],
         ],
     ];
     $settingsNav = array_map(fn (array $items): array => array_values(array_filter(

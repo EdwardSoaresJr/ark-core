@@ -62,6 +62,7 @@ final class StaffNavigation
                     self::item('workboard', 'Shop Board', 'layout-grid', route('operations.workboard'), ['operations.workboard'], $produces && ! $operates),
                     self::item('work-queues', 'Attention', 'list-check', route('operations.work.queue', WorkQueue::Tasks), ['operations.work.queue'], $operates),
                     self::item('schedule', 'Schedule', 'calendar', route('operations.appointments.index'), ['operations.appointments.*'], $operates && ShopSettings::current()->appointmentsEnabled()),
+                    self::item('check-in', 'Check In', 'check', route('operations.intake.create'), ['operations.check-in', 'operations.intake.*'], $can(ArkCapability::RepairOrdersManage)),
                     self::item('communications', 'Communications', 'message', $communicationsUrl, ['operations.communications.*'], $operates, liveCount: true),
                 ],
             ],

@@ -142,9 +142,9 @@
                 <div>
                     <p class="ark-shop-dashboard__shop">{{ $board['shop_name'] ?? 'Shop' }}</p>
                     <h1 class="ark-shop-dashboard__title">Shop Dashboard</h1>
+                    <p class="ark-shop-dashboard__setup" id="ark-dashboard-setup" hidden></p>
                 </div>
                 <div class="ark-shop-dashboard__actions">
-                    <p class="ark-shop-dashboard__setup" id="ark-dashboard-setup" hidden></p>
                     <a class="btn btn-outline-secondary" href="{{ $board['schedule_url'] ?? route('operations.schedule') }}">
                         <x-tabler.icon name="calendar" />
                         {{ $board['date_label'] ?? $headlineDate }}
@@ -187,7 +187,7 @@
                 <section class="card ark-shop-dashboard__panel" aria-label="Needs attention">
                     <div class="card-header">
                         <h2 class="card-title"><x-tabler.icon name="clock" /> Needs attention</h2>
-                        <span class="badge bg-yellow-lt">{{ count($board['attention'] ?? []) }}</span>
+                        <span class="badge bg-yellow-lt">{{ $board['attention_total'] ?? count($board['attention'] ?? []) }}</span>
                         <a class="ms-auto" href="{{ $board['attention_url'] ?? route('operations.communications.attention') }}">View all →</a>
                     </div>
                     <div class="list-group list-group-flush">
@@ -228,7 +228,7 @@
                                     </div>
                                     <div class="ark-shop-dashboard__track">
                                         @foreach ($bay['blocks'] as $block)
-                                            <a href="{{ $block['url'] }}" class="ark-shop-dashboard__block" style="left: {{ $block['left'] }}%; width: {{ $block['width'] }}%;" title="{{ $block['detail'] ?? $block['label'] }}" aria-label="{{ $block['detail'] ?? $block['label'] }}">{{ $block['bar'] ?? $block['label'] }}</a>
+                                            <a href="{{ $block['url'] }}" class="ark-shop-dashboard__block ark-shop-dashboard__block--{{ $block['tone'] ?? 0 }}" style="left: {{ $block['left'] }}%; width: {{ $block['width'] }}%;" title="{{ $block['detail'] ?? $block['label'] }}" aria-label="{{ $block['detail'] ?? $block['label'] }}">{{ $block['bar'] ?? $block['label'] }}</a>
                                         @endforeach
                                     </div>
                                 </div>
@@ -236,7 +236,7 @@
                             @if (($board['bays']['hidden'] ?? 0) > 0)
                                 <p class="text-secondary small mb-2">{{ $board['bays']['hidden'] }} more {{ $board['bays']['hidden'] === 1 ? 'bay is' : 'bays are' }} on the schedule.</p>
                             @endif
-                            <p class="mb-0">{{ $board['bays']['next_opening'] ?? '' }}</p>
+                            <p class="ark-shop-dashboard__next">{{ $board['bays']['next_opening'] ?? '' }}</p>
                         @endif
                     </div>
                 </section>

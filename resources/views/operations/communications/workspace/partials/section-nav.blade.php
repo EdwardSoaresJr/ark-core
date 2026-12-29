@@ -241,6 +241,7 @@
                         </li>
                     @endcannot
                 @endcan
+                @stack('ark-communications-links')
             </ul>
         </nav>
     </div>

@@ -31,7 +31,7 @@
             </div>
             <div class="dropdown-divider"></div>
 
-            @foreach ($accountMenu as $entry)
+            @foreach (array_merge($accountMenu, $accountMenuExtras ?? []) as $entry)
                 @switch($entry['key'])
                     @case('switch-station')
                         <button type="button" class="dropdown-item" role="menuitem" data-ark-workstation-switch>{{ $entry['label'] }}</button>
