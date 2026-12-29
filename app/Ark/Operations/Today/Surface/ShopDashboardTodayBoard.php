@@ -161,6 +161,7 @@ final class ShopDashboardTodayBoard
                 $blocks[] = [
                     'vehicle' => $vehicle !== '' ? $vehicle : 'Appointment',
                     'label' => $visible,
+                    'bar' => $time !== '' ? $time : ($service !== '' ? $service : 'Scheduled'),
                     'detail' => $detail !== '' ? $detail : $visible,
                     'left' => min(100, round($startMinutes / $grid * 100, 2)),
                     'width' => min(100, max(4, round($duration / $grid * 100, 2))),

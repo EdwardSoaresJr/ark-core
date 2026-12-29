@@ -142,9 +142,9 @@
                 <div>
                     <p class="ark-shop-dashboard__shop">{{ $board['shop_name'] ?? 'Shop' }}</p>
                     <h1 class="ark-shop-dashboard__title">Shop Dashboard</h1>
-                    <p class="ark-shop-dashboard__setup" id="ark-dashboard-setup" hidden></p>
                 </div>
                 <div class="ark-shop-dashboard__actions">
+                    <p class="ark-shop-dashboard__setup" id="ark-dashboard-setup" hidden></p>
                     <a class="btn btn-outline-secondary" href="{{ $board['schedule_url'] ?? route('operations.schedule') }}">
                         <x-tabler.icon name="calendar" />
                         {{ $board['date_label'] ?? $headlineDate }}
@@ -228,7 +228,7 @@
                                     </div>
                                     <div class="ark-shop-dashboard__track">
                                         @foreach ($bay['blocks'] as $block)
-                                            <a href="{{ $block['url'] }}" class="ark-shop-dashboard__block" style="left: {{ $block['left'] }}%; width: {{ $block['width'] }}%;" title="{{ $block['detail'] ?? $block['label'] }}" aria-label="{{ $block['detail'] ?? $block['label'] }}">{{ $block['label'] }}</a>
+                                            <a href="{{ $block['url'] }}" class="ark-shop-dashboard__block" style="left: {{ $block['left'] }}%; width: {{ $block['width'] }}%;" title="{{ $block['detail'] ?? $block['label'] }}" aria-label="{{ $block['detail'] ?? $block['label'] }}">{{ $block['bar'] ?? $block['label'] }}</a>
                                         @endforeach
                                     </div>
                                 </div>

@@ -4467,3 +4467,148 @@ body:has(.ark-shop-dashboard) .navbar-vertical .nav-link.active {
 .ark-shop-dashboard__attention .btn {
     font-weight: 600;
 }
+
+/* Second pass against reference 73 at 1586 x 992. */
+.ark-shop-dashboard__shop {
+    font-size: 0.8125rem;
+    letter-spacing: 0.06em;
+}
+
+.ark-shop-dashboard__title {
+    color: #020617;
+    font-size: 2.25rem;
+    font-weight: 800;
+    line-height: 1.05;
+}
+
+.ark-shop-dashboard__setup {
+    margin: 0;
+    align-self: center;
+    color: #334155;
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.ark-shop-dashboard__actions .btn {
+    min-height: 2.75rem;
+    padding: 0.45rem 0.9rem;
+    font-size: 0.9375rem;
+    font-weight: 700;
+}
+
+.ark-shop-dashboard__card {
+    min-height: 148px;
+    height: 148px;
+    padding: 1.1rem 1.15rem;
+}
+
+.ark-shop-dashboard__card-title {
+    color: #020617;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.ark-shop-dashboard__card-money {
+    color: #020617;
+    font-size: 2.25rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+}
+
+.ark-shop-dashboard__card-count {
+    font-size: 0.9375rem;
+    font-weight: 700;
+}
+
+.ark-shop-dashboard__card-icon {
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 0.9rem;
+}
+
+.ark-shop-dashboard__card-icon .icon {
+    width: 1.75rem;
+    height: 1.75rem;
+}
+
+.ark-shop-dashboard__panel .card-title {
+    color: #020617;
+    font-size: 1.25rem;
+    font-weight: 800;
+}
+
+.ark-shop-dashboard__attention a.fw-semibold {
+    font-size: 1rem !important;
+    font-weight: 700 !important;
+}
+
+.ark-shop-dashboard__attention .text-secondary,
+.ark-shop-dashboard__bay .text-secondary,
+.ark-shop-dashboard .table td {
+    color: #1e293b !important;
+    font-size: 0.9375rem;
+    font-weight: 500;
+}
+
+.ark-shop-dashboard__mark {
+    width: 2.75rem;
+    height: 2.75rem;
+}
+
+.ark-shop-dashboard__mark .icon {
+    width: 1.35rem;
+    height: 1.35rem;
+}
+
+.ark-shop-dashboard__attention .btn {
+    min-height: 2.25rem;
+    padding: 0.35rem 0.8rem;
+    border-width: 1.5px;
+    font-size: 0.875rem;
+    font-weight: 700;
+}
+
+.ark-shop-dashboard__split {
+    align-items: start;
+}
+
+.ark-shop-dashboard__bay {
+    margin-bottom: 0.7rem;
+}
+
+.ark-shop-dashboard__track {
+    height: 2rem;
+}
+
+.ark-shop-dashboard__block {
+    overflow: hidden;
+    background: #1f6fad;
+    color: #fff;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.7rem;
+    text-overflow: ellipsis;
+}
+
+.ark-shop-dashboard .table th {
+    color: #0f172a;
+    font-size: 0.8125rem;
+}
+
+.ark-shop-dashboard .table td,
+.ark-shop-dashboard .table td a {
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+
+.ark-topbar-search {
+    height: 2.5rem;
+    min-width: 22rem;
+    color: #334155;
+    font-size: 0.9375rem;
+    font-weight: 500;
+}
+
+.ark-topbar {
+    border-bottom: 1px solid #d5dee8;
+}
