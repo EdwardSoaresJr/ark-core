@@ -91,16 +91,19 @@ class HtmlPdfBuilder
         return <<<'CSS'
 <style>
 body, table, td, th, div, p, span, li { font-family: dejavusans, sans-serif; }
-.header, .totals, .summary, .chips, .identity { display: block !important; width: 100% !important; }
+.header, .totals, .summary, .chips, .identity, .footer { display: block !important; width: 100% !important; }
 .header > div, .totals > div { display: block !important; margin: 0 0 8px 0 !important; }
 .summary { overflow: hidden !important; }
 .summary-card {
     display: block !important;
     float: left !important;
-    width: 23% !important;
-    margin: 0 1% 8px 0 !important;
+    width: 22% !important;
+    margin: 0 1.3% 8px 0 !important;
+    padding: 6px !important;
     box-sizing: border-box !important;
 }
+.footer-qr { display: block !important; margin-top: 8px !important; text-align: left !important; }
+.footer-qr-label { word-break: break-all !important; max-width: 100% !important; }
 .page { display: block !important; }
 </style>
 CSS;
