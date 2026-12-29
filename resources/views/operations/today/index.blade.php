@@ -231,6 +231,13 @@
                                             <a href="{{ $block['url'] }}" class="ark-shop-dashboard__block ark-shop-dashboard__block--{{ $block['tone'] ?? 0 }} ark-shop-dashboard__block--caption-{{ $block['caption_side'] ?? 'after' }}" style="left: {{ $block['left'] }}%; width: {{ $block['width'] }}%; top: calc({{ (int) ($block['lane'] ?? 0) }} * 2.15rem + 0.18rem);" title="{{ $block['detail'] ?? $block['label'] }}" aria-label="{{ $block['detail'] ?? $block['label'] }}"><span class="ark-shop-dashboard__block-in">{{ $block['bar'] ?? $block['label'] }}</span><span class="ark-shop-dashboard__block-out">{{ $block['bar'] ?? $block['label'] }}</span></a>
                                         @endforeach
                                     </div>
+                                    @if (count($bay['blocks']) > 0)
+                                        <div class="ark-shop-dashboard__bay-captions">
+                                            @foreach ($bay['blocks'] as $block)
+                                                <p class="ark-shop-dashboard__bay-caption">{{ $block['bar'] ?? $block['label'] }}</p>
+                                            @endforeach
+                                        </div>
+                                    @endif
                                 </div>
                             @endforeach
                             @if (($board['bays']['hidden'] ?? 0) > 0)
@@ -317,21 +324,36 @@
                         });
                     });
                     const fitBayLabels = () => {
-                        document.querySelectorAll('.ark-shop-dashboard__track').forEach((track) => {
-                            let extra = 0;
+                        const phone = window.matchMedia('(max-width: 700px)').matches;
+                        document.querySelectorAll('.ark-shop-dashboard__bay').forEach((bay) => {
+                            const track = bay.querySelector('.ark-shop-dashboard__track');
+                            const captions = bay.querySelector('.ark-shop-dashboard__bay-captions');
+                            if (!track) return;
+                            let below = phone;
                             track.querySelectorAll('.ark-shop-dashboard__block').forEach((block) => {
                                 const inside = block.querySelector('.ark-shop-dashboard__block-in');
                                 const outside = block.querySelector('.ark-shop-dashboard__block-out');
                                 if (!inside || !outside) return;
-                                inside.style.display = 'block';
-                                outside.style.display = 'none';
+                                inside.style.display = '';
+                                outside.style.display = '';
                                 outside.style.left = '';
                                 outside.style.right = '';
                                 outside.style.top = '';
+                                outside.style.transform = '';
+                                outside.style.maxWidth = '';
+                                outside.style.whiteSpace = '';
+                                if (phone) {
+                                    inside.style.display = 'none';
+                                    outside.style.display = 'none';
+                                    return;
+                                }
+                                inside.style.display = 'block';
+                                outside.style.display = 'none';
                                 const fits = inside.scrollWidth <= block.clientWidth - 6;
                                 if (fits) return;
                                 inside.style.display = 'none';
                                 outside.style.display = 'block';
+                                outside.style.transform = 'translateY(-50%)';
                                 const trackBox = track.getBoundingClientRect();
                                 const blockBox = block.getBoundingClientRect();
                                 outside.style.top = '50%';
@@ -344,21 +366,21 @@
                                     outside.style.left = 'auto';
                                     outside.style.right = 'calc(100% + 0.35rem)';
                                 } else {
-                                    outside.style.top = 'calc(100% + 1px)';
-                                    outside.style.left = '0';
-                                    outside.style.right = 'auto';
-                                    extra = Math.max(extra, 1);
+                                    below = true;
                                 }
                                 const outBox = outside.getBoundingClientRect();
-                                if (outBox.right > trackBox.right + 1 || outBox.left < trackBox.left - 1) {
-                                    outside.style.top = 'calc(100% + 1px)';
-                                    outside.style.left = '0';
-                                    outside.style.right = 'auto';
-                                    extra = Math.max(extra, 1);
+                                if (!below && (outBox.right > trackBox.right + 1 || outBox.left < trackBox.left - 1)) {
+                                    below = true;
                                 }
                             });
+                            if (below) {
+                                track.querySelectorAll('.ark-shop-dashboard__block-in, .ark-shop-dashboard__block-out').forEach((label) => {
+                                    label.style.display = 'none';
+                                });
+                            }
+                            bay.classList.toggle('ark-shop-dashboard__bay--captions-below', below && !!captions);
                             const lanes = Number(getComputedStyle(track).getPropertyValue('--ark-bay-lanes')) || 1;
-                            track.style.height = (lanes * (extra ? 3.15 : 2.15)) + 'rem';
+                            track.style.height = (lanes * 2.15) + 'rem';
                         });
                     };
                     fitBayLabels();

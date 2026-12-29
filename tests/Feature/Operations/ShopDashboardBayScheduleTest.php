@@ -81,8 +81,28 @@ test('one bay names the next opening and keeps the booked duration', function ()
         ->assertOk()
         ->assertSee('ark-shop-dashboard__bay-head', false)
         ->assertSee('Brakes · 9:00 AM–10:30 AM')
+        ->assertSee('ark-shop-dashboard__bay-caption', false)
         ->assertSee('Next opening: Bay 1 at 10:30 AM')
         ->assertDontSee('A bay is open now');
+});
+
+test('a late long job keeps its full name on the bay caption', function (): void {
+    $advisor = actingAsLearnCurrentAdvisor();
+    $bay = dashboardBay('Bay 1');
+    dashboardAppointment($bay->id, '16:00', '17:00', 'Transmission cooler line replacement and road test', '5550102006');
+
+    $board = app(TodayProjectionBuilder::class)->forUser($advisor)->todayBoard;
+    $block = $board['bays']['rows'][0]['blocks'][0];
+
+    expect($block['left'])->toBeGreaterThan(70)
+        ->and($block['bar'])->toContain('Transmission cooler line replacement and road test')
+        ->and($block['width'])->toBe(11.11);
+
+    $this->actingAs($advisor)
+        ->get(route('operations.today'))
+        ->assertOk()
+        ->assertSee('Transmission cooler line replacement and road test · 4:00 PM–5:00 PM')
+        ->assertSee('ark-shop-dashboard__bay-caption', false);
 });
 
 test('two bays report the free bay and time', function (): void {

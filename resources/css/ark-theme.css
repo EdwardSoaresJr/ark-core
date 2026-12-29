@@ -500,6 +500,27 @@ body:has(.ark-shop-dashboard) .btn-primary {
     z-index: 2;
 }
 
+.ark-shop-dashboard__bay-captions {
+    display: none;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.ark-shop-dashboard__bay--captions-below .ark-shop-dashboard__bay-captions {
+    display: block;
+}
+
+.ark-shop-dashboard__bay-caption {
+    margin: 0.2rem 0 0;
+    max-width: 100%;
+    color: var(--ark-ink);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.3;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
 .ark-shop-dashboard__next {
     margin: 0.35rem 0 0;
     color: var(--ark-ink);
@@ -578,6 +599,15 @@ body:has(.ark-shop-dashboard) .btn-primary {
 
     .ark-shop-dashboard__hours span:nth-child(even) {
         display: none;
+    }
+
+    .ark-shop-dashboard__block-in,
+    .ark-shop-dashboard__block-out {
+        display: none;
+    }
+
+    .ark-shop-dashboard__bay-captions {
+        display: block;
     }
 
     .ark-shop-dashboard__header {
