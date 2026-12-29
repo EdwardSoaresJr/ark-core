@@ -4268,8 +4268,8 @@ body:has(.ark-shop-dashboard) .navbar-vertical .nav-link.active {
 
 .ark-shop-dashboard__mark {
     display: inline-flex;
-    width: 2rem;
-    height: 2rem;
+    width: 2.35rem;
+    height: 2.35rem;
     align-items: center;
     justify-content: center;
     border-radius: 999px;
@@ -4317,8 +4317,8 @@ body:has(.ark-shop-dashboard) .navbar-vertical .nav-link.active {
     overflow: visible;
     padding: 0 0.4rem;
     border-radius: 999px;
-    background: #7dd3c7;
-    color: #0f3d38;
+    background: #3b82c4;
+    color: #fff;
     font-size: 0.75rem;
     font-weight: 600;
     line-height: 1.55rem;
@@ -4433,23 +4433,37 @@ body:has(.ark-shop-dashboard) .navbar-vertical .nav-link.active {
     font-weight: 700;
 }
 
+.page {
+    --tblr-sidebar-gap: 0px;
+}
+
 .ark-shop-dashboard__card {
-    min-height: 118px;
-    height: 118px;
+    min-height: 132px;
+    height: 132px;
 }
 
 .ark-shop-dashboard__card-money {
-    font-size: 1.875rem;
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.ark-shop-dashboard__card-icon {
+    width: 3rem;
+    height: 3rem;
+}
+
+.ark-shop-dashboard__card-icon .icon,
+.ark-shop-dashboard__mark .icon {
+    width: 1.45rem;
+    height: 1.45rem;
+}
+
+.ark-shop-dashboard .badge {
+    font-size: 0.8125rem;
     font-weight: 700;
 }
 
-.ark-shop-dashboard__card-icon,
-.ark-shop-dashboard__card-icon .icon {
-    width: 2.5rem;
-    height: 2.5rem;
-}
-
-.ark-shop-dashboard__card-icon .icon {
-    width: 1.35rem;
-    height: 1.35rem;
+.ark-shop-dashboard__attention .btn {
+    font-weight: 600;
 }
