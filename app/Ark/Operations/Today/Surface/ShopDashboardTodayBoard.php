@@ -191,6 +191,7 @@ final class ShopDashboardTodayBoard
             'configured' => count($physical),
             'hidden' => max(0, count($rows) - count($visible)),
             'hours' => $hours,
+            'hour_count' => max(1, count($hours)),
             'rows' => $visible,
             'next_opening' => $this->nextOpening($visible, $cards, $now, $open, $close, is_array($day['slots'] ?? null) ? $day['slots'] : []),
             'closed' => $now->lt(Carbon::parse($now->toDateString().' '.$open, $now->timezone))
@@ -220,26 +221,38 @@ final class ShopDashboardTodayBoard
                 continue;
             }
             if ($this->bayFreeAt((int) $row['id'], $cards, $probe)) {
-                return $now->lt($openAt)
-                    ? 'Next opening at '.$openAt->format('g:i A')
-                    : 'A bay is open now';
+                return 'Next opening: '.$row['name'].' at '.$probe->format('g:i A');
             }
         }
 
+        $moments = [];
         foreach ($slots as $slot) {
             if (empty($slot['starts_at'])) {
                 continue;
             }
             $start = Carbon::parse((string) $slot['starts_at'], $now->timezone);
-            if ($start->lte($probe) || $start->gte($closeAt)) {
+            if ($start->gt($probe) && $start->lt($closeAt)) {
+                $moments[$start->format('Y-m-d H:i:s')] = $start;
+            }
+        }
+        foreach ($cards as $card) {
+            if (empty($card['ends_at'])) {
                 continue;
             }
+            $end = Carbon::parse((string) $card['ends_at'], $now->timezone);
+            if ($end->gt($probe) && $end->lt($closeAt)) {
+                $moments[$end->format('Y-m-d H:i:s')] = $end;
+            }
+        }
+        ksort($moments);
+
+        foreach ($moments as $moment) {
             foreach ($rows as $row) {
                 if (! empty($row['unassigned'])) {
                     continue;
                 }
-                if ($this->bayFreeAt((int) $row['id'], $cards, $start)) {
-                    return 'Next opening at '.$start->format('g:i A');
+                if ($this->bayFreeAt((int) $row['id'], $cards, $moment)) {
+                    return 'Next opening: '.$row['name'].' at '.$moment->format('g:i A');
                 }
             }
         }
@@ -296,11 +309,10 @@ final class ShopDashboardTodayBoard
             $ends = trim((string) ($card['ends_label'] ?? ''));
             $vehicle = trim((string) ($card['vehicle_label'] ?? ''));
             $range = $time !== '' && $ends !== '' ? $time.'–'.$ends : $time;
-            $width = min(100, max(4, round($duration / $grid * 100, 2)));
-            $compact = $this->compactRange($time, $ends);
-            $bar = $width >= 28
-                ? trim(($service !== '' ? $service : ($vehicle !== '' ? $vehicle : 'Appointment')).($compact !== '' ? ' · '.$compact : ''))
-                : $compact;
+            $left = min(100, round($startMinutes / $grid * 100, 2));
+            $width = min(100 - $left, round($duration / $grid * 100, 2));
+            $job = $service !== '' ? $service : ($vehicle !== '' ? $vehicle : 'Appointment');
+            $bar = trim($job.($range !== '' ? ' · '.$range : ''));
             $detail = trim(implode(' · ', array_filter([$vehicle, $service, $range])));
             $blocks[] = [
                 'vehicle' => $vehicle !== '' ? $vehicle : 'Appointment',
@@ -310,41 +322,50 @@ final class ShopDashboardTodayBoard
                 'bar' => $bar,
                 'detail' => $detail !== '' ? $detail : $bar,
                 'tone' => ($tone + $index) % 4,
-                'left' => min(100, round($startMinutes / $grid * 100, 2)),
+                'left' => $left,
                 'width' => $width,
+                'caption_side' => ($left + $width) >= 68 ? 'before' : 'after',
+                'lane' => 0,
                 'url' => (string) ($card['show_url'] ?? route('operations.schedule')),
             ];
             $index++;
         }
 
+        $blocks = $this->placeBayLanes($blocks);
         $first = $blocks[0] ?? null;
+        $lanes = 1;
+        foreach ($blocks as $block) {
+            $lanes = max($lanes, ((int) $block['lane']) + 1);
+        }
 
         return [
             'id' => $id,
             'name' => $name,
             'vehicle' => $first['vehicle'] ?? 'Available',
-            'detail' => $first === null ? '' : trim(implode(' · ', array_filter([$first['service'] ?? '', $first['range'] ?? '']))),
             'blocks' => $blocks,
+            'lanes' => $lanes,
             'unassigned' => $unassigned,
         ];
     }
 
-    private function compactRange(string $time, string $ends): string
+    /**
+     * @param  list<array<string, mixed>>  $blocks
+     * @return list<array<string, mixed>>
+     */
+    private function placeBayLanes(array $blocks): array
     {
-        $start = $this->compactClock($time);
-        $finish = $this->compactClock($ends);
-        if ($start !== '' && $finish !== '') {
-            return $start.'–'.$finish;
+        usort($blocks, static fn (array $left, array $right): int => $left['left'] <=> $right['left']);
+        $laneEnds = [];
+        foreach ($blocks as $index => $block) {
+            $lane = 0;
+            while (isset($laneEnds[$lane]) && $laneEnds[$lane] > $block['left'] + 0.01) {
+                $lane++;
+            }
+            $blocks[$index]['lane'] = $lane;
+            $laneEnds[$lane] = $block['left'] + $block['width'];
         }
 
-        return $start;
-    }
-
-    private function compactClock(string $label): string
-    {
-        $clock = $label !== '' ? trim((string) preg_replace('/\s*[AP]M$/', '', $label)) : '';
-
-        return str_ends_with($clock, ':00') ? substr($clock, 0, -3) : $clock;
+        return $blocks;
     }
 
     /**

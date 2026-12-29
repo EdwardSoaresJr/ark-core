@@ -215,23 +215,20 @@
                         @if (($board['bays']['configured'] ?? 0) === 0)
                             <p class="text-secondary mb-0">No bays are configured for scheduled work.</p>
                         @else
-                            <div class="ark-shop-dashboard__hours" aria-hidden="true">
-                                @foreach (($board['bays']['hours'] ?? []) as $hour)
-                                    <span>{{ $hour }}</span>
-                                @endforeach
-                            </div>
                             @foreach (($board['bays']['rows'] ?? []) as $bay)
                                 <div class="ark-shop-dashboard__bay">
-                                    <div>
+                                    <div class="ark-shop-dashboard__bay-head">
                                         <strong>{{ $bay['name'] }}</strong>
-                                        <span class="d-block text-secondary small">{{ $bay['vehicle'] }}</span>
-                                        @if (! empty($bay['detail']))
-                                            <span class="d-block text-secondary small">{{ $bay['detail'] }}</span>
-                                        @endif
+                                        <span>{{ $bay['vehicle'] }}</span>
                                     </div>
-                                    <div class="ark-shop-dashboard__track">
+                                    <div class="ark-shop-dashboard__hours" aria-hidden="true">
+                                        @foreach (($board['bays']['hours'] ?? []) as $hourIndex => $hour)
+                                            <span style="left: {{ round($hourIndex / max(1, (int) ($board['bays']['hour_count'] ?? count($board['bays']['hours']))) * 100, 2) }}%;">{{ $hour }}</span>
+                                        @endforeach
+                                    </div>
+                                    <div class="ark-shop-dashboard__track" style="--ark-bay-lanes: {{ (int) ($bay['lanes'] ?? 1) }}; --ark-bay-hours: {{ (int) ($board['bays']['hour_count'] ?? 9) }};">
                                         @foreach ($bay['blocks'] as $block)
-                                            <a href="{{ $block['url'] }}" class="ark-shop-dashboard__block ark-shop-dashboard__block--{{ $block['tone'] ?? 0 }}" style="left: {{ $block['left'] }}%; width: {{ $block['width'] }}%;" title="{{ $block['detail'] ?? $block['label'] }}" aria-label="{{ $block['detail'] ?? $block['label'] }}"><span>{{ $block['bar'] ?? $block['label'] }}</span></a>
+                                            <a href="{{ $block['url'] }}" class="ark-shop-dashboard__block ark-shop-dashboard__block--{{ $block['tone'] ?? 0 }} ark-shop-dashboard__block--caption-{{ $block['caption_side'] ?? 'after' }}" style="left: {{ $block['left'] }}%; width: {{ $block['width'] }}%; top: calc({{ (int) ($block['lane'] ?? 0) }} * 2.15rem + 0.18rem);" title="{{ $block['detail'] ?? $block['label'] }}" aria-label="{{ $block['detail'] ?? $block['label'] }}"><span class="ark-shop-dashboard__block-in">{{ $block['bar'] ?? $block['label'] }}</span><span class="ark-shop-dashboard__block-out">{{ $block['bar'] ?? $block['label'] }}</span></a>
                                         @endforeach
                                     </div>
                                 </div>
@@ -260,15 +257,16 @@
                                 <th scope="col">Service</th>
                                 <th scope="col">Status</th>
                                 <th scope="col">Repair order</th>
+                                <th scope="col"><span class="visually-hidden">Open</span></th>
                             </tr>
                         </thead>
                         <tbody>
                             @forelse (($board['appointments'] ?? []) as $appointment)
-                                <tr>
-                                    <td><a href="{{ $appointment['url'] }}">{{ $appointment['time'] }}</a></td>
+                                <tr class="ark-shop-dashboard__appt" data-href="{{ $appointment['url'] }}">
+                                    <td><a class="ark-shop-dashboard__link" href="{{ $appointment['url'] }}">{{ $appointment['time'] }}</a></td>
                                     <td>
                                         @if ($appointment['customer_url'] !== '')
-                                            <a href="{{ $appointment['customer_url'] }}">{{ $appointment['customer'] }}</a>
+                                            <a class="ark-shop-dashboard__link" href="{{ $appointment['customer_url'] }}">{{ $appointment['customer'] }}</a>
                                         @else
                                             {{ $appointment['customer'] }}
                                         @endif
@@ -278,15 +276,20 @@
                                     <td><span @class(['badge', 'bg-green-lt' => str_contains(strtolower($appointment['status']), 'confirm') || str_contains(strtolower($appointment['status']), 'schedul'), 'bg-purple-lt' => str_contains(strtolower($appointment['status']), 'progress'), 'bg-azure-lt' => ! str_contains(strtolower($appointment['status']), 'confirm') && ! str_contains(strtolower($appointment['status']), 'schedul') && ! str_contains(strtolower($appointment['status']), 'progress')])>{{ $appointment['status'] }}</span></td>
                                     <td>
                                         @if ($appointment['repair_order_url'] !== '')
-                                            <a href="{{ $appointment['repair_order_url'] }}">RO #{{ $appointment['repair_order'] }}</a>
+                                            <a class="ark-shop-dashboard__link" href="{{ $appointment['repair_order_url'] }}">RO #{{ $appointment['repair_order'] }}</a>
                                         @else
                                             —
+                                        @endif
+                                    </td>
+                                    <td class="ark-shop-dashboard__row-go-cell">
+                                        @if ($appointment['url'] !== '')
+                                            <a class="ark-shop-dashboard__row-go" href="{{ $appointment['url'] }}" aria-label="Open appointment">›</a>
                                         @endif
                                     </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="6" class="text-secondary">No appointments are scheduled today.</td>
+                                    <td colspan="7" class="text-secondary">No appointments are scheduled today.</td>
                                 </tr>
                             @endforelse
                         </tbody>
@@ -298,12 +301,68 @@
                 document.addEventListener('DOMContentLoaded', () => {
                     const prompt = document.getElementById('stancl-setup-prompt');
                     const slot = document.getElementById('ark-dashboard-setup');
-                    if (!prompt || !slot) return;
-                    const link = prompt.querySelector('a');
-                    const text = prompt.querySelector('span');
-                    if (!link || !text) return;
-                    slot.hidden = false;
-                    slot.replaceChildren(document.createTextNode(text.textContent + ' '), link);
+                    if (prompt && slot) {
+                        const link = prompt.querySelector('a');
+                        const text = prompt.querySelector('span');
+                        if (link && text) {
+                            slot.hidden = false;
+                            slot.replaceChildren(document.createTextNode(text.textContent + ' '), link);
+                        }
+                    }
+                    document.querySelectorAll('.ark-shop-dashboard__appt').forEach((row) => {
+                        row.addEventListener('click', (event) => {
+                            if (event.target.closest('a')) return;
+                            const href = row.getAttribute('data-href');
+                            if (href) window.location.href = href;
+                        });
+                    });
+                    const fitBayLabels = () => {
+                        document.querySelectorAll('.ark-shop-dashboard__track').forEach((track) => {
+                            let extra = 0;
+                            track.querySelectorAll('.ark-shop-dashboard__block').forEach((block) => {
+                                const inside = block.querySelector('.ark-shop-dashboard__block-in');
+                                const outside = block.querySelector('.ark-shop-dashboard__block-out');
+                                if (!inside || !outside) return;
+                                inside.style.display = 'block';
+                                outside.style.display = 'none';
+                                outside.style.left = '';
+                                outside.style.right = '';
+                                outside.style.top = '';
+                                const fits = inside.scrollWidth <= block.clientWidth - 6;
+                                if (fits) return;
+                                inside.style.display = 'none';
+                                outside.style.display = 'block';
+                                const trackBox = track.getBoundingClientRect();
+                                const blockBox = block.getBoundingClientRect();
+                                outside.style.top = '50%';
+                                const roomAfter = trackBox.right - blockBox.right;
+                                const roomBefore = blockBox.left - trackBox.left;
+                                if (outside.scrollWidth + 8 <= roomAfter) {
+                                    outside.style.left = 'calc(100% + 0.35rem)';
+                                    outside.style.right = 'auto';
+                                } else if (outside.scrollWidth + 8 <= roomBefore) {
+                                    outside.style.left = 'auto';
+                                    outside.style.right = 'calc(100% + 0.35rem)';
+                                } else {
+                                    outside.style.top = 'calc(100% + 1px)';
+                                    outside.style.left = '0';
+                                    outside.style.right = 'auto';
+                                    extra = Math.max(extra, 1);
+                                }
+                                const outBox = outside.getBoundingClientRect();
+                                if (outBox.right > trackBox.right + 1 || outBox.left < trackBox.left - 1) {
+                                    outside.style.top = 'calc(100% + 1px)';
+                                    outside.style.left = '0';
+                                    outside.style.right = 'auto';
+                                    extra = Math.max(extra, 1);
+                                }
+                            });
+                            const lanes = Number(getComputedStyle(track).getPropertyValue('--ark-bay-lanes')) || 1;
+                            track.style.height = (lanes * (extra ? 3.15 : 2.15)) + 'rem';
+                        });
+                    };
+                    fitBayLabels();
+                    window.addEventListener('resize', fitBayLabels);
                 });
             </script>
         </x-tabler.page>

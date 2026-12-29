@@ -59,7 +59,29 @@ final class TelephonyExtensionLegDial
             return true;
         }
 
+        // Internal extension calls, including Test Avery handoffs, stay out of the customer Inbox
+        // even when the shop extension list has not been filled in.
+        if (self::isInternalExtensionCall($fromDigits, $toDigits)) {
+            return true;
+        }
+
         return self::isDeskCompanionCustomerLeg($fromDigits, $toDigits);
+    }
+
+    private static function isInternalExtensionCall(?string $fromDigits, ?string $toDigits): bool
+    {
+        return self::isShortExtension($fromDigits) && self::isShortExtension($toDigits);
+    }
+
+    private static function isShortExtension(?string $digits): bool
+    {
+        if ($digits === null) {
+            return false;
+        }
+
+        $length = strlen($digits);
+
+        return $length >= 3 && $length <= 6;
     }
 
     private static function isDeskCompanionCustomerLeg(?string $fromDigits, ?string $toDigits): bool
