@@ -151,6 +151,23 @@ class CommunicationsQueueResolver
             return $request->attributes->get($cacheKey);
         }
 
+        $resolved = LayoutAttentionCache::remember(
+            'attention:'.($includeRecentActivity ? '1' : '0'),
+            $viewer?->id,
+            $previousLastSeenAt?->timestamp,
+            fn (): array => $this->buildQueueUncached($viewer, $previousLastSeenAt, $includeRecentActivity),
+        );
+
+        $request?->attributes->set($cacheKey, $resolved);
+
+        return $resolved;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function buildQueueUncached(?User $viewer, ?Carbon $previousLastSeenAt, bool $includeRecentActivity): array
+    {
         $callPayload = $this->callQueueResolver->resolve($viewer);
         $calls = array_map(function (array $call): array {
             $call['kind'] = 'call';
@@ -231,8 +248,6 @@ class CommunicationsQueueResolver
                 ? CommunicationsNeedsYou::url()
                 : '',
         ];
-
-        $request?->attributes->set($cacheKey, $resolved);
 
         return $resolved;
     }

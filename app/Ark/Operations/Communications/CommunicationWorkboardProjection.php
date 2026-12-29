@@ -57,6 +57,23 @@ final class CommunicationWorkboardProjection
             return $request->attributes->get($cacheKey);
         }
 
+        $counts = LayoutAttentionCache::remember(
+            'layout-counts',
+            $viewer->id,
+            $previousLastSeenAt?->timestamp,
+            fn (): array => $this->resolveLayoutCountsUncached($viewer, $previousLastSeenAt),
+        );
+
+        $request?->attributes->set($cacheKey, $counts);
+
+        return $counts;
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    private function resolveLayoutCountsUncached(?User $viewer, ?Carbon $previousLastSeenAt): array
+    {
         // Share Attention cache with ops layout - never hydrate needsShop() row presenters for counts.
         $queue = $this->queueResolver->resolveAttention($viewer, $previousLastSeenAt);
         $queueSummary = is_array($queue['summary'] ?? null) ? $queue['summary'] : [];

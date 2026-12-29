@@ -233,6 +233,56 @@ export function arkWorkspaceModal(config = {}) {
             }
         },
 
+        async ensureWorkspacePanels() {
+            const root = this.$el instanceof HTMLElement
+                ? this.$el
+                : document.getElementById('workspace-modal-host');
+            const src = root?.getAttribute?.('data-workspace-modal-src');
+
+            if (! root || ! src || root.getAttribute('data-workspace-modal-loaded') === '1') {
+                return true;
+            }
+
+            if (this._workspacePanelLoad) {
+                return this._workspacePanelLoad;
+            }
+
+            this._workspacePanelLoad = (async () => {
+                const response = await fetch(src, {
+                    credentials: 'same-origin',
+                    headers: {
+                        Accept: 'text/html',
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                });
+
+                if (! response.ok) {
+                    return false;
+                }
+
+                const html = await response.text();
+                const body = root.querySelector('#workspace-modal-body');
+
+                if (! body) {
+                    return false;
+                }
+
+                body.insertAdjacentHTML('beforeend', html);
+                window.Alpine?.initTree?.(body);
+                root.setAttribute('data-workspace-modal-loaded', '1');
+
+                return true;
+            })();
+
+            try {
+                return await this._workspacePanelLoad;
+            } finally {
+                if (root.getAttribute('data-workspace-modal-loaded') !== '1') {
+                    this._workspacePanelLoad = null;
+                }
+            }
+        },
+
         syncOpenAttr(open) {
             if (this.$el instanceof HTMLElement) {
                 this.$el.setAttribute('data-workspace-modal-open', open ? '1' : '0');
@@ -459,8 +509,17 @@ export function arkWorkspaceModal(config = {}) {
             }
         },
 
-        openTask(task, context = {}, invokeEl = null) {
+        async openTask(task, context = {}, invokeEl = null) {
             if (! task) {
+                return;
+            }
+
+            const panelsReady = await this.ensureWorkspacePanels();
+
+            if (! panelsReady) {
+                this.validationMessage = "Couldn't load this form. Try again.";
+                this.open = true;
+
                 return;
             }
 

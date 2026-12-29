@@ -74,13 +74,25 @@
         && filled(old('summary'))) {
         $initialTask = 'concern-narrative';
     }
+
+    $workspaceModalFragment = (bool) ($workspaceModalFragment ?? false);
+    $deferWorkspaceModalPanels = ! $workspaceModalFragment
+        && $initialTask === null
+        && ! $errors->any();
+    $workspaceModalSrc = $deferWorkspaceModalPanels
+        ? route('operations.repair-orders.workspace-modal', $repairOrder)
+        : null;
 @endphp
 
 {{-- Always host the Workspace Modal on RO show: identity/mileage authoring remains available after close. --}}
+@unless ($workspaceModalFragment)
     <x-tabler.workspace-modal
         :initial-task="$isTerminal ? null : $initialTask"
         :initial-context="$isTerminal ? [] : $initialContext"
+        :data-workspace-modal-src="$workspaceModalSrc"
     >
+@endunless
+        @unless ($deferWorkspaceModalPanels)
         @unless ($isTerminal)
         {{-- Add Work chooser - radio list, not a menu of buttons --}}
         <div data-workspace-modal-panel x-show="task === 'add-work'" x-cloak>
@@ -891,4 +903,7 @@
                 'modal' => true,
             ])
         </div>
+        @endunless
+@unless ($workspaceModalFragment)
     </x-tabler.workspace-modal>
+@endunless
