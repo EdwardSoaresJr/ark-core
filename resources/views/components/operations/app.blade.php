@@ -90,6 +90,8 @@ use App\Ark\Runtime\Authorization\DevRolePretend;
         @include('partials.branding._favicons')
 
         @fonts
+        <link rel="preconnect" href="https://fonts.bunny.net">
+        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800&display=swap" rel="stylesheet" />
         @stack('commercial-scripts')
         @include('partials.shop-channel')
         @vite(array_merge($staffStyles, ['resources/js/app.js', 'resources/js/tabler.js']))
