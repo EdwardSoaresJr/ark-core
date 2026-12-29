@@ -23,6 +23,7 @@
             ['key' => 'general', 'label' => 'Shop Identity'],
             ['key' => 'hours', 'label' => 'Business Hours'],
             ['key' => 'operations', 'label' => 'Appointments & Setup'],
+            ['key' => 'service-operations', 'label' => 'Service Operations'],
             ['key' => 'staff', 'label' => 'Staff', 'can' => App\Ark\Runtime\Authorization\ArkCapability::StaffManage->value],
         ],
         'Shop Operations' => [

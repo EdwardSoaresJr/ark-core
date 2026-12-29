@@ -39,8 +39,23 @@ final class AppointmentScheduleGuard
             $workstationId = null;
         }
 
+        $serviceTruckId = isset($data['service_truck_id'])
+            ? (int) $data['service_truck_id']
+            : null;
+        if ($serviceTruckId === 0) {
+            $serviceTruckId = null;
+        }
+
         $this->assertOptionalWorkstation($workstationId, $existing);
         $this->assertWithinHours($startsAt, $endsAt, $technicianUserId);
+        $this->conflicts->assertTruckAndBlocks(
+            $startsAt->copy()->utc(),
+            $endsAt->copy()->utc(),
+            $technicianUserId,
+            $workstationId,
+            $serviceTruckId,
+            $existing?->id,
+        );
 
         $warnings = $this->assignmentOverlapWarnings(
             $startsAt->copy()->utc(),
@@ -48,6 +63,7 @@ final class AppointmentScheduleGuard
             $technicianUserId,
             $workstationId,
             $existing?->id,
+            $serviceTruckId,
         );
 
         $estimated = array_key_exists('estimated_labor_hours', $data) && $data['estimated_labor_hours'] !== '' && $data['estimated_labor_hours'] !== null
@@ -79,6 +95,7 @@ final class AppointmentScheduleGuard
         $data['ends_at'] = $endsAt->copy()->utc();
         $data['technician_user_id'] = $technicianUserId;
         $data['workstation_id'] = $workstationId;
+        $data['service_truck_id'] = $serviceTruckId;
 
         if (array_key_exists('estimated_labor_hours', $data) && $data['estimated_labor_hours'] === '') {
             $data['estimated_labor_hours'] = null;
@@ -92,12 +109,13 @@ final class AppointmentScheduleGuard
     /**
      * Assignment-only updates keep existing start/end times - do not re-check hours.
      *
-     * @return array{technician_user_id: int|null, workstation_id: int|null, _schedule_warnings: list<string>}
+     * @return array{technician_user_id: int|null, workstation_id: int|null, service_truck_id: int|null, _schedule_warnings: list<string>}
      */
     public function assertAssignmentChange(
         Appointment $appointment,
         ?int $technicianUserId,
         ?int $workstationId,
+        ?int $serviceTruckId = null,
     ): array {
         if ($technicianUserId === 0) {
             $technicianUserId = null;
@@ -105,8 +123,19 @@ final class AppointmentScheduleGuard
         if ($workstationId === 0) {
             $workstationId = null;
         }
+        if ($serviceTruckId === 0) {
+            $serviceTruckId = null;
+        }
 
         $this->assertOptionalWorkstation($workstationId, $appointment);
+        $this->conflicts->assertTruckAndBlocks(
+            $appointment->starts_at,
+            $appointment->ends_at,
+            $technicianUserId,
+            $workstationId,
+            $serviceTruckId,
+            $appointment->id,
+        );
 
         $warnings = $this->assignmentOverlapWarnings(
             $appointment->starts_at,
@@ -114,11 +143,13 @@ final class AppointmentScheduleGuard
             $technicianUserId,
             $workstationId,
             $appointment->id,
+            $serviceTruckId,
         );
 
         return [
             'technician_user_id' => $technicianUserId,
             'workstation_id' => $workstationId,
+            'service_truck_id' => $serviceTruckId,
             '_schedule_warnings' => $warnings,
         ];
     }
@@ -132,6 +163,7 @@ final class AppointmentScheduleGuard
         ?int $technicianUserId,
         ?int $workstationId,
         ?int $ignoreAppointmentId,
+        ?int $serviceTruckId = null,
     ): array {
         $conflicts = $this->conflicts->conflicts(
             $startsAt,
@@ -139,6 +171,7 @@ final class AppointmentScheduleGuard
             $technicianUserId,
             $workstationId,
             $ignoreAppointmentId,
+            $serviceTruckId,
         );
 
         if ($conflicts->isEmpty()) {

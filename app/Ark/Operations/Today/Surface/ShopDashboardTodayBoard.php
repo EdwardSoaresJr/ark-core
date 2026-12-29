@@ -47,6 +47,7 @@ final class ShopDashboardTodayBoard
             'attention' => $this->attention(),
             'attention_total' => $this->attentionTotal(),
             'bays' => $this->bays($cards, $day, $now),
+            'service_schedule' => $this->serviceSchedule($cards, $user),
             'appointments' => $this->appointments($cards),
             'can_create_repair_order' => $user?->can('repair_orders.manage') ?? false,
             'create_repair_order_url' => route('operations.intake.create'),
@@ -419,6 +420,68 @@ final class ShopDashboardTodayBoard
         }
 
         return $blocks;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $cards
+     * @return array<string, mixed>
+     */
+    private function serviceSchedule(array $cards, ?User $user): array
+    {
+        $mode = ShopSettings::current()->serviceOperationMode();
+        $requested = request()->query('schedule_view');
+        $views = $mode->views();
+        $view = is_string($requested) && in_array($requested, $views, true)
+            ? $requested
+            : $mode->defaultView();
+
+        if ($user !== null && is_string($requested) && in_array($requested, $views, true)) {
+            session(['service_schedule_view.'.$user->id => $view]);
+        } elseif ($user !== null && ! is_string($requested)) {
+            $saved = session('service_schedule_view.'.$user->id);
+            if (is_string($saved) && in_array($saved, $views, true)) {
+                $view = $saved;
+            }
+        }
+
+        $stops = [];
+        foreach ($cards as $card) {
+            $stops[] = [
+                'time' => (string) ($card['time_label'] ?? ''),
+                'customer' => (string) ($card['customer_name'] ?? 'Customer'),
+                'vehicle' => (string) ($card['vehicle_label'] ?? 'Vehicle'),
+                'service' => (string) ($card['concern'] ?? ''),
+                'status' => (string) ($card['status_label'] ?? ''),
+                'address' => (string) ($card['service_address_label'] ?? $card['location_label'] ?? ''),
+                'technician' => (string) ($card['technician_label'] ?? $card['technician_name'] ?? ''),
+                'truck' => (string) ($card['service_truck_name'] ?? ''),
+                'truck_id' => isset($card['service_truck_id']) ? (int) $card['service_truck_id'] : null,
+                'url' => (string) ($card['show_url'] ?? ''),
+            ];
+        }
+
+        $trucks = [];
+        if ($mode->usesTrucks() && \App\Ark\Runtime\Database\SchemaPresence::hasTable('service_trucks')) {
+            foreach (\App\Ark\Operations\Scheduling\ServiceTruck::query()->where('is_active', true)->orderBy('name')->get() as $truck) {
+                $trucks[] = [
+                    'id' => (int) $truck->id,
+                    'name' => (string) $truck->name,
+                    'stops' => array_values(array_filter(
+                        $stops,
+                        fn (array $stop): bool => $stop['truck_id'] === (int) $truck->id,
+                    )),
+                ];
+            }
+        }
+
+        return [
+            'mode' => $mode->value,
+            'views' => $views,
+            'view' => $view,
+            'show_bays' => $view === 'bays',
+            'stops' => $stops,
+            'trucks' => $trucks,
+        ];
     }
 
     /**

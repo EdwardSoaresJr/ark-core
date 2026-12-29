@@ -90,6 +90,7 @@
                     @endforeach
                 </select>
 
+                @if (\App\Ark\Operations\Settings\ShopSettings::current()->serviceOperationMode()->usesBays())
                 <label class="form-label small mb-1" for="schedule-assign-bay-{{ $appointmentId }}">Bay</label>
                 <select id="schedule-assign-bay-{{ $appointmentId }}" name="workstation_id" class="form-select form-select-sm mb-2">
                     <option value="">Unassigned</option>
@@ -100,6 +101,20 @@
                         >{{ $bay['label'] }}</option>
                     @endforeach
                 </select>
+                @endif
+
+                @if (\App\Ark\Operations\Settings\ShopSettings::current()->serviceOperationMode()->usesTrucks())
+                    <label class="form-label small mb-1" for="schedule-assign-truck-{{ $appointmentId }}">Truck</label>
+                    <select id="schedule-assign-truck-{{ $appointmentId }}" name="service_truck_id" class="form-select form-select-sm mb-2">
+                        <option value="">Unassigned</option>
+                        @foreach (($assignOptions['trucks'] ?? []) as $truck)
+                            <option
+                                value="{{ $truck['id'] }}"
+                                @selected((int) ($card['service_truck_id'] ?? 0) === (int) $truck['id'])
+                            >{{ $truck['label'] }}</option>
+                        @endforeach
+                    </select>
+                @endif
 
                 <button type="submit" class="btn btn-sm btn-primary">Save Assignment</button>
             </form>

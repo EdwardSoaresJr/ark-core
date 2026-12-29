@@ -811,6 +811,23 @@
                     ])
                 </section>
 
+                <section class="card" x-show="active === 'service-operations'" x-cloak data-settings-section="service-operations">
+                    <div class="card-header">
+                        <div>
+                            <div class="subheader">Shop</div>
+                            <h2 class="card-title">Service Operations</h2>
+                            <div class="card-subtitle">Bays, trucks, travel time, and blocked time for this shop.</div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        @include('operations.settings.partials.service-operations-settings', [
+                            'settings' => $settings,
+                            'serviceTrucks' => $serviceTrucks ?? collect(),
+                            'scheduleBlocks' => $scheduleBlocks ?? collect(),
+                        ])
+                    </div>
+                </section>
+
                 <section class="card" x-show="active === 'operations'" x-cloak data-settings-section="operations">
                     <div class="card-header">
                         <div>

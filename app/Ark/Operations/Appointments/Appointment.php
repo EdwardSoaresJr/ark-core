@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'advisor_user_id',
     'technician_user_id',
     'workstation_id',
+    'service_truck_id',
     'repair_order_id',
     'lead_id',
     'created_by_user_id',
@@ -86,6 +87,11 @@ class Appointment extends Model
     public function vehicle(): BelongsTo
     {
         return $this->belongsTo(Vehicle::class);
+    }
+
+    public function serviceTruck(): BelongsTo
+    {
+        return $this->belongsTo(\App\Ark\Operations\Scheduling\ServiceTruck::class);
     }
 
     public function displayName(): string

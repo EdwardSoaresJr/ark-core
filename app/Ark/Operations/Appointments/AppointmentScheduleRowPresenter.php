@@ -117,6 +117,11 @@ final class AppointmentScheduleRowPresenter
             'technician_user_id' => $appointment->technician_user_id !== null ? (int) $appointment->technician_user_id : null,
             'workstation_label' => $workstationLabel,
             'workstation_id' => $appointment->workstation_id !== null ? (int) $appointment->workstation_id : null,
+            'service_truck_id' => $appointment->service_truck_id !== null ? (int) $appointment->service_truck_id : null,
+            'service_truck_name' => $appointment->serviceTruck?->name,
+            'service_address_label' => \App\Ark\Operations\Booking\ServiceAddress::label(
+                is_array($appointment->service_address) ? $appointment->service_address : null,
+            ),
             'estimated_labor_hours' => $labor !== null ? (string) $labor : null,
             'estimated_labor_label' => $laborLabel,
             'arrival_type' => $arrival?->value,

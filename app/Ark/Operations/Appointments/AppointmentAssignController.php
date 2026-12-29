@@ -21,6 +21,7 @@ class AppointmentAssignController
         $validated = $request->validate([
             'technician_user_id' => ['nullable', 'integer', 'exists:users,id'],
             'workstation_id' => ['nullable', 'integer', 'exists:workstations,id'],
+            'service_truck_id' => ['nullable', 'integer', 'exists:service_trucks,id'],
             'day' => ['nullable', 'date'],
             'view' => ['nullable', 'string'],
             'allocate' => ['nullable', 'string'],
@@ -35,12 +36,23 @@ class AppointmentAssignController
             ? (isset($validated['workstation_id']) ? (int) $validated['workstation_id'] : null)
             : ($appointment->workstation_id !== null ? (int) $appointment->workstation_id : null);
 
+        $serviceTruckId = array_key_exists('service_truck_id', $validated)
+            ? (isset($validated['service_truck_id']) ? (int) $validated['service_truck_id'] : null)
+            : ($appointment->service_truck_id !== null ? (int) $appointment->service_truck_id : null);
+
         try {
-            $data = app(AppointmentScheduleGuard::class)->assertAssignmentChange(
-                $appointment,
-                $technicianUserId,
-                $workstationId,
-            );
+            $data = \Illuminate\Support\Facades\DB::transaction(function () use ($appointment, $technicianUserId, $workstationId, $serviceTruckId): array {
+                if ($serviceTruckId !== null) {
+                    \App\Ark\Operations\Scheduling\ServiceTruck::query()->whereKey($serviceTruckId)->lockForUpdate()->first();
+                }
+
+                return app(AppointmentScheduleGuard::class)->assertAssignmentChange(
+                    $appointment,
+                    $technicianUserId,
+                    $workstationId,
+                    $serviceTruckId,
+                );
+            });
         } catch (ValidationException $exception) {
             return redirect()
                 ->back()
@@ -53,6 +65,7 @@ class AppointmentAssignController
         $appointment->fill([
             'technician_user_id' => $data['technician_user_id'],
             'workstation_id' => $data['workstation_id'],
+            'service_truck_id' => $data['service_truck_id'],
         ])->save();
 
         $redirectDay = filled($validated['day'] ?? null)

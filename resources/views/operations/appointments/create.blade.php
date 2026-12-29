@@ -215,6 +215,18 @@
                             />
                         </div>
 
+                        @if (($serviceTrucks ?? collect())->isNotEmpty())
+                            <div class="mb-3">
+                                <label class="form-label" for="schedule-truck">Truck</label>
+                                <select id="schedule-truck" name="service_truck_id" class="form-select">
+                                    <option value="">Unassigned</option>
+                                    @foreach ($serviceTrucks as $truck)
+                                        <option value="{{ $truck->id }}" @selected((string) old('service_truck_id') === (string) $truck->id)>{{ $truck->name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        @endif
+
                         <div class="mb-3">
                             <label class="form-label" for="schedule-concern">Concern</label>
                             <textarea id="schedule-concern" name="concern" rows="2" required maxlength="1000" placeholder="What is the customer coming in for?" class="form-control">{{ old('concern', $defaultConcern ?? '') }}</textarea>

@@ -206,13 +206,62 @@
                     </div>
                 </section>
 
-                <section class="card ark-shop-dashboard__panel" aria-label="Bay schedule">
+                <section class="card ark-shop-dashboard__panel" aria-label="Service Schedule">
                     <div class="card-header">
-                        <h2 class="card-title"><x-tabler.icon name="car" /> Bay schedule</h2>
+                        <h2 class="card-title"><x-tabler.icon name="car" /> Service Schedule</h2>
                         <a class="ms-auto" href="{{ $board['schedule_url'] ?? route('operations.schedule') }}">View schedule →</a>
                     </div>
                     <div class="card-body">
-                        @if (($board['bays']['configured'] ?? 0) === 0)
+                        @php
+                            $serviceSchedule = $board['service_schedule'] ?? ['views' => ['bays'], 'view' => 'bays', 'show_bays' => true, 'stops' => [], 'trucks' => []];
+                        @endphp
+                        @if (count($serviceSchedule['views'] ?? []) > 1)
+                            <div class="btn-group mb-3" role="group" aria-label="Service Schedule view">
+                                @foreach ($serviceSchedule['views'] as $scheduleView)
+                                    <a class="btn btn-sm {{ ($serviceSchedule['view'] ?? '') === $scheduleView ? 'btn-primary' : 'btn-outline-secondary' }}" href="{{ route('operations.today', ['schedule_view' => $scheduleView]) }}">{{ ucfirst($scheduleView) }}</a>
+                                @endforeach
+                            </div>
+                        @endif
+                        @if (! ($serviceSchedule['show_bays'] ?? true))
+                            @if (($serviceSchedule['view'] ?? '') === 'trucks')
+                                @forelse (($serviceSchedule['trucks'] ?? []) as $truck)
+                                    <div class="mb-3">
+                                        <strong>{{ $truck['name'] }}</strong>
+                                        @forelse ($truck['stops'] as $stop)
+                                            <div class="ark-shop-dashboard__route-stop">
+                                                <strong>{{ $stop['time'] }}</strong>
+                                                <div>
+                                                    <div>{{ $stop['customer'] }} · {{ $stop['vehicle'] }}</div>
+                                                    @if ($stop['address'] !== '')
+                                                        <div>{{ $stop['address'] }}</div>
+                                                    @endif
+                                                    <div>{{ $stop['service'] }} · {{ $stop['status'] }}</div>
+                                                </div>
+                                            </div>
+                                        @empty
+                                            <p class="text-secondary small mb-0">No stops on this truck today.</p>
+                                        @endforelse
+                                    </div>
+                                @empty
+                                    <p class="text-secondary mb-0">No trucks are configured for scheduled work.</p>
+                                @endforelse
+                            @else
+                                @forelse (($serviceSchedule['stops'] ?? []) as $stop)
+                                    <div class="ark-shop-dashboard__route-stop">
+                                        <strong>{{ $stop['time'] }}</strong>
+                                        <div>
+                                            <div>{{ $stop['customer'] }} · {{ $stop['vehicle'] }}</div>
+                                            @if ($stop['address'] !== '')
+                                                <div>{{ $stop['address'] }}</div>
+                                            @endif
+                                            <div>{{ $stop['service'] }}@if ($stop['truck'] !== '') · {{ $stop['truck'] }}@endif · {{ $stop['status'] }}</div>
+                                        </div>
+                                    </div>
+                                @empty
+                                    <p class="text-secondary mb-0">No stops on today's route.</p>
+                                @endforelse
+                            @endif
+                        @elseif (($board['bays']['configured'] ?? 0) === 0)
                             <p class="text-secondary mb-0">No bays are configured for scheduled work.</p>
                         @else
                             @foreach (($board['bays']['rows'] ?? []) as $bay)

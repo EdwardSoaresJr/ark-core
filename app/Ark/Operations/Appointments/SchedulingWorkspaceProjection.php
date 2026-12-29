@@ -588,6 +588,20 @@ final class SchedulingWorkspaceProjection
                 ])
                 ->values()
                 ->all(),
+            'trucks' => \App\Ark\Operations\Settings\ShopSettings::current()->serviceOperationMode()->usesTrucks()
+                && \App\Ark\Runtime\Database\SchemaPresence::hasTable('service_trucks')
+                ? \App\Ark\Operations\Scheduling\ServiceTruck::query()
+                    ->where('is_active', true)
+                    ->where('accepts_scheduled_work', true)
+                    ->orderBy('name')
+                    ->get()
+                    ->map(fn ($truck): array => [
+                        'id' => (int) $truck->id,
+                        'label' => (string) $truck->name,
+                    ])
+                    ->values()
+                    ->all()
+                : [],
         ];
     }
 

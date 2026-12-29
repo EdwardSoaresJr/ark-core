@@ -104,6 +104,12 @@ class ShopSettingsPageController
                 ->where('is_active', true)
                 ->orderBy('name')
                 ->get(),
+            'serviceTrucks' => \App\Ark\Runtime\Database\SchemaPresence::hasTable('service_trucks')
+                ? \App\Ark\Operations\Scheduling\ServiceTruck::query()->orderBy('name')->get()
+                : collect(),
+            'scheduleBlocks' => \App\Ark\Runtime\Database\SchemaPresence::hasTable('schedule_blocks')
+                ? \App\Ark\Operations\Scheduling\ScheduleBlock::query()->orderBy('starts_at')->get()
+                : collect(),
             'platformPaymentsCapture' => ManagedPaymentsGate::platformCapture(),
             'platformMailSend' => ManagedMailGate::platformSend(),
             'platformVoiceManaged' => ManagedVoiceGate::platformVoiceReady(),

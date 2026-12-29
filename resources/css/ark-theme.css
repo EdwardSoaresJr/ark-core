@@ -389,6 +389,21 @@ body:has(.ark-shop-dashboard) .btn-primary {
     margin-bottom: 0.45rem;
 }
 
+.ark-shop-dashboard__route-stop {
+    display: grid;
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+    gap: 0.15rem 0.6rem;
+    padding: 0.55rem 0;
+    border-bottom: 1px solid #d7dee8;
+    min-width: 0;
+}
+
+.ark-shop-dashboard__route-stop strong,
+.ark-shop-dashboard__route-stop div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
 .ark-shop-dashboard__bay-head {
     display: flex;
     align-items: baseline;
