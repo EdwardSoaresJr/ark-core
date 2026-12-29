@@ -219,7 +219,14 @@
                                 <div class="ark-shop-dashboard__bay">
                                     <div class="ark-shop-dashboard__bay-head">
                                         <strong>{{ $bay['name'] }}</strong>
-                                        <span>{{ $bay['vehicle'] }} · {{ $bay['status'] ?? '' }}</span>
+                                        @php
+                                            $bayVehicle = trim((string) ($bay['vehicle'] ?? ''));
+                                            $bayStatus = trim((string) ($bay['status'] ?? ''));
+                                            $bayLine = ($bayVehicle !== '' && $bayStatus !== '' && $bayVehicle !== $bayStatus)
+                                                ? $bayVehicle.' · '.$bayStatus
+                                                : ($bayStatus !== '' ? $bayStatus : $bayVehicle);
+                                        @endphp
+                                        <span>{{ $bayLine }}</span>
                                     </div>
                                     <div class="ark-shop-dashboard__hours" aria-hidden="true">
                                         @foreach (($board['bays']['hours'] ?? []) as $hourIndex => $hour)

@@ -117,6 +117,11 @@ test('two bays report the free bay and time', function (): void {
         ->and(array_column($board['bays']['rows'], 'name'))->toBe(['Bay 1', 'Bay 2'])
         ->and($board['bays']['next_opening'])->toBe('Open now: Bay 2')
         ->and($board['bays']['rows'][1]['status'])->toBe('Available');
+
+    $this->actingAs($advisor)
+        ->get(route('operations.today'))
+        ->assertOk()
+        ->assertDontSee('Available · Available');
 });
 
 test('several bays unassigned work and overlapping appointments stay on the board', function (): void {
