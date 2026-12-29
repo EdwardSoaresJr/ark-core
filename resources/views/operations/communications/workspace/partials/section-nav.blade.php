@@ -203,6 +203,7 @@
                     title="Communications History"
                 >History</a>
             @endcan
+            @stack('ark-communications-links')
             </div>
         </div>
 @else

@@ -297,9 +297,10 @@ final class ShopDashboardTodayBoard
             $vehicle = trim((string) ($card['vehicle_label'] ?? ''));
             $range = $time !== '' && $ends !== '' ? $time.'–'.$ends : $time;
             $width = min(100, max(4, round($duration / $grid * 100, 2)));
-            $bar = $width >= 18
+            $start = $time !== '' ? preg_replace('/\s*[AP]M$/', '', $time) : '';
+            $bar = $width >= 28
                 ? trim(($service !== '' ? $service : ($vehicle !== '' ? $vehicle : 'Appointment')).($range !== '' ? ' · '.$range : ''))
-                : ($range !== '' ? $range : ($service !== '' ? $service : 'Scheduled'));
+                : ($width >= 12 && $start !== '' ? $start : '');
             $detail = trim(implode(' · ', array_filter([$vehicle, $service, $range])));
             $blocks[] = [
                 'vehicle' => $vehicle !== '' ? $vehicle : 'Appointment',

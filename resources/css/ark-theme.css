@@ -294,6 +294,7 @@ body:has(.ark-shop-dashboard) .btn-primary {
 .ark-shop-dashboard__mark {
     width: 2.5rem;
     height: 2.5rem;
+    border-radius: 0.7rem !important;
     background: #eef2f6;
     color: #334155;
 }
@@ -319,7 +320,9 @@ body:has(.ark-shop-dashboard) .btn-primary {
 .ark-shop-dashboard__attention .btn {
     min-height: 2.25rem;
     padding: 0.3rem 0.75rem;
-    border-width: 1.5px;
+    border: 1.5px solid var(--ark-primary);
+    color: var(--ark-primary);
+    background: #fff;
     font-size: 0.875rem;
     font-weight: 700;
     white-space: nowrap;
@@ -365,15 +368,16 @@ body:has(.ark-shop-dashboard) .btn-primary {
     top: 0.2rem;
     bottom: 0.2rem;
     overflow: hidden;
-    padding: 0 0.4rem;
+    padding: 0 0.3rem;
     border-radius: 0.35rem;
     background: #1d6fb8;
     color: #fff;
-    font-size: 0.75rem;
+    font-size: 0.7rem;
     font-weight: 700;
     line-height: 1.7rem;
+    text-align: center;
     text-decoration: none;
-    text-overflow: ellipsis;
+    text-overflow: clip;
     white-space: nowrap;
 }
 
@@ -431,6 +435,7 @@ body:has(.ark-shop-dashboard) .btn-primary {
 
     .ark-shop-dashboard__hours {
         margin-left: 0;
+        flex-wrap: wrap;
     }
 
     .ark-shop-dashboard__header {
