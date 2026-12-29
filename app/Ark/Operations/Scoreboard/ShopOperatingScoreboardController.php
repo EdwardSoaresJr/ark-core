@@ -2,12 +2,13 @@
 
 namespace App\Ark\Operations\Scoreboard;
 
+use App\Ark\Operations\Today\Surface\ShopDashboardProjectionBuilder;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
 class ShopOperatingScoreboardController
 {
-    public function __invoke(Request $request, ShopOperatingScoreboard $scoreboard): View
+    public function __invoke(Request $request, ShopOperatingScoreboard $scoreboard, ShopDashboardProjectionBuilder $shopDashboard): View
     {
         abort_unless(ShopOperatingScoreboardAccess::allows($request->user()), 403);
 
@@ -36,6 +37,7 @@ class ShopOperatingScoreboardController
             'drilldown' => $drilldown,
             'focus' => is_string($focus) ? $focus : null,
             'agingDays' => $agingDays,
+            'dashboard' => (! $wall && ($access['financial'] ?? false)) ? $shopDashboard->forOpenQueue() : null,
         ];
 
         if ($request->query('fragment') === '1') {

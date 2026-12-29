@@ -4018,3 +4018,161 @@ body:is(.ops-deposit-modal-open, :has(.ops-review-rail--payment-open)) .ark-topb
     background: var(--tblr-bg-surface-secondary, var(--tblr-bg-surface));
     padding: 0.75rem;
 }
+
+.ark-shop-dashboard {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.ark-shop-dashboard__cards {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+.ark-shop-dashboard__card {
+    display: flex;
+    gap: 0.75rem;
+    align-items: flex-start;
+    min-height: 6.5rem;
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--tblr-border-color);
+    border-radius: 0.75rem;
+    background: var(--tblr-bg-surface);
+    color: inherit;
+    text-decoration: none;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.ark-shop-dashboard__card--estimate { border-top: 3px solid #2f6fed; }
+.ark-shop-dashboard__card--decision { border-top: 3px solid #d97706; }
+.ark-shop-dashboard__card--approved { border-top: 3px solid #0f9d8e; }
+.ark-shop-dashboard__card--pickup { border-top: 3px solid #2f9e44; }
+
+.ark-shop-dashboard__card-icon {
+    display: inline-flex;
+    width: 2rem;
+    height: 2rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: #eef4ff;
+    color: #2f6fed;
+}
+
+.ark-shop-dashboard__card--decision .ark-shop-dashboard__card-icon { background: #fff4e5; color: #d97706; }
+.ark-shop-dashboard__card--approved .ark-shop-dashboard__card-icon { background: #e6f7f5; color: #0f9d8e; }
+.ark-shop-dashboard__card--pickup .ark-shop-dashboard__card-icon { background: #e8f6ec; color: #2f9e44; }
+
+.ark-shop-dashboard__card-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.ark-shop-dashboard__card-title {
+    color: var(--tblr-secondary);
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.ark-shop-dashboard__card-money {
+    font-size: 1.5rem;
+    line-height: 1.2;
+}
+
+.ark-shop-dashboard__card-count {
+    color: #1c7ed6;
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.ark-shop-dashboard__split {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: 0.75rem;
+}
+
+.ark-shop-dashboard__panel {
+    border-radius: 0.75rem;
+}
+
+.ark-shop-dashboard__attention {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0.75rem;
+    align-items: center;
+}
+
+.ark-shop-dashboard__dot {
+    width: 0.7rem;
+    height: 0.7rem;
+    border-radius: 999px;
+    background: #94a3b8;
+}
+
+.ark-shop-dashboard__dot--estimate { background: #2f6fed; }
+.ark-shop-dashboard__dot--decision { background: #d97706; }
+.ark-shop-dashboard__dot--approved { background: #0f9d8e; }
+.ark-shop-dashboard__dot--pickup { background: #2f9e44; }
+
+.ark-shop-dashboard__hours,
+.ark-shop-dashboard__bay {
+    display: grid;
+    grid-template-columns: 8.5rem minmax(0, 1fr);
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.ark-shop-dashboard__hours {
+    margin: 0 0 0.5rem 0;
+    color: var(--tblr-secondary);
+    font-size: 0.7rem;
+}
+
+.ark-shop-dashboard__hours span:first-child,
+.ark-shop-dashboard__bay > div:first-child {
+    grid-column: 1;
+}
+
+.ark-shop-dashboard__hours {
+    grid-template-columns: 8.5rem repeat(auto-fit, minmax(1.5rem, 1fr));
+}
+
+.ark-shop-dashboard__track {
+    position: relative;
+    height: 1.6rem;
+    border-radius: 999px;
+    background: #eef2f6;
+}
+
+.ark-shop-dashboard__block {
+    position: absolute;
+    top: 0.15rem;
+    bottom: 0.15rem;
+    overflow: hidden;
+    padding: 0 0.4rem;
+    border-radius: 999px;
+    background: #7dd3c7;
+    color: #0f3d38;
+    font-size: 0.7rem;
+    line-height: 1.3rem;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+@media (max-width: 1100px) {
+    .ark-shop-dashboard__cards,
+    .ark-shop-dashboard__split {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (max-width: 700px) {
+    .ark-shop-dashboard__cards,
+    .ark-shop-dashboard__split,
+    .ark-shop-dashboard__bay {
+        grid-template-columns: 1fr;
+    }
+}

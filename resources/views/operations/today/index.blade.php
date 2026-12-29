@@ -68,10 +68,12 @@
         ? $pickupRows[0]['status_url']
         : route('operations.repair-orders.index', ['pickup' => 'all']);
 
+    $board = $today->todayBoard;
+    $showFinancials = (bool) ($board['show_financials'] ?? false);
     $commandCards = $dashboard === null ? [] : [
         [
             'tone' => 'estimate',
-            'title' => 'Estimates to Finish',
+            'title' => 'Estimates to finish',
             'count' => (int) ($estimateRow['car_count'] ?? 0),
             'money' => $estimateRow['pending_label'] ?? $moneyLabel(0),
             'hint' => 'Recommendations awaiting estimates',
@@ -80,7 +82,7 @@
         ],
         [
             'tone' => 'decision',
-            'title' => 'Awaiting Decision',
+            'title' => 'Awaiting approval',
             'count' => (int) ($decisionRow['car_count'] ?? 0),
             'money' => $decisionRow['pending_label'] ?? $moneyLabel(0),
             'hint' => 'Pending customer recommendations',
@@ -89,7 +91,7 @@
         ],
         [
             'tone' => 'approved',
-            'title' => 'Approved Work',
+            'title' => 'Approved work',
             'count' => $approvedWorkCount,
             'money' => $moneyLabel($approvedWorkCents),
             'hint' => 'Approved invoiceable work in the shop',
@@ -98,7 +100,7 @@
         ],
         [
             'tone' => 'pickup',
-            'title' => 'Ready for Pickup',
+            'title' => 'Ready for pickup',
             'count' => $pickupCount,
             'money' => $moneyLabel($pickupCents),
             'hint' => 'Approved work on pickup-ready ROs. Not an amount due.',
@@ -134,183 +136,146 @@
 
 <x-operations.app title="Today" ui="tabler">
     @if ($dashboard !== null)
-        <x-tabler.page layout="fluid" title="Shop Dashboard" :subtitle="$headlineDate" actions-label="Dashboard Shortcuts">
+        <x-tabler.page layout="fluid" title="Shop Dashboard" :pretitle="$board['shop_name'] ?? null" actions-label="Dashboard Shortcuts">
             <x-slot:actions>
-                <x-tabler.page-action :href="$dashboard->openQueueUrl" icon="file-text" :label="$openRepairOrdersLabel" />
+                <x-tabler.page-action :href="$board['schedule_url'] ?? route('operations.schedule')" icon="calendar" :label="$board['date_label'] ?? $headlineDate" />
                 <x-tabler.page-action :href="$dashboard->jobBoardUrl" icon="layout-grid" label="Shop Board" />
-                @can(App\Ark\Runtime\Authorization\ArkCapability::OperationsAccess->value)
-                    <x-tabler.page-action :href="\App\Ark\Operations\Communications\CommunicationsNeedsYou::url()" icon="message" label="Comms" />
-                @endcan
-                @if (\App\Ark\Operations\Business\BusinessWorkspaceAccess::allows(auth()->user()))
-                    <x-tabler.page-action :href="route('operations.business')" icon="gauge" label="Business" />
+                @if ($board['can_create_repair_order'] ?? false)
+                    <x-tabler.page-action :href="$board['create_repair_order_url']" icon="plus" label="Create RO" :primary="true" />
                 @endif
             </x-slot:actions>
 
+            <div class="ark-shop-dashboard">
             @include('operations.dashboard.tabs', ['ui' => 'tabler'])
 
-            <section class="row row-cards mb-3" aria-label="What Needs You">
+            <section class="ark-shop-dashboard__cards" aria-label="What Needs You">
                 @foreach ($commandCards as $card)
-                    <div class="col-12 col-sm-6 col-xl-3">
-                        <a
-                            href="{{ $card['url'] }}"
-                            class="card card-link card-link-pop h-100 text-reset"
-                            data-dashboard-card="{{ $card['tone'] }}"
-                            aria-label="{{ $card['title'] }}: {{ $card['count'] }} {{ $card['count'] === 1 ? 'repair order' : 'repair orders' }}, {{ $card['money'] }}. {{ rtrim($card['hint'], '.') }}. {{ $card['cta'] }}"
-                        >
-                            <div class="card-status-top bg-{{ $cardColors[$card['tone']] }}"></div>
-                            <div class="card-body">
-                                <div class="d-flex align-items-center">
-                                    <div class="subheader">{{ $card['title'] }}</div>
-                                    <span class="badge bg-{{ $cardColors[$card['tone']] }}-lt ms-auto">{{ $card['count'] === 1 ? '1 RO' : $card['count'].' ROs' }}</span>
-                                </div>
-                                <div class="h1 mb-1 mt-2">{{ $card['money'] }}</div>
-                                <div class="text-secondary">{{ $card['hint'] }}</div>
-                                <div class="mt-2 text-primary fw-medium">{{ $card['cta'] }} &rarr;</div>
-                            </div>
-                        </a>
-                    </div>
+                    <a
+                        href="{{ $card['url'] }}"
+                        class="ark-shop-dashboard__card ark-shop-dashboard__card--{{ $card['tone'] }}"
+                        data-dashboard-card="{{ $card['tone'] }}"
+                        aria-label="{{ $card['title'] }}: {{ $card['count'] }} {{ $card['count'] === 1 ? 'repair order' : 'repair orders' }}{{ $showFinancials ? ', '.$card['money'] : '' }}. {{ $card['cta'] }}"
+                    >
+                        <span class="ark-shop-dashboard__card-icon" aria-hidden="true"><x-tabler.icon :name="$card['tone'] === 'estimate' ? 'file-text' : ($card['tone'] === 'decision' ? 'clock' : ($card['tone'] === 'approved' ? 'tool' : 'circle-check'))" /></span>
+                        <span class="ark-shop-dashboard__card-copy">
+                            <span class="ark-shop-dashboard__card-title">{{ $card['title'] }}</span>
+                            @if ($showFinancials)
+                                <strong class="ark-shop-dashboard__card-money">{{ $card['money'] }}</strong>
+                            @endif
+                            <span class="ark-shop-dashboard__card-count">{{ $card['count'] === 1 ? '1 repair order' : $card['count'].' repair orders' }} →</span>
+                        </span>
+                    </a>
                 @endforeach
             </section>
 
-            <section class="card mb-3" aria-label="Repair Order Workflow">
-                <div class="card-header">
-                    <div>
-                        <h2 class="card-title">Repair Order Workflow</h2>
-                        <div class="card-subtitle">{{ $openRepairOrdersLabel }} by current status</div>
+            <div class="ark-shop-dashboard__split">
+                <section class="card ark-shop-dashboard__panel" aria-label="Needs attention">
+                    <div class="card-header">
+                        <h2 class="card-title">Needs attention</h2>
+                        <span class="badge bg-yellow-lt">{{ count($board['attention'] ?? []) }}</span>
+                        <a class="ms-auto" href="{{ $board['attention_url'] ?? route('operations.communications.attention') }}">View all →</a>
                     </div>
-                </div>
-                <div class="card-body">
-                    @if ($dashboard->statusRows === [])
-                        <p class="text-secondary mb-0">No open repair orders.</p>
-                    @else
-                        <div class="progress progress-separated progress-lg mb-3" aria-hidden="true">
-                            @foreach ($dashboard->statusRows as $row)
-                                <a
-                                    href="{{ $row['status_url'] }}"
-                                    class="progress-bar bg-{{ $statusColor($row['key']) }}"
-                                    style="width: {{ round(max(1, (int) $row['car_count']) / $flowTotal * 100, 2) }}%"
-                                    tabindex="-1"
-                                    title="{{ $row['label'] }}: {{ $row['car_count'] }}"
-                                ></a>
-                            @endforeach
-                        </div>
-                        <div class="d-flex flex-wrap gap-3">
-                            @foreach ($dashboard->statusRows as $row)
-                                <a
-                                    href="{{ $row['status_url'] }}"
-                                    class="d-inline-flex align-items-center text-reset"
-                                    data-flow="{{ $row['key'] }}"
-                                    aria-label="{{ $row['label'] }}: {{ $row['car_count'] }} {{ $row['car_count'] === 1 ? 'repair order' : 'repair orders' }}"
-                                >
-                                    <span class="legend me-2 bg-{{ $statusColor($row['key']) }}" aria-hidden="true"></span>
-                                    {{ $row['label'] }}
-                                    <span class="ms-2 fw-bold">{{ $row['car_count'] }}</span>
-                                </a>
-                            @endforeach
-                        </div>
-                    @endif
-                </div>
-            </section>
-
-            <section class="mb-3" aria-label="Financial Overview">
-                <h2 class="mb-2">Financial Overview</h2>
-                <div class="row row-cards" role="list" aria-label="Shop KPIs">
-                    @foreach ($dashboard->kpis as $kpi)
-                        @continue($kpi['label'] === 'Car Count' || $kpi['label'] === 'Declined Sales')
-                        <div class="col-6 col-md-4 col-xl" role="listitem">
-                            @if (filled($kpi['url'] ?? null))
-                                <a href="{{ $kpi['url'] }}" class="card card-sm card-link h-100 text-reset" aria-label="{{ $kpi['label'] }} {{ $kpi['value'] }}. {{ $kpi['hint'] }}">
-                            @else
-                                <div class="card card-sm h-100">
-                            @endif
-                                <div class="card-body">
-                                    <div class="subheader">{{ $kpi['label'] }}</div>
-                                    <div class="h2 mb-0 mt-1">{{ $kpi['value'] }}</div>
-                                    @if (filled($kpi['hint'] ?? null))
-                                        <div class="text-secondary small mt-1">{{ $kpi['hint'] }}</div>
-                                    @endif
-                                </div>
-                            @if (filled($kpi['url'] ?? null))
-                                </a>
-                            @else
-                                </div>
-                            @endif
-                        </div>
-                    @endforeach
-                </div>
-                <p class="text-secondary small mt-2 mb-0">
-                    Approved sales includes all approved dollars on open repair orders. The cards highlight approved work still in the shop and work on pickup-ready repair orders.
-                </p>
-            </section>
-
-            <section class="card" aria-label="Sales by Status">
-                <div class="card-header">
-                    <div>
-                        <h2 class="card-title">Sales by Status</h2>
-                        <div class="card-subtitle">{{ $dashboard->footnote }}</div>
+                    <div class="list-group list-group-flush">
+                        @forelse (($board['attention'] ?? []) as $item)
+                            <div class="list-group-item ark-shop-dashboard__attention">
+                                <span class="ark-shop-dashboard__dot ark-shop-dashboard__dot--{{ $item['tone'] }}" aria-hidden="true"></span>
+                                <span>
+                                    <a href="{{ $item['url'] }}" class="fw-semibold text-reset">{{ $item['title'] }}</a>
+                                    <span class="d-block text-secondary small">{{ $item['detail'] }}</span>
+                                </span>
+                                <a href="{{ $item['url'] }}" class="btn btn-sm btn-outline-primary">{{ $item['action'] }}</a>
+                            </div>
+                        @empty
+                            <p class="text-secondary px-3 py-3 mb-0">No repair orders need attention.</p>
+                        @endforelse
                     </div>
+                </section>
+
+                <section class="card ark-shop-dashboard__panel" aria-label="Bay schedule">
+                    <div class="card-header">
+                        <h2 class="card-title">Bay schedule</h2>
+                        <a class="ms-auto" href="{{ $board['schedule_url'] ?? route('operations.schedule') }}">View schedule →</a>
+                    </div>
+                    <div class="card-body">
+                        @if (($board['bays']['configured'] ?? 0) === 0)
+                            <p class="text-secondary mb-0">No bays are configured for scheduled work.</p>
+                        @else
+                            <div class="ark-shop-dashboard__hours" aria-hidden="true">
+                                @foreach (($board['bays']['hours'] ?? []) as $hour)
+                                    <span>{{ $hour }}</span>
+                                @endforeach
+                            </div>
+                            @foreach (($board['bays']['rows'] ?? []) as $bay)
+                                <div class="ark-shop-dashboard__bay">
+                                    <div>
+                                        <strong>{{ $bay['name'] }}</strong>
+                                        <span class="d-block text-secondary small">{{ $bay['vehicle'] }}</span>
+                                    </div>
+                                    <div class="ark-shop-dashboard__track">
+                                        @foreach ($bay['blocks'] as $block)
+                                            <a href="{{ $block['url'] }}" class="ark-shop-dashboard__block" style="left: {{ $block['left'] }}%; width: {{ $block['width'] }}%;">{{ $block['label'] }}</a>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @endforeach
+                            @if (($board['bays']['hidden'] ?? 0) > 0)
+                                <p class="text-secondary small mb-2">{{ $board['bays']['hidden'] }} more {{ $board['bays']['hidden'] === 1 ? 'bay is' : 'bays are' }} on the schedule.</p>
+                            @endif
+                            <p class="mb-0">{{ $board['bays']['next_opening'] ?? '' }}</p>
+                        @endif
+                    </div>
+                </section>
+            </div>
+
+            <section class="card ark-shop-dashboard__panel" aria-label="Today's appointments">
+                <div class="card-header">
+                    <h2 class="card-title">Today's appointments</h2>
+                    <a class="ms-auto" href="{{ route('operations.appointments.index') }}">View all →</a>
                 </div>
                 <div class="table-responsive">
                     <table class="table table-vcenter card-table">
                         <thead>
                             <tr>
+                                <th scope="col">Time</th>
+                                <th scope="col">Customer</th>
+                                <th scope="col">Vehicle</th>
+                                <th scope="col">Service</th>
                                 <th scope="col">Status</th>
-                                <th scope="col" class="text-end">Pending ($)</th>
-                                <th scope="col" class="text-end">Declined ($)</th>
-                                <th scope="col" class="text-end">Approved ($)</th>
-                                <th scope="col" class="text-end" title="Approved sales divided by cars in this status">Approved / RO</th>
-                                <th scope="col" class="text-end">Car Count</th>
+                                <th scope="col">Repair order</th>
                             </tr>
                         </thead>
                         <tbody>
-                            <tr class="fw-bold">
-                                <th scope="row">Totals</th>
-                                <td @class(['text-end', 'text-secondary' => $dashboard->pendingCents === 0])>
-                                    <a href="{{ $dashboard->pendingUrl }}" class="text-reset">{{ $dashboard->pendingLabel }}</a>
-                                </td>
-                                <td @class(['text-end', 'text-secondary' => $dashboard->declinedCents === 0])>
-                                    <a href="{{ $dashboard->declinedUrl }}" class="text-reset">{{ $dashboard->declinedLabel }}</a>
-                                </td>
-                                <td @class(['text-end', 'text-secondary' => $dashboard->approvedCents === 0])>
-                                    <a href="{{ $dashboard->approvedUrl }}" class="text-reset">{{ $dashboard->approvedLabel }}</a>
-                                </td>
-                                <td @class(['text-end', 'text-secondary' => $dashboard->aroCents === 0])>
-                                    <a href="{{ $dashboard->approvedUrl }}" class="text-reset">{{ $dashboard->aroLabel }}</a>
-                                </td>
-                                <td class="text-end">
-                                    <a href="{{ $dashboard->openQueueUrl }}" class="text-reset">{{ $dashboard->carCount }}</a>
-                                </td>
-                            </tr>
-                            @forelse ($dashboard->statusRows as $row)
-                                <tr @class(['table-active' => $row['peak']])>
-                                    <th scope="row" class="fw-normal">
-                                        <a href="{{ $row['status_url'] }}" class="text-reset">{{ $row['label'] }}</a>
-                                    </th>
-                                    <td @class(['text-end', 'text-secondary' => $row['pending_cents'] === 0])>
-                                        <a href="{{ $row['pending_url'] }}" class="text-reset">{{ $row['pending_label'] }}</a>
+                            @forelse (($board['appointments'] ?? []) as $appointment)
+                                <tr>
+                                    <td><a href="{{ $appointment['url'] }}">{{ $appointment['time'] }}</a></td>
+                                    <td>
+                                        @if ($appointment['customer_url'] !== '')
+                                            <a href="{{ $appointment['customer_url'] }}">{{ $appointment['customer'] }}</a>
+                                        @else
+                                            {{ $appointment['customer'] }}
+                                        @endif
                                     </td>
-                                    <td @class(['text-end', 'text-secondary' => $row['declined_cents'] === 0])>
-                                        <a href="{{ $row['declined_url'] }}" class="text-reset">{{ $row['declined_label'] }}</a>
-                                    </td>
-                                    <td @class(['text-end', 'text-secondary' => $row['approved_cents'] === 0])>
-                                        <a href="{{ $row['approved_url'] }}" class="text-reset">{{ $row['approved_label'] }}</a>
-                                    </td>
-                                    <td @class(['text-end', 'text-secondary' => $row['aro_cents'] === 0])>
-                                        <a href="{{ $row['approved_url'] }}" class="text-reset">{{ $row['aro_label'] }}</a>
-                                    </td>
-                                    <td class="text-end">
-                                        <a href="{{ $row['status_url'] }}" class="text-reset">{{ $row['car_count'] }}</a>
+                                    <td>{{ $appointment['vehicle'] }}</td>
+                                    <td>{{ $appointment['service'] !== '' ? $appointment['service'] : '—' }}</td>
+                                    <td><span class="badge bg-azure-lt">{{ $appointment['status'] }}</span></td>
+                                    <td>
+                                        @if ($appointment['repair_order_url'] !== '')
+                                            <a href="{{ $appointment['repair_order_url'] }}">RO #{{ $appointment['repair_order'] }}</a>
+                                        @else
+                                            —
+                                        @endif
                                     </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="6" class="text-secondary">No open repair orders.</td>
+                                    <td colspan="6" class="text-secondary">No appointments are scheduled today.</td>
                                 </tr>
                             @endforelse
                         </tbody>
                     </table>
                 </div>
             </section>
+            </div>
         </x-tabler.page>
     @else
         <x-tabler.page layout="fluid" title="Today" :title-count="$today->attentionCount" :subtitle="$today->greeting" actions-label="Today Shortcuts">

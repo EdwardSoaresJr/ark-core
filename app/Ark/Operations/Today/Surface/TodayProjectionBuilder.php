@@ -13,6 +13,7 @@ final class TodayProjectionBuilder
         private readonly TodayOperationalComposer $operational,
         private readonly TodayExplainabilityComposer $explainability,
         private readonly ShopDashboardProjectionBuilder $shopDashboard,
+        private readonly ShopDashboardTodayBoard $todayBoard,
     ) {}
 
     public function forUser(User $user): TodayProjection
@@ -55,6 +56,7 @@ final class TodayProjectionBuilder
             lens: $lens,
             generatedAt: now(),
             shopDashboard: $dashboard,
+            todayBoard: $this->todayBoard->forUser($user),
         );
     }
 
