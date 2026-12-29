@@ -4105,6 +4105,11 @@ body:has(.ark-shop-dashboard) .btn-primary {
     --tblr-btn-hover-border-color: #0c7a73;
 }
 
+body:has(.ark-shop-dashboard) .page-wrapper,
+body:has(.ark-shop-dashboard) .page-wrapper .page-body {
+    background: #eaf2fd;
+}
+
 body:has(.ark-shop-dashboard) .page-wrapper .page-body {
     margin-top: 0.75rem;
 }
