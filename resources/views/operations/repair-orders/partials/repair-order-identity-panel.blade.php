@@ -4,7 +4,7 @@
 
     $identity = $identity ?? App\Ark\Operations\RepairOrders\OperationalIdentityPresenter::forRepairOrder($repairOrder);
     $visitMode = RepairOrderVisitMode::fromRepairOrder($repairOrder);
-    $mileageLineLabels = ['Mileage', 'Mileage in', 'Mileage out'];
+    $mileageLineLabels = ['Mileage', 'Mileage In', 'Mileage Out', 'Mileage in', 'Mileage out'];
     $user = auth()->user();
     $showMileageInlineEditor = (bool) $user?->can(ArkCapability::RepairOrdersManage->value) && ($mileageEditable ?? true);
     // Identity stays editable after close - same posture as mileage. Visit posture stays open-RO only.
@@ -93,7 +93,7 @@
                     <a href="{{ $scheduleFromRoHref }}">Schedule Follow-Up</a>
                 @endif
                 @if ($newRoFromExistingHref)
-                    <a href="{{ $newRoFromExistingHref }}" title="Open another repair order for this customer and vehicle">Create RO</a>
+                    <a href="{{ $newRoFromExistingHref }}" title="Open Another Repair Order for This Customer and Vehicle">Create RO</a>
                 @endif
             </div>
 

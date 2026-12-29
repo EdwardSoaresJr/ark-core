@@ -20,7 +20,8 @@ final class RepairOrderLifecycleSelectCache
 
     private ?string $partsBlockerSummary = null;
 
-    private ?string $standardCloseBlockingReason = null;
+    /** @var array<string, ?string> */
+    private array $standardCloseBlockingReasons = [];
 
     public function __construct(
         private readonly RepairOrder $repairOrder,
@@ -70,12 +71,19 @@ final class RepairOrderLifecycleSelectCache
         return $this->partsBlockerSummary ??= $this->repairOrder->partsBlockerSummary();
     }
 
-    public function standardCloseBlockingReason(): ?string
+    public function standardCloseBlockingReason(?string $closeVariantKey = null): ?string
     {
-        return $this->standardCloseBlockingReason ??= $this->closeout->blockingReason(
-            $this->repairOrder,
-            balance: $this->balanceProjection?->balance,
-            invoice: $this->balanceProjection?->invoice,
-        );
+        $cacheKey = $closeVariantKey ?? '';
+
+        if (! array_key_exists($cacheKey, $this->standardCloseBlockingReasons)) {
+            $this->standardCloseBlockingReasons[$cacheKey] = $this->closeout->blockingReason(
+                $this->repairOrder,
+                $closeVariantKey,
+                balance: $this->balanceProjection?->balance,
+                invoice: $this->balanceProjection?->invoice,
+            );
+        }
+
+        return $this->standardCloseBlockingReasons[$cacheKey];
     }
 }

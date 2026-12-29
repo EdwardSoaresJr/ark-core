@@ -204,7 +204,7 @@
                 type="button"
                 class="btn btn-sm"
                 aria-label="Add Canned Job"
-                title="Add Canned Job to this concern"
+                title="Add Canned Job to This Concern"
                 @click="window.dispatchEvent(new CustomEvent('ark-workspace-modal-open', { detail: { task: 'saved-work', context: { concernId: {{ $concern->id }} }, invokeEl: $event.currentTarget } }))"
             >
                 + Canned Job
@@ -221,7 +221,7 @@
                 type="button"
                 class="btn btn-sm"
                 aria-label="Add Canned Job"
-                title="Add Canned Job to this concern"
+                title="Add Canned Job to This Concern"
                 @click="window.dispatchEvent(new CustomEvent('ark-workspace-modal-open', { detail: { task: 'saved-work', context: { concernId: {{ $concern->id }} }, invokeEl: $event.currentTarget } }))"
             >
                 + Canned Job
@@ -278,7 +278,7 @@
                 type="button"
                 class="btn btn-sm"
                 aria-label="Add Canned Job"
-                title="Add Canned Job to this concern"
+                title="Add Canned Job to This Concern"
                 @click="window.dispatchEvent(new CustomEvent('ark-workspace-modal-open', { detail: { task: 'saved-work', context: { concernId: {{ $concern->id }} }, invokeEl: $event.currentTarget } }))"
             >
                 @include('operations.repair-orders.partials.workspace-modal.compose-icon', ['icon' => 'saved-work'])

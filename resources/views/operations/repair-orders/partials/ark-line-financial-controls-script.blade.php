@@ -88,7 +88,7 @@ window.arkLineFinancialControls = (config) => ({
             const openPanel = this.openMenu === 'tax'
                 ? root.querySelector('[id$="-tax-list"]')
                 : root.querySelector('[id$="-fee-list"]');
-            const openWrap = openPanel?.closest?.('.ops-fin-dropdown');
+            const openWrap = openPanel?.closest?.('.ark-fin-dropdown');
             if (openWrap instanceof HTMLElement && openWrap.contains(target)) {
                 return;
             }
@@ -162,12 +162,12 @@ window.arkLineFinancialControls = (config) => ({
 
     selectedTaxLabel() {
         const selected = this.taxOptions.find((o) => o.value === this.taxValue);
-        return selected ? selected.label : 'Select tax treatment';
+        return selected ? selected.label : 'Select Tax Treatment';
     },
 
     selectedFeeLabel() {
         const selected = this.feeOptions.find((o) => o.value === this.feeValue);
-        return selected ? selected.label : 'Select shop fee';
+        return selected ? selected.label : 'Select Shop Fee';
     },
 
     filteredTaxOptions() {

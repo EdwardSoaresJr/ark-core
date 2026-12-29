@@ -39,7 +39,7 @@ test('advisor intake workspace renders traditional flow sections', function () {
     $this->get(intakeWorkspaceUrl())
         ->assertOk()
         ->assertSee('Check In')
-        ->assertSee('Recognize customer')
+        ->assertSee('Recognize Customer')
         ->assertSee('Quick Check-In')
         ->assertSee('New Customer')
         ->assertSee('How They Heard About Us')

@@ -189,11 +189,11 @@ final class MobileOrientationProjection
         $actions = [];
 
         if ($capabilities['intake'] ?? false) {
-            $actions[] = ['key' => 'intake', 'label' => 'New intake', 'enabled' => true];
+            $actions[] = ['key' => 'intake', 'label' => 'New Intake', 'enabled' => true];
         }
 
         if ($capabilities['repair_orders'] ?? false) {
-            $actions[] = ['key' => 'work', 'label' => 'My work', 'enabled' => true];
+            $actions[] = ['key' => 'work', 'label' => 'My Work', 'enabled' => true];
         }
 
         if (in_array($profile, ['advisor', 'manager'], true)) {
@@ -204,7 +204,7 @@ final class MobileOrientationProjection
             $actions[] = ['key' => 'bookend', 'label' => 'Day Review', 'enabled' => true];
         }
 
-        $actions[] = ['key' => 'apps', 'label' => 'All apps', 'enabled' => true];
+        $actions[] = ['key' => 'apps', 'label' => 'All Apps', 'enabled' => true];
 
         return $actions;
     }

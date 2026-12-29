@@ -209,7 +209,7 @@
                         data-line-card-ignore
                         @click.stop="window.arkPrintPartsLabelsBatch(@js($partsLabelUrls), $event.currentTarget)"
                     >
-                        {{ $partsLabelCount > 1 ? 'Print labels' : 'Print label' }}
+                        {{ $partsLabelCount > 1 ? 'Print Labels' : 'Print Label' }}
                         @if ($partsLabelCount > 1)
                             <span class="text-secondary ms-1">({{ $partsLabelCount }})</span>
                         @endif

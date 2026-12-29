@@ -44,7 +44,7 @@
                         </button>
                     </div>
                 </div>
-                <textarea name="summary" rows="2" required placeholder="Estimate viewed, unreachable, left voicemail, etc." aria-label="Workflow note" class="form-control"></textarea>
+                <textarea name="summary" rows="2" required placeholder="Estimate viewed, unreachable, left voicemail, etc." aria-label="Workflow Note" class="form-control"></textarea>
             </form>
         </details>
     @endunless

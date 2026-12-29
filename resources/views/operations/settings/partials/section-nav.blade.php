@@ -65,11 +65,11 @@
 @endphp
 
 <style>
-    .ops-settings-nav .ops-settings-nav__group {
+    .ark-settings-nav .ark-settings-nav__group {
         letter-spacing: .04em;
         font-weight: 600;
     }
-    .ops-settings-nav .ops-settings-nav__parent {
+    .ark-settings-nav .ark-settings-nav__parent {
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -77,26 +77,26 @@
         gap: .5rem;
         font-weight: 600;
     }
-    .ops-settings-nav .ops-settings-nav__child {
+    .ark-settings-nav .ark-settings-nav__child {
         padding-left: 1.6rem;
         font-size: .875rem;
     }
-    .ops-settings-nav .ops-settings-nav__child.active,
-    .ops-settings-nav .list-group-item.active {
+    .ark-settings-nav .ark-settings-nav__child.active,
+    .ark-settings-nav .list-group-item.active {
         box-shadow: inset 3px 0 var(--tblr-primary, #206bc4);
     }
     @media (max-width: 991.98px) {
-        .ops-settings-nav-drawer {
+        .ark-settings-nav-drawer {
             position: fixed;
             inset: 0;
             z-index: 1040;
         }
-        .ops-settings-nav-drawer__backdrop {
+        .ark-settings-nav-drawer__backdrop {
             position: absolute;
             inset: 0;
             background: rgb(15 23 42 / .35);
         }
-        .ops-settings-nav-drawer__panel {
+        .ark-settings-nav-drawer__panel {
             position: absolute;
             top: 0;
             left: 0;
@@ -154,7 +154,7 @@
     @endif
 </div>
 <div class="col-12 col-lg-3 col-xxl-2 d-none d-lg-block">
-    <nav class="card sticky-lg-top ops-settings-nav" style="top: 1rem" aria-label="Shop Settings Sections">
+    <nav class="card sticky-lg-top ark-settings-nav" style="top: 1rem" aria-label="Shop Settings Sections">
         @include('operations.settings.partials.section-nav-items', [
             'settingsNav' => $settingsNav,
             'current' => $current,
@@ -164,9 +164,9 @@
     </nav>
 </div>
 @if ($current === null)
-    <div class="ops-settings-nav-drawer d-lg-none" id="settings-nav-drawer" x-show="settingsNavOpen" x-cloak @keydown.escape.window="settingsNavOpen = false">
-        <div class="ops-settings-nav-drawer__backdrop" @click="settingsNavOpen = false"></div>
-        <nav class="ops-settings-nav-drawer__panel ops-settings-nav" aria-label="Shop Settings Sections Menu" @click="if ($event.target.closest('button.list-group-item, a.list-group-item')) settingsNavOpen = false">
+    <div class="ark-settings-nav-drawer d-lg-none" id="settings-nav-drawer" x-show="settingsNavOpen" x-cloak @keydown.escape.window="settingsNavOpen = false">
+        <div class="ark-settings-nav-drawer__backdrop" @click="settingsNavOpen = false"></div>
+        <nav class="ark-settings-nav-drawer__panel ark-settings-nav" aria-label="Shop Settings Sections Menu" @click="if ($event.target.closest('button.list-group-item, a.list-group-item')) settingsNavOpen = false">
             <div class="d-flex justify-content-between align-items-center p-3 border-bottom">
                 <div class="fw-semibold">Shop Settings</div>
                 <button type="button" class="btn btn-sm btn-outline-secondary" @click="settingsNavOpen = false">Close</button>

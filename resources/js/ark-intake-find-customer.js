@@ -55,11 +55,11 @@ function intakeDraftTabTitle(firstName, lastName, selectedCustomerName = '') {
 
 function intakeRecognizeTabSubtitle({ query, selectedCustomerId, selectedCustomerName, initialPhoneFromCall }) {
     if (selectedCustomerId && selectedCustomerName) {
-        return `${selectedCustomerName} · Review & continue`;
+        return `${selectedCustomerName} · Review & Continue`;
     }
 
     if (hasIncomingCallPhoneParam()) {
-        return 'Incoming call';
+        return 'Incoming Call';
     }
 
     const trimmedQuery = String(query || '').trim();
@@ -68,7 +68,7 @@ function intakeRecognizeTabSubtitle({ query, selectedCustomerId, selectedCustome
         return trimmedQuery.length > 28 ? `Search: ${trimmedQuery.slice(0, 25)}…` : `Search: ${trimmedQuery}`;
     }
 
-    return 'Recognize customer';
+    return 'Recognize Customer';
 }
 
 export function arkIntakeFindCustomer(config = {}) {

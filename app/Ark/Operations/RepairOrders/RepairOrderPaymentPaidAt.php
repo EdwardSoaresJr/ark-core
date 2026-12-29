@@ -18,4 +18,9 @@ final class RepairOrderPaymentPaidAt
             ->startOfDay()
             ->timezone(config('app.timezone'));
     }
+
+    public static function shopTodayDate(): string
+    {
+        return \App\Ark\Operations\Settings\ShopDisplayTimezone::now()->toDateString();
+    }
 }

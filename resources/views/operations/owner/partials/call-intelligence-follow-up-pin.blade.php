@@ -10,5 +10,5 @@
         ])
         title="{{ $row['coaching_follow_up_pinned'] ? 'Remove from pinned coaching follow-up' : 'Pin to top of coaching queue for owner follow-up' }}"
         data-call-intelligence-pin="{{ $row['coaching_follow_up_pinned'] ? 'pinned' : 'unpinned' }}"
-    >{{ $row['coaching_follow_up_pinned'] ? 'Unpin' : 'Pin follow-up' }}</button>
+    >{{ $row['coaching_follow_up_pinned'] ? 'Unpin' : 'Pin Follow-Up' }}</button>
 </form>

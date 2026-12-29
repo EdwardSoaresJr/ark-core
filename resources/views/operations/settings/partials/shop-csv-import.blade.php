@@ -12,7 +12,7 @@
     </p>
 
     <p class="small text-secondary">
-        <a href="{{ route('operations.settings.shop.import.template') }}">Download CSV template</a>
+        <a href="{{ route('operations.settings.shop.import.template') }}">Download CSV Template</a>
         · Match by phone, then email · Max {{ \App\Ark\Import\ShopCsv\ShopCsvImporter::MAX_ROWS }} rows
     </p>
 

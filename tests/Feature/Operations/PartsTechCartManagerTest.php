@@ -380,7 +380,6 @@ test('a cart line changed after import is flagged and never rewrites the estimat
 });
 
 test('cart pricing flags a sell price below cost and reports margin, not markup', function () {
-    [$repairOrder, $brakes] = cartManagerRepairOrder();
     $matrices = ShopSettings::DEFAULT_PARTS_MATRICES;
     $matrices[] = [
         'key' => 'clearance',
@@ -395,6 +394,7 @@ test('cart pricing flags a sell price below cost and reports margin, not markup'
         'rows' => [['min_cost' => '0.00', 'max_cost' => '99999.99', 'markup_percentage' => '60.00', 'sort_order' => 1]],
     ];
     ShopSettings::current()->update(['parts_matrices' => $matrices]);
+    [$repairOrder, $brakes] = cartManagerRepairOrder();
 
     $rows = collect($this->postJson(route('operations.repair-orders.partstech.import.pricing', $repairOrder), [
         'rows' => [

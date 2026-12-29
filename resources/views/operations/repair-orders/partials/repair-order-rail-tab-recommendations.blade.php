@@ -238,7 +238,7 @@
                             <form method="post" action="{{ route('operations.repair-orders.recommendations.follow-up', [$repairOrder, $row['id']]) }}" class="mt-1" x-show="follow" x-cloak>
                                 @csrf
                                 <input type="hidden" name="action" value="complete">
-                                <button type="submit" class="btn btn-link btn-sm px-0">Mark Follow-up Done</button>
+                                <button type="submit" class="btn btn-link btn-sm px-0">Mark Follow-Up Done</button>
                             </form>
 
                             <form method="post" action="{{ route('operations.repair-orders.recommendations.resolve', [$repairOrder, $row['id']]) }}" class="card card-sm mt-2" x-show="resolve" x-cloak>

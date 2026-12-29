@@ -1,9 +1,15 @@
 <?php
 
 use App\Ark\Operations\Communications\CommunicationsNeedsYou;
+use App\Ark\Operations\Communications\OperationalCommunicationChannel;
+use App\Ark\Operations\Communications\OperationalCommunicationDirection;
 use App\Ark\Operations\Conversations\Conversation;
 use App\Ark\Operations\Conversations\ConversationMessageAttachment;
+use App\Ark\Operations\Conversations\ConversationParticipantResolver;
 use App\Ark\Operations\Conversations\ConversationReadTracker;
+use App\Ark\Operations\Conversations\ConversationRecorder;
+use App\Ark\Operations\Conversations\ConversationResolver;
+use App\Ark\Operations\Conversations\ConversationWork;
 use App\Ark\Operations\Customers\Customer;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Operations\RepairOrders\RepairOrderConcern;
@@ -84,8 +90,56 @@ test('work home shows communications metric without queue sections', function ()
         ->assertDontSee('id="ops-work-recent-activity"', false);
 });
 
-test('communications page filters queue rows by channel tab', function () {
-})->skip('Workspace Surface Phase 2: channel tabs on Attention workspace.');
+test('communications inbox filters rows by channel', function () {
+    $advisor = actingAsLearnCurrentAdvisor();
+
+    ingestInboundSms('7195554419', 'Need an update on the Civic', 'SMchannelqa1');
+
+    $email = app(ConversationResolver::class)->forEmail('channel-qa@example.test');
+    app(ConversationRecorder::class)->record(
+        $email,
+        app(ConversationParticipantResolver::class)->customer($email, displayName: 'Channel QA'),
+        OperationalCommunicationChannel::Email,
+        OperationalCommunicationDirection::Inbound,
+        'Question about the estimate',
+    );
+    app(ConversationWork::class)->markNeedsAttention($email);
+
+    $smsList = $this->actingAs($advisor)
+        ->getJson(route('operations.communications.workspace.fragment', [
+            'section' => 'inbox',
+            'filter' => 'all',
+            'channel' => 'sms',
+        ]))
+        ->assertOk()
+        ->json('list');
+    expect($smsList)->toContain('data-comms-row-channel="sms"')
+        ->and($smsList)->toContain('Need an update on the Civic')
+        ->and($smsList)->not->toContain('data-comms-row-channel="email"')
+        ->and($smsList)->not->toContain('channel-qa@example.test')
+        ->and($smsList)->not->toContain('Question about the estimate');
+
+    $emailList = $this->actingAs($advisor)
+        ->getJson(route('operations.communications.workspace.fragment', [
+            'section' => 'inbox',
+            'filter' => 'all',
+            'channel' => 'email',
+        ]))
+        ->assertOk()
+        ->json('list');
+    expect($emailList)->toContain('data-comms-row-channel="email"')
+        ->and($emailList)->toContain('channel-qa@example.test')
+        ->and($emailList)->toContain('Question about the estimate')
+        ->and($emailList)->not->toContain('data-comms-row-channel="sms"')
+        ->and($emailList)->not->toContain('Need an update on the Civic');
+
+    $this->actingAs($advisor)
+        ->get(route('operations.communications.inbox', ['filter' => 'all', 'channel' => 'sms']))
+        ->assertOk()
+        ->assertSee('data-ark-inbox-channel="sms"', false)
+        ->assertSee('data-comms-row-channel="sms"', false)
+        ->assertDontSee('data-comms-row-channel="email"', false);
+});
 
 test('recent activity fragment returns html for work polling', function () {
     $advisor = actingAsLearnCurrentAdvisor();

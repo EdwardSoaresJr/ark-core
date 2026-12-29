@@ -165,6 +165,44 @@
             @include('operations.directory.partials.contact-link-panel', ['conversationId' => $context['conversation_id'] ?? null])
 
             @php
+                $leadActions = collect($actions ?? [])
+                    ->filter(fn ($action): bool => is_array($action) && in_array($action['label'] ?? '', ['Mark Contacted', 'Lost', 'Spam'], true))
+                    ->values();
+            @endphp
+            @if ($leadActions->isNotEmpty())
+                <section class="p-3 border-bottom" aria-labelledby="comms-context-lead" data-comms-lead-actions>
+                    <div class="subheader mb-2" id="comms-context-lead">Lead</div>
+                    <div class="btn-list">
+                        @foreach ($leadActions as $action)
+                            @if (($action['type'] ?? '') === 'form')
+                                <form
+                                    method="POST"
+                                    action="{{ $action['url'] }}"
+                                    class="d-inline-flex"
+                                    @if (filled($action['confirm'] ?? null)) onsubmit="return confirm(@js($action['confirm']));" @endif
+                                >
+                                    @csrf
+                                    @foreach (($action['fields'] ?? []) as $name => $value)
+                                        @if ($name === '_method')
+                                            @method($value)
+                                        @else
+                                            <input type="hidden" name="{{ $name }}" value="{{ $value }}">
+                                        @endif
+                                    @endforeach
+                                    <button
+                                        type="submit"
+                                        class="btn btn-sm {{ ($action['label'] ?? '') === 'Lost' ? 'btn-outline-danger' : '' }}"
+                                    >
+                                        {{ $action['label'] === 'Lost' ? 'Mark Lost' : ($action['label'] === 'Spam' ? 'Mark Spam' : $action['label']) }}
+                                    </button>
+                                </form>
+                            @endif
+                        @endforeach
+                    </div>
+                </section>
+            @endif
+
+            @php
                 $checkIn = is_array($context['check_in'] ?? null) ? $context['check_in'] : null;
                 $checkInAvailable = $checkIn !== null && filled($checkIn['url'] ?? null);
                 $hasWork = is_array($work) && filled($work['url'] ?? null);

@@ -100,7 +100,7 @@ test('conversation work grid renders Check In and New visit without a Vehicle & 
             'variant' => 'rail',
             'checkIn' => [
                 'key' => 'new_visit',
-                'label' => 'New visit',
+                'label' => 'New Visit',
                 'url' => '/app/intake/create?customer_id=1',
                 'style' => 'secondary',
                 'hint' => 'This visit already has an open repair order. Use New visit only for a different visit.',
@@ -110,7 +110,7 @@ test('conversation work grid renders Check In and New visit without a Vehicle & 
 
     expect($newVisitHtml)->toContain('data-comms-context-check-in="new_visit"')
         ->and($newVisitHtml)->toContain('btn-outline-secondary')
-        ->and($newVisitHtml)->toContain('New visit')
+        ->and($newVisitHtml)->toContain('New Visit')
         ->and($newVisitHtml)->toContain('title="This visit already has an open repair order. Use New visit only for a different visit."')
         ->and($newVisitHtml)->not->toContain('small text-secondary mt-1">This visit already has');
 
@@ -149,7 +149,7 @@ test('conversation work grid renders Check In and New visit without a Vehicle & 
                 ]],
                 'check_in' => [
                     'key' => 'new_visit',
-                    'label' => 'New visit',
+                    'label' => 'New Visit',
                     'url' => '/app/intake/create?customer_id=1',
                     'style' => 'secondary',
                     'hint' => 'This visit already has an open repair order.',
@@ -394,7 +394,7 @@ test('open repair order is recognized and Check In becomes New visit', function 
 
     expect($action)->not->toBeNull()
         ->and($action['key'])->toBe('new_visit')
-        ->and($action['label'])->toBe('New visit')
+        ->and($action['label'])->toBe('New Visit')
         ->and($action['style'])->toBe('secondary')
         ->and($action['hint'])->toContain('open repair order')
         ->and($action['url'])->toContain('customer_id='.$customer->id);
@@ -521,7 +521,7 @@ test('open repair orders on the rail are not overlooked when primary visit conte
 
     expect($action)->not->toBeNull()
         ->and($action['key'])->toBe('new_visit')
-        ->and($action['label'])->toBe('New visit')
+        ->and($action['label'])->toBe('New Visit')
         ->and($action['url'])->not->toContain('appointment_id=');
 });
 

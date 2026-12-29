@@ -87,7 +87,7 @@ final class PartsPricingPresets
                 'competitive-retail',
                 'Competitive Retail',
                 'Lower selling prices for shops that compete on common replacement parts. Markup still declines as cost rises.',
-                'Pricing group',
+                'Pricing Group',
                 self::points([
                     ['0.00', '0.00'],
                     ['1.00', '3.20'],
@@ -108,14 +108,14 @@ final class PartsPricingPresets
                 self::BALANCED_GENERAL_REPAIR,
                 'Balanced General Repair',
                 'The existing recommended progressive curve for general repair. Nearby costs stay continuous, and markup declines as parts get more expensive.',
-                'Pricing group',
+                'Pricing Group',
                 self::balancedPoints(),
             ),
             self::progressive(
                 'higher-service-overhead',
                 'Higher Service Overhead',
                 'Higher parts contribution for shops whose overhead is recovered partly through parts. The increase is larger on mid-cost replacement parts than on expensive assemblies.',
-                'Pricing group',
+                'Pricing Group',
                 self::points([
                     ['0.00', '0.00'],
                     ['1.00', '4.80'],
@@ -136,14 +136,14 @@ final class PartsPricingPresets
                 'high-cost-assemblies',
                 'High-Cost Assemblies',
                 'A declining assembly curve. Expensive engines and transmissions keep a lower markup than general replacement parts, without using the general curve.',
-                'Pricing group',
+                'Pricing Group',
                 self::assemblyPoints(),
             ),
             self::matrix(
                 'matrix-competitive-retail',
                 'Competitive Retail',
                 'Traditional brackets with lower markups for price-sensitive retail work.',
-                'Pricing group',
+                'Pricing Group',
                 self::rows([
                     ['0.00', '10.00', '120.00'],
                     ['10.01', '25.00', '90.00'],
@@ -160,7 +160,7 @@ final class PartsPricingPresets
                 'matrix-balanced-general-repair',
                 'Balanced General Repair',
                 'A traditional declining bracket matrix for general repair. Bracket edges can still change price when cost crosses a band.',
-                'Pricing group',
+                'Pricing Group',
                 self::rows([
                     ['0.00', '5.00', '180.00'],
                     ['5.01', '10.00', '150.00'],
@@ -178,7 +178,7 @@ final class PartsPricingPresets
                 'matrix-higher-service-overhead',
                 'Higher Service Overhead',
                 'Traditional brackets with higher markups for shops that need more parts contribution.',
-                'Pricing group',
+                'Pricing Group',
                 self::rows([
                     ['0.00', '5.00', '220.00'],
                     ['5.01', '10.00', '180.00'],
@@ -196,7 +196,7 @@ final class PartsPricingPresets
                 'matrix-high-cost-assemblies',
                 'High-Cost Assemblies',
                 'Traditional brackets with a lower declining markup for expensive assemblies.',
-                'Pricing group',
+                'Pricing Group',
                 self::rows([
                     ['0.00', '100.00', '55.00'],
                     ['100.01', '500.00', '45.00'],
@@ -213,7 +213,7 @@ final class PartsPricingPresets
                 'method' => PartsPricingMethod::Matrix->value,
                 'scope' => 'group',
                 'category_keys' => [],
-                'category_label' => 'Pricing group',
+                'category_label' => 'Pricing Group',
                 'source' => 'active_matrix',
                 'replaces' => ['brackets'],
                 'rows' => [],
@@ -398,7 +398,7 @@ final class PartsPricingPresets
             'method' => PartsPricingMethod::TargetGrossMargin->value,
             'scope' => 'group',
             'category_keys' => [],
-            'category_label' => 'Pricing group',
+            'category_label' => 'Pricing Group',
             'replaces' => ['target gross margin'],
             'target_gross_margin' => $margin,
         ];

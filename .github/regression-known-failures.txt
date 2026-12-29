@@ -9,20 +9,6 @@
 # ShopSettings/RepairOrder fan-out; remove 4 now-passing entries (#147).
 # Canonical qualification refresh 2026-12-26: full Pest on the release candidate, 6027 tests. Remove 56 entries
 # whose tests now pass. Remaining entries are standalone Dragon overlay gaps and Tabler ops-fin leftover classes.
-# tests: 6027
-tests/Feature/Desk/ArkDeskApiTest.php::desk dragon uses staff hosted chat and stays useful when Dragon is down
-tests/Feature/Operations/RepairOrderAppointmentSchedulingTest.php::dragon can read appointments and cannot write through the tool
-tests/Feature/Operations/RepairOrderBuilderWorkspaceModalTest.php::builder Dragon generate is labeled Generate and is not gated on empty field lists
-tests/Feature/Operations/RepairOrderBuilderWorkspaceModalTest.php::builder workspace modal keeps dormant rose text in Dragon slots without treating them as field errors
-tests/Feature/Operations/RepairOrderPanelsTablerTest.php::the repair order workspace modal is a Tabler modal with every authoring panel and form
-tests/Feature/Station/AdvisorStationApiTest.php::Dragon unavailable returns 503 and the glass dashboard still loads
-tests/Feature/Station/AdvisorStationApiTest.php::advisor_tasks.query tool is read only
-tests/Feature/Station/AdvisorStationApiTest.php::dragon service principal cannot use station Ask Dragon
-tests/Feature/Station/AdvisorStationApiTest.php::staff Sanctum cannot use the station Dragon chat route
-tests/Feature/Station/AdvisorStationApiTest.php::station Ask Dragon can answer an open-RO count without a staff PAT
-tests/Feature/Station/AdvisorStationApiTest.php::station Dragon conversation_id continues the same hosted thread
-tests/Feature/Station/AdvisorStationApiTest.php::station Dragon keeps the live Glass thread even without conversation_id
-tests/Feature/Station/AdvisorStationApiTest.php::station dashboard rejects Dragon machine tokens
-tests/Feature/Station/AdvisorStationApiTest.php::station token can start a hosted Dragon conversation without a staff PAT
-tests/Feature/Station/StationAttentionProjectionTest.php::hosted attention nudge uses snapshot only and failure does not break dashboard
-tests/Feature/Tech/TechApiTest.php::dragon rewrite failure leaves original text for manual dvi
+# Staging QA 2026-12-27: Dragon tests skip when the Shop overlay is absent and run when ARK_SHOP_OVERLAY or the
+# Stancl vendor/ark/core pin is present. The Tabler leftover-class assertion now passes. Remove those 16 entries.
+# tests: 6029

@@ -68,7 +68,7 @@
                                 class="btn btn-sm"
                                 @click="window.dispatchEvent(new CustomEvent('ark:linked-parts-quote-open', { detail: { invokeEl: $event.currentTarget } }))"
                                 aria-haspopup="dialog"
-                                title="Manage the linked PartsTech quote for this RO"
+                                title="Manage the Linked PartsTech Quote for This RO"
                                 data-cart-linked-quote
                             >
                                 Linked Quote
@@ -237,12 +237,12 @@
                                                     </div>
                                                     <div class="col-12 col-sm-6" :class="workGroups(row.concern_id).length > 0 ? 'col-lg-4' : ''">
                                                         <div class="input-group input-group-sm flex-nowrap">
-                                                            <span class="input-group-text">Matrix</span>
+                                                            <span class="input-group-text">Group</span>
                                                             <select
                                                                 class="form-select form-select-sm"
                                                                 x-model="row.pricing_matrix_key"
                                                                 @change="onMatrixChange(row, $event.target.value)"
-                                                                :aria-label="'Parts Matrix for ' + row.description"
+                                                                :aria-label="'Pricing Group for ' + row.description"
                                                                 data-cart-matrix
                                                             >
                                                                 <template x-for="matrix in context.matrices" :key="row.source_key + '-m-' + matrix.key">

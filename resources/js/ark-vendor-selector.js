@@ -1,6 +1,6 @@
 /**
  * Searchable vendor listbox for part/sublet line editors.
- * Mirrors ops-fin-dropdown dismissal / keyboard behavior without marking dirty until selection changes.
+ * Mirrors ark-fin-dropdown dismissal / keyboard behavior without marking dirty until selection changes.
  */
 export function arkVendorSelector(config) {
     return {

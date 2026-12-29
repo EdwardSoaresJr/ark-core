@@ -131,6 +131,7 @@ final class RepriceHistoricalLine
             $data['vendor_name'] = $source->vendor_name;
             $data['part_number'] = $source->part_number;
             $data['sourcing_notes'] = $source->sourcing_notes;
+            $data['part_source'] = $source->part_source?->value ?? $source->part_source;
         }
 
         // The target concern was just created; make sure its billing class is what prices the line.

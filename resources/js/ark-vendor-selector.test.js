@@ -6,12 +6,12 @@ import { dirname, join } from 'node:path';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 
-test('vendor selector reuses ops-fin-dropdown chrome', () => {
+test('vendor selector reuses ark-fin-dropdown chrome', () => {
     const blade = readFileSync(
         join(root, 'resources/views/operations/repair-orders/partials/repair-order-vendor-selector.blade.php'),
         'utf8',
     );
-    assert.match(blade, /ops-fin-dropdown__trigger/);
+    assert.match(blade, /ark-fin-dropdown__trigger/);
     assert.match(blade, /Add New Vendor/);
     assert.match(blade, /arkVendorSelector/);
     assert.match(blade, /onEscape/);

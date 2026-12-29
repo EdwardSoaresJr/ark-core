@@ -80,7 +80,7 @@ final class LargeEstimateAgingBriefingRule implements BriefingRule
                     ),
                 ],
                 actionUrl: route('operations.repair-orders.show', $repairOrder),
-                actionLabel: 'Review estimate',
+                actionLabel: 'Review Estimate',
                 repairOrderId: $repairOrder->repair_order_id,
                 customerId: $repairOrder->customer_id,
             );

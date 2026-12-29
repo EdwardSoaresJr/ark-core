@@ -588,6 +588,34 @@ test('advisor can open schedule create from a repair order', function () {
         ->assertSee('/app/schedule?repair_order='.$repairOrder->id, false);
 });
 
+test('new appointment form does not invent a midnight clock time', function () {
+    $advisor = actingAsLearnCurrentAdvisor();
+    $customer = Customer::query()->create([
+        'first_name' => 'Open',
+        'last_name' => 'Slot',
+        'phone' => '555-0144',
+    ]);
+
+    $html = $this->actingAs($advisor)
+        ->get(route('operations.schedule', ['customer' => $customer->id]))
+        ->assertOk()
+        ->getContent();
+
+    $document = new DOMDocument;
+    libxml_use_internal_errors(true);
+    $document->loadHTML($html);
+    libxml_clear_errors();
+    $xpath = new DOMXPath($document);
+    $select = $xpath->query('//select[@name="starts_time"]')->item(0);
+    $selected = $xpath->query('//select[@name="starts_time"]/option[@selected]');
+
+    expect($select)->toBeInstanceOf(DOMElement::class)
+        ->and($xpath->query('//select[@name="starts_time"]/option[@value=""]')->item(0)?->textContent)->toContain('Select a time')
+        ->and($selected->length)->toBe(1)
+        ->and($selected->item(0)?->getAttribute('value'))->toBe('')
+        ->and($html)->not->toContain('option value="00:00" selected');
+});
+
 test('appointment can be rescheduled via patch endpoint', function () {
     Carbon::setTestNow(Carbon::parse('2026-06-10 08:00:00'));
     $advisor = actingAsLearnCurrentAdvisor();

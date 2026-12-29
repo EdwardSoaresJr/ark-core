@@ -1,21 +1,21 @@
 @foreach ($settingsNav as $group => $items)
     <div class="card-header py-2">
-        <div class="subheader text-uppercase fw-semibold ops-settings-nav__group">{{ $group }}</div>
+        <div class="subheader text-uppercase fw-semibold ark-settings-nav__group">{{ $group }}</div>
     </div>
     <div class="list-group list-group-flush">
         @foreach ($items as $item)
             @if (! empty($item['children']))
                 @if ($current !== null)
-                    <a href="{{ $financialHref('labor') }}" @class(['list-group-item', 'list-group-item-action', 'ops-settings-nav__parent', 'active' => $item['key'] === $current]) @if ($item['key'] === $current) aria-current="page" @endif>
+                    <a href="{{ $financialHref('labor') }}" @class(['list-group-item', 'list-group-item-action', 'ark-settings-nav__parent', 'active' => $item['key'] === $current]) @if ($item['key'] === $current) aria-current="page" @endif>
                         <span>{{ $item['label'] }}</span>
                     </a>
                     @foreach ($item['children'] as $child)
-                        <a href="{{ $financialHref($child['tab']) }}" class="list-group-item list-group-item-action ops-settings-nav__child">{{ $child['label'] }}</a>
+                        <a href="{{ $financialHref($child['tab']) }}" class="list-group-item list-group-item-action ark-settings-nav__child">{{ $child['label'] }}</a>
                     @endforeach
                 @else
                     <button
                         type="button"
-                        class="list-group-item list-group-item-action ops-settings-nav__parent"
+                        class="list-group-item list-group-item-action ark-settings-nav__parent"
                         :class="{ 'active': active === 'financial' }"
                         :aria-expanded="financialNavOpen.toString()"
                         @click="toggleFinancialNav()"
@@ -27,7 +27,7 @@
                         @foreach ($item['children'] as $child)
                             <button
                                 type="button"
-                                class="list-group-item list-group-item-action ops-settings-nav__child"
+                                class="list-group-item list-group-item-action ark-settings-nav__child"
                                 :class="{ 'active': active === 'financial' && financialTab === @js($child['tab']) }"
                                 :aria-current="active === 'financial' && financialTab === @js($child['tab']) ? 'page' : null"
                                 @click="setFinancialSection(@js($child['tab']))"

@@ -6,6 +6,7 @@ use App\Ark\Operations\Financial\PaymentMethod;
 use App\Ark\Operations\Financial\PostRepairOrderToReceivablesAction;
 use App\Ark\Operations\Financial\RecordLedgerEntryAction;
 use App\Ark\Operations\Financial\RepairOrderCloseoutAuthority;
+use App\Ark\Operations\RepairOrders\RepairOrderLifecycleSelectProjection;
 use App\Ark\Operations\RepairOrders\RepairOrderLifecycleTransition;
 use App\Ark\Operations\RepairOrders\RepairOrderStatus;
 use App\Ark\Operations\RepairOrders\Status\RepairOrderStatusCatalog;
@@ -99,6 +100,27 @@ test('a payment can be recorded after an on-account close without reopening the 
     $dashboard = app(AccountsReceivableOutstandingQuery::class)->dashboard();
     expect($dashboard['total_outstanding_cents'])->toBe(0)
         ->and($dashboard['invoices'])->toBe([]);
+});
+
+test('lifecycle menu allows on-account close while a balance remains due', function () {
+    $repairOrder = financialCloseoutRepairOrder();
+    issueFinalInvoiceFor($repairOrder);
+
+    $projection = RepairOrderLifecycleSelectProjection::forCatalogTargets(
+        $repairOrder->fresh(),
+        $this->advisor,
+    );
+    $onAccount = collect($projection->closeOptions)->firstWhere('value', 'closed:on_account');
+    $paid = collect($projection->closeOptions)->firstWhere('value', 'closed:paid');
+
+    expect($onAccount)->not->toBeNull()
+        ->and($onAccount['blockedReason'])->toBeNull()
+        ->and($paid['blockedReason'])->toContain('Collect the full balance');
+
+    $this->get(route('operations.repair-orders.show', $repairOrder->fresh()))
+        ->assertOk()
+        ->assertSee('data-status-value="closed:on_account"', false)
+        ->assertDontSee('Closed - On account - Collect the full balance due', false);
 });
 
 test('on-account close is refused when the invoice is already paid', function () {

@@ -132,7 +132,7 @@
                         </div>
                         <div class="col-12 col-md-3" x-show="!isCardMethod()">
                             <label class="form-label" for="ar-payment-paid-at">Paid On</label>
-                            <input id="ar-payment-paid-at" type="date" name="paid_at" class="form-control" value="{{ old('paid_at', now()->toDateString()) }}" max="{{ now()->toDateString() }}" :disabled="isCardMethod()">
+                            <input id="ar-payment-paid-at" type="date" name="paid_at" class="form-control" value="{{ old('paid_at', \App\Ark\Operations\RepairOrders\RepairOrderPaymentPaidAt::shopTodayDate()) }}" max="{{ \App\Ark\Operations\RepairOrders\RepairOrderPaymentPaidAt::shopTodayDate() }}" :disabled="isCardMethod()">
                         </div>
                         <div class="col-12 col-md-3" x-show="isCardMethod()" x-cloak>
                             <span class="form-label">Paid On</span>

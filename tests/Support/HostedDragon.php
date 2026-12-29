@@ -1,14 +1,45 @@
 <?php
 
+function hostedDragonOverlayRoot(
+    string $provider = '/src/Dragon/Agent/DragonAgentServiceProvider.php',
+    ?string $base = null,
+): ?string {
+    $candidates = [];
+
+    foreach (['ARK_SHOP_OVERLAY', 'ARK_SAAS_ROOT'] as $envName) {
+        $value = getenv($envName);
+        if (is_string($value) && $value !== '') {
+            $candidates[] = rtrim($value, '/');
+        }
+    }
+
+    $base ??= base_path();
+    // Hosted Stancl pins Core at vendor/ark/core. The Shop overlay lives beside that pin.
+    if (str_ends_with($base, '/vendor/ark/core')) {
+        $candidates[] = dirname($base, 3).'/packages/ark-shop';
+    }
+
+    // Legacy sibling overlay used before Dragon moved into ark-shop.
+    $candidates[] = dirname($base).'/ark-saas/saas';
+
+    foreach (array_unique($candidates) as $candidate) {
+        if (is_file($candidate.$provider)) {
+            return $candidate;
+        }
+    }
+
+    return null;
+}
+
 function bootHostedDragon(): bool
 {
-    $root = dirname(base_path()).'/ark-saas/saas';
-    if (! is_file($root.'/src/Dragon/Agent/DragonAgentServiceProvider.php')) {
+    $root = hostedDragonOverlayRoot();
+    if ($root === null) {
         return false;
     }
 
-    static $autoload = false;
-    if (! $autoload) {
+    static $autoloadRoots = [];
+    if (! isset($autoloadRoots[$root])) {
         spl_autoload_register(static function (string $class) use ($root): void {
             $prefix = 'Ark\\Saas\\';
             if (! str_starts_with($class, $prefix)) {
@@ -20,7 +51,7 @@ function bootHostedDragon(): bool
                 require_once $path;
             }
         });
-        $autoload = true;
+        $autoloadRoots[$root] = true;
     }
 
     $provider = \Ark\Saas\Dragon\Agent\DragonAgentServiceProvider::class;
@@ -29,6 +60,13 @@ function bootHostedDragon(): bool
     }
 
     return true;
+}
+
+function requireHostedDragon(): void
+{
+    if (! bootHostedDragon()) {
+        test()->markTestSkipped('Dragon is owned by ARK Shop.');
+    }
 }
 
 function grantHostedDragon(): void
@@ -51,8 +89,9 @@ function migrateHostedDragon(): void
         return;
     }
 
+    $root = hostedDragonOverlayRoot();
     test()->artisan('migrate', [
-        '--path' => dirname(base_path()).'/ark-saas/saas/database/migrations/dragon',
+        '--path' => $root.'/database/migrations/dragon',
         '--realpath' => true,
         '--force' => true,
     ]);

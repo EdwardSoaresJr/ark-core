@@ -314,7 +314,7 @@
                 <div class="card-body">
                     <div class="subheader">Target</div>
                     <div class="h3 mb-0">{{ App\Ark\Operations\Settings\ShopSettings::SURVIVABILITY_TARGETS['parts_gp'] }}</div>
-                    <div class="small text-secondary">Parts GP health</div>
+                    <div class="small text-secondary">Parts GP Health</div>
                 </div>
             </div>
         </div>
@@ -332,8 +332,8 @@
     @enderror
 
     {{-- Shared Financial Rules master-detail (~240px nav) with Labor and Tax. --}}
-    <div class="ops-financial-master-detail">
-        <div class="ops-financial-master-detail__nav">
+    <div class="ark-financial-master-detail">
+        <div class="ark-financial-master-detail__nav">
             <nav class="card sticky-lg-top" style="top: 1rem" aria-label="Parts Matrices" data-parts-matrix-nav>
                 <div class="card-header py-2">
                     <div class="subheader">
@@ -347,13 +347,13 @@
                     <template x-for="matrix in matrices" :key="matrix.key">
                         <button
                             type="button"
-                            class="list-group-item list-group-item-action ops-financial-master-detail__nav-item"
+                            class="list-group-item list-group-item-action ark-financial-master-detail__nav-item"
                             :class="{ 'active': selectedKey === matrix.key }"
                             :aria-current="selectedKey === matrix.key ? 'page' : null"
                             :data-parts-matrix-tab="matrix.key"
                             @click="selectMatrix(matrix.key)"
                         >
-                            <span class="ops-financial-master-detail__nav-label" x-text="matrix.name"></span>
+                            <span class="ark-financial-master-detail__nav-label" x-text="matrix.name"></span>
                             <span class="badge bg-secondary-lt" x-show="matrix.key === defaultPartsMatrixKey" x-cloak>Default</span>
                             @if ($partsMatricesEmbedded)
                                 <span class="small text-secondary mt-1" style="display:block" x-text="'Active: ' + ({ matrix: 'Parts Matrix', target_gross_margin: 'Target Gross Margin', progressive: 'Progressive Pricing' }[matrix.pricing_method] || 'Parts Matrix')"></span>
@@ -376,7 +376,7 @@
             <p class="small text-secondary mt-2 mb-0 d-lg-none" data-parts-matrix-mobile-hint>Select a matrix above, then edit its pricing tiers.</p>
         </div>
 
-        <div class="ops-financial-master-detail__editor">
+        <div class="ark-financial-master-detail__editor">
             <form
                 id="parts-matrix-form"
                 method="POST"
@@ -504,7 +504,7 @@
                                                 >Delete Matrix…</button>
                                             </template>
                                             <template x-if="! canDelete(matrix) && matrix.key === defaultPartsMatrixKey && matrices.length > 1">
-                                                <span class="small text-secondary">Default matrix</span>
+                                                <span class="small text-secondary">Default Matrix</span>
                                             </template>
                                         </div>
                                         <div class="d-flex flex-wrap align-items-center gap-2">

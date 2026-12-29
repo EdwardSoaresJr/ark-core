@@ -45,6 +45,14 @@ const syncEstimateVersion = (payload, estimateVersionField) => {
         return;
     }
 
+    const worksheet = window.Alpine?.$data?.(document.querySelector('[data-worksheet-root]'));
+
+    if (typeof worksheet?.markEstimateRendered === 'function') {
+        worksheet.markEstimateRendered(payload.estimate_version);
+
+        return;
+    }
+
     syncEstimateVersionInputs(estimateVersionField, payload.estimate_version);
 };
 
@@ -90,7 +98,7 @@ export const arkRepairOrderIdentityCustomer = (config) => ({
         }
 
         const parts = [];
-        const reachLine = (this.lines ?? []).find((line) => line.label === 'Reach via');
+        const reachLine = (this.lines ?? []).find((line) => ['Reach Via', 'Reach via'].includes(line.label));
 
         if (reachLine?.value) {
             parts.push({
@@ -257,7 +265,7 @@ export const arkRepairOrderIdentityVehicle = (config) => ({
     csrf: config.csrf,
     repairOrderId: config.repairOrderId,
     estimateVersionField: config.estimateVersionField,
-    mileageLineLabels: ['Mileage in', 'Mileage out', 'Mileage'],
+    mileageLineLabels: ['Mileage In', 'Mileage Out', 'Mileage in', 'Mileage out', 'Mileage'],
     hideMileageLines: config.hideMileageLines ?? true,
     serviceLaneLayout: config.serviceLaneLayout ?? false,
     scanMileage: config.scanMileage ?? null,

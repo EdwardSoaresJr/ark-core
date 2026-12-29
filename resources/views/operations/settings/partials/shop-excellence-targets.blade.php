@@ -241,11 +241,11 @@
             <p class="text-secondary small">Blank means this shop has not set a target. The scoreboard shows the actual number and does not mark it good or behind. A blank stall age uses the median cycle target. If that is also blank, the stalled queue stays off.</p>
             <div class="row g-3">
                 @foreach ([
-                    ['opportunity_ros_per_open_day', 'ROs / open day', '0', '999', null],
-                    ['dollar_close_target_percent', 'Dollar close', '0', '100', '%'],
-                    ['sold_labor_hours_per_open_day', 'Sold hours / open day', '0', '999', null],
-                    ['median_cycle_target_days', 'Median cycle', '0', '365', 'days'],
-                    ['stalled_ro_age_days', 'Stall age', '0.1', '365', 'days'],
+                    ['opportunity_ros_per_open_day', 'ROs / Open Day', '0', '999', null],
+                    ['dollar_close_target_percent', 'Dollar Close', '0', '100', '%'],
+                    ['sold_labor_hours_per_open_day', 'Sold Hours / Open Day', '0', '999', null],
+                    ['median_cycle_target_days', 'Median Cycle', '0', '365', 'days'],
+                    ['stalled_ro_age_days', 'Stall Age', '0.1', '365', 'days'],
                 ] as [$scoreboardName, $scoreboardLabel, $scoreboardMin, $scoreboardMax, $scoreboardUnit])
                     <div class="col-12 col-sm-6">
                         <label for="excellence-{{ $scoreboardName }}" class="form-label">{{ $scoreboardLabel }}</label>

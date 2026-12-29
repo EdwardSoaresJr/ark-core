@@ -46,7 +46,7 @@
                 >
             </label>
             <label class="col-6 col-md-3">
-                <span class="form-label">Parts Matrix</span>
+                <span class="form-label">Pricing Group</span>
                 <select
                     x-model="pricingSelection"
                     @change="onPricingSelectionChange($event)"

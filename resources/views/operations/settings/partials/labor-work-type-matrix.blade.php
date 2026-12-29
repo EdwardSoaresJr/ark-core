@@ -39,18 +39,18 @@
         </div>
     </div>
 
-    <div class="ops-financial-master-detail">
-        <div class="ops-financial-master-detail__nav">
+    <div class="ark-financial-master-detail">
+        <div class="ark-financial-master-detail__nav">
             <div class="list-group list-group-flush border rounded" data-labor-work-type-nav>
                 <template x-for="workType in matrix.work_types" :key="workType.key">
                     <button
                         type="button"
-                        class="list-group-item list-group-item-action ops-financial-master-detail__nav-item"
+                        class="list-group-item list-group-item-action ark-financial-master-detail__nav-item"
                         :class="{ active: selectedWorkType === workType.key }"
                         @click="selectWorkType(workType.key)"
                         :data-labor-work-type="workType.key"
                     >
-                        <span class="ops-financial-master-detail__nav-label" x-text="workType.label"></span>
+                        <span class="ark-financial-master-detail__nav-label" x-text="workType.label"></span>
                         <span class="badge bg-azure-lt text-azure" x-show="workType.is_default">Default</span>
                     </button>
                 </template>
@@ -60,7 +60,7 @@
             </button>
         </div>
 
-        <div class="ops-financial-master-detail__editor">
+        <div class="ark-financial-master-detail__editor">
             <div class="mb-2 d-flex flex-wrap align-items-start justify-content-between gap-2">
                 <div>
                     <h4 class="mb-0" data-labor-selected-heading>
@@ -540,8 +540,8 @@ document.addEventListener('alpine:init', () => {
             this.addDialogName = '';
             this.addDialog = {
                 kind: 'work_type',
-                title: 'Add work type',
-                label: 'Work type name',
+                title: 'Add Work Type',
+                label: 'Work Type Name',
                 hint: 'Creates a selectable work type with rates for every billing class. Applies to new repair orders only.',
             };
         },
@@ -549,8 +549,8 @@ document.addEventListener('alpine:init', () => {
             this.addDialogName = '';
             this.addDialog = {
                 kind: 'billing_class',
-                title: 'Add billing class',
-                label: 'Billing class name',
+                title: 'Add Billing Class',
+                label: 'Billing Class Name',
                 hint: 'Creates one billing class: customer assignment, concern override, labor matrix column and commercial rules. Applies to new repair orders only.',
             };
         },

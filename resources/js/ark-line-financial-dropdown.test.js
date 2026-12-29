@@ -18,8 +18,8 @@ const laborEdit = readFileSync(
 );
 
 test('sales tax and shop fee share one listbox component', () => {
-    assert.match(controlsBlade, /ops-fin-dropdown__trigger/g);
-    const triggers = controlsBlade.match(/ops-fin-dropdown__trigger/g) || [];
+    assert.match(controlsBlade, /ark-fin-dropdown__trigger/g);
+    const triggers = controlsBlade.match(/ark-fin-dropdown__trigger/g) || [];
     assert.equal(triggers.length, 2, 'tax and fee must both use the shared trigger');
 
     assert.doesNotMatch(controlsBlade, /<select[\s\S]*shop_fee/);
@@ -56,8 +56,8 @@ test('workspace modal Escape closes innermost financial menu first', () => {
 });
 
 test('shared dropdown chrome is theme-aware and labor edit includes controls', () => {
-    assert.match(tablerCss, /\.ops-fin-dropdown__trigger/);
-    assert.match(tablerCss, /\[data-bs-theme='dark'\] \.ops-fin-dropdown__trigger/);
+    assert.match(tablerCss, /\.ark-fin-dropdown__trigger/);
+    assert.match(tablerCss, /\[data-bs-theme='dark'\] \.ark-fin-dropdown__trigger/);
     assert.match(tablerCss, /Keep triggers above sibling menus/);
     assert.match(laborEdit, /repair-order-line-financial-controls/);
 });

@@ -816,6 +816,14 @@ final class CustomerPartDescriptionPresenter
 
     private function titleCaseWords(string $value): string
     {
-        return mb_convert_case($this->normalizeSpacing($value), MB_CASE_TITLE, 'UTF-8');
+        $words = preg_split('/\s+/u', $this->normalizeSpacing($value)) ?: [];
+
+        return implode(' ', array_map(function (string $word): string {
+            if ($word !== '' && preg_match('/\p{L}/u', $word) === 1 && mb_strtoupper($word, 'UTF-8') === $word) {
+                return $word;
+            }
+
+            return mb_convert_case($word, MB_CASE_TITLE, 'UTF-8');
+        }, $words));
     }
 }

@@ -180,6 +180,7 @@ test('voice proposal does not write until confirm', function (): void {
 });
 
 test('dragon rewrite failure leaves original text for manual dvi', function (): void {
+    requireHostedDragon();
     migrateHostedDragon();
     Http::fake();
 

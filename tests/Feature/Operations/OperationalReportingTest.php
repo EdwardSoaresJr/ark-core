@@ -47,7 +47,7 @@ test('financial users see operational reporting without dashboard theater', func
     ]))
         ->assertOk()
         ->assertSee('Executive Pulse')
-        ->assertSee('End of Day card')
+        ->assertSee('End of Day Card')
         ->assertSee('Posted invoice sales')
         ->assertSee('$550.00')
         ->assertSee('Car count')
@@ -93,6 +93,30 @@ test('end of day report projection surfaces posted sales sections', function () 
         ->toContain('Labor', 'Parts');
 });
 
+test('end of day sales after discounts includes posted shop fees with fee lines', function () {
+    $closed = repairOrderForOperationalReporting('Shop Fee Customer', RepairOrderStatus::Closed);
+    closeForOperationalReporting($closed);
+    $concern = concernForOperationalReporting($closed, RepairOrderConcernDisposition::Approved);
+    lineForOperationalReporting($closed, $concern, RepairOrderLineType::Labor, 18000, quantity: '1.00', shopFeeCents: 630);
+    lineForOperationalReporting($closed, $concern, RepairOrderLineType::Part, 10000, partCostCents: 4000, taxCents: 820, shopFeeCents: 0);
+    lineForOperationalReporting($closed, $concern, RepairOrderLineType::Fee, 500);
+    freezePostedInvoiceSnapshot($closed, 29_130, 820);
+
+    [$from, $to] = OperationalReportDateScope::resolveRange(
+        operationalReportingShopToday(),
+        operationalReportingShopToday(),
+    );
+
+    $eod = EndOfDayReportProjection::resolve($from, $to);
+    $fees = collect($eod->salesBreakdown)->firstWhere('category', 'Fees');
+    $other = collect($eod->roSummary)->firstWhere('label', 'Other');
+
+    expect($other['value'])->toBe('$11.30')
+        ->and($fees['net'])->toBe($other['value'])
+        ->and($fees['non_taxable'])->toBe('$11.30')
+        ->and($fees['taxable'])->toBe('$0.00');
+});
+
 test('operational report surfaces pressure production financial mix and deferred opportunity', function () {
     $this->seed(ArkAuthorizationSeeder::class);
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
@@ -131,6 +155,32 @@ test('operational report surfaces pressure production financial mix and deferred
         ->assertSee('Deferred work')
         ->assertSee('Recent Posts')
         ->assertSee('Closed Customer');
+});
+
+test('recent posts show posted times in the shop timezone', function () {
+    $this->seed(ArkAuthorizationSeeder::class);
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $technician = User::factory()->create(['name' => 'Tina Tech'])->assignRole(ArkRole::Technician->value);
+
+    $this->actingAs($advisor);
+    operationalReportingFixture($technician);
+
+    $postedAt = now();
+    $shopLabel = $postedAt->copy()->timezone('America/Denver')->format('M j, g:i A');
+    $utcLabel = $postedAt->copy()->timezone('UTC')->format('M j, g:i A');
+
+    expect($shopLabel)->not->toBe($utcLabel);
+
+    $this->get(route('operations.reports.operational', [
+        'from' => operationalReportingShopToday(),
+        'to' => operationalReportingShopToday(),
+        'tab' => 'financial',
+    ]))
+        ->assertOk()
+        ->assertSee('Recent Posts')
+        ->assertSee('Closed Customer')
+        ->assertSee('2020 Toyota Camry · '.$shopLabel, false)
+        ->assertDontSee('2020 Toyota Camry · '.$utcLabel, false);
 });
 
 test('sales closed excludes imported carryover opened before the report range', function () {

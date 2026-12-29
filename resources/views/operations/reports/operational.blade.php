@@ -23,7 +23,7 @@
                                         ? route('operations.owner.day-review', ['date' => $fromDate])
                                         : route('operations.reports.end-of-day', ['date' => $fromDate]);
                                 @endphp
-                                <a href="{{ $eodUrl }}">End of Day card</a>
+                                <a href="{{ $eodUrl }}">End of Day Card</a>
                                 for this shop day.
                             @endif
                             <strong>Posted invoice sales</strong> uses the posted date and the frozen invoice.

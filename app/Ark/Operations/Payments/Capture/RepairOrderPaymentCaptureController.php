@@ -5,6 +5,7 @@ namespace App\Ark\Operations\Payments\Capture;
 use App\Ark\Operations\Financial\EstimateTotalsCalculator;
 use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Operations\RepairOrders\RepairOrderConcurrency;
+use App\Ark\Operations\RepairOrders\RepairOrderPaymentPaidAt;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,7 +31,7 @@ final class RepairOrderPaymentCaptureController
             'stub_scenario' => ['nullable', 'string', 'max:64'],
             'processor' => ['nullable', 'string', 'in:ark_pay,square'],
             // paid_at is accepted for form compatibility but never applied to live integrated captures.
-            'paid_at' => ['nullable', 'date', 'before_or_equal:today'],
+            'paid_at' => ['nullable', 'date', 'before_or_equal:'.RepairOrderPaymentPaidAt::shopTodayDate()],
         ]);
 
         if ($data['capture_method'] === 'terminal' && blank($data['device_ref'] ?? null)) {

@@ -89,9 +89,13 @@ final class ReviewRequestProjection
             $statusLabel = 'Review Requested';
         }
 
+        $hasPhone = $customer !== null && filled($customer->phone);
+        $hasEmail = $customer !== null && filled($customer->email);
         $noContactMessage = null;
         if (! $canText && ! $canEmail) {
-            $noContactMessage = 'No text or email contact is available for this customer.';
+            $noContactMessage = ($hasPhone || $hasEmail)
+                ? 'Contact details are on file, but text and email sending are not available for this customer.'
+                : 'No text or email contact is available for this customer.';
         }
 
         $reviewUrl = ReviewRequestCopy::reviewUrl();
