@@ -66,16 +66,19 @@ final class ShopDashboardTodayBoard
         foreach ($repairOrders as $repairOrder) {
             $status = $repairOrder->workboardLaneStatus();
             $rank = match ($status->value) {
-                RepairOrderStatus::Estimate->value, RepairOrderStatus::Draft->value => 1,
-                RepairOrderStatus::WaitingApproval->value => 2,
-                RepairOrderStatus::WaitingParts->value => 3,
-                RepairOrderStatus::ReadyPickup->value => 4,
-                RepairOrderStatus::InProgress->value, RepairOrderStatus::QualityCheck->value => 5,
-                default => 6,
+                RepairOrderStatus::WaitingApproval->value => 1,
+                RepairOrderStatus::ReadyPickup->value => 2,
+                RepairOrderStatus::Estimate->value => 3,
+                RepairOrderStatus::Draft->value => 4,
+                RepairOrderStatus::WaitingParts->value => 5,
+                RepairOrderStatus::InProgress->value, RepairOrderStatus::QualityCheck->value => 6,
+                default => 7,
             };
             $action = match ($status->value) {
-                RepairOrderStatus::Estimate->value, RepairOrderStatus::Draft->value => 'Finish estimate',
                 RepairOrderStatus::WaitingApproval->value => 'Follow up',
+                RepairOrderStatus::ReadyPickup->value => 'Ready for pickup',
+                RepairOrderStatus::Estimate->value => 'Finish estimate',
+                RepairOrderStatus::Draft->value => 'Needs diagnosis',
                 RepairOrderStatus::WaitingParts->value => 'Review parts',
                 default => 'Open repair order',
             };
@@ -86,10 +89,10 @@ final class ShopDashboardTodayBoard
                 'action' => $action,
                 'url' => route('operations.repair-orders.show', $repairOrder),
                 'tone' => match ($rank) {
-                    1 => 'estimate',
-                    2 => 'decision',
-                    3 => 'approved',
-                    4 => 'pickup',
+                    1 => 'decision',
+                    2 => 'pickup',
+                    3 => 'estimate',
+                    5 => 'approved',
                     default => 'neutral',
                 },
             ];
@@ -97,11 +100,29 @@ final class ShopDashboardTodayBoard
 
         usort($ranked, static fn (array $left, array $right): int => $left['rank'] <=> $right['rank']);
 
+        $groups = [];
+        foreach ($ranked as $row) {
+            $groups[$row['rank']][] = $row;
+        }
+        $selected = [];
+        while (count($selected) < self::ATTENTION_LIMIT && $groups !== []) {
+            foreach (array_keys($groups) as $rank) {
+                if ($groups[$rank] === []) {
+                    unset($groups[$rank]);
+                    continue;
+                }
+                $selected[] = array_shift($groups[$rank]);
+                if (count($selected) === self::ATTENTION_LIMIT) {
+                    break;
+                }
+            }
+        }
+
         return array_map(static function (array $row): array {
             unset($row['rank']);
 
             return $row;
-        }, array_slice($ranked, 0, self::ATTENTION_LIMIT));
+        }, $selected);
     }
 
     /**
@@ -132,8 +153,14 @@ final class ShopDashboardTodayBoard
                 }
                 $startMinutes = max(0, (int) ($card['minutes_from_open'] ?? 0));
                 $duration = max(15, (int) ($card['duration_minutes'] ?? 30));
+                $service = trim((string) ($card['concern'] ?? ''));
+                $time = trim((string) ($card['time_label'] ?? ''));
+                $vehicle = trim((string) ($card['vehicle_label'] ?? ''));
+                $visible = trim(($service !== '' ? $service : ($vehicle !== '' ? $vehicle : 'Appointment')).($time !== '' ? ' · '.$time : ''));
+                $detail = trim(implode(' · ', array_filter([$vehicle, $service, $time])));
                 $blocks[] = [
-                    'label' => (string) ($card['vehicle_label'] ?: $card['customer_name'] ?: 'Appointment'),
+                    'label' => $visible,
+                    'detail' => $detail !== '' ? $detail : $visible,
                     'left' => min(100, round($startMinutes / $grid * 100, 2)),
                     'width' => min(100, max(4, round($duration / $grid * 100, 2))),
                     'url' => (string) ($card['show_url'] ?? route('operations.schedule')),

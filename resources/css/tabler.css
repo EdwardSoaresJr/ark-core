@@ -4022,7 +4022,7 @@ body:is(.ops-deposit-modal-open, :has(.ops-review-rail--payment-open)) .ark-topb
 .ark-shop-dashboard {
     display: flex;
     flex-direction: column;
-    gap: 0.85rem;
+    gap: 0.55rem;
 }
 
 .ark-shop-dashboard__header {
@@ -4086,6 +4086,8 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
 
 body:has(.ark-shop-dashboard) {
     --tblr-navbar-width: 14.25rem;
+    --tblr-sidebar-width: 14.25rem;
+    --tblr-sidebar-gap: 0px;
 }
 
 @media (min-width: 992px) {
@@ -4094,7 +4096,7 @@ body:has(.ark-shop-dashboard) {
     }
 
     body:has(.ark-shop-dashboard) .page-wrapper {
-        margin-left: 14.25rem;
+        margin-inline-start: 14.25rem;
     }
 }
 
@@ -4111,7 +4113,13 @@ body:has(.ark-shop-dashboard) .page-wrapper .page-body {
 }
 
 body:has(.ark-shop-dashboard) .page-wrapper .page-body {
-    margin-top: 0.75rem;
+    margin-top: 0.35rem;
+}
+
+body:has(.ark-shop-dashboard) .page,
+body:has(.ark-shop-dashboard) .page-wrapper,
+body:has(.ark-shop-dashboard) .page-wrapper > main {
+    background: #eaf2fd;
 }
 
 body:has(.ark-shop-dashboard) .navbar-vertical .nav-link-icon {
@@ -4135,8 +4143,10 @@ body:has(.ark-shop-dashboard) .navbar-vertical .nav-link.active {
     display: flex;
     gap: 0.75rem;
     align-items: flex-start;
-    min-height: 7.25rem;
+    min-height: 138px;
+    height: 138px;
     padding: 1rem 1.05rem;
+    align-items: center;
     border: 1px solid var(--tblr-border-color);
     border-radius: 0.75rem;
     background: var(--tblr-bg-surface);
@@ -4152,11 +4162,11 @@ body:has(.ark-shop-dashboard) .navbar-vertical .nav-link.active {
 
 .ark-shop-dashboard__card-icon {
     display: inline-flex;
-    width: 2.5rem;
-    height: 2.5rem;
+    width: 3rem;
+    height: 3rem;
     align-items: center;
     justify-content: center;
-    border-radius: 999px;
+    border-radius: 0.75rem;
     background: #eef4ff;
     color: #2f6fed;
 }
@@ -4172,12 +4182,13 @@ body:has(.ark-shop-dashboard) .navbar-vertical .nav-link.active {
 }
 
 .ark-shop-dashboard__card-title {
-    color: var(--tblr-secondary);
-    font-size: 0.8125rem;
-    font-weight: 600;
+    color: #0f172a;
+    font-size: 0.9375rem;
+    font-weight: 700;
 }
 
 .ark-shop-dashboard__card-money {
+    color: #0f172a;
     font-size: 1.75rem;
     line-height: 1.15;
     font-weight: 700;
@@ -4185,8 +4196,39 @@ body:has(.ark-shop-dashboard) .navbar-vertical .nav-link.active {
 
 .ark-shop-dashboard__card-count {
     color: #1c7ed6;
+    font-size: 0.875rem;
+    font-weight: 700;
+}
+
+.ark-shop-dashboard__card-icon .icon,
+.ark-shop-dashboard__mark .icon {
+    width: 1.35rem;
+    height: 1.35rem;
+}
+
+.ark-shop-dashboard__panel .card-title,
+.ark-shop-dashboard__attention a.fw-semibold,
+.ark-shop-dashboard__bay strong,
+.ark-shop-dashboard .table {
+    color: #0f172a;
+    font-size: 0.9375rem;
+    font-weight: 700;
+}
+
+.ark-shop-dashboard__attention .text-secondary,
+.ark-shop-dashboard__bay .text-secondary,
+.ark-shop-dashboard .table td {
+    color: #334155;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.ark-shop-dashboard__note {
+    margin: 0;
+    padding: 0.45rem 1rem 0;
+    color: #334155;
     font-size: 0.8125rem;
-    font-weight: 600;
+    font-weight: 500;
 }
 
 .ark-shop-dashboard__split {
@@ -4245,7 +4287,7 @@ body:has(.ark-shop-dashboard) .navbar-vertical .nav-link.active {
 
 .ark-shop-dashboard__track {
     position: relative;
-    height: 1.6rem;
+    height: 1.85rem;
     border-radius: 999px;
     background: #eef2f6;
 }
@@ -4259,8 +4301,9 @@ body:has(.ark-shop-dashboard) .navbar-vertical .nav-link.active {
     border-radius: 999px;
     background: #7dd3c7;
     color: #0f3d38;
-    font-size: 0.7rem;
-    line-height: 1.3rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.55rem;
     text-decoration: none;
     white-space: nowrap;
 }
@@ -4285,5 +4328,9 @@ body:has(.ark-shop-dashboard) .navbar-vertical .nav-link.active {
 
     .ark-shop-dashboard__header {
         flex-direction: column;
+    }
+
+    .ark-shop-dashboard__card {
+        height: auto;
     }
 }
