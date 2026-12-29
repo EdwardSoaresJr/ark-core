@@ -576,6 +576,10 @@ body:has(.ark-shop-dashboard) .btn-primary {
         margin-left: 0;
     }
 
+    .ark-shop-dashboard__hours span:nth-child(even) {
+        display: none;
+    }
+
     .ark-shop-dashboard__header {
         flex-direction: column;
     }
