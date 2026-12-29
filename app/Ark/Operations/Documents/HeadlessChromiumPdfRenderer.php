@@ -54,9 +54,7 @@ class HeadlessChromiumPdfRenderer implements PdfRenderer
                 ])->save();
             }
 
-            $processOutput = method_exists($exception, 'getProcess')
-                ? trim((string) $exception->getProcess()?->getErrorOutput())
-                : '';
+            $processOutput = $this->processErrorOutput($exception);
 
             Log::error('Estimate PDF generation failed.', [
                 'document_id' => $document->id,
@@ -113,6 +111,24 @@ class HeadlessChromiumPdfRenderer implements PdfRenderer
         }
     }
 
+    private function processErrorOutput(Throwable $exception): string
+    {
+        if (! method_exists($exception, 'getProcess')) {
+            return '';
+        }
+
+        try {
+            $process = $exception->getProcess();
+            if ($process === null || ! $process->isStarted()) {
+                return '';
+            }
+
+            return trim((string) $process->getErrorOutput());
+        } catch (Throwable) {
+            return '';
+        }
+    }
+
     private function isProcessSpawnFailure(Throwable $exception): bool
     {
         if ($exception instanceof ProcessFailedException || $exception instanceof ProcessLogicException) {
@@ -124,9 +140,10 @@ class HeadlessChromiumPdfRenderer implements PdfRenderer
             return true;
         }
 
-        $message = $exception->getMessage();
+        $message = $exception->getMessage().' '.$this->processErrorOutput($exception);
 
         return str_contains($message, 'proc_open')
+            || str_contains($message, 'posix_spawn')
             || str_contains($message, 'exec()')
             || str_contains($message, 'Unable to launch the browser')
             || str_contains($message, 'browser.cjs');
