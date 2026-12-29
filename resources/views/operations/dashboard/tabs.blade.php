@@ -14,7 +14,7 @@
 @endphp
 
 @if (count($dashboardTabs) > 1)
-    <nav class="nav nav-pills mb-3" role="tablist" aria-label="Dashboard">
+    <nav @class(['nav', 'mb-3', 'nav-pills' => ($dashboardTabsStyle ?? '') !== 'underline', 'ark-shop-dashboard__tabs' => ($dashboardTabsStyle ?? '') === 'underline']) role="tablist" aria-label="Dashboard">
         @foreach ($dashboardTabs as $tab)
             <a href="{{ $tab['url'] }}" role="tab" @class(['nav-link', 'active' => $dashboardTab === $tab['key']]) aria-selected="{{ $dashboardTab === $tab['key'] ? 'true' : 'false' }}"@if ($dashboardTab === $tab['key']) aria-current="page"@endif>{{ $tab['label'] }}</a>
         @endforeach

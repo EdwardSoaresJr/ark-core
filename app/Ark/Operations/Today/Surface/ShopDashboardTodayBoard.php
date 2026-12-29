@@ -154,7 +154,7 @@ final class ShopDashboardTodayBoard
             'hidden' => max(0, count($rows) - count($visible)),
             'hours' => $hours,
             'rows' => $visible,
-            'next_opening' => $this->nextOpening($rows, $cards, $now, $open, $close),
+            'next_opening' => $this->nextOpening($rows, $cards, $now, $open, $close, is_array($day['slots'] ?? null) ? $day['slots'] : []),
             'closed' => $now->lt(Carbon::parse($now->toDateString().' '.$open, $now->timezone))
                 || $now->gte(Carbon::parse($now->toDateString().' '.$close, $now->timezone)),
         ];
@@ -164,7 +164,7 @@ final class ShopDashboardTodayBoard
      * @param  list<array<string, mixed>>  $rows
      * @param  list<array<string, mixed>>  $cards
      */
-    private function nextOpening(array $rows, array $cards, Carbon $now, string $open, string $close): string
+    private function nextOpening(array $rows, array $cards, Carbon $now, string $open, string $close, array $slots): string
     {
         if ($rows === []) {
             return 'No bays are configured for scheduled work.';
@@ -185,21 +185,17 @@ final class ShopDashboardTodayBoard
             }
         }
 
-        $candidates = [];
-        foreach ($cards as $card) {
-            if (empty($card['workstation_id']) || empty($card['ends_at'])) {
+        foreach ($slots as $slot) {
+            if (empty($slot['starts_at'])) {
                 continue;
             }
-            $ends = Carbon::parse((string) $card['ends_at'], $now->timezone);
-            if ($ends->gt($probe) && $ends->lt($closeAt)) {
-                $candidates[] = $ends;
+            $start = Carbon::parse((string) $slot['starts_at'], $now->timezone);
+            if ($start->lte($probe) || $start->gte($closeAt)) {
+                continue;
             }
-        }
-        usort($candidates, static fn (Carbon $left, Carbon $right): int => $left <=> $right);
-        foreach ($candidates as $candidate) {
             foreach ($rows as $row) {
-                if ($this->bayFreeAt((int) $row['id'], $cards, $candidate)) {
-                    return 'Next opening at '.$candidate->format('g:i A');
+                if ($this->bayFreeAt((int) $row['id'], $cards, $start)) {
+                    return 'Next opening at '.$start->format('g:i A');
                 }
             }
         }

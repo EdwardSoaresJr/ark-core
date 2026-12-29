@@ -136,17 +136,32 @@
 
 <x-operations.app title="Today" ui="tabler">
     @if ($dashboard !== null)
-        <x-tabler.page layout="fluid" title="Shop Dashboard" :pretitle="$board['shop_name'] ?? null" actions-label="Dashboard Shortcuts">
-            <x-slot:actions>
-                <x-tabler.page-action :href="$board['schedule_url'] ?? route('operations.schedule')" icon="calendar" :label="$board['date_label'] ?? $headlineDate" />
-                <x-tabler.page-action :href="$dashboard->jobBoardUrl" icon="layout-grid" label="Shop Board" />
-                @if ($board['can_create_repair_order'] ?? false)
-                    <x-tabler.page-action :href="$board['create_repair_order_url']" icon="plus" label="Create RO" :primary="true" />
-                @endif
-            </x-slot:actions>
-
+        <x-tabler.page layout="fluid">
             <div class="ark-shop-dashboard">
-            @include('operations.dashboard.tabs', ['ui' => 'tabler'])
+            <header class="ark-shop-dashboard__header">
+                <div>
+                    <p class="ark-shop-dashboard__shop">{{ $board['shop_name'] ?? 'Shop' }}</p>
+                    <h1 class="ark-shop-dashboard__title">Shop Dashboard</h1>
+                    <p class="ark-shop-dashboard__setup" id="ark-dashboard-setup" hidden></p>
+                </div>
+                <div class="ark-shop-dashboard__actions">
+                    <a class="btn btn-outline-secondary" href="{{ $board['schedule_url'] ?? route('operations.schedule') }}">
+                        <x-tabler.icon name="calendar" />
+                        {{ $board['date_label'] ?? $headlineDate }}
+                    </a>
+                    <a class="btn btn-outline-secondary" href="{{ $dashboard->jobBoardUrl }}">
+                        <x-tabler.icon name="layout-grid" />
+                        Shop Board
+                    </a>
+                    @if ($board['can_create_repair_order'] ?? false)
+                        <a class="btn btn-primary" href="{{ $board['create_repair_order_url'] }}">
+                            <x-tabler.icon name="plus" />
+                            Create RO
+                        </a>
+                    @endif
+                </div>
+            </header>
+            @include('operations.dashboard.tabs', ['ui' => 'tabler', 'dashboardTabsStyle' => 'underline'])
 
             <section class="ark-shop-dashboard__cards" aria-label="What Needs You">
                 @foreach ($commandCards as $card)
@@ -276,6 +291,18 @@
                 </div>
             </section>
             </div>
+            <script>
+                document.addEventListener('DOMContentLoaded', () => {
+                    const prompt = document.getElementById('stancl-setup-prompt');
+                    const slot = document.getElementById('ark-dashboard-setup');
+                    if (!prompt || !slot) return;
+                    const link = prompt.querySelector('a');
+                    const text = prompt.querySelector('span');
+                    if (!link || !text) return;
+                    slot.hidden = false;
+                    slot.replaceChildren(document.createTextNode(text.textContent + ' '), link);
+                });
+            </script>
         </x-tabler.page>
     @else
         <x-tabler.page layout="fluid" title="Today" :title-count="$today->attentionCount" :subtitle="$today->greeting" actions-label="Today Shortcuts">
