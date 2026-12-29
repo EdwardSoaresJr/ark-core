@@ -186,14 +186,14 @@
             <div class="ark-shop-dashboard__split">
                 <section class="card ark-shop-dashboard__panel" aria-label="Needs attention">
                     <div class="card-header">
-                        <h2 class="card-title">Needs attention</h2>
+                        <h2 class="card-title"><x-tabler.icon name="clock" /> Needs attention</h2>
                         <span class="badge bg-yellow-lt">{{ count($board['attention'] ?? []) }}</span>
                         <a class="ms-auto" href="{{ $board['attention_url'] ?? route('operations.communications.attention') }}">View all →</a>
                     </div>
                     <div class="list-group list-group-flush">
                         @forelse (($board['attention'] ?? []) as $item)
                             <div class="list-group-item ark-shop-dashboard__attention">
-                                <span class="ark-shop-dashboard__dot ark-shop-dashboard__dot--{{ $item['tone'] }}" aria-hidden="true"></span>
+                                <span class="ark-shop-dashboard__mark ark-shop-dashboard__mark--{{ $item['tone'] }}" aria-hidden="true"><x-tabler.icon :name="$item['tone'] === 'decision' ? 'clock' : ($item['tone'] === 'pickup' ? 'circle-check' : ($item['tone'] === 'approved' ? 'tool' : 'file-text'))" /></span>
                                 <span>
                                     <a href="{{ $item['url'] }}" class="fw-semibold text-reset">{{ $item['title'] }}</a>
                                     <span class="d-block text-secondary small">{{ $item['detail'] }}</span>
@@ -208,7 +208,7 @@
 
                 <section class="card ark-shop-dashboard__panel" aria-label="Bay schedule">
                     <div class="card-header">
-                        <h2 class="card-title">Bay schedule</h2>
+                        <h2 class="card-title"><x-tabler.icon name="car" /> Bay schedule</h2>
                         <a class="ms-auto" href="{{ $board['schedule_url'] ?? route('operations.schedule') }}">View schedule →</a>
                     </div>
                     <div class="card-body">
@@ -272,7 +272,7 @@
                                     </td>
                                     <td>{{ $appointment['vehicle'] }}</td>
                                     <td>{{ $appointment['service'] !== '' ? $appointment['service'] : '—' }}</td>
-                                    <td><span class="badge bg-azure-lt">{{ $appointment['status'] }}</span></td>
+                                    <td><span @class(['badge', 'bg-green-lt' => str_contains(strtolower($appointment['status']), 'confirm') || str_contains(strtolower($appointment['status']), 'schedul'), 'bg-purple-lt' => str_contains(strtolower($appointment['status']), 'progress'), 'bg-azure-lt' => ! str_contains(strtolower($appointment['status']), 'confirm') && ! str_contains(strtolower($appointment['status']), 'schedul') && ! str_contains(strtolower($appointment['status']), 'progress')])>{{ $appointment['status'] }}</span></td>
                                     <td>
                                         @if ($appointment['repair_order_url'] !== '')
                                             <a href="{{ $appointment['repair_order_url'] }}">RO #{{ $appointment['repair_order'] }}</a>

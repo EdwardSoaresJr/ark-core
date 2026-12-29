@@ -4088,6 +4088,23 @@ body:has(.ark-shop-dashboard) {
     --tblr-navbar-width: 14.25rem;
 }
 
+@media (min-width: 992px) {
+    body:has(.ark-shop-dashboard) .navbar-vertical {
+        width: 14.25rem;
+    }
+
+    body:has(.ark-shop-dashboard) .page-wrapper {
+        margin-left: 14.25rem;
+    }
+}
+
+body:has(.ark-shop-dashboard) .btn-primary {
+    --tblr-btn-bg: #0f8f86;
+    --tblr-btn-border-color: #0f8f86;
+    --tblr-btn-hover-bg: #0c7a73;
+    --tblr-btn-hover-border-color: #0c7a73;
+}
+
 body:has(.ark-shop-dashboard) .page-wrapper .page-body {
     margin-top: 0.75rem;
 }
@@ -4113,8 +4130,8 @@ body:has(.ark-shop-dashboard) .navbar-vertical .nav-link.active {
     display: flex;
     gap: 0.75rem;
     align-items: flex-start;
-    min-height: 6.5rem;
-    padding: 0.9rem 1rem;
+    min-height: 7.25rem;
+    padding: 1rem 1.05rem;
     border: 1px solid var(--tblr-border-color);
     border-radius: 0.75rem;
     background: var(--tblr-bg-surface);
@@ -4130,8 +4147,8 @@ body:has(.ark-shop-dashboard) .navbar-vertical .nav-link.active {
 
 .ark-shop-dashboard__card-icon {
     display: inline-flex;
-    width: 2rem;
-    height: 2rem;
+    width: 2.5rem;
+    height: 2.5rem;
     align-items: center;
     justify-content: center;
     border-radius: 999px;
@@ -4156,8 +4173,9 @@ body:has(.ark-shop-dashboard) .navbar-vertical .nav-link.active {
 }
 
 .ark-shop-dashboard__card-money {
-    font-size: 1.5rem;
-    line-height: 1.2;
+    font-size: 1.75rem;
+    line-height: 1.15;
+    font-weight: 700;
 }
 
 .ark-shop-dashboard__card-count {
@@ -4183,17 +4201,21 @@ body:has(.ark-shop-dashboard) .navbar-vertical .nav-link.active {
     align-items: center;
 }
 
-.ark-shop-dashboard__dot {
-    width: 0.7rem;
-    height: 0.7rem;
+.ark-shop-dashboard__mark {
+    display: inline-flex;
+    width: 2rem;
+    height: 2rem;
+    align-items: center;
+    justify-content: center;
     border-radius: 999px;
-    background: #94a3b8;
+    background: #eef2f6;
+    color: #475569;
 }
 
-.ark-shop-dashboard__dot--estimate { background: #2f6fed; }
-.ark-shop-dashboard__dot--decision { background: #d97706; }
-.ark-shop-dashboard__dot--approved { background: #0f9d8e; }
-.ark-shop-dashboard__dot--pickup { background: #2f9e44; }
+.ark-shop-dashboard__mark--estimate { background: #eef4ff; color: #2f6fed; }
+.ark-shop-dashboard__mark--decision { background: #fff4e5; color: #d97706; }
+.ark-shop-dashboard__mark--approved { background: #e6f7f5; color: #0f9d8e; }
+.ark-shop-dashboard__mark--pickup { background: #e8f6ec; color: #2f9e44; }
 
 .ark-shop-dashboard__bay {
     display: grid;

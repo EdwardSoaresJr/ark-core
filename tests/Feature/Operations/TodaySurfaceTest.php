@@ -66,6 +66,7 @@ test('advisor today is shop dashboard without pressure theater', function () {
         ->assertSee('Estimates to finish')
         ->assertSee('Needs attention')
         ->assertSee('Bay schedule')
+        ->assertSee('No bays are configured for scheduled work.')
         ->assertSee(e($statusDrill), false)
         ->assertDontSee('ops-today-cockpit', false)
         ->assertDontSee('Market pressure')
