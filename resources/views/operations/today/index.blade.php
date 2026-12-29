@@ -187,10 +187,9 @@
                 <section class="card ark-shop-dashboard__panel" aria-label="Needs attention">
                     <div class="card-header">
                         <h2 class="card-title"><x-tabler.icon name="clock" /> Needs attention</h2>
-                        <span class="badge bg-yellow-lt">{{ count($board['attention'] ?? []) }}</span>
+                        <span class="badge bg-yellow-lt">{{ (int) ($board['attention_total'] ?? count($board['attention'] ?? [])) }}</span>
                         <a class="ms-auto" href="{{ $board['attention_url'] ?? route('operations.communications.attention') }}">View all →</a>
                     </div>
-                    <p class="ark-shop-dashboard__note">Estimates to finish counts repair orders in Estimate. Drafts stay in this list as Needs diagnosis.</p>
                     <div class="list-group list-group-flush">
                         @forelse (($board['attention'] ?? []) as $item)
                             <div class="list-group-item ark-shop-dashboard__attention">
@@ -229,7 +228,7 @@
                                     </div>
                                     <div class="ark-shop-dashboard__track">
                                         @foreach ($bay['blocks'] as $block)
-                                            <a href="{{ $block['url'] }}" class="ark-shop-dashboard__block" style="left: {{ $block['left'] }}%; width: {{ $block['width'] }}%;" title="{{ $block['detail'] ?? $block['label'] }}" aria-label="{{ $block['detail'] ?? $block['label'] }}">{{ $block['label'] }}</a>
+                                            <a href="{{ $block['url'] }}" class="ark-shop-dashboard__block" style="left: {{ $block['left'] }}%; width: {{ $block['width'] }}%;" title="{{ $block['detail'] ?? $block['label'] }}" aria-label="{{ $block['detail'] ?? $block['label'] }}"><span class="ark-shop-dashboard__block-label">{{ $block['label'] }}</span></a>
                                         @endforeach
                                     </div>
                                 </div>

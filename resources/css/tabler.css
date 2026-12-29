@@ -4241,14 +4241,6 @@ body:has(.ark-shop-dashboard) .navbar-vertical .nav-link.active {
     font-weight: 600;
 }
 
-.ark-shop-dashboard__note {
-    margin: 0;
-    padding: 0.45rem 1rem 0;
-    color: #334155;
-    font-size: 0.8125rem;
-    font-weight: 500;
-}
-
 .ark-shop-dashboard__split {
     display: grid;
     grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
@@ -4323,6 +4315,14 @@ body:has(.ark-shop-dashboard) .navbar-vertical .nav-link.active {
     font-weight: 600;
     line-height: 1.55rem;
     text-decoration: none;
+    white-space: nowrap;
+}
+
+.ark-shop-dashboard__block-label {
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
 }
 

@@ -36,13 +36,15 @@ final class ShopDashboardTodayBoard
         $shopName = trim((string) ($settings->shop_name ?: 'Shop'));
         $day = $this->schedule->resolve($now->copy()->startOfDay(), 'day', 'agenda', $user);
         $cards = is_array($day['cards'] ?? null) ? $day['cards'] : [];
+        $attention = $this->attention();
 
         return [
             'shop_name' => $shopName,
             'date_label' => $now->format('D, M j, Y'),
             'schedule_url' => route('operations.schedule'),
             'attention_url' => route('operations.communications.attention'),
-            'attention' => $this->attention(),
+            'attention' => $attention['rows'],
+            'attention_total' => $attention['total'],
             'bays' => $this->bays($cards, $day, $now),
             'appointments' => $this->appointments($cards),
             'can_create_repair_order' => $user?->can('repair_orders.manage') ?? false,
@@ -52,7 +54,7 @@ final class ShopDashboardTodayBoard
     }
 
     /**
-     * @return list<array<string, string>>
+     * @return array{rows: list<array<string, string>>, total: int}
      */
     private function attention(): array
     {
@@ -76,9 +78,9 @@ final class ShopDashboardTodayBoard
             };
             $action = match ($status->value) {
                 RepairOrderStatus::WaitingApproval->value => 'Follow up',
-                RepairOrderStatus::ReadyPickup->value => 'Ready for pickup',
+                RepairOrderStatus::ReadyPickup->value => 'Review pickup',
                 RepairOrderStatus::Estimate->value => 'Finish estimate',
-                RepairOrderStatus::Draft->value => 'Needs diagnosis',
+                RepairOrderStatus::Draft->value => 'Diagnose concern',
                 RepairOrderStatus::WaitingParts->value => 'Review parts',
                 default => 'Open repair order',
             };
@@ -118,11 +120,14 @@ final class ShopDashboardTodayBoard
             }
         }
 
-        return array_map(static function (array $row): array {
-            unset($row['rank']);
+        return [
+            'total' => count($ranked),
+            'rows' => array_map(static function (array $row): array {
+                unset($row['rank']);
 
-            return $row;
-        }, $selected);
+                return $row;
+            }, $selected),
+        ];
     }
 
     /**
