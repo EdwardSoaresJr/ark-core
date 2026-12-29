@@ -4117,27 +4117,25 @@ body:is(.ops-deposit-modal-open, :has(.ops-review-rail--payment-open)) .ark-topb
 .ark-shop-dashboard__dot--approved { background: #0f9d8e; }
 .ark-shop-dashboard__dot--pickup { background: #2f9e44; }
 
-.ark-shop-dashboard__hours,
 .ark-shop-dashboard__bay {
     display: grid;
     grid-template-columns: 8.5rem minmax(0, 1fr);
     gap: 0.5rem;
     align-items: center;
+    margin-bottom: 0.45rem;
 }
 
 .ark-shop-dashboard__hours {
-    margin: 0 0 0.5rem 0;
+    display: flex;
+    justify-content: space-between;
+    gap: 0.25rem;
+    margin: 0 0 0.5rem 9rem;
     color: var(--tblr-secondary);
     font-size: 0.7rem;
 }
 
-.ark-shop-dashboard__hours span:first-child,
-.ark-shop-dashboard__bay > div:first-child {
-    grid-column: 1;
-}
-
-.ark-shop-dashboard__hours {
-    grid-template-columns: 8.5rem repeat(auto-fit, minmax(1.5rem, 1fr));
+.ark-shop-dashboard__hours span {
+    white-space: nowrap;
 }
 
 .ark-shop-dashboard__track {
@@ -4174,5 +4172,9 @@ body:is(.ops-deposit-modal-open, :has(.ops-review-rail--payment-open)) .ark-topb
     .ark-shop-dashboard__split,
     .ark-shop-dashboard__bay {
         grid-template-columns: 1fr;
+    }
+
+    .ark-shop-dashboard__hours {
+        margin-left: 0;
     }
 }
