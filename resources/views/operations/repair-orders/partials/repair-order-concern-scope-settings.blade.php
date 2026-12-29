@@ -32,6 +32,9 @@
             'isTerminal' => $isTerminal,
             'estimateVersion' => $estimateVersion,
             'laborRate' => $concernDefaultLaborRate ?? $laborRate ?? null,
+            'concernBillingOptions' => $concernBillingOptions ?? null,
+            'concernBillingPresentations' => $concernBillingPresentations ?? null,
+            'canAuthorRepairOrder' => $canAuthorRepairOrder ?? null,
         ])
         @unless ($isTerminal ?? false)
             @php

@@ -839,6 +839,11 @@
                             $concernFinancialMayCustomize = \App\Ark\Runtime\Authorization\PricingAuthority::allows(auth()->user())
                                 || (auth()->user()?->can('settings.manage') ?? false);
                             $concernBillingOptions = \App\Ark\Operations\EstimatePricing\CanonicalBillingClassCatalog::selectableForConcerns($partstechShopSettings);
+                            $concernBillingPresentations = \App\Ark\Operations\EstimatePricing\ConcernBillingOptionPresentations::forRepairOrder(
+                                $repairOrder,
+                                $partstechShopSettings,
+                                $concernBillingOptions,
+                            );
                         @endphp
                         {{-- Worksheet continuity places new concern sections by this parent's id, so they stay its direct children. --}}
                         <div id="worksheet-concerns" class="d-flex flex-column gap-3">
@@ -893,6 +898,7 @@
                                                 'partsCatalogDefault' => $partsCatalogDefault,
                                                 'concernFinancialMayCustomize' => $concernFinancialMayCustomize,
                                                 'concernBillingOptions' => $concernBillingOptions,
+                                                'concernBillingPresentations' => $concernBillingPresentations,
                                                 'canAuthorRepairOrder' => $canAuthorRepairOrder,
                                             ])
                                         </x-slot:toolbar>
