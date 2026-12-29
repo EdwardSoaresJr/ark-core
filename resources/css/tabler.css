@@ -4119,10 +4119,10 @@ body:has(.ark-shop-dashboard) .navbar-vertical .nav-link-icon {
     height: 1.15rem;
 }
 
-body:has(.ark-shop-dashboard) .navbar-vertical .nav-item.active > .nav-link,
+body:has(.ark-shop-dashboard) .navbar-vertical[class*='navbar-expand'] .navbar-nav .nav-item.active > .nav-link,
 body:has(.ark-shop-dashboard) .navbar-vertical .nav-link.active {
     color: #fff;
-    background: #0f8f86;
+    background: #06616e;
 }
 
 .ark-shop-dashboard__cards {
