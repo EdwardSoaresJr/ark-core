@@ -76,6 +76,10 @@ final class SyncConversationTurnAction
 
     public function forCallSession(CallSession $session): ?Conversation
     {
+        if (($session->raw_payload['native_purpose'] ?? null) === 'avery-test') {
+            return null;
+        }
+
         $conversation = $this->linkCallSession($session, $session->opensShopWork());
 
         if ($conversation === null) {

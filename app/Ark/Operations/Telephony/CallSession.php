@@ -166,6 +166,10 @@ class CallSession extends Model
 
     public function opensShopWork(): bool
     {
+        if (($this->raw_payload['native_purpose'] ?? null) === 'avery-test') {
+            return false;
+        }
+
         if ($this->direction !== CallSessionDirection::Inbound) {
             return false;
         }
@@ -305,7 +309,23 @@ class CallSession extends Model
                             ->whereNotIn('normalized_to', ['##', '*2']);
                     });
             })
-            ->excludingExtensionLegArtifacts();
+            ->excludingExtensionLegArtifacts()
+            ->excludingAveryTests();
+    }
+
+    /**
+     * Test Avery calls stay in the call record and appear only in Test Avery history.
+     *
+     * @param  Builder<CallSession>  $query
+     * @return Builder<CallSession>
+     */
+    public function scopeExcludingAveryTests(Builder $query): Builder
+    {
+        return $query->where(function (Builder $scoped): void {
+            $scoped->whereNull('raw_payload')
+                ->orWhereNull('raw_payload->native_purpose')
+                ->orWhere('raw_payload->native_purpose', '!=', 'avery-test');
+        });
     }
 
     /**
