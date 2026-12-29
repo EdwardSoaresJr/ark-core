@@ -456,11 +456,17 @@ body:has(.ark-shop-dashboard) .btn-primary {
 }
 
 .ark-shop-dashboard__block-out {
+    max-width: none;
+    overflow: visible;
+}
+
+.ark-shop-dashboard__block-out {
     display: none;
     position: absolute;
     top: 50%;
     left: calc(100% + 0.35rem);
-    max-width: 16rem;
+    max-width: none;
+    overflow: visible;
     color: var(--ark-ink);
     font-size: 0.75rem;
     font-weight: 700;
