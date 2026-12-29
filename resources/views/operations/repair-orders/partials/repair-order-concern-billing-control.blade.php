@@ -33,8 +33,8 @@
     $currentBilling = $shopSettings->billingPostureOptionPresentation($optionPosture($effectiveKey), $repairOrder ?? null);
     $currentBilling['rate'] = $laborRateFor($effectiveKey);
     $currentBilling['title'] = $billingSourceLabel.' · '.$currentBilling['title'];
-    $billingOptions = CanonicalBillingClassCatalog::selectableForConcerns($shopSettings);
-    $canChangeBilling = auth()->user()?->can(App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersManage->value) ?? false;
+    $billingOptions = $concernBillingOptions ?? CanonicalBillingClassCatalog::selectableForConcerns($shopSettings);
+    $canChangeBilling = $canAuthorRepairOrder ?? (auth()->user()?->can(App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersManage->value) ?? false);
 @endphp
 
 @if ($isTerminal ?? false)

@@ -86,6 +86,8 @@ final class RepairOrderReadCache
             LaborPolicy::class,
             OperationClass::class,
             ShopSettings::class,
+            \App\Ark\Operations\Payments\Capture\PaymentCaptureAttempt::class,
+            \App\Ark\Operations\Payments\PaymentGatewayAttempt::class,
         ] as $model) {
             /** @var class-string<Model> $model */
             $model::saved($flush);

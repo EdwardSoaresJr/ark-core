@@ -89,6 +89,17 @@ final class CanonicalBillingClassCatalog
      */
     public static function selectableForConcerns(ShopSettings $settings): array
     {
+        return app(\App\Ark\Operations\RepairOrders\RepairOrderReadCache::class)->remember(
+            'billing-classes:'.spl_object_id($settings),
+            fn (): array => self::buildSelectableForConcerns($settings),
+        );
+    }
+
+    /**
+     * @return list<array{key: string, label: string, labor_column_key: string}>
+     */
+    private static function buildSelectableForConcerns(ShopSettings $settings): array
+    {
         $customColumns = collect($settings->allCustomLaborBillingClasses())->keyBy('key');
         $options = [];
         $linked = [];

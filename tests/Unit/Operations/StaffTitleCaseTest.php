@@ -136,7 +136,7 @@ test('staff labels use the corrected Title Case', function (string $path, array 
         ['Recognize customer', 'Recognize Customer'],
         ['Unsaved changes', 'Unsaved Changes'],
     ]],
-    'resources/views/components/operations/print-helpers.blade.php' => ['resources/views/components/operations/print-helpers.blade.php', [
+    'public/js/ark/print-helpers.js' => ['public/js/ark/print-helpers.js', [
         ['Check RO printer', 'Check RO Printer'],
         ['Check key tag printer', 'Check Key Tag Printer'],
         ['Check printers', 'Check Printers'],

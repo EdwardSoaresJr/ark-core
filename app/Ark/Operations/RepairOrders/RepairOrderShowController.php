@@ -52,7 +52,8 @@ class RepairOrderShowController
             return app(RepairOrderProductionLandingController::class)($request, $repairOrder);
         }
 
-        $repairOrder->load(['customer', 'vehicle', 'encounter.creator', 'assignedTechnician', 'concerns.workGroups.lines.dealerQuoteLine.quote', 'concerns.workGroups.ownerUser', 'concerns.lines.dealerQuoteLine.quote', 'concerns.authorizationExceptions.recordedBy', 'lines.dealerQuoteLine.quote', 'approvalEvents.revocation']);
+        $repairOrder->load(['customer', 'vehicle', 'encounter.creator', 'assignedTechnician', 'concerns.workGroups.lines.dealerQuoteLine.quote', 'concerns.workGroups.ownerUser', 'concerns.lines.dealerQuoteLine.quote', 'concerns.authorizationExceptions.recordedBy', 'lines.dealerQuoteLine.quote', 'approvalEvents.revocation', 'estimateDocuments.creator', 'ledgerEntries']);
+        $authorization->warmAuthorizedTotalsCaches(collect([$repairOrder]));
         $settings = ShopSettings::current();
         $technicians = $soloShop->assignableTechnicians();
         $totals = $calculator->totalsFor($repairOrder);

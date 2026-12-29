@@ -240,12 +240,7 @@ final class WorkCompletionAuthorization
                     ->map(fn (mixed $id): int => (int) $id)
                     ->all();
 
-                $scopes = ApprovedWorkScope::query()
-                    ->whereIn('repair_order_concern_id', $approvedConcernIds)
-                    ->orderBy('id')
-                    ->get()
-                    ->groupBy('repair_order_concern_id')
-                    ->map(fn (Collection $rows): ApprovedWorkScope => $rows->last());
+                $scopes = $this->latestScopesByConcernId($approvedConcernIds);
 
                 return $this->resolveApprovedRecordedAmountsForCoveredLines($repairOrder, $covered, $scopes);
             },
@@ -378,12 +373,7 @@ final class WorkCompletionAuthorization
                     return ['increased' => [], 'removed' => [], 'concern_ids' => []];
                 }
 
-                $scopes = ApprovedWorkScope::query()
-                    ->whereIn('repair_order_concern_id', $approvedConcernIds)
-                    ->orderBy('id')
-                    ->get()
-                    ->groupBy('repair_order_concern_id')
-                    ->map(fn (Collection $rows): ApprovedWorkScope => $rows->last());
+                $scopes = $this->latestScopesByConcernId($approvedConcernIds);
 
                 $covered = $this->customerApprovedLaborAndPartIdSet($repairOrder);
                 $increased = [];
@@ -540,12 +530,9 @@ final class WorkCompletionAuthorization
             return [];
         }
 
-        $scopes = $scopesByConcernId ?? ApprovedWorkScope::query()
-            ->whereIn('repair_order_concern_id', $concerns->pluck('id')->all())
-            ->orderBy('id')
-            ->get()
-            ->groupBy('repair_order_concern_id')
-            ->map(fn (Collection $rows): ApprovedWorkScope => $rows->last());
+        $scopes = $scopesByConcernId ?? $this->latestScopesByConcernId(
+            $concerns->pluck('id')->map(fn (mixed $id): int => (int) $id)->all(),
+        );
 
         $events ??= $this->legacyApprovalEvents((int) $repairOrder->id);
         $covered = [];
@@ -744,5 +731,33 @@ final class WorkCompletionAuthorization
         });
 
         return $event?->occurred_at;
+    }
+
+    /**
+     * Latest approved-work scope for each concern, remembered for this request.
+     *
+     * @param  list<int>  $concernIds
+     * @return Collection<int, ApprovedWorkScope>
+     */
+    private function latestScopesByConcernId(array $concernIds): Collection
+    {
+        $concernIds = array_values(array_unique(array_map('intval', $concernIds)));
+        sort($concernIds);
+
+        return app(RepairOrderReadCache::class)->remember(
+            'approved-scopes:'.implode(',', $concernIds),
+            function () use ($concernIds): Collection {
+                if ($concernIds === []) {
+                    return collect();
+                }
+
+                return ApprovedWorkScope::query()
+                    ->whereIn('repair_order_concern_id', $concernIds)
+                    ->orderBy('id')
+                    ->get()
+                    ->groupBy(fn (ApprovedWorkScope $scope): int => (int) $scope->repair_order_concern_id)
+                    ->map(fn (Collection $rows): ApprovedWorkScope => $rows->last());
+            },
+        );
     }
 }
