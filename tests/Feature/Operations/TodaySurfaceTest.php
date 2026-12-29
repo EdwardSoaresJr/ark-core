@@ -286,6 +286,7 @@ test('shop dashboard chart ranks volume first and marks the peak cluster', funct
         ->assertSee('Needs attention')
         ->assertSee('Bay schedule')
         ->assertSeeText("Today's appointments")
+        ->assertSee('ark-shop-dashboard__appointments', false)
         ->assertSee('Open Estimates')
         ->assertSee('Review Approvals')
         ->assertSee('View Approved Jobs')

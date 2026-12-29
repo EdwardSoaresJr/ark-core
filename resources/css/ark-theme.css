@@ -642,4 +642,61 @@ body:has(.ark-shop-dashboard) .btn-primary {
     .ark-topbar-search {
         min-width: 0;
     }
+
+    .ark-shop-dashboard__appointments {
+        overflow-x: hidden;
+        overflow-y: visible;
+        max-width: 100%;
+    }
+
+    .ark-shop-dashboard__appointments .table,
+    .ark-shop-dashboard__appointments .table tbody,
+    .ark-shop-dashboard__appointments .table tr,
+    .ark-shop-dashboard__appointments .table td {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+    }
+
+    .ark-shop-dashboard__appointments .table thead {
+        display: none;
+    }
+
+    .ark-shop-dashboard__appointments .table tr.ark-shop-dashboard__appt {
+        margin: 0 0 0.7rem;
+        padding: 0.55rem 0.7rem 0.45rem;
+        border: 1.5px solid #94a3b8;
+        border-radius: 0.55rem;
+    }
+
+    .ark-shop-dashboard__appointments .table td {
+        display: grid;
+        grid-template-columns: 6.6rem minmax(0, 1fr);
+        gap: 0.45rem;
+        align-items: start;
+        padding: 0.18rem 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        min-width: 0;
+    }
+
+    .ark-shop-dashboard__appointments .table td::before {
+        content: attr(data-label);
+        color: #334155;
+        font-size: 0.78rem;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+    }
+
+    .ark-shop-dashboard__appointments .table td.ark-shop-dashboard__row-go-cell {
+        display: flex;
+        justify-content: flex-end;
+        grid-template-columns: none;
+    }
+
+    .ark-shop-dashboard__appointments .table td.ark-shop-dashboard__row-go-cell::before {
+        content: none;
+    }
 }

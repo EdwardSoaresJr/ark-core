@@ -261,7 +261,7 @@
                     <h2 class="card-title">Today's appointments</h2>
                     <a class="ms-auto" href="{{ route('operations.appointments.index') }}">View all →</a>
                 </div>
-                <div class="table-responsive">
+                <div class="table-responsive ark-shop-dashboard__appointments">
                     <table class="table table-vcenter card-table">
                         <thead>
                             <tr>
@@ -277,18 +277,18 @@
                         <tbody>
                             @forelse (($board['appointments'] ?? []) as $appointment)
                                 <tr class="ark-shop-dashboard__appt" data-href="{{ $appointment['url'] }}">
-                                    <td><a class="ark-shop-dashboard__link" href="{{ $appointment['url'] }}">{{ $appointment['time'] }}</a></td>
-                                    <td>
+                                    <td data-label="Time"><a class="ark-shop-dashboard__link" href="{{ $appointment['url'] }}">{{ $appointment['time'] }}</a></td>
+                                    <td data-label="Customer">
                                         @if ($appointment['customer_url'] !== '')
                                             <a class="ark-shop-dashboard__link" href="{{ $appointment['customer_url'] }}">{{ $appointment['customer'] }}</a>
                                         @else
                                             {{ $appointment['customer'] }}
                                         @endif
                                     </td>
-                                    <td>{{ $appointment['vehicle'] }}</td>
-                                    <td>{{ $appointment['service'] !== '' ? $appointment['service'] : '—' }}</td>
-                                    <td><span @class(['badge', 'bg-green-lt' => str_contains(strtolower($appointment['status']), 'confirm') || str_contains(strtolower($appointment['status']), 'schedul'), 'bg-purple-lt' => str_contains(strtolower($appointment['status']), 'progress'), 'bg-azure-lt' => ! str_contains(strtolower($appointment['status']), 'confirm') && ! str_contains(strtolower($appointment['status']), 'schedul') && ! str_contains(strtolower($appointment['status']), 'progress')])>{{ $appointment['status'] }}</span></td>
-                                    <td>
+                                    <td data-label="Vehicle">{{ $appointment['vehicle'] }}</td>
+                                    <td data-label="Service">{{ $appointment['service'] !== '' ? $appointment['service'] : '—' }}</td>
+                                    <td data-label="Status"><span @class(['badge', 'bg-green-lt' => str_contains(strtolower($appointment['status']), 'confirm') || str_contains(strtolower($appointment['status']), 'schedul'), 'bg-purple-lt' => str_contains(strtolower($appointment['status']), 'progress'), 'bg-azure-lt' => ! str_contains(strtolower($appointment['status']), 'confirm') && ! str_contains(strtolower($appointment['status']), 'schedul') && ! str_contains(strtolower($appointment['status']), 'progress')])>{{ $appointment['status'] }}</span></td>
+                                    <td data-label="Repair order">
                                         @if ($appointment['repair_order_url'] !== '')
                                             <a class="ark-shop-dashboard__link" href="{{ $appointment['repair_order_url'] }}">RO #{{ $appointment['repair_order'] }}</a>
                                         @else

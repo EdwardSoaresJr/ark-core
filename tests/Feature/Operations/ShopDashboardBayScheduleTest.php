@@ -102,7 +102,10 @@ test('a late long job keeps its full name on the bay caption', function (): void
         ->get(route('operations.today'))
         ->assertOk()
         ->assertSee('Transmission cooler line replacement and road test · 4:00 PM–5:00 PM')
-        ->assertSee('ark-shop-dashboard__bay-caption', false);
+        ->assertSee('ark-shop-dashboard__bay-caption', false)
+        ->assertSee('data-label="Service"', false)
+        ->assertSee('data-label="Status"', false)
+        ->assertSee('data-label="Repair order"', false);
 });
 
 test('two bays report the free bay and time', function (): void {
