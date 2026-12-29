@@ -17,15 +17,17 @@ final class PreferringPdfRenderer implements PdfRenderer
 
     public function renderEstimate(EstimateDocument $document): string
     {
-        try {
-            return $this->chromium->renderEstimate($document);
-        } catch (PdfRuntimeUnavailable $exception) {
-            Log::notice('Chromium PDF runtime unavailable; using native PHP PDF engine.', [
-                'document_id' => $document->id,
-                'reason' => $exception->getMessage(),
-            ]);
+        return PdfGenerationGate::run(function () use ($document): string {
+            try {
+                return $this->chromium->renderEstimate($document);
+            } catch (PdfRuntimeUnavailable $exception) {
+                Log::notice('Chromium PDF runtime unavailable; using native PHP PDF engine.', [
+                    'document_id' => $document->id,
+                    'reason' => $exception->getMessage(),
+                ]);
 
-            return $this->native->renderEstimate($document);
-        }
+                return $this->native->renderEstimate($document);
+            }
+        });
     }
 }

@@ -198,6 +198,7 @@
             @foreach ([
                 'Deposits applied' => data_get($financial, 'deposits_applied', data_get($financial, 'deposits_applied_cents')),
                 'Payments applied' => data_get($financial, 'payments_applied', data_get($financial, 'payments_applied_cents')),
+                'Refunds applied' => (($financial['refunds_applied_cents'] ?? 0) > 0) ? data_get($financial, 'refunds_applied') : null,
                 'Credits applied' => data_get($financial, 'credits_applied', data_get($financial, 'credits_applied_cents')),
                 'Adjustments' => data_get($financial, 'adjustments', data_get($financial, 'adjustments_cents')),
                 'Write-offs' => data_get($financial, 'write_offs', data_get($financial, 'write_offs_cents')),

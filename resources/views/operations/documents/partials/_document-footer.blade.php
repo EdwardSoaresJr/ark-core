@@ -99,6 +99,9 @@
                                 @if (($financial['payments_applied_cents'] ?? 0) > 0)
                                     <div class="totals-row totals-row--credit"><span>Payments</span><strong>−{{ $financial['payments_applied'] }}</strong></div>
                                 @endif
+                                @if (($financial['refunds_applied_cents'] ?? 0) > 0)
+                                    <div class="totals-row"><span>Refunds</span><strong>+{{ $financial['refunds_applied'] }}</strong></div>
+                                @endif
                                 @if (($financial['credits_applied_cents'] ?? 0) > 0)
                                     <div class="totals-row totals-row--credit"><span>Store credit</span><strong>−{{ $financial['credits_applied'] }}</strong></div>
                                 @endif

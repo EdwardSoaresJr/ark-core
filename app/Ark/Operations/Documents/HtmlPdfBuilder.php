@@ -15,15 +15,17 @@ class HtmlPdfBuilder
 {
     public function toPdfBytes(string $html): string
     {
-        try {
-            return $this->chromiumToPdfBytes($html);
-        } catch (PdfRuntimeUnavailable $exception) {
-            Log::notice('Chromium HTML PDF runtime unavailable; using native PHP PDF engine.', [
-                'reason' => $exception->getMessage(),
-            ]);
+        return PdfGenerationGate::run(function () use ($html): string {
+            try {
+                return $this->chromiumToPdfBytes($html);
+            } catch (PdfRuntimeUnavailable $exception) {
+                Log::notice('Chromium HTML PDF runtime unavailable; using native PHP PDF engine.', [
+                    'reason' => $exception->getMessage(),
+                ]);
 
-            return $this->nativeToPdfBytes($html);
-        }
+                return $this->nativeToPdfBytes($html);
+            }
+        });
     }
 
     private function chromiumToPdfBytes(string $html): string
@@ -154,7 +156,8 @@ CSS;
             ->format('Letter')
             ->margins(0, 0, 0, 0)
             ->showBackground()
-            ->waitUntilNetworkIdle();
+            ->waitUntilNetworkIdle()
+            ->timeout(PdfGenerationGate::timeoutSeconds());
 
         if ($nodeBinary = config('services.pdf.node_binary')) {
             $browser->setNodeBinary((string) $nodeBinary);

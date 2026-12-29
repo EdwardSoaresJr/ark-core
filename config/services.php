@@ -86,6 +86,8 @@ return [
         'chrome_path' => env('PDF_CHROME_PATH'),
         'include_path' => env('PDF_INCLUDE_PATH'),
         'no_sandbox' => env('PDF_NO_SANDBOX', false),
+        'wait_ms' => (int) env('PDF_GENERATION_WAIT_MS', 3000),
+        'timeout_seconds' => (int) env('PDF_GENERATION_TIMEOUT_SECONDS', 20),
     ],
 
 

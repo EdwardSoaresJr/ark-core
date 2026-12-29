@@ -47,6 +47,8 @@ class EstimateDocumentOpenController
     {
         try {
             return $documents->resolveForRepairOrder($repairOrder, request()->user());
+        } catch (PdfGenerationBusy $exception) {
+            throw $exception;
         } catch (Throwable) {
             abort(503, 'Estimate document could not be prepared.');
         }

@@ -58,6 +58,8 @@ final class InvoicePdfFinancialSnapshot
                 'deposits_applied_cents' => $balance->depositsAppliedCents,
                 'payments_applied' => $this->formatCents($balance->paymentsAppliedCents),
                 'payments_applied_cents' => $balance->paymentsAppliedCents,
+                'refunds_applied' => $this->formatCents($balance->refundsAppliedCents),
+                'refunds_applied_cents' => $balance->refundsAppliedCents,
                 'credits_applied' => $this->formatCents($balance->creditsAppliedCents),
                 'credits_applied_cents' => $balance->creditsAppliedCents,
                 'adjustments' => $this->formatCents($balance->adjustmentsCents),
@@ -83,12 +85,17 @@ final class InvoicePdfFinancialSnapshot
         }
 
         $position = $this->financialPosition->for($repairOrder);
+        $refundsCents = (int) $entries
+            ->filter(fn (RepairOrderLedgerEntry $entry): bool => $entry->entry_type === LedgerEntryType::Refund)
+            ->sum('amount_cents');
 
         $snapshot['financial'] = [
             'deposits_applied' => $this->formatCents($position->depositsCents),
             'deposits_applied_cents' => $position->depositsCents,
             'payments_applied' => $this->formatCents($position->paymentsCents),
             'payments_applied_cents' => $position->paymentsCents,
+            'refunds_applied' => $this->formatCents($refundsCents),
+            'refunds_applied_cents' => $refundsCents,
             'credits_applied' => $this->formatCents($position->creditsCents),
             'credits_applied_cents' => $position->creditsCents,
             'adjustments' => $this->formatCents(0),

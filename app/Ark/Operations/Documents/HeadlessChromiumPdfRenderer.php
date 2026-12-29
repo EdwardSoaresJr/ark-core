@@ -19,6 +19,11 @@ class HeadlessChromiumPdfRenderer implements PdfRenderer
 
     public function renderEstimate(EstimateDocument $document): string
     {
+        return PdfGenerationGate::run(fn (): string => $this->renderEstimateNow($document));
+    }
+
+    private function renderEstimateNow(EstimateDocument $document): string
+    {
         $preservedInvoiceStatus = $document->isInvoice() ? $document->status : null;
 
         if (! $document->isInvoice()) {
@@ -155,7 +160,8 @@ class HeadlessChromiumPdfRenderer implements PdfRenderer
             ->format('Letter')
             ->margins(0, 0, 0, 0)
             ->showBackground()
-            ->waitUntilNetworkIdle();
+            ->waitUntilNetworkIdle()
+            ->timeout(PdfGenerationGate::timeoutSeconds());
 
         if ($nodeBinary = config('services.pdf.node_binary')) {
             $browser->setNodeBinary((string) $nodeBinary);
