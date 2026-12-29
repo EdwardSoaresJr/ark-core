@@ -269,10 +269,16 @@ body:has(.ark-shop-dashboard) .btn-primary {
     align-items: start;
 }
 
+.ark-shop-dashboard__split > *,
+.ark-shop-dashboard__panel {
+    min-width: 0;
+}
+
 .ark-shop-dashboard__panel {
     border: 1px solid var(--ark-divider);
     border-radius: 0.7rem;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    overflow: hidden;
 }
 
 .ark-shop-dashboard__panel .card-title {
@@ -346,27 +352,33 @@ body:has(.ark-shop-dashboard) .btn-primary {
     display: flex;
     justify-content: space-between;
     gap: 0.25rem;
+    min-width: 0;
     margin: 0 0 0.45rem 9.3rem;
+    overflow: hidden;
     color: var(--ark-secondary);
     font-size: 0.75rem;
     font-weight: 600;
 }
 
 .ark-shop-dashboard__hours span {
+    min-width: 0;
     white-space: nowrap;
 }
 
 .ark-shop-dashboard__track {
     position: relative;
-    height: 2.15rem;
+    height: 2.45rem;
     border-radius: 0.45rem;
     background: #e8eef5;
 }
 
 .ark-shop-dashboard__block {
     position: absolute;
-    top: 0.2rem;
-    bottom: 0.2rem;
+    top: 0.22rem;
+    bottom: 0.22rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     overflow: hidden;
     padding: 0 0.3rem;
     border-radius: 0.35rem;
@@ -374,16 +386,29 @@ body:has(.ark-shop-dashboard) .btn-primary {
     color: #fff;
     font-size: 0.7rem;
     font-weight: 700;
-    line-height: 1.7rem;
+    line-height: 1.2;
     text-align: center;
     text-decoration: none;
-    text-overflow: clip;
+    container-type: inline-size;
+}
+
+.ark-shop-dashboard__block span {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
     white-space: nowrap;
 }
 
+.ark-shop-dashboard__block--0 { background: #1d6fb8; }
 .ark-shop-dashboard__block--1 { background: #0f766e; }
 .ark-shop-dashboard__block--2 { background: #b45309; }
-.ark-shop-dashboard__block--3 { background: #1d4ed8; }
+.ark-shop-dashboard__block--3 { background: #6d28d9; }
+
+@container (max-width: 3.6rem) {
+    .ark-shop-dashboard__block span {
+        visibility: hidden;
+    }
+}
 
 .ark-shop-dashboard__block:focus-visible {
     outline: 2px solid #0f3d38;
@@ -422,6 +447,15 @@ body:has(.ark-shop-dashboard) .btn-primary {
     .ark-shop-dashboard__cards,
     .ark-shop-dashboard__split {
         grid-template-columns: 1fr 1fr;
+    }
+
+    .ark-shop-dashboard__bay {
+        grid-template-columns: 7.4rem minmax(0, 1fr);
+    }
+
+    .ark-shop-dashboard__hours {
+        margin-left: 7.9rem;
+        font-size: 0.68rem;
     }
 }
 

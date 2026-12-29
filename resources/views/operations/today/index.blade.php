@@ -225,10 +225,13 @@
                                     <div>
                                         <strong>{{ $bay['name'] }}</strong>
                                         <span class="d-block text-secondary small">{{ $bay['vehicle'] }}</span>
+                                        @if (! empty($bay['detail']))
+                                            <span class="d-block text-secondary small">{{ $bay['detail'] }}</span>
+                                        @endif
                                     </div>
                                     <div class="ark-shop-dashboard__track">
                                         @foreach ($bay['blocks'] as $block)
-                                            <a href="{{ $block['url'] }}" class="ark-shop-dashboard__block ark-shop-dashboard__block--{{ $block['tone'] ?? 0 }}" style="left: {{ $block['left'] }}%; width: {{ $block['width'] }}%;" title="{{ $block['detail'] ?? $block['label'] }}" aria-label="{{ $block['detail'] ?? $block['label'] }}">{{ $block['bar'] ?? $block['label'] }}</a>
+                                            <a href="{{ $block['url'] }}" class="ark-shop-dashboard__block ark-shop-dashboard__block--{{ $block['tone'] ?? 0 }}" style="left: {{ $block['left'] }}%; width: {{ $block['width'] }}%;" title="{{ $block['detail'] ?? $block['label'] }}" aria-label="{{ $block['detail'] ?? $block['label'] }}"><span>{{ $block['bar'] ?? $block['label'] }}</span></a>
                                         @endforeach
                                     </div>
                                 </div>

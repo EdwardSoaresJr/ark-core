@@ -171,7 +171,7 @@ final class ShopDashboardTodayBoard
 
         $rows = [];
         foreach ($physical as $station) {
-            $rows[] = $this->bayRow((int) $station->id, $station->displayLocation(), $cards, $grid, false);
+            $rows[] = $this->bayRow((int) $station->id, $station->displayLocation(), $cards, $grid, false, count($rows));
         }
 
         $unassigned = [];
@@ -182,7 +182,7 @@ final class ShopDashboardTodayBoard
             }
         }
         if ($unassigned !== []) {
-            $rows[] = $this->bayRow(0, 'Unassigned', $unassigned, $grid, true);
+            $rows[] = $this->bayRow(0, 'Unassigned', $unassigned, $grid, true, count($rows));
         }
 
         $visible = array_slice($rows, 0, self::BAY_LIMIT);
@@ -281,7 +281,7 @@ final class ShopDashboardTodayBoard
      * @param  list<array<string, mixed>>  $cards
      * @return array<string, mixed>
      */
-    private function bayRow(int $id, string $name, array $cards, int $grid, bool $unassigned): array
+    private function bayRow(int $id, string $name, array $cards, int $grid, bool $unassigned, int $tone): array
     {
         $blocks = [];
         $index = 0;
@@ -297,17 +297,19 @@ final class ShopDashboardTodayBoard
             $vehicle = trim((string) ($card['vehicle_label'] ?? ''));
             $range = $time !== '' && $ends !== '' ? $time.'–'.$ends : $time;
             $width = min(100, max(4, round($duration / $grid * 100, 2)));
-            $start = $time !== '' ? preg_replace('/\s*[AP]M$/', '', $time) : '';
+            $compact = $this->compactRange($time, $ends);
             $bar = $width >= 28
-                ? trim(($service !== '' ? $service : ($vehicle !== '' ? $vehicle : 'Appointment')).($range !== '' ? ' · '.$range : ''))
-                : ($width >= 12 && $start !== '' ? $start : '');
+                ? trim(($service !== '' ? $service : ($vehicle !== '' ? $vehicle : 'Appointment')).($compact !== '' ? ' · '.$compact : ''))
+                : $compact;
             $detail = trim(implode(' · ', array_filter([$vehicle, $service, $range])));
             $blocks[] = [
                 'vehicle' => $vehicle !== '' ? $vehicle : 'Appointment',
+                'service' => $service,
+                'range' => $range,
                 'label' => $detail !== '' ? $detail : $bar,
                 'bar' => $bar,
                 'detail' => $detail !== '' ? $detail : $bar,
-                'tone' => $index % 4,
+                'tone' => ($tone + $index) % 4,
                 'left' => min(100, round($startMinutes / $grid * 100, 2)),
                 'width' => $width,
                 'url' => (string) ($card['show_url'] ?? route('operations.schedule')),
@@ -315,13 +317,34 @@ final class ShopDashboardTodayBoard
             $index++;
         }
 
+        $first = $blocks[0] ?? null;
+
         return [
             'id' => $id,
             'name' => $name,
-            'vehicle' => $blocks[0]['vehicle'] ?? 'Available',
+            'vehicle' => $first['vehicle'] ?? 'Available',
+            'detail' => $first === null ? '' : trim(implode(' · ', array_filter([$first['service'] ?? '', $first['range'] ?? '']))),
             'blocks' => $blocks,
             'unassigned' => $unassigned,
         ];
+    }
+
+    private function compactRange(string $time, string $ends): string
+    {
+        $start = $this->compactClock($time);
+        $finish = $this->compactClock($ends);
+        if ($start !== '' && $finish !== '') {
+            return $start.'–'.$finish;
+        }
+
+        return $start;
+    }
+
+    private function compactClock(string $label): string
+    {
+        $clock = $label !== '' ? trim((string) preg_replace('/\s*[AP]M$/', '', $label)) : '';
+
+        return str_ends_with($clock, ':00') ? substr($clock, 0, -3) : $clock;
     }
 
     /**
