@@ -164,6 +164,10 @@ final class ShopDashboardTodayBoard
         $unassigned = [];
         foreach ($cards as $card) {
             $workstationId = (int) ($card['workstation_id'] ?? 0);
+            $truckId = (int) ($card['service_truck_id'] ?? 0);
+            if ($truckId > 0) {
+                continue;
+            }
             if ($workstationId === 0 || in_array($workstationId, $groupingIds, true)) {
                 $unassigned[] = $card;
             }

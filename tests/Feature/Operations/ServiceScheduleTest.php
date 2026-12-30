@@ -585,3 +585,70 @@ test('a two-bay dashboard lists the same appointment as the day board', function
         ->assertSee('Bay 1 brakes')
         ->assertDontSee('No appointments are scheduled today.');
 });
+
+test('a hybrid dashboard keeps a truck stop off the unassigned bay row', function (): void {
+    $advisor = actingAsLearnCurrentAdvisor();
+    ShopSettings::current()->update(['service_operation_mode' => ServiceOperationMode::Hybrid->value]);
+    ShopSettings::forgetCurrent();
+    Workstation::query()->update(['accepts_scheduled_work' => false]);
+    $bay = serviceScheduleBay('Bay 1');
+    serviceScheduleBay('Bay 2');
+    $truck = ServiceTruck::query()->create([
+        'shop_settings_id' => ShopSettings::current()->id,
+        'name' => 'Truck 1',
+        'is_active' => true,
+        'accepts_scheduled_work' => true,
+    ]);
+    $customer = serviceScheduleCustomer('5550103024');
+    Appointment::query()->create([
+        'customer_id' => $customer->id,
+        'created_by_user_id' => $advisor->id,
+        'workstation_id' => $bay->id,
+        'starts_at' => ShopDisplayTimezone::parseLocal('2026-09-15 09:00')->utc(),
+        'ends_at' => ShopDisplayTimezone::parseLocal('2026-09-15 10:00')->utc(),
+        'concern' => 'Hybrid bay job',
+        'status' => AppointmentStatus::Scheduled,
+    ]);
+    Appointment::query()->create([
+        'customer_id' => $customer->id,
+        'created_by_user_id' => $advisor->id,
+        'service_truck_id' => $truck->id,
+        'starts_at' => ShopDisplayTimezone::parseLocal('2026-09-15 11:00')->utc(),
+        'ends_at' => ShopDisplayTimezone::parseLocal('2026-09-15 12:00')->utc(),
+        'concern' => 'Hybrid truck stop',
+        'status' => AppointmentStatus::Scheduled,
+    ]);
+    Appointment::query()->create([
+        'customer_id' => $customer->id,
+        'created_by_user_id' => $advisor->id,
+        'starts_at' => ShopDisplayTimezone::parseLocal('2026-09-15 13:00')->utc(),
+        'ends_at' => ShopDisplayTimezone::parseLocal('2026-09-15 14:00')->utc(),
+        'concern' => 'Unassigned hybrid stop',
+        'status' => AppointmentStatus::Scheduled,
+    ]);
+
+    $board = app(TodayProjectionBuilder::class)->forUser($advisor)->todayBoard;
+    $unassigned = collect($board['bays']['rows'])->firstWhere('unassigned', true);
+    $truckStops = collect($board['service_schedule']['trucks'])->firstWhere('name', 'Truck 1')['stops'] ?? [];
+
+    expect(collect($unassigned['blocks'] ?? [])->pluck('service')->all())->toBe(['Unassigned hybrid stop'])
+        ->and(collect($truckStops)->pluck('service')->all())->toBe(['Hybrid truck stop'])
+        ->and(collect($board['appointments'])->pluck('service')->all())->toBe([
+            'Hybrid bay job',
+            'Hybrid truck stop',
+            'Unassigned hybrid stop',
+        ]);
+
+    $this->actingAs($advisor)
+        ->get(route('operations.today'))
+        ->assertOk()
+        ->assertSee('Hybrid bay job')
+        ->assertSee('Unassigned hybrid stop')
+        ->assertSee('Not assigned to a bay');
+
+    $this->actingAs($advisor)
+        ->get(route('operations.today', ['schedule_view' => 'trucks']))
+        ->assertOk()
+        ->assertSee('Hybrid truck stop')
+        ->assertSee('Truck 1');
+});
