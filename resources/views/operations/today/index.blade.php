@@ -277,8 +277,8 @@
                                                 <div>{{ $stop['address'] }}</div>
                                             @endif
                                             <div>{{ $stop['service'] }}@if (($stop['technician'] ?? '') !== '') · {{ $stop['technician'] }}@endif @if ($stop['truck'] !== '') · {{ $stop['truck'] }}@endif · {{ $stop['status'] }}</div>
-                                            @if (($stop['truck_id'] ?? null) === null)
-                                                <div class="ark-shop-dashboard__unassigned-type">{{ $stop['type_label'] ?? 'Type unknown' }}</div>
+                                            @if (($stop['truck_id'] ?? null) === null && ($stop['type_label'] ?? '') !== '')
+                                                <div class="ark-shop-dashboard__unassigned-type">{{ $stop['type_label'] }}</div>
                                             @endif
                                         </div>
                                     </div>

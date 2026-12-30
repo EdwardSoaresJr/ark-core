@@ -96,6 +96,8 @@ test('solo mobile shows the route and hides bay controls', function (): void {
         ->assertSee('Service Schedule')
         ->assertSee('Mobile brakes')
         ->assertSee('12 Oak St')
+        ->assertSee("At the customer's location")
+        ->assertDontSee('Type unknown')
         ->assertDontSee('No bays are configured for scheduled work.');
 });
 
@@ -631,13 +633,16 @@ test('a hybrid dashboard keeps a truck stop off the unassigned bay row', functio
     $unassigned = collect($board['bays']['rows'])->firstWhere('unassigned', true);
     $truckStops = collect($board['service_schedule']['trucks'])->firstWhere('name', 'Truck 1')['stops'] ?? [];
 
+    $unassignedStop = collect($board['service_schedule']['unassigned'] ?? [])->first();
+
     expect(collect($unassigned['blocks'] ?? [])->pluck('service')->all())->toBe(['Unassigned hybrid stop'])
         ->and(collect($truckStops)->pluck('service')->all())->toBe(['Hybrid truck stop'])
         ->and(collect($board['appointments'])->pluck('service')->all())->toBe([
             'Hybrid bay job',
             'Hybrid truck stop',
             'Unassigned hybrid stop',
-        ]);
+        ])
+        ->and($unassignedStop['type_label'] ?? null)->toBe('Scheduled');
 
     $this->actingAs($advisor)
         ->get(route('operations.today'))
@@ -656,7 +661,8 @@ test('a hybrid dashboard keeps a truck stop off the unassigned bay row', functio
     $this->actingAs($advisor)
         ->get(route('operations.today'))
         ->assertOk()
-        ->assertSee('Type unknown')
+        ->assertSee('Scheduled')
+        ->assertDontSee('Type unknown')
         ->assertSee('Assign');
 
     $technician = actingAsLearnCurrentStaff(ArkRole::Technician);

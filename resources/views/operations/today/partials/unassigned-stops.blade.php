@@ -12,7 +12,9 @@
                 <div>
                     <div>{{ $stop['customer'] }} · {{ $stop['vehicle'] }}</div>
                     <div>{{ $stop['service'] !== '' ? $stop['service'] : 'Appointment' }}@if (($stop['technician'] ?? '') !== '') · {{ $stop['technician'] }}@endif @if (($stop['ends'] ?? '') !== '') · {{ $stop['time'] }}–{{ $stop['ends'] }}@endif</div>
-                    <div class="ark-shop-dashboard__unassigned-type">{{ $stop['type_label'] ?? 'Type unknown' }}</div>
+                    @if (($stop['type_label'] ?? '') !== '')
+                        <div class="ark-shop-dashboard__unassigned-type">{{ $stop['type_label'] }}</div>
+                    @endif
                     @if ($canAssign && ($stop['id'] ?? 0) > 0)
                         <form method="POST" action="{{ route('operations.appointments.assign', $stop['id']) }}" class="ark-shop-dashboard__assign">
                             @csrf

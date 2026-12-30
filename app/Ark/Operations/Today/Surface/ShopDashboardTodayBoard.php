@@ -545,21 +545,22 @@ final class ShopDashboardTodayBoard
      */
     private function unassignedTypeLabel(array $card): string
     {
-        $location = (string) ($card['service_location_type'] ?? '');
-        if (in_array($location, ['customer_site', 'fleet_site'], true)) {
-            return 'Mobile';
-        }
-        if ($location === 'shop') {
-            return 'In shop';
-        }
-        if (($card['arrival_type'] ?? '') === 'on_site') {
-            return 'Mobile';
-        }
-        if (filled($card['arrival_type_label'] ?? null)) {
-            return 'In shop';
+        $locationLabel = trim((string) ($card['service_location_label'] ?? ''));
+        if ($locationLabel !== '') {
+            return $locationLabel;
         }
 
-        return 'Type unknown';
+        $arrivalLabel = trim((string) ($card['arrival_type_label'] ?? ''));
+        if ($arrivalLabel !== '') {
+            return $arrivalLabel;
+        }
+
+        $statusLabel = trim((string) ($card['status_label'] ?? ''));
+        if ($statusLabel !== '') {
+            return $statusLabel;
+        }
+
+        return '';
     }
 
     /**
