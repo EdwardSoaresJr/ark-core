@@ -47,6 +47,13 @@
                                     </a>
                                 </div>
                             @endif
+                            @if ($returnJobConcern ?? null)
+                                <div class="col-12 col-sm-auto">
+                                    <a href="{{ route('operations.repair-orders.jobs.show', [$repairOrder, $returnJobConcern]) }}" class="btn btn-lg w-100" data-inspection-return-job>
+                                        Return to job
+                                    </a>
+                                </div>
+                            @endif
                         </div>
                     </div>
                 </header>
@@ -122,6 +129,9 @@
                     <x-tabler.page-action :href="$sectionsUrl" icon="arrow-left" label="Back to Sections" data-inspection-sections-back />
                 @endif
                 <x-tabler.page-action :href="route('operations.repair-orders.show', $repairOrder)" icon="arrow-left" label="RO #{{ $repairOrder->repair_order_id }}" />
+                @if ($returnJobConcern ?? null)
+                    <x-tabler.page-action :href="route('operations.repair-orders.jobs.show', [$repairOrder, $returnJobConcern])" icon="arrow-left" label="Return to job" />
+                @endif
                 <x-tabler.page-action :href="route('operations.index')" icon="arrow-left" label="Shop Board" />
             </x-slot:actions>
 

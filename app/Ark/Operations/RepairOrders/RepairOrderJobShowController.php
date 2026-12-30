@@ -2,10 +2,12 @@
 
 namespace App\Ark\Operations\RepairOrders;
 
+use App\Ark\Operations\Documents\EstimateDocument;
 use App\Ark\Operations\EstimatePricing\CanonicalBillingClassCatalog;
 use App\Ark\Operations\EstimatePricing\LineFinancialOptionsPresenter;
 use App\Ark\Operations\Financial\BalanceDueCalculator;
 use App\Ark\Operations\Financial\EstimateTotalsCalculator;
+use App\Ark\Operations\Inspections\InspectionCoverageProjection;
 use App\Ark\Operations\RepairOrders\Status\RepairOrderStatusCatalog;
 use App\Ark\Operations\Settings\ShopSettings;
 use App\Ark\Runtime\Authorization\ArkCapability;
@@ -31,7 +33,7 @@ final class RepairOrderJobShowController
     ): View {
         abort_unless($concern->repair_order_id === $repairOrder->id, 404);
 
-        $repairOrder->loadMissing(['customer', 'vehicle', 'assignedTechnician', 'lines', 'concerns', 'appointments']);
+        $repairOrder->loadMissing(['customer', 'vehicle', 'assignedTechnician', 'lines', 'concerns', 'appointments', 'estimateDocuments']);
         $concern->load(['lines']);
         $totals = $calculator->totalsFor($repairOrder);
         $lines = $concern->lines;
@@ -39,6 +41,7 @@ final class RepairOrderJobShowController
         $partsCents = (int) $lines->where('type', RepairOrderLineType::Part)->sum('total_cents');
         $canEdit = ! $repairOrder->isTerminal()
             && (bool) $request->user()?->can(ArkCapability::RepairOrdersManage->value);
+        $canManageMileage = (bool) $request->user()?->can(ArkCapability::RepairOrdersManage->value);
         $canCloseout = (bool) $request->user()?->can(ArkCapability::RepairOrdersCloseout->value);
         $canSeeFinancials = (bool) $request->user()?->can(ArkCapability::FinancialView->value);
         $canDestroyLines = $canEdit
@@ -53,6 +56,8 @@ final class RepairOrderJobShowController
             ? null
             : (int) $partLines->sum(fn (RepairOrderLine $line): int => (int) round(((float) $line->quantity) * (int) $line->part_cost_cents));
         $partsMarginCents = $partsCostCents === null ? null : $partsCents - $partsCostCents;
+        $issuedInvoice = $repairOrder->estimateDocuments
+            ->first(fn (EstimateDocument $document): bool => $document->isIssuedInvoice());
 
         return view('operations.repair-orders.job', [
             'repairOrder' => $repairOrder,
@@ -63,7 +68,11 @@ final class RepairOrderJobShowController
             'partsCents' => $partsCents,
             'jobSubtotalCents' => $totals->concernSubtotalCents($concern->id),
             'canEdit' => $canEdit,
+            'canManageMileage' => $canManageMileage,
             'canCloseout' => $canCloseout,
+            'inspectionCoverage' => InspectionCoverageProjection::for($repairOrder, $request->user()),
+            'issuedInvoice' => $issuedInvoice,
+            'advisorName' => $repairOrder->serviceAdvisorName(),
             'canSeeFinancials' => $canSeeFinancials,
             'canDestroyLines' => $canDestroyLines,
             'partsCostCents' => $partsCostCents,

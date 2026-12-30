@@ -4,6 +4,7 @@ namespace App\Ark\Operations\Inspections;
 
 use App\Ark\Operations\RepairOrders\OperationalIdentityPresenter;
 use App\Ark\Operations\RepairOrders\RepairOrder;
+use App\Ark\Operations\RepairOrders\RepairOrderConcern;
 use App\Ark\Runtime\Authorization\ArkCapability;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -29,12 +30,20 @@ class RepairOrderInspectionShowController
         $walkData = $walk->for($request, $repairOrder, $inspection);
         $coverage = InspectionCoverageProjection::for($repairOrder, $request->user());
         $canRecord = InspectionCaptureLinks::canRecord($request->user(), $repairOrder);
+        $returnJobConcern = null;
+        if ($request->input('return_to') === 'job' && $request->filled('concern_id')) {
+            $returnJobConcern = RepairOrderConcern::query()
+                ->where('repair_order_id', $repairOrder->id)
+                ->whereKey($request->integer('concern_id'))
+                ->first();
+        }
 
         return view('operations.repair-orders.inspection.show', [
             'repairOrder' => $repairOrder,
             'identity' => OperationalIdentityPresenter::forRepairOrder($repairOrder, includeStaffPosture: true),
             'coverage' => $coverage,
             'canRecordFindings' => $canRecord,
+            'returnJobConcern' => $returnJobConcern,
             ...$walkData,
         ]);
     }

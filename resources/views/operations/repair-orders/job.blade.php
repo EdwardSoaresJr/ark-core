@@ -14,15 +14,50 @@
         </x-slot:actions>
 
         <div class="ark-ro-job" data-ro-job data-concern-id="{{ $concern->id }}">
-            <p class="text-secondary mb-3">
+            <p class="text-secondary mb-3" data-job-identity>
                 {{ $repairOrder->customer?->name }}
                 @if ($vehicleLabel !== '')
                     · {{ $vehicleLabel }}
+                @endif
+                @if ($repairOrder->mileage_in !== null)
+                    · In {{ number_format((int) $repairOrder->mileage_in) }}
+                @endif
+                @if ($repairOrder->mileage_out !== null)
+                    · Out {{ number_format((int) $repairOrder->mileage_out) }}
+                @endif
+                @if (filled($advisorName ?? null))
+                    · {{ $advisorName }}
                 @endif
                 @if ($repairOrder->assignedTechnician)
                     · {{ $repairOrder->assignedTechnician->name }}
                 @endif
             </p>
+
+            @if ($canManageMileage)
+                <div class="card mb-3" data-job-mileage>
+                    <div class="card-header">
+                        <h2 class="card-title">Mileage</h2>
+                    </div>
+                    <div class="card-body">
+                        <form method="post" action="{{ route('operations.repair-orders.mileage.update', $repairOrder) }}" data-job-mileage-form>
+                            @csrf
+                            @method('PATCH')
+                            <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
+                            <div class="row g-2">
+                                <div class="col-12 col-sm-6">
+                                    <label class="form-label" for="job-mileage-in">Mileage in</label>
+                                    <input id="job-mileage-in" name="mileage_in" class="form-control" inputmode="numeric" value="{{ old('mileage_in', $repairOrder->mileage_in) }}">
+                                </div>
+                                <div class="col-12 col-sm-6">
+                                    <label class="form-label" for="job-mileage-out">Mileage out</label>
+                                    <input id="job-mileage-out" name="mileage_out" class="form-control" inputmode="numeric" value="{{ old('mileage_out', $repairOrder->mileage_out) }}">
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-sm mt-2">Save mileage</button>
+                        </form>
+                    </div>
+                </div>
+            @endif
 
             @if (session('status'))
                 <div class="alert alert-success" data-job-saved role="status">{{ session('status') }}</div>
@@ -458,8 +493,12 @@
                 </div>
                 <div class="card-body">
                     <p class="mb-2">Job progress: {{ $concern->productionStatus()->label() }}. Review inspection evidence before release.</p>
+                    <p class="mb-2" data-job-inspection-coverage>{{ $inspectionCoverage['posture_label'] ?? 'Inspection' }}@if (($inspectionCoverage['evidence_gap_count'] ?? 0) > 0) · {{ $inspectionCoverage['evidence_gap_count'] }} photo/doc {{ ($inspectionCoverage['evidence_gap_count'] === 1) ? 'warning' : 'warnings' }}@endif</p>
+                    @if ($repairOrder->mileage_out === null)
+                        <p class="text-secondary mb-2" data-job-mileage-out-required>Enter mileage out before quality check or vehicle release.</p>
+                    @endif
                     <div class="btn-list mb-3">
-                        <a href="{{ route('operations.repair-orders.inspection.show', $repairOrder) }}" class="btn btn-sm">Open inspection</a>
+                        <a href="{{ route('operations.repair-orders.inspection.show', [$repairOrder, 'return_to' => 'job', 'concern_id' => $concern->id]) }}" class="btn btn-sm">Open inspection</a>
                     </div>
                     @if ($canCloseout && ! $repairOrder->isTerminal() && in_array('quality_check', $lifecycleOptions, true))
                         <form method="post" action="{{ route('operations.repair-orders.lifecycle.update', $repairOrder) }}" data-job-quality-form>
@@ -481,6 +520,7 @@
                 </div>
                 <div class="list-group list-group-flush">
                     <div class="list-group-item d-flex justify-content-between"><span>Quality status</span><span>{{ $repairOrder->statusDisplayLabel() }}</span></div>
+                    <div class="list-group-item d-flex justify-content-between"><span>Mileage out</span><span>{{ $repairOrder->mileage_out !== null ? number_format((int) $repairOrder->mileage_out) : 'Not entered' }}</span></div>
                     <div class="list-group-item d-flex justify-content-between"><span>Invoice</span><span>{{ $balance->hasIssuedInvoice ? 'Issued' : 'Not issued' }}</span></div>
                     <div class="list-group-item d-flex justify-content-between"><span>Balance due</span><span>{{ $money($balance->balanceDueCents) }}</span></div>
                 </div>
@@ -551,6 +591,9 @@
                 <div class="card-body">
                     <div class="btn-list mb-3">
                         <a href="{{ route('operations.repair-orders.estimate.pdf', $repairOrder) }}" class="btn btn-sm" data-job-print-estimate>Print estimate</a>
+                        @if ($issuedInvoice)
+                            <a href="{{ route('operations.repair-orders.estimate-documents.pdf.show', [$repairOrder, $issuedInvoice]) }}" class="btn btn-sm" data-job-print-invoice>Print invoice</a>
+                        @endif
                         <a href="{{ route('operations.repair-orders.portal-preview', $repairOrder) }}" class="btn btn-sm" data-job-customer-preview>Customer preview</a>
                         <a href="{{ route('operations.repair-orders.show', $repairOrder) }}#financial-rail" class="btn btn-sm">Open payment workspace</a>
                     </div>
@@ -626,7 +669,7 @@
                     <h2 class="card-title">Continue on this repair order</h2>
                 </div>
                 <div class="list-group list-group-flush">
-                    <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.inspection.show', $repairOrder) }}">Inspection</a>
+                    <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.inspection.show', [$repairOrder, 'return_to' => 'job', 'concern_id' => $concern->id]) }}">Inspection</a>
                     <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.show', $repairOrder) }}#recommendations">Recommendations</a>
                     <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.show', $repairOrder) }}#auth">Approvals</a>
                     <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.show', $repairOrder) }}#builder">Estimate, parts catalog, deposits, payments, and invoice</a>

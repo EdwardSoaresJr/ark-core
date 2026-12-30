@@ -62,7 +62,11 @@ it('opens a repair order from the shop board and returns a job through save and 
         ->assertSee(route('operations.index'), false)
         ->assertSee('Inspection')
         ->assertSee('Recommendations')
-        ->assertSee(route('operations.repair-orders.inspection.show', $repairOrder), false);
+        ->assertSee('/app/repair-orders/'.$repairOrder->repair_order_id.'/inspection', false)
+        ->assertSee('return_to=job', false)
+        ->assertSee('concern_id='.$concern->id, false)
+        ->assertSee('data-job-mileage-form', false)
+        ->assertSee('data-job-inspection-coverage', false);
 
     $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern, 'edit' => 1]))
         ->assertOk()
@@ -497,6 +501,45 @@ it('removes a job line through the existing destroy endpoint and returns to the 
     ])->assertRedirect(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]));
 
     expect(RepairOrderLine::query()->whereKey($labor->id)->exists())->toBeFalse();
+});
+
+it('saves mileage from the job through the existing mileage endpoint', function () {
+    $repairOrder = jobPathRepairOrder();
+    $concern = $repairOrder->concerns->first();
+
+    $this->from(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->patch(route('operations.repair-orders.mileage.update', $repairOrder), [
+            'mileage_in' => 44168,
+            'mileage_out' => 44200,
+            'opened_estimate_version' => $repairOrder->fresh()->estimate_version,
+        ])
+        ->assertRedirect(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->assertSessionHasNoErrors();
+
+    expect($repairOrder->fresh()->mileage_in)->toBe(44168)
+        ->and($repairOrder->fresh()->mileage_out)->toBe(44200);
+
+    $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->assertOk()
+        ->assertSee('Out 44,200');
+});
+
+it('returns from inspection to the job when the job opened the inspection', function () {
+    $repairOrder = jobPathRepairOrder();
+    $concern = $repairOrder->concerns->first();
+
+    $this->get(route('operations.repair-orders.inspection.show', [
+        $repairOrder,
+        'return_to' => 'job',
+        'concern_id' => $concern->id,
+    ]))
+        ->assertOk()
+        ->assertSee('Return to job')
+        ->assertSee('/app/repair-orders/'.$repairOrder->repair_order_id.'/jobs/'.$concern->id, false);
+
+    $this->get(route('operations.repair-orders.inspection.show', $repairOrder))
+        ->assertOk()
+        ->assertDontSee('Return to job');
 });
 
 it('keeps worksheet line removal on the repair order when return_to is omitted', function () {
