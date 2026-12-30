@@ -689,6 +689,28 @@ test('cards kanban marks the first lane active for mobile single-column Cards', 
         ->toMatch('/\.ark-job-board-kanban-column\s*\{[^}]*display:\s*none;[^}]*width:\s*100%/s');
 });
 
+test('phone shop board markup keeps desktop cards and adds reference groups', function () {
+    $advisor = actingAsLearnCurrentAdvisor();
+    $progress = repairOrderForCommunication(RepairOrderStatus::InProgress, 'Phone Board Progress');
+
+    $html = $this->actingAs($advisor)
+        ->get(route('operations.index', ['view' => 'cards']))
+        ->assertOk()
+        ->assertSee('data-job-board-phone-head', false)
+        ->assertSee('Create RO', false)
+        ->assertSee('Check In', false)
+        ->assertSee('My jobs', false)
+        ->assertSee('In bay', false)
+        ->assertSee('data-job-board-phone-card', false)
+        ->assertSee('ops-card-ro-'.$progress->repair_order_id, false)
+        ->assertSee('data-job-board-kanban-column-select', false)
+        ->getContent();
+
+    expect($html)
+        ->toContain('data-phone-board="all"')
+        ->toContain('All Employees');
+});
+
 test('cards kanban shows every lane column and ignores the active list lane tab', function () {
     $advisor = actingAsLearnCurrentAdvisor();
     $waiting = repairOrderForCommunication(RepairOrderStatus::WaitingApproval, 'Kanban Waiting');

@@ -4295,3 +4295,324 @@ body:is(.ops-deposit-modal-open, :has(.ops-review-rail--payment-open)) .ark-topb
         min-height: 0;
     }
 }
+
+.ark-job-board-phone-head,
+.ark-job-board-phone-filters,
+.ark-job-board-phone-card,
+.ark-job-board-phone-group__toggle,
+.ark-job-board-phone-group__dot,
+.ark-job-board-phone-more {
+    display: none;
+}
+
+@media (max-width: 767.98px) {
+    body:has([data-job-board]) {
+        background: #eef4fb;
+    }
+
+    body:has([data-job-board]) .ark-page-context {
+        display: none;
+    }
+
+    .ark-job-board-phone-head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 0.15rem 0.1rem 0.35rem;
+    }
+
+    .ark-job-board-phone-head__shop {
+        margin: 0;
+        color: #0f8f86;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+
+    .ark-job-board-phone-head__title {
+        margin: 0;
+        font-size: 1.7rem;
+        line-height: 1.1;
+        font-weight: 800;
+    }
+
+    .ark-job-board-phone-head__create {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        min-height: 2.5rem;
+        border-radius: 999px;
+        background: #0f8f86;
+        border-color: #0f8f86;
+        white-space: nowrap;
+    }
+
+    .ark-job-board-toolbar {
+        grid-template-areas:
+            'search filters'
+            'checkin layout';
+    }
+
+    .ark-job-board-filter-toggle.is-filtered {
+        border-color: #0f8f86;
+        color: #0f8f86;
+        font-weight: 700;
+    }
+
+    .ark-job-board-phone-filters {
+        display: flex;
+        gap: 0.4rem;
+        overflow-x: auto;
+        padding: 0.15rem 0 0.35rem;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .ark-job-board-phone-filters__tab {
+        display: inline-flex;
+        flex: 0 0 auto;
+        align-items: center;
+        gap: 0.3rem;
+        min-height: 2.35rem;
+        padding: 0.25rem 0.75rem;
+        border: 1px solid #d5deea;
+        border-radius: 999px;
+        background: #fff;
+        color: inherit;
+        text-decoration: none;
+        white-space: nowrap;
+    }
+
+    .ark-job-board-phone-filters__tab.is-active {
+        border-color: #0f8f86;
+        background: #0f8f86;
+        color: #fff;
+        font-weight: 700;
+    }
+
+    .ark-job-board-kanban[data-phone-board="all"] .ark-job-board-kanban-track {
+        display: flex;
+        flex-direction: column;
+        gap: 0.65rem;
+    }
+
+    .ark-job-board-kanban[data-phone-board="all"] .ark-job-board-kanban-column {
+        display: flex;
+        order: 6;
+        border: 1px solid #d7e2ef;
+        border-radius: 0.9rem;
+        background: #fff;
+        box-shadow: none;
+    }
+
+    .ark-job-board-kanban[data-phone-board="all"] .ark-job-board-kanban-column[data-job-board-kanban-column="work_in_progress"] { order: 1; }
+    .ark-job-board-kanban[data-phone-board="all"] .ark-job-board-kanban-column[data-job-board-kanban-column="waiting_approval"] { order: 2; }
+    .ark-job-board-kanban[data-phone-board="all"] .ark-job-board-kanban-column[data-job-board-kanban-column="completed"] { order: 3; }
+    .ark-job-board-kanban[data-phone-board="all"] .ark-job-board-kanban-column[data-job-board-kanban-column="parts"] { order: 4; }
+    .ark-job-board-kanban[data-phone-board="all"] .ark-job-board-kanban-column[data-job-board-kanban-column="estimates"] { order: 5; }
+
+    .ark-job-board-kanban[data-phone-board="all"] .ark-job-board-kanban-column.is-phone-empty,
+    .ark-job-board-kanban-column.is-phone-collapsed .ark-job-board-kanban-column-body,
+    .ark-job-board-kanban-column.is-phone-collapsed .card-footer {
+        display: none;
+    }
+
+    .ark-job-board-kanban[data-phone-board="column"] .ark-job-board-kanban-column {
+        display: none;
+    }
+
+    .ark-job-board-kanban[data-phone-board="column"] .ark-job-board-kanban-column.is-kanban-column-active {
+        display: flex;
+    }
+
+    .ark-job-board-phone-group__dot {
+        display: inline-block;
+        width: 0.55rem;
+        height: 0.55rem;
+        margin-right: 0.35rem;
+        border-radius: 999px;
+        vertical-align: middle;
+    }
+
+    .ark-job-board-phone-group__toggle {
+        display: inline-flex;
+        margin-left: auto;
+        border: 0;
+        background: transparent;
+        color: #5c6b7a;
+        font-size: 0.8rem;
+    }
+
+    .ark-job-board-kanban-column-head {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        position: static;
+    }
+
+    .ark-job-board-cards .ark-job-board-card-band {
+        display: none;
+    }
+
+    .ark-job-board-phone-card {
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
+    }
+
+    .ark-job-board-cards .ark-job-board-card {
+        border: 1px solid #e1e8f0;
+        border-radius: 0.8rem;
+        box-shadow: none;
+        background: #fff;
+    }
+
+    .ark-job-board-cards .ark-job-board-card-body {
+        padding: 0.7rem 0.75rem 0.65rem;
+    }
+
+    .ark-job-board-phone-card__top,
+    .ark-job-board-phone-card__job,
+    .ark-job-board-phone-card__foot {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+    }
+
+    .ark-job-board-phone-card__identity {
+        min-width: 0;
+        flex: 1 1 auto;
+    }
+
+    .ark-job-board-phone-card__vehicle {
+        display: block;
+        color: inherit;
+        font-size: 1.02rem;
+        font-weight: 800;
+        text-decoration: none;
+    }
+
+    .ark-job-board-phone-card__meta {
+        color: #5c6b7a;
+        font-size: 0.82rem;
+    }
+
+    .ark-job-board-phone-card__meta a {
+        color: inherit;
+        text-decoration: none;
+    }
+
+    .ark-job-board-phone-card__job strong {
+        flex: 1 1 auto;
+        font-size: 0.98rem;
+    }
+
+    .ark-job-board-phone-card__amount {
+        margin-left: auto;
+        font-weight: 700;
+    }
+
+    .ark-job-board-phone-card__bay,
+    .ark-job-board-phone-card__wait {
+        flex: 0 0 auto;
+        padding: 0.15rem 0.45rem;
+        border-radius: 999px;
+        background: #e5f6f4;
+        color: #0f6f68;
+        font-size: 0.75rem;
+        font-weight: 700;
+    }
+
+    .ark-job-board-phone-card__wait {
+        background: #fff4e5;
+        color: #9a5b00;
+    }
+
+    .ark-job-board-phone-card__avatar {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.45rem;
+        height: 1.45rem;
+        border-radius: 999px;
+        background: #e5f6f4;
+        color: #0f6f68;
+        font-size: 0.68rem;
+        font-weight: 800;
+    }
+
+    .ark-job-board-phone-card__tech,
+    .ark-job-board-phone-card__due,
+    .ark-job-board-phone-card__next {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        min-width: 0;
+        font-size: 0.82rem;
+    }
+
+    .ark-job-board-phone-card__due,
+    .ark-job-board-phone-card__action {
+        margin-left: auto;
+    }
+
+    .ark-job-board-phone-card__action {
+        min-height: 2.25rem;
+        border-color: #0f8f86;
+        color: #0f8f86;
+        border-radius: 0.55rem;
+    }
+
+    .ark-job-board-phone-card__menu {
+        position: relative;
+    }
+
+    .ark-job-board-phone-card__menu summary {
+        list-style: none;
+        min-width: 2rem;
+        min-height: 2rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .ark-job-board-phone-card__menu-list {
+        position: absolute;
+        right: 0;
+        z-index: 3;
+        display: flex;
+        flex-direction: column;
+        min-width: 11rem;
+        padding: 0.35rem;
+        border: 1px solid #d7e2ef;
+        border-radius: 0.6rem;
+        background: #fff;
+        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+    }
+
+    .ark-job-board-phone-card__menu-list a {
+        padding: 0.45rem 0.5rem;
+        color: inherit;
+        text-decoration: none;
+    }
+
+    .ark-job-board-phone-more {
+        display: block;
+        width: 100%;
+        margin-top: 0.35rem;
+        border: 0;
+        background: transparent;
+        color: #0f8f86;
+        font-weight: 700;
+        text-align: center;
+    }
+
+    .ark-job-board-card.is-phone-extra {
+        display: none;
+    }
+
+    .ark-job-board-phone-more[hidden] {
+        display: none;
+    }
+}

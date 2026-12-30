@@ -52,11 +52,14 @@
 
     <button
         type="button"
-        class="btn btn-outline-secondary ark-job-board-filter-toggle"
+        class="btn btn-outline-secondary ark-job-board-filter-toggle{{ $jobBoardListPage->hasBoardWideFilters() ? ' is-filtered' : '' }}"
         data-job-board-filter-toggle
         aria-expanded="false"
         aria-controls="job-board-filter-drawer"
-    >Filters</button>
+    >
+        <x-tabler.icon name="adjustments-horizontal" />
+        Filters
+    </button>
 
     <div id="job-board-filter-drawer" class="ark-job-board-filter-drawer" data-job-board-filter-drawer>
         <div class="ark-job-board-filter-drawer__head">
@@ -70,7 +73,7 @@
                 name="tech"
                 class="form-select"
                 aria-label="Employee"
-                onchange="this.form.submit()"
+                data-job-board-tech-select
             >
                 <option value="">All Employees</option>
                 @foreach ($homeBoardTechnicians as $technician)
@@ -80,7 +83,7 @@
         </div>
 
         <div class="col-auto ark-job-board-toolbar-search-btn">
-            <button type="submit" class="btn btn-outline-secondary">Search</button>
+            <button type="submit" class="btn btn-outline-secondary" data-job-board-filter-apply>Search</button>
         </div>
 
         @if ($jobBoardListPage->hasFilters() || $jobBoardListPage->hasBoardWideFilters())
