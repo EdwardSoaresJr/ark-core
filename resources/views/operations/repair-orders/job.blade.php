@@ -304,6 +304,30 @@
                 </div>
             @endif
 
+            @if (! $repairOrder->isTerminal() && (auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersManage->value) || auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::ProductionAccess->value)))
+                <div class="card mb-3" data-job-production>
+                    <div class="card-header">
+                        <h2 class="card-title">Job progress</h2>
+                        <div class="card-actions">{{ $concern->productionStatus()->label() }}</div>
+                    </div>
+                    <div class="card-body">
+                        <form method="post" action="{{ route('operations.repair-orders.concerns.production-status', [$repairOrder, $concern]) }}" data-job-complete-form>
+                            @csrf
+                            @method('PATCH')
+                            <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
+                            <input type="hidden" name="return_to" value="job">
+                            <label class="form-label" for="job-production-status">Production status</label>
+                            <select id="job-production-status" name="production_status" class="form-select mb-2">
+                                @foreach (\App\Ark\Operations\RepairOrders\ScopeProductionStatus::cases() as $productionStatus)
+                                    <option value="{{ $productionStatus->value }}" @selected($concern->productionStatus() === $productionStatus)>{{ $productionStatus->label() }}</option>
+                                @endforeach
+                            </select>
+                            <button type="submit" class="btn btn-sm">Update job progress</button>
+                        </form>
+                    </div>
+                </div>
+            @endif
+
             <div class="card mb-3" data-job-closeout>
                 <div class="card-header">
                     <h2 class="card-title">Closeout</h2>

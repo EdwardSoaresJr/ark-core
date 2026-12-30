@@ -253,6 +253,23 @@ it('moves repair-order status from the job through the existing lifecycle endpoi
     expect($repairOrder->fresh()->status->value)->toBe($next);
 });
 
+it('updates job production status through the existing concern endpoint', function () {
+    $repairOrder = jobPathRepairOrder();
+    $concern = $repairOrder->concerns->first();
+
+    $this->patch(route('operations.repair-orders.concerns.production-status', [$repairOrder, $concern]), [
+        'production_status' => 'completed',
+        'opened_estimate_version' => $repairOrder->fresh()->estimate_version,
+        'return_to' => 'job',
+    ])->assertRedirect(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]));
+
+    $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->assertOk()
+        ->assertSee('Completed');
+
+    expect($concern->fresh()->productionStatus()->value)->toBe('completed');
+});
+
 it('keeps the worksheet concern save on the repair order when return_to is omitted', function () {
     $repairOrder = jobPathRepairOrder();
     $concern = $repairOrder->concerns->first();

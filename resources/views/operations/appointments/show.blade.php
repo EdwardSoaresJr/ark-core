@@ -21,6 +21,7 @@
                 <x-tabler.icon name="calendar" />
                 Schedule
             </a>
+            <a href="{{ route('operations.index') }}" class="btn">Shop Board</a>
         </x-slot:actions>
 
         <div class="d-flex flex-column gap-3" data-appointment>
@@ -131,6 +132,12 @@
                                 <x-tabler.icon name="file-text" />
                                 Open RO
                             </a>
+                            @php
+                                $visitConcern = $appointment->repairOrder?->concerns()->orderBy('position')->first();
+                            @endphp
+                            @if ($visitConcern)
+                                <a href="{{ route('operations.repair-orders.jobs.show', [$appointment->repairOrder, $visitConcern]) }}" class="btn" data-appointment-view-job>View job</a>
+                            @endif
                         @else
                             <a href="{{ $intakeUrl }}" class="btn btn-primary" data-appointment-check-in>
                                 <x-tabler.icon name="car" />
