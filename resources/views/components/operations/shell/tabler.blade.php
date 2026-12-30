@@ -88,6 +88,15 @@
                     >
                         <span class="navbar-toggler-icon"></span>
                     </button>
+                    <a href="{{ $staffFrontDoorUrl }}" class="ark-topbar-brand" aria-label="{{ \App\Support\Branding\Branding::tabTitle() }}">
+                        <img
+                            src="{{ \App\Support\Branding\Branding::logo('full_white') }}"
+                            alt=""
+                            class="ark-topbar-brand-image"
+                            width="1432"
+                            height="434"
+                        >
+                    </a>
                     <button
                         type="button"
                         class="btn btn-icon d-none d-lg-inline-flex"
@@ -181,6 +190,53 @@
             {{ $slot }}
         </main>
     </div>
+
+    @if (($phoneBar ?? []) !== [])
+        <nav class="ark-phone-bar d-print-none" aria-label="Phone" data-ark-phone-bar>
+            @foreach ($phoneBar as $item)
+                @if ($item['menu'])
+                    <button
+                        type="button"
+                        class="ark-phone-bar__item{{ $item['active'] ? ' is-current' : '' }}"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#ark-sidebar-menu"
+                        aria-controls="ark-sidebar-menu"
+                        aria-expanded="false"
+                        @if ($item['active']) aria-current="page" @endif
+                    >
+                        <x-tabler.icon :name="$item['icon']" />
+                        <span>{{ $item['label'] }}</span>
+                    </button>
+                @else
+                    <a
+                        href="{{ $item['url'] }}"
+                        class="ark-phone-bar__item{{ $item['active'] ? ' is-current' : '' }}"
+                        @if ($item['active']) aria-current="page" @endif
+                    >
+                        <x-tabler.icon :name="$item['icon']" />
+                        <span>{{ $item['label'] }}</span>
+                        @if ($item['count'] > 0)
+                            <span class="ark-phone-bar__count" aria-label="{{ $item['count'] }} need attention">{{ $item['count'] }}</span>
+                        @endif
+                    </a>
+                @endif
+            @endforeach
+        </nav>
+        <script>
+            (() => {
+                const bar = document.querySelector('[data-ark-phone-bar]');
+                const viewport = window.visualViewport;
+                if (!bar || !viewport) return;
+                const sync = () => {
+                    const keyboard = window.innerHeight - viewport.height > 120;
+                    document.body.classList.toggle('ark-phone-keyboard', keyboard);
+                };
+                viewport.addEventListener('resize', sync);
+                viewport.addEventListener('scroll', sync);
+                sync();
+            })();
+        </script>
+    @endif
 </div>
 
 {{--
