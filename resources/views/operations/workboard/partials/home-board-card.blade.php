@@ -28,6 +28,12 @@
     $bayLabel = $repairOrder->shopBoardBayLabel();
     $techName = filled($row->technicianName) ? $row->technicianName : null;
     $techInitials = filled($surface->techInitials) ? $surface->techInitials : null;
+    if ($techInitials === null && $techName !== null) {
+        $techParts = preg_split('/\s+/', $techName) ?: [];
+        $techInitials = count($techParts) >= 2
+            ? strtoupper(substr($techParts[0], 0, 1).substr($techParts[1], 0, 1))
+            : strtoupper(substr($techName, 0, 2));
+    }
     $promiseLabel = filled($surface->promiseLabel) ? $surface->promiseLabel : null;
     $waitLabel = filled($surface->waitAgeLabel) ? $surface->waitAgeLabel : null;
     $followUp = $nextPresentation['kind'] === 'action' && strcasecmp((string) $nextPresentation['label'], 'Follow up') === 0;
