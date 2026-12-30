@@ -50,24 +50,42 @@
         </div>
     </div>
 
-    <div class="col-12 col-sm-6 col-md-4 col-lg-auto ark-job-board-toolbar-tech">
-        <label class="form-label visually-hidden" for="job-board-tech">Employee</label>
-        <select
-            id="job-board-tech"
-            name="tech"
-            class="form-select"
-            aria-label="Employee"
-            onchange="this.form.submit()"
-        >
-            <option value="">All Employees</option>
-            @foreach ($homeBoardTechnicians as $technician)
-                <option value="{{ $technician->id }}" @selected((string) $jobBoardListPage->techId === (string) $technician->id)>{{ $technician->name }}</option>
-            @endforeach
-        </select>
-    </div>
+    <button
+        type="button"
+        class="btn btn-outline-secondary ark-job-board-filter-toggle"
+        data-job-board-filter-toggle
+        aria-expanded="false"
+        aria-controls="job-board-filter-drawer"
+    >Filters</button>
 
-    <div class="col-auto ark-job-board-toolbar-search-btn">
-        <button type="submit" class="btn btn-outline-secondary">Search</button>
+    <div id="job-board-filter-drawer" class="ark-job-board-filter-drawer" data-job-board-filter-drawer>
+        <div class="ark-job-board-filter-drawer__head">
+            <strong>Filters</strong>
+            <button type="button" class="btn btn-ghost-secondary btn-sm" data-job-board-filter-close>Close</button>
+        </div>
+        <div class="col-12 col-sm-6 col-md-4 col-lg-auto ark-job-board-toolbar-tech">
+            <label class="form-label ark-job-board-filter-drawer__label" for="job-board-tech">Employee</label>
+            <select
+                id="job-board-tech"
+                name="tech"
+                class="form-select"
+                aria-label="Employee"
+                onchange="this.form.submit()"
+            >
+                <option value="">All Employees</option>
+                @foreach ($homeBoardTechnicians as $technician)
+                    <option value="{{ $technician->id }}" @selected((string) $jobBoardListPage->techId === (string) $technician->id)>{{ $technician->name }}</option>
+                @endforeach
+            </select>
+        </div>
+
+        <div class="col-auto ark-job-board-toolbar-search-btn">
+            <button type="submit" class="btn btn-outline-secondary">Search</button>
+        </div>
+
+        @if ($jobBoardListPage->hasFilters() || $jobBoardListPage->hasBoardWideFilters())
+            <a href="{{ route('operations.index') }}" class="btn btn-ghost-secondary" data-job-board-filter-clear>Clear Filters</a>
+        @endif
     </div>
 
     <div class="col-auto ark-job-board-toolbar-layout">

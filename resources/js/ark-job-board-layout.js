@@ -242,7 +242,30 @@ function initBoard(board) {
             });
         };
 
+        const syncStatusTabs = () => {
+            board.querySelectorAll('[data-job-board-status-tab]').forEach((tab) => {
+                if (!(tab instanceof HTMLElement)) {
+                    return;
+                }
+                const active = tab.getAttribute('data-job-board-status-tab') === columnSelect.value;
+                tab.classList.toggle('is-active', active);
+                tab.setAttribute('aria-selected', active ? 'true' : 'false');
+            });
+        };
+
+        board.querySelectorAll('[data-job-board-status-tab]').forEach((tab) => {
+            tab.addEventListener('click', () => {
+                const key = tab.getAttribute('data-job-board-status-tab');
+                if (!key || columnSelect.value === key) {
+                    return;
+                }
+                columnSelect.value = key;
+                columnSelect.dispatchEvent(new Event('change'));
+            });
+        });
+
         columnSelect.addEventListener('change', () => {
+            syncStatusTabs();
             syncKanbanActiveColumn();
             // Mobile swaps visibility in place — no scrollIntoView (avoids page jump).
             if (mobileColumnMq.matches) {
@@ -263,7 +286,31 @@ function initBoard(board) {
             mobileColumnMq.addListener(syncKanbanActiveColumn);
         }
 
+        syncStatusTabs();
         syncKanbanActiveColumn();
+    }
+
+    const filterToggle = board.querySelector('[data-job-board-filter-toggle]');
+    const filterDrawer = board.querySelector('[data-job-board-filter-drawer]');
+    if (filterToggle instanceof HTMLElement && filterDrawer instanceof HTMLElement) {
+        const phoneFilters = window.matchMedia('(max-width: 767.98px)');
+        const setFiltersOpen = (open) => {
+            const phone = phoneFilters.matches;
+            filterDrawer.classList.toggle('is-open', phone && open);
+            filterDrawer.hidden = phone && !open;
+            filterToggle.setAttribute('aria-expanded', phone && open ? 'true' : 'false');
+        };
+        filterToggle.addEventListener('click', () => {
+            setFiltersOpen(!filterDrawer.classList.contains('is-open'));
+        });
+        filterDrawer.querySelector('[data-job-board-filter-close]')?.addEventListener('click', () => {
+            setFiltersOpen(false);
+            filterToggle.focus();
+        });
+        if (typeof phoneFilters.addEventListener === 'function') {
+            phoneFilters.addEventListener('change', () => setFiltersOpen(false));
+        }
+        setFiltersOpen(false);
     }
 }
 
