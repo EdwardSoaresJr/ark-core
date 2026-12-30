@@ -2,6 +2,8 @@
     $mode = $settings->serviceOperationMode();
     $trucks = $serviceTrucks ?? collect();
     $blocks = $scheduleBlocks ?? collect();
+    $bays = $scheduleBays ?? collect();
+    $technicians = $scheduleTechnicians ?? collect();
 @endphp
 
 <form method="POST" action="{{ route('operations.settings.shop.service-operations.update') }}" class="mb-4" style="max-width: 40rem">
@@ -80,9 +82,24 @@
             <option value="technician">Technician</option>
         </select>
     </div>
-    <div class="col-sm-2">
-        <label class="form-label" for="block-resource-id">Resource id</label>
-        <input id="block-resource-id" name="resource_id" type="number" min="1" required class="form-control">
+    <div class="col-sm-3">
+        <label class="form-label" for="block-resource-id">Name</label>
+        <select id="block-resource-id" name="resource_id" required class="form-select">
+            <option value="">Choose a name</option>
+            @if ($mode->usesBays())
+                @foreach ($bays as $bay)
+                    <option value="{{ $bay->id }}" data-resource-type="bay">{{ $bay->displayLocation() }}</option>
+                @endforeach
+            @endif
+            @if ($mode->usesTrucks())
+                @foreach ($trucks as $truck)
+                    <option value="{{ $truck->id }}" data-resource-type="truck">{{ $truck->name }}</option>
+                @endforeach
+            @endif
+            @foreach ($technicians as $technician)
+                <option value="{{ $technician->id }}" data-resource-type="technician">{{ $technician->name }}</option>
+            @endforeach
+        </select>
     </div>
     <div class="col-sm-3">
         <label class="form-label" for="block-starts">Starts</label>
@@ -102,7 +119,7 @@
 </form>
 @forelse ($blocks as $block)
     <div class="d-flex justify-content-between align-items-center border rounded px-3 py-2 mb-2" style="max-width: 48rem">
-        <span>{{ $block->resource_type }} {{ $block->resource_id }} · {{ \App\Ark\Operations\Settings\ShopDisplayTimezone::format($block->starts_at, 'D g:ia') }} – {{ \App\Ark\Operations\Settings\ShopDisplayTimezone::format($block->ends_at, 'g:ia') }}@if ($block->reason) · {{ $block->reason }}@endif</span>
+        <span>{{ $block->resourceLabel() }} · {{ \App\Ark\Operations\Settings\ShopDisplayTimezone::format($block->starts_at, 'D g:ia') }} – {{ \App\Ark\Operations\Settings\ShopDisplayTimezone::format($block->ends_at, 'g:ia') }}@if ($block->reason) · {{ $block->reason }}@endif</span>
         <form method="POST" action="{{ route('operations.settings.shop.schedule-blocks.destroy', $block) }}">
             @csrf
             @method('DELETE')
@@ -112,3 +129,26 @@
 @empty
     <p class="text-secondary mb-0">No blocked time.</p>
 @endforelse
+<script>
+    (() => {
+        const type = document.getElementById('block-resource-type');
+        const name = document.getElementById('block-resource-id');
+        if (!type || !name) return;
+        const sync = () => {
+            const selected = type.value;
+            [...name.options].forEach((option) => {
+                if (!option.value) {
+                    option.hidden = false;
+                    return;
+                }
+                option.hidden = option.dataset.resourceType !== selected;
+            });
+            const current = name.selectedOptions[0];
+            if (current && current.value && current.dataset.resourceType !== selected) {
+                name.value = '';
+            }
+        };
+        type.addEventListener('change', sync);
+        sync();
+    })();
+</script>

@@ -2,6 +2,7 @@
 
 namespace App\Ark\Operations\Settings;
 
+use App\Ark\Operations\Appointments\AppointmentStaffOptions;
 use App\Ark\Operations\Scheduling\ScheduleBlock;
 use App\Ark\Operations\Scheduling\ServiceOperationMode;
 use App\Ark\Operations\Scheduling\ServiceTruck;
@@ -9,6 +10,7 @@ use App\Ark\Operations\Workstations\Workstation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class ServiceOperationsSettingsController
 {
@@ -93,6 +95,8 @@ class ServiceOperationsSettingsController
             'reason' => ['nullable', 'string', 'max:255'],
         ]);
 
+        $this->assertBlockResource((string) $data['resource_type'], (int) $data['resource_id']);
+
         ScheduleBlock::query()->create([
             'shop_settings_id' => ShopSettings::current()->id,
             'resource_type' => $data['resource_type'],
@@ -114,5 +118,30 @@ class ServiceOperationsSettingsController
         return redirect()
             ->route('operations.settings.shop.edit', ['section' => 'service-operations'])
             ->with('status', 'Blocked time removed.');
+    }
+
+    private function assertBlockResource(string $type, int $id): void
+    {
+        $mode = ShopSettings::current()->serviceOperationMode();
+        $exists = match ($type) {
+            'bay' => $mode->usesBays() && Workstation::query()
+                ->whereKey($id)
+                ->where('is_active', true)
+                ->where('accepts_scheduled_work', true)
+                ->exists(),
+            'truck' => $mode->usesTrucks() && ServiceTruck::query()
+                ->whereKey($id)
+                ->where('is_active', true)
+                ->exists(),
+            'technician' => app(AppointmentStaffOptions::class)->technicians()
+                ->contains(fn ($technician): bool => (int) $technician->id === $id),
+            default => false,
+        };
+
+        if (! $exists) {
+            throw ValidationException::withMessages([
+                'resource_id' => 'Choose a bay, truck, or technician by name.',
+            ]);
+        }
     }
 }

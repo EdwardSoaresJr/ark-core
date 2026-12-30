@@ -824,6 +824,8 @@
                             'settings' => $settings,
                             'serviceTrucks' => $serviceTrucks ?? collect(),
                             'scheduleBlocks' => $scheduleBlocks ?? collect(),
+                            'scheduleBays' => $scheduleBays ?? collect(),
+                            'scheduleTechnicians' => $scheduleTechnicians ?? collect(),
                         ])
                     </div>
                 </section>
