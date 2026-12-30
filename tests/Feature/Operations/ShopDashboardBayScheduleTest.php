@@ -190,6 +190,7 @@ test('attention shows the three most urgent repair orders', function (): void {
         ->get(route('operations.today'))
         ->assertOk()
         ->assertSee('View all '.$board['attention_total'])
+        ->assertSee('ark-shop-dashboard__attention-toggle', false)
         ->assertSee('id="ark-dashboard-setup"', false);
 
     $html = $this->actingAs($advisor)->get(route('operations.today'))->getContent();

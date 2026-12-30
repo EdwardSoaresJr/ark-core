@@ -507,6 +507,56 @@
     .ark-job-board-kanban-column-head {
         position: static;
         top: auto;
+        padding-block: 0.2rem;
+    }
+}
+
+@media (max-width: 700px) {
+    body:has([data-job-board]) .page-body {
+        margin-top: 0.25rem;
+    }
+
+    body:has([data-job-board]) .ark-page-context {
+        margin: 0.25rem 0.75rem 0;
+    }
+
+    [data-job-board] {
+        gap: 0.3rem;
+    }
+
+    [data-job-board-chrome] {
+        padding-top: 0.2rem;
+        padding-bottom: 0.2rem;
+        margin-top: 0;
+        margin-bottom: 0;
+    }
+
+    .ark-job-board-toolbar {
+        --ark-job-board-toolbar-gap: 0.22rem;
+        --bs-gutter-y: 0.22rem;
+    }
+
+    .ark-job-board-toolbar .form-control,
+    .ark-job-board-toolbar .form-select,
+    .ark-job-board-toolbar .btn,
+    .ark-job-board-layout-toggle {
+        min-height: 2.4rem;
+    }
+
+    [data-job-board-kanban-mobile-nav] {
+        flex-wrap: nowrap !important;
+        margin-bottom: 0.2rem !important;
+        gap: 0.35rem !important;
+    }
+
+    [data-job-board-kanban-mobile-nav] .form-select {
+        flex: 1 1 auto;
+        min-width: 0;
+        min-height: 2.4rem;
+    }
+
+    [data-job-board-kanban-summary] {
+        margin-bottom: 0.2rem !important;
     }
 }
 
