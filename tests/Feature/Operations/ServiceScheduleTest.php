@@ -3,6 +3,8 @@
 use App\Ark\Operations\Appointments\Appointment;
 use App\Ark\Operations\Appointments\AppointmentConflictDetector;
 use App\Ark\Operations\Appointments\AppointmentStatus;
+use App\Ark\Operations\Appointments\OperationalCapacityProjection;
+use App\Ark\Operations\Appointments\SchedulingCapacityCalculator;
 use App\Ark\Operations\Appointments\SchedulingHours;
 use App\Ark\Operations\Appointments\SchedulingWorkspaceProjection;
 use App\Ark\Operations\Appointments\WeekAllocate;
@@ -285,7 +287,9 @@ test('fleet day and week views show truck lanes and keep unassigned work visible
         ->and(collect($week['allocate_options'])->pluck('label')->all())->toBe(['By day', 'Technicians', 'Trucks'])
         ->and(collect($week['week_allocation']['rows'])->pluck('label')->all())->toContain('Unassigned', 'Truck 1')
         ->and(collect($week['week_allocation']['rows'])->firstWhere('label', 'Truck 1')['week_count'])->toBe(1)
-        ->and(collect($week['week_allocation']['rows'])->firstWhere('label', 'Unassigned')['week_count'])->toBe(1);
+        ->and(collect($week['week_allocation']['rows'])->firstWhere('label', 'Truck 1')['labor_hours'])->toBe(1.0)
+        ->and(collect($week['week_allocation']['rows'])->firstWhere('label', 'Unassigned')['week_count'])->toBe(1)
+        ->and(collect($week['week_allocation']['rows'])->firstWhere('label', 'Unassigned')['labor_hours'])->toBe(1.0);
 
     $this->actingAs($advisor)
         ->get(route('operations.appointments.index', ['day' => '2026-09-15', 'view' => 'week', 'allocate' => 'truck']))
@@ -465,4 +469,119 @@ test('two-bay and three-bay shops keep every bay on the dashboard', function ():
     $three = app(TodayProjectionBuilder::class)->forUser($advisor)->todayBoard;
     expect($three['bays']['configured'])->toBe(3)
         ->and(collect($three['bays']['rows'])->pluck('name')->all())->toBe(['Bay 1', 'Bay 2', 'Bay 3']);
+});
+
+test('a fleet with trucks has a capacity figure and the dashboard lists the same appointments as the day board', function (): void {
+    $advisor = actingAsLearnCurrentAdvisor();
+    ShopSettings::current()->update(['service_operation_mode' => ServiceOperationMode::Fleet->value]);
+    ShopSettings::forgetCurrent();
+
+    $truck = ServiceTruck::query()->create([
+        'shop_settings_id' => ShopSettings::current()->id,
+        'name' => 'Truck 1',
+        'is_active' => true,
+        'accepts_scheduled_work' => true,
+    ]);
+    ServiceTruck::query()->create([
+        'shop_settings_id' => ShopSettings::current()->id,
+        'name' => 'Truck 2',
+        'is_active' => true,
+        'accepts_scheduled_work' => true,
+    ]);
+    $assigned = serviceScheduleCustomer('5550103021');
+    $open = serviceScheduleCustomer('5550103022');
+    Appointment::query()->create([
+        'customer_id' => $assigned->id,
+        'created_by_user_id' => $advisor->id,
+        'service_truck_id' => $truck->id,
+        'starts_at' => ShopDisplayTimezone::parseLocal('2026-09-15 09:00')->utc(),
+        'ends_at' => ShopDisplayTimezone::parseLocal('2026-09-15 10:00')->utc(),
+        'concern' => 'Fleet brakes',
+        'status' => AppointmentStatus::Scheduled,
+    ]);
+    Appointment::query()->create([
+        'customer_id' => $open->id,
+        'created_by_user_id' => $advisor->id,
+        'starts_at' => ShopDisplayTimezone::parseLocal('2026-09-15 11:00')->utc(),
+        'ends_at' => ShopDisplayTimezone::parseLocal('2026-09-15 12:00')->utc(),
+        'concern' => 'Unassigned fleet stop',
+        'status' => AppointmentStatus::Scheduled,
+    ]);
+
+    $snapshot = app(SchedulingCapacityCalculator::class)->forDay(Carbon::parse('2026-09-15', 'America/Denver'));
+    $rail = app(OperationalCapacityProjection::class)->resolve(Carbon::parse('2026-09-15', 'America/Denver'), 'day');
+    $day = app(SchedulingWorkspaceProjection::class)->resolve(
+        Carbon::parse('2026-09-15', 'America/Denver'),
+        'day',
+        'agenda',
+        $advisor,
+    );
+    $board = app(TodayProjectionBuilder::class)->forUser($advisor)->todayBoard;
+
+    expect($snapshot->available)->toBeTrue()
+        ->and($snapshot->baseCapacityHours)->toBe(18.0)
+        ->and($snapshot->basisUsed)->toBe('trucks')
+        ->and($rail['shop']['available'])->toBeTrue()
+        ->and($rail['warnings'])->toBeEmpty()
+        ->and(collect($day['cards'])->pluck('concern')->all())->toBe(['Fleet brakes', 'Unassigned fleet stop'])
+        ->and(collect($board['appointments'])->pluck('service')->all())->toBe(['Fleet brakes', 'Unassigned fleet stop'])
+        ->and(collect($board['service_schedule']['trucks'])->firstWhere('name', 'Truck 1')['stops'])->toHaveCount(1);
+
+    $this->actingAs($advisor)
+        ->get(route('operations.today'))
+        ->assertOk()
+        ->assertSee('Fleet brakes')
+        ->assertSee('Unassigned fleet stop')
+        ->assertDontSee('No appointments are scheduled today.');
+
+    $this->actingAs($advisor)
+        ->get(route('operations.appointments.index', ['day' => '2026-09-15', 'view' => 'day']))
+        ->assertOk()
+        ->assertSee('18 hrs', false)
+        ->assertDontSee('Capacity unavailable');
+});
+
+test('a truck shop with no trucks or technicians names what capacity is missing', function (): void {
+    actingAsLearnCurrentAdvisor();
+    ShopSettings::current()->update(['service_operation_mode' => ServiceOperationMode::SoloMobile->value]);
+    ShopSettings::forgetCurrent();
+
+    $rail = app(OperationalCapacityProjection::class)->resolve(Carbon::parse('2026-09-15', 'America/Denver'), 'day');
+
+    expect($rail['shop']['available'])->toBeFalse()
+        ->and($rail['warnings'][0] ?? '')->toContain('add trucks or technicians');
+});
+
+test('a two-bay dashboard lists the same appointment as the day board', function (): void {
+    $advisor = actingAsLearnCurrentAdvisor();
+    Workstation::query()->update(['accepts_scheduled_work' => false]);
+    $bay = serviceScheduleBay('Bay 1');
+    serviceScheduleBay('Bay 2');
+    $customer = serviceScheduleCustomer('5550103023');
+    Appointment::query()->create([
+        'customer_id' => $customer->id,
+        'created_by_user_id' => $advisor->id,
+        'workstation_id' => $bay->id,
+        'starts_at' => ShopDisplayTimezone::parseLocal('2026-09-15 09:00')->utc(),
+        'ends_at' => ShopDisplayTimezone::parseLocal('2026-09-15 10:00')->utc(),
+        'concern' => 'Bay 1 brakes',
+        'status' => AppointmentStatus::Scheduled,
+    ]);
+
+    $day = app(SchedulingWorkspaceProjection::class)->resolve(
+        Carbon::parse('2026-09-15', 'America/Denver'),
+        'day',
+        'agenda',
+        $advisor,
+    );
+    $board = app(TodayProjectionBuilder::class)->forUser($advisor)->todayBoard;
+
+    expect(collect($day['cards'])->pluck('concern')->all())->toBe(['Bay 1 brakes'])
+        ->and(collect($board['appointments'])->pluck('service')->all())->toBe(['Bay 1 brakes']);
+
+    $this->actingAs($advisor)
+        ->get(route('operations.today'))
+        ->assertOk()
+        ->assertSee('Bay 1 brakes')
+        ->assertDontSee('No appointments are scheduled today.');
 });

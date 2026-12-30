@@ -110,7 +110,7 @@ final class OperationalCapacityProjection
             technicianCapacityHours: null,
             bayCapacityHours: null,
             basisUsed: $weekSnapshot->basisUsed,
-            unavailableReason: $aggregateAvailable ? null : 'Capacity unavailable',
+            unavailableReason: $aggregateAvailable ? null : ($weekSnapshot->unavailableReason ?? 'Capacity unavailable'),
         );
 
         return [
@@ -161,8 +161,10 @@ final class OperationalCapacityProjection
     private function shopWarnings(SchedulingCapacitySnapshot $snapshot): array
     {
         if (! $snapshot->available) {
+            $reason = $snapshot->unavailableReason ?? 'Capacity unavailable';
+
             return [
-                'Capacity unavailable. Appointments can still be scheduled.',
+                rtrim($reason, '.').'. Appointments can still be scheduled.',
             ];
         }
 
@@ -184,7 +186,9 @@ final class OperationalCapacityProjection
     private function statusCopy(SchedulingCapacitySnapshot $snapshot): string
     {
         if (! $snapshot->available) {
-            return 'Capacity unavailable. Appointments can still be scheduled.';
+            $reason = $snapshot->unavailableReason ?? 'Capacity unavailable';
+
+            return rtrim($reason, '.').'. Appointments can still be scheduled.';
         }
 
         if ($snapshot->isBeyondTarget()) {
