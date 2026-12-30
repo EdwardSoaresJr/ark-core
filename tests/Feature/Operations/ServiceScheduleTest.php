@@ -399,6 +399,20 @@ test('appointments can be created rescheduled and canceled, overlap is refused, 
     expect($appointment->service_truck_id)->toBe($truck->id);
 
     $this->actingAs($advisor)
+        ->post(route('operations.appointments.store'), [
+            'customer_id' => $customer->id,
+            'advisor_user_id' => $advisor->id,
+            'service_truck_id' => $truck->id,
+            'starts_date' => '2026-09-15',
+            'starts_time' => '14:00',
+            'duration_minutes' => 30,
+            'concern' => 'Afternoon mobile stop',
+        ])
+        ->assertRedirect();
+
+    expect(Appointment::query()->count())->toBe(2);
+
+    $this->actingAs($advisor)
         ->patch(route('operations.appointments.update', $appointment), [
             'customer_id' => $customer->id,
             'service_truck_id' => $truck->id,

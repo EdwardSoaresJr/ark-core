@@ -22,8 +22,8 @@ final class AppointmentScheduleGuard
      */
     public function assertSchedulable(array $data, ?Appointment $existing = null): array
     {
-        $startsAt = ShopDisplayTimezone::parseLocal((string) $data['starts_at']);
-        $endsAt = ShopDisplayTimezone::parseLocal((string) $data['ends_at']);
+        $startsAt = $this->localInstant($data['starts_at'] ?? null);
+        $endsAt = $this->localInstant($data['ends_at'] ?? null);
 
         $technicianUserId = isset($data['technician_user_id'])
             ? (int) $data['technician_user_id']
@@ -213,6 +213,15 @@ final class AppointmentScheduleGuard
         throw ValidationException::withMessages([
             'workstation_id' => 'Choose a bay that is on the schedule, or leave Unassigned.',
         ]);
+    }
+
+    private function localInstant(mixed $value): CarbonInterface
+    {
+        if ($value instanceof CarbonInterface) {
+            return ShopDisplayTimezone::present($value);
+        }
+
+        return ShopDisplayTimezone::parseLocal((string) $value);
     }
 
     private function assertWithinHours(
