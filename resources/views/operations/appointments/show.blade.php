@@ -148,6 +148,9 @@
                     @if (! $appointment->repair_order_id && $appointment->status === App\Ark\Operations\Appointments\AppointmentStatus::Arrived)
                         <div class="small text-secondary mt-2">Customer arrived. Use Check In to open the repair order.</div>
                     @endif
+                    @if ($appointment->repair_order_id && ! $visitConcern)
+                        <div class="small text-secondary mt-2" data-appointment-no-job>This repair order has no job yet. Open RO to add work.</div>
+                    @endif
                 </div>
             </div>
 
@@ -244,6 +247,8 @@
                                 <a href="{{ route('operations.repair-orders.show', $appointment->repairOrder) }}" class="btn btn-sm">Open RO</a>
                                 @if ($visitConcern)
                                     <a href="{{ route('operations.repair-orders.jobs.show', [$appointment->repairOrder, $visitConcern]) }}" class="btn btn-sm">View job</a>
+                                @else
+                                    <span class="small text-secondary" data-appointment-no-job>This repair order has no job yet. Open RO to add work.</span>
                                 @endif
                             </div>
                             <form method="POST" action="{{ route('operations.appointments.status', $appointment) }}">

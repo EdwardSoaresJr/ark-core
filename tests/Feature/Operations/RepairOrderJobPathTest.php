@@ -428,6 +428,33 @@ it('completes a linked service visit from the job and appointment without closin
         ->and($repairOrder->fresh()->isTerminal())->toBeFalse();
 });
 
+it('keeps Open RO on a linked visit when the repair order has no job yet', function () {
+    \App\Ark\Operations\Settings\ShopSettings::current()->update(['appointments_enabled' => true]);
+    \App\Ark\Operations\Settings\ShopSettings::forgetCurrent();
+
+    $repairOrder = workspaceTabRepairOrder(false);
+    $repairOrder->concerns()->delete();
+    $repairOrder->refresh();
+    $appointment = \App\Ark\Operations\Appointments\Appointment::query()->create([
+        'customer_id' => $repairOrder->customer_id,
+        'vehicle_id' => $repairOrder->vehicle_id,
+        'repair_order_id' => $repairOrder->id,
+        'created_by_user_id' => $this->admin->id,
+        'starts_at' => now()->addHour(),
+        'ends_at' => now()->addHours(2),
+        'concern' => 'Visit without a job yet',
+        'status' => \App\Ark\Operations\Appointments\AppointmentStatus::Arrived,
+    ]);
+
+    $this->get(route('operations.appointments.show', $appointment))
+        ->assertOk()
+        ->assertSee('Open RO')
+        ->assertSee('This repair order has no job yet. Open RO to add work.')
+        ->assertDontSee('data-appointment-view-job', false);
+
+    expect($repairOrder->concerns()->count())->toBe(0);
+});
+
 it('rejects a job that belongs to another repair order', function () {
     $repairOrder = jobPathRepairOrder();
     $other = workspaceTabRepairOrder();
