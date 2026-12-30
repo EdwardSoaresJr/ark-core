@@ -32,6 +32,9 @@ use App\Ark\Runtime\Authorization\DevRolePretend;
         request(),
         \App\Ark\Operations\Communications\CommunicationsInbox::url(),
     );
+    $phoneBar = auth()->user()
+        ? StaffNavigation::phoneBar($navSections, $commsNavCount)
+        : [];
     $commsNavSummary = is_array($commsNavPressure['summary'] ?? null) ? $commsNavPressure['summary'] : [];
     $commsNavPressureClass = $commsNavCount > 0
         ? match (true) {

@@ -143,6 +143,83 @@ final class StaffNavigation
     }
 
     /**
+     * Phone bar destinations taken from the same visible staff navigation. More is always present and opens that menu.
+     *
+     * @param  list<array{label: ?string, items: list<array{key: string, label: string, url: string, icon: string, active: bool, live_count: bool}>}>  $sections
+     * @return list<array{key: string, label: string, url: ?string, icon: string, active: bool, count: int, menu: bool}>
+     */
+    public static function phoneBar(array $sections, int $inboxCount): array
+    {
+        $byKey = [];
+
+        foreach ($sections as $section) {
+            foreach ($section['items'] as $item) {
+                $byKey[$item['key']] = $item;
+            }
+        }
+
+        $items = [];
+
+        if (isset($byKey['dashboard'])) {
+            $items[] = self::phoneItem('dashboard', 'Dashboard', 'dashboard', $byKey['dashboard']);
+        }
+
+        $board = $byKey['job-board'] ?? $byKey['workboard'] ?? null;
+
+        if ($board !== null) {
+            $items[] = self::phoneItem('shop-board', 'Shop Board', 'car', $board);
+        }
+
+        if (isset($byKey['schedule'])) {
+            $items[] = self::phoneItem('schedule', 'Schedule', 'calendar', $byKey['schedule']);
+        }
+
+        if (isset($byKey['communications'])) {
+            $inbox = self::phoneItem('inbox', 'Inbox', 'mail', $byKey['communications']);
+            $inbox['count'] = max(0, $inboxCount);
+            $items[] = $inbox;
+        }
+
+        $primaryActive = false;
+
+        foreach ($items as $item) {
+            if ($item['active']) {
+                $primaryActive = true;
+                break;
+            }
+        }
+
+        $items[] = [
+            'key' => 'more',
+            'label' => 'More',
+            'url' => null,
+            'icon' => 'dots',
+            'active' => ! $primaryActive,
+            'count' => 0,
+            'menu' => true,
+        ];
+
+        return $items;
+    }
+
+    /**
+     * @param  array{url: string, active: bool}  $source
+     * @return array{key: string, label: string, url: string, icon: string, active: bool, count: int, menu: bool}
+     */
+    private static function phoneItem(string $key, string $label, string $icon, array $source): array
+    {
+        return [
+            'key' => $key,
+            'label' => $label,
+            'url' => $source['url'],
+            'icon' => $icon,
+            'active' => $source['active'],
+            'count' => 0,
+            'menu' => false,
+        ];
+    }
+
+    /**
      * Account menu entries in display order. `kind` tells the shell how to render the entry: a link (`url`), a form
      * that posts to `url`, or a client action handled by the shell's scripts.
      *

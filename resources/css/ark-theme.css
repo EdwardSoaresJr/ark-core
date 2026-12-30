@@ -744,13 +744,144 @@ body:has(.ark-shop-dashboard) .btn-primary {
 }
 
 @media (max-width: 700px) {
-    .ark-shop-dashboard__cards,
+    .ark-shop-dashboard {
+        gap: 0.35rem;
+    }
+
+    .ark-shop-dashboard__header {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 0.35rem 0.5rem;
+    }
+
+    .ark-shop-dashboard__title {
+        font-size: 1.45rem;
+    }
+
+    .ark-shop-dashboard__actions {
+        display: contents;
+    }
+
+    .ark-shop-dashboard__actions .btn:nth-child(1) {
+        grid-column: 1;
+        grid-row: 2;
+        width: 100%;
+        justify-content: center;
+    }
+
+    .ark-shop-dashboard__actions .btn:nth-child(2) {
+        grid-column: 2;
+        grid-row: 2;
+        width: 100%;
+        justify-content: center;
+    }
+
+    .ark-shop-dashboard__actions .btn-primary {
+        grid-column: 2;
+        grid-row: 1;
+        width: auto;
+        min-height: 2.5rem;
+        padding: 0.3rem 0.7rem;
+        font-size: 0.95rem;
+    }
+
+    .ark-shop-dashboard__tabs {
+        margin-bottom: 0.15rem !important;
+    }
+
+    .ark-shop-dashboard__cards {
+        grid-template-columns: 1fr 1fr;
+        gap: 0.45rem;
+    }
+
+    .ark-shop-dashboard__card {
+        gap: 0.4rem;
+        min-height: 0;
+        padding: 0.5rem 0.5rem 0.45rem;
+        align-items: flex-start;
+    }
+
+    .ark-shop-dashboard__card-icon {
+        width: 1.85rem;
+        height: 1.85rem;
+        border-radius: 0.45rem;
+    }
+
+    .ark-shop-dashboard__card-icon .icon {
+        width: 1.05rem;
+        height: 1.05rem;
+    }
+
+    .ark-shop-dashboard__card-title {
+        font-size: 0.78rem;
+        line-height: 1.2;
+    }
+
+    .ark-shop-dashboard__card-money {
+        font-size: 1.05rem;
+        letter-spacing: -0.02em;
+    }
+
+    .ark-shop-dashboard__card-count {
+        font-size: 0.75rem;
+    }
+
     .ark-shop-dashboard__split,
-    .ark-shop-dashboard__bay,
-    .ark-shop-dashboard__attention {
+    .ark-shop-dashboard__bay {
         grid-template-columns: 1fr;
+    }
+
+    .ark-shop-dashboard__attention {
+        grid-template-columns: auto minmax(0, 1fr) auto;
         flex: none;
         min-height: 0;
+        gap: 0.45rem;
+        align-items: center;
+        padding-top: 0.4rem;
+        padding-bottom: 0.4rem;
+    }
+
+    .ark-shop-dashboard__attention .ark-shop-dashboard__mark {
+        width: 2rem;
+        height: 2rem;
+    }
+
+    .ark-shop-dashboard__attention a.fw-semibold {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
+        font-size: 0.9rem !important;
+        line-height: 1.2;
+    }
+
+    .ark-shop-dashboard__attention .text-secondary {
+        font-size: 0.78rem;
+    }
+
+    .ark-shop-dashboard__attention .btn {
+        min-height: 2.15rem;
+        padding: 0.25rem 0.5rem;
+        font-size: 0.78rem;
+    }
+
+    .ark-shop-dashboard__panel .card-header {
+        padding-top: 0.45rem;
+        padding-bottom: 0.45rem;
+    }
+
+    .ark-shop-dashboard__panel .card-body {
+        padding: 0.4rem 0.7rem 0.45rem;
+    }
+
+    .ark-shop-dashboard__bay {
+        margin-bottom: 0.15rem;
+    }
+
+    .ark-shop-dashboard__bay-caption {
+        margin-bottom: 0.1rem;
+        font-size: 0.8rem;
     }
 
     .ark-shop-dashboard__split > [aria-label="Needs attention"] .list-group {
@@ -775,23 +906,7 @@ body:has(.ark-shop-dashboard) .btn-primary {
     }
 
     .ark-shop-dashboard__header {
-        flex-direction: column;
-    }
-
-    .ark-shop-dashboard__actions {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        width: 100%;
-        justify-content: stretch;
-    }
-
-    .ark-shop-dashboard__actions .btn {
-        width: 100%;
-        justify-content: center;
-    }
-
-    .ark-shop-dashboard__actions .btn-primary {
-        grid-column: 1 / -1;
+        flex-direction: row;
     }
 
     .ark-shop-dashboard__setup {
@@ -851,7 +966,7 @@ body:has(.ark-shop-dashboard) .btn-primary {
 
     .ark-shop-dashboard__appointments .table tr.ark-shop-dashboard__appt {
         margin: 0;
-        padding: 0.65rem 0;
+        padding: 0.4rem 0;
         border: 0;
         border-bottom: 1px solid #cbd5e1;
         border-radius: 0;
@@ -868,7 +983,7 @@ body:has(.ark-shop-dashboard) .btn-primary {
         grid-template-columns: 6.6rem minmax(0, 1fr);
         gap: 0.45rem;
         align-items: start;
-        padding: 0.18rem 0;
+        padding: 0.08rem 0;
         white-space: normal;
         overflow-wrap: anywhere;
         min-width: 0;
@@ -894,4 +1009,115 @@ body:has(.ark-shop-dashboard) .btn-primary {
         display: none;
     }
 
+}
+
+.ark-phone-bar {
+    display: none;
+}
+
+@media (max-width: 700px) {
+    :root {
+        --ark-phone-bar-height: 3.65rem;
+        --ark-phone-bar-offset: calc(var(--ark-phone-bar-height) + env(safe-area-inset-bottom, 0px));
+    }
+
+    body:has([data-ark-phone-bar]) {
+        --ark-phone-bar-offset: calc(var(--ark-phone-bar-height) + env(safe-area-inset-bottom, 0px));
+    }
+
+    body.ark-phone-keyboard {
+        --ark-phone-bar-offset: 0px;
+    }
+
+    .ark-phone-bar {
+        position: fixed;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 1010;
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: 1fr;
+        min-height: var(--ark-phone-bar-height);
+        padding: 0.2rem 0.15rem calc(0.2rem + env(safe-area-inset-bottom, 0px));
+        border-top: 1px solid #cbd5e1;
+        background: #fff;
+    }
+
+    body.ark-phone-keyboard .ark-phone-bar {
+        display: none;
+    }
+
+    .ark-phone-bar__item {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.1rem;
+        min-height: 3rem;
+        min-width: 2.75rem;
+        padding: 0.2rem 0.1rem;
+        border: 0;
+        background: transparent;
+        color: #334155;
+        font-size: 0.68rem;
+        font-weight: 700;
+        line-height: 1.1;
+        text-decoration: none;
+    }
+
+    .ark-phone-bar__item .icon {
+        width: 1.35rem;
+        height: 1.35rem;
+    }
+
+    .ark-phone-bar__item.is-current {
+        color: var(--ark-primary);
+    }
+
+    .ark-phone-bar__count {
+        position: absolute;
+        top: 0.05rem;
+        right: calc(50% - 1.15rem);
+        min-width: 1.05rem;
+        padding: 0 0.22rem;
+        border-radius: 999px;
+        background: #9f1239;
+        color: #fff;
+        font-size: 0.65rem;
+        line-height: 1.05rem;
+        text-align: center;
+    }
+
+    body:has([data-ark-phone-bar]) .page-wrapper {
+        padding-bottom: var(--ark-phone-bar-offset);
+    }
+
+    body:has([data-ark-phone-bar]) #ark-sidebar-menu {
+        padding-bottom: var(--ark-phone-bar-offset);
+    }
+
+    body:has([data-ark-phone-bar]) #ark-sidebar-menu.show,
+    body:has([data-ark-phone-bar]) #ark-sidebar-menu.collapsing {
+        max-height: calc(100dvh - var(--ark-topbar-height));
+        overflow-y: auto;
+    }
+
+    body:has([data-ark-phone-bar]) .page:has(.ark-split) {
+        height: calc(var(--ark-viewport-height, 100dvh) - var(--ark-phone-bar-offset));
+    }
+
+    body:has([data-ark-phone-bar]) [data-ro-orientation-header] {
+        bottom: var(--ark-phone-bar-offset);
+    }
+
+    body:has([data-ark-phone-bar]):has([data-ro-orientation-header]) .page-body {
+        padding-bottom: calc(var(--ops-ro-dock-reserve) + var(--ark-phone-bar-offset));
+    }
+
+    body:has([data-ark-phone-bar]) .modal-footer,
+    body:has([data-ark-phone-bar]) .ark-ro-footer-sheet {
+        padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+    }
 }

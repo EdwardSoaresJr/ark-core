@@ -344,3 +344,30 @@ test('advisors and technicians see the repair order board under one name', funct
         ->and($technician)->not->toHaveKey('work-queues')
         ->and($advisor['work-queues'])->toBe('Attention');
 });
+
+test('the phone bar keeps permitted destinations and the inbox count', function (): void {
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $technician = User::factory()->create()->assignRole(ArkRole::Technician->value);
+
+    $advisorBar = StaffNavigation::phoneBar(
+        StaffNavigation::sections($advisor, requestFor(route('operations.today')), 'https://shop.test/inbox'),
+        5,
+    );
+    $technicianBar = StaffNavigation::phoneBar(
+        StaffNavigation::sections($technician, requestFor(route('operations.settings.shop.edit')), 'https://shop.test/inbox'),
+        5,
+    );
+
+    expect(array_column($advisorBar, 'label'))->toBe(['Dashboard', 'Shop Board', 'Schedule', 'Inbox', 'More'])
+        ->and($advisorBar[0]['active'])->toBeTrue()
+        ->and($advisorBar[3]['count'])->toBe(5)
+        ->and(array_column($technicianBar, 'label'))->toBe(['Dashboard', 'Shop Board', 'More'])
+        ->and($technicianBar[2]['active'])->toBeTrue();
+
+    $this->actingAs($advisor);
+    $html = Blade::render('<x-operations.app ui="tabler">body</x-operations.app>');
+
+    expect($html)->toContain('data-ark-phone-bar')
+        ->toContain('>Dashboard</span>')
+        ->toContain('>More</span>');
+});
