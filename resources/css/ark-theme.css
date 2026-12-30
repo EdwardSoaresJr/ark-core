@@ -1447,4 +1447,21 @@ body:has(.ark-shop-dashboard) .btn-primary {
     .ark-shop-dashboard__tabs {
         margin-bottom: 0.05rem !important;
     }
+
+    .ark-ro-job .card-header {
+        flex-wrap: wrap;
+        gap: 0.35rem;
+    }
+
+    .ark-ro-job .list-group-item {
+        align-items: flex-start;
+    }
+
+    .ark-ro-phone-jobs {
+        display: block;
+    }
+}
+
+.ark-ro-phone-jobs {
+    display: none;
 }

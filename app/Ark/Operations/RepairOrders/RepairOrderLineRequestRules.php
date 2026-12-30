@@ -51,6 +51,8 @@ final class RepairOrderLineRequestRules
             ...FinancialTreatment::validationRules($request),
         ];
 
+        $rules['return_to'] = ['nullable', Rule::in(['job'])];
+
         if ($forUpdate) {
             $rules['return_mode'] = ['nullable', Rule::in(['review'])];
         } else {

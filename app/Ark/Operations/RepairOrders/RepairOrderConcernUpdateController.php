@@ -26,9 +26,11 @@ class RepairOrderConcernUpdateController
             'recommendation_intent' => ['nullable', Rule::enum(RecommendationIntent::class)],
             'recommendation_posture' => ['nullable', Rule::in(['must_do', 'should_do', 'could_do', 'information_only'])],
             'return_mode' => ['nullable', Rule::in(['review'])],
+            'return_to' => ['nullable', Rule::in(['job'])],
         ]);
 
-        unset($data['return_mode']);
+        $returnTo = $data['return_to'] ?? null;
+        unset($data['return_mode'], $data['return_to']);
 
         if ($request->exists('recommendation_posture')) {
             $posture = (string) ($data['recommendation_posture'] ?? '');
@@ -49,6 +51,12 @@ class RepairOrderConcernUpdateController
         $documents->markDirtyForRepairOrder($repairOrder);
 
         $this->recordRepairOrderEstimateMutation($repairOrder, $request->user());
+
+        if ($returnTo === 'job') {
+            return redirect()
+                ->route('operations.repair-orders.jobs.show', [$repairOrder, $concern])
+                ->with('status', 'Saved');
+        }
 
         return redirect()
             ->route('operations.repair-orders.show', $repairOrder)

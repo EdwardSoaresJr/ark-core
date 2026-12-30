@@ -604,9 +604,7 @@
                 </x-slot:meta>
             @endunless
             <x-slot:actions>
-                @if ($repairOrder->status->isIntake())
-                    <x-tabler.page-action :href="route('operations.index')" icon="arrow-left" label="Shop Board" />
-                @endif
+                <x-tabler.page-action :href="route('operations.index')" icon="arrow-left" label="Shop Board" />
                 @include('operations.repair-orders.partials.repair-order-visit-actions', $visitCommands)
             </x-slot:actions>
             <div x-show="partstechCatalogOpening || partstechPullLoading" x-cloak role="status" aria-live="polite">
@@ -845,6 +843,28 @@
                                 $concernBillingOptions,
                             );
                         @endphp
+                        <div class="ark-ro-phone-jobs mb-3" data-ro-phone-jobs>
+                            <div class="card">
+                                <div class="card-header">
+                                    <h2 class="card-title">Jobs</h2>
+                                </div>
+                                <div class="list-group list-group-flush">
+                                    @forelse ($worksheetConcerns as $phoneConcern)
+                                        <a href="{{ route('operations.repair-orders.jobs.show', [$repairOrder, $phoneConcern]) }}" class="list-group-item list-group-item-action" data-view-job="{{ $phoneConcern->id }}">
+                                            <div class="d-flex justify-content-between gap-3">
+                                                <div>
+                                                    <div class="fw-medium">{{ $phoneConcern->summary }}</div>
+                                                    <div class="small text-secondary">{{ $phoneConcern->disposition?->label() ?? 'Draft' }}</div>
+                                                </div>
+                                                <div class="text-nowrap">{{ $totals->format($totals->concernSubtotalCents($phoneConcern->id)) }}</div>
+                                            </div>
+                                        </a>
+                                    @empty
+                                        <div class="list-group-item text-secondary">No jobs on this repair order.</div>
+                                    @endforelse
+                                </div>
+                            </div>
+                        </div>
                         {{-- Worksheet continuity places new concern sections by this parent's id, so they stay its direct children. --}}
                         <div id="worksheet-concerns" class="d-flex flex-column gap-3">
                         @forelse ($worksheetConcerns as $concern)
@@ -885,8 +905,13 @@
                                             'showDecision' => $isTerminal,
                                         ])
                                     </x-slot:status>
+                                    <x-slot:toolbar>
+                                            <a
+                                                href="{{ route('operations.repair-orders.jobs.show', [$repairOrder, $concern]) }}"
+                                                class="btn btn-sm"
+                                                data-view-job="{{ $concern->id }}"
+                                            >View job</a>
                                     @unless ($isTerminal)
-                                        <x-slot:toolbar>
                                             @include('operations.repair-orders.partials.repair-order-concern-scope-settings', [
                                                 'repairOrder' => $repairOrder,
                                                 'concern' => $concern,
@@ -901,8 +926,8 @@
                                                 'concernBillingPresentations' => $concernBillingPresentations,
                                                 'canAuthorRepairOrder' => $canAuthorRepairOrder,
                                             ])
-                                        </x-slot:toolbar>
                                     @endunless
+                                    </x-slot:toolbar>
                                 </x-operations.scope-header>
 
                                 @include('operations.repair-orders.partials.repair-order-concern-narrative-card', [

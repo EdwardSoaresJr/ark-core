@@ -43,6 +43,9 @@
                                         {{ $concern['status_label'] ?? $concern['disposition_label'] }}
                                     </span>
                                 </div>
+                                @if (! empty($concern['id']))
+                                    <a href="{{ route('operations.repair-orders.jobs.show', [$repairOrder, $concern['id']]) }}" class="btn btn-sm mt-2" data-view-job="{{ $concern['id'] }}">View job</a>
+                                @endif
                                 @if (! empty($concern['latest_update']))
                                     <div class="subheader mt-2">Update</div>
                                     <div style="white-space: pre-wrap">{{ $concern['latest_update'] }}</div>

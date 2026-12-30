@@ -117,11 +117,13 @@
 @else
     <x-operations.app title="Vehicle Inspection - RO #{{ $repairOrder->repair_order_id }}" ui="tabler">
         <x-tabler.page layout="focused" pretitle="Vehicle Inspection" :title="$vehicleTitle">
-            @if ($isPointWalk)
-                <x-slot:actions>
+            <x-slot:actions>
+                @if ($isPointWalk)
                     <x-tabler.page-action :href="$sectionsUrl" icon="arrow-left" label="Back to Sections" data-inspection-sections-back />
-                </x-slot:actions>
-            @endif
+                @endif
+                <x-tabler.page-action :href="route('operations.repair-orders.show', $repairOrder)" icon="arrow-left" label="RO #{{ $repairOrder->repair_order_id }}" />
+                <x-tabler.page-action :href="route('operations.index')" icon="arrow-left" label="Shop Board" />
+            </x-slot:actions>
 
             <div class="d-flex flex-column gap-3" data-inspection-surface="standard">
                 <div class="text-secondary fw-medium">

@@ -1,0 +1,204 @@
+<?php
+
+use App\Ark\Operations\RepairOrders\RepairOrder;
+use App\Ark\Operations\RepairOrders\RepairOrderConcern;
+use App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition;
+use App\Ark\Operations\RepairOrders\RepairOrderLine;
+use App\Ark\Operations\RepairOrders\RepairOrderLineType;
+use App\Ark\Operations\RepairOrders\RepairOrderStatus;
+use App\Ark\Runtime\Authorization\ArkRole;
+use App\Models\User;
+use Database\Seeders\ArkAuthorizationSeeder;
+use Database\Seeders\RepairOrderStatusCatalogSeeder;
+
+beforeEach(function () {
+    $this->seed(ArkAuthorizationSeeder::class);
+    $this->seed(RepairOrderStatusCatalogSeeder::class);
+    $this->admin = User::factory()->create()->assignRole(ArkRole::Admin->value);
+    $this->actingAs($this->admin);
+});
+
+function jobPathRepairOrder(): RepairOrder
+{
+    $repairOrder = workspaceTabRepairOrder(true);
+    $concern = $repairOrder->concerns->first();
+    RepairOrderLine::query()->create([
+        'repair_order_id' => $repairOrder->id,
+        'repair_order_concern_id' => $concern->id,
+        'type' => RepairOrderLineType::Labor,
+        'description' => 'Replace front pads',
+        'quantity' => '1.20',
+        'unit_price_cents' => 15000,
+        'subtotal_cents' => 18000,
+        'total_cents' => 18000,
+    ]);
+
+    return $repairOrder->fresh(['concerns.lines', 'lines']);
+}
+
+it('opens a repair order from the shop board and returns a job through save and reload', function () {
+    $repairOrder = jobPathRepairOrder();
+    $concern = $repairOrder->concerns->first();
+
+    $this->get(route('operations.index'))
+        ->assertOk()
+        ->assertSee('RO #'.$repairOrder->repair_order_id, false);
+
+    $show = $this->get(route('operations.repair-orders.show', $repairOrder))
+        ->assertOk()
+        ->assertSee('Shop Board')
+        ->assertSee('View job')
+        ->assertSee(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]), false);
+
+    $job = $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->assertOk()
+        ->assertSee('Brakes')
+        ->assertSee('Front brake pads')
+        ->assertSee('Replace front pads')
+        ->assertSee('$120.00')
+        ->assertSee('$180.00')
+        ->assertSee('$300.00')
+        ->assertSee('Return to Shop Board')
+        ->assertSee(route('operations.index'), false)
+        ->assertSee('Inspection')
+        ->assertSee('Recommendations')
+        ->assertSee(route('operations.repair-orders.inspection.show', $repairOrder), false);
+
+    $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern, 'edit' => 1]))
+        ->assertOk()
+        ->assertSee('data-job-edit-form', false);
+
+    $this->patch(route('operations.repair-orders.concerns.update', [$repairOrder, $concern]), [
+        'summary' => 'Front brakes updated',
+        'customer_states' => 'Grinding when stopping',
+        'verified_findings' => 'Pads below 3 mm',
+        'recommendation' => 'Replace pads and resurface rotors',
+        'opened_estimate_version' => $repairOrder->fresh()->estimate_version,
+        'return_to' => 'job',
+    ])->assertRedirect(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]));
+
+    $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->assertOk()
+        ->assertSee('Saved')
+        ->assertSee('Front brakes updated')
+        ->assertSee('Grinding when stopping')
+        ->assertSee('Pads below 3 mm')
+        ->assertSee('Replace pads and resurface rotors');
+
+    expect($concern->fresh()->summary)->toBe('Front brakes updated');
+
+    $this->get(route('operations.index'))
+        ->assertOk()
+        ->assertSee('RO #'.$repairOrder->repair_order_id, false);
+});
+
+it('adds and updates labor and parts on the job through the existing line endpoints', function () {
+    $repairOrder = jobPathRepairOrder();
+    $concern = $repairOrder->concerns->first();
+    $labor = $repairOrder->lines->firstWhere('type', RepairOrderLineType::Labor);
+
+    $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->assertOk()
+        ->assertSee('data-job-labor-add', false)
+        ->assertSee('data-job-part-add', false);
+
+    $this->post(route('operations.repair-orders.lines.store', $repairOrder), [
+        'repair_order_concern_id' => $concern->id,
+        'type' => RepairOrderLineType::Labor->value,
+        'description' => 'Machine rotors',
+        'quantity' => '0.50',
+        'labor_entered_hours' => '0.50',
+        'unit_price' => '165.00',
+        'opened_estimate_version' => $repairOrder->fresh()->estimate_version,
+        'return_to' => 'job',
+    ])->assertRedirect(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]));
+
+    $this->post(route('operations.repair-orders.lines.store', $repairOrder), [
+        'repair_order_concern_id' => $concern->id,
+        'type' => RepairOrderLineType::Part->value,
+        'description' => 'Rotor set',
+        'quantity' => '2.00',
+        'part_cost' => '80.00',
+        'unit_price' => '120.00',
+        'opened_estimate_version' => $repairOrder->fresh()->estimate_version,
+        'return_to' => 'job',
+    ])->assertRedirect(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]));
+
+    $this->patch(route('operations.repair-orders.lines.update', [$repairOrder, $labor]), [
+        'repair_order_concern_id' => $concern->id,
+        'type' => RepairOrderLineType::Labor->value,
+        'description' => 'Replace front pads and hardware',
+        'quantity' => '1.50',
+        'labor_entered_hours' => '1.50',
+        'unit_price' => '150.00',
+        'opened_estimate_version' => $repairOrder->fresh()->estimate_version,
+        'return_to' => 'job',
+    ])->assertRedirect(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]));
+
+    $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->assertOk()
+        ->assertSee('Saved')
+        ->assertSee('Machine rotors')
+        ->assertSee('Rotor set')
+        ->assertSee('Replace front pads and hardware');
+
+    expect(RepairOrderLine::query()->where('repair_order_id', $repairOrder->id)->where('description', 'Machine rotors')->exists())->toBeTrue()
+        ->and(RepairOrderLine::query()->where('repair_order_id', $repairOrder->id)->where('description', 'Rotor set')->value('total_cents'))->toBe(24000);
+});
+
+it('records a recommendation from the job and opens the existing inspection', function () {
+    $repairOrder = jobPathRepairOrder();
+    $concern = $repairOrder->concerns->first();
+
+    $this->from(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->post(route('operations.repair-orders.recommendations.store', $repairOrder), [
+            'title' => 'Replace rear pads',
+            'customer_description' => 'Rear pads are thin',
+        ])
+        ->assertRedirect(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]));
+
+    $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->assertOk()
+        ->assertSee('Recommendation recorded: Replace rear pads');
+
+    $this->get(route('operations.repair-orders.inspection.show', $repairOrder))
+        ->assertOk()
+        ->assertSee('Shop Board')
+        ->assertSee('RO #'.$repairOrder->repair_order_id);
+});
+
+it('keeps the worksheet concern save on the repair order when return_to is omitted', function () {
+    $repairOrder = jobPathRepairOrder();
+    $concern = $repairOrder->concerns->first();
+
+    $this->patch(route('operations.repair-orders.concerns.update', [$repairOrder, $concern]), [
+        'summary' => 'Worksheet save',
+        'opened_estimate_version' => $repairOrder->fresh()->estimate_version,
+    ])->assertRedirect(route('operations.repair-orders.show', $repairOrder).'#estimate-lines');
+});
+
+it('hides job editing from a technician who can view the repair order', function () {
+    $repairOrder = jobPathRepairOrder();
+    $concern = $repairOrder->concerns->first();
+    $technician = User::factory()->create()->assignRole(ArkRole::Technician->value);
+
+    $this->actingAs($technician)
+        ->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern, 'edit' => 1]))
+        ->assertOk()
+        ->assertDontSee('data-job-edit-form', false)
+        ->assertSee('Front brake pads');
+});
+
+it('rejects a job that belongs to another repair order', function () {
+    $repairOrder = jobPathRepairOrder();
+    $other = workspaceTabRepairOrder();
+    $foreign = RepairOrderConcern::query()->create([
+        'repair_order_id' => $other->id,
+        'summary' => 'Other job',
+        'disposition' => RepairOrderConcernDisposition::Draft,
+        'position' => 1,
+    ]);
+
+    $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $foreign]))
+        ->assertNotFound();
+});
