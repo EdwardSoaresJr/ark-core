@@ -418,6 +418,9 @@
                                     @foreach ($lifecycleOptions as $statusSlug)
                                         <option value="{{ $statusSlug }}">{{ \App\Ark\Operations\RepairOrders\RepairOrderStatus::tryFrom($statusSlug)?->label() ?? $statusSlug }}</option>
                                     @endforeach
+                                    @foreach ($closeVariants as $variant)
+                                        <option value="closed:{{ $variant->variant_key }}">Close · {{ $variant->name }}</option>
+                                    @endforeach
                                 </select>
                                 <button type="submit" class="btn btn-sm">Update status</button>
                             </form>

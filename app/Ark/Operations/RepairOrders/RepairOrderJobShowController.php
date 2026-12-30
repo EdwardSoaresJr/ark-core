@@ -52,6 +52,9 @@ final class RepairOrderJobShowController
             'lifecycleOptions' => $repairOrder->isTerminal()
                 ? []
                 : $statusCatalog->allowedTargetSlugs($repairOrder->status->value, $request->user()),
+            'closeVariants' => $repairOrder->isTerminal()
+                ? []
+                : $statusCatalog->allowedCloseVariants($repairOrder->status, $request->user()),
             'financialIntent' => (string) Str::uuid(),
             'estimateVersion' => $concurrency->openedVersion($repairOrder),
             'editing' => $canEdit && $request->boolean('edit'),
