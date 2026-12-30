@@ -4442,6 +4442,9 @@ body:is(.ops-deposit-modal-open, :has(.ops-review-rail--payment-open)) .ark-topb
         background: transparent;
         color: #5c6b7a;
         font-size: 0.8rem;
+        max-width: 5.5rem;
+        overflow: hidden;
+        white-space: nowrap;
     }
 
     .ark-job-board-kanban-column-head {
@@ -4452,7 +4455,7 @@ body:is(.ops-deposit-modal-open, :has(.ops-review-rail--payment-open)) .ark-topb
     }
 
     .ark-job-board-cards .ark-job-board-card-band {
-        display: none;
+        display: none !important;
     }
 
     .ark-job-board-phone-card {
@@ -4469,7 +4472,7 @@ body:is(.ops-deposit-modal-open, :has(.ops-review-rail--payment-open)) .ark-topb
     }
 
     .ark-job-board-cards .ark-job-board-card-body {
-        padding: 0.7rem 0.75rem 0.65rem;
+        padding: 0.55rem 0.7rem 0.5rem;
     }
 
     .ark-job-board-phone-card__top,

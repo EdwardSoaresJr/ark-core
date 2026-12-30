@@ -356,8 +356,16 @@ function initBoard(board) {
                 return;
             }
             const stacked = kanban instanceof HTMLElement && kanban.getAttribute('data-phone-board') === 'all';
+            const phoneOrder = ['work_in_progress', 'waiting_approval', 'completed', 'parts', 'estimates'];
+            const columns = [...board.querySelectorAll('[data-job-board-kanban-column]')].sort((left, right) => {
+                const leftKey = left.getAttribute('data-job-board-kanban-column') || '';
+                const rightKey = right.getAttribute('data-job-board-kanban-column') || '';
+                const leftRank = phoneOrder.indexOf(leftKey);
+                const rightRank = phoneOrder.indexOf(rightKey);
+                return (leftRank === -1 ? 99 : leftRank) - (rightRank === -1 ? 99 : rightRank);
+            });
             let firstVisible = true;
-            board.querySelectorAll('[data-job-board-kanban-column]').forEach((column) => {
+            columns.forEach((column) => {
                 if (!(column instanceof HTMLElement)) {
                     return;
                 }

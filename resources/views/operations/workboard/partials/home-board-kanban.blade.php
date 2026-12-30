@@ -169,7 +169,7 @@
                                 data-job-board-phone-collapse="{{ $column->key }}"
                                 aria-expanded="true"
                                 aria-controls="ops-kanban-col-{{ $column->key }}"
-                            >Collapse {{ $column->label }}</button>
+                            >Hide</button>
                         </header>
                         <div class="ark-job-board-kanban-column-body card-body" data-job-board-kanban-column-body>
                             @forelse ($column->rows as $row)

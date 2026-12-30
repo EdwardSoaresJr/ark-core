@@ -31,7 +31,10 @@
     $promiseLabel = filled($surface->promiseLabel) ? $surface->promiseLabel : null;
     $waitLabel = filled($surface->waitAgeLabel) ? $surface->waitAgeLabel : null;
     $followUp = $nextPresentation['kind'] === 'action' && strcasecmp((string) $nextPresentation['label'], 'Follow up') === 0;
-    $notifyCustomer = $repairOrder->status === \App\Ark\Operations\RepairOrders\RepairOrderStatus::ReadyPickup
+    $statusValue = $repairOrder->status instanceof \BackedEnum
+        ? $repairOrder->status->value
+        : (string) ($repairOrder->status?->value ?? $repairOrder->status);
+    $notifyCustomer = $statusValue === \App\Ark\Operations\RepairOrders\RepairOrderStatus::ReadyPickup->value
         && filled($surface->textCustomerUrl);
     $phoneActionUrl = $followUp
         ? ($surface->customerHubUrl ?: $builderUrl)
