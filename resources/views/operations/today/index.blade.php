@@ -238,26 +238,35 @@
                         @if (! ($serviceSchedule['show_bays'] ?? true))
                             @if (($serviceSchedule['view'] ?? '') === 'trucks')
                                 @forelse (($serviceSchedule['trucks'] ?? []) as $truck)
-                                    <div class="mb-3">
-                                        <strong>{{ $truck['name'] }}</strong>
-                                        @forelse ($truck['stops'] as $stop)
-                                            <div class="ark-shop-dashboard__route-stop">
-                                                <strong>{{ $stop['time'] }}</strong>
-                                                <div>
-                                                    <div>{{ $stop['customer'] }} · {{ $stop['vehicle'] }}</div>
-                                                    @if ($stop['address'] !== '')
-                                                        <div>{{ $stop['address'] }}</div>
-                                                    @endif
-                                                    <div>{{ $stop['service'] }} · {{ $stop['status'] }}</div>
-                                                </div>
+                                    <div class="ark-shop-dashboard__bay">
+                                        <div class="ark-shop-dashboard__bay-head">
+                                            <strong>{{ $truck['name'] }}</strong>
+                                            <span class="ark-shop-dashboard__bay-line">{{ $truck['vehicle'] ?? 'Available' }}</span>
+                                        </div>
+                                        <div class="ark-shop-dashboard__hours" aria-hidden="true">
+                                            @foreach (($serviceSchedule['hours'] ?? []) as $hourIndex => $hour)
+                                                <span style="left: {{ round($hourIndex / max(1, (int) ($serviceSchedule['hour_count'] ?? count($serviceSchedule['hours'] ?? []))) * 100, 2) }}%;">{{ $hour }}</span>
+                                            @endforeach
+                                        </div>
+                                        <div class="ark-shop-dashboard__track" style="--ark-bay-lanes: {{ (int) ($truck['lanes'] ?? 1) }}; --ark-bay-hours: {{ (int) ($serviceSchedule['hour_count'] ?? 9) }};">
+                                            @foreach (($truck['blocks'] ?? []) as $block)
+                                                <a href="{{ $block['url'] }}" class="ark-shop-dashboard__block ark-shop-dashboard__block--{{ $block['tone'] ?? 0 }} ark-shop-dashboard__block--caption-{{ $block['caption_side'] ?? 'after' }}" style="left: {{ $block['left'] }}%; width: {{ $block['width'] }}%; top: calc({{ (int) ($block['lane'] ?? 0) }} * 1.9rem + 0.15rem);" title="{{ $block['detail'] ?? $block['label'] }}" aria-label="{{ $block['detail'] ?? $block['label'] }}"><span class="ark-shop-dashboard__block-in">{{ $block['bar'] ?? $block['label'] }}</span><span class="ark-shop-dashboard__block-out">{{ $block['bar'] ?? $block['label'] }}</span></a>
+                                            @endforeach
+                                        </div>
+                                        @if (count($truck['blocks'] ?? []) > 0)
+                                            <div class="ark-shop-dashboard__bay-captions">
+                                                @foreach ($truck['blocks'] as $block)
+                                                    <p class="ark-shop-dashboard__bay-caption">{{ $block['detail'] ?? $block['bar'] ?? $block['label'] }}</p>
+                                                @endforeach
                                             </div>
-                                        @empty
+                                        @else
                                             <p class="text-secondary small mb-0">No stops on this truck today.</p>
-                                        @endforelse
+                                        @endif
                                     </div>
                                 @empty
                                     <p class="text-secondary mb-0">No trucks are configured for scheduled work.</p>
                                 @endforelse
+                                @include('operations.today.partials.unassigned-stops', ['serviceSchedule' => $serviceSchedule])
                             @else
                                 @forelse (($serviceSchedule['stops'] ?? []) as $stop)
                                     <div class="ark-shop-dashboard__route-stop">
@@ -267,7 +276,10 @@
                                             @if ($stop['address'] !== '')
                                                 <div>{{ $stop['address'] }}</div>
                                             @endif
-                                            <div>{{ $stop['service'] }}@if ($stop['truck'] !== '') · {{ $stop['truck'] }}@endif · {{ $stop['status'] }}</div>
+                                            <div>{{ $stop['service'] }}@if (($stop['technician'] ?? '') !== '') · {{ $stop['technician'] }}@endif @if ($stop['truck'] !== '') · {{ $stop['truck'] }}@endif · {{ $stop['status'] }}</div>
+                                            @if (($stop['truck_id'] ?? null) === null)
+                                                <div class="ark-shop-dashboard__unassigned-type">{{ $stop['type_label'] ?? 'Type unknown' }}</div>
+                                            @endif
                                         </div>
                                     </div>
                                 @empty
@@ -317,6 +329,7 @@
                                 <p class="text-secondary small mb-2">{{ $board['bays']['hidden'] }} more {{ $board['bays']['hidden'] === 1 ? 'bay is' : 'bays are' }} on the schedule.</p>
                             @endif
                             <p class="ark-shop-dashboard__next">{{ $board['bays']['next_opening'] ?? '' }}</p>
+                            @include('operations.today.partials.unassigned-stops', ['serviceSchedule' => $serviceSchedule])
                         @endif
                     </div>
                 </section>
@@ -352,7 +365,7 @@
                                         @endif
                                     </td>
                                     <td data-label="Vehicle">{{ $appointment['vehicle'] }}</td>
-                                    <td data-label="Service">{{ $appointment['service'] !== '' ? $appointment['service'] : '—' }}</td>
+                                    <td data-label="Service">{{ $appointment['service'] !== '' ? $appointment['service'] : '—' }}@if (($appointment['technician'] ?? '') !== '') · {{ $appointment['technician'] }}@endif</td>
                                     <td data-label="Status"><span @class(['badge', 'bg-green-lt' => str_contains(strtolower($appointment['status']), 'confirm') || str_contains(strtolower($appointment['status']), 'schedul'), 'bg-purple-lt' => str_contains(strtolower($appointment['status']), 'progress'), 'bg-azure-lt' => ! str_contains(strtolower($appointment['status']), 'confirm') && ! str_contains(strtolower($appointment['status']), 'schedul') && ! str_contains(strtolower($appointment['status']), 'progress')])>{{ $appointment['status'] }}</span></td>
                                     <td data-label="Repair order">
                                         @if ($appointment['repair_order_url'] !== '')

@@ -26,6 +26,7 @@ class AppointmentAssignController
             'view' => ['nullable', 'string'],
             'allocate' => ['nullable', 'string'],
             'lens' => ['nullable', 'string'],
+            'return' => ['nullable', 'string'],
         ]);
 
         $technicianUserId = array_key_exists('technician_user_id', $validated)
@@ -72,14 +73,16 @@ class AppointmentAssignController
             ? (string) $validated['day']
             : $appointment->starts_at?->toDateString();
 
-        $redirect = redirect()
-            ->route('operations.appointments.index', array_filter([
-                'day' => $redirectDay,
-                'view' => filled($validated['view'] ?? null) ? (string) $validated['view'] : 'week',
-                'allocate' => filled($validated['allocate'] ?? null) ? (string) $validated['allocate'] : null,
-                'lens' => filled($validated['lens'] ?? null) ? (string) $validated['lens'] : null,
-            ]))
-            ->with('status', 'Assignment updated.');
+        $redirect = ($validated['return'] ?? null) === 'today'
+            ? redirect()->route('operations.today')->with('status', 'Assignment updated.')
+            : redirect()
+                ->route('operations.appointments.index', array_filter([
+                    'day' => $redirectDay,
+                    'view' => filled($validated['view'] ?? null) ? (string) $validated['view'] : 'week',
+                    'allocate' => filled($validated['allocate'] ?? null) ? (string) $validated['allocate'] : null,
+                    'lens' => filled($validated['lens'] ?? null) ? (string) $validated['lens'] : null,
+                ]))
+                ->with('status', 'Assignment updated.');
 
         if ($warnings !== []) {
             $redirect->with('schedule_warnings', $warnings);

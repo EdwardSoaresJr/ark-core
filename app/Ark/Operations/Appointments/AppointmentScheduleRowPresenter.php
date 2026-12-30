@@ -119,6 +119,8 @@ final class AppointmentScheduleRowPresenter
             'workstation_id' => $appointment->workstation_id !== null ? (int) $appointment->workstation_id : null,
             'service_truck_id' => $appointment->service_truck_id !== null ? (int) $appointment->service_truck_id : null,
             'service_truck_name' => $appointment->serviceTruck?->name,
+            'service_location_type' => $appointment->service_location_type?->value,
+            'service_location_label' => $appointment->service_location_type?->label(),
             'service_address_label' => \App\Ark\Operations\Booking\ServiceAddress::label(
                 is_array($appointment->service_address) ? $appointment->service_address : null,
             ),

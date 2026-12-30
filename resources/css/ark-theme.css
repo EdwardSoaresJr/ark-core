@@ -490,6 +490,33 @@ body:has(.ark-shop-dashboard) .btn-primary {
     margin-bottom: 0.28rem;
 }
 
+.ark-shop-dashboard__unassigned {
+    margin-top: 0.75rem;
+}
+
+.ark-shop-dashboard__unassigned-type {
+    display: inline-flex;
+    margin-top: 0.2rem;
+    padding: 0.05rem 0.45rem;
+    border-radius: 999px;
+    background: #fff4d6;
+    color: #8a5a00;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.ark-shop-dashboard__assign {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-top: 0.4rem;
+}
+
+.ark-shop-dashboard__assign .form-select {
+    width: auto;
+    min-width: 7rem;
+}
+
 .ark-shop-dashboard__route-stop {
     display: grid;
     grid-template-columns: 5.5rem minmax(0, 1fr);

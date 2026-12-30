@@ -650,5 +650,18 @@ test('a hybrid dashboard keeps a truck stop off the unassigned bay row', functio
         ->get(route('operations.today', ['schedule_view' => 'trucks']))
         ->assertOk()
         ->assertSee('Hybrid truck stop')
-        ->assertSee('Truck 1');
+        ->assertSee('Truck 1')
+        ->assertSee('ark-shop-dashboard__track', false);
+
+    $this->actingAs($advisor)
+        ->get(route('operations.today'))
+        ->assertOk()
+        ->assertSee('Type unknown')
+        ->assertSee('Assign');
+
+    $technician = actingAsLearnCurrentStaff(ArkRole::Technician);
+    $this->actingAs($technician)
+        ->get(route('operations.today'))
+        ->assertOk()
+        ->assertDontSee('>Assign</button>', false);
 });

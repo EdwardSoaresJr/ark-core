@@ -47,7 +47,7 @@ final class ShopDashboardTodayBoard
             'attention' => $this->attention(),
             'attention_total' => $this->attentionTotal(),
             'bays' => $this->bays($cards, $day, $now),
-            'service_schedule' => $this->serviceSchedule($cards, $user),
+            'service_schedule' => $this->serviceSchedule($cards, $user, $day, $now),
             'appointments' => $this->appointments($cards),
             'can_create_repair_order' => $user?->can('repair_orders.manage') ?? false,
             'create_repair_order_url' => route('operations.intake.create'),
@@ -352,12 +352,15 @@ final class ShopDashboardTodayBoard
      * @param  list<array<string, mixed>>  $cards
      * @return array<string, mixed>
      */
-    private function bayRow(int $id, string $name, array $cards, int $grid, bool $unassigned, int $tone): array
+    private function bayRow(int $id, string $name, array $cards, int $grid, bool $unassigned, int $tone, string $resource = 'bay'): array
     {
         $blocks = [];
         $index = 0;
         foreach ($cards as $card) {
-            if (! $unassigned && (int) ($card['workstation_id'] ?? 0) !== $id) {
+            if ($resource === 'truck' && (int) ($card['service_truck_id'] ?? 0) !== $id) {
+                continue;
+            }
+            if ($resource === 'bay' && ! $unassigned && (int) ($card['workstation_id'] ?? 0) !== $id) {
                 continue;
             }
             $startMinutes = max(0, (int) ($card['minutes_from_open'] ?? 0));
@@ -366,12 +369,13 @@ final class ShopDashboardTodayBoard
             $time = trim((string) ($card['time_label'] ?? ''));
             $ends = trim((string) ($card['ends_label'] ?? ''));
             $vehicle = trim((string) ($card['vehicle_label'] ?? ''));
+            $technician = trim((string) ($card['technician_label'] ?? ''));
             $range = $time !== '' && $ends !== '' ? $time.'–'.$ends : $time;
             $left = min(100, round($startMinutes / $grid * 100, 2));
             $width = min(100 - $left, round($duration / $grid * 100, 2));
             $job = $service !== '' ? $service : ($vehicle !== '' ? $vehicle : 'Appointment');
             $bar = trim($job.($range !== '' ? ' · '.$range : ''));
-            $detail = trim(implode(' · ', array_filter([$vehicle, $service, $range])));
+            $detail = trim(implode(' · ', array_filter([$vehicle, $service, $technician, $range])));
             $blocks[] = [
                 'vehicle' => $vehicle !== '' ? $vehicle : 'Appointment',
                 'service' => $service,
@@ -430,7 +434,7 @@ final class ShopDashboardTodayBoard
      * @param  list<array<string, mixed>>  $cards
      * @return array<string, mixed>
      */
-    private function serviceSchedule(array $cards, ?User $user): array
+    private function serviceSchedule(array $cards, ?User $user, array $day, Carbon $now): array
     {
         $mode = ShopSettings::current()->serviceOperationMode();
         $requested = request()->query('schedule_view');
@@ -448,10 +452,26 @@ final class ShopDashboardTodayBoard
             }
         }
 
+        $grid = max(60, (int) ($day['grid_minutes'] ?? 540));
+        $open = (string) ($day['open_time'] ?? '08:00');
+        $close = (string) ($day['close_time'] ?? '17:00');
+        $hours = [];
+        $cursor = Carbon::parse($now->toDateString().' '.$open, $now->timezone);
+        $end = Carbon::parse($now->toDateString().' '.$close, $now->timezone);
+        while ($cursor->lt($end)) {
+            $hours[] = $cursor->format('g A');
+            $cursor->addHour();
+        }
+
         $stops = [];
+        $unassigned = [];
         foreach ($cards as $card) {
-            $stops[] = [
+            $truckId = isset($card['service_truck_id']) ? (int) $card['service_truck_id'] : 0;
+            $bayId = isset($card['workstation_id']) ? (int) $card['workstation_id'] : 0;
+            $stop = [
+                'id' => (int) ($card['id'] ?? 0),
                 'time' => (string) ($card['time_label'] ?? ''),
+                'ends' => (string) ($card['ends_label'] ?? ''),
                 'customer' => (string) ($card['customer_name'] ?? 'Customer'),
                 'vehicle' => (string) ($card['vehicle_label'] ?? 'Vehicle'),
                 'service' => (string) ($card['concern'] ?? ''),
@@ -459,17 +479,26 @@ final class ShopDashboardTodayBoard
                 'address' => (string) ($card['service_address_label'] ?? $card['location_label'] ?? ''),
                 'technician' => (string) ($card['technician_label'] ?? $card['technician_name'] ?? ''),
                 'truck' => (string) ($card['service_truck_name'] ?? ''),
-                'truck_id' => isset($card['service_truck_id']) ? (int) $card['service_truck_id'] : null,
+                'truck_id' => $truckId > 0 ? $truckId : null,
                 'url' => (string) ($card['show_url'] ?? ''),
+                'type_label' => $this->unassignedTypeLabel($card),
             ];
+            $stops[] = $stop;
+            if ($truckId === 0 && $bayId === 0) {
+                $unassigned[] = $stop;
+            }
         }
 
         $trucks = [];
         if ($mode->usesTrucks() && \App\Ark\Runtime\Database\SchemaPresence::hasTable('service_trucks')) {
-            foreach (\App\Ark\Operations\Scheduling\ServiceTruck::query()->where('is_active', true)->orderBy('name')->get() as $truck) {
+            foreach (\App\Ark\Operations\Scheduling\ServiceTruck::query()->where('is_active', true)->orderBy('name')->get() as $index => $truck) {
+                $row = $this->bayRow((int) $truck->id, (string) $truck->name, $cards, $grid, false, $index, 'truck');
                 $trucks[] = [
                     'id' => (int) $truck->id,
                     'name' => (string) $truck->name,
+                    'vehicle' => $row['vehicle'],
+                    'blocks' => $row['blocks'],
+                    'lanes' => $row['lanes'],
                     'stops' => array_values(array_filter(
                         $stops,
                         fn (array $stop): bool => $stop['truck_id'] === (int) $truck->id,
@@ -478,6 +507,22 @@ final class ShopDashboardTodayBoard
             }
         }
 
+        $canAssign = $user?->can('repair_orders.manage') ?? false;
+        $assignOptions = [
+            'technicians' => $this->staff->technicians()->map(fn (User $technician): array => [
+                'id' => (int) $technician->id,
+                'name' => (string) $technician->name,
+            ])->all(),
+            'workstations' => $this->staff->schedulableWorkstations()->map(fn ($bay): array => [
+                'id' => (int) $bay->id,
+                'label' => $bay->displayLocation(),
+            ])->all(),
+            'trucks' => collect($trucks)->map(fn (array $truck): array => [
+                'id' => $truck['id'],
+                'label' => $truck['name'],
+            ])->all(),
+        ];
+
         return [
             'mode' => $mode->value,
             'views' => $views,
@@ -485,7 +530,36 @@ final class ShopDashboardTodayBoard
             'show_bays' => $view === 'bays',
             'stops' => $stops,
             'trucks' => $trucks,
+            'unassigned' => $unassigned,
+            'hours' => $hours,
+            'hour_count' => max(1, count($hours)),
+            'can_assign' => $canAssign,
+            'assign_options' => $assignOptions,
+            'uses_bays' => $mode->usesBays(),
+            'uses_trucks' => $mode->usesTrucks(),
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $card
+     */
+    private function unassignedTypeLabel(array $card): string
+    {
+        $location = (string) ($card['service_location_type'] ?? '');
+        if (in_array($location, ['customer_site', 'fleet_site'], true)) {
+            return 'Mobile';
+        }
+        if ($location === 'shop') {
+            return 'In shop';
+        }
+        if (($card['arrival_type'] ?? '') === 'on_site') {
+            return 'Mobile';
+        }
+        if (filled($card['arrival_type_label'] ?? null)) {
+            return 'In shop';
+        }
+
+        return 'Type unknown';
     }
 
     /**
@@ -502,6 +576,7 @@ final class ShopDashboardTodayBoard
                 'customer_url' => (string) ($card['customer_url'] ?? ''),
                 'vehicle' => (string) ($card['vehicle_label'] ?? 'Vehicle'),
                 'service' => (string) ($card['concern'] ?? ''),
+                'technician' => (string) ($card['technician_label'] ?? ''),
                 'status' => (string) ($card['status_label'] ?? ''),
                 'repair_order' => (string) ($card['repair_order_number'] ?? ''),
                 'repair_order_url' => (string) ($card['repair_order_url'] ?? ''),
