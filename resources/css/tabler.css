@@ -243,7 +243,8 @@
  */
 @media (max-width: 767.98px) {
     .ark-job-board-kanban-scroller {
-        overflow-x: hidden;
+        /* clip, not hidden: hidden computes overflow-y to auto and makes this a sticky containing block. */
+        overflow-x: clip;
         overflow-y: visible;
         scroll-snap-type: none;
         -webkit-overflow-scrolling: auto;
@@ -267,6 +268,11 @@
 
     .ark-job-board-kanban-column.is-kanban-column-active {
         display: flex;
+    }
+
+    .ark-job-board-kanban-column-head {
+        position: static;
+        top: auto;
     }
 }
 
@@ -472,7 +478,7 @@
  */
 @media (max-width: 767.98px) {
     .ark-job-board-kanban-scroller {
-        overflow-x: hidden;
+        overflow-x: clip;
         overflow-y: visible;
         scroll-snap-type: none;
         -webkit-overflow-scrolling: auto;
@@ -496,6 +502,11 @@
 
     .ark-job-board-kanban-column.is-kanban-column-active {
         display: flex;
+    }
+
+    .ark-job-board-kanban-column-head {
+        position: static;
+        top: auto;
     }
 }
 

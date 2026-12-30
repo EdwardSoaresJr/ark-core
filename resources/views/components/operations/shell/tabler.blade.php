@@ -88,6 +88,15 @@
                     >
                         <span class="navbar-toggler-icon"></span>
                     </button>
+                    <a href="{{ $staffFrontDoorUrl }}" class="ark-topbar-brand" aria-label="{{ \App\Support\Branding\Branding::tabTitle() }}">
+                        <img
+                            src="{{ \App\Support\Branding\Branding::logo('full_white') }}"
+                            alt=""
+                            class="ark-topbar-brand-image"
+                            width="1432"
+                            height="434"
+                        >
+                    </a>
                     <button
                         type="button"
                         class="btn btn-icon d-none d-lg-inline-flex"

@@ -148,7 +148,7 @@
                         <x-tabler.icon name="calendar" />
                         {{ $board['date_label'] ?? $headlineDate }}
                     </a>
-                    <a class="btn btn-outline-secondary" href="{{ $dashboard->jobBoardUrl }}">
+                    <a class="btn btn-outline-secondary ark-shop-dashboard__board" href="{{ $dashboard->jobBoardUrl }}">
                         <x-tabler.icon name="layout-grid" />
                         Shop Board
                     </a>
@@ -195,8 +195,8 @@
                             <div class="list-group-item ark-shop-dashboard__attention">
                                 <span class="ark-shop-dashboard__mark ark-shop-dashboard__mark--{{ $item['tone'] }}" aria-hidden="true"><x-tabler.icon :name="$item['tone'] === 'decision' ? 'clock' : ($item['tone'] === 'pickup' ? 'circle-check' : ($item['tone'] === 'approved' ? 'tool' : 'file-text'))" /></span>
                                 <span>
-                                    <a href="{{ $item['url'] }}" class="fw-semibold text-reset">{{ $item['title'] }}</a>
-                                    <span class="d-block text-secondary small">{{ $item['detail'] }}</span>
+                                    <a href="{{ $item['url'] }}" class="fw-semibold text-reset" title="{{ $item['title'] }}">{{ $item['title'] }}</a>
+                                    <span class="d-block text-secondary small" title="{{ $item['detail'] }}">{{ $item['detail'] }}</span>
                                 </span>
                                 <a href="{{ $item['url'] }}" class="btn btn-sm btn-outline-primary">{{ $item['action'] }}</a>
                             </div>
@@ -226,7 +226,11 @@
                                                 ? $bayVehicle.' · '.$bayStatus
                                                 : ($bayStatus !== '' ? $bayStatus : $bayVehicle);
                                         @endphp
-                                        <span>{{ $bayLine }}</span>
+                                        <span class="ark-shop-dashboard__bay-line">{{ $bayLine }}</span>
+                                        <span class="ark-shop-dashboard__bay-vehicle">{{ $bayVehicle !== '' ? $bayVehicle : $bayStatus }}</span>
+                                        @if (! empty($bay['blocks'][0]['range']))
+                                            <span class="ark-shop-dashboard__bay-range">{{ $bay['blocks'][0]['range'] }}</span>
+                                        @endif
                                     </div>
                                     <div class="ark-shop-dashboard__hours" aria-hidden="true">
                                         @foreach (($board['bays']['hours'] ?? []) as $hourIndex => $hour)
@@ -351,7 +355,15 @@
                             const track = bay.querySelector('.ark-shop-dashboard__track');
                             const captions = bay.querySelector('.ark-shop-dashboard__bay-captions');
                             if (!track) return;
-                            let below = phone;
+                            if (phone) {
+                                track.querySelectorAll('.ark-shop-dashboard__block-in, .ark-shop-dashboard__block-out').forEach((label) => {
+                                    label.style.display = 'none';
+                                });
+                                bay.classList.remove('ark-shop-dashboard__bay--captions-below');
+                                track.style.height = '';
+                                return;
+                            }
+                            let below = false;
                             track.querySelectorAll('.ark-shop-dashboard__block').forEach((block) => {
                                 const inside = block.querySelector('.ark-shop-dashboard__block-in');
                                 const outside = block.querySelector('.ark-shop-dashboard__block-out');
@@ -364,11 +376,6 @@
                                 outside.style.transform = '';
                                 outside.style.maxWidth = '';
                                 outside.style.whiteSpace = '';
-                                if (phone) {
-                                    inside.style.display = 'none';
-                                    outside.style.display = 'none';
-                                    return;
-                                }
                                 inside.style.display = 'block';
                                 outside.style.display = 'none';
                                 const fits = inside.scrollWidth <= block.clientWidth - 6;
