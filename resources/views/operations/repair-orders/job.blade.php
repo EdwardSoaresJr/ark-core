@@ -130,6 +130,15 @@
                                     </div>
                                     <button type="submit" class="btn btn-sm mt-2" data-job-labor-save="{{ $line->id }}">Save labor</button>
                                 </form>
+                                @if ($canDestroyLines)
+                                    <form method="post" action="{{ route('operations.repair-orders.lines.destroy', [$repairOrder, $line]) }}" class="mt-2" data-job-labor-remove="{{ $line->id }}">
+                                        @csrf
+                                        @method('DELETE')
+                                        <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
+                                        <input type="hidden" name="return_to" value="job">
+                                        <button type="submit" class="btn btn-sm">Remove labor</button>
+                                    </form>
+                                @endif
                             @endif
                         </div>
                     @empty
@@ -218,6 +227,15 @@
                                     </div>
                                     <button type="submit" class="btn btn-sm mt-2" data-job-part-save="{{ $line->id }}">Save part</button>
                                 </form>
+                                @if ($canDestroyLines)
+                                    <form method="post" action="{{ route('operations.repair-orders.lines.destroy', [$repairOrder, $line]) }}" class="mt-2" data-job-part-remove="{{ $line->id }}">
+                                        @csrf
+                                        @method('DELETE')
+                                        <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
+                                        <input type="hidden" name="return_to" value="job">
+                                        <button type="submit" class="btn btn-sm">Remove part</button>
+                                    </form>
+                                @endif
                             @endif
                         </div>
                     @empty
@@ -369,6 +387,8 @@
                     <div class="card-body">
                         <form method="post" action="{{ route('operations.repair-orders.recommendations.store', $repairOrder) }}" data-job-recommendation-form>
                             @csrf
+                            <input type="hidden" name="return_to" value="job">
+                            <input type="hidden" name="concern_id" value="{{ $concern->id }}">
                             <div class="mb-3">
                                 <label class="form-label" for="job-recommendation-title">Record recommendation</label>
                                 <input id="job-recommendation-title" name="title" class="form-control" maxlength="180" required>
@@ -571,6 +591,8 @@
                             </form>
                             <form method="post" action="{{ route('operations.repair-orders.refund.store', $repairOrder) }}" class="mb-3" data-job-refund-form>
                                 @csrf
+                                <input type="hidden" name="return_to" value="job">
+                                <input type="hidden" name="concern_id" value="{{ $concern->id }}">
                                 <label class="form-label" for="job-refund-amount">Record refund</label>
                                 <input id="job-refund-amount" name="amount" class="form-control mb-2" inputmode="decimal" required>
                                 <button type="submit" class="btn btn-sm">Record refund</button>
@@ -607,7 +629,9 @@
                     <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.inspection.show', $repairOrder) }}">Inspection</a>
                     <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.show', $repairOrder) }}#recommendations">Recommendations</a>
                     <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.show', $repairOrder) }}#auth">Approvals</a>
-                    <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.show', $repairOrder) }}#builder">Estimate, deposits, payments, and invoice</a>
+                    <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.show', $repairOrder) }}#builder">Estimate, parts catalog, deposits, payments, and invoice</a>
+                    <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.show', $repairOrder) }}">Warranty and payers</a>
+                    <a class="list-group-item list-group-item-action" href="{{ route('operations.canned-jobs.index') }}">Canned jobs</a>
                     <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.portal-preview', $repairOrder) }}">Customer preview</a>
                     <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.show', $repairOrder) }}#portal">Send estimate</a>
                     <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.show', $repairOrder) }}#history">History</a>

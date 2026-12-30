@@ -41,6 +41,8 @@ final class RepairOrderJobShowController
             && (bool) $request->user()?->can(ArkCapability::RepairOrdersManage->value);
         $canCloseout = (bool) $request->user()?->can(ArkCapability::RepairOrdersCloseout->value);
         $canSeeFinancials = (bool) $request->user()?->can(ArkCapability::FinancialView->value);
+        $canDestroyLines = $canEdit
+            && (bool) $request->user()?->can(ArkCapability::RepairOrdersDestructive->value);
         $balance = $balanceDue->forRepairOrder($repairOrder);
         $settings = ShopSettings::current();
         $mayCustomize = PricingAuthority::allows($request->user())
@@ -63,6 +65,7 @@ final class RepairOrderJobShowController
             'canEdit' => $canEdit,
             'canCloseout' => $canCloseout,
             'canSeeFinancials' => $canSeeFinancials,
+            'canDestroyLines' => $canDestroyLines,
             'partsCostCents' => $partsCostCents,
             'partsMarginCents' => $partsMarginCents,
             'unknownCost' => $unknownCost,

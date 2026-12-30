@@ -154,6 +154,8 @@ it('records a recommendation from the job and opens the existing inspection', fu
         ->post(route('operations.repair-orders.recommendations.store', $repairOrder), [
             'title' => 'Replace rear pads',
             'customer_description' => 'Rear pads are thin',
+            'return_to' => 'job',
+            'concern_id' => $concern->id,
         ])
         ->assertRedirect(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]));
 
@@ -223,6 +225,8 @@ it('issues an invoice and records payment and refund from the job closeout forms
     $this->from(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
         ->post(route('operations.repair-orders.refund.store', $repairOrder), [
             'amount' => '10.00',
+            'return_to' => 'job',
+            'concern_id' => $concern->id,
         ])
         ->assertRedirect(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]));
 
@@ -436,4 +440,43 @@ it('rejects a job that belongs to another repair order', function () {
 
     $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $foreign]))
         ->assertNotFound();
+});
+
+it('keeps parts catalog, warranty, and canned-job access on the existing repair-order path', function () {
+    $repairOrder = jobPathRepairOrder();
+    $concern = $repairOrder->concerns->first();
+
+    $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->assertOk()
+        ->assertSee('Estimate, parts catalog, deposits, payments, and invoice')
+        ->assertSee('Warranty and payers')
+        ->assertSee('Canned jobs')
+        ->assertSee(route('operations.repair-orders.show', $repairOrder).'#builder', false)
+        ->assertSee(route('operations.canned-jobs.index'), false);
+});
+
+it('removes a job line through the existing destroy endpoint and returns to the job', function () {
+    $repairOrder = jobPathRepairOrder();
+    $concern = $repairOrder->concerns->first();
+    $labor = $repairOrder->lines->firstWhere('type', RepairOrderLineType::Labor);
+
+    $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->assertOk()
+        ->assertSee('data-job-labor-remove="'.$labor->id.'"', false);
+
+    $this->delete(route('operations.repair-orders.lines.destroy', [$repairOrder, $labor]), [
+        'opened_estimate_version' => $repairOrder->fresh()->estimate_version,
+        'return_to' => 'job',
+    ])->assertRedirect(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]));
+
+    expect(RepairOrderLine::query()->whereKey($labor->id)->exists())->toBeFalse();
+});
+
+it('keeps worksheet line removal on the repair order when return_to is omitted', function () {
+    $repairOrder = jobPathRepairOrder();
+    $labor = $repairOrder->lines->firstWhere('type', RepairOrderLineType::Labor);
+
+    $this->delete(route('operations.repair-orders.lines.destroy', [$repairOrder, $labor]), [
+        'opened_estimate_version' => $repairOrder->fresh()->estimate_version,
+    ])->assertRedirect(route('operations.repair-orders.show', $repairOrder).'#estimate-lines');
 });

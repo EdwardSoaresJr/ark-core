@@ -22,6 +22,8 @@ class RepairOrderLedgerRefundController
         $data = $request->validate([
             'amount' => ['required', 'numeric', 'min:0.01', 'max:999999.99'],
             'reference' => ['nullable', 'string', 'max:255'],
+            'return_to' => ['nullable', 'in:job'],
+            'concern_id' => ['nullable', 'integer'],
         ]);
 
         $amountCents = $totalsCalculator->unitPriceCents($data['amount']);
@@ -34,6 +36,12 @@ class RepairOrderLedgerRefundController
         );
 
         $notifyFinancialChange->notify($repairOrder->fresh(), reason: 'refund_recorded', actor: $request->user());
+
+        if (($data['return_to'] ?? null) === 'job' && filled($data['concern_id'] ?? null)) {
+            return redirect()
+                ->route('operations.repair-orders.jobs.show', [$repairOrder, (int) $data['concern_id']])
+                ->with('status', 'Refund recorded.');
+        }
 
         return redirect()
             ->back()
