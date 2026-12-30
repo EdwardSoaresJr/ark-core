@@ -270,6 +270,24 @@ it('updates job production status through the existing concern endpoint', functi
     expect($concern->fresh()->productionStatus()->value)->toBe('completed');
 });
 
+it('records a customer decision from the job through the existing disposition endpoint', function () {
+    $repairOrder = jobPathRepairOrder();
+    $concern = $repairOrder->concerns->first();
+
+    $this->patch(route('operations.repair-orders.concerns.disposition', [$repairOrder, $concern]), [
+        'disposition' => 'deferred',
+        'opened_estimate_version' => $repairOrder->fresh()->estimate_version,
+        'return_to' => 'job',
+    ])->assertRedirect(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]));
+
+    $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->assertOk()
+        ->assertSee('Concern outcome updated.')
+        ->assertSee('Deferred');
+
+    expect($concern->fresh()->disposition->value)->toBe('deferred');
+});
+
 it('keeps the worksheet concern save on the repair order when return_to is omitted', function () {
     $repairOrder = jobPathRepairOrder();
     $concern = $repairOrder->concerns->first();

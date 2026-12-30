@@ -304,6 +304,30 @@
                 </div>
             @endif
 
+            @if ($canEdit)
+                <div class="card mb-3" data-job-disposition>
+                    <div class="card-header">
+                        <h2 class="card-title">Authorization</h2>
+                        <div class="card-actions">{{ $concern->disposition?->label() ?? 'Draft' }}</div>
+                    </div>
+                    <div class="card-body">
+                        <form method="post" action="{{ route('operations.repair-orders.concerns.disposition', [$repairOrder, $concern]) }}" data-job-disposition-form>
+                            @csrf
+                            @method('PATCH')
+                            <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
+                            <input type="hidden" name="return_to" value="job">
+                            <label class="form-label" for="job-disposition">Customer decision</label>
+                            <select id="job-disposition" name="disposition" class="form-select mb-2">
+                                @foreach (\App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition::cases() as $disposition)
+                                    <option value="{{ $disposition->value }}" @selected($concern->disposition === $disposition)>{{ $disposition->decisionLabel() }}</option>
+                                @endforeach
+                            </select>
+                            <button type="submit" class="btn btn-sm">Save decision</button>
+                        </form>
+                    </div>
+                </div>
+            @endif
+
             @if (! $repairOrder->isTerminal() && (auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersManage->value) || auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::ProductionAccess->value)))
                 <div class="card mb-3" data-job-production>
                     <div class="card-header">
