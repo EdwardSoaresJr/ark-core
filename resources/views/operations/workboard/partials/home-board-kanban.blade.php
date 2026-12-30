@@ -16,19 +16,8 @@
 >
     @php
         $phoneUserId = (string) (auth()->id() ?? '');
-        $myJobsCount = $jobBoardListPage->repairOrders
-            ->filter(function ($repairOrder) use ($phoneUserId): bool {
-                if ($phoneUserId === '') {
-                    return false;
-                }
-                $ownerId = $repairOrder->concerns
-                    ->flatMap->workGroups
-                    ->first(fn ($group) => $group->hasOwner())
-                    ?->owner_user_id;
-
-                return (string) ($ownerId ?? $repairOrder->assigned_technician_id ?? '') === $phoneUserId;
-            })
-            ->count();
+        $myJobsCount = $jobBoardListPage->myJobsCount;
+        $allCount = $jobBoardListPage->searchFilteredTotal;
         $inBayCount = collect($kanbanColumns)->firstWhere('key', 'work_in_progress')?->totalCount ?? 0;
         $waitingCount = collect($kanbanColumns)->firstWhere('key', 'waiting_approval')?->totalCount ?? 0;
         $phoneScope = $jobBoardListPage->techId !== '' && $jobBoardListPage->techId === $phoneUserId
@@ -41,10 +30,10 @@
                 href="{{ route('operations.index', $jobBoardListPage->queryParams(['tech' => '', 'page' => 1, 'view' => 'cards'])) }}"
                 class="ark-job-board-phone-filters__tab"
                 data-job-board-phone-filter="all"
-            >All <span>{{ $jobBoardListPage->query === '' ? $jobBoardListPage->queueTotal : $jobBoardListPage->kanbanFilteredTotal }}</span></a>
+            >All <span>{{ $allCount }}</span></a>
         @else
             <button type="button" class="ark-job-board-phone-filters__tab is-active" data-job-board-phone-filter="all" aria-selected="true">
-                All <span>{{ $jobBoardListPage->kanbanFilteredTotal }}</span>
+                All <span>{{ $allCount }}</span>
             </button>
         @endif
         <a
@@ -157,7 +146,7 @@
                                     <span class="ark-job-board-phone-group__dot bg-{{ $laneColor }}" aria-hidden="true"></span>
                                     {{ $column->label }}
                                     <span
-                                        class="badge bg-secondary-lt text-secondary ms-1"
+                                        class="badge ark-job-board-phone-group__count bg-{{ $laneColor }}-lt text-{{ $laneColor }} ms-1"
                                         data-job-board-kanban-count="{{ $column->key }}"
                                         title="Matching repair orders in this column"
                                     >{{ $column->totalCount }}</span>
@@ -169,7 +158,9 @@
                                 data-job-board-phone-collapse="{{ $column->key }}"
                                 aria-expanded="true"
                                 aria-controls="ops-kanban-col-{{ $column->key }}"
-                            >Hide</button>
+                                aria-label="Collapse {{ $column->label }}"
+                                data-job-board-phone-group-label="{{ $column->label }}"
+                            ><x-tabler.icon name="chevron-down" /></button>
                         </header>
                         <div class="ark-job-board-kanban-column-body card-body" data-job-board-kanban-column-body>
                             @forelse ($column->rows as $row)

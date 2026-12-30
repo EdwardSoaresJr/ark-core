@@ -403,6 +403,8 @@ function initBoard(board) {
                 }
                 const collapsed = column.classList.toggle('is-phone-collapsed');
                 button.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+                const groupName = button.getAttribute('data-job-board-phone-group-label') || 'group';
+                button.setAttribute('aria-label', `${collapsed ? 'Expand' : 'Collapse'} ${groupName}`);
             });
         });
 

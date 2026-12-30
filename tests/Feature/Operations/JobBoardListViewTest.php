@@ -708,7 +708,90 @@ test('phone shop board markup keeps desktop cards and adds reference groups', fu
 
     expect($html)
         ->toContain('data-phone-board="all"')
-        ->toContain('All Employees');
+        ->toContain('All Employees')
+        ->toContain('aria-label="Collapse')
+        ->not->toContain('>Hide</button>');
+});
+
+test('phone shop board my jobs count follows the current search', function () {
+    $advisor = actingAsLearnCurrentAdvisor();
+    $mine = repairOrderForCommunication(RepairOrderStatus::InProgress, 'Mine F150');
+    $mine->vehicle()->update(['make' => 'Ford', 'model' => 'F-150', 'year' => 2014]);
+    $mine->forceFill(['assigned_technician_id' => $advisor->id])->save();
+
+    $otherMine = repairOrderForCommunication(RepairOrderStatus::WaitingApproval, 'Mine Camry');
+    $otherMine->vehicle()->update(['make' => 'Toyota', 'model' => 'Camry', 'year' => 2018]);
+    $otherMine->forceFill(['assigned_technician_id' => $advisor->id])->save();
+
+    $otherTech = User::factory()->create(['name' => 'Other Tech']);
+    $otherTech->assignRole($advisor->roles->first()?->name ?? 'advisor');
+    $theirs = repairOrderForCommunication(RepairOrderStatus::InProgress, 'Their F150');
+    $theirs->vehicle()->update(['make' => 'Ford', 'model' => 'F-150', 'year' => 2016]);
+    $theirs->forceFill(['assigned_technician_id' => $otherTech->id])->save();
+
+    $html = $this->actingAs($advisor)
+        ->get(route('operations.index', ['view' => 'cards', 'q' => 'F-150']))
+        ->assertOk()
+        ->getContent();
+
+    expect($html)
+        ->toContain('All <span>2</span>')
+        ->toContain('My jobs <span>1</span>')
+        ->toContain('Mine F150')
+        ->toContain('Their F150')
+        ->not->toContain('Mine Camry');
+
+    $listHtml = $this->actingAs($advisor)
+        ->get(route('operations.index', ['view' => 'list', 'q' => 'F-150']))
+        ->assertOk()
+        ->getContent();
+    expect($listHtml)
+        ->toContain('Mine F150')
+        ->toContain('Their F150')
+        ->not->toContain('Mine Camry');
+
+    $zeroHtml = $this->actingAs($advisor)
+        ->get(route('operations.index', ['view' => 'cards', 'q' => 'NO-SUCH-F150']))
+        ->assertOk()
+        ->getContent();
+    expect($zeroHtml)
+        ->toContain('All <span>0</span>')
+        ->toContain('My jobs <span>0</span>');
+
+    $combinedHtml = $this->actingAs($advisor)
+        ->get(route('operations.index', [
+            'view' => 'cards',
+            'q' => 'F-150',
+            'tech' => (string) $otherTech->id,
+            'lane' => 'work_in_progress',
+        ]))
+        ->assertOk()
+        ->getContent();
+    expect($combinedHtml)
+        ->toContain('Their F150')
+        ->not->toContain('Mine F150')
+        ->toContain('My jobs <span>1</span>');
+
+    $clearedHtml = $this->actingAs($advisor)
+        ->get(route('operations.index', ['view' => 'cards']))
+        ->assertOk()
+        ->getContent();
+    expect($clearedHtml)
+        ->toContain('All <span>3</span>')
+        ->toContain('My jobs <span>2</span>')
+        ->toContain('Mine Camry');
+
+    $this->actingAs($advisor)
+        ->get(route('operations.repair-orders.show', $mine))
+        ->assertOk();
+
+    $returnHtml = $this->actingAs($advisor)
+        ->get(route('operations.index', ['view' => 'cards', 'q' => 'F-150']))
+        ->assertOk()
+        ->getContent();
+    expect($returnHtml)
+        ->toContain('All <span>2</span>')
+        ->toContain('My jobs <span>1</span>');
 });
 
 test('cards kanban shows every lane column and ignores the active list lane tab', function () {

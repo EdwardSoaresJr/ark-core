@@ -42,6 +42,8 @@ test('mobile Cards CSS shows stacked All groups and one focused stage', () => {
     assert.match(css, /ark-job-board-filter-drawer/);
     assert.match(css, /data-phone-board="all"/);
     assert.match(css, /ark-job-board-phone-card/);
+    assert.match(css, /ark-job-board-phone-group__count/);
+    assert.match(css, /aria-expanded="false"/);
     assert.match(source, /data-job-board-status-tab/);
     assert.match(source, /data-job-board-filter-toggle/);
 });
