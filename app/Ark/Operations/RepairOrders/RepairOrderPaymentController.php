@@ -47,6 +47,12 @@ class RepairOrderPaymentController
             $paidAt,
         );
 
+        if ($request->input('return_to') === 'job' && $request->filled('concern_id')) {
+            return redirect()
+                ->route('operations.repair-orders.jobs.show', [$repairOrder, $request->integer('concern_id')])
+                ->with('status', 'Payment recorded.');
+        }
+
         return redirect()
             ->route('operations.repair-orders.show', $repairOrder)
             ->with('status', 'Payment recorded.')

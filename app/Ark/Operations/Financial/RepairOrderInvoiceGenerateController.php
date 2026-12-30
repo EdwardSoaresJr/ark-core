@@ -28,13 +28,18 @@ class RepairOrderInvoiceGenerateController
 
         $balance = app(BalanceDueCalculator::class)->forRepairOrder($repairOrder->fresh());
 
+        $status = $balance->balanceDueCents === 0
+            ? 'Final invoice issued. Repair order is ready to close after customer handoff.'
+            : 'Final invoice issued. Record payment when ready to collect.';
+
+        if ($request->input('return_to') === 'job' && $request->filled('concern_id')) {
+            return redirect()
+                ->route('operations.repair-orders.jobs.show', [$repairOrder, $request->integer('concern_id')])
+                ->with('status', $status);
+        }
+
         return redirect()
             ->back()
-            ->with(
-                'status',
-                $balance->balanceDueCents === 0
-                    ? 'Final invoice issued. Repair order is ready to close after customer handoff.'
-                    : 'Final invoice issued. Record payment when ready to collect.',
-            );
+            ->with('status', $status);
     }
 }

@@ -304,6 +304,80 @@
                 </div>
             @endif
 
+            <div class="card mb-3" data-job-closeout>
+                <div class="card-header">
+                    <h2 class="card-title">Closeout</h2>
+                </div>
+                <div class="list-group list-group-flush">
+                    <div class="list-group-item d-flex justify-content-between"><span>Status</span><span>{{ $repairOrder->statusDisplayLabel() }}</span></div>
+                    <div class="list-group-item d-flex justify-content-between"><span>Invoice</span><span>{{ $balance->hasIssuedInvoice ? 'Issued' : 'Not issued' }}</span></div>
+                    <div class="list-group-item d-flex justify-content-between"><span>Balance due</span><span>{{ $money($balance->balanceDueCents) }}</span></div>
+                </div>
+                <div class="card-body">
+                    <div class="btn-list mb-3">
+                        <a href="{{ route('operations.repair-orders.estimate.pdf', $repairOrder) }}" class="btn btn-sm" data-job-print-estimate>Print estimate</a>
+                        <a href="{{ route('operations.repair-orders.show', $repairOrder) }}#financial-rail" class="btn btn-sm">Open payment workspace</a>
+                    </div>
+                    @if ($canCloseout && ! $repairOrder->isTerminal())
+                        @unless ($balance->hasIssuedInvoice)
+                            <form method="post" action="{{ route('operations.repair-orders.deposit.update', $repairOrder) }}" class="mb-3" data-job-deposit-form>
+                                @csrf
+                                @method('PATCH')
+                                <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
+                                <input type="hidden" name="{{ \App\Ark\Operations\Financial\FinancialSubmissionIntentGate::FIELD }}" value="{{ $financialIntent }}">
+                                <input type="hidden" name="payment_method" value="cash">
+                                <input type="hidden" name="deposit_confirmed" value="1">
+                                <input type="hidden" name="return_to" value="job">
+                                <input type="hidden" name="concern_id" value="{{ $concern->id }}">
+                                <label class="form-label" for="job-deposit-amount">Record cash deposit</label>
+                                <input id="job-deposit-amount" name="amount" class="form-control mb-2" inputmode="decimal" required>
+                                <button type="submit" class="btn btn-sm">Record deposit</button>
+                            </form>
+                            <form method="post" action="{{ route('operations.repair-orders.invoice.store', $repairOrder) }}" class="mb-3" data-job-invoice-form>
+                                @csrf
+                                <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
+                                <input type="hidden" name="return_to" value="job">
+                                <input type="hidden" name="concern_id" value="{{ $concern->id }}">
+                                <button type="submit" class="btn btn-sm">Issue invoice</button>
+                            </form>
+                        @else
+                            <form method="post" action="{{ route('operations.repair-orders.payment.update', $repairOrder) }}" class="mb-3" data-job-payment-form>
+                                @csrf
+                                @method('PATCH')
+                                <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
+                                <input type="hidden" name="{{ \App\Ark\Operations\Financial\FinancialSubmissionIntentGate::FIELD }}" value="{{ $financialIntent }}">
+                                <input type="hidden" name="payment_method" value="cash">
+                                <input type="hidden" name="return_to" value="job">
+                                <input type="hidden" name="concern_id" value="{{ $concern->id }}">
+                                <label class="form-label" for="job-payment-amount">Record cash payment</label>
+                                <input id="job-payment-amount" name="amount" class="form-control mb-2" inputmode="decimal" required>
+                                <button type="submit" class="btn btn-sm">Record payment</button>
+                            </form>
+                            <form method="post" action="{{ route('operations.repair-orders.refund.store', $repairOrder) }}" class="mb-3" data-job-refund-form>
+                                @csrf
+                                <label class="form-label" for="job-refund-amount">Record refund</label>
+                                <input id="job-refund-amount" name="amount" class="form-control mb-2" inputmode="decimal" required>
+                                <button type="submit" class="btn btn-sm">Record refund</button>
+                            </form>
+                        @endunless
+                        @if ($lifecycleOptions !== [])
+                            <form method="post" action="{{ route('operations.repair-orders.lifecycle.update', $repairOrder) }}" data-job-lifecycle-form>
+                                @csrf
+                                @method('PATCH')
+                                <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
+                                <label class="form-label" for="job-lifecycle-status">Move status</label>
+                                <select id="job-lifecycle-status" name="status" class="form-select mb-2">
+                                    @foreach ($lifecycleOptions as $statusSlug)
+                                        <option value="{{ $statusSlug }}">{{ \App\Ark\Operations\RepairOrders\RepairOrderStatus::tryFrom($statusSlug)?->label() ?? $statusSlug }}</option>
+                                    @endforeach
+                                </select>
+                                <button type="submit" class="btn btn-sm">Update status</button>
+                            </form>
+                        @endif
+                    @endif
+                </div>
+            </div>
+
             <div class="card mb-3" data-job-workflow>
                 <div class="card-header">
                     <h2 class="card-title">Continue on this repair order</h2>

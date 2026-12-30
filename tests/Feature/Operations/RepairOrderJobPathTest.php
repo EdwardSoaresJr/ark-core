@@ -167,6 +167,92 @@ it('records a recommendation from the job and opens the existing inspection', fu
         ->assertSee('RO #'.$repairOrder->repair_order_id);
 });
 
+it('records a cash deposit from the job through the existing deposit endpoint', function () {
+    $repairOrder = jobPathRepairOrder();
+    $concern = $repairOrder->concerns->first();
+
+    $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->assertOk()
+        ->assertSee('data-job-deposit-form', false)
+        ->assertSee('Print estimate')
+        ->assertSee(route('operations.repair-orders.estimate.pdf', $repairOrder), false);
+
+    $this->patch(route('operations.repair-orders.deposit.update', $repairOrder), [
+        'amount' => '10.00',
+        'payment_method' => 'cash',
+        'deposit_confirmed' => '1',
+        'opened_estimate_version' => $repairOrder->fresh()->estimate_version,
+        'worksheet_idempotency_key' => (string) str()->uuid(),
+        'return_to' => 'job',
+        'concern_id' => $concern->id,
+    ])->assertRedirect(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]));
+
+    $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->assertOk()
+        ->assertSee('Deposit recorded.');
+});
+
+it('issues an invoice and records payment and refund from the job closeout forms', function () {
+    $repairOrder = financialCloseoutRepairOrder(RepairOrderStatus::ReadyPickup);
+    $concern = $repairOrder->concerns()->firstOrFail();
+
+    $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->assertOk()
+        ->assertSee('data-job-invoice-form', false);
+
+    $this->post(route('operations.repair-orders.invoice.store', $repairOrder), [
+        'opened_estimate_version' => $repairOrder->fresh()->estimate_version,
+        'return_to' => 'job',
+        'concern_id' => $concern->id,
+    ])->assertRedirect(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]));
+
+    $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->assertOk()
+        ->assertSee('Final invoice issued')
+        ->assertSee('data-job-payment-form', false);
+
+    $this->patch(route('operations.repair-orders.payment.update', $repairOrder), [
+        'amount' => '50.00',
+        'payment_method' => 'cash',
+        'opened_estimate_version' => $repairOrder->fresh()->estimate_version,
+        'worksheet_idempotency_key' => (string) str()->uuid(),
+        'return_to' => 'job',
+        'concern_id' => $concern->id,
+    ])->assertRedirect(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]));
+
+    $this->from(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->post(route('operations.repair-orders.refund.store', $repairOrder), [
+            'amount' => '10.00',
+        ])
+        ->assertRedirect(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]));
+
+    $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->assertOk()
+        ->assertSee('Refund recorded.');
+});
+
+it('moves repair-order status from the job through the existing lifecycle endpoint', function () {
+    $repairOrder = jobPathRepairOrder();
+    $concern = $repairOrder->concerns->first();
+    $next = app(\App\Ark\Operations\RepairOrders\Status\RepairOrderStatusCatalog::class)
+        ->allowedTargetSlugs($repairOrder->status->value, $this->admin)[0] ?? null;
+
+    expect($next)->not->toBeNull();
+
+    $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->assertOk()
+        ->assertSee('data-job-lifecycle-form', false);
+
+    $this->from(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->patch(route('operations.repair-orders.lifecycle.update', $repairOrder), [
+            'status' => $next,
+            'opened_estimate_version' => $repairOrder->fresh()->estimate_version,
+        ])
+        ->assertRedirect(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]));
+
+    expect($repairOrder->fresh()->status->value)->toBe($next);
+});
+
 it('keeps the worksheet concern save on the repair order when return_to is omitted', function () {
     $repairOrder = jobPathRepairOrder();
     $concern = $repairOrder->concerns->first();
