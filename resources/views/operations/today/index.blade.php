@@ -209,7 +209,7 @@
                 <section class="card ark-shop-dashboard__panel" aria-label="Service Schedule">
                     <div class="card-header">
                         <h2 class="card-title"><x-tabler.icon name="car" /> Service Schedule</h2>
-                        <a class="ms-auto" href="{{ $board['schedule_url'] ?? route('operations.schedule') }}">View schedule →</a>
+                        <a class="ms-auto" href="{{ $board['schedule_url'] ?? route('operations.schedule') }}"><span class="ark-shop-dashboard__link-full">View schedule →</span><span class="ark-shop-dashboard__link-short">Schedule</span></a>
                     </div>
                     <div class="card-body">
                         @if (($board['bays']['configured'] ?? 0) === 0)
@@ -235,7 +235,7 @@
                                     </div>
                                     <div class="ark-shop-dashboard__track" style="--ark-bay-lanes: {{ (int) ($bay['lanes'] ?? 1) }}; --ark-bay-hours: {{ (int) ($board['bays']['hour_count'] ?? 9) }};">
                                         @foreach ($bay['blocks'] as $block)
-                                            <a href="{{ $block['url'] }}" class="ark-shop-dashboard__block ark-shop-dashboard__block--{{ $block['tone'] ?? 0 }} ark-shop-dashboard__block--caption-{{ $block['caption_side'] ?? 'after' }}" style="left: {{ $block['left'] }}%; width: {{ $block['width'] }}%; top: calc({{ (int) ($block['lane'] ?? 0) }} * 2.15rem + 0.18rem);" title="{{ $block['detail'] ?? $block['label'] }}" aria-label="{{ $block['detail'] ?? $block['label'] }}"><span class="ark-shop-dashboard__block-in">{{ $block['bar'] ?? $block['label'] }}</span><span class="ark-shop-dashboard__block-out">{{ $block['bar'] ?? $block['label'] }}</span></a>
+                                            <a href="{{ $block['url'] }}" class="ark-shop-dashboard__block ark-shop-dashboard__block--{{ $block['tone'] ?? 0 }} ark-shop-dashboard__block--caption-{{ $block['caption_side'] ?? 'after' }}" style="left: {{ $block['left'] }}%; width: {{ $block['width'] }}%; top: calc({{ (int) ($block['lane'] ?? 0) }} * 1.9rem + 0.15rem);" title="{{ $block['detail'] ?? $block['label'] }}" aria-label="{{ $block['detail'] ?? $block['label'] }}"><span class="ark-shop-dashboard__block-in">{{ $block['bar'] ?? $block['label'] }}</span><span class="ark-shop-dashboard__block-out">{{ $block['bar'] ?? $block['label'] }}</span></a>
                                         @endforeach
                                     </div>
                                     @if (count($bay['blocks']) > 0)
@@ -259,7 +259,7 @@
             <section class="card ark-shop-dashboard__panel" aria-label="Today's appointments">
                 <div class="card-header">
                     <h2 class="card-title">Today's appointments</h2>
-                    <a class="ms-auto" href="{{ route('operations.appointments.index') }}">View all →</a>
+                    <a class="ms-auto" href="{{ route('operations.appointments.index') }}"><span class="ark-shop-dashboard__link-full">View all →</span><span class="ark-shop-dashboard__link-short">All</span></a>
                 </div>
                 <div class="table-responsive ark-shop-dashboard__appointments">
                     <table class="table table-vcenter card-table">
@@ -323,6 +323,7 @@
                             const user = document.querySelector('meta[name="ark-current-user-id"]')?.content || 'anon';
                             const key = 'ark:dashboard-setup-dismissed:' + tenant + ':' + user;
                             if (window.localStorage.getItem(key) !== '1') {
+                                const phone = window.matchMedia('(max-width: 700px)').matches;
                                 const dismiss = document.createElement('button');
                                 dismiss.type = 'button';
                                 dismiss.textContent = 'Dismiss';
@@ -330,8 +331,9 @@
                                     window.localStorage.setItem(key, '1');
                                     slot.hidden = true;
                                 });
+                                if (phone) link.textContent = 'Setup';
                                 slot.hidden = false;
-                                slot.replaceChildren(document.createTextNode(text.textContent + ' '), link, dismiss);
+                                slot.replaceChildren(document.createTextNode((phone ? 'Finish shop setup.' : text.textContent) + ' '), link, dismiss);
                             }
                         }
                         prompt.remove();
@@ -400,7 +402,7 @@
                             }
                             bay.classList.toggle('ark-shop-dashboard__bay--captions-below', below && !!captions);
                             const lanes = Number(getComputedStyle(track).getPropertyValue('--ark-bay-lanes')) || 1;
-                            track.style.height = (lanes * 2.15) + 'rem';
+                            track.style.height = (lanes * 1.9) + 'rem';
                         });
                     };
                     fitBayLabels();

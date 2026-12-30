@@ -189,6 +189,7 @@ body:has(.ark-shop-dashboard) .btn-primary {
     font-size: 2.25rem;
     font-weight: 800;
     line-height: 1.1;
+    white-space: nowrap;
 }
 
 .ark-shop-dashboard__setup {
@@ -211,11 +212,17 @@ body:has(.ark-shop-dashboard) .btn-primary {
 
 .ark-shop-dashboard__setup button {
     margin-left: auto;
+    min-height: 2.5rem;
+    padding: 0.35rem 0.55rem;
     border: 0;
     background: transparent;
     color: #1e293b;
     font-size: 0.875rem;
     font-weight: 700;
+}
+
+.ark-shop-dashboard__link-short {
+    display: none;
 }
 
 .ark-shop-dashboard__actions {
@@ -256,10 +263,18 @@ body:has(.ark-shop-dashboard) .btn-primary {
     box-shadow: inset 0 -2px 0 var(--ark-primary);
 }
 
+.ark-shop-dashboard__panel .card-header {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 0.55rem;
+}
+
 .ark-shop-dashboard__panel .card-header a {
     color: #1d4ed8;
     font-size: 0.975rem;
     font-weight: 700;
+    white-space: nowrap;
 }
 
 .ark-shop-dashboard__cards {
@@ -309,10 +324,14 @@ body:has(.ark-shop-dashboard) .btn-primary {
 .ark-shop-dashboard__card--approved .ark-shop-dashboard__card-icon { background: #e6f6f6; color: var(--ark-work); }
 .ark-shop-dashboard__card--pickup .ark-shop-dashboard__card-icon { background: #e8f6ec; color: var(--ark-pickup); }
 
-.ark-shop-dashboard__card-icon .icon,
-.ark-shop-dashboard__mark .icon {
+.ark-shop-dashboard__card-icon .icon {
     width: var(--ark-glyph);
     height: var(--ark-glyph);
+}
+
+.ark-shop-dashboard__mark .icon {
+    width: 1.55rem;
+    height: 1.55rem;
 }
 
 .ark-shop-dashboard__card-copy {
@@ -363,6 +382,11 @@ body:has(.ark-shop-dashboard) .btn-primary {
     flex: 1 1 auto;
 }
 
+.ark-shop-dashboard__split > [aria-label="Needs attention"] .list-group {
+    display: flex;
+    flex-direction: column;
+}
+
 .ark-shop-dashboard__split > *,
 .ark-shop-dashboard__panel {
     min-width: 0;
@@ -399,15 +423,17 @@ body:has(.ark-shop-dashboard) .btn-primary {
 .ark-shop-dashboard__attention {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: 0.55rem;
+    gap: 0.7rem;
     align-items: center;
-    padding-top: 0.4rem;
-    padding-bottom: 0.4rem;
+    flex: 1 1 0;
+    min-height: 4.75rem;
+    padding-top: 0.7rem;
+    padding-bottom: 0.7rem;
 }
 
 .ark-shop-dashboard__mark {
-    width: 2.45rem;
-    height: 2.45rem;
+    width: 3rem;
+    height: 3rem;
     border-radius: 0.7rem !important;
     background: #eef2f6;
     color: #334155;
@@ -445,8 +471,8 @@ body:has(.ark-shop-dashboard) .btn-primary {
 .ark-shop-dashboard__bay {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 0.2rem;
-    margin-bottom: 0.45rem;
+    gap: 0.08rem;
+    margin-bottom: 0.28rem;
 }
 
 .ark-shop-dashboard__bay-head {
@@ -476,13 +502,20 @@ body:has(.ark-shop-dashboard) .btn-primary {
 
 .ark-shop-dashboard__hours {
     position: relative;
-    height: 1.15rem;
+    height: 1.05rem;
     min-width: 0;
     margin: 0;
     overflow: hidden;
     color: #1e293b;
-    font-size: 0.8rem;
+    font-size: 0.75rem;
     font-weight: 700;
+    container-type: inline-size;
+}
+
+@container (max-width: 46rem) {
+    .ark-shop-dashboard__hours span:nth-child(even) {
+        display: none;
+    }
 }
 
 .ark-shop-dashboard__hours span {
@@ -498,7 +531,7 @@ body:has(.ark-shop-dashboard) .btn-primary {
 
 .ark-shop-dashboard__track {
     position: relative;
-    height: calc(var(--ark-bay-lanes, 1) * 2.15rem);
+    height: calc(var(--ark-bay-lanes, 1) * 1.9rem);
     border-radius: 0.45rem;
     background-color: #e8eef5;
     background-image: repeating-linear-gradient(
@@ -513,7 +546,7 @@ body:has(.ark-shop-dashboard) .btn-primary {
 
 .ark-shop-dashboard__block {
     position: absolute;
-    height: 1.85rem;
+    height: 1.6rem;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -605,7 +638,7 @@ body:has(.ark-shop-dashboard) .btn-primary {
 }
 
 .ark-shop-dashboard__next {
-    margin: 0.35rem 0 0;
+    margin: 0.2rem 0 0;
     color: var(--ark-ink);
     font-size: 1.05rem;
     font-weight: 800;
@@ -699,6 +732,15 @@ body:has(.ark-shop-dashboard) .btn-primary {
     .ark-shop-dashboard__split {
         grid-template-columns: 1fr;
     }
+
+    .ark-shop-dashboard__header {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .ark-shop-dashboard__actions {
+        justify-content: flex-start;
+    }
 }
 
 @media (max-width: 700px) {
@@ -707,6 +749,12 @@ body:has(.ark-shop-dashboard) .btn-primary {
     .ark-shop-dashboard__bay,
     .ark-shop-dashboard__attention {
         grid-template-columns: 1fr;
+        flex: none;
+        min-height: 0;
+    }
+
+    .ark-shop-dashboard__split > [aria-label="Needs attention"] .list-group {
+        display: block;
     }
 
     .ark-shop-dashboard__hours {
@@ -728,6 +776,49 @@ body:has(.ark-shop-dashboard) .btn-primary {
 
     .ark-shop-dashboard__header {
         flex-direction: column;
+    }
+
+    .ark-shop-dashboard__actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        width: 100%;
+        justify-content: stretch;
+    }
+
+    .ark-shop-dashboard__actions .btn {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .ark-shop-dashboard__actions .btn-primary {
+        grid-column: 1 / -1;
+    }
+
+    .ark-shop-dashboard__setup {
+        flex-wrap: nowrap;
+        align-items: center;
+    }
+
+    .ark-shop-dashboard__setup a {
+        white-space: nowrap;
+    }
+
+    .ark-shop-dashboard__panel .card-title {
+        font-size: 1.15rem;
+        white-space: nowrap;
+    }
+
+    .ark-shop-dashboard__link-full {
+        display: none;
+    }
+
+    .ark-shop-dashboard__link-short {
+        display: inline;
+    }
+
+    .ark-shop-dashboard__appointments .table td.ark-shop-dashboard__row-go-cell,
+    .ark-shop-dashboard__appointments .table td.ark-shop-dashboard__row-go-cell::before {
+        display: none;
     }
 
     .ark-topbar-search {
@@ -772,7 +863,7 @@ body:has(.ark-shop-dashboard) .btn-primary {
 
     .ark-shop-dashboard__appointments .table td,
     .ark-shop-dashboard__appointments .table td:first-child,
-    .ark-shop-dashboard__appointments .table td:last-child {
+    .ark-shop-dashboard__appointments .table td:last-child:not(.ark-shop-dashboard__row-go-cell) {
         display: grid;
         grid-template-columns: 6.6rem minmax(0, 1fr);
         gap: 0.45rem;
@@ -798,13 +889,9 @@ body:has(.ark-shop-dashboard) .btn-primary {
         text-transform: uppercase;
     }
 
-    .ark-shop-dashboard__appointments .table td.ark-shop-dashboard__row-go-cell {
-        display: flex;
-        justify-content: flex-end;
-        grid-template-columns: none;
+    .ark-shop-dashboard__appointments .table td.ark-shop-dashboard__row-go-cell,
+    .ark-shop-dashboard__appointments .table td.ark-shop-dashboard__row-go-cell::before {
+        display: none;
     }
 
-    .ark-shop-dashboard__appointments .table td.ark-shop-dashboard__row-go-cell::before {
-        content: none;
-    }
 }
