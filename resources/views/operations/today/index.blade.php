@@ -192,15 +192,24 @@
                     </div>
                     <div class="list-group list-group-flush">
                         @forelse (($board['attention'] ?? []) as $item)
+                            @php
+                                $attentionTitle = (string) $item['title'];
+                                $attentionSplit = strrpos($attentionTitle, ' · ');
+                                $attentionConcern = $attentionSplit === false ? $attentionTitle : substr($attentionTitle, 0, $attentionSplit);
+                                $attentionCustomer = $attentionSplit === false ? '' : substr($attentionTitle, $attentionSplit + 3);
+                            @endphp
                             <div class="list-group-item ark-shop-dashboard__attention">
                                 <span class="ark-shop-dashboard__mark ark-shop-dashboard__mark--{{ $item['tone'] }}" aria-hidden="true"><x-tabler.icon :name="$item['tone'] === 'decision' ? 'clock' : ($item['tone'] === 'pickup' ? 'circle-check' : ($item['tone'] === 'approved' ? 'tool' : 'file-text'))" /></span>
                                 <span class="ark-shop-dashboard__attention-copy">
                                     <a href="{{ $item['url'] }}" class="fw-semibold text-reset ark-shop-dashboard__attention-link" title="{{ $item['title'] }}">{{ $item['title'] }}</a>
                                     <span class="d-block text-secondary small ark-shop-dashboard__attention-detail" title="{{ $item['detail'] }}">{{ $item['detail'] }}</span>
-                                    <button type="button" class="ark-shop-dashboard__attention-toggle" aria-expanded="false">
-                                        <span class="ark-shop-dashboard__attention-title">{{ $item['title'] }}</span>
+                                    <a href="{{ $item['url'] }}" class="ark-shop-dashboard__attention-phone">
+                                        <span class="ark-shop-dashboard__attention-title">{{ $attentionConcern }}</span>
+                                        @if ($attentionCustomer !== '')
+                                            <span class="ark-shop-dashboard__attention-customer">{{ $attentionCustomer }}</span>
+                                        @endif
                                         <span class="d-block text-secondary small ark-shop-dashboard__attention-detail">{{ $item['detail'] }}</span>
-                                    </button>
+                                    </a>
                                 </span>
                                 <a href="{{ $item['url'] }}" class="btn btn-sm btn-outline-primary">{{ $item['action'] }}</a>
                             </div>
@@ -346,14 +355,6 @@
                         }
                         prompt.remove();
                     }
-                    document.querySelectorAll('.ark-shop-dashboard__attention-toggle').forEach((button) => {
-                        button.addEventListener('click', () => {
-                            const row = button.closest('.ark-shop-dashboard__attention');
-                            const open = !row.classList.contains('is-open');
-                            row.classList.toggle('is-open', open);
-                            button.setAttribute('aria-expanded', open ? 'true' : 'false');
-                        });
-                    });
                     document.querySelectorAll('.ark-shop-dashboard__appt').forEach((row) => {
                         row.addEventListener('click', (event) => {
                             if (event.target.closest('a')) return;

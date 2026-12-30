@@ -190,8 +190,19 @@ test('attention shows the three most urgent repair orders', function (): void {
         ->get(route('operations.today'))
         ->assertOk()
         ->assertSee('View all '.$board['attention_total'])
-        ->assertSee('ark-shop-dashboard__attention-toggle', false)
         ->assertSee('id="ark-dashboard-setup"', false);
+
+    $blade = (string) file_get_contents(resource_path('views/operations/today/index.blade.php'));
+    expect($blade)
+        ->toContain('ark-shop-dashboard__attention-customer')
+        ->toContain('ark-shop-dashboard__attention-phone');
+
+    if (($board['attention'] ?? []) !== []) {
+        $this->actingAs($advisor)
+            ->get(route('operations.today'))
+            ->assertSee('ark-shop-dashboard__attention-customer', false)
+            ->assertSee('ark-shop-dashboard__attention-phone', false);
+    }
 
     $html = $this->actingAs($advisor)->get(route('operations.today'))->getContent();
     $header = substr($html, (int) strpos($html, 'ark-shop-dashboard__header'), 900);

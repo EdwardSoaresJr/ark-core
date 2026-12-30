@@ -461,7 +461,7 @@ body:has(.ark-shop-dashboard) .btn-primary {
     font-weight: 700 !important;
 }
 
-.ark-shop-dashboard__attention-toggle {
+.ark-shop-dashboard__attention-phone {
     display: none;
 }
 
@@ -870,41 +870,40 @@ body:has(.ark-shop-dashboard) .btn-primary {
         display: none !important;
     }
 
-    .ark-shop-dashboard__attention-toggle {
+    .ark-shop-dashboard__attention-phone {
         display: block;
-        width: 100%;
-        min-height: 2.5rem;
-        margin: 0;
-        padding: 0;
-        border: 0;
-        background: transparent;
+        min-width: 0;
         color: inherit;
-        text-align: left;
+        text-decoration: none;
     }
 
     .ark-shop-dashboard__attention-title {
-        display: block;
+        display: -webkit-box;
         overflow: hidden;
         color: var(--ark-ink);
         font-size: 0.9rem;
         font-weight: 700;
-        line-height: 1.2;
-        white-space: nowrap;
-        text-overflow: ellipsis;
+        line-height: 1.25;
+        white-space: normal;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
     }
 
-    .ark-shop-dashboard__attention-toggle .ark-shop-dashboard__attention-detail {
+    .ark-shop-dashboard__attention-customer {
+        display: block;
+        overflow: visible;
+        color: var(--ark-ink);
+        font-size: 0.9rem;
+        font-weight: 600;
+        line-height: 1.25;
+        white-space: normal;
+    }
+
+    .ark-shop-dashboard__attention-phone .ark-shop-dashboard__attention-detail {
         overflow: hidden;
         font-size: 0.78rem;
         white-space: nowrap;
         text-overflow: ellipsis;
-    }
-
-    .ark-shop-dashboard__attention.is-open .ark-shop-dashboard__attention-title,
-    .ark-shop-dashboard__attention.is-open .ark-shop-dashboard__attention-toggle .ark-shop-dashboard__attention-detail {
-        overflow: visible;
-        white-space: normal;
-        text-overflow: unset;
     }
 
     .ark-shop-dashboard__attention .btn {
@@ -1327,8 +1326,8 @@ body:has(.ark-shop-dashboard) .btn-primary {
     }
 
     .ark-shop-dashboard__attention {
-        padding-top: 0.04rem;
-        padding-bottom: 0.04rem;
+        padding-top: 0.2rem;
+        padding-bottom: 0.2rem;
     }
 
     .ark-shop-dashboard__panel .card-header {

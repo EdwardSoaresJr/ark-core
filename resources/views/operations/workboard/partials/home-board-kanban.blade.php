@@ -13,7 +13,22 @@
         data-job-board-kanban-active-column="{{ $kanbanColumns[0]->key }}"
     @endif
 >
-    <div class="d-flex flex-wrap align-items-center gap-2 mb-2 d-md-none" data-job-board-kanban-mobile-nav>
+    <div class="ark-job-board-status-tabs d-md-none" data-job-board-status-tabs role="tablist" aria-label="Shop Board status">
+        @foreach ($kanbanColumns as $column)
+            <button
+                type="button"
+                class="ark-job-board-status-tabs__tab{{ $loop->first ? ' is-active' : '' }}"
+                role="tab"
+                data-job-board-status-tab="{{ $column->key }}"
+                aria-selected="{{ $loop->first ? 'true' : 'false' }}"
+            >
+                <span>{{ $column->label }}</span>
+                <span class="ark-job-board-status-tabs__count" data-job-board-status-count="{{ $column->key }}">{{ $column->totalCount }}</span>
+            </button>
+        @endforeach
+    </div>
+
+    <div class="ark-job-board-kanban-column-select" data-job-board-kanban-mobile-nav>
         <label for="job-board-kanban-column" class="form-label mb-0 small text-secondary">Column</label>
         <select id="job-board-kanban-column" class="form-select form-select-sm" data-job-board-kanban-column-select aria-label="Kanban Column">
             @foreach ($kanbanColumns as $column)

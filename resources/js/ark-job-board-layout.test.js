@@ -36,4 +36,8 @@ test('mobile Cards CSS shows one full-width Kanban lane at the Column breakpoint
     );
     assert.match(css, /@media \(max-width:\s*700px\)\s*\{[\s\S]*?\[data-job-board-chrome\]/);
     assert.match(css, /@media \(max-width:\s*700px\)\s*\{[\s\S]*?\[data-job-board\]\s*\{[^}]*gap:\s*0\.15rem/s);
+    assert.match(css, /ark-job-board-status-tabs/);
+    assert.match(css, /ark-job-board-filter-drawer/);
+    assert.match(source, /data-job-board-status-tab/);
+    assert.match(source, /data-job-board-filter-toggle/);
 });
