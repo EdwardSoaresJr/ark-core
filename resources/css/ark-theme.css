@@ -288,10 +288,25 @@ body:has(.ark-shop-dashboard) .btn-primary {
     white-space: nowrap;
 }
 
-.ark-shop-dashboard__cards {
+.ark-shop-dashboard__grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0.75rem;
+    align-items: stretch;
+}
+
+.ark-shop-dashboard__cards,
+.ark-shop-dashboard__split {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    gap: inherit;
+}
+
+.ark-shop-dashboard__cards > *,
+.ark-shop-dashboard__split > *,
+.ark-shop-dashboard__grid > [aria-label="Today's appointments"] {
+    min-width: 0;
 }
 
 .ark-shop-dashboard__card {
@@ -377,9 +392,21 @@ body:has(.ark-shop-dashboard) .btn-primary {
 
 .ark-shop-dashboard__split {
     display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-    gap: 0.75rem;
+    grid-template-columns: subgrid;
+    gap: inherit;
     align-items: stretch;
+}
+
+.ark-shop-dashboard__split > [aria-label="Needs attention"] {
+    grid-column: 1 / 3;
+}
+
+.ark-shop-dashboard__split > [aria-label="Service Schedule"] {
+    grid-column: 3 / 5;
+}
+
+.ark-shop-dashboard__grid > [aria-label="Today's appointments"] {
+    grid-column: 1 / -1;
 }
 
 .ark-shop-dashboard__split > .ark-shop-dashboard__panel {
@@ -749,9 +776,13 @@ body:has(.ark-shop-dashboard) .btn-primary {
 }
 
 @media (max-width: 1500px) and (min-width: 1200px) {
-    .ark-shop-dashboard__cards {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+    .ark-shop-dashboard__grid {
         gap: 0.55rem;
+    }
+
+    .ark-shop-dashboard__cards {
+        grid-template-columns: subgrid;
+        gap: inherit;
     }
 
     .ark-shop-dashboard__card {
@@ -780,14 +811,32 @@ body:has(.ark-shop-dashboard) .btn-primary {
 }
 
 @media (max-width: 1199px) {
-    .ark-shop-dashboard__cards {
+    .ark-shop-dashboard__grid {
         grid-template-columns: 1fr 1fr;
+    }
+
+    .ark-shop-dashboard__cards,
+    .ark-shop-dashboard__split {
+        grid-template-columns: subgrid;
+    }
+
+    .ark-shop-dashboard__split > [aria-label="Needs attention"] {
+        grid-column: 1 / 2;
+    }
+
+    .ark-shop-dashboard__split > [aria-label="Service Schedule"] {
+        grid-column: 2 / 3;
     }
 }
 
 @media (max-width: 1100px) {
     .ark-shop-dashboard__split {
         grid-template-columns: 1fr;
+    }
+
+    .ark-shop-dashboard__split > [aria-label="Needs attention"],
+    .ark-shop-dashboard__split > [aria-label="Service Schedule"] {
+        grid-column: 1 / -1;
     }
 
     .ark-shop-dashboard__header {
@@ -850,9 +899,14 @@ body:has(.ark-shop-dashboard) .btn-primary {
         margin-bottom: 0.15rem !important;
     }
 
-    .ark-shop-dashboard__cards {
+    .ark-shop-dashboard__grid {
         grid-template-columns: 1fr 1fr;
         gap: 0.35rem;
+    }
+
+    .ark-shop-dashboard__cards {
+        grid-template-columns: subgrid;
+        gap: inherit;
     }
 
     .ark-shop-dashboard__card {
@@ -890,6 +944,11 @@ body:has(.ark-shop-dashboard) .btn-primary {
     .ark-shop-dashboard__split,
     .ark-shop-dashboard__bay {
         grid-template-columns: 1fr;
+    }
+
+    .ark-shop-dashboard__split > [aria-label="Needs attention"],
+    .ark-shop-dashboard__split > [aria-label="Service Schedule"] {
+        grid-column: 1 / -1;
     }
 
     .ark-shop-dashboard__attention {

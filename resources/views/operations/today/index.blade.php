@@ -163,6 +163,7 @@
             @include('operations.dashboard.tabs', ['ui' => 'tabler', 'dashboardTabsStyle' => 'underline'])
             <p class="ark-shop-dashboard__setup" id="ark-dashboard-setup" hidden></p>
 
+            <div class="ark-shop-dashboard__grid">
             <section class="ark-shop-dashboard__cards" aria-label="What Needs You">
                 @foreach ($commandCards as $card)
                     <a
@@ -389,6 +390,7 @@
                     </table>
                 </div>
             </section>
+            </div>
             </div>
             <script>
                 document.addEventListener('DOMContentLoaded', () => {
