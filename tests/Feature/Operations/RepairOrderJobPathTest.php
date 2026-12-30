@@ -310,6 +310,120 @@ it('hides job editing from a technician who can view the repair order', function
         ->assertSee('Front brake pads');
 });
 
+it('saves billing class and tax treatment from the job through the existing pricing endpoints', function () {
+    $repairOrder = jobPathRepairOrder();
+    $concern = $repairOrder->concerns->first();
+
+    $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->assertOk()
+        ->assertSee('Pricing and discounts')
+        ->assertSee('data-job-billing-form', false)
+        ->assertSee('data-job-financial-form', false)
+        ->assertSee('Quality check')
+        ->assertSee('Vehicle release')
+        ->assertSee('Customer preview')
+        ->assertSee('Job profitability')
+        ->assertSee(route('operations.repair-orders.portal-preview', $repairOrder), false);
+
+    $this->patch(route('operations.repair-orders.concerns.billing-posture', [$repairOrder, $concern]), [
+        'billing_posture' => 'inherit',
+        'opened_estimate_version' => $repairOrder->fresh()->estimate_version,
+        'return_to' => 'job',
+    ])->assertRedirect(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]));
+
+    $this->patch(route('operations.repair-orders.concerns.financial-treatment', [$repairOrder, $concern]), [
+        'financial_tax_selection' => 'inherit',
+        'financial_shop_fee_mode' => 'inherit',
+        'opened_estimate_version' => $repairOrder->fresh()->estimate_version,
+        'return_to' => 'job',
+    ])->assertRedirect(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]));
+
+    $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->assertOk()
+        ->assertSee('Concern financial treatment updated.');
+});
+
+it('keeps worksheet billing save on the repair order when return_to is omitted', function () {
+    $repairOrder = jobPathRepairOrder();
+    $concern = $repairOrder->concerns->first();
+
+    $this->patch(route('operations.repair-orders.concerns.billing-posture', [$repairOrder, $concern]), [
+        'billing_posture' => 'inherit',
+        'opened_estimate_version' => $repairOrder->fresh()->estimate_version,
+    ])->assertRedirect(route('operations.repair-orders.show', $repairOrder).'#estimate-lines');
+});
+
+it('moves a repair order to quality check from the job when that transition is allowed', function () {
+    $repairOrder = jobPathRepairOrder();
+    $concern = $repairOrder->concerns->first();
+    $allowed = app(\App\Ark\Operations\RepairOrders\Status\RepairOrderStatusCatalog::class)
+        ->allowedTargetSlugs($repairOrder->status->value, $this->admin);
+
+    $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->assertOk()
+        ->assertSee('data-job-quality', false)
+        ->assertSee('Open inspection');
+
+    if (! in_array('quality_check', $allowed, true)) {
+        $repairOrder->update(['status' => RepairOrderStatus::InProgress]);
+        $allowed = app(\App\Ark\Operations\RepairOrders\Status\RepairOrderStatusCatalog::class)
+            ->allowedTargetSlugs($repairOrder->fresh()->status->value, $this->admin);
+    }
+
+    expect($allowed)->toContain('quality_check');
+
+    $repairOrder->forceFill(['mileage_in' => 44168, 'mileage_out' => 44200])->save();
+
+    $this->from(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->patch(route('operations.repair-orders.lifecycle.update', $repairOrder->fresh()), [
+        'status' => 'quality_check',
+        'opened_estimate_version' => $repairOrder->fresh()->estimate_version,
+        'return_to' => 'job',
+        'concern_id' => $concern->id,
+    ])->assertRedirect(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->assertSessionHasNoErrors();
+
+    expect($repairOrder->fresh()->status->value)->toBe('quality_check');
+});
+
+it('completes a linked service visit from the job and appointment without closing the repair order', function () {
+    \App\Ark\Operations\Settings\ShopSettings::current()->update(['appointments_enabled' => true]);
+    \App\Ark\Operations\Settings\ShopSettings::forgetCurrent();
+
+    $repairOrder = jobPathRepairOrder();
+    $concern = $repairOrder->concerns->first();
+    $appointment = \App\Ark\Operations\Appointments\Appointment::query()->create([
+        'customer_id' => $repairOrder->customer_id,
+        'vehicle_id' => $repairOrder->vehicle_id,
+        'repair_order_id' => $repairOrder->id,
+        'created_by_user_id' => $this->admin->id,
+        'starts_at' => now()->addHour(),
+        'ends_at' => now()->addHours(2),
+        'concern' => 'Mobile brake visit',
+        'status' => \App\Ark\Operations\Appointments\AppointmentStatus::Arrived,
+    ]);
+
+    $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->assertOk()
+        ->assertSee('data-job-visit', false)
+        ->assertSee('Complete visit')
+        ->assertSee('Mobile brake visit');
+
+    $this->get(route('operations.appointments.show', $appointment))
+        ->assertOk()
+        ->assertSee('data-appointment-visit-complete', false)
+        ->assertSee('Complete visit')
+        ->assertSee('View job');
+
+    $this->patch(route('operations.appointments.status', $appointment), [
+        'status' => 'completed',
+        'redirect' => route('operations.repair-orders.jobs.show', [$repairOrder, $concern]),
+    ])->assertRedirect(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]));
+
+    expect($appointment->fresh()->status->value)->toBe('completed')
+        ->and($repairOrder->fresh()->isTerminal())->toBeFalse();
+});
+
 it('rejects a job that belongs to another repair order', function () {
     $repairOrder = jobPathRepairOrder();
     $other = workspaceTabRepairOrder();

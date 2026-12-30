@@ -53,6 +53,12 @@ class RepairOrderConcernFinancialTreatmentController
         $documents->markDirtyForRepairOrder($repairOrder);
         $this->recordRepairOrderEstimateMutation($repairOrder, $request->user());
 
+        if ($request->input('return_to') === 'job') {
+            return redirect()
+                ->route('operations.repair-orders.jobs.show', [$repairOrder, $concern])
+                ->with('status', 'Concern financial treatment updated.');
+        }
+
         return redirect()
             ->route('operations.repair-orders.show', $repairOrder)
             ->withFragment('concern-'.$concern->id)

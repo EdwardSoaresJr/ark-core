@@ -27,6 +27,9 @@
             @if (session('status'))
                 <div class="alert alert-success" data-job-saved role="status">{{ session('status') }}</div>
             @endif
+            @if ($errors->any())
+                <div class="alert alert-danger" data-job-errors role="alert">{{ $errors->first() }}</div>
+            @endif
 
             <div class="card mb-3" data-job-details>
                 <div class="card-header">
@@ -94,7 +97,7 @@
                             <div class="d-flex justify-content-between gap-3">
                                 <div>
                                     <div>{{ $line->description }}</div>
-                                    <div class="small text-secondary">{{ rtrim(rtrim(number_format((float) $line->quantity, 2), '0'), '.') }} hrs</div>
+                                    <div class="small text-secondary">{{ rtrim(rtrim(number_format((float) $line->quantity, 2), '0'), '.') }} billed hrs@if ($line->labor_entered_hours !== null) · {{ rtrim(rtrim(number_format((float) $line->labor_entered_hours, 2), '0'), '.') }} entered hrs@endif</div>
                                 </div>
                                 <div class="text-nowrap">{{ $money((int) $line->total_cents) }}</div>
                             </div>
@@ -105,18 +108,22 @@
                                     <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
                                     <input type="hidden" name="repair_order_concern_id" value="{{ $concern->id }}">
                                     <input type="hidden" name="type" value="labor">
+                                    <input type="hidden" name="unit_price_override" value="1">
                                     <input type="hidden" name="return_to" value="job">
                                     <div class="row g-2">
                                         <div class="col-12">
                                             <label class="form-label" for="labor-description-{{ $line->id }}">Description</label>
                                             <input id="labor-description-{{ $line->id }}" name="description" class="form-control" value="{{ $line->description }}" required>
                                         </div>
-                                        <div class="col-6">
+                                        <div class="col-4">
                                             <label class="form-label" for="labor-hours-{{ $line->id }}">Billed hours</label>
                                             <input id="labor-hours-{{ $line->id }}" name="quantity" class="form-control" value="{{ $line->quantity }}" required>
-                                            <input type="hidden" name="labor_entered_hours" value="{{ $line->labor_entered_hours ?? $line->quantity }}">
                                         </div>
-                                        <div class="col-6">
+                                        <div class="col-4">
+                                            <label class="form-label" for="labor-entered-{{ $line->id }}">Entered hours</label>
+                                            <input id="labor-entered-{{ $line->id }}" name="labor_entered_hours" class="form-control" value="{{ $line->labor_entered_hours ?? $line->quantity }}">
+                                        </div>
+                                        <div class="col-4">
                                             <label class="form-label" for="labor-rate-{{ $line->id }}">Rate</label>
                                             <input id="labor-rate-{{ $line->id }}" name="unit_price" class="form-control" value="{{ number_format(((int) $line->unit_price_cents) / 100, 2, '.', '') }}">
                                         </div>
@@ -136,18 +143,22 @@
                             <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
                             <input type="hidden" name="repair_order_concern_id" value="{{ $concern->id }}">
                             <input type="hidden" name="type" value="labor">
+                            <input type="hidden" name="unit_price_override" value="1">
                             <input type="hidden" name="return_to" value="job">
                             <div class="row g-2">
                                 <div class="col-12">
                                     <label class="form-label" for="new-labor-description">Add labor</label>
                                     <input id="new-labor-description" name="description" class="form-control" required>
                                 </div>
-                                <div class="col-6">
+                                <div class="col-4">
                                     <label class="form-label" for="new-labor-hours">Billed hours</label>
                                     <input id="new-labor-hours" name="quantity" class="form-control" value="1.00" required>
-                                    <input type="hidden" name="labor_entered_hours" value="1.00">
                                 </div>
-                                <div class="col-6">
+                                <div class="col-4">
+                                    <label class="form-label" for="new-labor-entered">Entered hours</label>
+                                    <input id="new-labor-entered" name="labor_entered_hours" class="form-control" value="1.00">
+                                </div>
+                                <div class="col-4">
                                     <label class="form-label" for="new-labor-rate">Rate</label>
                                     <input id="new-labor-rate" name="unit_price" class="form-control">
                                 </div>
@@ -180,6 +191,8 @@
                                     <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
                                     <input type="hidden" name="repair_order_concern_id" value="{{ $concern->id }}">
                                     <input type="hidden" name="type" value="part">
+                                    <input type="hidden" name="unit_price_override" value="1">
+                                    <input type="hidden" name="pricing_mode" value="manual">
                                     <input type="hidden" name="return_to" value="job">
                                     <div class="row g-2">
                                         <div class="col-12">
@@ -190,10 +203,14 @@
                                             <label class="form-label" for="part-qty-{{ $line->id }}">Qty</label>
                                             <input id="part-qty-{{ $line->id }}" name="quantity" class="form-control" value="{{ $line->quantity }}" required>
                                         </div>
-                                        <div class="col-4">
-                                            <label class="form-label" for="part-cost-{{ $line->id }}">Cost</label>
-                                            <input id="part-cost-{{ $line->id }}" name="part_cost" class="form-control" value="{{ $line->part_cost_cents === null ? '' : number_format(((int) $line->part_cost_cents) / 100, 2, '.', '') }}">
-                                        </div>
+                                        @if ($canSeeFinancials)
+                                            <div class="col-4">
+                                                <label class="form-label" for="part-cost-{{ $line->id }}">Cost</label>
+                                                <input id="part-cost-{{ $line->id }}" name="part_cost" class="form-control" value="{{ $line->part_cost_cents === null ? '' : number_format(((int) $line->part_cost_cents) / 100, 2, '.', '') }}">
+                                            </div>
+                                        @else
+                                            <input type="hidden" name="part_cost" value="{{ $line->part_cost_cents === null ? '' : number_format(((int) $line->part_cost_cents) / 100, 2, '.', '') }}">
+                                        @endif
                                         <div class="col-4">
                                             <label class="form-label" for="part-price-{{ $line->id }}">Sell</label>
                                             <input id="part-price-{{ $line->id }}" name="unit_price" class="form-control" value="{{ number_format(((int) $line->unit_price_cents) / 100, 2, '.', '') }}">
@@ -214,6 +231,8 @@
                             <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
                             <input type="hidden" name="repair_order_concern_id" value="{{ $concern->id }}">
                             <input type="hidden" name="type" value="part">
+                            <input type="hidden" name="unit_price_override" value="1">
+                            <input type="hidden" name="pricing_mode" value="manual">
                             <input type="hidden" name="return_to" value="job">
                             <div class="row g-2">
                                 <div class="col-12">
@@ -224,10 +243,12 @@
                                     <label class="form-label" for="new-part-qty">Qty</label>
                                     <input id="new-part-qty" name="quantity" class="form-control" value="1.00" required>
                                 </div>
-                                <div class="col-4">
-                                    <label class="form-label" for="new-part-cost">Cost</label>
-                                    <input id="new-part-cost" name="part_cost" class="form-control">
-                                </div>
+                                @if ($canSeeFinancials)
+                                    <div class="col-4">
+                                        <label class="form-label" for="new-part-cost">Cost</label>
+                                        <input id="new-part-cost" name="part_cost" class="form-control">
+                                    </div>
+                                @endif
                                 <div class="col-4">
                                     <label class="form-label" for="new-part-price">Sell</label>
                                     <input id="new-part-price" name="unit_price" class="form-control">
@@ -267,6 +288,64 @@
                     <span class="fw-bold">{{ $money($jobSubtotalCents) }}</span>
                 </div>
             </div>
+
+            @if ($canEdit)
+                <div class="card mb-3" data-job-pricing>
+                    <div class="card-header">
+                        <h2 class="card-title">Pricing and discounts</h2>
+                        <div class="card-actions">{{ $concern->billingClassLabel() }}</div>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-secondary">Standing discount {{ $money($totals->standingDiscountCents()) }}. Overrides stay on this repair order and do not change the shop price matrix.</p>
+                        <form method="post" action="{{ route('operations.repair-orders.concerns.billing-posture', [$repairOrder, $concern]) }}" class="mb-3" data-job-billing-form>
+                            @csrf
+                            @method('PATCH')
+                            <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
+                            <input type="hidden" name="return_to" value="job">
+                            <label class="form-label" for="job-billing-posture">Billing class</label>
+                            <select id="job-billing-posture" name="billing_posture" class="form-select mb-2">
+                                <option value="inherit" @selected($concern->inheritsCustomerBilling())>Use customer default</option>
+                                @foreach ($billingOptions as $option)
+                                    <option value="{{ $option['labor_column_key'] }}" @selected(! $concern->inheritsCustomerBilling() && $concern->effectiveBillingClassKey() === $option['labor_column_key'])>{{ $option['label'] }}</option>
+                                @endforeach
+                            </select>
+                            <button type="submit" class="btn btn-sm">Save billing class</button>
+                        </form>
+                        <form method="post" action="{{ route('operations.repair-orders.concerns.financial-treatment', [$repairOrder, $concern]) }}" data-job-financial-form>
+                            @csrf
+                            @method('PATCH')
+                            <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
+                            <input type="hidden" name="return_to" value="job">
+                            <label class="form-label" for="job-tax-selection">Tax</label>
+                            <select id="job-tax-selection" name="financial_tax_selection" class="form-select mb-2">
+                                @foreach (($financialOptions['tax_options'] ?? []) as $taxOption)
+                                    <option value="{{ $taxOption['value'] }}" @selected(($financialOptions['selected_tax_value'] ?? 'inherit') === $taxOption['value'])>{{ $taxOption['label'] }}</option>
+                                @endforeach
+                            </select>
+                            <label class="form-label" for="job-shop-fee-mode">Shop fee</label>
+                            <select id="job-shop-fee-mode" name="financial_shop_fee_mode" class="form-select mb-2">
+                                @foreach (($financialOptions['fee_options'] ?? []) as $feeOption)
+                                    <option value="{{ $feeOption['value'] }}" @selected(($financialOptions['selected_fee_value'] ?? 'inherit') === $feeOption['value'])>{{ $feeOption['label'] }}</option>
+                                @endforeach
+                            </select>
+                            <button type="submit" class="btn btn-sm">Save tax and shop fee</button>
+                        </form>
+                    </div>
+                </div>
+            @endif
+
+            @if ($canSeeFinancials)
+                <div class="card mb-3" data-job-profitability>
+                    <div class="card-header">
+                        <h2 class="card-title">Job profitability</h2>
+                    </div>
+                    <div class="list-group list-group-flush">
+                        <div class="list-group-item d-flex justify-content-between"><span>Parts sales</span><span>{{ $money($partsCents) }}</span></div>
+                        <div class="list-group-item d-flex justify-content-between"><span>Parts cost</span><span>{{ $unknownCost ? 'Unknown' : $money((int) $partsCostCents) }}</span></div>
+                        <div class="list-group-item d-flex justify-content-between"><span>Parts margin</span><span>{{ $unknownCost ? 'Unknown' : $money((int) $partsMarginCents) }}</span></div>
+                    </div>
+                </div>
+            @endif
 
             <div class="card mb-3" data-job-ro-totals>
                 <div class="card-header">
@@ -352,6 +431,94 @@
                 </div>
             @endif
 
+            <div class="card mb-3" data-job-quality>
+                <div class="card-header">
+                    <h2 class="card-title">Quality check</h2>
+                    <div class="card-actions">{{ $repairOrder->statusDisplayLabel() }}</div>
+                </div>
+                <div class="card-body">
+                    <p class="mb-2">Job progress: {{ $concern->productionStatus()->label() }}. Review inspection evidence before release.</p>
+                    <div class="btn-list mb-3">
+                        <a href="{{ route('operations.repair-orders.inspection.show', $repairOrder) }}" class="btn btn-sm">Open inspection</a>
+                    </div>
+                    @if ($canCloseout && ! $repairOrder->isTerminal() && in_array('quality_check', $lifecycleOptions, true))
+                        <form method="post" action="{{ route('operations.repair-orders.lifecycle.update', $repairOrder) }}" data-job-quality-form>
+                            @csrf
+                            @method('PATCH')
+                            <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
+                            <input type="hidden" name="return_to" value="job">
+                            <input type="hidden" name="concern_id" value="{{ $concern->id }}">
+                            <input type="hidden" name="status" value="quality_check">
+                            <button type="submit" class="btn btn-sm">Move to quality check</button>
+                        </form>
+                    @endif
+                </div>
+            </div>
+
+            <div class="card mb-3" data-job-release>
+                <div class="card-header">
+                    <h2 class="card-title">Vehicle release</h2>
+                </div>
+                <div class="list-group list-group-flush">
+                    <div class="list-group-item d-flex justify-content-between"><span>Quality status</span><span>{{ $repairOrder->statusDisplayLabel() }}</span></div>
+                    <div class="list-group-item d-flex justify-content-between"><span>Invoice</span><span>{{ $balance->hasIssuedInvoice ? 'Issued' : 'Not issued' }}</span></div>
+                    <div class="list-group-item d-flex justify-content-between"><span>Balance due</span><span>{{ $money($balance->balanceDueCents) }}</span></div>
+                </div>
+                <div class="card-body">
+                    <p class="text-secondary">Payment and repair-order closure stay separate. Record payment in closeout before releasing the vehicle.</p>
+                    @if ($canCloseout && ! $repairOrder->isTerminal() && $closeVariants !== [])
+                        <form method="post" action="{{ route('operations.repair-orders.lifecycle.update', $repairOrder) }}" data-job-release-form>
+                            @csrf
+                            @method('PATCH')
+                            <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
+                            <input type="hidden" name="return_to" value="job">
+                            <input type="hidden" name="concern_id" value="{{ $concern->id }}">
+                            <label class="form-label" for="job-release-status">Release or close</label>
+                            <select id="job-release-status" name="status" class="form-select mb-2">
+                                @foreach ($closeVariants as $variant)
+                                    <option value="closed:{{ $variant->variant_key }}">Close · {{ $variant->name }}</option>
+                                @endforeach
+                            </select>
+                            <label class="form-label" for="job-lost-reason">Lost reason</label>
+                            <select id="job-lost-reason" name="lost_reason_key" class="form-select mb-2">
+                                <option value="">Choose lost reason if closing lost</option>
+                                @foreach (\App\Ark\Operations\RepairOrders\RepairOrderLostReason::options() as $option)
+                                    <option value="{{ $option['value'] }}">{{ $option['label'] }}</option>
+                                @endforeach
+                            </select>
+                            <label class="form-label" for="job-lost-note">Lost reason note</label>
+                            <input id="job-lost-note" name="lost_reason_note" class="form-control mb-2" maxlength="500">
+                            <button type="submit" class="btn btn-sm">Record release</button>
+                        </form>
+                    @endif
+                </div>
+            </div>
+
+            @if ($visitAppointment)
+                <div class="card mb-3" data-job-visit>
+                    <div class="card-header">
+                        <h2 class="card-title">Service visit</h2>
+                        <div class="card-actions">{{ $visitAppointment->status->label() }}</div>
+                    </div>
+                    <div class="card-body">
+                        <p class="mb-2">{{ $visitAppointment->concern }}</p>
+                        <div class="btn-list mb-3">
+                            <a href="{{ route('operations.appointments.show', $visitAppointment) }}" class="btn btn-sm">Open appointment</a>
+                            <a href="{{ route('operations.appointments.index') }}" class="btn btn-sm">Schedule</a>
+                        </div>
+                        @if ($visitAppointment->status->isActive())
+                            <form method="post" action="{{ route('operations.appointments.status', $visitAppointment) }}" data-job-visit-complete-form>
+                                @csrf
+                                @method('PATCH')
+                                <input type="hidden" name="status" value="completed">
+                                <input type="hidden" name="redirect" value="{{ route('operations.repair-orders.jobs.show', [$repairOrder, $concern]) }}">
+                                <button type="submit" class="btn btn-sm">Complete visit</button>
+                            </form>
+                        @endif
+                    </div>
+                </div>
+            @endif
+
             <div class="card mb-3" data-job-closeout>
                 <div class="card-header">
                     <h2 class="card-title">Closeout</h2>
@@ -364,6 +531,7 @@
                 <div class="card-body">
                     <div class="btn-list mb-3">
                         <a href="{{ route('operations.repair-orders.estimate.pdf', $repairOrder) }}" class="btn btn-sm" data-job-print-estimate>Print estimate</a>
+                        <a href="{{ route('operations.repair-orders.portal-preview', $repairOrder) }}" class="btn btn-sm" data-job-customer-preview>Customer preview</a>
                         <a href="{{ route('operations.repair-orders.show', $repairOrder) }}#financial-rail" class="btn btn-sm">Open payment workspace</a>
                     </div>
                     @if ($canCloseout && ! $repairOrder->isTerminal())
@@ -414,6 +582,8 @@
                                 @method('PATCH')
                                 <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
                                 <label class="form-label" for="job-lifecycle-status">Move status</label>
+                                <input type="hidden" name="return_to" value="job">
+                                <input type="hidden" name="concern_id" value="{{ $concern->id }}">
                                 <select id="job-lifecycle-status" name="status" class="form-select mb-2">
                                     @foreach ($lifecycleOptions as $statusSlug)
                                         <option value="{{ $statusSlug }}">{{ \App\Ark\Operations\RepairOrders\RepairOrderStatus::tryFrom($statusSlug)?->label() ?? $statusSlug }}</option>
@@ -438,6 +608,8 @@
                     <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.show', $repairOrder) }}#recommendations">Recommendations</a>
                     <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.show', $repairOrder) }}#auth">Approvals</a>
                     <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.show', $repairOrder) }}#builder">Estimate, deposits, payments, and invoice</a>
+                    <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.portal-preview', $repairOrder) }}">Customer preview</a>
+                    <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.show', $repairOrder) }}#portal">Send estimate</a>
                     <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.show', $repairOrder) }}#history">History</a>
                 </div>
             </div>

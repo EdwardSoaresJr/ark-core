@@ -107,18 +107,24 @@ class RepairOrderLifecycleController
 
         $repairOrder = $repairOrder->fresh();
 
+        $jobConcern = $this->jobReturnConcern($request, $repairOrder);
+
         if ($toStatusSlug === RepairOrderStatus::ReadyPickup->value) {
             $hasInvoice = app(BalanceDueCalculator::class)->issuedInvoice($repairOrder) !== null;
             $finalizingLabel = $repairOrder->statusDisplayLabel();
+            $readyMessage = $hasInvoice
+                ? 'RO moved to '.$finalizingLabel.'. Final invoice issued.'
+                : 'RO moved to '.$finalizingLabel.'. Review Financial to issue the final invoice.';
+
+            if ($jobConcern !== null) {
+                return redirect()
+                    ->route('operations.repair-orders.jobs.show', [$repairOrder, $jobConcern])
+                    ->with('status', $readyMessage);
+            }
 
             return redirect()
                 ->to(route('operations.repair-orders.show', $repairOrder).'#financial-rail')
-                ->with(
-                    'status',
-                    $hasInvoice
-                        ? 'RO moved to '.$finalizingLabel.'. Final invoice issued.'
-                        : 'RO moved to '.$finalizingLabel.'. Review Financial to issue the final invoice.',
-                );
+                ->with('status', $readyMessage);
         }
 
         $finalPdfWarning = $repairOrder->isTerminal() && $documents->hasFailedPdfForRepairOrder($repairOrder)
@@ -126,13 +132,39 @@ class RepairOrderLifecycleController
             : '';
 
         if ($toStatusSlug === RepairOrderStatus::Closed->value) {
+            $closedMessage = 'RO closed as '.$repairOrder->statusDisplayLabel().'.'.$finalPdfWarning;
+
+            if ($jobConcern !== null) {
+                return redirect()
+                    ->route('operations.repair-orders.jobs.show', [$repairOrder, $jobConcern])
+                    ->with('status', $closedMessage);
+            }
+
             return redirect()
                 ->back()
-                ->with('status', 'RO closed as '.$repairOrder->statusDisplayLabel().'.'.$finalPdfWarning);
+                ->with('status', $closedMessage);
+        }
+
+        if ($jobConcern !== null) {
+            return redirect()
+                ->route('operations.repair-orders.jobs.show', [$repairOrder, $jobConcern])
+                ->with('status', 'RO moved to '.$repairOrder->statusDisplayLabel().'.'.$finalPdfWarning);
         }
 
         return redirect()
             ->back()
             ->with('status', 'RO moved to '.$repairOrder->statusDisplayLabel().'.'.$finalPdfWarning);
+    }
+
+    private function jobReturnConcern(Request $request, RepairOrder $repairOrder): ?RepairOrderConcern
+    {
+        if ($request->input('return_to') !== 'job' || ! $request->filled('concern_id')) {
+            return null;
+        }
+
+        return RepairOrderConcern::query()
+            ->where('repair_order_id', $repairOrder->id)
+            ->whereKey($request->integer('concern_id'))
+            ->first();
     }
 }

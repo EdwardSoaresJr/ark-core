@@ -2,10 +2,14 @@
 
 namespace App\Ark\Operations\RepairOrders;
 
+use App\Ark\Operations\EstimatePricing\CanonicalBillingClassCatalog;
+use App\Ark\Operations\EstimatePricing\LineFinancialOptionsPresenter;
 use App\Ark\Operations\Financial\BalanceDueCalculator;
 use App\Ark\Operations\Financial\EstimateTotalsCalculator;
 use App\Ark\Operations\RepairOrders\Status\RepairOrderStatusCatalog;
+use App\Ark\Operations\Settings\ShopSettings;
 use App\Ark\Runtime\Authorization\ArkCapability;
+use App\Ark\Runtime\Authorization\PricingAuthority;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -27,7 +31,7 @@ final class RepairOrderJobShowController
     ): View {
         abort_unless($concern->repair_order_id === $repairOrder->id, 404);
 
-        $repairOrder->loadMissing(['customer', 'vehicle', 'assignedTechnician', 'lines', 'concerns']);
+        $repairOrder->loadMissing(['customer', 'vehicle', 'assignedTechnician', 'lines', 'concerns', 'appointments']);
         $concern->load(['lines']);
         $totals = $calculator->totalsFor($repairOrder);
         $lines = $concern->lines;
@@ -36,7 +40,17 @@ final class RepairOrderJobShowController
         $canEdit = ! $repairOrder->isTerminal()
             && (bool) $request->user()?->can(ArkCapability::RepairOrdersManage->value);
         $canCloseout = (bool) $request->user()?->can(ArkCapability::RepairOrdersCloseout->value);
+        $canSeeFinancials = (bool) $request->user()?->can(ArkCapability::FinancialView->value);
         $balance = $balanceDue->forRepairOrder($repairOrder);
+        $settings = ShopSettings::current();
+        $mayCustomize = PricingAuthority::allows($request->user())
+            || $request->user()?->can('settings.manage') === true;
+        $partLines = $lines->where('type', RepairOrderLineType::Part);
+        $unknownCost = $partLines->contains(fn (RepairOrderLine $line): bool => $line->profitabilityIsUnknown() || $line->part_cost_cents === null);
+        $partsCostCents = $unknownCost
+            ? null
+            : (int) $partLines->sum(fn (RepairOrderLine $line): int => (int) round(((float) $line->quantity) * (int) $line->part_cost_cents));
+        $partsMarginCents = $partsCostCents === null ? null : $partsCents - $partsCostCents;
 
         return view('operations.repair-orders.job', [
             'repairOrder' => $repairOrder,
@@ -48,6 +62,10 @@ final class RepairOrderJobShowController
             'jobSubtotalCents' => $totals->concernSubtotalCents($concern->id),
             'canEdit' => $canEdit,
             'canCloseout' => $canCloseout,
+            'canSeeFinancials' => $canSeeFinancials,
+            'partsCostCents' => $partsCostCents,
+            'partsMarginCents' => $partsMarginCents,
+            'unknownCost' => $unknownCost,
             'balance' => $balance,
             'lifecycleOptions' => $repairOrder->isTerminal()
                 ? []
@@ -58,6 +76,15 @@ final class RepairOrderJobShowController
             'financialIntent' => (string) Str::uuid(),
             'estimateVersion' => $concurrency->openedVersion($repairOrder),
             'editing' => $canEdit && $request->boolean('edit'),
+            'financialOptions' => app(LineFinancialOptionsPresenter::class)->forLine(
+                $repairOrder,
+                $concern,
+                null,
+                $settings,
+                $mayCustomize,
+            ),
+            'billingOptions' => CanonicalBillingClassCatalog::selectableForConcerns($settings),
+            'visitAppointment' => $repairOrder->appointments->first(),
         ]);
     }
 }
