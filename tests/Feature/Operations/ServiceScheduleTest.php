@@ -665,3 +665,43 @@ test('a hybrid dashboard keeps a truck stop off the unassigned bay row', functio
         ->assertOk()
         ->assertDontSee('>Assign</button>', false);
 });
+
+test('dashboard assign stays on today and does not move the appointment', function (): void {
+    $advisor = actingAsLearnCurrentAdvisor();
+    $technician = actingAsLearnCurrentStaff(ArkRole::Technician);
+    ShopSettings::current()->update(['service_operation_mode' => ServiceOperationMode::Hybrid->value]);
+    ShopSettings::forgetCurrent();
+    $bay = serviceScheduleBay('Bay 1');
+    $customer = serviceScheduleCustomer('5550103025');
+    $starts = ShopDisplayTimezone::parseLocal('2026-09-15 13:00')->utc();
+    $ends = ShopDisplayTimezone::parseLocal('2026-09-15 14:00')->utc();
+    $appointment = Appointment::query()->create([
+        'customer_id' => $customer->id,
+        'created_by_user_id' => $advisor->id,
+        'starts_at' => $starts,
+        'ends_at' => $ends,
+        'concern' => 'Unassigned hybrid stop',
+        'status' => AppointmentStatus::Scheduled,
+    ]);
+
+    $this->actingAs($advisor)
+        ->patch(route('operations.appointments.assign', $appointment), [
+            'technician_user_id' => $technician->id,
+            'workstation_id' => $bay->id,
+            'return' => 'today',
+        ])
+        ->assertRedirect(route('operations.today'));
+
+    $appointment->refresh();
+    expect((int) $appointment->technician_user_id)->toBe((int) $technician->id)
+        ->and((int) $appointment->workstation_id)->toBe((int) $bay->id)
+        ->and($appointment->starts_at?->equalTo($starts))->toBeTrue()
+        ->and($appointment->ends_at?->equalTo($ends))->toBeTrue();
+
+    $this->actingAs($technician)
+        ->patch(route('operations.appointments.assign', $appointment), [
+            'workstation_id' => $bay->id,
+            'return' => 'today',
+        ])
+        ->assertForbidden();
+});
