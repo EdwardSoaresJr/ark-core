@@ -513,15 +513,15 @@
 
 @media (max-width: 700px) {
     body:has([data-job-board]) .page-body {
-        margin-top: 0.25rem;
+        margin-top: 0.1rem;
     }
 
     body:has([data-job-board]) .ark-page-context {
-        margin: 0.25rem 0.75rem 0;
+        margin: 0.1rem 0.75rem 0;
     }
 
     [data-job-board] {
-        gap: 0.3rem;
+        gap: 0.15rem;
     }
 
     [data-job-board-chrome] {

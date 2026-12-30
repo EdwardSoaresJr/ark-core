@@ -35,4 +35,5 @@ test('mobile Cards CSS shows one full-width Kanban lane at the Column breakpoint
         /@media \(max-width:\s*767\.98px\)\s*\{[\s\S]*?\.ark-job-board-kanban-column-head\s*\{[^}]*position:\s*static/s,
     );
     assert.match(css, /@media \(max-width:\s*700px\)\s*\{[\s\S]*?\[data-job-board-chrome\]/);
+    assert.match(css, /@media \(max-width:\s*700px\)\s*\{[\s\S]*?\[data-job-board\]\s*\{[^}]*gap:\s*0\.15rem/s);
 });

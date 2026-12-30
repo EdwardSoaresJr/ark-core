@@ -1047,6 +1047,20 @@ body:has(.ark-shop-dashboard) .btn-primary {
         display: none;
     }
 
+    body:has([data-ark-phone-bar]) .page > .navbar-vertical {
+        min-height: 0 !important;
+        height: 0;
+        padding: 0;
+        overflow: visible;
+        border: 0;
+    }
+
+    body:has([data-ark-phone-bar]) .page > .navbar-vertical > .container-fluid {
+        min-height: 0;
+        padding-top: 0;
+        padding-bottom: 0;
+    }
+
     .ark-topbar {
         background: #101014;
         border-bottom-color: #101014;
@@ -1270,8 +1284,15 @@ body:has(.ark-shop-dashboard) .btn-primary {
 
     body:has([data-ark-phone-bar]) #ark-sidebar-menu.show,
     body:has([data-ark-phone-bar]) #ark-sidebar-menu.collapsing {
-        max-height: calc(100dvh - var(--ark-topbar-height));
+        position: fixed;
+        top: var(--ark-topbar-height);
+        right: 0;
+        bottom: var(--ark-phone-bar-offset);
+        left: 0;
+        z-index: 1021;
+        max-height: none;
         overflow-y: auto;
+        background: var(--ark-sidebar);
     }
 
     body:has([data-ark-phone-bar]) .page:has(.ark-split) {
