@@ -259,7 +259,17 @@
                             <div class="d-flex justify-content-between gap-3">
                                 <div>
                                     <div>{{ $line->description }}</div>
-                                    <div class="small text-secondary">{{ rtrim(rtrim(number_format((float) $line->quantity, 2), '0'), '.') }} billed hrs@if ($line->labor_entered_hours !== null) · {{ rtrim(rtrim(number_format((float) $line->labor_entered_hours, 2), '0'), '.') }} entered hrs@endif</div>
+                                    @php
+                                        $laborHoursLabel = rtrim(rtrim(number_format((float) $line->quantity, 2), '0'), '.').' billed hrs';
+                                        if ($line->labor_entered_hours !== null) {
+                                            $laborHoursLabel .= ' · '.rtrim(rtrim(number_format((float) $line->labor_entered_hours, 2), '0'), '.').' entered hrs';
+                                        }
+                                        $laborHoursLabel .= ' · '.$money((int) $line->unit_price_cents).'/hr';
+                                        if (filled($line->labor_category_key)) {
+                                            $laborHoursLabel .= ' · '.$line->labor_category_key;
+                                        }
+                                    @endphp
+                                    <div class="small text-secondary">{{ $laborHoursLabel }}</div>
                                 </div>
                                 <div class="text-nowrap">{{ $money((int) $line->total_cents) }}</div>
                             </div>
