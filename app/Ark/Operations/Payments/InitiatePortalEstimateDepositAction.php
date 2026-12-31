@@ -53,6 +53,14 @@ final class InitiatePortalEstimateDepositAction
             );
             abort_if($depositAmountCents <= 0, 422, 'Nothing left to collect on this estimate.');
             try {
+                $resumed = $this->reservation->resumePendingEstimateDepositAttempt(
+                    $repairOrder,
+                    $accessToken,
+                    $depositAmountCents,
+                );
+                if ($resumed !== null) {
+                    return $resumed;
+                }
                 $this->reservation->assertAvailable($repairOrder, $depositAmountCents, 'deposit');
             } catch (\RuntimeException $exception) {
                 abort(422, $exception->getMessage());

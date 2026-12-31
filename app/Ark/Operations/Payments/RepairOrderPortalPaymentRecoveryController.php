@@ -1,0 +1,39 @@
+<?php
+
+namespace App\Ark\Operations\Payments;
+
+use App\Ark\Operations\RepairOrders\RepairOrder;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use RuntimeException;
+
+class RepairOrderPortalPaymentRecoveryController
+{
+    public function __invoke(
+        Request $request,
+        RepairOrder $repairOrder,
+        RecoverUnsubmittedPortalPaymentAttemptAction $recover,
+        PortalPaymentAttemptClassifier $classifier,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'attempt_id' => ['required', 'integer', 'min:1'],
+            'confirm_unsubmitted' => ['accepted'],
+        ]);
+
+        $attempt = PaymentGatewayAttempt::query()
+            ->whereKey((int) $data['attempt_id'])
+            ->where('repair_order_id', $repairOrder->id)
+            ->firstOrFail();
+
+        $classified = $classifier->classify($attempt);
+        abort_unless($classified['releasable'], 422, $classified['reason']);
+
+        try {
+            $recover->execute($attempt, true);
+        } catch (RuntimeException $exception) {
+            return back()->withErrors(['attempt_id' => $exception->getMessage()]);
+        }
+
+        return back()->with('status', 'Released the unsubmitted portal reservation.');
+    }
+}
