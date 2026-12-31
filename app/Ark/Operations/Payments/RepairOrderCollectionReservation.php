@@ -282,6 +282,30 @@ final class RepairOrderCollectionReservation
         return $pending;
     }
 
+    public function resumePendingEstimateDepositAttempt(
+        RepairOrder $repairOrder,
+        \App\Ark\Operations\Portal\EstimateAccessToken $accessToken,
+        int $amountCents,
+    ): ?PaymentGatewayAttempt {
+        $pending = PaymentGatewayAttempt::query()
+            ->where('repair_order_id', $repairOrder->id)
+            ->where('estimate_access_token_id', $accessToken->id)
+            ->where('capture_surface', PaymentCaptureSurface::PortalEstimateDeposit)
+            ->where('status', PaymentGatewayAttemptStatus::Pending)
+            ->orderByDesc('id')
+            ->first();
+
+        if ($pending === null) {
+            return null;
+        }
+
+        if ((int) $pending->amount_cents !== $amountCents) {
+            throw new RuntimeException('A deposit is already in progress for this estimate. Finish or wait for that payment before collecting a different amount.');
+        }
+
+        return $pending;
+    }
+
     public function assertAvailable(
         RepairOrder $repairOrder,
         int $amountCents,

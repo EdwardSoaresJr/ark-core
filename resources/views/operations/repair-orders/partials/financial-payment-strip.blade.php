@@ -124,7 +124,7 @@
                     <div>{{ $financial['depositBlockingReason'] ?? 'Remaining balance is already covered. Void a payment history entry if one was recorded in error.' }}</div>
                 </div>
             </div>
-        @elseif (! (($financial['canRecordManualDeposit'] ?? false) || ($financial['canRecordPayment'] ?? false) || ($financial['canTakePaymentCapture'] ?? false)))
+        @elseif (! (($financial['canRecordManualDeposit'] ?? false) || ($financial['canRecordPayment'] ?? false) || ($financial['canTakePaymentCapture'] ?? false) || ($financial['showPaymentWorkspace'] ?? false)))
             @if ($financial['depositBlockingReason'] ?? null)
                 <p class="small text-secondary mb-0" data-deposit-blocking-reason>{{ $financial['depositBlockingReason'] }}</p>
             @endif
@@ -133,7 +133,36 @@
             @endif
         @endif
 
-        @if (($financial['canRecordManualDeposit'] ?? false) || ($financial['canRecordPayment'] ?? false) || ($financial['canTakePaymentCapture'] ?? false))
+        @if (($financial['collectionReservations'] ?? []) !== [])
+            <div class="alert alert-warning mb-0" data-payment-reservation>
+                <div class="fw-bold">Payment in progress or pending verification</div>
+                @foreach ($financial['collectionReservations'] as $reservation)
+                    <div class="small mt-2">
+                        {{ $reservation['status_label'] }} · {{ $reservation['amount'] }} · {{ $reservation['channel'] }}
+                        @if ($reservation['initiated_at'])
+                            · {{ $reservation['initiated_at'] }}
+                        @endif
+                    </div>
+                    <div class="small text-secondary">{{ $reservation['reason'] }}</div>
+                    @if ($reservation['releasable'])
+                        <form method="post" action="{{ route('operations.repair-orders.portal-payment-recovery', $repairOrder) }}" class="mt-2" data-payment-reservation-recovery="{{ $reservation['id'] }}">
+                            @csrf
+                            <input type="hidden" name="attempt_id" value="{{ $reservation['id'] }}">
+                            <label class="form-label" for="recovery-evidence-{{ $reservation['id'] }}">Recorded evidence the payment was never submitted</label>
+                            <input id="recovery-evidence-{{ $reservation['id'] }}" class="form-control mb-2" name="recovery_evidence" required maxlength="255">
+                            <label class="form-label" for="recovery-reason-{{ $reservation['id'] }}">Recovery reason</label>
+                            <input id="recovery-reason-{{ $reservation['id'] }}" class="form-control mb-2" name="recovery_reason" required maxlength="255">
+                            <button type="submit" class="btn btn-sm mt-2">Release unsubmitted reservation</button>
+                        </form>
+                    @endif
+                @endforeach
+                @if (($financial['collectibleAvailableCents'] ?? 0) > 0)
+                    <div class="small mt-2">Remaining collectible balance: {{ $financial['collectibleAvailableDecimal'] }}</div>
+                @endif
+            </div>
+        @endif
+
+        @if (($financial['canRecordManualDeposit'] ?? false) || ($financial['canRecordPayment'] ?? false) || ($financial['canTakePaymentCapture'] ?? false) || ($financial['showPaymentWorkspace'] ?? false))
             @include('operations.repair-orders.partials.financial-payment-workspace', [
                 'repairOrder' => $repairOrder,
                 'financial' => $financial,

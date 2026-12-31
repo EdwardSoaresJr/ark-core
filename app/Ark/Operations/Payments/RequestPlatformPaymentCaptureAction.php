@@ -52,6 +52,20 @@ final class RequestPlatformPaymentCaptureAction
             ],
         ];
 
+        $attempt = \Illuminate\Support\Facades\DB::transaction(function () use ($attempt): PaymentGatewayAttempt {
+            $fresh = PaymentGatewayAttempt::query()->whereKey($attempt->id)->lockForUpdate()->firstOrFail();
+            if ($fresh->status !== PaymentGatewayAttemptStatus::Pending || $fresh->recovered_at !== null) {
+                throw new RuntimeException('This payment attempt is no longer open.');
+            }
+
+            $fresh->forceFill([
+                'submitted_at' => $fresh->submitted_at ?? now(),
+                'submission_state' => 'submitted',
+            ])->save();
+
+            return $fresh->refresh();
+        });
+
         $result = $this->payments->createCapture($payload);
 
         if (($result['ok'] ?? false) !== true) {
@@ -66,6 +80,7 @@ final class RequestPlatformPaymentCaptureAction
             } else {
                 $attempt->forceFill([
                     'status' => PaymentGatewayAttemptStatus::Pending,
+                    'submission_state' => 'timed_out',
                     'failure_reason' => $reason,
                     'completed_at' => null,
                 ])->save();

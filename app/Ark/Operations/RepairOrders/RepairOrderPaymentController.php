@@ -36,16 +36,24 @@ class RepairOrderPaymentController
 
         $paidAt = RepairOrderPaymentPaidAt::fromDateInput($data['paid_at'] ?? null);
 
-        $payments->execute(
-            $repairOrder,
-            $request->user(),
-            $data[FinancialSubmissionIntentGate::FIELD],
-            $totalsCalculator->unitPriceCents($data['amount']),
-            PaymentMethod::tryFrom($data['payment_method']) ?? $data['payment_method'],
-            filled($data['reference'] ?? null) ? trim((string) $data['reference']) : null,
-            $intents->paidOn($data['paid_at'] ?? null),
-            $paidAt,
-        );
+        try {
+            $payments->execute(
+                $repairOrder,
+                $request->user(),
+                $data[FinancialSubmissionIntentGate::FIELD],
+                $totalsCalculator->unitPriceCents($data['amount']),
+                PaymentMethod::tryFrom($data['payment_method']) ?? $data['payment_method'],
+                filled($data['reference'] ?? null) ? trim((string) $data['reference']) : null,
+                $intents->paidOn($data['paid_at'] ?? null),
+                $paidAt,
+            );
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $exception) {
+            throw $exception;
+        } catch (\Illuminate\Http\Exceptions\HttpResponseException $exception) {
+            throw $exception;
+        } catch (\RuntimeException $exception) {
+            return back()->withErrors(['amount' => $exception->getMessage()]);
+        }
 
         return redirect()
             ->route('operations.repair-orders.show', $repairOrder)

@@ -36,17 +36,25 @@ class RepairOrderDepositController
             'deposit_confirmed.accepted' => 'Confirm that the customer paid before recording this deposit.',
         ]);
 
-        $deposits->execute(
-            $repairOrder,
-            $request->user(),
-            $data[FinancialSubmissionIntentGate::FIELD],
-            $totalsCalculator->unitPriceCents($data['amount']),
-            PaymentMethod::tryFrom($data['payment_method']) ?? $data['payment_method'],
-            filled($data['reference'] ?? null) ? trim((string) $data['reference']) : null,
-            broadcastFinancialChange: true,
-            paidOn: $data['paid_at'] ?? null,
-            paidAt: RepairOrderPaymentPaidAt::fromDateInput($data['paid_at'] ?? null),
-        );
+        try {
+            $deposits->execute(
+                $repairOrder,
+                $request->user(),
+                $data[FinancialSubmissionIntentGate::FIELD],
+                $totalsCalculator->unitPriceCents($data['amount']),
+                PaymentMethod::tryFrom($data['payment_method']) ?? $data['payment_method'],
+                filled($data['reference'] ?? null) ? trim((string) $data['reference']) : null,
+                broadcastFinancialChange: true,
+                paidOn: $data['paid_at'] ?? null,
+                paidAt: RepairOrderPaymentPaidAt::fromDateInput($data['paid_at'] ?? null),
+            );
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $exception) {
+            throw $exception;
+        } catch (\Illuminate\Http\Exceptions\HttpResponseException $exception) {
+            throw $exception;
+        } catch (\RuntimeException $exception) {
+            return back()->withErrors(['amount' => $exception->getMessage()]);
+        }
 
         return redirect()
             ->route('operations.repair-orders.show', $repairOrder)
