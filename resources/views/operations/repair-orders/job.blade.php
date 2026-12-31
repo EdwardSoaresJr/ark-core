@@ -445,8 +445,41 @@
             </div>
 
             @php
-                $otherLines = $lines->reject(fn ($line) => in_array($line->type, [\App\Ark\Operations\RepairOrders\RepairOrderLineType::Labor, \App\Ark\Operations\RepairOrders\RepairOrderLineType::Part], true));
+                $noteLines = $lines->where('type', \App\Ark\Operations\RepairOrders\RepairOrderLineType::Note);
+                $otherLines = $lines->reject(fn ($line) => in_array($line->type, [\App\Ark\Operations\RepairOrders\RepairOrderLineType::Labor, \App\Ark\Operations\RepairOrders\RepairOrderLineType::Part, \App\Ark\Operations\RepairOrders\RepairOrderLineType::Note], true));
             @endphp
+            <div class="card mb-3" data-job-notes>
+                <div class="card-header">
+                    <h2 class="card-title">Technician notes</h2>
+                    <div class="card-actions">{{ $noteLines->count() }}</div>
+                </div>
+                <div class="list-group list-group-flush">
+                    @forelse ($noteLines as $line)
+                        <div class="list-group-item" data-job-note="{{ $line->id }}">
+                            <div>{{ $line->description }}</div>
+                            <div class="small text-secondary">{{ $line->is_private ? 'Private note' : 'Customer-visible note' }}</div>
+                        </div>
+                    @empty
+                        <div class="list-group-item text-secondary">No technician notes on this job.</div>
+                    @endforelse
+                </div>
+                @if ($canEdit)
+                    <div class="card-body border-top">
+                        <form method="post" action="{{ route('operations.repair-orders.lines.store', $repairOrder) }}" data-job-note-add>
+                            @csrf
+                            <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
+                            <input type="hidden" name="repair_order_concern_id" value="{{ $concern->id }}">
+                            <input type="hidden" name="type" value="note">
+                            <input type="hidden" name="is_private" value="1">
+                            <input type="hidden" name="return_to" value="job">
+                            <label class="form-label" for="job-note-description">Add technician note</label>
+                            <textarea id="job-note-description" name="description" class="form-control mb-2" rows="2" maxlength="2000" required></textarea>
+                            <button type="submit" class="btn btn-sm">Save note</button>
+                        </form>
+                    </div>
+                @endif
+            </div>
+
             @if ($otherLines->isNotEmpty())
                 <div class="card mb-3" data-job-other-lines>
                     <div class="card-header">
@@ -666,6 +699,7 @@
                                                 <option value="declined">Declined</option>
                                                 <option value="deferred">Deferred</option>
                                             </select>
+                                            <input type="datetime-local" name="follow_up_at" class="form-control form-control-sm" aria-label="Follow-up for {{ $row['title'] }}">
                                             <button type="submit" class="btn btn-sm">Save decision</button>
                                         </form>
                                     </div>

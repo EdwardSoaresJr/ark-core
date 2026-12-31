@@ -71,6 +71,8 @@ it('opens a repair order from the shop board and returns a job through save and 
         ->assertSee('Approved subtotal')
         ->assertSee('Authorized total')
         ->assertSee('Only approved work is released.')
+        ->assertSee('data-job-notes', false)
+        ->assertSee('Technician notes')
         ->assertSee('data-job-inspection-coverage', false)
         ->assertSee('data-job-finding-count', false)
         ->assertSee('Labor guide')
@@ -188,6 +190,7 @@ it('records a recommendation from the job and opens the existing inspection', fu
 
     $this->post(route('operations.repair-orders.recommendations.decision', [$repairOrder, $recommendationId]), [
         'decision' => 'deferred',
+        'follow_up_at' => '2027-01-12 09:00:00',
         'return_to' => 'job',
         'concern_id' => $concern->id,
     ])->assertRedirect(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]));
@@ -792,4 +795,34 @@ it('checks in a linked visit from the job through the existing appointment statu
 
     expect($appointment->fresh()->status->value)->toBe('arrived')
         ->and($repairOrder->fresh()->isTerminal())->toBeFalse();
+});
+
+it('saves a private technician note from the job through the existing line endpoint', function () {
+    $repairOrder = jobPathRepairOrder();
+    $concern = $repairOrder->concerns->first();
+
+    $this->post(route('operations.repair-orders.lines.store', $repairOrder), [
+        'repair_order_concern_id' => $concern->id,
+        'type' => RepairOrderLineType::Note->value,
+        'description' => 'Pads measured at 3 mm',
+        'is_private' => '1',
+        'opened_estimate_version' => $repairOrder->fresh()->estimate_version,
+        'return_to' => 'job',
+    ])->assertRedirect(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]));
+
+    $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->assertOk()
+        ->assertSee('Pads measured at 3 mm')
+        ->assertSee('Private note')
+        ->assertSee('data-job-note-add', false);
+
+    $note = RepairOrderLine::query()
+        ->where('repair_order_id', $repairOrder->id)
+        ->where('type', RepairOrderLineType::Note)
+        ->where('description', 'Pads measured at 3 mm')
+        ->first();
+
+    expect($note)->not->toBeNull()
+        ->and((bool) $note->is_private)->toBeTrue()
+        ->and((bool) $note->visible_to_customer)->toBeFalse();
 });
