@@ -33,6 +33,31 @@
                 @endif
             </p>
 
+            @if ($canEdit && ($technicians ?? collect())->isNotEmpty() && ! $repairOrder->isTerminal())
+                <div class="card mb-3" data-job-technician>
+                    <div class="card-header">
+                        <h2 class="card-title">Technician</h2>
+                    </div>
+                    <div class="card-body">
+                        <form method="post" action="{{ route('operations.repair-orders.technician-assignment.update', $repairOrder) }}" data-job-technician-form>
+                            @csrf
+                            @method('PATCH')
+                            <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
+                            <label class="form-label" for="job-assigned-technician">Assigned technician</label>
+                            <select id="job-assigned-technician" name="assigned_technician_id" class="form-select mb-2">
+                                @if ($repairOrder->allowsTechnicianClear())
+                                    <option value="" @selected($repairOrder->assigned_technician_id === null)>Assign tech…</option>
+                                @endif
+                                @foreach ($technicians as $technician)
+                                    <option value="{{ $technician->id }}" @selected((int) $repairOrder->assigned_technician_id === (int) $technician->id)>{{ $technician->name }}</option>
+                                @endforeach
+                            </select>
+                            <button type="submit" class="btn btn-sm">Save technician</button>
+                        </form>
+                    </div>
+                </div>
+            @endif
+
             @if ($canManageMileage)
                 <div class="card mb-3" data-job-mileage>
                     <div class="card-header">

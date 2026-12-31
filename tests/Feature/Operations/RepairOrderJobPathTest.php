@@ -932,3 +932,29 @@ it('keeps the existing labor category when a job-page labor line is saved', func
 
     expect($labor->fresh()->labor_category_key)->toBe('mechanical');
 });
+
+it('assigns a technician from the job page through the existing assignment endpoint', function () {
+    $repairOrder = jobPathRepairOrder();
+    $concern = $repairOrder->concerns->first();
+    $technician = User::factory()->create(['name' => 'Alex Tech'])->assignRole(ArkRole::Technician->value);
+
+    $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->assertOk()
+        ->assertSee('data-job-technician-form', false)
+        ->assertSee('Alex Tech');
+
+    $this->from(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->patch(route('operations.repair-orders.technician-assignment.update', $repairOrder), [
+            'assigned_technician_id' => $technician->id,
+            'opened_estimate_version' => $repairOrder->fresh()->estimate_version,
+        ])
+        ->assertRedirect(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->assertSessionHasNoErrors();
+
+    expect($repairOrder->fresh()->assigned_technician_id)->toBe($technician->id);
+
+    $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->assertOk()
+        ->assertSee('Alex Tech')
+        ->assertSee('Technician assigned: Alex Tech.');
+});

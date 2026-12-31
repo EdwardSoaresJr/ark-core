@@ -15,6 +15,7 @@ use App\Ark\Operations\Labor\TechnicianTimeClockProjection;
 use App\Ark\Operations\Recommendations\RepairOrderRecommendationsWorkspaceProjection;
 use App\Ark\Operations\RepairOrders\Status\RepairOrderStatusCatalog;
 use App\Ark\Operations\Settings\ShopSettings;
+use App\Ark\Operations\Staff\SoloShopOperations;
 use App\Ark\Operations\WorkTemplates\AppliedCannedJobDuplicates;
 use App\Ark\Operations\WorkTemplates\WorkTemplate;
 use App\Ark\Operations\WorkTemplates\WorkTemplateApplyFingerprint;
@@ -40,6 +41,7 @@ final class RepairOrderJobShowController
         RepairOrderStatusCatalog $statusCatalog,
         EffectiveWarrantyResolver $warrantyResolver,
         AppliedCannedJobDuplicates $cannedDuplicates,
+        SoloShopOperations $soloShop,
     ): View {
         abort_unless($concern->repair_order_id === $repairOrder->id, 404);
 
@@ -154,6 +156,7 @@ final class RepairOrderJobShowController
             'cannedPreview' => $cannedPreview,
             'laborCategories' => $settings->activeLaborCategories(),
             'defaultLaborCategoryKey' => $settings->defaultLaborCategory()['key'],
+            'technicians' => $soloShop->assignableTechnicians(),
         ]);
     }
 }
