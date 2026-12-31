@@ -15,6 +15,9 @@ use App\Ark\Operations\Labor\TechnicianTimeClockProjection;
 use App\Ark\Operations\Recommendations\RepairOrderRecommendationsWorkspaceProjection;
 use App\Ark\Operations\RepairOrders\Status\RepairOrderStatusCatalog;
 use App\Ark\Operations\Settings\ShopSettings;
+use App\Ark\Operations\WorkTemplates\AppliedCannedJobDuplicates;
+use App\Ark\Operations\WorkTemplates\WorkTemplate;
+use App\Ark\Operations\WorkTemplates\WorkTemplateApplyFingerprint;
 use App\Ark\Runtime\Authorization\ArkCapability;
 use App\Ark\Runtime\Authorization\PricingAuthority;
 use Illuminate\Contracts\View\View;
@@ -36,6 +39,7 @@ final class RepairOrderJobShowController
         BalanceDueCalculator $balanceDue,
         RepairOrderStatusCatalog $statusCatalog,
         EffectiveWarrantyResolver $warrantyResolver,
+        AppliedCannedJobDuplicates $cannedDuplicates,
     ): View {
         abort_unless($concern->repair_order_id === $repairOrder->id, 404);
 
@@ -74,6 +78,30 @@ final class RepairOrderJobShowController
             ->values();
         $concern->setRelation('repairOrder', $repairOrder);
         $effectiveWarranty = $warrantyResolver->forConcern($concern);
+        $cannedQuery = trim((string) $request->query('canned_q', ''));
+        $cannedJobs = collect();
+        $cannedPreview = null;
+        if ($canEdit) {
+            $cannedJobs = WorkTemplate::query()
+                ->active()
+                ->librarySearch($cannedQuery)
+                ->orderBy('position')
+                ->orderBy('title')
+                ->orderBy('id')
+                ->limit(25)
+                ->get(['id', 'title', 'description', 'lock_version']);
+            if ($request->filled('canned')) {
+                $template = WorkTemplate::query()->active()->with('lines')->find($request->integer('canned'));
+                if ($template instanceof WorkTemplate) {
+                    $cannedPreview = [
+                        'template' => $template,
+                        'lock_version' => (int) ($template->lock_version ?? 0),
+                        'preview_fingerprint' => WorkTemplateApplyFingerprint::for($template),
+                        'duplicates' => $cannedDuplicates->preview($repairOrder, $template),
+                    ];
+                }
+            }
+        }
 
         return view('operations.repair-orders.job', [
             'repairOrder' => $repairOrder,
@@ -119,6 +147,9 @@ final class RepairOrderJobShowController
             'effectiveWarranty' => $effectiveWarranty,
             'warrantyClaimReference' => trim((string) ($repairOrder->warranty_claim_reference ?? '')),
             'recommendationWorkspace' => RepairOrderRecommendationsWorkspaceProjection::for($repairOrder, $request->user()),
+            'cannedQuery' => $cannedQuery,
+            'cannedJobs' => $cannedJobs,
+            'cannedPreview' => $cannedPreview,
         ]);
     }
 }

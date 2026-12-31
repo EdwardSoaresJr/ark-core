@@ -121,6 +121,96 @@
                 </div>
             </div>
 
+            @if ($repairOrder->concerns->count() > 1)
+                <div class="card mb-3" data-job-siblings>
+                    <div class="card-header">
+                        <h2 class="card-title">Jobs on this repair order</h2>
+                    </div>
+                    <div class="list-group list-group-flush">
+                        @foreach ($repairOrder->concerns->sortBy('position') as $sibling)
+                            <a class="list-group-item list-group-item-action{{ $sibling->id === $concern->id ? ' active' : '' }}" href="{{ route('operations.repair-orders.jobs.show', [$repairOrder, $sibling]) }}">{{ $sibling->summary }}</a>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+
+            @if ($canEdit)
+                <div class="card mb-3" data-job-add>
+                    <div class="card-header">
+                        <h2 class="card-title">Add job</h2>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-secondary">Canned jobs and inspection imports stay on the existing repair-order path. Adding a job here uses the existing concern endpoint and does not change other jobs.</p>
+                        <form method="post" action="{{ route('operations.repair-orders.concerns.store', $repairOrder) }}" data-job-add-form>
+                            @csrf
+                            <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
+                            <input type="hidden" name="return_to" value="job">
+                            <label class="form-label" for="job-add-summary">Job</label>
+                            <input id="job-add-summary" name="summary" class="form-control mb-2" required maxlength="2000">
+                            <label class="form-label" for="job-add-customer-states">Customer concern</label>
+                            <textarea id="job-add-customer-states" name="customer_states" class="form-control mb-2" rows="2"></textarea>
+                            <div class="btn-list">
+                                <button type="submit" class="btn btn-sm">Add job</button>
+                                <a href="{{ route('operations.canned-jobs.index') }}" class="btn btn-sm">Canned jobs</a>
+                            </div>
+                        </form>
+                        <form method="get" action="{{ route('operations.repair-orders.jobs.show', [$repairOrder, $concern]) }}" class="mt-3" data-job-canned-search>
+                            <label class="form-label" for="job-canned-q">Search canned jobs</label>
+                            <div class="input-group">
+                                <input id="job-canned-q" name="canned_q" class="form-control" value="{{ $cannedQuery }}" maxlength="120">
+                                <button type="submit" class="btn">Search</button>
+                            </div>
+                        </form>
+                        @if ($cannedJobs->isNotEmpty())
+                            <div class="list-group list-group-flush mt-2" data-job-canned-results>
+                                @foreach ($cannedJobs as $cannedJob)
+                                    <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.jobs.show', [$repairOrder, $concern, 'canned_q' => $cannedQuery, 'canned' => $cannedJob->id]) }}">{{ $cannedJob->title }}</a>
+                                @endforeach
+                            </div>
+                        @elseif ($cannedQuery !== '')
+                            <p class="text-secondary mt-2 mb-0" data-job-canned-empty>No matching canned jobs.</p>
+                        @endif
+                        @if (is_array($cannedPreview))
+                            <div class="border rounded p-3 mt-3" data-job-canned-preview>
+                                <div class="fw-medium mb-1">Job preview: {{ $cannedPreview['template']->title }}</div>
+                                @if (filled($cannedPreview['template']->description))
+                                    <p class="text-secondary">{{ $cannedPreview['template']->description }}</p>
+                                @endif
+                                <div class="list-group list-group-flush mb-2">
+                                    @foreach ($cannedPreview['template']->lines as $previewLine)
+                                        <div class="list-group-item px-0 d-flex justify-content-between gap-3">
+                                            <span>{{ $previewLine->type->documentLabel() }} · {{ $previewLine->description }}</span>
+                                            <span>{{ rtrim(rtrim(number_format((float) $previewLine->quantity, 2), '0'), '.') }}</span>
+                                        </div>
+                                    @endforeach
+                                </div>
+                                @if (! empty($cannedPreview['duplicates']))
+                                    <p class="text-warning" data-job-canned-duplicate>This canned job is already on this repair order. Confirm to apply it again.</p>
+                                @endif
+                                <form method="post" action="{{ route('operations.repair-orders.work-templates.apply', $repairOrder) }}" data-job-canned-apply>
+                                    @csrf
+                                    <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
+                                    <input type="hidden" name="return_to" value="job">
+                                    <input type="hidden" name="work_template_id" value="{{ $cannedPreview['template']->id }}">
+                                    <input type="hidden" name="lock_version" value="{{ $cannedPreview['lock_version'] }}">
+                                    <input type="hidden" name="preview_fingerprint" value="{{ $cannedPreview['preview_fingerprint'] }}">
+                                    @if (! empty($cannedPreview['duplicates']))
+                                        <label class="form-check mb-2">
+                                            <input class="form-check-input" type="checkbox" name="confirm_duplicate" value="1">
+                                            <span class="form-check-label">Apply this canned job again</span>
+                                        </label>
+                                    @endif
+                                    <div class="btn-list">
+                                        <button type="submit" class="btn btn-sm btn-primary">Add canned job</button>
+                                        <a href="{{ route('operations.repair-orders.jobs.show', [$repairOrder, $concern]) }}" class="btn btn-sm">Cancel</a>
+                                    </div>
+                                </form>
+                            </div>
+                        @endif
+                    </div>
+                </div>
+            @endif
+
             <div class="card mb-3" data-job-linked-inspection>
                 <div class="card-header">
                     <h2 class="card-title">Linked inspection</h2>
@@ -691,6 +781,14 @@
                                     @endif
                                     @if (filled($finding['first_photo_url'] ?? null))
                                         <img src="{{ $finding['first_photo_url'] }}" alt="{{ $finding['label'] }}" class="rounded mt-1" width="96" height="72" style="object-fit: cover;" data-job-finding-photo>
+                                    @endif
+                                    @if ($canEdit && ! $repairOrder->isTerminal())
+                                        <form method="post" action="{{ route('operations.repair-orders.inspection.items.recommendations.store', [$repairOrder, $finding['id']]) }}" class="mt-2" data-job-finding-recommend="{{ $finding['id'] }}">
+                                            @csrf
+                                            <input type="hidden" name="return_to" value="job">
+                                            <input type="hidden" name="concern_id" value="{{ $concern->id }}">
+                                            <button type="submit" class="btn btn-sm">Record recommendation</button>
+                                        </form>
                                     @endif
                                 </div>
                             @endforeach

@@ -483,6 +483,78 @@ it('keeps Open RO on a linked visit when the repair order has no job yet', funct
     expect($repairOrder->concerns()->count())->toBe(0);
 });
 
+it('adds a job from the job page through the existing concern endpoint', function () {
+    $repairOrder = jobPathRepairOrder();
+    $concern = $repairOrder->concerns->first();
+
+    $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->assertOk()
+        ->assertSee('data-job-add-form', false)
+        ->assertSee('Add job');
+
+    $response = $this->post(route('operations.repair-orders.concerns.store', $repairOrder), [
+        'summary' => 'Cabin air filter',
+        'customer_states' => 'Musty smell',
+        'opened_estimate_version' => $repairOrder->fresh()->estimate_version,
+        'return_to' => 'job',
+    ]);
+
+    $added = $repairOrder->fresh()->concerns()->where('summary', 'Cabin air filter')->first();
+    expect($added)->not->toBeNull();
+    $response->assertRedirect(route('operations.repair-orders.jobs.show', [$repairOrder, $added]));
+
+    $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $added]))
+        ->assertOk()
+        ->assertSee('Cabin air filter')
+        ->assertSee('data-job-siblings', false)
+        ->assertSee($concern->summary);
+});
+
+it('previews and applies a canned job from the job page through the existing apply endpoint', function () {
+    $repairOrder = jobPathRepairOrder();
+    $concern = $repairOrder->concerns->first();
+    $template = \App\Ark\Operations\WorkTemplates\WorkTemplate::query()->create([
+        'title' => 'Cabin air filter service',
+        'description' => 'Replace cabin filter',
+        'position' => 1,
+        'lock_version' => 1,
+    ]);
+    $template->lines()->create([
+        'type' => RepairOrderLineType::Labor,
+        'description' => 'Replace cabin air filter',
+        'quantity' => '0.40',
+        'position' => 1,
+    ]);
+
+    $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern, 'canned_q' => 'cabin']))
+        ->assertOk()
+        ->assertSee('data-job-canned-search', false)
+        ->assertSee('Cabin air filter service');
+
+    $preview = $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern, 'canned' => $template->id]));
+    $preview->assertOk()
+        ->assertSee('data-job-canned-preview', false)
+        ->assertSee('Replace cabin air filter')
+        ->assertSee('Cancel');
+
+    $fingerprint = \App\Ark\Operations\WorkTemplates\WorkTemplateApplyFingerprint::for($template->fresh(['lines']));
+    $response = $this->post(route('operations.repair-orders.work-templates.apply', $repairOrder), [
+        'work_template_id' => $template->id,
+        'lock_version' => 1,
+        'preview_fingerprint' => $fingerprint,
+        'opened_estimate_version' => $repairOrder->fresh()->estimate_version,
+        'return_to' => 'job',
+    ]);
+
+    $added = $repairOrder->fresh()->concerns()->where('summary', 'Cabin air filter service')->first();
+    expect($added)->not->toBeNull();
+    $response->assertRedirect(route('operations.repair-orders.jobs.show', [$repairOrder, $added]));
+
+    $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $added]))
+        ->assertOk()
+        ->assertSee('Replace cabin air filter');
+});
+
 it('rejects a job that belongs to another repair order', function () {
     $repairOrder = jobPathRepairOrder();
     $other = workspaceTabRepairOrder();
@@ -597,7 +669,38 @@ it('shows recorded inspection evidence on the job quality check', function () {
         ->assertSee('Front pads')
         ->assertSee('Pads at 2 mm')
         ->assertSee('1 recorded finding')
-        ->assertSee('no photo');
+        ->assertSee('no photo')
+        ->assertSee('Record recommendation');
+});
+
+it('records a recommendation from a job-page inspection finding through the existing endpoint', function () {
+    $repairOrder = jobPathRepairOrder();
+    $concern = $repairOrder->concerns->first();
+    $inspection = app(\App\Ark\Operations\Inspections\EnsureInspectionAction::class)->execute($repairOrder, $this->admin);
+    $item = \App\Ark\Operations\Inspections\InspectionItem::query()->create([
+        'inspection_id' => $inspection->id,
+        'category' => \App\Ark\Operations\Inspections\InspectionItemCategory::Brakes->value,
+        'label' => 'Front pads',
+        'observed_state' => \App\Ark\Operations\Inspections\InspectionObservedState::Fail,
+        'notes' => '[Safety] Pads at 2 mm',
+        'position' => 1,
+    ]);
+
+    $this->post(route('operations.repair-orders.inspection.items.recommendations.store', [$repairOrder, $item]), [
+        'return_to' => 'job',
+        'concern_id' => $concern->id,
+    ])->assertRedirect(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]));
+
+    $recommendation = \App\Ark\Operations\Recommendations\Recommendation::query()
+        ->where('originating_inspection_item_id', $item->id)
+        ->first();
+    expect($recommendation)->not->toBeNull();
+
+    $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->assertOk()
+        ->assertSee('data-job-recommendation-list', false)
+        ->assertSee($recommendation->title)
+        ->assertSee('Inspection: Front pads');
 });
 
 it('saves concern warranty from the job through the existing warranty endpoint', function () {
