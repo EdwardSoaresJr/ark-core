@@ -1141,7 +1141,7 @@
                         @if ($issuedInvoice)
                             <a href="{{ route('operations.repair-orders.estimate-documents.pdf.show', [$repairOrder, $issuedInvoice]) }}" class="btn btn-sm" data-job-print-invoice>Print invoice</a>
                         @endif
-                        <a href="{{ route('operations.repair-orders.portal-preview', $repairOrder) }}" class="btn btn-sm" data-job-customer-preview>Customer preview</a>
+                        <a href="{{ route('operations.repair-orders.portal-preview', [$repairOrder, 'return_to' => 'job', 'concern_id' => $concern->id]) }}" class="btn btn-sm" data-job-customer-preview>Customer preview</a>
                         <a href="{{ route('operations.repair-orders.show', $repairOrder) }}#financial-rail" class="btn btn-sm">Open payment workspace</a>
                     </div>
                     @if ($canCloseout && ! $repairOrder->isTerminal())
@@ -1227,7 +1227,7 @@
                         <a class="list-group-item list-group-item-action" href="{{ route('operations.time-clock.index') }}">Time Clock</a>
                     @endif
                     <a class="list-group-item list-group-item-action" href="{{ route('operations.canned-jobs.index') }}">Canned jobs</a>
-                    <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.portal-preview', $repairOrder) }}">Customer preview</a>
+                    <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.portal-preview', [$repairOrder, 'return_to' => 'job', 'concern_id' => $concern->id]) }}">Customer preview</a>
                     <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.show', $repairOrder) }}#portal">Send estimate</a>
                     <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.show', $repairOrder) }}#history">History</a>
                 </div>

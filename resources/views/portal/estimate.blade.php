@@ -55,6 +55,9 @@
                 <div class="portal-estimate-staff-banner mb-5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
                     <p class="font-semibold">Staff preview</p>
                     <p class="mt-1 text-amber-900/90">This view is not logged as a customer opening the estimate.</p>
+                    @if (filled($jobReturnUrl ?? null))
+                        <p class="mt-2"><a href="{{ $jobReturnUrl }}" data-job-preview-return>Back to job</a></p>
+                    @endif
                     @if (! ($canAuthorize ?? false))
                         <p class="mt-1 text-amber-900/90">The customer cannot approve this preview. Present the current commercial revision before the customer can authorize.</p>
                     @endif

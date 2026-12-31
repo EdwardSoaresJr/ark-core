@@ -370,7 +370,8 @@ it('saves billing class and tax treatment from the job through the existing pric
         ->assertSee('Vehicle release')
         ->assertSee('Customer preview')
         ->assertSee('Job profitability')
-        ->assertSee(route('operations.repair-orders.portal-preview', $repairOrder), false);
+        ->assertSee('/portal-preview?', false)
+        ->assertSee('return_to=job', false);
 
     $this->patch(route('operations.repair-orders.concerns.billing-posture', [$repairOrder, $concern]), [
         'billing_posture' => 'inherit',
@@ -585,6 +586,27 @@ it('rejects a job that belongs to another repair order', function () {
 
     $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $foreign]))
         ->assertNotFound();
+});
+
+it('returns from the staff customer preview to the job that opened it', function () {
+    $repairOrder = jobPathRepairOrder();
+    $concern = $repairOrder->concerns->first();
+
+    $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->assertOk()
+        ->assertSee('/portal-preview?', false)
+        ->assertSee('return_to=job', false)
+        ->assertSee('concern_id='.$concern->id, false);
+
+    $this->get(route('operations.repair-orders.portal-preview', [$repairOrder, 'return_to' => 'job', 'concern_id' => $concern->id]))
+        ->assertOk()
+        ->assertSee('Staff preview')
+        ->assertSee('data-job-preview-return', false)
+        ->assertSee(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]), false);
+
+    $this->get(route('operations.repair-orders.portal-preview', $repairOrder))
+        ->assertOk()
+        ->assertDontSee('data-job-preview-return', false);
 });
 
 it('keeps parts catalog, warranty, and canned-job access on the existing repair-order path', function () {

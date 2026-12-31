@@ -60,6 +60,7 @@ final class PortalEstimatePage
         bool $recordCustomerView,
         bool $staffPreview = false,
         ?RepairOrder $previewRepairOrder = null,
+        ?string $jobReturnUrl = null,
     ): View {
         if ($accessToken === null && ! ($staffPreview && ! $recordCustomerView && $previewRepairOrder !== null)) {
             throw new \InvalidArgumentException('Only a staff preview renders the estimate without an access token.');
@@ -200,6 +201,7 @@ final class PortalEstimatePage
             'signatureRequired' => ShopSettings::current()->portalSignatureRequired(),
             'authorizationLanguage' => ShopSettings::current()->authorizationLanguage(),
             'staffPreview' => $staffPreview,
+            'jobReturnUrl' => $staffPreview ? $jobReturnUrl : null,
             'vehicleRecordsLink' => $this->vehicleRecordsLink->forVehicle($portalCustomer, $repairOrder->vehicle),
         ]);
     }
