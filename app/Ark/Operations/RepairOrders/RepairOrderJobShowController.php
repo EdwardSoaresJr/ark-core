@@ -4,6 +4,7 @@ namespace App\Ark\Operations\RepairOrders;
 
 use App\Ark\Operations\Documents\EstimateDocument;
 use App\Ark\Operations\EstimatePricing\CanonicalBillingClassCatalog;
+use App\Ark\Operations\EstimatePricing\EffectiveWarrantyResolver;
 use App\Ark\Operations\EstimatePricing\LineFinancialOptionsPresenter;
 use App\Ark\Operations\Financial\BalanceDueCalculator;
 use App\Ark\Operations\Financial\EstimateTotalsCalculator;
@@ -33,6 +34,7 @@ final class RepairOrderJobShowController
         RepairOrderConcurrency $concurrency,
         BalanceDueCalculator $balanceDue,
         RepairOrderStatusCatalog $statusCatalog,
+        EffectiveWarrantyResolver $warrantyResolver,
     ): View {
         abort_unless($concern->repair_order_id === $repairOrder->id, 404);
 
@@ -69,6 +71,8 @@ final class RepairOrderJobShowController
             ->filter(fn (InspectionItem $item): bool => InspectionFindingCardProjection::isRecorded($item))
             ->map(fn (InspectionItem $item): array => InspectionFindingCardProjection::forItem($item, $repairOrder))
             ->values();
+        $concern->setRelation('repairOrder', $repairOrder);
+        $effectiveWarranty = $warrantyResolver->forConcern($concern);
 
         return view('operations.repair-orders.job', [
             'repairOrder' => $repairOrder,
@@ -111,6 +115,8 @@ final class RepairOrderJobShowController
             ),
             'billingOptions' => CanonicalBillingClassCatalog::selectableForConcerns($settings),
             'visitAppointment' => $repairOrder->appointments->first(),
+            'effectiveWarranty' => $effectiveWarranty,
+            'warrantyClaimReference' => trim((string) ($repairOrder->warranty_claim_reference ?? '')),
         ]);
     }
 }

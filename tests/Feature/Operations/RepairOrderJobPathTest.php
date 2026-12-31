@@ -485,7 +485,9 @@ it('keeps parts catalog, warranty, and canned-job access on the existing repair-
         ->assertSee('Estimate, parts catalog, deposits, payments, and invoice')
         ->assertSee('Warranty and payers')
         ->assertSee('Canned jobs')
+        ->assertSee('Open parts catalog')
         ->assertSee(route('operations.repair-orders.show', $repairOrder).'#builder', false)
+        ->assertSee(route('operations.repair-orders.show', $repairOrder).'#parts-rail', false)
         ->assertSee(route('operations.canned-jobs.index'), false);
 });
 
@@ -552,4 +554,103 @@ it('keeps worksheet line removal on the repair order when return_to is omitted',
     $this->delete(route('operations.repair-orders.lines.destroy', [$repairOrder, $labor]), [
         'opened_estimate_version' => $repairOrder->fresh()->estimate_version,
     ])->assertRedirect(route('operations.repair-orders.show', $repairOrder).'#estimate-lines');
+});
+
+it('shows recorded inspection evidence on the job quality check', function () {
+    $repairOrder = jobPathRepairOrder();
+    $concern = $repairOrder->concerns->first();
+    $inspection = app(\App\Ark\Operations\Inspections\EnsureInspectionAction::class)->execute($repairOrder, $this->admin);
+    \App\Ark\Operations\Inspections\InspectionItem::query()->create([
+        'inspection_id' => $inspection->id,
+        'category' => \App\Ark\Operations\Inspections\InspectionItemCategory::Brakes->value,
+        'label' => 'Front pads',
+        'observed_state' => \App\Ark\Operations\Inspections\InspectionObservedState::Fail,
+        'notes' => '[Safety] Pads at 2 mm',
+        'position' => 1,
+    ]);
+
+    $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->assertOk()
+        ->assertSee('data-job-linked-inspection', false)
+        ->assertSee('data-job-findings', false)
+        ->assertSee('Front pads')
+        ->assertSee('Pads at 2 mm')
+        ->assertSee('1 recorded finding')
+        ->assertSee('no photo');
+});
+
+it('saves concern warranty from the job through the existing warranty endpoint', function () {
+    $repairOrder = jobPathRepairOrder();
+    $concern = $repairOrder->concerns->first();
+
+    $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->assertOk()
+        ->assertSee('data-job-warranty-form', false)
+        ->assertSee('Open warranty and payers');
+
+    $this->from(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->patch(route('operations.repair-orders.concerns.warranty', [$repairOrder, $concern]), [
+            'action' => 'override',
+            'return_to' => 'job',
+            'warranty' => [
+                'months' => 12,
+                'miles' => 12000,
+                'covers_parts' => '1',
+                'covers_labor' => '1',
+                'description' => 'Job warranty override',
+                'exclusions' => '',
+                'third_party' => '0',
+            ],
+        ])
+        ->assertRedirect(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->assertSessionHasNoErrors();
+
+    expect($concern->fresh()->inheritsClassWarranty())->toBeFalse()
+        ->and($concern->fresh()->warrantyOverridePayload()['months'] ?? null)->toBe(12);
+
+    $this->patch(route('operations.repair-orders.concerns.warranty', [$repairOrder, $concern]), [
+        'action' => 'inherit',
+        'return_to' => 'job',
+    ])->assertRedirect(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]));
+
+    expect($concern->fresh()->inheritsClassWarranty())->toBeTrue();
+});
+
+it('checks in a linked visit from the job through the existing appointment status', function () {
+    \App\Ark\Operations\Settings\ShopSettings::current()->update(['appointments_enabled' => true]);
+    \App\Ark\Operations\Settings\ShopSettings::forgetCurrent();
+
+    $repairOrder = jobPathRepairOrder();
+    $concern = $repairOrder->concerns->first();
+    $appointment = \App\Ark\Operations\Appointments\Appointment::query()->create([
+        'customer_id' => $repairOrder->customer_id,
+        'vehicle_id' => $repairOrder->vehicle_id,
+        'repair_order_id' => $repairOrder->id,
+        'created_by_user_id' => $this->admin->id,
+        'starts_at' => now()->addHour(),
+        'ends_at' => now()->addHours(2),
+        'concern' => 'Mobile brake visit',
+        'status' => \App\Ark\Operations\Appointments\AppointmentStatus::Scheduled,
+        'service_location_type' => \App\Ark\Operations\Booking\ServiceLocationType::CustomerSite,
+        'service_address' => [
+            'line1' => '100 Synthetic Way',
+            'city' => 'Denver',
+            'state' => 'CO',
+            'postal_code' => '80202',
+        ],
+    ]);
+
+    $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->assertOk()
+        ->assertSee('data-job-visit-check-in', false)
+        ->assertSee('Check in')
+        ->assertSee('100 Synthetic Way');
+
+    $this->patch(route('operations.appointments.status', $appointment), [
+        'status' => 'arrived',
+        'redirect' => route('operations.repair-orders.jobs.show', [$repairOrder, $concern]),
+    ])->assertRedirect(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]));
+
+    expect($appointment->fresh()->status->value)->toBe('arrived')
+        ->and($repairOrder->fresh()->isTerminal())->toBeFalse();
 });

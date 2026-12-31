@@ -121,6 +121,43 @@
                 </div>
             </div>
 
+            <div class="card mb-3" data-job-linked-inspection>
+                <div class="card-header">
+                    <h2 class="card-title">Linked inspection</h2>
+                    <div class="card-actions">
+                        <a href="{{ route('operations.repair-orders.inspection.show', [$repairOrder, 'return_to' => 'job', 'concern_id' => $concern->id]) }}" class="btn btn-sm">Open inspection</a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <p class="mb-2" data-job-linked-inspection-coverage>{{ $inspectionCoverage['posture_label'] ?? 'Inspection' }}@if (($inspectionCoverage['evidence_gap_count'] ?? 0) > 0) · {{ $inspectionCoverage['evidence_gap_count'] }} photo/doc {{ ($inspectionCoverage['evidence_gap_count'] === 1) ? 'warning' : 'warnings' }}@endif</p>
+                    @if ($recordedFindings->isNotEmpty())
+                        @php $linkedFinding = $recordedFindings->first(); @endphp
+                        <div class="d-flex gap-3 align-items-start" data-job-linked-finding>
+                            @if (filled($linkedFinding['first_photo_url'] ?? null))
+                                <img src="{{ $linkedFinding['first_photo_url'] }}" alt="{{ $linkedFinding['label'] }}" class="rounded" width="72" height="72" style="object-fit: cover;">
+                            @endif
+                            <div>
+                                <div class="fw-medium">{{ $linkedFinding['label'] }}@if (filled($linkedFinding['measurement'])) · {{ $linkedFinding['measurement'] }}@endif</div>
+                                <div class="small text-secondary">
+                                    {{ $linkedFinding['category'] }}
+                                    @if (($linkedFinding['photo_count'] ?? 0) > 0)
+                                        · {{ $linkedFinding['photo_count'] }} {{ $linkedFinding['photo_count'] === 1 ? 'photo' : 'photos' }}
+                                    @endif
+                                    @if (! empty($linkedFinding['has_video']))
+                                        · video
+                                    @endif
+                                </div>
+                                @if (filled($linkedFinding['note'] ?? null))
+                                    <p class="mb-0 mt-1">{{ $linkedFinding['note'] }}</p>
+                                @endif
+                            </div>
+                        </div>
+                    @else
+                        <p class="text-secondary mb-0">No recorded findings yet. Open the inspection to record measurements and media.</p>
+                    @endif
+                </div>
+            </div>
+
             <div class="card mb-3" data-job-labor>
                 <div class="card-header">
                     <h2 class="card-title">Labor</h2>
@@ -277,8 +314,12 @@
                         <div class="list-group-item text-secondary">No part lines on this job.</div>
                     @endforelse
                 </div>
+                <div class="card-body border-top">
+                    <p class="text-secondary mb-2">Manual parts stay on this job. Supplier search, inventory, and catalog quotes stay on the existing repair-order parts path and do not place an order from here.</p>
+                    <div class="btn-list mb-3">
+                        <a href="{{ route('operations.repair-orders.show', $repairOrder) }}#parts-rail" class="btn btn-sm" data-job-parts-catalog>Open parts catalog</a>
+                    </div>
                 @if ($canEdit)
-                    <div class="card-body border-top">
                         <form method="post" action="{{ route('operations.repair-orders.lines.store', $repairOrder) }}" data-job-part-add>
                             @csrf
                             <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
@@ -309,8 +350,8 @@
                             </div>
                             <button type="submit" class="btn btn-sm mt-2">Add part</button>
                         </form>
-                    </div>
                 @endif
+                </div>
             </div>
 
             @php
@@ -339,6 +380,78 @@
                 <div class="card-body d-flex justify-content-between">
                     <span class="fw-bold">Job subtotal</span>
                     <span class="fw-bold">{{ $money($jobSubtotalCents) }}</span>
+                </div>
+            </div>
+
+            <div class="card mb-3" data-job-warranty>
+                <div class="card-header">
+                    <h2 class="card-title">Warranty and payers</h2>
+                    <div class="card-actions">{{ $concern->inheritsClassWarranty() ? 'Class warranty' : 'Override' }}</div>
+                </div>
+                <div class="card-body">
+                    <p class="mb-2" data-job-warranty-summary>{{ $effectiveWarranty['summary'] ?? 'No warranty' }}</p>
+                    <p class="text-secondary mb-2">Warranty is bookkeeping only. It does not change billing, tax, or the customer bill. Saving a claim does not approve work or record a payment.</p>
+                    <p class="mb-2" data-job-warranty-claim>Claim {{ $warrantyClaimReference !== '' ? $warrantyClaimReference : 'not recorded' }}</p>
+                    <div class="btn-list mb-3">
+                        <a href="{{ route('operations.repair-orders.show', $repairOrder) }}" class="btn btn-sm" data-job-payers>Open warranty and payers</a>
+                    </div>
+                    @if ($canEdit)
+                        @php
+                            $warrantyOverride = $concern->warrantyOverridePayload() ?? [
+                                'months' => $effectiveWarranty['warranty']['months'] ?? null,
+                                'miles' => $effectiveWarranty['warranty']['miles'] ?? null,
+                                'covers_parts' => (bool) ($effectiveWarranty['warranty']['covers_parts'] ?? false),
+                                'covers_labor' => (bool) ($effectiveWarranty['warranty']['covers_labor'] ?? false),
+                                'description' => (string) ($effectiveWarranty['warranty']['description'] ?? ''),
+                                'exclusions' => (string) ($effectiveWarranty['warranty']['exclusions'] ?? ''),
+                                'third_party' => (bool) ($effectiveWarranty['warranty']['third_party'] ?? false),
+                            ];
+                        @endphp
+                        @unless ($concern->inheritsClassWarranty())
+                            <form method="post" action="{{ route('operations.repair-orders.concerns.warranty', [$repairOrder, $concern]) }}" class="mb-3" data-job-warranty-inherit>
+                                @csrf
+                                @method('PATCH')
+                                <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
+                                <input type="hidden" name="action" value="inherit">
+                                <input type="hidden" name="return_to" value="job">
+                                <button type="submit" class="btn btn-sm">Restore class inheritance</button>
+                            </form>
+                        @endunless
+                        <form method="post" action="{{ route('operations.repair-orders.concerns.warranty', [$repairOrder, $concern]) }}" data-job-warranty-form>
+                            @csrf
+                            @method('PATCH')
+                            <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
+                            <input type="hidden" name="action" value="override">
+                            <input type="hidden" name="return_to" value="job">
+                            <div class="row g-2 mb-2">
+                                <div class="col-6">
+                                    <label class="form-label" for="job-warranty-months">Months</label>
+                                    <input id="job-warranty-months" type="number" min="0" name="warranty[months]" class="form-control" value="{{ $warrantyOverride['months'] }}">
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label" for="job-warranty-miles">Miles</label>
+                                    <input id="job-warranty-miles" type="number" min="0" name="warranty[miles]" class="form-control" value="{{ $warrantyOverride['miles'] }}">
+                                </div>
+                            </div>
+                            <label class="form-check">
+                                <input class="form-check-input" type="checkbox" name="warranty[covers_parts]" value="1" @checked($warrantyOverride['covers_parts'])>
+                                <span class="form-check-label">Covers parts</span>
+                            </label>
+                            <label class="form-check">
+                                <input class="form-check-input" type="checkbox" name="warranty[covers_labor]" value="1" @checked($warrantyOverride['covers_labor'])>
+                                <span class="form-check-label">Covers labor</span>
+                            </label>
+                            <label class="form-check mb-2">
+                                <input class="form-check-input" type="checkbox" name="warranty[third_party]" value="1" @checked($warrantyOverride['third_party'])>
+                                <span class="form-check-label">Third-party</span>
+                            </label>
+                            <label class="form-label" for="job-warranty-description">Description</label>
+                            <textarea id="job-warranty-description" name="warranty[description]" class="form-control mb-2" rows="2">{{ $warrantyOverride['description'] }}</textarea>
+                            <label class="form-label" for="job-warranty-exclusions">Exclusions</label>
+                            <textarea id="job-warranty-exclusions" name="warranty[exclusions]" class="form-control mb-2" rows="2">{{ $warrantyOverride['exclusions'] }}</textarea>
+                            <button type="submit" class="btn btn-sm">Save concern warranty</button>
+                        </form>
+                    @endif
                 </div>
             </div>
 
@@ -494,6 +607,9 @@
                 <div class="card-body">
                     <p class="mb-2">Job progress: {{ $concern->productionStatus()->label() }}. Review inspection evidence before release.</p>
                     <p class="mb-2" data-job-inspection-coverage>{{ $inspectionCoverage['posture_label'] ?? 'Inspection' }}@if (($inspectionCoverage['evidence_gap_count'] ?? 0) > 0) · {{ $inspectionCoverage['evidence_gap_count'] }} photo/doc {{ ($inspectionCoverage['evidence_gap_count'] === 1) ? 'warning' : 'warnings' }}@endif</p>
+                    @if (($inspectionCoverage['evidence_gap_count'] ?? 0) > 0)
+                        <p class="text-warning mb-2" data-job-evidence-gap>Missing inspection photos or documents remain flagged before release.</p>
+                    @endif
                     <p class="mb-2" data-job-finding-count>{{ $recordedFindingCount }} recorded {{ $recordedFindingCount === 1 ? 'finding' : 'findings' }}</p>
                     @if ($recordedFindings->isNotEmpty())
                         <div class="list-group list-group-flush mb-3" data-job-findings>
@@ -510,8 +626,19 @@
                                         @endif
                                         @if (($finding['photo_count'] ?? 0) > 0)
                                             · {{ $finding['photo_count'] }} {{ $finding['photo_count'] === 1 ? 'photo' : 'photos' }}
+                                        @else
+                                            · no photo
+                                        @endif
+                                        @if (! empty($finding['has_video']))
+                                            · video
                                         @endif
                                     </div>
+                                    @if (filled($finding['note'] ?? null))
+                                        <p class="mb-1 mt-1">{{ $finding['note'] }}</p>
+                                    @endif
+                                    @if (filled($finding['first_photo_url'] ?? null))
+                                        <img src="{{ $finding['first_photo_url'] }}" alt="{{ $finding['label'] }}" class="rounded mt-1" width="96" height="72" style="object-fit: cover;" data-job-finding-photo>
+                                    @endif
                                 </div>
                             @endforeach
                         </div>
@@ -584,10 +711,25 @@
                     </div>
                     <div class="card-body">
                         <p class="mb-2">{{ $visitAppointment->concern }}</p>
+                        @if ($visitAppointment->service_location_type?->isOnSite())
+                            @php
+                                $visitAddress = collect($visitAppointment->service_address ?? [])->only(['line1', 'line2', 'city', 'state', 'postal_code'])->filter()->implode(', ');
+                            @endphp
+                            <p class="mb-2" data-job-visit-location>{{ $visitAppointment->service_location_type->label() }}@if ($visitAddress !== '') · {{ $visitAddress }}@endif</p>
+                        @endif
                         <div class="btn-list mb-3">
                             <a href="{{ route('operations.appointments.show', $visitAppointment) }}" class="btn btn-sm">Open appointment</a>
                             <a href="{{ route('operations.appointments.index') }}" class="btn btn-sm">Schedule</a>
                         </div>
+                        @if ($visitAppointment->status->isUpcoming())
+                            <form method="post" action="{{ route('operations.appointments.status', $visitAppointment) }}" class="mb-3" data-job-visit-check-in>
+                                @csrf
+                                @method('PATCH')
+                                <input type="hidden" name="status" value="arrived">
+                                <input type="hidden" name="redirect" value="{{ route('operations.repair-orders.jobs.show', [$repairOrder, $concern]) }}">
+                                <button type="submit" class="btn btn-sm">Check in</button>
+                            </form>
+                        @endif
                         @if ($visitAppointment->status->isActive())
                             <form method="post" action="{{ route('operations.appointments.status', $visitAppointment) }}" data-job-visit-complete-form>
                                 @csrf
@@ -695,6 +837,7 @@
                     <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.show', $repairOrder) }}#recommendations">Recommendations</a>
                     <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.show', $repairOrder) }}#auth">Approvals</a>
                     <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.show', $repairOrder) }}#builder">Estimate, parts catalog, deposits, payments, and invoice</a>
+                    <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.show', $repairOrder) }}#parts-rail">Parts catalog</a>
                     <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.show', $repairOrder) }}#builder">Labor guide</a>
                     <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.show', $repairOrder) }}">Warranty and payers</a>
                     @if ($canUseTimeClock)
