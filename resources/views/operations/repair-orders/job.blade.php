@@ -736,7 +736,13 @@
                                     <option value="{{ $productionStatus->value }}" @selected($concern->productionStatus() === $productionStatus)>{{ $productionStatus->label() }}</option>
                                 @endforeach
                             </select>
-                            <button type="submit" class="btn btn-sm">Update job progress</button>
+                            <div class="btn-list">
+                                <button type="submit" class="btn btn-sm">Update job progress</button>
+                                @if ($concern->productionStatus() !== \App\Ark\Operations\RepairOrders\ScopeProductionStatus::Completed)
+                                    <button type="submit" name="production_status" value="completed" class="btn btn-sm btn-primary" data-job-complete>Complete job</button>
+                                @endif
+                            </div>
+                            <p class="text-secondary small mb-0 mt-2">Completing this job does not close the repair order.</p>
                         </form>
                     </div>
                 </div>

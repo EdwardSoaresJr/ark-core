@@ -289,6 +289,11 @@ it('updates job production status through the existing concern endpoint', functi
     $repairOrder = jobPathRepairOrder();
     $concern = $repairOrder->concerns->first();
 
+    $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->assertOk()
+        ->assertSee('data-job-complete>', false)
+        ->assertSee('Completing this job does not close the repair order.');
+
     $this->patch(route('operations.repair-orders.concerns.production-status', [$repairOrder, $concern]), [
         'production_status' => 'completed',
         'opened_estimate_version' => $repairOrder->fresh()->estimate_version,
@@ -297,7 +302,8 @@ it('updates job production status through the existing concern endpoint', functi
 
     $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
         ->assertOk()
-        ->assertSee('Completed');
+        ->assertSee('Completed')
+        ->assertDontSee('data-job-complete>', false);
 
     expect($concern->fresh()->productionStatus()->value)->toBe('completed');
 });
