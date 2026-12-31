@@ -77,6 +77,7 @@ final class InitiatePortalEstimateDepositAction
                 'public_id' => $idempotencyKey,
                 'idempotency_key' => $idempotencyKey,
                 'status' => PaymentGatewayAttemptStatus::Pending,
+                'submission_state' => 'initiated',
                 'initiated_by' => null,
                 'estimate_access_token_id' => $accessToken->id,
                 'initiated_at' => now(),

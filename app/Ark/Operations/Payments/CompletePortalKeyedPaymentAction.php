@@ -26,6 +26,11 @@ final class CompletePortalKeyedPaymentAction
             return $attempt;
         }
 
-        return $this->platformCapture->execute($attempt, $sourceId);
+        $attempt->forceFill([
+            'submitted_at' => $attempt->submitted_at ?? now(),
+            'submission_state' => 'submitted',
+        ])->save();
+
+        return $this->platformCapture->execute($attempt->refresh(), $sourceId);
     }
 }

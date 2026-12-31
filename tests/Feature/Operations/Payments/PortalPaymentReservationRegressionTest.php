@@ -245,6 +245,40 @@ test('a pending portal reservation blocks concurrent counter and manual collecti
         ->assertSee('Payment in progress or pending verification');
 });
 
+test('concurrent manual cash and external card payments cannot overcollect an invoice', function () {
+    fakeHostedPlatformPaymentCapture();
+    [$repairOrder, $concern, $plain] = portalRegressionRepairOrder(55378);
+    portalRegressionApprove($repairOrder, $concern, $plain);
+    $repairOrder->update(['status' => RepairOrderStatus::ReadyPickup]);
+    issueFinalInvoiceFor($repairOrder->fresh());
+
+    $opened = $repairOrder->fresh()->estimate_version;
+
+    $this->patch(route('operations.repair-orders.payment.update', $repairOrder->fresh()), [
+        'amount' => '553.78',
+        'payment_method' => PaymentMethod::Cash->value,
+        FinancialSubmissionIntentGate::FIELD => (string) Str::uuid(),
+        'opened_estimate_version' => $opened,
+    ])->assertRedirect();
+
+    $this->from(route('operations.repair-orders.show', $repairOrder))
+        ->patch(route('operations.repair-orders.payment.update', $repairOrder->fresh()), [
+            'amount' => '553.78',
+            'payment_method' => 'card',
+            'reference' => 'Counter card',
+            FinancialSubmissionIntentGate::FIELD => (string) Str::uuid(),
+            'opened_estimate_version' => $repairOrder->fresh()->estimate_version,
+        ])
+        ->assertRedirect()
+        ->assertSessionHasErrors();
+
+    expect($repairOrder->fresh()->balanceDue()->balanceDueCents)->toBe(0)
+        ->and(RepairOrderLedgerEntry::query()
+            ->where('repair_order_id', $repairOrder->id)
+            ->where('entry_type', LedgerEntryType::Payment)
+            ->count())->toBe(1);
+});
+
 test('a recorded partial deposit reduces the later portal charge', function () {
     fakeHostedPlatformPaymentCapture();
     [$repairOrder, $concern, $plain] = portalRegressionRepairOrder();
@@ -575,4 +609,200 @@ test('invoice pay viewing does not reserve and explicit invoice submit settles o
         ->where('entry_type', LedgerEntryType::Payment)
         ->count())->toBe(1)
         ->and($repairOrder->fresh()->balanceDue()->balanceDueCents)->toBe(0);
+});
+
+test('a provider timeout without a provider id keeps the reservation', function () {
+    fakePortalCaptureResponder(function () {
+        return Http::response([
+            'ok' => false,
+            'reason_code' => 'timeout',
+            'message' => 'Card processing timed out.',
+        ], 504);
+    });
+
+    [$repairOrder, $concern, $plain] = portalRegressionRepairOrder();
+    $approval = portalRegressionApprove($repairOrder, $concern, $plain);
+    $attemptId = $this->postJson(route('portal.estimates.deposits.store', ['token' => $plain]), [
+        'approval_id' => $approval->id,
+    ])->assertOk()->json('attempt.id');
+
+    $this->postJson(route('portal.estimates.deposits.complete', [
+        'token' => $plain,
+        'attempt' => $attemptId,
+    ]), [
+        'source_id' => 'cnon:timeout-no-id',
+    ])->assertStatus(422);
+
+    $attempt = PaymentGatewayAttempt::query()->findOrFail($attemptId);
+    expect($attempt->square_payment_id)->toBeNull()
+        ->and($attempt->submitted_at)->not->toBeNull()
+        ->and($attempt->status)->toBe(PaymentGatewayAttemptStatus::Pending)
+        ->and(app(PortalPaymentAttemptClassifier::class)->classify($attempt)['releasable'])->toBeFalse()
+        ->and(app(RepairOrderCollectionReservation::class)->reservedCents($repairOrder->fresh()))->toBe(63878);
+});
+
+test('recovery during an active submission cannot release the reservation', function () {
+    fakeHostedPlatformPaymentCapture();
+    [$repairOrder, $concern, $plain] = portalRegressionRepairOrder();
+    $approval = portalRegressionApprove($repairOrder, $concern, $plain);
+    $attemptId = $this->postJson(route('portal.estimates.deposits.store', ['token' => $plain]), [
+        'approval_id' => $approval->id,
+    ])->assertOk()->json('attempt.id');
+
+    PaymentGatewayAttempt::query()->whereKey($attemptId)->update([
+        'submitted_at' => now(),
+        'submission_state' => 'submitted',
+    ]);
+
+    $this->post(route('operations.repair-orders.portal-payment-recovery', $repairOrder), [
+        'attempt_id' => $attemptId,
+        'confirm_unsubmitted' => '1',
+    ])->assertStatus(422);
+
+    $this->artisan('payments:recover-unsubmitted-portal-attempts', [
+        '--execute' => true,
+        '--attempt' => $attemptId,
+        '--confirm-unsubmitted' => true,
+    ])->assertSuccessful();
+
+    expect(PaymentGatewayAttempt::query()->findOrFail($attemptId)->status)->toBe(PaymentGatewayAttemptStatus::Pending)
+        ->and(app(RepairOrderCollectionReservation::class)->reservedCents($repairOrder->fresh()))->toBe(63878);
+});
+
+test('a zero approved amount after an estimate revision cannot collect the earlier authorization', function () {
+    fakeHostedPlatformPaymentCapture();
+    [$repairOrder, $concern, $plain] = portalRegressionRepairOrder(63878);
+    $approval = portalRegressionApprove($repairOrder, $concern, $plain);
+
+    RepairOrderLine::query()
+        ->where('repair_order_id', $repairOrder->id)
+        ->update(['unit_price_cents' => 0]);
+    app(EstimateTotalsCalculator::class)->recalculateRepairOrder($repairOrder->fresh());
+
+    $this->postJson(route('portal.estimates.deposits.store', ['token' => $plain]), [
+        'approval_id' => $approval->id,
+    ])->assertStatus(422);
+
+    expect(PaymentGatewayAttempt::query()->count())->toBe(0)
+        ->and(app(RepairOrderCollectionReservation::class)->reservedCents($repairOrder->fresh()))->toBe(0);
+});
+
+test('unauthorized and cross repair order recovery cannot release a reservation', function () {
+    [$repairOrder] = portalRegressionRepairOrder();
+    [$other] = portalRegressionRepairOrder(22000, 'b');
+
+    $attempt = PaymentGatewayAttempt::query()->create([
+        'repair_order_id' => $repairOrder->id,
+        'customer_id' => $repairOrder->customer_id,
+        'gateway' => PaymentGateway::Square,
+        'capture_surface' => PaymentCaptureSurface::PortalEstimateDeposit,
+        'amount_cents' => 63878,
+        'currency' => 'USD',
+        'public_id' => (string) Str::uuid(),
+        'idempotency_key' => (string) Str::uuid(),
+        'status' => PaymentGatewayAttemptStatus::Pending,
+        'submission_state' => 'initiated',
+        'initiated_at' => now()->subDays(9),
+    ]);
+
+    $this->actingAs(User::factory()->create()->assignRole(ArkRole::Technician->value))
+        ->post(route('operations.repair-orders.portal-payment-recovery', $repairOrder), [
+            'attempt_id' => $attempt->id,
+            'confirm_unsubmitted' => '1',
+        ])
+        ->assertForbidden();
+
+    $this->actingAs(User::factory()->create()->assignRole(ArkRole::Advisor->value))
+        ->post(route('operations.repair-orders.portal-payment-recovery', $other), [
+            'attempt_id' => $attempt->id,
+            'confirm_unsubmitted' => '1',
+        ])
+        ->assertNotFound();
+
+    expect($attempt->fresh()->status)->toBe(PaymentGatewayAttemptStatus::Pending);
+});
+
+test('external card recording after recovery does not create a duplicate capture', function () {
+    fakeHostedPlatformPaymentCapture();
+    [$repairOrder, $concern, $plain] = portalRegressionRepairOrder(55378);
+    portalRegressionApprove($repairOrder, $concern, $plain);
+    $repairOrder->update(['status' => RepairOrderStatus::ReadyPickup]);
+    issueFinalInvoiceFor($repairOrder->fresh());
+
+    $attempt = PaymentGatewayAttempt::query()->create([
+        'repair_order_id' => $repairOrder->id,
+        'customer_id' => $repairOrder->customer_id,
+        'gateway' => PaymentGateway::Square,
+        'capture_surface' => PaymentCaptureSurface::Portal,
+        'amount_cents' => 55378,
+        'currency' => 'USD',
+        'public_id' => (string) Str::uuid(),
+        'idempotency_key' => (string) Str::uuid(),
+        'status' => PaymentGatewayAttemptStatus::Pending,
+        'submission_state' => 'initiated',
+        'initiated_at' => now()->subDays(9),
+    ]);
+
+    $this->post(route('operations.repair-orders.portal-payment-recovery', $repairOrder), [
+        'attempt_id' => $attempt->id,
+        'confirm_unsubmitted' => '1',
+    ])->assertRedirect();
+
+    $intent = (string) Str::uuid();
+    $payload = [
+        'amount' => '553.78',
+        'payment_method' => 'card',
+        'reference' => 'Square independently',
+        FinancialSubmissionIntentGate::FIELD => $intent,
+        'opened_estimate_version' => $repairOrder->fresh()->estimate_version,
+    ];
+
+    $this->patch(route('operations.repair-orders.payment.update', $repairOrder->fresh()), $payload)
+        ->assertRedirect();
+    $this->patch(route('operations.repair-orders.payment.update', $repairOrder->fresh()), $payload)
+        ->assertRedirect();
+
+    expect($repairOrder->fresh()->balanceDue()->balanceDueCents)->toBe(0)
+        ->and(RepairOrderLedgerEntry::query()
+            ->where('repair_order_id', $repairOrder->id)
+            ->where('entry_type', LedgerEntryType::Payment)
+            ->count())->toBe(1)
+        ->and(PaymentGatewayAttempt::query()->where('status', PaymentGatewayAttemptStatus::Completed)->count())->toBe(0);
+});
+
+test('legacy recovery without submission evidence stays held until staff confirmation', function () {
+    [$repairOrder] = portalRegressionRepairOrder();
+
+    $legacy = PaymentGatewayAttempt::query()->create([
+        'repair_order_id' => $repairOrder->id,
+        'customer_id' => $repairOrder->customer_id,
+        'gateway' => PaymentGateway::Square,
+        'capture_surface' => PaymentCaptureSurface::PortalEstimateDeposit,
+        'amount_cents' => 63878,
+        'currency' => 'USD',
+        'public_id' => (string) Str::uuid(),
+        'idempotency_key' => (string) Str::uuid(),
+        'status' => PaymentGatewayAttemptStatus::Pending,
+        'initiated_at' => now()->subDays(9),
+    ]);
+
+    expect(app(PortalPaymentAttemptClassifier::class)->classify($legacy)['classification'])
+        ->toBe(PortalPaymentAttemptClassifier::AmbiguousLegacy)
+        ->and(app(PortalPaymentAttemptClassifier::class)->classify($legacy)['releasable'])->toBeFalse();
+
+    $this->artisan('payments:recover-unsubmitted-portal-attempts', [
+        '--execute' => true,
+        '--attempt' => $legacy->id,
+    ])->assertSuccessful();
+
+    expect($legacy->fresh()->status)->toBe(PaymentGatewayAttemptStatus::Pending);
+
+    $this->post(route('operations.repair-orders.portal-payment-recovery', $repairOrder), [
+        'attempt_id' => $legacy->id,
+        'confirm_unsubmitted' => '1',
+    ])->assertRedirect();
+
+    expect($legacy->fresh()->status)->toBe(PaymentGatewayAttemptStatus::Canceled)
+        ->and($legacy->fresh()->recovered_at)->not->toBeNull()
+        ->and($legacy->fresh()->recovery_previous_status)->toBe(PaymentGatewayAttemptStatus::Pending->value);
 });

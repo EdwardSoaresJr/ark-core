@@ -25,11 +25,16 @@ class RepairOrderPortalPaymentRecoveryController
             ->where('repair_order_id', $repairOrder->id)
             ->firstOrFail();
 
-        $classified = $classifier->classify($attempt);
-        abort_unless($classified['releasable'], 422, $classified['reason']);
+        abort_unless($classifier->canReleaseWithConfirmation($attempt), 422, $classifier->classify($attempt)['reason']);
 
         try {
-            $recover->execute($attempt, true);
+            $recover->execute(
+                $attempt,
+                true,
+                true,
+                $request->user(),
+                'Released unsubmitted portal reservation after staff confirmation.',
+            );
         } catch (RuntimeException $exception) {
             return back()->withErrors(['attempt_id' => $exception->getMessage()]);
         }

@@ -228,6 +228,7 @@ test('legacy recovery is dry-run by default and preserves uncertain provider att
         'public_id' => (string) Str::uuid(),
         'idempotency_key' => (string) Str::uuid(),
         'status' => PaymentGatewayAttemptStatus::Pending,
+        'submission_state' => 'initiated',
         'initiated_at' => now()->subDays(9),
     ]);
 
@@ -251,10 +252,15 @@ test('legacy recovery is dry-run by default and preserves uncertain provider att
     expect($unsubmitted->fresh()->status)->toBe(PaymentGatewayAttemptStatus::Pending)
         ->and($uncertain->fresh()->status)->toBe(PaymentGatewayAttemptStatus::Pending);
 
+    $this->artisan('payments:recover-unsubmitted-portal-attempts', ['--execute' => true])
+        ->assertFailed();
+
     $this->artisan('payments:recover-unsubmitted-portal-attempts', ['--execute' => true, '--attempt' => $unsubmitted->id])
         ->assertSuccessful();
 
     expect($unsubmitted->fresh()->status)->toBe(PaymentGatewayAttemptStatus::Canceled)
+        ->and($unsubmitted->fresh()->recovery_previous_status)->toBe(PaymentGatewayAttemptStatus::Pending->value)
+        ->and($unsubmitted->fresh()->recovery_resulting_status)->toBe(PaymentGatewayAttemptStatus::Canceled->value)
         ->and($uncertain->fresh()->status)->toBe(PaymentGatewayAttemptStatus::Pending)
         ->and(app(PortalPaymentAttemptClassifier::class)->classify($uncertain->fresh())['releasable'])->toBeFalse();
 
@@ -277,6 +283,7 @@ test('staff recovery requires confirmation and cannot release an uncertain attem
         'public_id' => (string) Str::uuid(),
         'idempotency_key' => (string) Str::uuid(),
         'status' => PaymentGatewayAttemptStatus::Pending,
+        'submission_state' => 'initiated',
         'initiated_at' => now()->subDays(9),
     ]);
 
