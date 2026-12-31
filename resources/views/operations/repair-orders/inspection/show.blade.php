@@ -132,7 +132,7 @@
                 @if ($returnJobConcern ?? null)
                     <x-tabler.page-action :href="route('operations.repair-orders.jobs.show', [$repairOrder, $returnJobConcern])" icon="arrow-left" label="Return to job" />
                 @endif
-                <x-tabler.page-action :href="route('operations.index')" icon="arrow-left" label="Shop Board" />
+                <x-tabler.page-action :href="\App\Ark\Operations\Workboard\ShopBoardReturn::url()" icon="arrow-left" label="Shop Board" />
             </x-slot:actions>
 
             <div class="d-flex flex-column gap-3" data-inspection-surface="standard">

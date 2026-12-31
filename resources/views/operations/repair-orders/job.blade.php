@@ -10,7 +10,7 @@
         </x-slot:meta>
         <x-slot:actions>
             <x-tabler.page-action :href="route('operations.repair-orders.show', $repairOrder)" icon="arrow-left" label="RO #{{ $repairOrder->repair_order_id }}" />
-            <x-tabler.page-action :href="route('operations.index')" icon="arrow-left" label="Shop Board" />
+            <x-tabler.page-action :href="\App\Ark\Operations\Workboard\ShopBoardReturn::url()" icon="arrow-left" label="Shop Board" />
         </x-slot:actions>
 
         <div class="ark-ro-job" data-ro-job data-concern-id="{{ $concern->id }}">
@@ -1260,7 +1260,7 @@
 
             <div class="btn-list">
                 <a href="{{ route('operations.repair-orders.show', $repairOrder) }}#concern-{{ $concern->id }}" class="btn" data-job-return-ro>Return to RO</a>
-                <a href="{{ route('operations.index') }}" class="btn btn-primary" data-job-return-board>Return to Shop Board</a>
+                <a href="{{ \App\Ark\Operations\Workboard\ShopBoardReturn::url() }}" class="btn btn-primary" data-job-return-board>Return to Shop Board</a>
             </div>
         </div>
     </x-tabler.page>

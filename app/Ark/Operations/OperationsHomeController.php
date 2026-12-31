@@ -7,6 +7,7 @@ use App\Ark\Operations\RepairOrders\RepairOrder;
 use App\Ark\Operations\Today\AdvisorHomeCardSurfaceProjection;
 use App\Ark\Operations\Today\AdvisorHomeCockpitProjection;
 use App\Ark\Operations\Workboard\JobBoardListPageBuilder;
+use App\Ark\Operations\Workboard\ShopBoardReturn;
 use App\Ark\Operations\Workboard\WorkboardTriageRepairOrderQuery;
 use App\Ark\Runtime\Preferences\UiLayoutModule;
 use App\Ark\Runtime\Preferences\UiLayoutPreference;
@@ -23,6 +24,8 @@ class OperationsHomeController
         AdvisorHomeCardSurfaceProjection $homeCardSurfaces,
         JobBoardListPageBuilder $listPageBuilder,
     ): View {
+        ShopBoardReturn::remember($request);
+
         $layoutPreference = UiLayoutPreference::resolve($request, UiLayoutModule::JobBoard);
         $preferenceScope = UiPreferenceScope::forRequest($request);
 

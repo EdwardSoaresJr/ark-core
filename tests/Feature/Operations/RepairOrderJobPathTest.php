@@ -106,6 +106,31 @@ it('opens a repair order from the shop board and returns a job through save and 
         ->assertSee('RO #'.$repairOrder->repair_order_id, false);
 });
 
+it('returns from the job page to the previously filtered shop board', function () {
+    $repairOrder = jobPathRepairOrder();
+    $concern = $repairOrder->concerns->first();
+    $filtered = route('operations.index', ['q' => 'Pilot']);
+
+    $this->get($filtered)
+        ->assertOk()
+        ->assertSee('RO #'.$repairOrder->repair_order_id, false)
+        ->assertSee('Pilot');
+
+    $this->get(route('operations.repair-orders.show', $repairOrder))
+        ->assertOk()
+        ->assertSee($filtered, false);
+
+    $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->assertOk()
+        ->assertSee('Return to Shop Board')
+        ->assertSee($filtered, false);
+
+    $this->get($filtered)
+        ->assertOk()
+        ->assertSee('RO #'.$repairOrder->repair_order_id, false)
+        ->assertSee('Pilot');
+});
+
 it('adds and updates labor and parts on the job through the existing line endpoints', function () {
     $repairOrder = jobPathRepairOrder();
     $concern = $repairOrder->concerns->first();

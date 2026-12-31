@@ -604,7 +604,7 @@
                 </x-slot:meta>
             @endunless
             <x-slot:actions>
-                <x-tabler.page-action :href="route('operations.index')" icon="arrow-left" label="Shop Board" />
+                <x-tabler.page-action :href="\App\Ark\Operations\Workboard\ShopBoardReturn::url()" icon="arrow-left" label="Shop Board" />
                 @include('operations.repair-orders.partials.repair-order-visit-actions', $visitCommands)
             </x-slot:actions>
             <div x-show="partstechCatalogOpening || partstechPullLoading" x-cloak role="status" aria-live="polite">
