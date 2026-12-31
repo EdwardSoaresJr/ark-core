@@ -44,12 +44,12 @@ final class InitiatePortalEstimateDepositAction
         $managed = ManagedPaymentsGate::platformCapture();
         $idempotencyKey = (string) Str::uuid();
 
-        return $this->reservation->transaction(function () use ($repairOrder, $accessToken, $managed, $idempotencyKey, $depositAmountCents): PaymentGatewayAttempt {
+        return $this->reservation->transaction(function () use ($repairOrder, $accessToken, $approval, $managed, $idempotencyKey): PaymentGatewayAttempt {
             $this->reservation->lock($repairOrder);
             $repairOrder = $repairOrder->fresh() ?? $repairOrder;
             $depositAmountCents = $this->depositGuard->portalChargeCents(
                 $repairOrder,
-                $depositAmountCents,
+                $approval->approved_amount_cents,
             );
             abort_if($depositAmountCents <= 0, 422, 'Nothing left to collect on this estimate.');
             try {

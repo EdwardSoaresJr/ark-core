@@ -27,3 +27,17 @@ The command is dry-run by default. It reports attempt id, repair order, amount, 
 Staff with closeout permission can release a classified unsubmitted reservation from the repair-order payment workspace after confirming the customer never submitted. Uncertain attempts cannot be overridden from that form.
 
 Do not run recovery against production without separate authorization.
+
+## Regression coverage
+
+`tests/Feature/Operations/Payments/PortalPaymentReservationLifecycleTest.php` and `tests/Feature/Operations/Payments/PortalPaymentReservationRegressionTest.php` cover:
+
+- repeated refreshes, multiple tabs and devices, and staff preview
+- explicit submission, double complete, partial deposits, and estimate revisions
+- concurrent counter collection while a portal reservation is open
+- successful capture, decline, cancellation, and timeout after submission
+- delayed and duplicate capture webhooks
+- provider success before ledger persistence, then retry
+- legacy recovery, ambiguous provider holds, and token isolation
+
+Stancl covers SDK initialization failure and tokenization failure in `tests/Unit/PortalPaymentJavascriptClientFailureTest.php`.
