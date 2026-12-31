@@ -8,7 +8,7 @@
     $topbarAvatarUser = $workstationPresence->currentOperator ?? $user;
 @endphp
 
-<div class="page">
+<div class="page" data-ark-foundation>
     <aside class="navbar navbar-vertical navbar-expand-lg d-print-none" data-bs-theme="dark" aria-label="Primary Operations">
         <div class="container-fluid">
             {{-- Mobile hamburger lives in the global top bar so placement stays consistent. --}}

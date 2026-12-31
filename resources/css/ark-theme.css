@@ -145,28 +145,187 @@
 .ark-topbar-search:focus-visible,
 .navbar-vertical .nav-link:focus-visible,
 .ark-shop-dashboard a:focus-visible,
-.ark-shop-dashboard .btn:focus-visible {
+.ark-shop-dashboard .btn:focus-visible,
+[data-ark-foundation] a:focus-visible,
+[data-ark-foundation] .btn:focus-visible,
+[data-ark-foundation] .form-control:focus-visible,
+[data-ark-foundation] .form-select:focus-visible {
     outline: 2px solid var(--ark-focus);
     outline-offset: 2px;
 }
 
-/* Dashboard composition */
-body:has(.ark-shop-dashboard) .page,
-body:has(.ark-shop-dashboard) .page-wrapper,
-body:has(.ark-shop-dashboard) .page-wrapper > main,
-body:has(.ark-shop-dashboard) .page-wrapper .page-body {
+/* Shared staff foundation from references 73 and 91. Dashboard composition stays scoped below. */
+[data-ark-foundation].page,
+[data-ark-foundation] .page-wrapper,
+[data-ark-foundation] .page-wrapper > main,
+[data-ark-foundation] .page-wrapper .page-body {
     background: var(--ark-canvas);
+    color: var(--ark-ink);
 }
 
-body:has(.ark-shop-dashboard) #stancl-setup-prompt {
-    display: none;
-}
-
-body:has(.ark-shop-dashboard) .btn-primary {
+[data-ark-foundation] .btn-primary {
     --tblr-btn-bg: var(--ark-primary);
     --tblr-btn-border-color: var(--ark-primary);
     --tblr-btn-hover-bg: #006068;
     --tblr-btn-hover-border-color: #006068;
+    --tblr-btn-color: #fff;
+}
+
+[data-ark-foundation] .btn {
+    min-height: 2.25rem;
+    border-radius: var(--ark-radius);
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+[data-ark-foundation] .btn-outline-secondary {
+    color: var(--ark-ink);
+    border-color: #64748b;
+    background: var(--ark-surface);
+}
+
+[data-ark-foundation] .card {
+    background: var(--ark-surface);
+    border: 1px solid var(--ark-divider);
+    border-radius: var(--ark-radius);
+    box-shadow: none;
+}
+
+[data-ark-foundation] .card-header {
+    background: var(--ark-surface);
+    border-bottom-color: var(--ark-divider);
+    color: var(--ark-ink);
+    font-size: 1.125rem;
+    font-weight: 700;
+}
+
+[data-ark-foundation] .table {
+    color: var(--ark-ink);
+}
+
+[data-ark-foundation] .table thead th {
+    background: var(--ark-table-head);
+    color: var(--ark-secondary);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+[data-ark-foundation] .form-label {
+    color: var(--ark-ink);
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+[data-ark-foundation] .form-control,
+[data-ark-foundation] .form-select {
+    min-height: 2.25rem;
+    border-color: var(--ark-divider);
+    border-radius: var(--ark-radius);
+    color: var(--ark-ink);
+    font-size: 0.875rem;
+}
+
+[data-ark-foundation] .form-control.is-invalid,
+[data-ark-foundation] .form-select.is-invalid,
+[data-ark-foundation] .was-validated .form-control:invalid,
+[data-ark-foundation] .was-validated .form-select:invalid {
+    border-color: #b45309;
+}
+
+[data-ark-foundation] .invalid-feedback,
+[data-ark-foundation] .ark-field__error {
+    color: #9a3412;
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+[data-ark-foundation] .alert {
+    border-radius: var(--ark-radius);
+    font-size: 0.875rem;
+}
+
+[data-ark-foundation] .nav-tabs .nav-link {
+    color: var(--ark-secondary);
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+[data-ark-foundation] .nav-tabs .nav-link.active {
+    color: var(--ark-primary);
+    box-shadow: inset 0 -2px 0 var(--ark-primary);
+}
+
+[data-ark-foundation] .badge {
+    font-weight: 600;
+}
+
+[data-ark-foundation] .empty,
+[data-ark-foundation] .ark-empty,
+[data-ark-foundation] .ark-loading {
+    color: var(--ark-secondary);
+}
+
+[data-ark-foundation] .empty-title,
+[data-ark-foundation] .ark-empty__title,
+[data-ark-foundation] .ark-loading__label {
+    color: var(--ark-ink);
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+
+[data-ark-foundation] .ark-loading {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--ark-divider);
+    border-radius: var(--ark-radius);
+    background: var(--ark-surface);
+}
+
+[data-ark-foundation] .ark-loading__spinner {
+    width: 1.1rem;
+    height: 1.1rem;
+    border: 2px solid var(--ark-divider);
+    border-top-color: var(--ark-primary);
+    border-radius: 50%;
+    animation: ark-foundation-spin 0.7s linear infinite;
+}
+
+[data-ark-foundation] .ark-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+
+[data-ark-foundation] .modal-content,
+[data-ark-foundation] .offcanvas,
+[data-ark-foundation] .dropdown-menu {
+    border-color: var(--ark-divider);
+    border-radius: var(--ark-radius);
+    background: var(--ark-surface);
+    color: var(--ark-ink);
+}
+
+@keyframes ark-foundation-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (max-width: 767.98px) {
+    [data-ark-foundation] .btn,
+    [data-ark-foundation] .form-control,
+    [data-ark-foundation] .form-select {
+        min-height: 2.75rem;
+    }
+}
+
+/* Dashboard composition */
+body:has(.ark-shop-dashboard) #stancl-setup-prompt {
+    display: none;
 }
 
 .ark-shop-dashboard {
