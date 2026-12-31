@@ -17,7 +17,8 @@ class RepairOrderPortalPaymentRecoveryController
     ): RedirectResponse {
         $data = $request->validate([
             'attempt_id' => ['required', 'integer', 'min:1'],
-            'confirm_unsubmitted' => ['accepted'],
+            'recovery_evidence' => ['required', 'string', 'max:255'],
+            'recovery_reason' => ['required', 'string', 'max:255'],
         ]);
 
         $attempt = PaymentGatewayAttempt::query()
@@ -31,9 +32,10 @@ class RepairOrderPortalPaymentRecoveryController
             $recover->execute(
                 $attempt,
                 true,
-                true,
+                false,
                 $request->user(),
-                'Released unsubmitted portal reservation after staff confirmation.',
+                $data['recovery_reason'],
+                $data['recovery_evidence'],
             );
         } catch (RuntimeException $exception) {
             return back()->withErrors(['attempt_id' => $exception->getMessage()]);

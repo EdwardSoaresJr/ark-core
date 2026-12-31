@@ -167,5 +167,6 @@ test('a manual payment on a closed order is not recorded', function () {
         FinancialSubmissionIntentGate::FIELD => financialSubmissionKey(),
     ])->assertStatus(423);
 
-    expect(ledgerCount($this->repairOrder))->toBe(0);
+    expect(ledgerCount($this->repairOrder))->toBe(0)
+        ->and(PaymentCaptureAttempt::query()->count())->toBe(0);
 });

@@ -47,6 +47,10 @@ class RepairOrderPaymentController
                 $intents->paidOn($data['paid_at'] ?? null),
                 $paidAt,
             );
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $exception) {
+            throw $exception;
+        } catch (\Illuminate\Http\Exceptions\HttpResponseException $exception) {
+            throw $exception;
         } catch (\RuntimeException $exception) {
             return back()->withErrors(['amount' => $exception->getMessage()]);
         }

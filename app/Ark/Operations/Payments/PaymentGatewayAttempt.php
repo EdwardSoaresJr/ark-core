@@ -40,6 +40,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'recovery_reason',
     'recovery_previous_status',
     'recovery_resulting_status',
+    'recovery_evidence',
 ])]
 class PaymentGatewayAttempt extends Model
 {

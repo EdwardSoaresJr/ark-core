@@ -48,6 +48,10 @@ class RepairOrderDepositController
                 paidOn: $data['paid_at'] ?? null,
                 paidAt: RepairOrderPaymentPaidAt::fromDateInput($data['paid_at'] ?? null),
             );
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $exception) {
+            throw $exception;
+        } catch (\Illuminate\Http\Exceptions\HttpResponseException $exception) {
+            throw $exception;
         } catch (\RuntimeException $exception) {
             return back()->withErrors(['amount' => $exception->getMessage()]);
         }

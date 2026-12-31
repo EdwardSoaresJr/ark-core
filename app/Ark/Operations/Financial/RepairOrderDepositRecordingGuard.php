@@ -103,6 +103,21 @@ final class RepairOrderDepositRecordingGuard
             + $balance->paymentsAppliedCents
             - $balance->refundsAppliedCents;
 
+        return max(0, $approvedAmountCents - max(0, $collected));
+    }
+
+    /**
+     * Amount a portal checkout may collect now. The recorded authorization
+     * remains the historical deposit cap; current approved work and remaining
+     * collectible balance decide what can still be charged.
+     */
+    public function portalCollectibleCents(RepairOrder $repairOrder, int $approvedAmountCents): int
+    {
+        $historicalCap = $this->portalChargeCents($repairOrder, $approvedAmountCents);
+        if ($historicalCap <= 0) {
+            return 0;
+        }
+
         $currentApprovedCents = app(EstimateTotalsCalculator::class)
             ->approvedTotalsForRead($repairOrder)
             ->totalCents();
@@ -110,9 +125,13 @@ final class RepairOrderDepositRecordingGuard
             return 0;
         }
 
-        $approvedCap = min($approvedAmountCents, $currentApprovedCents);
+        $balance = $this->balanceDue->forRepairOrder($repairOrder);
+        $collected = $balance->unappliedDepositsCents
+            + $balance->paymentsAppliedCents
+            - $balance->refundsAppliedCents;
+        $currentRemaining = max(0, $currentApprovedCents - max(0, $collected));
 
-        return max(0, $approvedCap - max(0, $collected));
+        return min($historicalCap, $currentRemaining);
     }
 
     public function validateAmount(RepairOrder $repairOrder, int $amountCents): void

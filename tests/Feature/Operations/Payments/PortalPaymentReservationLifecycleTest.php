@@ -255,17 +255,29 @@ test('legacy recovery is dry-run by default and preserves uncertain provider att
     $this->artisan('payments:recover-unsubmitted-portal-attempts', ['--execute' => true])
         ->assertFailed();
 
-    $this->artisan('payments:recover-unsubmitted-portal-attempts', ['--execute' => true, '--attempt' => $unsubmitted->id])
-        ->assertSuccessful();
+    $this->artisan('payments:recover-unsubmitted-portal-attempts', [
+        '--execute' => true,
+        '--attempt' => $unsubmitted->id,
+        '--actor' => (string) auth()->id(),
+        '--evidence' => 'submission_state=initiated and submitted_at is empty',
+        '--reason' => 'Released unsubmitted portal reservation after explicit recovery.',
+    ])->assertSuccessful();
 
     expect($unsubmitted->fresh()->status)->toBe(PaymentGatewayAttemptStatus::Canceled)
         ->and($unsubmitted->fresh()->recovery_previous_status)->toBe(PaymentGatewayAttemptStatus::Pending->value)
         ->and($unsubmitted->fresh()->recovery_resulting_status)->toBe(PaymentGatewayAttemptStatus::Canceled->value)
+        ->and($unsubmitted->fresh()->recovered_by)->toBe(auth()->id())
+        ->and($unsubmitted->fresh()->recovery_evidence)->toBe('submission_state=initiated and submitted_at is empty')
         ->and($uncertain->fresh()->status)->toBe(PaymentGatewayAttemptStatus::Pending)
         ->and(app(PortalPaymentAttemptClassifier::class)->classify($uncertain->fresh())['releasable'])->toBeFalse();
 
-    $this->artisan('payments:recover-unsubmitted-portal-attempts', ['--execute' => true, '--attempt' => $unsubmitted->id])
-        ->assertSuccessful();
+    $this->artisan('payments:recover-unsubmitted-portal-attempts', [
+        '--execute' => true,
+        '--attempt' => $unsubmitted->id,
+        '--actor' => (string) auth()->id(),
+        '--evidence' => 'submission_state=initiated and submitted_at is empty',
+        '--reason' => 'Released unsubmitted portal reservation after explicit recovery.',
+    ])->assertSuccessful();
 
     expect($unsubmitted->fresh()->status)->toBe(PaymentGatewayAttemptStatus::Canceled);
 });
@@ -308,16 +320,18 @@ test('staff recovery requires confirmation and cannot release an uncertain attem
 
     $this->post(route('operations.repair-orders.portal-payment-recovery', $repairOrder), [
         'attempt_id' => $unsubmitted->id,
-    ])->assertSessionHasErrors('confirm_unsubmitted');
+    ])->assertSessionHasErrors(['recovery_evidence', 'recovery_reason']);
 
     $this->post(route('operations.repair-orders.portal-payment-recovery', $repairOrder), [
         'attempt_id' => $uncertain->id,
-        'confirm_unsubmitted' => '1',
+        'recovery_evidence' => 'staff confirmation only',
+        'recovery_reason' => 'Attempted recovery of an uncertain hold.',
     ])->assertStatus(422);
 
     $this->post(route('operations.repair-orders.portal-payment-recovery', $repairOrder), [
         'attempt_id' => $unsubmitted->id,
-        'confirm_unsubmitted' => '1',
+        'recovery_evidence' => 'submission_state=initiated and submitted_at is empty',
+        'recovery_reason' => 'Released unsubmitted portal reservation after staff review.',
     ])->assertRedirect();
 
     expect($unsubmitted->fresh()->status)->toBe(PaymentGatewayAttemptStatus::Canceled)

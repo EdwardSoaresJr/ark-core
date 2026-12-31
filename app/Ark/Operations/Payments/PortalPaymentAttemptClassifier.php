@@ -64,26 +64,13 @@ final class PortalPaymentAttemptClassifier
             self::AmbiguousLegacy,
             'A missing provider payment ID alone does not prove the payment was never submitted.',
             false,
-            true,
+            false,
         );
     }
 
     public function canReleaseWithConfirmation(PaymentGatewayAttempt $attempt): bool
     {
-        $classified = $this->classify($attempt);
-
-        if ($classified['releasable']) {
-            return true;
-        }
-
-        return $classified['requires_confirmation']
-            && $classified['classification'] === self::AmbiguousLegacy
-            && $attempt->status === PaymentGatewayAttemptStatus::Pending
-            && $this->isPortalSurface($attempt)
-            && $attempt->submitted_at === null
-            && blank($attempt->square_payment_id)
-            && blank($attempt->square_checkout_id)
-            && blank($attempt->failure_reason);
+        return $this->classify($attempt)['releasable'];
     }
 
     public function isPortalSurface(PaymentGatewayAttempt $attempt): bool

@@ -13,8 +13,50 @@ final class TestEnvironment
 {
     private static ?string $root = null;
 
+    /** @var array{driver: string, host: string, port: string, database: string, username: string, password: string}|null */
+    private static ?array $owned = null;
+
+    /**
+     * @return array{driver: string, host: string, port: string, database: string, username: string, password: string}|null
+     */
+    public static function ownedEngine(): ?array
+    {
+        return self::$owned;
+    }
+
+    /**
+     * @return array{driver: string, host: string, port: string, database: string, username: string, password: string}|null
+     */
+    public static function phpUnitOwnedEngine(): ?array
+    {
+        $connection = (string) ($_ENV['DB_CONNECTION'] ?? getenv('DB_CONNECTION') ?: '');
+        $database = (string) ($_ENV['DB_DATABASE'] ?? getenv('DB_DATABASE') ?: '');
+        if (! in_array($connection, ['mysql', 'pgsql'], true)) {
+            return null;
+        }
+        if (! AssertDisposableTestDatabase::isPermitted(strtolower($database), $connection)) {
+            return null;
+        }
+
+        return [
+            'driver' => $connection,
+            'host' => (string) ($_ENV['DB_HOST'] ?? getenv('DB_HOST') ?: '127.0.0.1'),
+            'port' => (string) ($_ENV['DB_PORT'] ?? getenv('DB_PORT') ?: ''),
+            'database' => $database,
+            'username' => (string) ($_ENV['DB_USERNAME'] ?? getenv('DB_USERNAME') ?: ''),
+            'password' => (string) ($_ENV['DB_PASSWORD'] ?? getenv('DB_PASSWORD') ?: ''),
+        ];
+    }
+
     public static function initialize(?array $mysql = null): void
     {
+        if ($mysql === null) {
+            $mysql = self::$owned ?? self::phpUnitOwnedEngine();
+        }
+        if ($mysql !== null) {
+            self::$owned = $mysql;
+        }
+
         // Clear alternate application/driver credential variables as well as DB_*.
         foreach (array_unique(array_merge(array_keys(getenv()), array_keys($_ENV), array_keys($_SERVER))) as $key) {
             if (preg_match('/\A(?:DB_|MYSQL_|MARIADB_|ARKSMS_LEGACY_|DATABASE_URL\z|PG(?:HOST|PORT|DATABASE|USER|PASSWORD)\z)/', $key) === 1) {
@@ -58,7 +100,7 @@ final class TestEnvironment
             foreach (['host', 'port', 'database', 'username', 'password'] as $key) {
                 $values['DB_'.strtoupper($key)] = (string) $mysql[$key];
             }
-            $values['DB_CONNECTION'] = 'mysql';
+            $values['DB_CONNECTION'] = (string) ($mysql['driver'] ?? 'mysql');
         }
         foreach ($values as $key => $value) {
             self::set($key, $value);
