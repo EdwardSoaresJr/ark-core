@@ -282,6 +282,16 @@
                                     <input type="hidden" name="type" value="labor">
                                     <input type="hidden" name="unit_price_override" value="1">
                                     <input type="hidden" name="return_to" value="job">
+                                    <input type="hidden" name="labor_hours_overridden" value="1">
+                                    @if (filled($line->labor_adjustment))
+                                        <input type="hidden" name="labor_adjustment" value="{{ $line->labor_adjustment }}">
+                                    @endif
+                                    @if ($line->labor_adjustment_factor !== null)
+                                        <input type="hidden" name="labor_adjustment_factor" value="{{ $line->labor_adjustment_factor }}">
+                                    @endif
+                                    @if (filled($line->labor_adjustment_reason))
+                                        <input type="hidden" name="labor_adjustment_reason" value="{{ $line->labor_adjustment_reason }}">
+                                    @endif
                                     <div class="row g-2">
                                         <div class="col-12">
                                             <label class="form-label" for="labor-description-{{ $line->id }}">Description</label>
@@ -298,6 +308,36 @@
                                         <div class="col-4">
                                             <label class="form-label" for="labor-rate-{{ $line->id }}">Rate</label>
                                             <input id="labor-rate-{{ $line->id }}" name="unit_price" class="form-control" value="{{ number_format(((int) $line->unit_price_cents) / 100, 2, '.', '') }}">
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="form-label" for="labor-category-{{ $line->id }}">Labor category</label>
+                                            @php
+                                                $laborCategoryChoices = collect($laborCategories ?? []);
+                                                if (filled($line->labor_category_key) && ! $laborCategoryChoices->contains(fn ($category) => ($category['key'] ?? null) === $line->labor_category_key)) {
+                                                    $laborCategoryChoices->prepend([
+                                                        'key' => $line->labor_category_key,
+                                                        'name' => $line->labor_category_name ?: $line->labor_category_key,
+                                                    ]);
+                                                }
+                                            @endphp
+                                            <select id="labor-category-{{ $line->id }}" name="labor_category_key" class="form-select">
+                                                @foreach ($laborCategoryChoices as $category)
+                                                    <option value="{{ $category['key'] }}" @selected(($line->labor_category_key ?: ($defaultLaborCategoryKey ?? null)) === $category['key'])>{{ $category['name'] }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="form-label" for="labor-override-{{ $line->id }}">Hours override reason</label>
+                                            <input id="labor-override-{{ $line->id }}" name="labor_override_reason" class="form-control" value="{{ $line->labor_override_reason }}">
+                                        </div>
+                                        <div class="col-12">
+                                            <label class="form-label" for="labor-rate-reason-{{ $line->id }}">Rate override reason</label>
+                                            <select id="labor-rate-reason-{{ $line->id }}" name="labor_rate_override_reason" class="form-select">
+                                                <option value="">Select reason if the rate differs from policy</option>
+                                                @foreach (\App\Ark\Operations\EstimatePricing\LaborRateOverrideReason::cases() as $reason)
+                                                    <option value="{{ $reason->value }}" @selected($line->labor_rate_override_reason === $reason->value)>{{ $reason->label() }}</option>
+                                                @endforeach
+                                            </select>
                                         </div>
                                     </div>
                                     <button type="submit" class="btn btn-sm mt-2" data-job-labor-save="{{ $line->id }}">Save labor</button>
@@ -326,6 +366,7 @@
                             <input type="hidden" name="type" value="labor">
                             <input type="hidden" name="unit_price_override" value="1">
                             <input type="hidden" name="return_to" value="job">
+                            <input type="hidden" name="labor_hours_overridden" value="1">
                             <div class="row g-2">
                                 <div class="col-12">
                                     <label class="form-label" for="new-labor-description">Add labor</label>
@@ -342,6 +383,27 @@
                                 <div class="col-4">
                                     <label class="form-label" for="new-labor-rate">Rate</label>
                                     <input id="new-labor-rate" name="unit_price" class="form-control">
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label" for="new-labor-category">Labor category</label>
+                                    <select id="new-labor-category" name="labor_category_key" class="form-select">
+                                        @foreach (($laborCategories ?? []) as $category)
+                                            <option value="{{ $category['key'] }}" @selected(($defaultLaborCategoryKey ?? null) === $category['key'])>{{ $category['name'] }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label" for="new-labor-override">Hours override reason</label>
+                                    <input id="new-labor-override" name="labor_override_reason" class="form-control">
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label" for="new-labor-rate-reason">Rate override reason</label>
+                                    <select id="new-labor-rate-reason" name="labor_rate_override_reason" class="form-select">
+                                        <option value="">Select reason if the rate differs from policy</option>
+                                        @foreach (\App\Ark\Operations\EstimatePricing\LaborRateOverrideReason::cases() as $reason)
+                                            <option value="{{ $reason->value }}">{{ $reason->label() }}</option>
+                                        @endforeach
+                                    </select>
                                 </div>
                             </div>
                             <button type="submit" class="btn btn-sm mt-2">Add labor</button>
@@ -381,10 +443,33 @@
                                     <input type="hidden" name="unit_price_override" value="1">
                                     <input type="hidden" name="pricing_mode" value="manual">
                                     <input type="hidden" name="return_to" value="job">
+                                    @if ($line->vendor_id)
+                                        <input type="hidden" name="vendor_id" value="{{ $line->vendor_id }}">
+                                    @elseif (filled($line->vendor_name))
+                                        <input type="hidden" name="vendor_name" value="{{ $line->vendor_name }}">
+                                    @endif
+                                    @if (filled($line->sourcing_notes))
+                                        <input type="hidden" name="sourcing_notes" value="{{ $line->sourcing_notes }}">
+                                    @endif
+                                    @if (filled($line->part_source))
+                                        <input type="hidden" name="part_source" value="{{ $line->part_source instanceof \BackedEnum ? $line->part_source->value : $line->part_source }}">
+                                    @endif
+                                    @if (filled($line->part_classification))
+                                        <input type="hidden" name="part_classification" value="{{ $line->part_classification instanceof \BackedEnum ? $line->part_classification->value : $line->part_classification }}">
+                                    @endif
+                                    @if (filled($line->part_warranty_impact))
+                                        <input type="hidden" name="part_warranty_impact" value="{{ $line->part_warranty_impact instanceof \BackedEnum ? $line->part_warranty_impact->value : $line->part_warranty_impact }}">
+                                    @endif
+                                    <input type="hidden" name="has_core" value="{{ $line->has_core ? '1' : '0' }}">
+                                    <input type="hidden" name="save_old_part" value="{{ $line->save_old_part ? '1' : '0' }}">
                                     <div class="row g-2">
                                         <div class="col-12">
                                             <label class="form-label" for="part-description-{{ $line->id }}">Description</label>
                                             <input id="part-description-{{ $line->id }}" name="description" class="form-control" value="{{ $line->description }}" required>
+                                        </div>
+                                        <div class="col-12">
+                                            <label class="form-label" for="part-number-{{ $line->id }}">Part number</label>
+                                            <input id="part-number-{{ $line->id }}" name="part_number" class="form-control" value="{{ $line->part_number }}">
                                         </div>
                                         <div class="col-4">
                                             <label class="form-label" for="part-qty-{{ $line->id }}">Qty</label>
@@ -438,6 +523,10 @@
                                 <div class="col-12">
                                     <label class="form-label" for="new-part-description">Add part</label>
                                     <input id="new-part-description" name="description" class="form-control" required>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label" for="new-part-number">Part number</label>
+                                    <input id="new-part-number" name="part_number" class="form-control">
                                 </div>
                                 <div class="col-4">
                                     <label class="form-label" for="new-part-qty">Qty</label>

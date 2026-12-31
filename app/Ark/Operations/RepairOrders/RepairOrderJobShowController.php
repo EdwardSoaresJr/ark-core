@@ -152,6 +152,8 @@ final class RepairOrderJobShowController
             'cannedQuery' => $cannedQuery,
             'cannedJobs' => $cannedJobs,
             'cannedPreview' => $cannedPreview,
+            'laborCategories' => $settings->activeLaborCategories(),
+            'defaultLaborCategoryKey' => $settings->defaultLaborCategory()['key'],
         ]);
     }
 }

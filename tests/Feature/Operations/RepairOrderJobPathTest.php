@@ -826,3 +826,87 @@ it('saves a private technician note from the job through the existing line endpo
         ->and((bool) $note->is_private)->toBeTrue()
         ->and((bool) $note->visible_to_customer)->toBeFalse();
 });
+
+it('shows part quantity, unit price, and part number on the job page', function () {
+    $repairOrder = workspaceTabRepairOrder(true);
+    $concern = $repairOrder->concerns->first();
+    $part = $repairOrder->lines->firstWhere('type', RepairOrderLineType::Part);
+    $part->update(['part_number' => 'BP-100']);
+
+    $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->assertOk()
+        ->assertSee('1 · $120.00 · BP-100')
+        ->assertSee('name="part_number"', false)
+        ->assertSee('name="labor_category_key"', false)
+        ->assertSee('name="labor_rate_override_reason"', false);
+});
+
+it('keeps existing part number, vendor, core, and source when a job-page part is saved', function () {
+    $repairOrder = workspaceTabRepairOrder(true);
+    $concern = $repairOrder->concerns->first();
+    $part = $repairOrder->lines->firstWhere('type', RepairOrderLineType::Part);
+    $part->update([
+        'part_number' => 'BP-100',
+        'vendor_name' => 'Local supplier',
+        'sourcing_notes' => 'Will-call',
+        'part_source' => 'shop_supplied',
+        'has_core' => true,
+        'save_old_part' => true,
+    ]);
+
+    $this->patch(route('operations.repair-orders.lines.update', [$repairOrder, $part]), [
+        'repair_order_concern_id' => $concern->id,
+        'type' => RepairOrderLineType::Part->value,
+        'description' => 'Front brake pads',
+        'quantity' => '1.00',
+        'part_cost' => '60.00',
+        'unit_price' => '120.00',
+        'unit_price_override' => '1',
+        'pricing_mode' => 'manual',
+        'part_number' => 'BP-100',
+        'vendor_name' => 'Local supplier',
+        'sourcing_notes' => 'Will-call',
+        'part_source' => 'shop_supplied',
+        'has_core' => '1',
+        'save_old_part' => '1',
+        'opened_estimate_version' => $repairOrder->fresh()->estimate_version,
+        'return_to' => 'job',
+    ])->assertRedirect(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]));
+
+    $part->refresh();
+
+    expect($part->part_number)->toBe('BP-100')
+        ->and($part->vendor_name)->toBe('Local supplier')
+        ->and($part->sourcing_notes)->toBe('Will-call')
+        ->and((bool) $part->has_core)->toBeTrue()
+        ->and((bool) $part->save_old_part)->toBeTrue();
+});
+
+it('keeps the existing labor category when a job-page labor line is saved', function () {
+    $repairOrder = jobPathRepairOrder();
+    $concern = $repairOrder->concerns->first();
+    $labor = $repairOrder->lines->firstWhere('type', RepairOrderLineType::Labor);
+    $labor->update([
+        'labor_category_key' => 'mechanical',
+        'labor_category_name' => 'Mechanical',
+        'labor_entered_hours' => '1.20',
+    ]);
+
+    $this->patch(route('operations.repair-orders.lines.update', [$repairOrder, $labor]), [
+        'repair_order_concern_id' => $concern->id,
+        'type' => RepairOrderLineType::Labor->value,
+        'description' => 'Replace front pads',
+        'quantity' => '1.20',
+        'labor_entered_hours' => '1.20',
+        'unit_price' => '150.00',
+        'unit_price_override' => '1',
+        'labor_category_key' => 'mechanical',
+        'labor_hours_overridden' => '1',
+        'labor_override_reason' => 'Keep billed hours from the job page',
+        'labor_rate_override_reason' => 'management_approval',
+        'opened_estimate_version' => $repairOrder->fresh()->estimate_version,
+        'return_to' => 'job',
+    ])->assertRedirect(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]));
+
+    expect($labor->fresh()->labor_category_key)->toBe('mechanical');
+});
