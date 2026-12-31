@@ -874,9 +874,17 @@
                             @endphp
                             <p class="mb-2" data-job-visit-location>{{ $visitAppointment->service_location_type->label() }}@if ($visitAddress !== '') · {{ $visitAddress }}@endif</p>
                         @endif
+                        <div class="list-group list-group-flush mb-3" data-job-visit-summary>
+                            <div class="list-group-item px-0 d-flex justify-content-between"><span>Job progress</span><span>{{ $concern->productionStatus()->label() }}</span></div>
+                            <div class="list-group-item px-0 d-flex justify-content-between"><span>Invoice</span><span>{{ $balance->hasIssuedInvoice ? 'Issued' : 'Not issued' }}</span></div>
+                            <div class="list-group-item px-0 d-flex justify-content-between"><span>Balance due</span><span>{{ $money($balance->balanceDueCents) }}</span></div>
+                            <div class="list-group-item px-0 d-flex justify-content-between"><span>Repair order</span><span>{{ $repairOrder->statusDisplayLabel() }}</span></div>
+                        </div>
+                        <p class="text-secondary">Completing the visit does not close the repair order. Payment recording stays on this job and does not create a new charge.</p>
                         <div class="btn-list mb-3">
                             <a href="{{ route('operations.appointments.show', $visitAppointment) }}" class="btn btn-sm">Open appointment</a>
                             <a href="{{ route('operations.appointments.index') }}" class="btn btn-sm">Schedule</a>
+                            <a href="{{ route('operations.repair-orders.show', $repairOrder) }}#financial-rail" class="btn btn-sm">Open payment workspace</a>
                         </div>
                         @if ($visitAppointment->status->isUpcoming())
                             <form method="post" action="{{ route('operations.appointments.status', $visitAppointment) }}" class="mb-3" data-job-visit-check-in>

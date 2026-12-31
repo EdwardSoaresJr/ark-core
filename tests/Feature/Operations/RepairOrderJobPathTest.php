@@ -444,8 +444,11 @@ it('completes a linked service visit from the job and appointment without closin
     $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
         ->assertOk()
         ->assertSee('data-job-visit', false)
+        ->assertSee('data-job-visit-summary', false)
         ->assertSee('Complete visit')
-        ->assertSee('Mobile brake visit');
+        ->assertSee('Mobile brake visit')
+        ->assertSee('Completing the visit does not close the repair order.')
+        ->assertSee('Balance due');
 
     $this->get(route('operations.appointments.show', $appointment))
         ->assertOk()
