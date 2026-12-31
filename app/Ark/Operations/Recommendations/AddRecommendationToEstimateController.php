@@ -35,6 +35,19 @@ final class AddRecommendationToEstimateController
             )
             : 'Already on this estimate.';
 
+        $validated = $request->validate([
+            'return_to' => ['nullable', 'in:job'],
+            'concern_id' => ['nullable', 'integer'],
+        ]);
+        if (($validated['return_to'] ?? null) === 'job' && filled($validated['concern_id'] ?? null)) {
+            $concern = $repairOrder->concerns()->whereKey((int) $validated['concern_id'])->first();
+            if ($concern !== null) {
+                return redirect()
+                    ->route('operations.repair-orders.jobs.show', [$repairOrder, $concern])
+                    ->with('status', $message);
+            }
+        }
+
         return back()->with('status', $message);
     }
 }

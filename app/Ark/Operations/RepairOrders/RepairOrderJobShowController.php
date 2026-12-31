@@ -12,6 +12,7 @@ use App\Ark\Operations\Inspections\InspectionCoverageProjection;
 use App\Ark\Operations\Inspections\InspectionFindingCardProjection;
 use App\Ark\Operations\Inspections\InspectionItem;
 use App\Ark\Operations\Labor\TechnicianTimeClockProjection;
+use App\Ark\Operations\Recommendations\RepairOrderRecommendationsWorkspaceProjection;
 use App\Ark\Operations\RepairOrders\Status\RepairOrderStatusCatalog;
 use App\Ark\Operations\Settings\ShopSettings;
 use App\Ark\Runtime\Authorization\ArkCapability;
@@ -117,6 +118,7 @@ final class RepairOrderJobShowController
             'visitAppointment' => $repairOrder->appointments->first(),
             'effectiveWarranty' => $effectiveWarranty,
             'warrantyClaimReference' => trim((string) ($repairOrder->warranty_claim_reference ?? '')),
+            'recommendationWorkspace' => RepairOrderRecommendationsWorkspaceProjection::for($repairOrder, $request->user()),
         ]);
     }
 }

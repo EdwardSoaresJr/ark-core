@@ -168,7 +168,28 @@ it('records a recommendation from the job and opens the existing inspection', fu
 
     $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
         ->assertOk()
-        ->assertSee('Recommendation recorded: Replace rear pads');
+        ->assertSee('Recommendation recorded: Replace rear pads')
+        ->assertSee('data-job-recommendation-list', false)
+        ->assertSee('Replace rear pads');
+
+    $recommendationId = \App\Ark\Operations\Recommendations\Recommendation::query()
+        ->where('title', 'Replace rear pads')
+        ->value('id');
+
+    $this->post(route('operations.repair-orders.recommendations.present', [$repairOrder, $recommendationId]), [
+        'return_to' => 'job',
+        'concern_id' => $concern->id,
+    ])->assertRedirect(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]));
+
+    $this->post(route('operations.repair-orders.recommendations.decision', [$repairOrder, $recommendationId]), [
+        'decision' => 'deferred',
+        'return_to' => 'job',
+        'concern_id' => $concern->id,
+    ])->assertRedirect(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]));
+
+    $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->assertOk()
+        ->assertSee('Replace rear pads');
 
     $this->get(route('operations.repair-orders.inspection.show', $repairOrder))
         ->assertOk()

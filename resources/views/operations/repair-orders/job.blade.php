@@ -527,11 +527,64 @@
                 </div>
             </div>
 
-            @if ($canEdit)
-                <div class="card mb-3" data-job-recommendation>
-                    <div class="card-header">
-                        <h2 class="card-title">Recommendation</h2>
+            <div class="card mb-3" data-job-recommendation>
+                <div class="card-header">
+                    <h2 class="card-title">Recommendation</h2>
+                    <div class="card-actions">{{ $recommendationWorkspace['open_count'] ?? 0 }} open</div>
+                </div>
+                @if (($recommendationWorkspace['recommendations'] ?? collect())->isNotEmpty())
+                    <div class="list-group list-group-flush" data-job-recommendation-list>
+                        @foreach ($recommendationWorkspace['recommendations'] as $row)
+                            <div class="list-group-item">
+                                <div class="fw-medium">{{ $row['title'] }}</div>
+                                <div class="small text-secondary">
+                                    {{ $row['urgency_label'] }}
+                                    · {{ $row['due_kind_label'] }}
+                                    · {{ $row['last_decision'] ?? ($row['was_presented'] ? 'Presented' : 'Not presented') }}
+                                    @if ($row['on_current_estimate'])
+                                        · On this estimate
+                                    @endif
+                                    @if ($row['source_finding_label'])
+                                        · Inspection: {{ $row['source_finding_label'] }}
+                                    @endif
+                                </div>
+                                @if (filled($row['customer_description']))
+                                    <p class="mb-2 mt-1">{{ $row['customer_description'] }}</p>
+                                @endif
+                                @if ($canEdit && ! $repairOrder->isTerminal())
+                                    <div class="btn-list mt-2">
+                                        @if (! $row['on_current_estimate'])
+                                            <form method="post" action="{{ route('operations.repair-orders.recommendations.add-to-estimate', [$repairOrder, $row['id']]) }}" data-job-recommendation-add="{{ $row['id'] }}">
+                                                @csrf
+                                                <input type="hidden" name="return_to" value="job">
+                                                <input type="hidden" name="concern_id" value="{{ $concern->id }}">
+                                                <button type="submit" class="btn btn-sm">Add to estimate</button>
+                                            </form>
+                                        @endif
+                                        <form method="post" action="{{ route('operations.repair-orders.recommendations.present', [$repairOrder, $row['id']]) }}" data-job-recommendation-present="{{ $row['id'] }}">
+                                            @csrf
+                                            <input type="hidden" name="return_to" value="job">
+                                            <input type="hidden" name="concern_id" value="{{ $concern->id }}">
+                                            <button type="submit" class="btn btn-sm">Present</button>
+                                        </form>
+                                        <form method="post" action="{{ route('operations.repair-orders.recommendations.decision', [$repairOrder, $row['id']]) }}" class="d-flex gap-2" data-job-recommendation-decision="{{ $row['id'] }}">
+                                            @csrf
+                                            <input type="hidden" name="return_to" value="job">
+                                            <input type="hidden" name="concern_id" value="{{ $concern->id }}">
+                                            <select name="decision" class="form-select form-select-sm" aria-label="Decision for {{ $row['title'] }}">
+                                                <option value="approved">Authorized</option>
+                                                <option value="declined">Declined</option>
+                                                <option value="deferred">Deferred</option>
+                                            </select>
+                                            <button type="submit" class="btn btn-sm">Save decision</button>
+                                        </form>
+                                    </div>
+                                @endif
+                            </div>
+                        @endforeach
                     </div>
+                @endif
+                @if ($canEdit)
                     <div class="card-body">
                         <form method="post" action="{{ route('operations.repair-orders.recommendations.store', $repairOrder) }}" data-job-recommendation-form>
                             @csrf
@@ -548,8 +601,8 @@
                             <button type="submit" class="btn btn-sm">Save recommendation</button>
                         </form>
                     </div>
-                </div>
-            @endif
+                @endif
+            </div>
 
             @if ($canEdit)
                 <div class="card mb-3" data-job-disposition>

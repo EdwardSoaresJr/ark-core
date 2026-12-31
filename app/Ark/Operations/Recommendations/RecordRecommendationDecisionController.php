@@ -30,6 +30,8 @@ final class RecordRecommendationDecisionController
             'reason_code' => ['nullable', Rule::enum(RecommendationDecisionReason::class)],
             'note' => ['nullable', 'string', 'max:4000'],
             'follow_up_at' => ['nullable', 'date'],
+            'return_to' => ['nullable', 'in:job'],
+            'concern_id' => ['nullable', 'integer'],
         ]);
 
         $action->handle(
@@ -42,6 +44,15 @@ final class RecordRecommendationDecisionController
             followUpAt: $validated['follow_up_at'] ?? null,
             followUpOwnerUserId: $request->user()?->id,
         );
+
+        if (($validated['return_to'] ?? null) === 'job' && filled($validated['concern_id'] ?? null)) {
+            $concern = $repairOrder->concerns()->whereKey((int) $validated['concern_id'])->first();
+            if ($concern !== null) {
+                return redirect()
+                    ->route('operations.repair-orders.jobs.show', [$repairOrder, $concern])
+                    ->with('status', 'Recommendation decision recorded.');
+            }
+        }
 
         return back()->with('status', 'Recommendation decision recorded.');
     }
