@@ -759,6 +759,7 @@ final class RepairOrderFinancialPresenter
             ->get()
             ->map(function (PaymentGatewayAttempt $attempt): array {
                 $classified = $this->portalAttemptClassifier->classify($attempt);
+                $releasable = $this->portalAttemptClassifier->canReleaseWithConfirmation($attempt);
 
                 return [
                     'id' => $attempt->id,
@@ -768,8 +769,8 @@ final class RepairOrderFinancialPresenter
                     'initiated_at' => $attempt->initiated_at?->timezone(config('app.display_timezone'))->format('M j, Y g:i A'),
                     'classification' => $classified['classification'],
                     'reason' => $classified['reason'],
-                    'releasable' => $classified['releasable'],
-                    'status_label' => $classified['releasable']
+                    'releasable' => $releasable,
+                    'status_label' => $releasable
                         ? 'Pending verification'
                         : 'Payment in progress',
                 ];

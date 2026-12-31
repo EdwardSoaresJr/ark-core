@@ -106,9 +106,11 @@ final class RepairOrderDepositRecordingGuard
         $currentApprovedCents = app(EstimateTotalsCalculator::class)
             ->approvedTotalsForRead($repairOrder)
             ->totalCents();
-        $approvedCap = $currentApprovedCents > 0
-            ? min($approvedAmountCents, $currentApprovedCents)
-            : $approvedAmountCents;
+        if ($currentApprovedCents <= 0) {
+            return 0;
+        }
+
+        $approvedCap = min($approvedAmountCents, $currentApprovedCents);
 
         return max(0, $approvedCap - max(0, $collected));
     }

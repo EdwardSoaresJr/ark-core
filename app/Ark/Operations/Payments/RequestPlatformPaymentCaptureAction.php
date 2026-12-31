@@ -52,6 +52,11 @@ final class RequestPlatformPaymentCaptureAction
             ],
         ];
 
+        $attempt->forceFill([
+            'submitted_at' => $attempt->submitted_at ?? now(),
+            'submission_state' => 'submitted',
+        ])->save();
+
         $result = $this->payments->createCapture($payload);
 
         if (($result['ok'] ?? false) !== true) {
@@ -66,6 +71,7 @@ final class RequestPlatformPaymentCaptureAction
             } else {
                 $attempt->forceFill([
                     'status' => PaymentGatewayAttemptStatus::Pending,
+                    'submission_state' => 'timed_out',
                     'failure_reason' => $reason,
                     'completed_at' => null,
                 ])->save();
