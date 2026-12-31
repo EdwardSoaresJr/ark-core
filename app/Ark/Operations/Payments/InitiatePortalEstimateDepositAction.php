@@ -34,7 +34,7 @@ final class InitiatePortalEstimateDepositAction
         abort_unless($approval->source === ApprovalSource::Portal, 422, 'Authorization does not match this repair order.');
         abort_if($approval->approved_amount_cents <= 0, 422, 'There is no approved amount to deposit.');
 
-        $depositAmountCents = $this->depositGuard->portalChargeCents(
+        $depositAmountCents = $this->depositGuard->portalCollectibleCents(
             $repairOrder,
             $approval->approved_amount_cents,
         );
@@ -44,15 +44,23 @@ final class InitiatePortalEstimateDepositAction
         $managed = ManagedPaymentsGate::platformCapture();
         $idempotencyKey = (string) Str::uuid();
 
-        return $this->reservation->transaction(function () use ($repairOrder, $accessToken, $managed, $idempotencyKey, $depositAmountCents): PaymentGatewayAttempt {
+        return $this->reservation->transaction(function () use ($repairOrder, $accessToken, $approval, $managed, $idempotencyKey): PaymentGatewayAttempt {
             $this->reservation->lock($repairOrder);
             $repairOrder = $repairOrder->fresh() ?? $repairOrder;
-            $depositAmountCents = $this->depositGuard->portalChargeCents(
+            $depositAmountCents = $this->depositGuard->portalCollectibleCents(
                 $repairOrder,
-                $depositAmountCents,
+                $approval->approved_amount_cents,
             );
             abort_if($depositAmountCents <= 0, 422, 'Nothing left to collect on this estimate.');
             try {
+                $resumed = $this->reservation->resumePendingEstimateDepositAttempt(
+                    $repairOrder,
+                    $accessToken,
+                    $depositAmountCents,
+                );
+                if ($resumed !== null) {
+                    return $resumed;
+                }
                 $this->reservation->assertAvailable($repairOrder, $depositAmountCents, 'deposit');
             } catch (\RuntimeException $exception) {
                 abort(422, $exception->getMessage());
@@ -69,6 +77,7 @@ final class InitiatePortalEstimateDepositAction
                 'public_id' => $idempotencyKey,
                 'idempotency_key' => $idempotencyKey,
                 'status' => PaymentGatewayAttemptStatus::Pending,
+                'submission_state' => 'initiated',
                 'initiated_by' => null,
                 'estimate_access_token_id' => $accessToken->id,
                 'initiated_at' => now(),

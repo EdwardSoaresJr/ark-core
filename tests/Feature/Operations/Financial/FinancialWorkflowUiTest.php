@@ -380,6 +380,10 @@ test('payment route is rejected before invoice issuance', function () {
         'payment_method' => PaymentMethod::Cash->value,
         FinancialSubmissionIntentGate::FIELD => financialSubmissionKey(),
     ])->assertStatus(422);
+
+    expect(\App\Ark\Operations\Financial\RepairOrderLedgerEntry::query()
+        ->where('repair_order_id', $repairOrder->id)
+        ->count())->toBe(0);
 });
 
 test('manual deposit requires explicit confirmation flag', function () {

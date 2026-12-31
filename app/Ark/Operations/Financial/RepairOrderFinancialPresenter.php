@@ -7,6 +7,9 @@ use App\Ark\Operations\Payments\Capture\PaymentCaptureAttempt;
 use App\Ark\Operations\Payments\Capture\PaymentCaptureAttemptStatus;
 use App\Ark\Operations\Payments\Capture\TerminalPaymentProgress;
 use App\Ark\Operations\Payments\CardPresentCaptureProjection;
+use App\Ark\Operations\Payments\PaymentGatewayAttempt;
+use App\Ark\Operations\Payments\PaymentGatewayAttemptStatus;
+use App\Ark\Operations\Payments\PortalPaymentAttemptClassifier;
 use App\Ark\Operations\Payments\RepairOrderCollectionReservation;
 use App\Ark\Operations\RepairOrders\EstimateTotals;
 use App\Ark\Operations\RepairOrders\RepairOrder;
@@ -28,6 +31,7 @@ final class RepairOrderFinancialPresenter
         private readonly RepairOrderDepositRecordingGuard $depositGuard,
         private readonly CardPresentCaptureProjection $cardCapture,
         private readonly RepairOrderCollectionReservation $reservation,
+        private readonly PortalPaymentAttemptClassifier $portalAttemptClassifier,
     ) {}
 
     /**
@@ -283,6 +287,13 @@ final class RepairOrderFinancialPresenter
             'suggestedDepositBreakdown' => $this->depositWorkspaceBreakdown($depositWorkspaceLines),
             'canTakePaymentCapture' => $paymentAvailableCents > 0 || $depositAvailableCents > 0 || $terminalWorkspaceHold,
             'paymentCaptureAttempts' => $captureAttempts,
+            'reservedCents' => $reservedCents,
+            'reservedAmount' => $reservedCents > 0 ? $this->formatCents($reservedCents) : null,
+            'collectionReservations' => $this->collectionReservations($repairOrder),
+            'showPaymentWorkspace' => $paymentAvailableCents > 0
+                || $depositAvailableCents > 0
+                || $terminalWorkspaceHold
+                || $reservedCents > 0,
         ];
     }
 
@@ -733,6 +744,38 @@ final class RepairOrderFinancialPresenter
             'actor_name' => $revision['actor_user_id'] !== null ? ($actors[$revision['actor_user_id']] ?? null) : null,
             'has_pdf' => filled($revision['pdf_path']),
         ], $revisions));
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function collectionReservations(RepairOrder $repairOrder): array
+    {
+        return PaymentGatewayAttempt::query()
+            ->where('repair_order_id', $repairOrder->id)
+            ->where('status', PaymentGatewayAttemptStatus::Pending)
+            ->whereNull('ledger_entry_id')
+            ->orderBy('id')
+            ->get()
+            ->map(function (PaymentGatewayAttempt $attempt): array {
+                $classified = $this->portalAttemptClassifier->classify($attempt);
+                $releasable = $this->portalAttemptClassifier->canReleaseWithConfirmation($attempt);
+
+                return [
+                    'id' => $attempt->id,
+                    'amount' => $this->formatCents((int) $attempt->amount_cents),
+                    'amount_cents' => (int) $attempt->amount_cents,
+                    'channel' => $attempt->capture_surface?->label() ?? 'Payment',
+                    'initiated_at' => $attempt->initiated_at?->timezone(config('app.display_timezone'))->format('M j, Y g:i A'),
+                    'classification' => $classified['classification'],
+                    'reason' => $classified['reason'],
+                    'releasable' => $releasable,
+                    'status_label' => $releasable
+                        ? 'Pending verification'
+                        : 'Payment in progress',
+                ];
+            })
+            ->all();
     }
 
     private function formatCents(int $cents): string

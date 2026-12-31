@@ -33,6 +33,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'public_id',
     'initiated_at',
     'completed_at',
+    'submitted_at',
+    'submission_state',
+    'recovered_by',
+    'recovered_at',
+    'recovery_reason',
+    'recovery_previous_status',
+    'recovery_resulting_status',
+    'recovery_evidence',
 ])]
 class PaymentGatewayAttempt extends Model
 {
@@ -46,6 +54,8 @@ class PaymentGatewayAttempt extends Model
             'processing_fee_cents' => 'integer',
             'initiated_at' => 'datetime',
             'completed_at' => 'datetime',
+            'submitted_at' => 'datetime',
+            'recovered_at' => 'datetime',
         ];
     }
 

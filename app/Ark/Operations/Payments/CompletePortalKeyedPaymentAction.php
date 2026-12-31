@@ -26,6 +26,19 @@ final class CompletePortalKeyedPaymentAction
             return $attempt;
         }
 
-        return $this->platformCapture->execute($attempt, $sourceId);
+        $locked = \Illuminate\Support\Facades\DB::transaction(function () use ($attempt): PaymentGatewayAttempt {
+            $fresh = PaymentGatewayAttempt::query()->whereKey($attempt->id)->lockForUpdate()->firstOrFail();
+            abort_unless($fresh->status === PaymentGatewayAttemptStatus::Pending, 422, 'This payment attempt is no longer open.');
+            abort_if($fresh->recovered_at !== null, 422, 'This payment attempt was recovered and cannot be submitted.');
+
+            $fresh->forceFill([
+                'submitted_at' => $fresh->submitted_at ?? now(),
+                'submission_state' => 'submitted',
+            ])->save();
+
+            return $fresh->refresh();
+        });
+
+        return $this->platformCapture->execute($locked, $sourceId);
     }
 }

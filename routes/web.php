@@ -198,6 +198,7 @@ use App\Ark\Operations\Parts\RepairOrderPartsTechQuoteImportController;
 use App\Ark\Operations\Payments\Capture\RepairOrderPaymentCaptureCancelController;
 use App\Ark\Operations\Payments\Capture\RepairOrderPaymentCaptureController;
 use App\Ark\Operations\Payments\Capture\RepairOrderPaymentCaptureStatusController;
+use App\Ark\Operations\Payments\RepairOrderPortalPaymentRecoveryController;
 use App\Ark\Operations\Portal\PortalCustomerActivityInterruptDismissController;
 use App\Ark\Operations\Portal\RepairOrderEstimatePortalLinkController;
 use App\Ark\Operations\Portal\RepairOrderInspectionPortalLinkController;
@@ -1730,6 +1731,10 @@ SurfaceRouting::appRoutes(function (): void {
         Route::patch('/app/repair-orders/{repairOrder}/payment', RepairOrderPaymentController::class)
             ->middleware('permission:'.ArkCapability::RepairOrdersCloseout->value)
             ->name('operations.repair-orders.payment.update');
+
+        Route::post('/app/repair-orders/{repairOrder}/portal-payment-recovery', RepairOrderPortalPaymentRecoveryController::class)
+            ->middleware('permission:'.ArkCapability::RepairOrdersCloseout->value)
+            ->name('operations.repair-orders.portal-payment-recovery');
 
         Route::get('/app/repair-orders/{repairOrder}/payment-balance', \App\Ark\Operations\Payments\Capture\RepairOrderPaymentBalanceController::class)
             ->middleware('permission:'.ArkCapability::RepairOrdersCloseout->value)
