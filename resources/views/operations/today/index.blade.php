@@ -189,7 +189,7 @@
                     <div class="card-header">
                         <h2 class="card-title"><x-tabler.icon name="clock" /> Needs attention</h2>
                         <span class="badge bg-yellow-lt">{{ $board['attention_total'] ?? count($board['attention'] ?? []) }}</span>
-                        <a class="ms-auto" href="{{ $board['attention_url'] ?? route('operations.communications.attention') }}">View all {{ $board['attention_total'] ?? count($board['attention'] ?? []) }}</a>
+                        <a class="ms-auto" href="{{ $board['attention_url'] ?? route('operations.today') }}">View all {{ $board['attention_total'] ?? count($board['attention'] ?? []) }}</a>
                     </div>
                     <div class="list-group list-group-flush">
                         @forelse (($board['attention'] ?? []) as $item)

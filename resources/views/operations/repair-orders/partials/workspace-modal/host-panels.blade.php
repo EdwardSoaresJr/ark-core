@@ -788,7 +788,7 @@
 
         {{-- Review request: closeout (closePaid) and post-close follow-up --}}
         @php
-            $reviewRequestModal = $reviewRequest ?? app(\App\Ark\Operations\Messaging\ReviewRequestProjection::class)->for($repairOrder);
+            $reviewRequestModal = $reviewRequest ?? null;
         @endphp
         <div data-workspace-modal-panel x-show="task === 'review-request' && context.closePaid" x-cloak>
             @include('operations.repair-orders.partials.repair-order-review-request-panel', [

@@ -12,7 +12,10 @@ use App\Ark\Operations\Telephony\CallSession;
 use App\Ark\Operations\Telephony\CallSessionStatus;
 use App\Ark\Operations\Telephony\IncomingCallContextPresenter;
 use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
 /**
@@ -26,6 +29,8 @@ class CommunicationsQueueResolver
 {
     private const REQUEST_CACHE_PREFIX = 'comms_queue:';
 
+    private const LAYOUT_CACHE_TTL_SECONDS = 8;
+
     public function __construct(
         private readonly CallQueueResolver $callQueueResolver,
         private readonly UnreadInboundMessageQueue $unreadInboundMessageQueue,
@@ -38,6 +43,45 @@ class CommunicationsQueueResolver
         private readonly CommunicationsAttentionDedupe $attentionDedupe,
         private readonly ShopTurnAttentionQueue $shopTurnAttentionQueue,
     ) {}
+
+    /**
+     * Short layout cache for conversation and waiting lookups.
+     * Keys include the connection, database, tenant, and user. Communications
+     * and telephony pages bypass the cache so those screens stay live.
+     */
+    public static function rememberLayoutLookup(string $kind, ?int $userId, ?int $lastSeen, callable $build): mixed
+    {
+        if ($userId === null || self::bypassLayoutLookup()) {
+            return $build();
+        }
+
+        return Cache::remember(self::layoutLookupKey($kind, $userId, $lastSeen), self::LAYOUT_CACHE_TTL_SECONDS, $build);
+    }
+
+    public static function layoutLookupKey(string $kind, int $userId, ?int $lastSeen): string
+    {
+        $connection = (string) DB::getDefaultConnection();
+        $database = (string) DB::connection()->getDatabaseName();
+        $tenant = function_exists('tenant') && is_object(tenant())
+            ? (string) tenant()->getTenantKey()
+            : 'central';
+
+        return 'ark-layout:'.$tenant.':'.$connection.':'.$database.':'.$userId.':'.($lastSeen ?? 'null').':'.$kind;
+    }
+
+    public static function bypassLayoutLookup(): bool
+    {
+        $request = app()->bound('request') ? request() : null;
+        if (! $request instanceof Request) {
+            return true;
+        }
+
+        return $request->routeIs(
+            'operations.communications.*',
+            'operations.telephony.*',
+            'operations.conversations.*',
+        );
+    }
 
     /**
      * @return array{
@@ -151,7 +195,7 @@ class CommunicationsQueueResolver
             return $request->attributes->get($cacheKey);
         }
 
-        $resolved = LayoutAttentionCache::remember(
+        $resolved = self::rememberLayoutLookup(
             'attention:'.($includeRecentActivity ? '1' : '0'),
             $viewer?->id,
             $previousLastSeenAt?->timestamp,

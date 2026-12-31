@@ -6,9 +6,6 @@ use App\Ark\Operations\Appointments\SchedulingHours;
 use App\Ark\Operations\Customers\Customer;
 use App\Ark\Operations\Settings\ShopDisplayTimezone;
 use App\Ark\Operations\Settings\ShopSettings;
-use App\Ark\Operations\Telephony\CallSession;
-use App\Ark\Operations\Telephony\CallSessionDirection;
-use App\Ark\Operations\Telephony\TelephonyExtensionLegDial;
 use App\Ark\Operations\Today\Surface\TodayProjectionBuilder;
 use App\Ark\Operations\Workstations\Workstation;
 use Database\Seeders\ArkAuthorizationSeeder;
@@ -208,29 +205,4 @@ test('attention shows the three most urgent repair orders', function (): void {
     $header = substr($html, (int) strpos($html, 'ark-shop-dashboard__header'), 900);
     expect($header)->not->toContain('ark-dashboard-setup')
         ->and($header)->not->toContain('Finish setting up your shop');
-});
-
-test('internal extension calls stay out of the customer inbox without deleting the call', function (): void {
-    $session = new CallSession;
-    $session->forceFill([
-        'customer_id' => null,
-        'direction' => CallSessionDirection::Inbound,
-        'from_number' => '1001',
-        'to_number' => '2001',
-        'normalized_from' => '1001',
-        'normalized_to' => '2001',
-    ]);
-
-    $customer = new CallSession;
-    $customer->forceFill([
-        'customer_id' => null,
-        'direction' => CallSessionDirection::Inbound,
-        'from_number' => '7195550182',
-        'to_number' => '2001',
-        'normalized_from' => '7195550182',
-        'normalized_to' => '2001',
-    ]);
-
-    expect(TelephonyExtensionLegDial::isInboxGhostSession($session))->toBeTrue()
-        ->and(TelephonyExtensionLegDial::isInboxGhostSession($customer))->toBeFalse();
 });

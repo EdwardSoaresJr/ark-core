@@ -57,7 +57,7 @@ final class CommunicationWorkboardProjection
             return $request->attributes->get($cacheKey);
         }
 
-        $counts = LayoutAttentionCache::remember(
+        $counts = CommunicationsQueueResolver::rememberLayoutLookup(
             'layout-counts',
             $viewer->id,
             $previousLastSeenAt?->timestamp,

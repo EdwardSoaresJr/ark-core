@@ -175,9 +175,9 @@ final class StaffNavigation
         }
 
         if (isset($byKey['communications'])) {
-            $inbox = self::phoneItem('inbox', 'Inbox', 'mail', $byKey['communications']);
-            $inbox['count'] = max(0, $inboxCount);
-            $items[] = $inbox;
+            $messages = self::phoneItem('messages', 'Inbox', 'mail', $byKey['communications']);
+            $messages['count'] = max(0, $inboxCount);
+            $items[] = $messages;
         }
 
         $primaryActive = false;

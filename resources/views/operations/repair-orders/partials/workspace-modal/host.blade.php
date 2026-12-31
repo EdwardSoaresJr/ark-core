@@ -75,6 +75,7 @@
         $initialTask = 'concern-narrative';
     }
 
+    $reviewRequest = $reviewRequest ?? app(\App\Ark\Operations\Messaging\ReviewRequestProjection::class)->for($repairOrder);
     $workspaceModalFragment = (bool) ($workspaceModalFragment ?? false);
     $deferWorkspaceModalPanels = ! $workspaceModalFragment
         && $initialTask === null

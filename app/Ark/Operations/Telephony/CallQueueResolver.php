@@ -20,29 +20,6 @@ class CallQueueResolver
      */
     public function resolve(?User $viewer = null): array
     {
-        $request = request();
-        $requestKey = 'call_queue:'.($viewer?->id ?? 'guest');
-        if ($request !== null && $request->attributes->has($requestKey)) {
-            return $request->attributes->get($requestKey);
-        }
-
-        $resolved = \App\Ark\Operations\Communications\LayoutAttentionCache::remember(
-            'call-queue',
-            $viewer?->id,
-            null,
-            fn (): array => $this->resolveUncached($viewer),
-        );
-
-        $request?->attributes->set($requestKey, $resolved);
-
-        return $resolved;
-    }
-
-    /**
-     * @return array{count: int, calls: array<int, array<string, mixed>>}
-     */
-    private function resolveUncached(?User $viewer = null): array
-    {
         $sessions = $this->queue->waitingSessions();
         $display = app(InboundCallerDisplayPhone::class);
         $phones = $sessions
