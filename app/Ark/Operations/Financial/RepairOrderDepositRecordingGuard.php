@@ -103,7 +103,14 @@ final class RepairOrderDepositRecordingGuard
             + $balance->paymentsAppliedCents
             - $balance->refundsAppliedCents;
 
-        return max(0, $approvedAmountCents - max(0, $collected));
+        $currentApprovedCents = app(EstimateTotalsCalculator::class)
+            ->approvedTotalsForRead($repairOrder)
+            ->totalCents();
+        $approvedCap = $currentApprovedCents > 0
+            ? min($approvedAmountCents, $currentApprovedCents)
+            : $approvedAmountCents;
+
+        return max(0, $approvedCap - max(0, $collected));
     }
 
     public function validateAmount(RepairOrder $repairOrder, int $amountCents): void
