@@ -361,7 +361,13 @@
                             <div class="d-flex justify-content-between gap-3">
                                 <div>
                                     <div>{{ $line->description }}</div>
-                                    <div class="small text-secondary">{{ rtrim(rtrim(number_format((float) $line->quantity, 2), '0'), '.') }}</div>
+                                    @php
+                                        $partMeta = rtrim(rtrim(number_format((float) $line->quantity, 2), '0'), '.').' · '.$money((int) $line->unit_price_cents);
+                                        if (filled($line->part_number)) {
+                                            $partMeta .= ' · '.$line->part_number;
+                                        }
+                                    @endphp
+                                    <div class="small text-secondary">{{ $partMeta }}</div>
                                 </div>
                                 <div class="text-nowrap">{{ $money((int) $line->total_cents) }}</div>
                             </div>
