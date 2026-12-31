@@ -495,6 +495,27 @@
                     <p class="mb-2">Job progress: {{ $concern->productionStatus()->label() }}. Review inspection evidence before release.</p>
                     <p class="mb-2" data-job-inspection-coverage>{{ $inspectionCoverage['posture_label'] ?? 'Inspection' }}@if (($inspectionCoverage['evidence_gap_count'] ?? 0) > 0) · {{ $inspectionCoverage['evidence_gap_count'] }} photo/doc {{ ($inspectionCoverage['evidence_gap_count'] === 1) ? 'warning' : 'warnings' }}@endif</p>
                     <p class="mb-2" data-job-finding-count>{{ $recordedFindingCount }} recorded {{ $recordedFindingCount === 1 ? 'finding' : 'findings' }}</p>
+                    @if ($recordedFindings->isNotEmpty())
+                        <div class="list-group list-group-flush mb-3" data-job-findings>
+                            @foreach ($recordedFindings as $finding)
+                                <div class="list-group-item px-0">
+                                    <div class="fw-medium">{{ $finding['label'] }}</div>
+                                    <div class="small text-secondary">
+                                        {{ $finding['category'] }}
+                                        @if (filled($finding['intent']))
+                                            · {{ $finding['intent'] }}
+                                        @endif
+                                        @if (filled($finding['measurement']))
+                                            · {{ $finding['measurement'] }}
+                                        @endif
+                                        @if (($finding['photo_count'] ?? 0) > 0)
+                                            · {{ $finding['photo_count'] }} {{ $finding['photo_count'] === 1 ? 'photo' : 'photos' }}
+                                        @endif
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
                     @if ($repairOrder->mileage_out === null)
                         <p class="text-secondary mb-2" data-job-mileage-out-required>Enter mileage out before quality check or vehicle release.</p>
                     @endif

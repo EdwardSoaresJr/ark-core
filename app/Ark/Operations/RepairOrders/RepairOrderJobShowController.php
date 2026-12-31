@@ -9,6 +9,7 @@ use App\Ark\Operations\Financial\BalanceDueCalculator;
 use App\Ark\Operations\Financial\EstimateTotalsCalculator;
 use App\Ark\Operations\Inspections\InspectionCoverageProjection;
 use App\Ark\Operations\Inspections\InspectionFindingCardProjection;
+use App\Ark\Operations\Inspections\InspectionItem;
 use App\Ark\Operations\Labor\TechnicianTimeClockProjection;
 use App\Ark\Operations\RepairOrders\Status\RepairOrderStatusCatalog;
 use App\Ark\Operations\Settings\ShopSettings;
@@ -60,6 +61,14 @@ final class RepairOrderJobShowController
         $partsMarginCents = $partsCostCents === null ? null : $partsCents - $partsCostCents;
         $issuedInvoice = $repairOrder->estimateDocuments
             ->first(fn (EstimateDocument $document): bool => $document->isIssuedInvoice());
+        $recordedFindings = InspectionItem::query()
+            ->whereHas('inspection', fn ($query) => $query->where('repair_order_id', $repairOrder->id))
+            ->with(['measurements', 'photos'])
+            ->orderBy('id')
+            ->get()
+            ->filter(fn (InspectionItem $item): bool => InspectionFindingCardProjection::isRecorded($item))
+            ->map(fn (InspectionItem $item): array => InspectionFindingCardProjection::forItem($item, $repairOrder))
+            ->values();
 
         return view('operations.repair-orders.job', [
             'repairOrder' => $repairOrder,
@@ -73,7 +82,8 @@ final class RepairOrderJobShowController
             'canManageMileage' => $canManageMileage,
             'canCloseout' => $canCloseout,
             'inspectionCoverage' => InspectionCoverageProjection::for($repairOrder, $request->user()),
-            'recordedFindingCount' => InspectionFindingCardProjection::recordedCountForRepairOrder($repairOrder),
+            'recordedFindingCount' => $recordedFindings->count(),
+            'recordedFindings' => $recordedFindings,
             'canUseTimeClock' => TechnicianTimeClockProjection::canAccess($request->user()),
             'issuedInvoice' => $issuedInvoice,
             'advisorName' => $repairOrder->serviceAdvisorName(),

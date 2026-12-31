@@ -68,7 +68,8 @@ it('opens a repair order from the shop board and returns a job through save and 
         ->assertSee('data-job-mileage-form', false)
         ->assertSee('data-job-inspection-coverage', false)
         ->assertSee('data-job-finding-count', false)
-        ->assertSee('Labor guide');
+        ->assertSee('Labor guide')
+        ->assertSee('recorded finding');
 
     $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern, 'edit' => 1]))
         ->assertOk()
