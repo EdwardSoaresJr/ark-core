@@ -34,7 +34,7 @@ final class InitiatePortalEstimateDepositAction
         abort_unless($approval->source === ApprovalSource::Portal, 422, 'Authorization does not match this repair order.');
         abort_if($approval->approved_amount_cents <= 0, 422, 'There is no approved amount to deposit.');
 
-        $depositAmountCents = $this->depositGuard->portalChargeCents(
+        $depositAmountCents = $this->depositGuard->portalCollectibleCents(
             $repairOrder,
             $approval->approved_amount_cents,
         );
@@ -47,7 +47,7 @@ final class InitiatePortalEstimateDepositAction
         return $this->reservation->transaction(function () use ($repairOrder, $accessToken, $approval, $managed, $idempotencyKey): PaymentGatewayAttempt {
             $this->reservation->lock($repairOrder);
             $repairOrder = $repairOrder->fresh() ?? $repairOrder;
-            $depositAmountCents = $this->depositGuard->portalChargeCents(
+            $depositAmountCents = $this->depositGuard->portalCollectibleCents(
                 $repairOrder,
                 $approval->approved_amount_cents,
             );

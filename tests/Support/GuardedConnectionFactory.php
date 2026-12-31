@@ -32,10 +32,11 @@ final class GuardedConnectionFactory extends ConnectionFactory
             return;
         }
 
-        if ($mysql !== null && ($config['driver'] ?? null) === 'mysql') {
+        $ownedDriver = (string) ($mysql['driver'] ?? 'mysql');
+        if ($mysql !== null && in_array($ownedDriver, ['mysql', 'pgsql'], true) && ($config['driver'] ?? null) === $ownedDriver) {
             foreach (['host', 'port', 'database', 'username', 'password'] as $key) {
                 if ((string) ($config[$key] ?? '') !== (string) $mysql[$key]) {
-                    throw new RuntimeException('[ARK test DB guard] MySQL connection does not match the owned test database.');
+                    throw new RuntimeException('[ARK test DB guard] Owned test database connection does not match.');
                 }
             }
 

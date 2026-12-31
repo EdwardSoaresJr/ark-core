@@ -112,7 +112,7 @@ final class PortalEstimateDepositProjection
     private function withLiveCharge(RepairOrder $repairOrder, array $payload): array
     {
         $approvedCents = (int) ($payload['approved_amount_cents'] ?? 0);
-        $chargeCents = $this->depositGuard->portalChargeCents($repairOrder, $approvedCents);
+        $chargeCents = $this->depositGuard->portalCollectibleCents($repairOrder, $approvedCents);
 
         $payload['deposit_amount_cents'] = $chargeCents;
         $payload['deposit_amount'] = $chargeCents > 0

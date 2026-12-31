@@ -148,10 +148,10 @@
                         <form method="post" action="{{ route('operations.repair-orders.portal-payment-recovery', $repairOrder) }}" class="mt-2" data-payment-reservation-recovery="{{ $reservation['id'] }}">
                             @csrf
                             <input type="hidden" name="attempt_id" value="{{ $reservation['id'] }}">
-                            <label class="form-check">
-                                <input class="form-check-input" type="checkbox" name="confirm_unsubmitted" value="1" required>
-                                <span class="form-check-label">Confirm the customer never submitted this portal payment</span>
-                            </label>
+                            <label class="form-label" for="recovery-evidence-{{ $reservation['id'] }}">Recorded evidence the payment was never submitted</label>
+                            <input id="recovery-evidence-{{ $reservation['id'] }}" class="form-control mb-2" name="recovery_evidence" required maxlength="255">
+                            <label class="form-label" for="recovery-reason-{{ $reservation['id'] }}">Recovery reason</label>
+                            <input id="recovery-reason-{{ $reservation['id'] }}" class="form-control mb-2" name="recovery_reason" required maxlength="255">
                             <button type="submit" class="btn btn-sm mt-2">Release unsubmitted reservation</button>
                         </form>
                     @endif

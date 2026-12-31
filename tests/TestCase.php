@@ -16,9 +16,10 @@ abstract class TestCase extends BaseTestCase
 {
     public function createApplication()
     {
-        TestEnvironment::initialize();
+        $owned = TestEnvironment::ownedEngine() ?? TestEnvironment::phpUnitOwnedEngine();
+        TestEnvironment::initialize($owned);
         $app = require dirname(__DIR__).'/bootstrap/app.php';
-        TestEnvironment::configureApplication($app);
+        TestEnvironment::configureApplication($app, $owned);
         $this->traitsUsedByTest = class_uses_recursive(static::class);
         $app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 

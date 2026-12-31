@@ -13,19 +13,20 @@ A pending payment attempt is created only after the customer explicitly submits 
 - Provider timeout or uncertain outcome: keep duplicate-collection protection until reconciliation.
 - Confirmed abandoned unsubmitted legacy attempt: auditable recovery.
 
-A missing provider payment ID alone does not prove the transaction was never submitted. New attempts record `submission_state=initiated` at reservation and `submitted_at` before the provider request. Timeout or an unresolved provider outcome stays held. Legacy rows without submission evidence stay ambiguous until staff confirm the customer never submitted.
+A missing provider payment ID alone does not prove the transaction was never submitted. New attempts record `submission_state=initiated` at reservation and `submitted_at` before the provider request. Timeout or an unresolved provider outcome stays held. Legacy rows without recorded submission evidence stay held. Staff confirmation alone does not release them.
+
+`portalChargeCents()` keeps the recorded authorized deposit cap. `portalCollectibleCents()` is the amount a portal checkout may collect now, limited by the current approved total and remaining balance. A later price drop does not rewrite the recorded cap. A zero or withdrawn current approval cannot be collected.
 
 ## Recovery
 
 ```
 php artisan payments:recover-unsubmitted-portal-attempts
-php artisan payments:recover-unsubmitted-portal-attempts --execute --attempt=<id>
-php artisan payments:recover-unsubmitted-portal-attempts --execute --attempt=<id> --confirm-unsubmitted
+php artisan payments:recover-unsubmitted-portal-attempts --execute --attempt=<id> --actor=<user-id> --evidence=<text> --reason=<text>
 ```
 
-The command is dry-run by default. It reports attempt id, repair order, amount, initiation time, classification, and reason. It does not print customer or card data. Execution requires `--execute` and a valid `--attempt` identifier. Bulk recovery is not allowed. Uncertain, submitted, timed-out, and ambiguous attempts stay held. Legacy rows without submission evidence need `--confirm-unsubmitted`. Recovery records actor, timestamp, reason, previous state, and resulting state.
+The command is dry-run by default. It reports attempt id, repair order, amount, initiation time, classification, and reason. It does not print customer or card data. Execution requires one exact positive attempt id, an identifiable operator, recorded evidence, and a reason. Fractional, exponent, missing, and invalid identifiers are rejected before any write. Bulk recovery is not allowed. Uncertain, submitted, timed-out, and ambiguous attempts stay held. Recovery records actor, timestamp, reason, evidence, previous state, and resulting state.
 
-Staff with closeout permission can release a proven unsubmitted reservation, or a legacy ambiguous reservation after confirming the customer never submitted. Uncertain attempts cannot be overridden from that form.
+Staff with closeout permission can release a reservation only when `submission_state=initiated` and the attempt was never submitted. Uncertain attempts cannot be overridden from that form.
 
 Do not run recovery against production without separate authorization.
 
