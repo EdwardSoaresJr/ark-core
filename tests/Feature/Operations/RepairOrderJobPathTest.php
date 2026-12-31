@@ -66,6 +66,11 @@ it('opens a repair order from the shop board and returns a job through save and 
         ->assertSee('return_to=job', false)
         ->assertSee('concern_id='.$concern->id, false)
         ->assertSee('data-job-mileage-form', false)
+        ->assertSee('data-job-authorization-review', false)
+        ->assertSee('data-job-authorization-history', false)
+        ->assertSee('Approved subtotal')
+        ->assertSee('Authorized total')
+        ->assertSee('Only approved work is released.')
         ->assertSee('data-job-inspection-coverage', false)
         ->assertSee('data-job-finding-count', false)
         ->assertSee('Labor guide')
@@ -321,7 +326,8 @@ it('records a customer decision from the job through the existing disposition en
     $this->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
         ->assertOk()
         ->assertSee('Concern outcome updated.')
-        ->assertSee('Deferred');
+        ->assertSee('Deferred')
+        ->assertSee('data-job-authorization-follow-up="'.$concern->id.'"', false);
 
     expect($concern->fresh()->disposition->value)->toBe('deferred');
 });

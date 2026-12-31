@@ -694,6 +694,85 @@
                 @endif
             </div>
 
+            @php
+                $reviewConcerns = $repairOrder->concerns->sortBy('position');
+                $approvedReviewConcern = $reviewConcerns->first(fn ($reviewConcern) => $reviewConcern->disposition === \App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition::Approved);
+                $reviewCounts = [
+                    'all' => $reviewConcerns->count(),
+                    'approved' => $reviewConcerns->filter(fn ($reviewConcern) => $reviewConcern->disposition === \App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition::Approved)->count(),
+                    'deferred' => $reviewConcerns->filter(fn ($reviewConcern) => $reviewConcern->disposition === \App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition::Deferred)->count(),
+                    'declined' => $reviewConcerns->filter(fn ($reviewConcern) => $reviewConcern->disposition === \App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition::Declined)->count(),
+                ];
+            @endphp
+            <div class="card mb-3" data-job-authorization-review>
+                <div class="card-header">
+                    <h2 class="card-title">Authorization review</h2>
+                    <div class="card-actions">{{ $reviewCounts['all'] }} {{ $reviewCounts['all'] === 1 ? 'job' : 'jobs' }}</div>
+                </div>
+                <div class="card-body pb-2">
+                    <div class="d-flex flex-wrap gap-2" data-job-authorization-counts>
+                        <span class="badge bg-secondary-lt">All {{ $reviewCounts['all'] }}</span>
+                        <span class="badge bg-green-lt">Approved {{ $reviewCounts['approved'] }}</span>
+                        <span class="badge bg-yellow-lt">Deferred {{ $reviewCounts['deferred'] }}</span>
+                        <span class="badge bg-red-lt">Declined {{ $reviewCounts['declined'] }}</span>
+                    </div>
+                </div>
+                <div class="list-group list-group-flush" data-job-authorization-jobs>
+                    @foreach ($reviewConcerns as $reviewConcern)
+                        <div class="list-group-item{{ $reviewConcern->id === $concern->id ? ' active' : '' }}" data-job-authorization-job="{{ $reviewConcern->id }}">
+                            <div class="d-flex justify-content-between gap-3">
+                                <a href="{{ route('operations.repair-orders.jobs.show', [$repairOrder, $reviewConcern]) }}" class="{{ $reviewConcern->id === $concern->id ? 'text-white' : '' }}">{{ $reviewConcern->summary }}</a>
+                                <span>{{ $money($totals->concernSubtotalCents($reviewConcern->id)) }}</span>
+                            </div>
+                            <div class="small mt-1">{{ $reviewConcern->disposition?->decisionLabel() ?? 'Draft' }}</div>
+                            @if ($canEdit)
+                                <form method="post" action="{{ route('operations.repair-orders.concerns.disposition', [$repairOrder, $reviewConcern]) }}" class="d-flex gap-2 mt-2" data-job-authorization-decision="{{ $reviewConcern->id }}">
+                                    @csrf
+                                    @method('PATCH')
+                                    <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
+                                    <input type="hidden" name="return_to" value="job">
+                                    <select name="disposition" class="form-select form-select-sm" aria-label="Decision for {{ $reviewConcern->summary }}">
+                                        @foreach (\App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition::cases() as $disposition)
+                                            <option value="{{ $disposition->value }}" @selected($reviewConcern->disposition === $disposition)>{{ $disposition->decisionLabel() }}</option>
+                                        @endforeach
+                                    </select>
+                                    <button type="submit" class="btn btn-sm">Save decision</button>
+                                </form>
+                            @endif
+                            @if ($reviewConcern->disposition === \App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition::Deferred)
+                                <a href="{{ route('operations.repair-orders.show', $repairOrder) }}#auth" class="btn btn-sm mt-2" data-job-authorization-follow-up="{{ $reviewConcern->id }}">Set follow-up</a>
+                            @endif
+                        </div>
+                    @endforeach
+                    <div class="list-group-item d-flex justify-content-between"><span>Estimate total</span><span>{{ $money($totals->totalCents()) }}</span></div>
+                    <div class="list-group-item d-flex justify-content-between"><span>Approved subtotal</span><span data-job-approved-subtotal>{{ $money($approvedTotals->subtotalBeforeTaxCents()) }}</span></div>
+                    <div class="list-group-item d-flex justify-content-between"><span>Tax</span><span data-job-approved-tax>{{ $money($approvedTotals->taxCents()) }}</span></div>
+                    <div class="list-group-item d-flex justify-content-between fw-bold"><span>Authorized total</span><span data-job-authorized-total>{{ $money($approvedTotals->totalCents()) }}</span></div>
+                </div>
+                <div class="card-body border-top">
+                    <div class="subheader mb-2">Authorization history</div>
+                    <div class="list-group list-group-flush mb-3" data-job-authorization-history>
+                        @forelse ($repairOrder->approvalEvents as $approvalEvent)
+                            <div class="list-group-item px-0">
+                                <div class="fw-medium">{{ \App\Ark\Operations\Approvals\ApprovalEventStaffPresentation::headline($approvalEvent) }}</div>
+                                <div class="small text-secondary">
+                                    {{ $approvalEvent->source->label() }} · {{ $approvalEvent->approved_by ?: 'Customer' }} · {{ $approvalEvent->approved_at?->timezone(config('app.display_timezone'))->format('M j, g:i A') ?? 'time not recorded' }}
+                                </div>
+                            </div>
+                        @empty
+                            <div class="list-group-item px-0 small text-secondary">No customer approval has been recorded yet.</div>
+                        @endforelse
+                    </div>
+                    <p class="text-secondary mb-2">Only approved work is released. Saving a decision does not send an estimate or record a payment.</p>
+                    <div class="btn-list">
+                        <a href="{{ route('operations.repair-orders.show', $repairOrder) }}#auth" class="btn btn-sm">Open authorization workspace</a>
+                        @if ($approvedReviewConcern)
+                            <a href="{{ route('operations.repair-orders.jobs.show', [$repairOrder, $approvedReviewConcern]) }}" class="btn btn-sm btn-primary" data-job-view-approved>View approved work</a>
+                        @endif
+                    </div>
+                </div>
+            </div>
+
             @if ($canEdit)
                 <div class="card mb-3" data-job-disposition>
                     <div class="card-header">

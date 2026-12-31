@@ -43,9 +43,10 @@ final class RepairOrderJobShowController
     ): View {
         abort_unless($concern->repair_order_id === $repairOrder->id, 404);
 
-        $repairOrder->loadMissing(['customer', 'vehicle', 'assignedTechnician', 'lines', 'concerns', 'appointments', 'estimateDocuments']);
+        $repairOrder->loadMissing(['customer', 'vehicle', 'assignedTechnician', 'lines', 'concerns', 'appointments', 'estimateDocuments', 'approvalEvents']);
         $concern->load(['lines']);
         $totals = $calculator->totalsFor($repairOrder);
+        $approvedTotals = $calculator->approvedTotalsForRead($repairOrder);
         $lines = $concern->lines;
         $laborCents = (int) $lines->where('type', RepairOrderLineType::Labor)->sum('total_cents');
         $partsCents = (int) $lines->where('type', RepairOrderLineType::Part)->sum('total_cents');
@@ -111,6 +112,7 @@ final class RepairOrderJobShowController
             'laborCents' => $laborCents,
             'partsCents' => $partsCents,
             'jobSubtotalCents' => $totals->concernSubtotalCents($concern->id),
+            'approvedTotals' => $approvedTotals,
             'canEdit' => $canEdit,
             'canManageMileage' => $canManageMileage,
             'canCloseout' => $canCloseout,
