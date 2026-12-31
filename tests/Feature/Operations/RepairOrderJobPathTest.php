@@ -958,3 +958,39 @@ it('assigns a technician from the job page through the existing assignment endpo
         ->assertSee('Alex Tech')
         ->assertSee('Technician assigned: Alex Tech.');
 });
+
+it('keeps unsaved job edits after a failed save', function () {
+    $repairOrder = jobPathRepairOrder();
+    $concern = $repairOrder->concerns->first();
+    $originalSummary = $concern->summary;
+
+    $this->from(route('operations.repair-orders.jobs.show', [$repairOrder, $concern, 'edit' => 1]))
+        ->patch(route('operations.repair-orders.concerns.update', [$repairOrder, $concern]), [
+            'summary' => '',
+            'customer_states' => 'Keep this unsaved concern text',
+            'verified_findings' => 'Keep these unsaved findings',
+            'recommendation' => 'Keep this unsaved recommendation',
+            'opened_estimate_version' => $repairOrder->fresh()->estimate_version,
+            'return_to' => 'job',
+        ])
+        ->assertRedirect(route('operations.repair-orders.jobs.show', [$repairOrder, $concern, 'edit' => 1]))
+        ->assertSessionHasErrors('summary');
+
+    expect($concern->fresh()->summary)->toBe($originalSummary);
+
+    $this->followingRedirects()
+        ->from(route('operations.repair-orders.jobs.show', [$repairOrder, $concern, 'edit' => 1]))
+        ->patch(route('operations.repair-orders.concerns.update', [$repairOrder, $concern]), [
+            'summary' => '',
+            'customer_states' => 'Keep this unsaved concern text',
+            'verified_findings' => 'Keep these unsaved findings',
+            'recommendation' => 'Keep this unsaved recommendation',
+            'opened_estimate_version' => $repairOrder->fresh()->estimate_version,
+            'return_to' => 'job',
+        ])
+        ->assertOk()
+        ->assertSee('data-job-edit-form', false)
+        ->assertSee('Keep this unsaved concern text')
+        ->assertSee('Keep these unsaved findings')
+        ->assertSee('Keep this unsaved recommendation');
+});
