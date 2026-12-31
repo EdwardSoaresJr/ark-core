@@ -494,6 +494,7 @@
                 <div class="card-body">
                     <p class="mb-2">Job progress: {{ $concern->productionStatus()->label() }}. Review inspection evidence before release.</p>
                     <p class="mb-2" data-job-inspection-coverage>{{ $inspectionCoverage['posture_label'] ?? 'Inspection' }}@if (($inspectionCoverage['evidence_gap_count'] ?? 0) > 0) · {{ $inspectionCoverage['evidence_gap_count'] }} photo/doc {{ ($inspectionCoverage['evidence_gap_count'] === 1) ? 'warning' : 'warnings' }}@endif</p>
+                    <p class="mb-2" data-job-finding-count>{{ $recordedFindingCount }} recorded {{ $recordedFindingCount === 1 ? 'finding' : 'findings' }}</p>
                     @if ($repairOrder->mileage_out === null)
                         <p class="text-secondary mb-2" data-job-mileage-out-required>Enter mileage out before quality check or vehicle release.</p>
                     @endif
@@ -673,7 +674,11 @@
                     <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.show', $repairOrder) }}#recommendations">Recommendations</a>
                     <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.show', $repairOrder) }}#auth">Approvals</a>
                     <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.show', $repairOrder) }}#builder">Estimate, parts catalog, deposits, payments, and invoice</a>
+                    <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.show', $repairOrder) }}#builder">Labor guide</a>
                     <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.show', $repairOrder) }}">Warranty and payers</a>
+                    @if ($canUseTimeClock)
+                        <a class="list-group-item list-group-item-action" href="{{ route('operations.time-clock.index') }}">Time Clock</a>
+                    @endif
                     <a class="list-group-item list-group-item-action" href="{{ route('operations.canned-jobs.index') }}">Canned jobs</a>
                     <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.portal-preview', $repairOrder) }}">Customer preview</a>
                     <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.show', $repairOrder) }}#portal">Send estimate</a>

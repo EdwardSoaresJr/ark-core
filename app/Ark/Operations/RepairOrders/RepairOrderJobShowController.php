@@ -8,6 +8,8 @@ use App\Ark\Operations\EstimatePricing\LineFinancialOptionsPresenter;
 use App\Ark\Operations\Financial\BalanceDueCalculator;
 use App\Ark\Operations\Financial\EstimateTotalsCalculator;
 use App\Ark\Operations\Inspections\InspectionCoverageProjection;
+use App\Ark\Operations\Inspections\InspectionFindingCardProjection;
+use App\Ark\Operations\Labor\TechnicianTimeClockProjection;
 use App\Ark\Operations\RepairOrders\Status\RepairOrderStatusCatalog;
 use App\Ark\Operations\Settings\ShopSettings;
 use App\Ark\Runtime\Authorization\ArkCapability;
@@ -71,6 +73,8 @@ final class RepairOrderJobShowController
             'canManageMileage' => $canManageMileage,
             'canCloseout' => $canCloseout,
             'inspectionCoverage' => InspectionCoverageProjection::for($repairOrder, $request->user()),
+            'recordedFindingCount' => InspectionFindingCardProjection::recordedCountForRepairOrder($repairOrder),
+            'canUseTimeClock' => TechnicianTimeClockProjection::canAccess($request->user()),
             'issuedInvoice' => $issuedInvoice,
             'advisorName' => $repairOrder->serviceAdvisorName(),
             'canSeeFinancials' => $canSeeFinancials,
