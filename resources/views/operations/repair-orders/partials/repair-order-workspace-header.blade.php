@@ -27,6 +27,7 @@
             <span class="ark-ro-workspace-header__title-phone">RO #{{ $repairOrder->repair_order_id }}</span>
         </h1>
         <span class="badge bg-teal-lt" data-ro-workspace-status>{{ $repairOrder->statusDisplayLabel() }}</span>
+        <a href="{{ route('operations.repair-orders.show', ['repairOrder' => $repairOrder, 'view' => 'builder']) }}" class="btn btn-sm" data-ro-open-builder>RO Builder</a>
     </div>
 
     <div class="ark-ro-workspace-header__identity">

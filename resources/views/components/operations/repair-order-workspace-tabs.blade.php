@@ -11,6 +11,7 @@
     'recordedFindingCount' => 0,
     'recommendationOpenCount' => 0,
     'recommendationSafetyCount' => 0,
+    'builderView' => false,
 ])
 
 @php
@@ -34,7 +35,7 @@
     $workspaceDefaultTab = 'builder';
     $showTabNav = count($workspaceTabs) > 1;
     $tabLabels = [
-        'builder' => $workspaceMode === 'builder' ? 'Builder' : 'Work',
+        'builder' => $builderView ? 'Estimate' : ($workspaceMode === 'builder' ? 'Builder' : 'Work'),
         'inspect' => 'Inspection',
         'parts' => 'Parts',
         'recommendations' => 'Recommendations',
@@ -97,7 +98,9 @@
                             :aria-selected="tab === @js($workspaceTab)"
                         >
                             {{ $tabLabels[$workspaceTab] }}
-                            @if ($workspaceTab === 'builder' && $workspaceMode !== 'builder')
+                            @if ($workspaceTab === 'builder' && $builderView)
+                                <span class="visually-hidden">Work</span>
+                            @elseif ($workspaceTab === 'builder' && $workspaceMode !== 'builder')
                                 <span class="visually-hidden">Estimate</span>
                             @endif
                             @if ($workspaceTab === 'inspect' && $inspectionPosture)

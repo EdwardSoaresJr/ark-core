@@ -72,9 +72,13 @@
                 && (auth()->user()?->can(App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersManage->value) ?? false),
         ];
     @endphp
+    @php
+        $roBuilderView = request()->query('view') === 'builder';
+    @endphp
     <section
         data-worksheet-root
         data-ark-ro-workspace
+        @if ($roBuilderView) data-ro-builder @endif
         @if (session('ark_line_id')) data-ark-line-id="{{ session('ark_line_id') }}" @endif
         @if (session(\App\Ark\Operations\RepairOrders\WorksheetContinuity::SESSION_SCOPE)) data-continuity-scope="{{ session(\App\Ark\Operations\RepairOrders\WorksheetContinuity::SESSION_SCOPE) }}" @endif
         @if (session(\App\Ark\Operations\RepairOrders\WorksheetContinuity::SESSION_CONCERN)) data-continuity-concern-id="{{ session(\App\Ark\Operations\RepairOrders\WorksheetContinuity::SESSION_CONCERN) }}" @endif
@@ -693,6 +697,13 @@
 
         @include('operations.repair-orders.partials.repair-order-worksheet-collaboration-banners')
 
+        @if ($roBuilderView)
+            @include('operations.repair-orders.partials.repair-order-builder-header', [
+                'repairOrder' => $repairOrder,
+                'totals' => $totals,
+            ])
+        @endif
+
         @include('operations.repair-orders.partials.repair-order-workspace-header', [
             'repairOrder' => $repairOrder,
             'totals' => $totals,
@@ -710,6 +721,7 @@
             <div class="ops-estimate-main min-w-0">
                 <x-operations.repair-order-workspace-tabs
                     workspaceMode="review"
+                    :builderView="$roBuilderView"
                     :repairOrder="$repairOrder"
                     :totals="$totals"
                     :estimateVersion="$estimateVersion"
@@ -728,6 +740,14 @@
                     'mode' => 'edit',
                     'isTerminal' => $isTerminal,
                 ])
+
+                @if ($roBuilderView)
+                    @include('operations.repair-orders.partials.repair-order-builder-jobs', [
+                        'repairOrder' => $repairOrder,
+                        'totals' => $totals,
+                        'isTerminal' => $isTerminal,
+                    ])
+                @endif
 
                 @include('operations.repair-orders.partials.repair-order-visit-reason', [
                     'repairOrder' => $repairOrder,
@@ -989,6 +1009,13 @@
                         && blank($repairOrder->closed_at)
                         && ($canAuthorRepairOrder ?? false);
                 @endphp
+                @if ($roBuilderView)
+                    @include('operations.repair-orders.partials.repair-order-builder-summary', [
+                        'repairOrder' => $repairOrder,
+                        'totals' => $totals,
+                    ])
+                @endif
+
                 <x-operations.estimate-totals-panel
                     id="estimate-total-panel"
                     :totals="$totals"

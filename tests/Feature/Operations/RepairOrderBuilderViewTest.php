@@ -1,0 +1,88 @@
+<?php
+
+use App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition;
+use App\Ark\Runtime\Authorization\ArkRole;
+use App\Ark\Operations\Workstations\WorkstationPresence;
+use App\Models\User;
+use Database\Seeders\ArkAuthorizationSeeder;
+
+beforeEach(function (): void {
+    $this->seed(ArkAuthorizationSeeder::class);
+    session([WorkstationPresence::SESSION_BIND_DISMISSED => true]);
+});
+
+test('the repair order workspace opens the estimate builder without dropping existing controls', function (): void {
+    $advisor = User::factory()->create(['name' => 'Lane Advisor'])->assignRole(ArkRole::Advisor->value);
+    $repairOrder = repairOrderForEstimateWorkspace();
+    $concern = concernForEstimateWorkspace($repairOrder);
+    $concern->forceFill([
+        'summary' => 'Front brake service',
+        'disposition' => RepairOrderConcernDisposition::Recommended,
+    ])->save();
+
+    $this->actingAs($advisor)
+        ->get(route('operations.repair-orders.show', $repairOrder))
+        ->assertOk()
+        ->assertSee('data-ro-open-builder', false)
+        ->assertSee('RO Builder')
+        ->assertSee('Work', false)
+        ->assertSee('Repair order #'.$repairOrder->repair_order_id);
+
+    $html = $this->actingAs($advisor)
+        ->get(route('operations.repair-orders.show', ['repairOrder' => $repairOrder, 'view' => 'builder']))
+        ->assertOk()
+        ->getContent();
+
+    expect($html)
+        ->toContain('data-ro-builder')
+        ->toContain('data-ro-builder-header')
+        ->toContain('RO Builder · #'.$repairOrder->repair_order_id)
+        ->toContain('data-ro-builder-saved')
+        ->toContain('Saved')
+        ->toContain(route('operations.repair-orders.portal-preview', $repairOrder))
+        ->toContain('Preview')
+        ->toContain('Send estimate')
+        ->toContain('Rosa Garcia')
+        ->toContain('2018 Honda Accord')
+        ->toContain('data-ro-builder-mileage')
+        ->toContain('data-ro-builder-advisor')
+        ->toContain('Unassigned')
+        ->toContain('Retail')
+        ->toContain('data-ro-builder-jobs')
+        ->toContain('Front brake service')
+        ->toContain('Recommended')
+        ->toContain('Canned jobs')
+        ->toContain('Add job')
+        ->toContain('Estimate summary')
+        ->toContain('data-ro-builder-labor')
+        ->toContain('data-ro-builder-parts')
+        ->toContain('data-ro-builder-total')
+        ->toContain('Payers')
+        ->toContain('Manage payers')
+        ->toContain('Estimate')
+        ->toContain('Inspection')
+        ->toContain('Parts')
+        ->toContain('Recommendations')
+        ->toContain('Communications')
+        ->toContain('History')
+        ->toContain('data-workspace-tab-panel="parts"')
+        ->toContain('Order summary')
+        ->toContain('Authorization history')
+        ->toContain('data-identity-band')
+        ->toContain('Repair order #'.$repairOrder->repair_order_id)
+        ->toContain('Work');
+});
+
+test('the estimate builder keeps add job and canned jobs on the existing workspace modals', function (): void {
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $repairOrder = repairOrderForEstimateWorkspace();
+
+    $this->actingAs($advisor)
+        ->get(route('operations.repair-orders.show', ['repairOrder' => $repairOrder, 'view' => 'builder']))
+        ->assertOk()
+        ->assertSee('data-ro-builder-add-job', false)
+        ->assertSee('data-workspace-modal-trigger="add-work"', false)
+        ->assertSee('data-ro-builder-canned', false)
+        ->assertSee('data-workspace-modal-trigger="saved-work"', false)
+        ->assertSee('data-workspace-add-work-chooser', false);
+});
