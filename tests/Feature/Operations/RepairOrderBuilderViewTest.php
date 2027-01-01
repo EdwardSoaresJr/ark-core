@@ -112,6 +112,8 @@ test('the repair order workspace opens the estimate builder without dropping exi
         ->toContain('Customer-facing description not recorded')
         ->toContain('Internal notes not recorded')
         ->toContain('Assigned technician')
+        ->toContain('data-ro-builder-labor-technician-form')
+        ->toContain('form="ro-builder-labor-update"')
         ->toContain('Split labor is not recorded')
         ->toContain('Labor total')
         ->toContain('Save labor')

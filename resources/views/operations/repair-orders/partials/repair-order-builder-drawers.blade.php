@@ -493,7 +493,8 @@
                 </div>
             </template>
             <template x-if="currentLabor()">
-                <form method="post" x-bind:action="'{{ url('/app/repair-orders/'.$repairOrder->id.'/lines') }}/' + currentLabor().id" data-ro-builder-labor-update>
+                <div>
+                <form method="post" id="ro-builder-labor-update" x-bind:action="'{{ url('/app/repair-orders/'.$repairOrder->id.'/lines') }}/' + currentLabor().id" data-ro-builder-labor-update>
                     @csrf
                     @method('PATCH')
                     <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
@@ -518,6 +519,7 @@
                         <span x-show="currentLabor().guide_hours">Guide time <span x-text="currentLabor().guide_hours"></span> h</span>
                         <span x-show="!currentLabor().guide_hours">Guide time not recorded</span>
                     </p>
+                </form>
                     @if ($canEdit && ($technicians ?? collect())->isNotEmpty() && ! $repairOrder->isTerminal())
                         <form method="post" action="{{ route('operations.repair-orders.technician-assignment.update', $repairOrder) }}" class="mb-2" data-ro-builder-labor-technician-form>
                             @csrf
@@ -550,11 +552,11 @@
                     <div class="row g-2 mb-2">
                         <div class="col-6">
                             <label class="form-label">Entered hours</label>
-                            <input name="labor_entered_hours" class="form-control" x-bind:value="currentLabor().entered">
+                            <input form="ro-builder-labor-update" name="labor_entered_hours" class="form-control" x-bind:value="currentLabor().entered">
                         </div>
                         <div class="col-6">
                             <label class="form-label">Labor category</label>
-                            <select name="labor_category_key" class="form-select" x-bind:value="currentLabor().category || ''">
+                            <select form="ro-builder-labor-update" name="labor_category_key" class="form-select" x-bind:value="currentLabor().category || ''">
                                 <option value="">Not recorded</option>
                                 @foreach ($laborCategories as $category)
                                     <option value="{{ $category['key'] }}">{{ $category['name'] }}</option>
@@ -563,16 +565,16 @@
                         </div>
                     </div>
                     <label class="form-label">Hours override reason</label>
-                    <input name="labor_override_reason" class="form-control mb-2" x-bind:value="currentLabor().override_reason">
+                    <input form="ro-builder-labor-update" name="labor_override_reason" class="form-control mb-2" x-bind:value="currentLabor().override_reason">
                     <div class="d-flex justify-content-between align-items-baseline gap-3 mb-3">
                         <div class="small text-secondary"><span x-text="currentLabor().quantity"></span> h × $<span x-text="currentLabor().rate"></span></div>
                         <div class="fw-semibold">Labor total <span x-text="currentLabor().labor_amount"></span></div>
                     </div>
                     <div class="ark-ro-builder-drawer__footer">
                         <button type="button" class="btn" x-on:click="close()">Cancel</button>
-                        <button type="submit" class="btn btn-primary">Save labor</button>
+                        <button form="ro-builder-labor-update" type="submit" class="btn btn-primary">Save labor</button>
                     </div>
-                </form>
+                </div>
             </template>
             <form method="post" action="{{ route('operations.repair-orders.lines.store', $repairOrder) }}" class="mt-3" data-ro-builder-labor-add>
                 @csrf
