@@ -384,7 +384,7 @@ document.addEventListener('alpine:init', () => {
         syncWorkTypeUrl(push) {
             // Labor stays mounted while other Financial tabs are shown; never steal the active tab.
             // Alpine $root is this component, not Shop Settings — read the shop host explicitly.
-            if (this.shopSettings()?.financialTab !== 'labor') {
+            if (this.shopSettings()?.active !== 'financial' || this.shopSettings()?.financialTab !== 'labor') {
                 return;
             }
             const url = new URL(window.location.href);

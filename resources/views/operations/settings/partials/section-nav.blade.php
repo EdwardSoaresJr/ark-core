@@ -112,7 +112,7 @@
     }
 </style>
 
-<div class="col-12 d-lg-none">
+<div class="col-12 d-lg-none" @if ($current === null) x-show="active !== 'hub'" @endif>
     @if ($current === null)
         <button type="button" class="btn btn-outline-secondary w-100 mb-2" @click="settingsNavOpen = true" aria-controls="settings-nav-drawer" :aria-expanded="settingsNavOpen.toString()">Settings Menu</button>
     @endif
@@ -156,7 +156,7 @@
         </select>
     @endif
 </div>
-<div class="col-12 col-lg-3 col-xxl-2 d-none d-lg-block">
+<div class="col-12 col-lg-3 col-xxl-2 d-none d-lg-block" @if ($current === null) x-show="active !== 'hub'" @endif>
     <nav class="card sticky-lg-top ark-settings-nav" style="top: 1rem" aria-label="Shop Settings Sections">
         @include('operations.settings.partials.section-nav-items', [
             'settingsNav' => $settingsNav,
