@@ -18,6 +18,7 @@
         </x-slot:actions>
 
         <div class="ark-ro-flow" data-repair-verification>
+            <a href="{{ $backHref }}" class="ark-visit-verification__back">{{ $backLabel }}</a>
             <section class="card mb-2" data-verification-identity-card>
                 <div class="card-body">
                     <div class="fw-semibold">RO #{{ $repairOrder->repair_order_id }}@if ($vehicleLabel !== '') · {{ $vehicleLabel }}@endif</div>
@@ -146,7 +147,7 @@
                 </div>
             </section>
 
-            <div class="ark-ro-verification-actions">
+            <div class="ark-ro-verification-actions" data-visit-verification-actions>
                 <a href="{{ route('operations.repair-orders.visit.payment', $repairOrder) }}" class="btn btn-primary w-100 mb-2" data-verification-invoice>Review invoice</a>
                 <a href="{{ route('operations.repair-orders.release.show', $repairOrder) }}" class="btn w-100" data-verification-quality>Review quality checks</a>
             </div>

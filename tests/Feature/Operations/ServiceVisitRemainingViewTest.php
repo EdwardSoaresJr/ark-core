@@ -216,6 +216,7 @@ test('visit diagnosis, supplement, approval, payment, and complete reuse existin
 
     expect($verify)
         ->toContain('Verify repair')
+        ->toContain('data-visit-verification-actions')
         ->toContain('Collect payment')
         ->toContain('Final checks not recorded')
         ->toContain('Wheel torque not recorded')
