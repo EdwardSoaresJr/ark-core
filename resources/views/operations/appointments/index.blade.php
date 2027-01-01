@@ -116,6 +116,18 @@
 
             @if ($boardView === 'day')
                 @include('operations.appointments.partials.schedule-phone', ['w' => $w])
+            @else
+                @php
+                    $shopNow = \App\Ark\Operations\Settings\ShopDisplayTimezone::now();
+                    $todayDate = $shopNow->toDateString();
+                    $boardDates = $boardView === 'month'
+                        ? collect($w['month_weeks'] ?? [])->flatMap(fn (array $week) => collect($week['days'] ?? [])->pluck('date'))
+                        : collect($w['week_days'] ?? [])->pluck('date');
+                    $showBoardNow = $boardDates->contains($todayDate);
+                @endphp
+                @if ($showBoardNow)
+                    <div class="d-md-none small text-secondary mb-2" data-schedule-board-now>Current shop time · {{ $shopNow->format('g:i A') }}</div>
+                @endif
             @endif
 
             <div class="d-flex flex-column gap-3">

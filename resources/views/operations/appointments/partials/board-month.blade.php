@@ -1,6 +1,9 @@
 @php
     $queryBase = $queryBase ?? [];
     $weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    $shopNow = \App\Ark\Operations\Settings\ShopDisplayTimezone::now();
+    $todayDate = $shopNow->toDateString();
+    $monthNowLabel = $shopNow->format('g:i A');
 @endphp
 
 <div
@@ -49,6 +52,9 @@
                     >
                         <div class="ark-cal-month__chrome">
                             <a href="{{ $dayViewUrl }}" class="fw-bold" title="Open {{ $day['date'] }} day view"><span class="d-md-none">{{ \Illuminate\Support\Carbon::parse($day['date'])->format('D') }} </span>{{ $day['day_label'] }}</a>
+                            @if ($day['date'] === $todayDate)
+                                <span class="small text-secondary" data-schedule-month-now>Current shop time · {{ $monthNowLabel }}</span>
+                            @endif
                             @if (filled($loadLabel))
                                 <span
                                     class="badge {{ $loadPressure ? 'bg-warning-lt' : 'bg-secondary-lt' }}"

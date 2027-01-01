@@ -70,6 +70,7 @@ test('schedule keeps the day board, month rail, and unassigned waiting list toge
         ->toContain('data-schedule-now')
         ->toContain('data-schedule-phone-now')
         ->toContain('Current shop time · 8:00 AM')
+        ->not->toContain('data-schedule-board-now')
         ->toContain('8:00 AM');
 
     $week = $this->actingAs($advisor)
@@ -81,7 +82,44 @@ test('schedule keeps the day board, month rail, and unassigned waiting list toge
     expect($week)
         ->toContain('data-schedule-board="week"')
         ->toContain('Linda Patel')
+        ->toContain('data-schedule-week-now')
+        ->toContain('data-schedule-board-now')
+        ->toContain('Current shop time · 8:00 AM')
         ->not->toContain('data-schedule-phone-now');
+
+    $month = $this->actingAs($advisor)
+        ->withSession([WorkstationPresence::SESSION_BIND_DISMISSED => true])
+        ->get(route('operations.appointments.index', ['day' => '2026-09-15', 'view' => 'month']))
+        ->assertOk()
+        ->getContent();
+
+    expect($month)
+        ->toContain('data-schedule-board="month"')
+        ->toContain('data-schedule-month-now')
+        ->toContain('data-schedule-board-now')
+        ->toContain('Current shop time · 8:00 AM');
+
+    $laterWeek = $this->actingAs($advisor)
+        ->withSession([WorkstationPresence::SESSION_BIND_DISMISSED => true])
+        ->get(route('operations.appointments.index', ['day' => '2026-10-15', 'view' => 'week']))
+        ->assertOk()
+        ->getContent();
+
+    expect($laterWeek)
+        ->toContain('data-schedule-board="week"')
+        ->not->toContain('data-schedule-week-now')
+        ->not->toContain('data-schedule-board-now');
+
+    $laterMonth = $this->actingAs($advisor)
+        ->withSession([WorkstationPresence::SESSION_BIND_DISMISSED => true])
+        ->get(route('operations.appointments.index', ['day' => '2026-10-15', 'view' => 'month']))
+        ->assertOk()
+        ->getContent();
+
+    expect($laterMonth)
+        ->toContain('data-schedule-board="month"')
+        ->not->toContain('data-schedule-month-now')
+        ->not->toContain('data-schedule-board-now');
 
     $otherDay = $this->actingAs($advisor)
         ->withSession([WorkstationPresence::SESSION_BIND_DISMISSED => true])
@@ -92,7 +130,8 @@ test('schedule keeps the day board, month rail, and unassigned waiting list toge
     expect($otherDay)
         ->toContain('data-schedule-board="day"')
         ->not->toContain('data-schedule-now')
-        ->not->toContain('data-schedule-phone-now');
+        ->not->toContain('data-schedule-phone-now')
+        ->not->toContain('data-schedule-board-now');
 
     Carbon::setTestNow();
 });
