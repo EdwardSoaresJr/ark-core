@@ -191,6 +191,9 @@ test('recommendation flow screens reuse existing records without contacting the 
         ->toContain('Review quality checks')
         ->toContain('Review invoice')
         ->toContain('Final checks not recorded')
+        ->toContain('Wheel torque not recorded')
+        ->toContain('Brake pedal not recorded')
+        ->toContain('Road test not recorded')
         ->toContain('Not ready for final review')
         ->toContain('Original inspection evidence');
 

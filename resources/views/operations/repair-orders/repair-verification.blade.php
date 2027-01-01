@@ -85,6 +85,11 @@
                         @if (filled($job->verified_findings))
                             <p>{{ $job->verified_findings }}</p>
                         @endif
+                        <div class="list-group list-group-flush mb-2" data-verification-job-checks>
+                            <div class="list-group-item px-0">Wheel torque not recorded</div>
+                            <div class="list-group-item px-0">Brake pedal not recorded</div>
+                            <div class="list-group-item px-0">Road test not recorded</div>
+                        </div>
                         <a href="{{ route('operations.repair-orders.jobs.show', [$repairOrder, $job]) }}" class="btn btn-sm">Open job</a>
                     </div>
                 </section>
@@ -95,7 +100,12 @@
                     <h2 class="card-title">Final checks</h2>
                 </div>
                 <div class="card-body">
-                    <p class="text-secondary mb-0">Final checks not recorded</p>
+                    <div class="list-group list-group-flush">
+                        <div class="list-group-item px-0">Wheel torque not recorded</div>
+                        <div class="list-group-item px-0">Brake pedal not recorded</div>
+                        <div class="list-group-item px-0">Road test not recorded</div>
+                    </div>
+                    <p class="text-secondary mb-0 mt-2">Final checks not recorded</p>
                 </div>
             </section>
 

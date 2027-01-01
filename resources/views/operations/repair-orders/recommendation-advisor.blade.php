@@ -56,7 +56,7 @@
                 </div>
                 <div class="card-body">
                     <p class="text-secondary">Keeping this on file does not record a customer decision.</p>
-                    <div class="btn-list">
+                    <div class="d-grid gap-2" data-advisor-next-actions>
                         @if ($canEdit && ! $row['on_current_estimate'])
                             <form method="post" action="{{ route('operations.repair-orders.recommendations.add-to-estimate', [$repairOrder, $recommendation]) }}">
                                 @csrf
@@ -64,17 +64,17 @@
                                 @if ($concern)
                                     <input type="hidden" name="concern_id" value="{{ $concern->id }}">
                                 @endif
-                                <button type="submit" class="btn btn-primary">Build estimate</button>
+                                <button type="submit" class="btn btn-primary w-100">Build estimate</button>
                             </form>
                         @elseif ($row['on_current_estimate'])
-                            <a href="{{ route('operations.repair-orders.recommendations.addon', [$repairOrder, $recommendation, 'concern_id' => $concern?->id]) }}" class="btn btn-primary">Open estimate add-on</a>
+                            <a href="{{ route('operations.repair-orders.recommendations.addon', [$repairOrder, $recommendation, 'concern_id' => $concern?->id]) }}" class="btn btn-primary w-100">Open estimate add-on</a>
                         @endif
                         @if ($concern)
-                            <a href="{{ route('operations.repair-orders.jobs.show', [$repairOrder, $concern]) }}" class="btn">Ask for clarification</a>
+                            <a href="{{ route('operations.repair-orders.jobs.show', [$repairOrder, $concern]) }}" class="btn w-100">Ask for clarification</a>
                         @else
-                            <a href="{{ route('operations.repair-orders.show', $repairOrder) }}" class="btn">Ask for clarification</a>
+                            <a href="{{ route('operations.repair-orders.show', $repairOrder) }}" class="btn w-100">Ask for clarification</a>
                         @endif
-                        <a href="{{ route('operations.repair-orders.show', $repairOrder) }}" class="btn">Keep on file</a>
+                        <a href="{{ route('operations.repair-orders.show', $repairOrder) }}" class="btn w-100">Keep on file</a>
                     </div>
                 </div>
             </section>
