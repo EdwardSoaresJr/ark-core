@@ -1832,13 +1832,27 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
 }
 
 @media (max-width: 767.98px) {
+    body:has([data-recommendation-finding]) .ark-page-context__actions,
+    body:has([data-recommendation-review]) .ark-page-context__actions,
+    body:has([data-recommendation-advisor]) .ark-page-context__actions {
+        display: none;
+    }
+
     .ark-ro-finding__actions,
     .ark-ro-review__actions {
-        position: sticky;
-        bottom: 4.75rem;
-        z-index: 2;
-        padding: 0.75rem 0 0.25rem;
-        background: var(--ark-surface, #fff);
+        position: static;
+        padding: 0.25rem 0 0.5rem;
+        background: transparent;
+    }
+
+    [data-recommendation-finding] .card-header,
+    [data-recommendation-finding] .card-body,
+    [data-recommendation-review] .card-header,
+    [data-recommendation-review] .card-body,
+    [data-recommendation-advisor] .card-header,
+    [data-recommendation-advisor] .card-body {
+        padding-top: 0.55rem;
+        padding-bottom: 0.55rem;
     }
 }
 

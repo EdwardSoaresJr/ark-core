@@ -15,7 +15,7 @@
             <p class="text-secondary">{{ $repairOrder->customer?->name }}@if ($vehicleLabel !== '') · {{ $vehicleLabel }}@endif</p>
             <p class="text-secondary" data-finding-visit>RO #{{ $repairOrder->repair_order_id }} · {{ $mileage ? number_format($mileage).' mi' : 'Mileage not recorded' }}</p>
 
-            <section class="card mb-3" data-finding-linked-inspection>
+            <section class="card mb-2" data-finding-linked-inspection>
                 <div class="card-header">
                     <h2 class="card-title">Linked inspection</h2>
                     @if (filled($finding['intent']))
@@ -45,7 +45,6 @@
                     @if (! empty($finding['has_video']))
                         <p class="mb-2 mt-2">Video is attached to this finding.</p>
                     @endif
-                    <a href="{{ $inspectionUrl }}" class="btn btn-sm mt-2">Open inspection</a>
                 </div>
             </section>
 
@@ -60,7 +59,7 @@
                     <input type="hidden" name="return_to" value="flow">
                     <input type="hidden" name="concern_id" value="{{ $concern->id }}">
 
-                    <section class="card mb-3" data-finding-priority>
+                    <section class="card mb-2" data-finding-priority>
                         <div class="card-header">
                             <h2 class="card-title">Priority</h2>
                         </div>
@@ -76,17 +75,17 @@
                         </div>
                     </section>
 
-                    <section class="card mb-3" data-finding-observation>
+                    <section class="card mb-2" data-finding-observation>
                         <div class="card-header">
                             <h2 class="card-title">Finding</h2>
                         </div>
                         <div class="card-body">
                             <p class="mb-0">{{ filled($finding['note']) ? $finding['note'] : 'No observation recorded.' }}</p>
-                            <p class="text-secondary mb-0 mt-2">Keep the observation separate from the proposed work. Saving does not contact the customer or change approved totals.</p>
+                            <p class="text-secondary mb-0 mt-2">Saving does not contact the customer or change approved totals.</p>
                         </div>
                     </section>
 
-                    <section class="card mb-3" data-finding-recommendation>
+                    <section class="card mb-2" data-finding-recommendation>
                         <div class="card-header">
                             <h2 class="card-title">Recommendation</h2>
                         </div>
@@ -106,7 +105,7 @@
                         </div>
                     </section>
 
-                    <section class="card mb-3" data-finding-photos>
+                    <section class="card mb-2" data-finding-photos>
                         <div class="card-header">
                             <h2 class="card-title">Photos & video</h2>
                         </div>

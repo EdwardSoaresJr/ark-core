@@ -23,7 +23,7 @@
             <p class="text-secondary">{{ $repairOrder->customer?->name }}@if ($vehicleLabel !== '') · {{ $vehicleLabel }}@endif</p>
             <p class="text-secondary" data-review-visit>RO #{{ $repairOrder->repair_order_id }} · {{ $mileage ? number_format($mileage).' mi' : 'Mileage not recorded' }}</p>
 
-            <section class="card mb-3" data-review-finding>
+            <section class="card mb-2" data-review-finding>
                 <div class="card-header">
                     <h2 class="card-title">{{ $row['source_finding_label'] ?: $recommendation->title }}</h2>
                     <div class="card-actions">
@@ -53,7 +53,7 @@
                 </div>
             </section>
 
-            <section class="card mb-3" data-review-send>
+            <section class="card mb-2" data-review-send>
                 <div class="card-header">
                     <h2 class="card-title">Send to advisor</h2>
                 </div>
@@ -62,7 +62,7 @@
                     @if (filled($recommendation->advisor_note))
                         <p>Internal note: {{ $recommendation->advisor_note }}</p>
                     @endif
-                    <p class="text-secondary">Sending this for review does not contact the customer, authorize work, or change approved totals. Internal notes stay private. No work is authorized.</p>
+                    <p class="text-secondary mb-2">Sending this for review does not contact the customer. No work is authorized.</p>
                     <div class="ark-ro-review__actions">
                         @if ($canEdit)
                             <form method="post" action="{{ route('operations.repair-orders.recommendations.present', [$repairOrder, $recommendation]) }}" class="mb-2">
