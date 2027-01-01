@@ -1,4 +1,5 @@
 @php
+    $money = fn (int $cents): string => '$'.number_format($cents / 100, 2);
     $vehicleLabel = trim(($repairOrder->vehicle?->year ?? '').' '.($repairOrder->vehicle?->make ?? '').' '.($repairOrder->vehicle?->model ?? ''));
 @endphp
 <x-operations.app :title="'Review estimate · RO #'.$repairOrder->repair_order_id" ui="tabler">
@@ -11,7 +12,7 @@
             <section class="card mb-3">
                 <div class="list-group list-group-flush">
                     <div class="list-group-item d-flex justify-content-between">
-                        <span>Approved</span>
+                        <span>Approved diagnosis</span>
                         <span>{{ $forecast['approved_label'] }}</span>
                     </div>
                     <div class="list-group-item d-flex justify-content-between">
@@ -22,25 +23,46 @@
                         <span>Projected total</span>
                         <span>{{ $forecast['projected_label'] }}</span>
                     </div>
+                    <div class="list-group-item d-flex justify-content-between fw-bold">
+                        <span>New total</span>
+                        <span>{{ $forecast['projected_label'] }}</span>
+                    </div>
                 </div>
             </section>
             <section class="card mb-3">
                 <div class="card-header"><h2 class="card-title">New recommendation</h2></div>
                 <div class="list-group list-group-flush">
                     @forelse ($recommended as $concern)
-                        <div class="list-group-item">{{ $concern->summary }}</div>
+                        <div class="list-group-item">
+                            <div class="d-flex justify-content-between gap-3">
+                                <div class="fw-medium">{{ $concern->summary }}</div>
+                                @if ($canSeeFinancials)
+                                    <div>{{ $money($totals->concernSubtotalCents($concern->id)) }}</div>
+                                @endif
+                            </div>
+                            @if (filled($concern->customer_description ?? null))
+                                <div class="small text-secondary">{{ $concern->customer_description }}</div>
+                            @elseif ($concern->lines->isNotEmpty())
+                                <div class="small text-secondary">{{ $concern->lines->pluck('description')->filter()->implode(' · ') }}</div>
+                            @else
+                                <div class="small text-secondary">Recommendation details not recorded</div>
+                            @endif
+                        </div>
                     @empty
                         <div class="list-group-item text-secondary">No additional recommendation is waiting for approval.</div>
                     @endforelse
                 </div>
             </section>
             @if (($forecast['pending_cents'] ?? 0) > 0 || ($forecast['needs_authorization_cents'] ?? 0) > 0)
-                <div class="alert alert-info">Additional approval needed</div>
+                <div class="alert alert-info d-flex justify-content-between gap-3">
+                    <span>Additional approval needed</span>
+                    <span>{{ $forecast['pending_label'] }}</span>
+                </div>
             @endif
             <p class="text-secondary">Additional work stays unauthorized until the customer decides on the current estimate.</p>
             <div class="btn-list">
                 <a href="{{ route('operations.repair-orders.customer-preview', $repairOrder) }}" class="btn">Preview estimate</a>
-                <a href="{{ route('operations.repair-orders.show', ['repairOrder' => $repairOrder, 'view' => 'builder']) }}" class="btn btn-primary">Send for approval</a>
+                <a href="{{ route('operations.repair-orders.show', ['repairOrder' => $repairOrder, 'view' => 'builder', 'panel' => 'send']) }}" class="btn btn-primary">Send for approval</a>
                 <a href="{{ route('operations.repair-orders.visit.approved', $repairOrder) }}" class="btn">Work approved</a>
             </div>
         </div>

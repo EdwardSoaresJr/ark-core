@@ -153,8 +153,10 @@ test('visit diagnosis, supplement, approval, payment, and complete reuse existin
     expect($supplement)
         ->toContain('data-visit-supplement')
         ->toContain('Approved')
+        ->toContain('Approved diagnosis')
         ->toContain('Additional request')
         ->toContain('Projected total')
+        ->toContain('New total')
         ->toContain('Preview estimate')
         ->toContain('Send for approval');
 

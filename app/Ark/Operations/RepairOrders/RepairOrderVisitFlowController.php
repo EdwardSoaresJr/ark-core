@@ -37,13 +37,15 @@ final class RepairOrderVisitFlowController
         ]);
     }
 
-    public function supplement(Request $request, RepairOrder $repairOrder, ApprovalForecastProjection $forecast): View
+    public function supplement(Request $request, RepairOrder $repairOrder, ApprovalForecastProjection $forecast, EstimateTotalsCalculator $calculator): View
     {
-        $repairOrder->loadMissing(['customer', 'vehicle', 'concerns']);
+        $repairOrder->loadMissing(['customer', 'vehicle', 'concerns.lines']);
 
         return view('operations.repair-orders.visit-supplement', [
             'repairOrder' => $repairOrder,
             'forecast' => $forecast->for($repairOrder),
+            'totals' => $calculator->totalsFor($repairOrder),
+            'canSeeFinancials' => (bool) $request->user()?->can(ArkCapability::FinancialView->value),
             'recommended' => $repairOrder->concerns
                 ->filter(fn (RepairOrderConcern $concern): bool => $concern->disposition === RepairOrderConcernDisposition::Recommended)
                 ->sortBy('position'),
