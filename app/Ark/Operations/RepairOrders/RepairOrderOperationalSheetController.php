@@ -61,6 +61,8 @@ class RepairOrderOperationalSheetController
         try {
             $html = view($view, ['sheet' => $sheet])->render();
             $bytes = $pdf->toPdfBytes($html);
+        } catch (\App\Ark\Operations\Documents\PdfGenerationBusy $exception) {
+            throw $exception;
         } catch (Throwable) {
             return redirect()
                 ->back()

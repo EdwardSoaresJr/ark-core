@@ -7,6 +7,7 @@
         );
         $customerPhone = $appointment->displayPhone();
         $customerEmail = $appointment->displayEmail();
+        $visitConcern = $appointment->repairOrder?->concerns()->orderBy('position')->first();
     @endphp
 
     <x-tabler.page
@@ -21,6 +22,7 @@
                 <x-tabler.icon name="calendar" />
                 Schedule
             </a>
+            <a href="{{ route('operations.index') }}" class="btn">Shop Board</a>
         </x-slot:actions>
 
         <div class="d-flex flex-column gap-3" data-appointment>
@@ -56,7 +58,9 @@
                             @endif
                             @if ($appointment->service_location_type?->isOnSite())
                                 <span class="badge bg-azure-lt">{{ $appointment->service_location_type->label() }}</span>
-                                @php($address = collect($appointment->service_address ?? [])->only(['line1', 'line2', 'city', 'state', 'postal_code'])->filter()->implode(', '))
+                                @php
+                                    $address = collect($appointment->service_address ?? [])->only(['line1', 'line2', 'city', 'state', 'postal_code'])->filter()->implode(', ');
+                                @endphp
                                 @if ($address !== '')
                                     <span class="small">{{ $address }}</span>
                                 @endif
@@ -131,6 +135,9 @@
                                 <x-tabler.icon name="file-text" />
                                 Open RO
                             </a>
+                            @if ($visitConcern)
+                                <a href="{{ route('operations.repair-orders.jobs.show', [$appointment->repairOrder, $visitConcern]) }}" class="btn" data-appointment-view-job>View job</a>
+                            @endif
                         @else
                             <a href="{{ $intakeUrl }}" class="btn btn-primary" data-appointment-check-in>
                                 <x-tabler.icon name="car" />
@@ -140,6 +147,9 @@
                     </div>
                     @if (! $appointment->repair_order_id && $appointment->status === App\Ark\Operations\Appointments\AppointmentStatus::Arrived)
                         <div class="small text-secondary mt-2">Customer arrived. Use Check In to open the repair order.</div>
+                    @endif
+                    @if ($appointment->repair_order_id && ! $visitConcern)
+                        <div class="small text-secondary mt-2" data-appointment-no-job>This repair order has no job yet. Open RO to add work.</div>
                     @endif
                 </div>
             </div>
@@ -227,6 +237,30 @@
                         @endif
                     </div>
                 </details>
+
+                @if ($appointment->repairOrder && $appointment->status->isActive())
+                    <div class="card" data-appointment-visit-complete>
+                        <div class="card-body p-2 p-md-3">
+                            <div class="subheader mb-2">Visit completion</div>
+                            <p class="mb-2">Reconcile the repair order, payment, and release before completing this visit. Completing the visit does not close the repair order.</p>
+                            <div class="btn-list mb-2">
+                                <a href="{{ route('operations.repair-orders.show', $appointment->repairOrder) }}" class="btn btn-sm">Open RO</a>
+                                @if ($visitConcern)
+                                    <a href="{{ route('operations.repair-orders.jobs.show', [$appointment->repairOrder, $visitConcern]) }}" class="btn btn-sm">View job</a>
+                                @else
+                                    <span class="small text-secondary" data-appointment-no-job>This repair order has no job yet. Open RO to add work.</span>
+                                @endif
+                            </div>
+                            <form method="POST" action="{{ route('operations.appointments.status', $appointment) }}">
+                                @csrf
+                                @method('PATCH')
+                                <input type="hidden" name="status" value="completed">
+                                <input type="hidden" name="redirect" value="{{ route('operations.appointments.index') }}">
+                                <button type="submit" class="btn btn-primary">Complete visit</button>
+                            </form>
+                        </div>
+                    </div>
+                @endif
 
                 <div class="card" data-appointment-status-actions>
                     <div class="card-body p-2 p-md-3">

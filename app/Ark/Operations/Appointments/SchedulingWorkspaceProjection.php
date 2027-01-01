@@ -41,6 +41,14 @@ final class SchedulingWorkspaceProjection
             $weekAllocate = WeekAllocate::Day;
         }
 
+        $operationMode = ShopSettings::current()->serviceOperationMode();
+        if ($weekAllocate === WeekAllocate::Workstation && ! $operationMode->usesBays()) {
+            $weekAllocate = WeekAllocate::Day;
+        }
+        if ($weekAllocate === WeekAllocate::Truck && ! $operationMode->usesTrucks()) {
+            $weekAllocate = WeekAllocate::Day;
+        }
+
         $timezone = ShopDisplayTimezone::resolve();
         $focus = Carbon::parse($focusDay->toDateString(), $timezone)->startOfDay();
         $hours = ShopSettings::current()->schedulingHours();
@@ -60,8 +68,13 @@ final class SchedulingWorkspaceProjection
         $focusDate = $focus->toDateString();
         $isDay = $board === ScheduleBoardView::Day;
 
+        $appointmentRelations = ['customer', 'vehicle', 'advisor', 'technician', 'workstation', 'repairOrder'];
+        if (\App\Ark\Runtime\Database\SchemaPresence::hasColumn('appointments', 'service_truck_id')) {
+            $appointmentRelations[] = 'serviceTruck';
+        }
+
         $appointments = Appointment::query()
-            ->with(['customer', 'vehicle', 'advisor', 'technician', 'workstation', 'repairOrder'])
+            ->with($appointmentRelations)
             ->where('starts_at', '<', $rangeEnd->copy()->utc())
             ->where('ends_at', '>', $rangeStart->copy()->utc())
             ->whereNot('status', AppointmentStatus::Canceled)
@@ -102,11 +115,11 @@ final class SchedulingWorkspaceProjection
             }
         }
 
-        $chips = $this->buildDayLensChips($chipSource, $selectedLens);
+        $chips = $this->buildDayLensChips($chipSource, $selectedLens, $operationMode);
         $selectedChip = collect($chips)->firstWhere('selected', true) ?? $chips[0];
         $selectedLens = DayLens::parse((string) ($selectedChip['key'] ?? DayLens::KIND_AGENDA));
-        $visibleRangeCards = $selectedLens->filterCards($rangeCards);
-        $visibleDayCards = $selectedLens->filterCards($dayCards);
+        $visibleRangeCards = $selectedLens->filterCards($rangeCards, $operationMode);
+        $visibleDayCards = $selectedLens->filterCards($dayCards, $operationMode);
 
         $laneBundle = $isDay
             ? $this->laneRows($lanes, $visibleDayCards, 'day', $showEmptyLanes)
@@ -141,14 +154,23 @@ final class SchedulingWorkspaceProjection
             ),
             'lanes' => $lanes,
             'allocate' => $weekAllocate->value,
-            'allocate_options' => array_map(
+            'allocate_options' => array_values(array_map(
                 fn (WeekAllocate $option): array => [
                     'key' => $option->value,
                     'label' => $option->label(),
                     'selected' => $option === $weekAllocate,
                 ],
-                WeekAllocate::cases(),
-            ),
+                array_filter(
+                    WeekAllocate::cases(),
+                    function (WeekAllocate $option) use ($operationMode): bool {
+                        return match ($option) {
+                            WeekAllocate::Workstation => $operationMode->usesBays(),
+                            WeekAllocate::Truck => $operationMode->usesTrucks(),
+                            default => true,
+                        };
+                    },
+                ),
+            )),
             'lens' => $selectedLens->key(),
             'chips' => $chips,
             'focus_date' => $focusDate,
@@ -186,7 +208,7 @@ final class SchedulingWorkspaceProjection
      * @param  list<array<string, mixed>>  $cards
      * @return list<array{key: string, label: string, count: int, selected: bool}>
      */
-    private function buildDayLensChips(array $cards, DayLens $selected): array
+    private function buildDayLensChips(array $cards, DayLens $selected, \App\Ark\Operations\Scheduling\ServiceOperationMode $mode): array
     {
         $chips = [[
             'key' => DayLens::KIND_AGENDA,
@@ -195,7 +217,7 @@ final class SchedulingWorkspaceProjection
             'selected' => $selected->isAgenda(),
         ]];
 
-        $unassignedCount = count(DayLens::unassigned()->filterCards($cards));
+        $unassignedCount = count(DayLens::unassigned()->filterCards($cards, $mode));
         if ($unassignedCount > 0) {
             $chips[] = [
                 'key' => DayLens::KIND_UNASSIGNED,
@@ -209,6 +231,8 @@ final class SchedulingWorkspaceProjection
         $technicians = [];
         /** @var array<int, array{id: int, label: string, count: int}> $workstations */
         $workstations = [];
+        /** @var array<int, array{id: int, label: string, count: int}> $trucks */
+        $trucks = [];
 
         foreach ($cards as $card) {
             $techId = (int) ($card['technician_user_id'] ?? 0);
@@ -225,7 +249,7 @@ final class SchedulingWorkspaceProjection
             }
 
             $wsId = (int) ($card['workstation_id'] ?? 0);
-            if ($wsId > 0) {
+            if ($mode->usesBays() && $wsId > 0) {
                 if (! isset($workstations[$wsId])) {
                     $label = trim((string) ($card['workstation_label'] ?? ''));
                     $workstations[$wsId] = [
@@ -236,6 +260,19 @@ final class SchedulingWorkspaceProjection
                 }
                 $workstations[$wsId]['count']++;
             }
+
+            $truckId = (int) ($card['service_truck_id'] ?? 0);
+            if ($mode->usesTrucks() && $truckId > 0) {
+                if (! isset($trucks[$truckId])) {
+                    $label = trim((string) ($card['service_truck_name'] ?? ''));
+                    $trucks[$truckId] = [
+                        'id' => $truckId,
+                        'label' => $label !== '' ? $label : 'Truck '.$truckId,
+                        'count' => 0,
+                    ];
+                }
+                $trucks[$truckId]['count']++;
+            }
         }
 
         uasort(
@@ -244,6 +281,10 @@ final class SchedulingWorkspaceProjection
         );
         uasort(
             $workstations,
+            fn (array $a, array $b): int => strnatcasecmp($a['label'], $b['label']),
+        );
+        uasort(
+            $trucks,
             fn (array $a, array $b): int => strnatcasecmp($a['label'], $b['label']),
         );
 
@@ -269,6 +310,19 @@ final class SchedulingWorkspaceProjection
                 'key' => $key,
                 'label' => $workstation['label'],
                 'count' => $workstation['count'],
+                'selected' => $selected->key() === $key,
+            ];
+        }
+
+        foreach ($trucks as $truck) {
+            if ($truck['count'] < 1) {
+                continue;
+            }
+            $key = DayLens::truck($truck['id'])->key();
+            $chips[] = [
+                'key' => $key,
+                'label' => $truck['label'],
+                'count' => $truck['count'],
                 'selected' => $selected->key() === $key,
             ];
         }
@@ -588,6 +642,20 @@ final class SchedulingWorkspaceProjection
                 ])
                 ->values()
                 ->all(),
+            'trucks' => \App\Ark\Operations\Settings\ShopSettings::current()->serviceOperationMode()->usesTrucks()
+                && \App\Ark\Runtime\Database\SchemaPresence::hasTable('service_trucks')
+                ? \App\Ark\Operations\Scheduling\ServiceTruck::query()
+                    ->where('is_active', true)
+                    ->where('accepts_scheduled_work', true)
+                    ->orderBy('name')
+                    ->get()
+                    ->map(fn ($truck): array => [
+                        'id' => (int) $truck->id,
+                        'label' => (string) $truck->name,
+                    ])
+                    ->values()
+                    ->all()
+                : [],
         ];
     }
 
@@ -630,14 +698,18 @@ final class SchedulingWorkspaceProjection
                 $cards,
                 function (array $card) use ($mode, $resource): bool {
                     if ($resource['resource_id'] === null) {
-                        return $mode === WeekAllocate::Technician
-                            ? empty($card['technician_user_id'])
-                            : empty($card['workstation_id']);
+                        return match ($mode) {
+                            WeekAllocate::Technician => empty($card['technician_user_id']),
+                            WeekAllocate::Truck => empty($card['service_truck_id']),
+                            default => empty($card['workstation_id']),
+                        };
                     }
 
-                    return $mode === WeekAllocate::Technician
-                        ? (int) ($card['technician_user_id'] ?? 0) === $resource['resource_id']
-                        : (int) ($card['workstation_id'] ?? 0) === $resource['resource_id'];
+                    return match ($mode) {
+                        WeekAllocate::Technician => (int) ($card['technician_user_id'] ?? 0) === $resource['resource_id'],
+                        WeekAllocate::Truck => (int) ($card['service_truck_id'] ?? 0) === $resource['resource_id'],
+                        default => (int) ($card['workstation_id'] ?? 0) === $resource['resource_id'],
+                    };
                 },
             ));
 
@@ -683,7 +755,11 @@ final class SchedulingWorkspaceProjection
     private function allocationResources(WeekAllocate $mode): array
     {
         $resources = [[
-            'key' => $mode === WeekAllocate::Technician ? 'tech-none' : 'ws-none',
+            'key' => match ($mode) {
+                WeekAllocate::Technician => 'tech-none',
+                WeekAllocate::Truck => 'truck-none',
+                default => 'ws-none',
+            },
             'label' => 'Unassigned',
             'resource_id' => null,
         ]];
@@ -695,6 +771,24 @@ final class SchedulingWorkspaceProjection
                     'label' => (string) $technician->name,
                     'resource_id' => (int) $technician->id,
                 ];
+            }
+
+            return $resources;
+        }
+
+        if ($mode === WeekAllocate::Truck) {
+            if (\App\Ark\Runtime\Database\SchemaPresence::hasTable('service_trucks')) {
+                foreach (\App\Ark\Operations\Scheduling\ServiceTruck::query()
+                    ->where('is_active', true)
+                    ->where('accepts_scheduled_work', true)
+                    ->orderBy('name')
+                    ->get() as $truck) {
+                    $resources[] = [
+                        'key' => 'truck-'.$truck->id,
+                        'label' => (string) $truck->name,
+                        'resource_id' => (int) $truck->id,
+                    ];
+                }
             }
 
             return $resources;

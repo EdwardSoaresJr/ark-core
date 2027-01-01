@@ -49,11 +49,12 @@ test('the image build keeps the QZ Tray client the browser loads', function (): 
     }
 
     $helpers = (string) file_get_contents(resource_path('views/components/operations/print-helpers.blade.php'));
+    $helperScript = (string) file_get_contents(public_path('js/ark/print-helpers.js'));
 
     expect($helpers)->toContain("asset('vendor/qz/qz-tray.js')")
-        ->and($helpers)->toContain('setCertificatePromise')
-        ->and($helpers)->toContain('setSignaturePromise')
-        ->and($helpers)->toContain('operations.printing.qz.sign');
+        ->and($helpers)->toContain('operations.printing.qz.sign')
+        ->and($helperScript)->toContain('setCertificatePromise')
+        ->and($helperScript)->toContain('setSignaturePromise');
 
     $ignore = (string) file_get_contents(base_path('.dockerignore'));
     $lines = preg_split('/\R/', $ignore) ?: [];

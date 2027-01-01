@@ -54,6 +54,8 @@ final class RepairPortalInspectionController
 
         try {
             $bytes = $this->pdf->toPdfBytes($html);
+        } catch (\App\Ark\Operations\Documents\PdfGenerationBusy $exception) {
+            throw $exception;
         } catch (Throwable) {
             abort(503, 'Inspection PDF could not be generated.');
         }

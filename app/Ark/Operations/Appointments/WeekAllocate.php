@@ -10,6 +10,7 @@ enum WeekAllocate: string
     case Day = 'day';
     case Technician = 'technician';
     case Workstation = 'workstation';
+    case Truck = 'truck';
 
     public static function parse(?string $value): self
     {
@@ -22,6 +23,7 @@ enum WeekAllocate: string
             self::Day => 'By day',
             self::Technician => 'Technicians',
             self::Workstation => 'Bays',
+            self::Truck => 'Trucks',
         };
     }
 

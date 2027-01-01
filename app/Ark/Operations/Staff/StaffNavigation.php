@@ -62,6 +62,7 @@ final class StaffNavigation
                     self::item('workboard', 'Shop Board', 'layout-grid', route('operations.workboard'), ['operations.workboard'], $produces && ! $operates),
                     self::item('work-queues', 'Attention', 'list-check', route('operations.work.queue', WorkQueue::Tasks), ['operations.work.queue'], $operates),
                     self::item('schedule', 'Schedule', 'calendar', route('operations.appointments.index'), ['operations.appointments.*'], $operates && ShopSettings::current()->appointmentsEnabled()),
+                    self::item('check-in', 'Check In', 'check', route('operations.intake.create'), ['operations.check-in', 'operations.intake.*'], $can(ArkCapability::RepairOrdersManage)),
                     self::item('communications', 'Communications', 'message', $communicationsUrl, ['operations.communications.*'], $operates, liveCount: true),
                 ],
             ],
@@ -139,6 +140,83 @@ final class StaffNavigation
         }
 
         return app(StaffNavigationAugmentor::class)->augment($visible, $user, $request);
+    }
+
+    /**
+     * Phone bar destinations taken from the same visible staff navigation. More is always present and opens that menu.
+     *
+     * @param  list<array{label: ?string, items: list<array{key: string, label: string, url: string, icon: string, active: bool, live_count: bool}>}>  $sections
+     * @return list<array{key: string, label: string, url: ?string, icon: string, active: bool, count: int, menu: bool}>
+     */
+    public static function phoneBar(array $sections, int $inboxCount): array
+    {
+        $byKey = [];
+
+        foreach ($sections as $section) {
+            foreach ($section['items'] as $item) {
+                $byKey[$item['key']] = $item;
+            }
+        }
+
+        $items = [];
+
+        if (isset($byKey['dashboard'])) {
+            $items[] = self::phoneItem('dashboard', 'Dashboard', 'dashboard', $byKey['dashboard']);
+        }
+
+        $board = $byKey['job-board'] ?? $byKey['workboard'] ?? null;
+
+        if ($board !== null) {
+            $items[] = self::phoneItem('shop-board', 'Shop Board', 'car', $board);
+        }
+
+        if (isset($byKey['schedule'])) {
+            $items[] = self::phoneItem('schedule', 'Schedule', 'calendar', $byKey['schedule']);
+        }
+
+        if (isset($byKey['communications'])) {
+            $messages = self::phoneItem('messages', 'Inbox', 'mail', $byKey['communications']);
+            $messages['count'] = max(0, $inboxCount);
+            $items[] = $messages;
+        }
+
+        $primaryActive = false;
+
+        foreach ($items as $item) {
+            if ($item['active']) {
+                $primaryActive = true;
+                break;
+            }
+        }
+
+        $items[] = [
+            'key' => 'more',
+            'label' => 'More',
+            'url' => null,
+            'icon' => 'dots',
+            'active' => ! $primaryActive,
+            'count' => 0,
+            'menu' => true,
+        ];
+
+        return $items;
+    }
+
+    /**
+     * @param  array{url: string, active: bool}  $source
+     * @return array{key: string, label: string, url: string, icon: string, active: bool, count: int, menu: bool}
+     */
+    private static function phoneItem(string $key, string $label, string $icon, array $source): array
+    {
+        return [
+            'key' => $key,
+            'label' => $label,
+            'url' => $source['url'],
+            'icon' => $icon,
+            'active' => $source['active'],
+            'count' => 0,
+            'menu' => false,
+        ];
     }
 
     /**

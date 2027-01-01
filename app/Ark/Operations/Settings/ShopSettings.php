@@ -182,6 +182,8 @@ use InvalidArgumentException;
     'google_maps_url',
     'learn_training_gate_enabled',
     'appointments_enabled',
+    'service_operation_mode',
+    'service_travel_buffer_minutes',
     'shop_memory',
     'inspection_comparison',
     'inspection_lifecycle_policy',
@@ -529,6 +531,7 @@ TEXT;
         'shop_excellence_targets' => 'array',
         'learn_training_gate_enabled' => 'boolean',
         'appointments_enabled' => 'boolean',
+        'service_travel_buffer_minutes' => 'integer',
         'shop_memory' => 'array',
         'inspection_comparison' => 'array',
         'appointment_slot_minutes' => 'integer',
@@ -820,6 +823,8 @@ TEXT;
             'parts_catalog_links' => null,
             'parts_catalog_button_colors' => null,
             'appointments_enabled' => false,
+            'service_operation_mode' => 'shop',
+            'service_travel_buffer_minutes' => 0,
             'shop_memory' => \App\Ark\ShopMemory\ShopMemoryProviderCatalog::defaultSettings(),
             'appointment_slot_minutes' => 30,
             'appointment_capacity_basis' => AppointmentCapacityBasis::LimitingResource->value,
@@ -872,6 +877,19 @@ TEXT;
     public function appointmentsEnabled(): bool
     {
         return (bool) $this->appointments_enabled;
+    }
+
+    public function serviceOperationMode(): \App\Ark\Operations\Scheduling\ServiceOperationMode
+    {
+        $value = is_string($this->service_operation_mode) ? $this->service_operation_mode : 'shop';
+
+        return \App\Ark\Operations\Scheduling\ServiceOperationMode::tryFrom($value)
+            ?? \App\Ark\Operations\Scheduling\ServiceOperationMode::Shop;
+    }
+
+    public function travelBufferMinutes(): int
+    {
+        return max(0, (int) ($this->service_travel_buffer_minutes ?? 0));
     }
 
     public function appointmentSlotMinutes(): int

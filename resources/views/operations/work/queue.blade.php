@@ -36,6 +36,59 @@
     $queueDescription = $work_queue === \App\Ark\Operations\Work\WorkQueue::FollowUps && filled($followUpSubtitle)
         ? $followUpSubtitle
         : $work_queue->description();
+
+    $attentionScope = request()->query('scope') === 'mine' ? 'mine' : 'shop';
+    $attentionSelectedId = request()->integer('item') ?: null;
+    $attentionBuckets = ['overdue', 'today', 'tomorrow', 'upcoming'];
+
+    $filterAttentionGroups = function (array $groups) use ($attentionScope, $attentionBuckets): array {
+        if ($attentionScope !== 'mine') {
+            return $groups;
+        }
+
+        $filtered = $groups;
+        $total = 0;
+        foreach ($attentionBuckets as $bucket) {
+            $rows = array_values(array_filter(
+                $groups[$bucket] ?? [],
+                fn ($row) => ! empty($row['is_mine']),
+            ));
+            $filtered[$bucket] = $rows;
+            $total += count($rows);
+        }
+        $filtered['total_count'] = $total;
+
+        return $filtered;
+    };
+
+    $findAttentionItem = function (array $groups, ?int $selectedId) use ($attentionBuckets): ?array {
+        $first = null;
+        foreach ($attentionBuckets as $bucket) {
+            foreach ($groups[$bucket] ?? [] as $row) {
+                $first ??= $row;
+                if ($selectedId !== null && (int) ($row['id'] ?? 0) === $selectedId) {
+                    return $row;
+                }
+            }
+        }
+
+        return $selectedId === null ? $first : null;
+    };
+
+    $attentionGroups = match ($work_queue) {
+        \App\Ark\Operations\Work\WorkQueue::Tasks => $filterAttentionGroups($tasks ?? []),
+        \App\Ark\Operations\Work\WorkQueue::FollowUps => $filterAttentionGroups($follow_ups ?? []),
+        default => [],
+    };
+    $attentionSelected = in_array($work_queue, [\App\Ark\Operations\Work\WorkQueue::Tasks, \App\Ark\Operations\Work\WorkQueue::FollowUps], true)
+        ? $findAttentionItem($attentionGroups, $attentionSelectedId)
+        : null;
+    if ($attentionSelected !== null) {
+        $attentionSelectedId = (int) $attentionSelected['id'];
+    }
+
+    $tasksForList = $work_queue === \App\Ark\Operations\Work\WorkQueue::Tasks ? $attentionGroups : ($tasks ?? []);
+    $followUpsForList = $work_queue === \App\Ark\Operations\Work\WorkQueue::FollowUps ? $attentionGroups : ($follow_ups ?? []);
 @endphp
 
 @php
@@ -48,7 +101,7 @@
     };
 @endphp
 
-<x-operations.app :title="$work_queue->label()" ui="tabler">
+<x-operations.app :title="'Attention · '.$work_queue->label()" ui="tabler">
     <x-tabler.page
         layout="fluid"
         :title="$work_queue->label()"
@@ -66,7 +119,12 @@
             @endif
         </x-slot:actions>
 
-        <div class="d-flex flex-column gap-3" data-work-queue="{{ $work_queue->value }}">
+        <div class="ark-attention" data-ark-attention data-work-queue="{{ $work_queue->value }}">
+            @include('operations.work.partials.attention-header', [
+                'attentionScope' => $attentionScope,
+                'attentionSelectedId' => $attentionSelectedId,
+            ])
+
             @php
                 $queueSwitcher = [
                     [\App\Ark\Operations\Work\WorkQueue::Tasks, $taskBandCount],
@@ -96,24 +154,44 @@
 
             @switch($work_queue)
                 @case(\App\Ark\Operations\Work\WorkQueue::Tasks)
-                    <div class="card">
-                        <div class="card-status-top bg-{{ $queueToneColor }}"></div>
-                        @include('operations.work.partials.queue-tasks-body')
+                    <div class="ark-attention-split">
+                        <div class="card" data-attention-list>
+                            <div class="card-status-top bg-{{ $queueToneColor }}"></div>
+                            <div class="card-header">
+                                <h2 class="card-title">Advisor task center</h2>
+                            </div>
+                            @include('operations.work.partials.queue-tasks-body', [
+                                'tasks' => $tasksForList,
+                                'attentionScope' => $attentionScope,
+                                'attentionSelectedId' => $attentionSelectedId,
+                            ])
+                        </div>
+                        @include('operations.work.partials.attention-detail', ['attentionSelected' => $attentionSelected])
                     </div>
                     @break
 
                 @case(\App\Ark\Operations\Work\WorkQueue::FollowUps)
-                    <div class="card">
-                        <div class="card-status-top bg-{{ $queueToneColor }}"></div>
-                        @if ($followUpOverdueCount > 0)
-                            <div class="card-body py-2 small fw-bold text-danger border-bottom">
-                                {{ $followUpOverdueCount }} overdue follow-up{{ $followUpOverdueCount === 1 ? '' : 's' }}
-                                @if (filled($followUpOverdueOpportunity))
-                                    · {{ $followUpOverdueOpportunity }} opportunity
-                                @endif
+                    <div class="ark-attention-split">
+                        <div class="card" data-attention-list>
+                            <div class="card-status-top bg-{{ $queueToneColor }}"></div>
+                            <div class="card-header">
+                                <h2 class="card-title">Advisor task center</h2>
                             </div>
-                        @endif
-                        @include('operations.work.partials.queue-follow-ups-body')
+                            @if ($followUpOverdueCount > 0)
+                                <div class="card-body py-2 small fw-bold text-danger border-bottom">
+                                    {{ $followUpOverdueCount }} overdue follow-up{{ $followUpOverdueCount === 1 ? '' : 's' }}
+                                    @if (filled($followUpOverdueOpportunity))
+                                        · {{ $followUpOverdueOpportunity }} opportunity
+                                    @endif
+                                </div>
+                            @endif
+                            @include('operations.work.partials.queue-follow-ups-body', [
+                                'follow_ups' => $followUpsForList,
+                                'attentionScope' => $attentionScope,
+                                'attentionSelectedId' => $attentionSelectedId,
+                            ])
+                        </div>
+                        @include('operations.work.partials.attention-detail', ['attentionSelected' => $attentionSelected])
                     </div>
                     @break
 

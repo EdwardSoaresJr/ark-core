@@ -33,7 +33,7 @@ final class ApplyWorkTemplateController
         $repairOrder->ensureOpenForEditing();
 
         $idempotencyKey = WorksheetMutationIdempotency::keyFrom($request);
-        $replay = $this->replay($repairOrder, $idempotencyKey);
+        $replay = $this->replay($repairOrder, $idempotencyKey, $request);
         if ($replay instanceof RedirectResponse) {
             return $replay;
         }
@@ -43,7 +43,7 @@ final class ApplyWorkTemplateController
         $request->request->remove(RepairOrderConcurrency::FIELD);
         $concurrency->guard($request, $repairOrder);
 
-        $replay = $this->replay($repairOrder, $idempotencyKey);
+        $replay = $this->replay($repairOrder, $idempotencyKey, $request);
         if ($replay instanceof RedirectResponse) {
             return $replay;
         }
@@ -77,6 +77,7 @@ final class ApplyWorkTemplateController
             'recommendation_intent' => ['nullable', Rule::enum(RecommendationIntent::class)],
             'recommendation_posture' => ['nullable', Rule::in(['must_do', 'should_do', 'could_do', 'information_only'])],
             WorksheetMutationIdempotency::FIELD => ['nullable', 'string', 'max:80'],
+            'return_to' => ['nullable', 'in:job'],
         ]);
 
         $template = WorkTemplate::query()->findOrFail($data['work_template_id']);
@@ -146,13 +147,19 @@ final class ApplyWorkTemplateController
             'work_group_id' => $result['work_group']->id,
         ]);
 
+        if (($data['return_to'] ?? null) === 'job') {
+            return redirect()
+                ->route('operations.repair-orders.jobs.show', [$repairOrder, $result['concern']])
+                ->with('status', self::statusMessage($result));
+        }
+
         return redirect()
             ->route('operations.repair-orders.show', $repairOrder)
             ->withFragment('repair-action-'.$result['work_group']->id)
             ->with('status', self::statusMessage($result));
     }
 
-    private function replay(RepairOrder $repairOrder, ?string $idempotencyKey): ?RedirectResponse
+    private function replay(RepairOrder $repairOrder, ?string $idempotencyKey, Request $request): ?RedirectResponse
     {
         $cached = WorksheetMutationIdempotency::recall($repairOrder, 'work_template.apply', $idempotencyKey);
         if (! is_array($cached) || ! isset($cached['work_group_id'])) {
@@ -175,6 +182,12 @@ final class ApplyWorkTemplateController
         $concern = $concernQuery->first();
         if (! $concern instanceof RepairOrderConcern || (int) $concern->repair_order_id !== (int) $repairOrder->id) {
             return null;
+        }
+
+        if ($request->input('return_to') === 'job') {
+            return redirect()
+                ->route('operations.repair-orders.jobs.show', [$repairOrder, $concern])
+                ->with('status', 'Canned job added.');
         }
 
         return redirect()

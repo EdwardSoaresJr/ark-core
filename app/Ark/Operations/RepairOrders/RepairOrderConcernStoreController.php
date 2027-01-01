@@ -35,6 +35,12 @@ class RepairOrderConcernStoreController
                 ->first();
 
             if ($existing !== null) {
+                if ($request->input('return_to') === 'job') {
+                    return redirect()
+                        ->route('operations.repair-orders.jobs.show', [$repairOrder, $existing])
+                        ->with('status', 'Saved');
+                }
+
                 return redirect()
                     ->route('operations.repair-orders.show', $repairOrder)
                     ->withFragment('concern-'.$existing->id)
@@ -55,6 +61,7 @@ class RepairOrderConcernStoreController
             'recommendation' => ['nullable', 'string'],
             'recommendation_intent' => ['nullable', Rule::enum(RecommendationIntent::class)],
             WorksheetMutationIdempotency::FIELD => ['nullable', 'string', 'max:80'],
+            'return_to' => ['nullable', 'in:job'],
         ]);
 
         $observedSummary = RepairOrderFreeText::normalize($data['observed_summary'] ?? $data['summary']);
@@ -84,7 +91,8 @@ class RepairOrderConcernStoreController
             ),
         ];
 
-        unset($data['observed_summary'], $data['scope_entry_concept_id']);
+        $returnTo = $data['return_to'] ?? null;
+        unset($data['observed_summary'], $data['scope_entry_concept_id'], $data['return_to'], $data[WorksheetMutationIdempotency::FIELD]);
 
         $repairOrder->loadMissing('customer');
 
@@ -126,6 +134,12 @@ class RepairOrderConcernStoreController
         WorksheetMutationIdempotency::remember($repairOrder, 'concern.store', $idempotencyKey, [
             'concern_id' => $concern->id,
         ]);
+
+        if ($returnTo === 'job') {
+            return redirect()
+                ->route('operations.repair-orders.jobs.show', [$repairOrder, $concern])
+                ->with('status', 'Saved');
+        }
 
         return redirect()
             ->route('operations.repair-orders.show', $repairOrder)

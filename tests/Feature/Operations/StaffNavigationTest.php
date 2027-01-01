@@ -97,7 +97,7 @@ test('each role sees its destinations in order', function (callable $makeUser, a
 })->with([
     'admin' => [fn () => User::factory()->create()->assignRole(ArkRole::Admin->value), [
         '' => ['dashboard', 'time-clock'],
-        'Operations' => ['job-board', 'work-queues', 'schedule', 'communications'],
+        'Operations' => ['job-board', 'work-queues', 'schedule', 'check-in', 'communications'],
         'Records' => ['repair-orders', 'canned-jobs', 'vehicles', 'customers', 'contacts'],
         'Financials' => ['accounts-receivable'],
         'Business' => ['cockpit', 'reports', 'day-review', 'tech-production'],
@@ -105,7 +105,7 @@ test('each role sees its destinations in order', function (callable $makeUser, a
     ]],
     'advisor' => [fn () => User::factory()->create()->assignRole(ArkRole::Advisor->value), [
         '' => ['dashboard', 'time-clock'],
-        'Operations' => ['job-board', 'work-queues', 'schedule', 'communications'],
+        'Operations' => ['job-board', 'work-queues', 'schedule', 'check-in', 'communications'],
         'Records' => ['repair-orders', 'canned-jobs', 'vehicles', 'customers', 'contacts'],
         'Financials' => ['accounts-receivable'],
         'Business' => ['cockpit', 'reports'],
@@ -160,7 +160,7 @@ test('schedule follows the appointments setting', function (): void {
     ShopSettings::current()->update(['appointments_enabled' => false]);
     ShopSettings::forgetCurrent();
 
-    expect(navigationKeys($advisor)['Operations'])->toBe(['job-board', 'work-queues', 'communications']);
+    expect(navigationKeys($advisor)['Operations'])->toBe(['job-board', 'work-queues', 'check-in', 'communications']);
 });
 
 test('the destination for the current route is the only active one', function (string $url, string $activeKey): void {
@@ -280,7 +280,7 @@ test('standalone Core uses the null navigation augmentor by default', function (
 
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
 
-    expect(navigationKeys($advisor)['Operations'])->toBe(['job-board', 'work-queues', 'schedule', 'communications']);
+    expect(navigationKeys($advisor)['Operations'])->toBe(['job-board', 'work-queues', 'schedule', 'check-in', 'communications']);
 });
 
 test('a request-scoped augmentor can insert destinations without Core learning their meaning', function (): void {
@@ -321,7 +321,7 @@ test('a request-scoped augmentor can insert destinations without Core learning t
     $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
 
     expect(navigationKeys($advisor)['Operations'])
-        ->toBe(['job-board', 'work-queues', 'schedule', 'my-day', 'communications']);
+        ->toBe(['job-board', 'work-queues', 'schedule', 'my-day', 'check-in', 'communications']);
 });
 
 test('advisors and technicians see the repair order board under one name', function (): void {
@@ -343,4 +343,31 @@ test('advisors and technicians see the repair order board under one name', funct
         ->and($technician['workboard'])->toBe('Shop Board')
         ->and($technician)->not->toHaveKey('work-queues')
         ->and($advisor['work-queues'])->toBe('Attention');
+});
+
+test('the phone bar keeps permitted destinations and the inbox count', function (): void {
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $technician = User::factory()->create()->assignRole(ArkRole::Technician->value);
+
+    $advisorBar = StaffNavigation::phoneBar(
+        StaffNavigation::sections($advisor, requestFor(route('operations.today')), 'https://shop.test/inbox'),
+        5,
+    );
+    $technicianBar = StaffNavigation::phoneBar(
+        StaffNavigation::sections($technician, requestFor(route('operations.settings.shop.edit')), 'https://shop.test/inbox'),
+        5,
+    );
+
+    expect(array_column($advisorBar, 'label'))->toBe(['Dashboard', 'Shop Board', 'Schedule', 'Inbox', 'More'])
+        ->and($advisorBar[0]['active'])->toBeTrue()
+        ->and($advisorBar[3]['count'])->toBe(5)
+        ->and(array_column($technicianBar, 'label'))->toBe(['Dashboard', 'Shop Board', 'More'])
+        ->and($technicianBar[2]['active'])->toBeTrue();
+
+    $this->actingAs($advisor);
+    $html = Blade::render('<x-operations.app ui="tabler">body</x-operations.app>');
+
+    expect($html)->toContain('data-ark-phone-bar')
+        ->toContain('>Dashboard</span>')
+        ->toContain('>More</span>');
 });

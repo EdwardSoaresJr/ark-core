@@ -85,6 +85,10 @@ final class JobBoardListPageBuilder
         $kanbanColumns = $this->kanbanColumns($kanbanPlan, $laneMeta, $rowsByRepairOrderId, $request);
 
         $view = JobBoardLayout::tryParse(is_string($request->query('view')) ? (string) $request->query('view') : null);
+        $searchMatched = $byLane->flatten(1)
+            ->filter(fn (RepairOrder $repairOrder): bool => $this->matchesSearch($repairOrder, $query))
+            ->values();
+        $phoneUserId = (string) ($request->user()?->id ?? '');
 
         return new JobBoardListPage(
             repairOrders: $repairOrders,
@@ -107,6 +111,12 @@ final class JobBoardListPageBuilder
             view: $view?->value,
             focusKey: $focusKey,
             focusLimit: $focusLimit,
+            myJobsCount: $phoneUserId === ''
+                ? 0
+                : $searchMatched
+                    ->filter(fn (RepairOrder $repairOrder): bool => $this->matchesTech($repairOrder, $phoneUserId))
+                    ->count(),
+            searchFilteredTotal: $searchMatched->count(),
         );
     }
 

@@ -21,10 +21,12 @@ class AppointmentAssignController
         $validated = $request->validate([
             'technician_user_id' => ['nullable', 'integer', 'exists:users,id'],
             'workstation_id' => ['nullable', 'integer', 'exists:workstations,id'],
+            'service_truck_id' => ['nullable', 'integer', 'exists:service_trucks,id'],
             'day' => ['nullable', 'date'],
             'view' => ['nullable', 'string'],
             'allocate' => ['nullable', 'string'],
             'lens' => ['nullable', 'string'],
+            'return' => ['nullable', 'string'],
         ]);
 
         $technicianUserId = array_key_exists('technician_user_id', $validated)
@@ -35,12 +37,23 @@ class AppointmentAssignController
             ? (isset($validated['workstation_id']) ? (int) $validated['workstation_id'] : null)
             : ($appointment->workstation_id !== null ? (int) $appointment->workstation_id : null);
 
+        $serviceTruckId = array_key_exists('service_truck_id', $validated)
+            ? (isset($validated['service_truck_id']) ? (int) $validated['service_truck_id'] : null)
+            : ($appointment->service_truck_id !== null ? (int) $appointment->service_truck_id : null);
+
         try {
-            $data = app(AppointmentScheduleGuard::class)->assertAssignmentChange(
-                $appointment,
-                $technicianUserId,
-                $workstationId,
-            );
+            $data = \Illuminate\Support\Facades\DB::transaction(function () use ($appointment, $technicianUserId, $workstationId, $serviceTruckId): array {
+                if ($serviceTruckId !== null) {
+                    \App\Ark\Operations\Scheduling\ServiceTruck::query()->whereKey($serviceTruckId)->lockForUpdate()->first();
+                }
+
+                return app(AppointmentScheduleGuard::class)->assertAssignmentChange(
+                    $appointment,
+                    $technicianUserId,
+                    $workstationId,
+                    $serviceTruckId,
+                );
+            });
         } catch (ValidationException $exception) {
             return redirect()
                 ->back()
@@ -53,20 +66,23 @@ class AppointmentAssignController
         $appointment->fill([
             'technician_user_id' => $data['technician_user_id'],
             'workstation_id' => $data['workstation_id'],
+            'service_truck_id' => $data['service_truck_id'],
         ])->save();
 
         $redirectDay = filled($validated['day'] ?? null)
             ? (string) $validated['day']
             : $appointment->starts_at?->toDateString();
 
-        $redirect = redirect()
-            ->route('operations.appointments.index', array_filter([
-                'day' => $redirectDay,
-                'view' => filled($validated['view'] ?? null) ? (string) $validated['view'] : 'week',
-                'allocate' => filled($validated['allocate'] ?? null) ? (string) $validated['allocate'] : null,
-                'lens' => filled($validated['lens'] ?? null) ? (string) $validated['lens'] : null,
-            ]))
-            ->with('status', 'Assignment updated.');
+        $redirect = ($validated['return'] ?? null) === 'today'
+            ? redirect()->route('operations.today')->with('status', 'Assignment updated.')
+            : redirect()
+                ->route('operations.appointments.index', array_filter([
+                    'day' => $redirectDay,
+                    'view' => filled($validated['view'] ?? null) ? (string) $validated['view'] : 'week',
+                    'allocate' => filled($validated['allocate'] ?? null) ? (string) $validated['allocate'] : null,
+                    'lens' => filled($validated['lens'] ?? null) ? (string) $validated['lens'] : null,
+                ]))
+                ->with('status', 'Assignment updated.');
 
         if ($warnings !== []) {
             $redirect->with('schedule_warnings', $warnings);

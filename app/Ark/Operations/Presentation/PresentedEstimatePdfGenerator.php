@@ -38,6 +38,8 @@ final class PresentedEstimatePdfGenerator
         if (! $document instanceof EstimateDocument) {
             try {
                 $document = $this->documents->createOrRefresh($repairOrder, $revision->presentedBy);
+            } catch (\App\Ark\Operations\Documents\PdfGenerationBusy $exception) {
+                throw $exception;
             } catch (Throwable) {
                 return null;
             }
@@ -78,6 +80,10 @@ final class PresentedEstimatePdfGenerator
             $revision->forceFill(['pdf_path' => $path])->save();
 
             return $path;
+        } catch (\App\Ark\Operations\Documents\PdfGenerationBusy $exception) {
+            $this->restoreLivingDocument($document, $original, $livingPath, $livingBytes, null);
+
+            throw $exception;
         } catch (Throwable) {
             $this->restoreLivingDocument($document, $original, $livingPath, $livingBytes, null);
 

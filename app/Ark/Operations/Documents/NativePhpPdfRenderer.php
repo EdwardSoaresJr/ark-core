@@ -23,6 +23,11 @@ class NativePhpPdfRenderer implements PdfRenderer
 
     public function renderEstimate(EstimateDocument $document): string
     {
+        return PdfGenerationGate::run(fn (): string => $this->renderEstimateNow($document));
+    }
+
+    private function renderEstimateNow(EstimateDocument $document): string
+    {
         if (! class_exists(Mpdf::class)) {
             throw new PdfRuntimeUnavailable('Native PHP PDF engine (mPDF) is not installed.');
         }

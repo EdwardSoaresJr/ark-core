@@ -160,6 +160,14 @@ return Application::configure(basePath: dirname(__DIR__))
             return $exception->render($request);
         });
 
+        $exceptions->render(function (\App\Ark\Operations\Documents\PdfGenerationBusy $exception, Request $request) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $exception->getMessage()], 503, ['Retry-After' => '3']);
+            }
+
+            return response($exception->getMessage(), 503, ['Retry-After' => '3']);
+        });
+
         $exceptions->render(function (AuthorizationException $exception, Request $request) {
             return SettingsAuthorizationFailureResponse::for($request);
         });

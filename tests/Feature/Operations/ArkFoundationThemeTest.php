@@ -1,0 +1,64 @@
+<?php
+
+use App\Ark\Operations\Workstations\WorkstationPresence;
+use Database\Seeders\ArkAuthorizationSeeder;
+use Illuminate\Foundation\Vite;
+use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\HtmlString;
+
+beforeEach(function (): void {
+    $this->seed(ArkAuthorizationSeeder::class);
+    session([WorkstationPresence::SESSION_BIND_DISMISSED => true]);
+
+    $this->app->instance(Vite::class, new class extends Vite
+    {
+        public function __invoke($entrypoints, $buildDirectory = null)
+        {
+            return new HtmlString('<!-- vite: '.implode(',', (array) $entrypoints).' -->');
+        }
+    });
+});
+
+test('staff pages render the shared ARK foundation shell', function (): void {
+    $this->actingAs(actingAsLearnCurrentAdvisor())
+        ->get(route('operations.customers.search'))
+        ->assertOk()
+        ->assertSee('data-ark-foundation', false)
+        ->assertSee('navbar navbar-vertical', false)
+        ->assertSee('Search customers, vehicles or ROs...', false)
+        ->assertSee('class="page-title">Customers</h2>', false);
+});
+
+test('the shared foundation theme applies mockup tokens beyond the dashboard', function (): void {
+    $css = (string) file_get_contents(resource_path('css/ark-theme.css'));
+
+    expect($css)
+        ->toContain('--ark-sidebar: #101014;')
+        ->toContain('--ark-canvas: #eaf2fc;')
+        ->toContain('--ark-primary: #00747c;')
+        ->toContain('[data-ark-foundation].page,')
+        ->toContain('[data-ark-foundation] .btn-primary {')
+        ->toContain('[data-ark-foundation] .table thead th {')
+        ->toContain('[data-ark-foundation] .form-control,')
+        ->toContain('[data-ark-foundation] .ark-loading {')
+        ->toContain('[data-ark-foundation] .ark-field {')
+        ->toContain('body:has(.ark-shop-dashboard) #stancl-setup-prompt {');
+});
+
+test('foundation loading, field, and empty-state components keep labels and validation text', function (): void {
+    $loading = Blade::render('<x-tabler.loading-state label="Loading customers" />');
+    $field = Blade::render('<x-tabler.field name="phone" label="Phone" error="Enter a phone number."><input id="phone" class="form-control is-invalid"></x-tabler.field>');
+    $empty = Blade::render('<x-tabler.empty-state icon="users">No customers match this search.</x-tabler.empty-state>');
+
+    expect($loading)
+        ->toContain('ark-loading')
+        ->toContain('Loading customers')
+        ->toContain('role="status"')
+        ->and($field)
+        ->toContain('Phone')
+        ->toContain('Enter a phone number.')
+        ->toContain('ark-field__error')
+        ->and($empty)
+        ->toContain('ark-empty')
+        ->toContain('No customers match this search.');
+});

@@ -21,6 +21,8 @@ class RepairOrderLineDestroyController
         abort_unless($line->repair_order_id === $repairOrder->id, 404);
         $repairOrder->ensureOpenForEditing();
         $concurrency->guard($request, $repairOrder);
+        $concernId = $line->repair_order_concern_id;
+        $returnToJob = $request->input('return_to') === 'job' && $concernId;
 
         $maintenance = MaintenanceService::query()
             ->where('repair_order_line_id', $line->id)
@@ -28,6 +30,12 @@ class RepairOrderLineDestroyController
 
         if ($maintenance !== null && ! $maintenance->hasConfirmedEvent()) {
             $cancelEngineOil->handle($maintenance, $request->user());
+
+            if ($returnToJob) {
+                return redirect()
+                    ->route('operations.repair-orders.jobs.show', [$repairOrder, $concernId])
+                    ->with('status', 'Engine oil service removed.');
+            }
 
             return redirect()
                 ->route('operations.repair-orders.show', $repairOrder)
@@ -42,6 +50,12 @@ class RepairOrderLineDestroyController
             return redirect()
                 ->back()
                 ->withErrors(['line' => $exception->getMessage()]);
+        }
+
+        if ($returnToJob) {
+            return redirect()
+                ->route('operations.repair-orders.jobs.show', [$repairOrder, $concernId])
+                ->with('status', 'Saved');
         }
 
         return redirect()

@@ -11,12 +11,18 @@
     $label = data_get($snapshot, 'pdf_document_label', $document->isInvoice() ? 'Invoice' : 'Estimate');
     $roNumber = data_get($repairOrder, 'repair_order_id', data_get($repairOrder, 'number', data_get($repairOrder, 'id', '—')));
     $prepared = data_get($snapshot, 'generated_at_display')
+        ?: data_get($repairOrder, 'created_at_display')
         ?: data_get($repairOrder, 'created_at')
         ?: data_get($snapshot, 'generated_at');
     if ($prepared instanceof \DateTimeInterface) {
-        $prepared = $prepared->format('M j, Y');
+        $prepared = $prepared->timezone(config('app.display_timezone'))->format('M j, Y g:i A');
+    } elseif (is_string($prepared) && preg_match('/^\d{4}-\d{2}-\d{2}T/', $prepared) === 1) {
+        $prepared = \Illuminate\Support\Carbon::parse($prepared)
+            ->timezone(config('app.display_timezone'))
+            ->format('M j, Y g:i A');
     }
     $prepared = is_string($prepared) ? $prepared : '';
+    $footerPresenter = app(\App\Ark\Operations\Documents\DocumentFooterPresenter::class);
     $address = trim(implode(', ', array_filter([
         data_get($shop, 'address_line_1'),
         data_get($shop, 'address_line_2'),
@@ -192,6 +198,7 @@
             @foreach ([
                 'Deposits applied' => data_get($financial, 'deposits_applied', data_get($financial, 'deposits_applied_cents')),
                 'Payments applied' => data_get($financial, 'payments_applied', data_get($financial, 'payments_applied_cents')),
+                'Refunds applied' => (($financial['refunds_applied_cents'] ?? 0) > 0) ? data_get($financial, 'refunds_applied') : null,
                 'Credits applied' => data_get($financial, 'credits_applied', data_get($financial, 'credits_applied_cents')),
                 'Adjustments' => data_get($financial, 'adjustments', data_get($financial, 'adjustments_cents')),
                 'Write-offs' => data_get($financial, 'write_offs', data_get($financial, 'write_offs_cents')),
@@ -221,7 +228,11 @@
             $authorization = [$authorization];
         }
         $important = data_get($footer, 'important_information', []);
+        $importantDisclosure = is_array($important)
+            ? $footerPresenter->pdfImportantInformationDisclosure($important)
+            : null;
         $concernTerms = data_get($footer, 'concern_terms', data_get($snapshot, 'documents.concern_terms', []));
+        $repairPortal = $snapshot['repair_portal'] ?? null;
     @endphp
 
     @if (is_array($authorization) && $authorization !== [])
@@ -233,7 +244,12 @@
         </div>
     @endif
 
-    @if (is_array($important) && $important !== [])
+    @if (filled($importantDisclosure))
+        <div class="footer-block">
+            <strong>Important information</strong>
+            <p>{{ $importantDisclosure }}</p>
+        </div>
+    @elseif (is_array($important) && $important !== [])
         <div class="footer-block">
             <strong>Important information</strong>
             @foreach ($important as $line)
@@ -246,12 +262,34 @@
         <div class="footer-block">
             <strong>Warranty &amp; terms</strong>
             @foreach ($concernTerms as $term)
-                <p>
-                    <strong>{{ data_get($term, 'billing_class_name', data_get($term, 'concern_summary', 'Terms')) }}</strong>
-                    {{ data_get($term, 'warranty.summary', data_get($term, 'terms', '')) }}
-                    {{ data_get($term, 'warranty.third_party_disclaimer', '') }}
-                </p>
+                @php
+                    $heading = trim((string) data_get($term, 'heading', data_get($term, 'billing_class_name', data_get($term, 'concern_summary', ''))));
+                    $disclosure = $footerPresenter->pdfImportantInformationDisclosure((array) data_get($term, 'bullets', []));
+                    if (! filled($disclosure)) {
+                        $disclosure = trim(implode(' ', array_filter([
+                            data_get($term, 'warranty.summary'),
+                            data_get($term, 'terms'),
+                            data_get($term, 'warranty.third_party_disclaimer'),
+                        ])));
+                    }
+                @endphp
+                @if ($heading !== '' || filled($disclosure))
+                    <p>
+                        @if ($heading !== '')<strong>{{ $heading }}:</strong>@endif
+                        {{ $disclosure }}
+                    </p>
+                @endif
             @endforeach
+        </div>
+    @endif
+
+    @if (is_array($repairPortal) && filled($repairPortal['qr_data_uri'] ?? null))
+        <div class="footer-block">
+            <img src="{{ $repairPortal['qr_data_uri'] }}" alt="Vehicle portal QR" width="64" height="64">
+            <p><strong>{{ trim((string) ($repairPortal['headline'] ?? 'Vehicle Portal')) }}</strong></p>
+            @if (filled($repairPortal['callout'] ?? null))
+                <p>{{ $repairPortal['callout'] }}</p>
+            @endif
         </div>
     @endif
 </body>

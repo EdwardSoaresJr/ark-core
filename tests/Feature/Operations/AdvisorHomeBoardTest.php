@@ -392,7 +392,10 @@ test('home card anchors RO number upper left before vehicle and customer', funct
     $commsUrl = $customerHubUrl.'?compose=text#customer-communication';
     $html = $response->getContent();
     $cardStart = strpos($html, 'id="ops-card-ro-'.$repairOrder->repair_order_id.'"');
-    $cardHtml = $cardStart === false ? '' : substr($html, $cardStart, 8000);
+    $phoneCardStart = $cardStart === false ? false : strpos($html, 'data-job-board-phone-card', $cardStart);
+    $cardHtml = $cardStart === false
+        ? ''
+        : substr($html, $cardStart, $phoneCardStart === false ? 8000 : $phoneCardStart - $cardStart);
     $roPos = strpos($cardHtml, 'data-job-card-ro');
     $vehiclePos = strpos($cardHtml, 'data-job-card-vehicle');
     $customerPos = strpos($cardHtml, 'data-job-card-customer');

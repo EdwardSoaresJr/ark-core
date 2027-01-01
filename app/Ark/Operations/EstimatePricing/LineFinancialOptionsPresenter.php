@@ -72,15 +72,8 @@ final class LineFinancialOptionsPresenter
             $inheritedTaxLabel = $this->describeTreatment($concernTreatment, $settings, $profile);
         }
 
-        foreach (ShopTaxCatalog::profilesFromShopSettings($settings) as $group) {
-            if (! ($group['is_active'] ?? true)) {
-                continue;
-            }
-            $rate = ShopTaxCatalog::combinedRate($group);
-            $taxOptions[] = [
-                'value' => 'group:'.(string) $group['key'],
-                'label' => (string) $group['name'].' — '.$rate.'%',
-            ];
+        foreach ($this->taxGroupOptions($settings) as $groupOption) {
+            $taxOptions[] = $groupOption;
         }
 
         $taxOptions[] = ['value' => 'non_taxable', 'label' => 'Non-taxable — 0.00%'];
@@ -177,12 +170,48 @@ final class LineFinancialOptionsPresenter
             'selected_fee_value' => $selectedFee,
             'preview_tax_cents' => $previewTax,
             'breakdown' => $breakdown,
-            'jurisdictions' => ShopTaxCatalog::jurisdictionsFromShopSettings($settings),
+            'jurisdictions' => $this->taxJurisdictions($settings),
             'custom_components' => $customComponents,
             'may_customize' => $mayCustomize,
             'inherited_tax_label' => $inheritedTaxLabel,
             'inherited_fee_label' => $inheritedFeeLabel,
         ];
+    }
+
+    /**
+     * @return list<array{value: string, label: string}>
+     */
+    private function taxGroupOptions(ShopSettings $settings): array
+    {
+        return app(\App\Ark\Operations\RepairOrders\RepairOrderReadCache::class)->remember(
+            'tax-group-options:'.spl_object_id($settings),
+            function () use ($settings): array {
+                $options = [];
+                foreach (ShopTaxCatalog::profilesFromShopSettings($settings) as $group) {
+                    if (! ($group['is_active'] ?? true)) {
+                        continue;
+                    }
+                    $rate = ShopTaxCatalog::combinedRate($group);
+                    $options[] = [
+                        'value' => 'group:'.(string) $group['key'],
+                        'label' => (string) $group['name'].' — '.$rate.'%',
+                    ];
+                }
+
+                return $options;
+            },
+        );
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function taxJurisdictions(ShopSettings $settings): array
+    {
+        return app(\App\Ark\Operations\RepairOrders\RepairOrderReadCache::class)->remember(
+            'tax-jurisdictions:'.spl_object_id($settings),
+            fn (): array => ShopTaxCatalog::jurisdictionsFromShopSettings($settings),
+        );
     }
 
     private function selectionValueFromTreatment(FinancialTreatment $treatment): string

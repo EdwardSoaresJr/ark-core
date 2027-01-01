@@ -31,10 +31,13 @@ final readonly class RepairOrderPdfPreview
         $url = route('operations.repair-orders.estimate.pdf', $repairOrder);
 
         return [
-            'document_id' => EstimateDocument::query()
-                ->where('repair_order_id', $repairOrder->id)
-                ->where('document_type', 'estimate')
-                ->value('id'),
+            'document_id' => app(RepairOrderReadCache::class)->remember(
+                'estimate-document-id:'.$repairOrder->getKey(),
+                fn (): mixed => EstimateDocument::query()
+                    ->where('repair_order_id', $repairOrder->id)
+                    ->where('document_type', 'estimate')
+                    ->value('id'),
+            ),
             'title' => 'Estimate · RO #'.$repairOrder->repair_order_id,
             'view_url' => $url,
             'download_url' => route('operations.repair-orders.estimate.pdf.download', $repairOrder),

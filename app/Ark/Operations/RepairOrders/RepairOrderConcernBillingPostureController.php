@@ -68,6 +68,12 @@ class RepairOrderConcernBillingPostureController
             ]);
         }
 
+        if ($request->input('return_to') === 'job') {
+            return redirect()
+                ->route('operations.repair-orders.jobs.show', [$repairOrder, $concern])
+                ->with('status', self::statusMessage($concern, $result));
+        }
+
         return redirect()
             ->route('operations.repair-orders.show', $repairOrder)
             ->withFragment('estimate-lines')

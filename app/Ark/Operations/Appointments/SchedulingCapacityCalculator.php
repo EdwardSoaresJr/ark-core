@@ -18,6 +18,8 @@ final class SchedulingCapacityCalculator
 
     private ?int $bayCount = null;
 
+    private ?int $truckCount = null;
+
     public function __construct(
         private readonly AppointmentStaffOptions $staff,
     ) {}
@@ -38,11 +40,13 @@ final class SchedulingCapacityCalculator
 
         $technicianCapacity = $this->technicianCapacityHours($focus, $shopHours);
         $bayCapacity = $this->bayCapacityHours($shopOpenHours);
+        $truckCapacity = $this->truckCapacityHours($shopOpenHours);
 
         [$base, $basisUsed, $unavailableReason] = $this->resolveBase(
             $basis,
             $technicianCapacity,
             $bayCapacity,
+            $truckCapacity,
         );
 
         $scheduled = $this->scheduledWorkloadHours($focus, $exclude);
@@ -119,28 +123,89 @@ final class SchedulingCapacityCalculator
         AppointmentCapacityBasis $basis,
         ?float $technicianCapacity,
         ?float $bayCapacity,
+        ?float $truckCapacity,
     ): array {
         $hasTech = $technicianCapacity !== null && $technicianCapacity > 0;
         $hasBay = $bayCapacity !== null && $bayCapacity > 0;
+        $hasTruck = $truckCapacity !== null && $truckCapacity > 0;
+        $missing = $this->missingCapacityMessage();
 
         return match ($basis) {
             AppointmentCapacityBasis::Technicians => $hasTech
                 ? [$technicianCapacity, 'technicians', null]
-                : ($hasBay
-                    ? [$bayCapacity, 'bays', null]
-                    : [null, 'none', 'Capacity unavailable - add technicians or bays under Settings → Appointments.']),
+                : ($hasTruck
+                    ? [$truckCapacity, 'trucks', null]
+                    : ($hasBay
+                        ? [$bayCapacity, 'bays', null]
+                        : [null, 'none', $missing])),
             AppointmentCapacityBasis::Bays => $hasBay
                 ? [$bayCapacity, 'bays', null]
-                : ($hasTech
-                    ? [$technicianCapacity, 'technicians', null]
-                    : [null, 'none', 'Capacity unavailable - add bays or technicians under Settings → Appointments.']),
-            AppointmentCapacityBasis::LimitingResource => match (true) {
-                $hasTech && $hasBay => [min($technicianCapacity, $bayCapacity), 'limiting_resource', null],
-                $hasTech => [$technicianCapacity, 'technicians', null],
-                $hasBay => [$bayCapacity, 'bays', null],
-                default => [null, 'none', 'Capacity unavailable - add technicians or bays under Settings → Appointments.'],
-            },
+                : ($hasTruck
+                    ? [$truckCapacity, 'trucks', null]
+                    : ($hasTech
+                        ? [$technicianCapacity, 'technicians', null]
+                        : [null, 'none', $missing])),
+            AppointmentCapacityBasis::LimitingResource => $this->limitingResource(
+                $hasTech,
+                $hasBay,
+                $hasTruck,
+                $technicianCapacity,
+                $bayCapacity,
+                $truckCapacity,
+                $missing,
+            ),
         };
+    }
+
+    /**
+     * @return array{0: ?float, 1: string, 2: ?string}
+     */
+    private function limitingResource(
+        bool $hasTech,
+        bool $hasBay,
+        bool $hasTruck,
+        ?float $technicianCapacity,
+        ?float $bayCapacity,
+        ?float $truckCapacity,
+        string $missing,
+    ): array {
+        $parts = [];
+        if ($hasTech) {
+            $parts[] = $technicianCapacity;
+        }
+        if ($hasBay) {
+            $parts[] = $bayCapacity;
+        }
+        if ($hasTruck) {
+            $parts[] = $truckCapacity;
+        }
+
+        if ($parts === []) {
+            return [null, 'none', $missing];
+        }
+
+        if (count($parts) === 1) {
+            $used = $hasTruck && ! $hasTech && ! $hasBay
+                ? 'trucks'
+                : ($hasBay && ! $hasTech ? 'bays' : 'technicians');
+
+            return [$parts[0], $used, null];
+        }
+
+        return [min($parts), 'limiting_resource', null];
+    }
+
+    private function missingCapacityMessage(): string
+    {
+        $mode = ShopSettings::current()->serviceOperationMode();
+        if ($mode->usesTrucks() && $mode->usesBays()) {
+            return 'Capacity unavailable - add bays, trucks, or technicians under Settings → Service operations.';
+        }
+        if ($mode->usesTrucks()) {
+            return 'Capacity unavailable - add trucks or technicians under Settings → Service operations.';
+        }
+
+        return 'Capacity unavailable - add technicians or bays under Settings → Appointments.';
     }
 
     private function technicianCapacityHours(Carbon $day, array $shopHours): ?float
@@ -173,6 +238,27 @@ final class SchedulingCapacityCalculator
         }
 
         return round($bayCount * $shopOpenHours, 2);
+    }
+
+    private function truckCapacityHours(float $shopOpenHours): ?float
+    {
+        if ($shopOpenHours <= 0 || ! ShopSettings::current()->serviceOperationMode()->usesTrucks()) {
+            return null;
+        }
+
+        if (! \App\Ark\Runtime\Database\SchemaPresence::hasTable('service_trucks')) {
+            return null;
+        }
+
+        $truckCount = $this->truckCount ??= \App\Ark\Operations\Scheduling\ServiceTruck::query()
+            ->where('is_active', true)
+            ->where('accepts_scheduled_work', true)
+            ->count();
+        if ($truckCount === 0) {
+            return null;
+        }
+
+        return round($truckCount * $shopOpenHours, 2);
     }
 
     /**

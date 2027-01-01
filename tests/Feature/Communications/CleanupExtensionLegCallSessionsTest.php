@@ -6,6 +6,7 @@ use App\Ark\Operations\Telephony\CallSessionStatus;
 use App\Ark\Operations\Telephony\CleanupExtensionLegCallSessions;
 use App\Ark\Operations\Telephony\TelephonyExtension;
 use App\Ark\Operations\Telephony\TelephonyExtensionDeviceType;
+use App\Ark\Operations\Telephony\TelephonyExtensionLegDial;
 use App\Ark\Operations\Telephony\TelephonyProviderType;
 use Database\Seeders\ArkAuthorizationSeeder;
 
@@ -153,4 +154,29 @@ test('cleanup extension leg command deletes outbound extension to extension sess
     expect($deleted)->toContain($phantom->id, $customerLeg->id)
         ->and(CallSession::query()->find($phantom->id))->toBeNull()
         ->and(CallSession::query()->find($customerLeg->id))->toBeNull();
+});
+
+test('internal extension calls stay out of the customer inbox without deleting the call', function (): void {
+    $session = new CallSession;
+    $session->forceFill([
+        'customer_id' => null,
+        'direction' => CallSessionDirection::Inbound,
+        'from_number' => '1001',
+        'to_number' => '2001',
+        'normalized_from' => '1001',
+        'normalized_to' => '2001',
+    ]);
+
+    $customer = new CallSession;
+    $customer->forceFill([
+        'customer_id' => null,
+        'direction' => CallSessionDirection::Inbound,
+        'from_number' => '7195550182',
+        'to_number' => '2001',
+        'normalized_from' => '7195550182',
+        'normalized_to' => '2001',
+    ]);
+
+    expect(TelephonyExtensionLegDial::isInboxGhostSession($session))->toBeTrue()
+        ->and(TelephonyExtensionLegDial::isInboxGhostSession($customer))->toBeFalse();
 });

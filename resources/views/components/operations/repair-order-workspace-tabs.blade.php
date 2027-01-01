@@ -69,7 +69,7 @@
 
 <div
     id="repair-order-workspace-tabs"
-    {{ $attributes->class(['card scroll-mt-6']) }}
+    {{ $attributes->class(['card scroll-mt-6 ark-ro-workspace-tabs']) }}
     x-data="arkRoWorkspaceTabs({
         defaultTab: @js($workspaceDefaultTab),
         storageKey: @js('ark:ro-workspace-tab:'.$workspaceMode.':'.$repairOrder->repair_order_id),

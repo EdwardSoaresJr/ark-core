@@ -26,12 +26,21 @@
         class_exists(\Ark\Saas\Dragon\ServiceAdvisor\DragonServiceAdvisorApplication::class)
         && \App\Ark\Runtime\Database\SchemaPresence::hasTable('dragon_service_advisor_applications')
     ) {
-        $activeDragonApp = \Ark\Saas\Dragon\ServiceAdvisor\DragonServiceAdvisorApplication::query()
-            ->where('concern_id', $concern->id)
-            ->whereNotNull('applied_at')
-            ->whereNull('reverted_at')
-            ->latest('applied_at')
-            ->first();
+        $dragonCacheKey = 'dragon_apps_'.(isset($repairOrder) ? $repairOrder->id : $concern->repair_order_id);
+        $dragonAppsByConcern = request()->attributes->get($dragonCacheKey);
+        if ($dragonAppsByConcern === null) {
+            $concernIds = isset($repairOrder) ? $repairOrder->concerns->pluck('id') : collect([$concern->id]);
+            $dragonAppsByConcern = \Ark\Saas\Dragon\ServiceAdvisor\DragonServiceAdvisorApplication::query()
+                ->whereIn('concern_id', $concernIds)
+                ->whereNotNull('applied_at')
+                ->whereNull('reverted_at')
+                ->orderByDesc('applied_at')
+                ->get()
+                ->unique('concern_id')
+                ->keyBy('concern_id');
+            request()->attributes->set($dragonCacheKey, $dragonAppsByConcern);
+        }
+        $activeDragonApp = $dragonAppsByConcern->get($concern->id);
     }
 @endphp
 

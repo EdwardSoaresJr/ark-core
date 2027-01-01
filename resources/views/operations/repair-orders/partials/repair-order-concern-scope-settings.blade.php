@@ -32,6 +32,9 @@
             'isTerminal' => $isTerminal,
             'estimateVersion' => $estimateVersion,
             'laborRate' => $concernDefaultLaborRate ?? $laborRate ?? null,
+            'concernBillingOptions' => $concernBillingOptions ?? null,
+            'concernBillingPresentations' => $concernBillingPresentations ?? null,
+            'canAuthorRepairOrder' => $canAuthorRepairOrder ?? null,
         ])
         @unless ($isTerminal ?? false)
             @php
@@ -40,8 +43,10 @@
                         $repairOrder,
                         $concern,
                         null,
-                        mayCustomize: \App\Ark\Runtime\Authorization\PricingAuthority::allows(auth()->user())
-                            || auth()->user()?->can('settings.manage'),
+                        mayCustomize: $concernFinancialMayCustomize ?? (
+                            \App\Ark\Runtime\Authorization\PricingAuthority::allows(auth()->user())
+                            || auth()->user()?->can('settings.manage')
+                        ),
                     );
                 $concernTaxChip = collect($concernFinancialOptions['tax_options'] ?? [])
                     ->firstWhere('value', $concernFinancialOptions['selected_tax_value'] ?? 'inherit');

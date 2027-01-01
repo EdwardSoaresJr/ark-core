@@ -1,0 +1,2073 @@
+/*
+ * Shared ARK staff theme. Imported last by tabler.css so Tabler stays the base.
+ * Tokens are provisional until the owner accepts the dashboard.
+ * Dashboard composition stays scoped to .ark-shop-dashboard.
+ */
+
+:root {
+    --ark-sidebar: #101014;
+    --ark-sidebar-active: #00636b;
+    --ark-canvas: #eaf2fc;
+    --ark-surface: #ffffff;
+    --ark-ink: #111827;
+    --ark-secondary: #334155;
+    --ark-divider: #cbd5e1;
+    --ark-table-head: #dfeaf5;
+    --ark-primary: #00747c;
+    --ark-focus: #1d4ed8;
+    --ark-estimate: #2563eb;
+    --ark-approval: #b45309;
+    --ark-work: #00747c;
+    --ark-pickup: #15803d;
+    --ark-radius: 0.5rem;
+    --ark-tile: 4.05rem;
+    --ark-glyph: 2.2rem;
+}
+
+/* Shared shell */
+.page {
+    --tblr-sidebar-gap: 0px;
+    --tblr-navbar-width: 16rem;
+    --tblr-sidebar-width: 16rem;
+}
+
+.page > .navbar-vertical,
+.navbar-vertical[data-bs-theme='dark'] {
+    background: var(--ark-sidebar) !important;
+    border-right: 0;
+}
+
+.navbar-vertical .navbar-brand {
+    padding: 0.55rem 0.85rem 0.2rem;
+}
+
+.ark-sidebar-brand-full {
+    height: 2.25rem;
+}
+
+.navbar-vertical .nav-link .badge.bg-red,
+.navbar-vertical .nav-item.active .nav-link .badge {
+    background: #fff !important;
+    color: #9f1239 !important;
+}
+
+.navbar-vertical .nav-link,
+.navbar-vertical .nav-link-title,
+.navbar-vertical .nav-item.active > .nav-link,
+.navbar-vertical .nav-item.active > .nav-link .nav-link-title {
+    color: #f8fafc;
+    font-size: 0.975rem;
+    font-weight: 650;
+    line-height: 1.25;
+}
+
+.navbar-vertical .nav-link {
+    min-height: 2.15rem;
+    padding-top: 0.28rem;
+    padding-bottom: 0.28rem;
+}
+
+.navbar-vertical .nav-link-title {
+    white-space: nowrap;
+}
+
+.navbar-vertical .nav-link-icon,
+.navbar-vertical .nav-link-icon .icon {
+    width: 1.35rem;
+    height: 1.35rem;
+    color: #f8fafc;
+    opacity: 1;
+}
+
+.navbar-vertical .nav-section-title {
+    color: #cbd5e1;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    margin-top: 0.35rem;
+    margin-bottom: 0.1rem;
+}
+
+.navbar-vertical .nav-item.active > .nav-link,
+.navbar-vertical .nav-link.active,
+.navbar-vertical[class*='navbar-expand'] .navbar-nav .nav-item.active > .nav-link {
+    color: #fff;
+    background: var(--ark-sidebar-active);
+}
+
+.ark-topbar {
+    border-bottom: 1px solid var(--ark-divider);
+    background: #fff;
+}
+
+.ark-topbar-brand {
+    display: none;
+}
+
+.ark-shop-dashboard__bay-range,
+.ark-shop-dashboard__bay-vehicle {
+    display: none;
+}
+
+.ark-topbar-search {
+    align-items: center;
+    gap: 0.6rem;
+    min-width: 26rem;
+    max-width: 34rem;
+    height: 2.75rem;
+    padding: 0 1rem;
+    border: 1.5px solid #64748b;
+    border-radius: var(--ark-radius);
+    background: #fff;
+    color: #1e293b;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.ark-topbar-search .icon {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+.ark-topbar .btn,
+.ark-topbar .btn-icon,
+.ark-topbar .avatar {
+    min-width: 2.6rem;
+    min-height: 2.6rem;
+}
+
+.ark-topbar .btn-icon .icon,
+.ark-topbar .nav-link .icon {
+    width: 1.35rem;
+    height: 1.35rem;
+}
+
+.ark-topbar-search:focus-visible,
+.navbar-vertical .nav-link:focus-visible,
+.ark-shop-dashboard a:focus-visible,
+.ark-shop-dashboard .btn:focus-visible,
+[data-ark-foundation] a:focus-visible,
+[data-ark-foundation] .btn:focus-visible,
+[data-ark-foundation] .form-control:focus-visible,
+[data-ark-foundation] .form-select:focus-visible {
+    outline: 2px solid var(--ark-focus);
+    outline-offset: 2px;
+}
+
+/* Shared staff foundation from references 73 and 91. Dashboard composition stays scoped below. */
+[data-ark-foundation].page,
+[data-ark-foundation] .page-wrapper,
+[data-ark-foundation] .page-wrapper > main,
+[data-ark-foundation] .page-wrapper .page-body {
+    background: var(--ark-canvas);
+    color: var(--ark-ink);
+}
+
+[data-ark-foundation] .btn-primary {
+    --tblr-btn-bg: var(--ark-primary);
+    --tblr-btn-border-color: var(--ark-primary);
+    --tblr-btn-hover-bg: #006068;
+    --tblr-btn-hover-border-color: #006068;
+    --tblr-btn-color: #fff;
+}
+
+[data-ark-foundation] .btn {
+    min-height: 2.25rem;
+    border-radius: var(--ark-radius);
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+[data-ark-foundation] .btn-outline-secondary {
+    color: var(--ark-ink);
+    border-color: #64748b;
+    background: var(--ark-surface);
+}
+
+[data-ark-foundation] .card {
+    background: var(--ark-surface);
+    border: 1px solid var(--ark-divider);
+    border-radius: var(--ark-radius);
+    box-shadow: none;
+}
+
+[data-ark-foundation] .card-header {
+    background: var(--ark-surface);
+    border-bottom-color: var(--ark-divider);
+    color: var(--ark-ink);
+    font-size: 1.125rem;
+    font-weight: 700;
+}
+
+[data-ark-foundation] .table {
+    color: var(--ark-ink);
+}
+
+[data-ark-foundation] .table thead th {
+    background: var(--ark-table-head);
+    color: var(--ark-secondary);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+[data-ark-foundation] .form-label {
+    color: var(--ark-ink);
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+[data-ark-foundation] .form-control,
+[data-ark-foundation] .form-select {
+    min-height: 2.25rem;
+    border-color: var(--ark-divider);
+    border-radius: var(--ark-radius);
+    color: var(--ark-ink);
+    font-size: 0.875rem;
+}
+
+[data-ark-foundation] .form-control.is-invalid,
+[data-ark-foundation] .form-select.is-invalid,
+[data-ark-foundation] .was-validated .form-control:invalid,
+[data-ark-foundation] .was-validated .form-select:invalid {
+    border-color: #b45309;
+}
+
+[data-ark-foundation] .invalid-feedback,
+[data-ark-foundation] .ark-field__error {
+    color: #9a3412;
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+[data-ark-foundation] .alert {
+    border-radius: var(--ark-radius);
+    font-size: 0.875rem;
+}
+
+[data-ark-foundation] .nav-tabs .nav-link {
+    color: var(--ark-secondary);
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+[data-ark-foundation] .nav-tabs .nav-link.active {
+    color: var(--ark-primary);
+    box-shadow: inset 0 -2px 0 var(--ark-primary);
+}
+
+[data-ark-foundation] .badge {
+    font-weight: 600;
+}
+
+[data-ark-foundation] .empty,
+[data-ark-foundation] .ark-empty,
+[data-ark-foundation] .ark-loading {
+    color: var(--ark-secondary);
+}
+
+[data-ark-foundation] .empty-title,
+[data-ark-foundation] .ark-empty__title,
+[data-ark-foundation] .ark-loading__label {
+    color: var(--ark-ink);
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+
+[data-ark-foundation] .ark-loading {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--ark-divider);
+    border-radius: var(--ark-radius);
+    background: var(--ark-surface);
+}
+
+[data-ark-foundation] .ark-loading__spinner {
+    width: 1.1rem;
+    height: 1.1rem;
+    border: 2px solid var(--ark-divider);
+    border-top-color: var(--ark-primary);
+    border-radius: 50%;
+    animation: ark-foundation-spin 0.7s linear infinite;
+}
+
+[data-ark-foundation] .ark-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+
+[data-ark-foundation] .modal-content,
+[data-ark-foundation] .offcanvas,
+[data-ark-foundation] .dropdown-menu {
+    border-color: var(--ark-divider);
+    border-radius: var(--ark-radius);
+    background: var(--ark-surface);
+    color: var(--ark-ink);
+}
+
+@keyframes ark-foundation-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (max-width: 767.98px) {
+    [data-ark-foundation] .btn,
+    [data-ark-foundation] .form-control,
+    [data-ark-foundation] .form-select {
+        min-height: 2.75rem;
+    }
+}
+
+/* Dashboard composition */
+body:has(.ark-shop-dashboard) #stancl-setup-prompt {
+    display: none;
+}
+
+.ark-shop-dashboard {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    color: var(--ark-ink);
+}
+
+.ark-shop-dashboard__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+}
+
+.ark-shop-dashboard__shop {
+    margin: 0;
+    color: var(--ark-primary);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.ark-shop-dashboard__title {
+    margin: 0.1rem 0 0;
+    color: var(--ark-ink);
+    font-size: 2.25rem;
+    font-weight: 800;
+    line-height: 1.1;
+    white-space: nowrap;
+}
+
+.ark-shop-dashboard__car-count {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin: 0.75rem 0 0;
+    color: var(--ark-ink);
+}
+
+.ark-shop-dashboard__car-count strong {
+    font-size: 1.25rem;
+}
+
+.ark-shop-dashboard__setup,
+.ark-shop-setup-prompt {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    margin: 0;
+    padding: 0.35rem 0.65rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.45rem;
+    background: #f8fafc;
+    color: #1e293b;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.ark-shop-dashboard__setup[hidden] {
+    display: none;
+}
+
+.ark-shop-dashboard__setup button,
+.ark-shop-setup-prompt button {
+    margin-left: auto;
+    min-height: 2.5rem;
+    padding: 0.35rem 0.55rem;
+    border: 0;
+    background: transparent;
+    color: #1e293b;
+    font-size: 0.875rem;
+    font-weight: 700;
+}
+
+.ark-shop-dashboard__link-short {
+    display: none;
+}
+
+.ark-shop-dashboard__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
+}
+
+.ark-shop-dashboard__actions .btn {
+    min-height: 2.75rem;
+    padding: 0.45rem 1rem;
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+.ark-shop-dashboard__actions .btn-outline-secondary {
+    color: #111827;
+    border: 1.5px solid #64748b;
+    background: #fff;
+}
+
+.ark-shop-dashboard__actions .btn-outline-secondary:hover,
+.ark-shop-dashboard__actions .btn-outline-secondary:focus-visible {
+    color: #111827;
+    border-color: #334155;
+    background: #f8fafc;
+}
+
+.ark-shop-dashboard__tabs .nav-link {
+    color: #1e293b;
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+.ark-shop-dashboard__tabs .nav-link.active {
+    color: var(--ark-primary);
+    box-shadow: inset 0 -2px 0 var(--ark-primary);
+}
+
+.ark-shop-dashboard__panel .card-header {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 0.55rem;
+}
+
+.ark-shop-dashboard__panel .card-header a {
+    color: #1d4ed8;
+    font-size: 0.975rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.ark-shop-dashboard__grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.75rem;
+    align-items: stretch;
+}
+
+.ark-shop-dashboard__cards,
+.ark-shop-dashboard__split {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    gap: inherit;
+}
+
+.ark-shop-dashboard__cards > *,
+.ark-shop-dashboard__split > *,
+.ark-shop-dashboard__grid > [aria-label="Today's appointments"] {
+    min-width: 0;
+}
+
+.ark-shop-dashboard__card {
+    display: flex;
+    gap: 0.85rem;
+    align-items: center;
+    min-height: 7.4rem;
+    height: auto;
+    box-sizing: border-box;
+    padding: 0.9rem 1rem;
+    border: 1.5px solid #94a3b8;
+    border-radius: 0.7rem;
+    background: var(--ark-surface);
+    color: inherit;
+    text-decoration: none;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+.ark-shop-dashboard__card--estimate { border-top: 3px solid var(--ark-estimate); }
+.ark-shop-dashboard__card--decision { border-top: 3px solid var(--ark-approval); }
+.ark-shop-dashboard__card--approved { border-top: 3px solid var(--ark-work); }
+.ark-shop-dashboard__card--pickup { border-top: 3px solid var(--ark-pickup); }
+
+.ark-shop-dashboard__card-icon,
+.ark-shop-dashboard__mark {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.7rem;
+}
+
+.ark-shop-dashboard__card-icon {
+    width: var(--ark-tile);
+    height: var(--ark-tile);
+    background: #e8f0fe;
+    color: var(--ark-estimate);
+}
+
+.ark-shop-dashboard__card--decision .ark-shop-dashboard__card-icon { background: #fff4e5; color: var(--ark-approval); }
+.ark-shop-dashboard__card--approved .ark-shop-dashboard__card-icon { background: #e6f6f6; color: var(--ark-work); }
+.ark-shop-dashboard__card--pickup .ark-shop-dashboard__card-icon { background: #e8f6ec; color: var(--ark-pickup); }
+
+.ark-shop-dashboard__card-icon .icon {
+    width: var(--ark-glyph);
+    height: var(--ark-glyph);
+}
+
+.ark-shop-dashboard__mark .icon {
+    width: 1.55rem;
+    height: 1.55rem;
+}
+
+.ark-shop-dashboard__card-copy {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.1rem;
+}
+
+.ark-shop-dashboard__card-title {
+    color: var(--ark-ink);
+    font-size: 1.3rem;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.ark-shop-dashboard__card-money {
+    color: var(--ark-ink);
+    font-size: 2.55rem;
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.ark-shop-dashboard__card-count {
+    color: #0f6f78;
+    font-size: 0.9375rem;
+    font-weight: 700;
+}
+
+.ark-shop-dashboard__split {
+    display: grid;
+    grid-template-columns: subgrid;
+    gap: inherit;
+    align-items: stretch;
+}
+
+.ark-shop-dashboard__split > [aria-label="Needs attention"] {
+    grid-column: 1 / 3;
+}
+
+.ark-shop-dashboard__split > [aria-label="Service Schedule"] {
+    grid-column: 3 / 5;
+}
+
+.ark-shop-dashboard__grid > [aria-label="Today's appointments"] {
+    grid-column: 1 / -1;
+}
+
+.ark-shop-dashboard__split > .ark-shop-dashboard__panel {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.ark-shop-dashboard__split > .ark-shop-dashboard__panel .card-body,
+.ark-shop-dashboard__split > .ark-shop-dashboard__panel .list-group {
+    flex: 1 1 auto;
+}
+
+.ark-shop-dashboard__split > [aria-label="Needs attention"] .list-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.ark-shop-dashboard__split > *,
+.ark-shop-dashboard__panel {
+    min-width: 0;
+}
+
+.ark-shop-dashboard__panel {
+    border: 1.5px solid #94a3b8;
+    border-radius: 0.7rem;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    overflow: hidden;
+}
+
+.ark-shop-dashboard__panel .card-title {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: var(--ark-ink);
+    font-size: 1.55rem;
+    font-weight: 800;
+}
+
+.ark-shop-dashboard__panel .card-title .icon {
+    width: 1.7rem;
+    height: 1.7rem;
+}
+
+.ark-shop-dashboard__attention .btn {
+    min-height: 2.4rem;
+    padding: 0.35rem 0.85rem;
+    font-size: 0.975rem;
+    font-weight: 700;
+}
+
+.ark-shop-dashboard__attention {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0.7rem;
+    align-items: center;
+    flex: 1 1 0;
+    min-height: 4.75rem;
+    padding-top: 0.7rem;
+    padding-bottom: 0.7rem;
+}
+
+.ark-shop-dashboard__mark {
+    width: 3rem;
+    height: 3rem;
+    border-radius: 0.7rem !important;
+    background: #eef2f6;
+    color: #334155;
+}
+
+.ark-shop-dashboard__mark--estimate { background: #e8f0fe; color: var(--ark-estimate); }
+.ark-shop-dashboard__mark--decision { background: #fff4e5; color: var(--ark-approval); }
+.ark-shop-dashboard__mark--approved { background: #e6f6f6; color: var(--ark-work); }
+.ark-shop-dashboard__mark--pickup { background: #e8f6ec; color: var(--ark-pickup); }
+
+.ark-shop-dashboard__attention a.fw-semibold {
+    color: var(--ark-ink) !important;
+    font-size: 1rem !important;
+    font-weight: 700 !important;
+}
+
+.ark-shop-dashboard__attention-phone {
+    display: none;
+}
+
+.ark-shop-dashboard__attention .text-secondary,
+.ark-shop-dashboard__bay .text-secondary {
+    color: #1e293b !important;
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+
+.ark-shop-dashboard__attention .btn {
+    min-height: 2.4rem;
+    padding: 0.35rem 0.85rem;
+    border: 1.5px solid var(--ark-primary);
+    color: var(--ark-primary);
+    background: #fff;
+    font-size: 0.975rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.ark-shop-dashboard__bay {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.08rem;
+    margin-bottom: 0.28rem;
+}
+
+.ark-shop-dashboard__unassigned {
+    margin-top: 0.75rem;
+}
+
+.ark-shop-dashboard__unassigned-type {
+    display: inline-flex;
+    margin-top: 0.2rem;
+    padding: 0.05rem 0.45rem;
+    border-radius: 999px;
+    background: #fff4d6;
+    color: #8a5a00;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.ark-shop-dashboard__assign {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-top: 0.4rem;
+}
+
+.ark-shop-dashboard__assign .form-select {
+    width: auto;
+    min-width: 7rem;
+}
+
+.ark-shop-dashboard__route-stop {
+    display: grid;
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+    gap: 0.15rem 0.6rem;
+    padding: 0.55rem 0;
+    border-bottom: 1px solid #d7dee8;
+    min-width: 0;
+}
+
+.ark-shop-dashboard__route-stop strong,
+.ark-shop-dashboard__route-stop div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.ark-shop-dashboard__bay-head {
+    display: flex;
+    align-items: baseline;
+    gap: 0.55rem;
+    min-width: 0;
+}
+
+.ark-shop-dashboard__bay-head strong,
+.ark-shop-dashboard__bay strong {
+    color: var(--ark-ink);
+    font-size: 1.05rem;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.ark-shop-dashboard__bay-head span {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--ark-secondary);
+    font-size: 0.975rem;
+    font-weight: 700;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.ark-shop-dashboard__hours {
+    position: relative;
+    height: 1.05rem;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    color: #1e293b;
+    font-size: 0.75rem;
+    font-weight: 700;
+    container-type: inline-size;
+}
+
+@container (max-width: 46rem) {
+    .ark-shop-dashboard__hours span:nth-child(even) {
+        display: none;
+    }
+}
+
+.ark-shop-dashboard__hours span {
+    position: absolute;
+    top: 0;
+    white-space: nowrap;
+    transform: translateX(-50%);
+}
+
+.ark-shop-dashboard__hours span:first-child {
+    transform: none;
+}
+
+.ark-shop-dashboard__track {
+    position: relative;
+    height: calc(var(--ark-bay-lanes, 1) * 1.9rem);
+    border-radius: 0.45rem;
+    background-color: #e8eef5;
+    background-image: repeating-linear-gradient(
+        to right,
+        #d5dee8 0,
+        #d5dee8 1px,
+        transparent 1px,
+        transparent calc(100% / var(--ark-bay-hours, 9))
+    );
+    overflow: visible;
+}
+
+.ark-shop-dashboard__block {
+    position: absolute;
+    height: 1.6rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: visible;
+    padding: 0 0.3rem;
+    border-radius: 0.35rem;
+    background: #1d6fb8;
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+    container-type: inline-size;
+}
+
+.ark-shop-dashboard__block-in,
+.ark-shop-dashboard__block-out {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.ark-shop-dashboard__block-out {
+    max-width: none;
+    overflow: visible;
+}
+
+.ark-shop-dashboard__block-out {
+    display: none;
+    position: absolute;
+    top: 50%;
+    left: calc(100% + 0.35rem);
+    max-width: none;
+    overflow: visible;
+    color: var(--ark-ink);
+    font-size: 0.75rem;
+    font-weight: 700;
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+.ark-shop-dashboard__block--caption-before .ark-shop-dashboard__block-out {
+    left: auto;
+    right: calc(100% + 0.35rem);
+}
+
+.ark-shop-dashboard__block--0 { background: #1d6fb8; }
+.ark-shop-dashboard__block--1 { background: #0f766e; }
+.ark-shop-dashboard__block--2 { background: #b45309; }
+.ark-shop-dashboard__block--3 { background: #6d28d9; }
+
+@container (max-width: 8.75rem) {
+    .ark-shop-dashboard__block-in {
+        display: none;
+    }
+
+    .ark-shop-dashboard__block-out {
+        display: block;
+    }
+}
+
+.ark-shop-dashboard__block:focus-visible {
+    outline: 2px solid #0f3d38;
+    outline-offset: 2px;
+    z-index: 2;
+}
+
+.ark-shop-dashboard__bay-captions {
+    display: none;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.ark-shop-dashboard__bay--captions-below .ark-shop-dashboard__bay-captions {
+    display: block;
+}
+
+.ark-shop-dashboard__bay-caption {
+    margin: 0.2rem 0 0;
+    max-width: 100%;
+    color: var(--ark-ink);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.3;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.ark-shop-dashboard__next {
+    margin: 0.2rem 0 0;
+    color: var(--ark-ink);
+    font-size: 1.05rem;
+    font-weight: 800;
+}
+
+.ark-shop-dashboard .table th {
+    background: var(--ark-table-head);
+    color: var(--ark-ink);
+    font-size: 0.85rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+}
+
+.ark-shop-dashboard .table td,
+.ark-shop-dashboard .table td a {
+    color: var(--ark-ink);
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+.ark-shop-dashboard .table td a.ark-shop-dashboard__link {
+    color: #1d4ed8;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 0.12em;
+}
+
+.ark-shop-dashboard__appt {
+    cursor: pointer;
+}
+
+.ark-shop-dashboard__row-go {
+    color: #1d4ed8;
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1;
+    text-decoration: none;
+}
+
+.ark-shop-dashboard__panel[aria-label="Service Schedule"] {
+    overflow: visible;
+}
+
+.ark-shop-dashboard__panel .card-body {
+    padding: 0.65rem 0.85rem 0.7rem;
+}
+
+.ark-shop-dashboard .badge {
+    font-size: 0.8125rem;
+    font-weight: 700;
+}
+
+@media (max-width: 1500px) and (min-width: 1200px) {
+    .ark-shop-dashboard__grid {
+        gap: 0.55rem;
+    }
+
+    .ark-shop-dashboard__cards {
+        grid-template-columns: subgrid;
+        gap: inherit;
+    }
+
+    .ark-shop-dashboard__card {
+        gap: 0.55rem;
+        min-height: 6.4rem;
+        padding: 0.7rem 0.7rem;
+    }
+
+    .ark-shop-dashboard__card-icon {
+        width: 3.1rem;
+        height: 3.1rem;
+    }
+
+    .ark-shop-dashboard__card-icon .icon {
+        width: 1.7rem;
+        height: 1.7rem;
+    }
+
+    .ark-shop-dashboard__card-title {
+        font-size: 1.05rem;
+    }
+
+    .ark-shop-dashboard__card-money {
+        font-size: 1.85rem;
+    }
+}
+
+@media (max-width: 1199px) {
+    .ark-shop-dashboard__grid {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .ark-shop-dashboard__cards,
+    .ark-shop-dashboard__split {
+        grid-template-columns: subgrid;
+    }
+
+    .ark-shop-dashboard__split > [aria-label="Needs attention"] {
+        grid-column: 1 / 2;
+    }
+
+    .ark-shop-dashboard__split > [aria-label="Service Schedule"] {
+        grid-column: 2 / 3;
+    }
+}
+
+@media (max-width: 1100px) {
+    .ark-shop-dashboard__split {
+        grid-template-columns: 1fr;
+    }
+
+    .ark-shop-dashboard__split > [aria-label="Needs attention"],
+    .ark-shop-dashboard__split > [aria-label="Service Schedule"] {
+        grid-column: 1 / -1;
+    }
+
+    .ark-shop-dashboard__header {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .ark-shop-dashboard__actions {
+        justify-content: flex-start;
+    }
+}
+
+@media (max-width: 700px) {
+    body:has(.ark-shop-dashboard) .page-wrapper .page-body {
+        margin-top: 0.3rem;
+    }
+
+    .ark-shop-dashboard {
+        gap: 0.22rem;
+    }
+
+    .ark-shop-dashboard__header {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 0.35rem 0.5rem;
+    }
+
+    .ark-shop-dashboard__title {
+        font-size: 1.45rem;
+    }
+
+    .ark-shop-dashboard__actions {
+        display: contents;
+    }
+
+    .ark-shop-dashboard__board {
+        display: none;
+    }
+
+    .ark-shop-dashboard__actions .btn:nth-child(1) {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        width: auto;
+        justify-self: start;
+        justify-content: center;
+        min-height: 2.5rem;
+    }
+
+    .ark-shop-dashboard__actions .btn-primary {
+        grid-column: 2;
+        grid-row: 1;
+        width: auto;
+        min-height: 2.5rem;
+        padding: 0.3rem 0.7rem;
+        font-size: 0.95rem;
+    }
+
+    .ark-shop-dashboard__tabs {
+        margin-bottom: 0.15rem !important;
+    }
+
+    .ark-shop-dashboard__grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 0.35rem;
+    }
+
+    .ark-shop-dashboard__cards {
+        grid-template-columns: subgrid;
+        gap: inherit;
+    }
+
+    .ark-shop-dashboard__card {
+        gap: 0.35rem;
+        min-height: 0;
+        padding: 0.38rem 0.45rem 0.32rem;
+        align-items: flex-start;
+    }
+
+    .ark-shop-dashboard__card-icon {
+        width: 2.15rem;
+        height: 2.15rem;
+        border-radius: 0.45rem;
+    }
+
+    .ark-shop-dashboard__card-icon .icon {
+        width: 1.25rem;
+        height: 1.25rem;
+    }
+
+    .ark-shop-dashboard__card-title {
+        font-size: 0.78rem;
+        line-height: 1.2;
+    }
+
+    .ark-shop-dashboard__card-money {
+        font-size: 1.28rem;
+        letter-spacing: -0.02em;
+    }
+
+    .ark-shop-dashboard__card-count {
+        font-size: 0.75rem;
+    }
+
+    .ark-shop-dashboard__split,
+    .ark-shop-dashboard__bay {
+        grid-template-columns: 1fr;
+    }
+
+    .ark-shop-dashboard__split > [aria-label="Needs attention"],
+    .ark-shop-dashboard__split > [aria-label="Service Schedule"] {
+        grid-column: 1 / -1;
+    }
+
+    .ark-shop-dashboard__attention {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        flex: none;
+        min-height: 0;
+        gap: 0.4rem;
+        align-items: center;
+        padding-top: 0.12rem;
+        padding-bottom: 0.12rem;
+    }
+
+    .ark-shop-dashboard__attention .ark-shop-dashboard__mark {
+        width: 1.85rem;
+        height: 1.85rem;
+    }
+
+    .ark-shop-dashboard__attention-link,
+    .ark-shop-dashboard__attention-copy > .ark-shop-dashboard__attention-detail {
+        display: none !important;
+    }
+
+    .ark-shop-dashboard__attention-phone {
+        display: block;
+        min-width: 0;
+        color: inherit;
+        text-decoration: none;
+    }
+
+    .ark-shop-dashboard__attention-title {
+        display: -webkit-box;
+        overflow: hidden;
+        color: var(--ark-ink);
+        font-size: 0.9rem;
+        font-weight: 700;
+        line-height: 1.25;
+        white-space: normal;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+    }
+
+    .ark-shop-dashboard__attention-customer {
+        display: block;
+        overflow: visible;
+        color: var(--ark-ink);
+        font-size: 0.9rem;
+        font-weight: 600;
+        line-height: 1.25;
+        white-space: normal;
+    }
+
+    .ark-shop-dashboard__attention-phone .ark-shop-dashboard__attention-detail {
+        overflow: hidden;
+        font-size: 0.78rem;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    .ark-shop-dashboard__attention .btn {
+        min-height: 2.5rem;
+        padding: 0.3rem 0.55rem;
+        font-size: 0.8rem;
+    }
+
+    .ark-shop-dashboard__panel .card-header {
+        padding-top: 0.32rem;
+        padding-bottom: 0.32rem;
+    }
+
+    .ark-shop-dashboard__panel .card-body {
+        padding: 0.28rem 0.7rem 0.32rem;
+    }
+
+    .ark-shop-dashboard__bay {
+        margin-bottom: 0.2rem;
+    }
+
+    .ark-shop-dashboard__bay-head {
+        align-items: center;
+        gap: 0.4rem;
+    }
+
+    .ark-shop-dashboard__bay-head strong,
+    .ark-shop-dashboard__bay strong {
+        font-size: 0.9rem;
+    }
+
+    .ark-shop-dashboard__bay-line {
+        display: none;
+    }
+
+    .ark-shop-dashboard__bay-vehicle {
+        display: inline;
+        min-width: 0;
+        overflow: hidden;
+        font-size: 0.82rem;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    .ark-shop-dashboard__bay-head span {
+        font-size: 0.82rem;
+    }
+
+    .ark-shop-dashboard__bay-range {
+        display: inline;
+        margin-left: auto;
+        flex: 0 0 auto;
+        color: var(--ark-ink);
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .ark-shop-dashboard__hours,
+    .ark-shop-dashboard__bay-captions,
+    .ark-shop-dashboard__bay--captions-below .ark-shop-dashboard__bay-captions {
+        display: none;
+    }
+
+    .ark-shop-dashboard__track {
+        height: 0.7rem;
+        border-radius: 999px;
+    }
+
+    .ark-shop-dashboard__block {
+        height: 0.7rem;
+        padding: 0;
+        border-radius: 999px;
+    }
+
+    .ark-shop-dashboard__bay-caption {
+        margin-bottom: 0.1rem;
+        font-size: 0.8rem;
+    }
+
+    .ark-shop-dashboard__next {
+        font-size: 0.9rem;
+    }
+
+    .ark-shop-dashboard__split > [aria-label="Needs attention"] .list-group {
+        display: block;
+    }
+
+    .ark-shop-dashboard__hours {
+        margin-left: 0;
+    }
+
+    .ark-shop-dashboard__hours span:nth-child(even) {
+        display: none;
+    }
+
+    .ark-shop-dashboard__block-in,
+    .ark-shop-dashboard__block-out {
+        display: none;
+    }
+
+    .ark-shop-dashboard__bay-captions,
+    .ark-shop-dashboard__bay--captions-below .ark-shop-dashboard__bay-captions {
+        display: none;
+    }
+
+    .ark-shop-dashboard__header {
+        flex-direction: row;
+    }
+
+    .ark-shop-dashboard__setup,
+    .ark-shop-setup-prompt {
+        flex-wrap: nowrap;
+        align-items: center;
+    }
+
+    .ark-shop-dashboard__setup a,
+    .ark-shop-setup-prompt a {
+        white-space: nowrap;
+    }
+
+    .ark-shop-dashboard__panel .card-title {
+        font-size: 1.15rem;
+        white-space: nowrap;
+    }
+
+    .ark-shop-dashboard__link-full {
+        display: none;
+    }
+
+    .ark-shop-dashboard__link-short {
+        display: inline;
+    }
+
+    .ark-shop-dashboard__appointments .table td.ark-shop-dashboard__row-go-cell,
+    .ark-shop-dashboard__appointments .table td.ark-shop-dashboard__row-go-cell::before {
+        display: none;
+    }
+
+    .page > .navbar-vertical > .container-fluid > .navbar-brand {
+        display: none;
+    }
+
+    body:has([data-ark-phone-bar]) .page > .navbar-vertical {
+        min-height: 0 !important;
+        height: 0;
+        padding: 0;
+        overflow: visible;
+        border: 0;
+    }
+
+    body:has([data-ark-phone-bar]) .page > .navbar-vertical > .container-fluid {
+        min-height: 0;
+        padding-top: 0;
+        padding-bottom: 0;
+    }
+
+    .ark-topbar {
+        background: #101014;
+        border-bottom-color: #101014;
+        color: #f8fafc;
+    }
+
+    .ark-topbar-brand {
+        display: inline-flex;
+        align-items: center;
+        min-width: 0;
+        max-width: 7.5rem;
+    }
+
+    .ark-topbar-brand-image {
+        display: block;
+        width: auto;
+        height: 1.7rem;
+        max-width: 100%;
+        object-fit: contain;
+    }
+
+    .ark-topbar .btn-icon,
+    .ark-topbar .nav-link,
+    .ark-topbar-hamburger.navbar-toggler {
+        color: #f8fafc;
+        border-color: #334155;
+        background: transparent;
+    }
+
+    .ark-topbar .btn-icon .icon,
+    .ark-topbar .nav-link .icon {
+        color: #f8fafc;
+    }
+
+    .ark-page-context {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.45rem;
+        margin: 0.55rem 0.75rem 0;
+    }
+
+    .ark-page-context .page-title {
+        color: var(--ark-ink);
+        font-size: 1.15rem;
+    }
+
+    .ark-page-context__actions,
+    .ark-page-context__actions.flex-nowrap {
+        flex-wrap: wrap !important;
+        overflow-x: visible;
+    }
+
+    .ark-topbar-search {
+        min-width: 0;
+    }
+
+    .ark-shop-dashboard__appointments {
+        overflow-x: hidden;
+        overflow-y: visible;
+        max-width: 100%;
+        border: 0;
+        padding: 0 0.85rem 0.35rem;
+    }
+
+    .ark-shop-dashboard__appointments .table,
+    .ark-shop-dashboard__appointments .table tbody,
+    .ark-shop-dashboard__appointments .table tr,
+    .ark-shop-dashboard__appointments .table td {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        margin: 0;
+        border: 0;
+    }
+
+    .ark-shop-dashboard__appointments .table thead {
+        display: none;
+    }
+
+    .ark-shop-dashboard__appointments .table tr.ark-shop-dashboard__appt {
+        display: grid;
+        grid-template-columns: 4.6rem minmax(0, 1fr);
+        column-gap: 0.45rem;
+        margin: 0;
+        padding: 0.35rem 0;
+        border: 0;
+        border-bottom: 1px solid #cbd5e1;
+        border-radius: 0;
+    }
+
+    .ark-shop-dashboard__appointments .table tr.ark-shop-dashboard__appt:last-child {
+        border-bottom: 0;
+    }
+
+    .ark-shop-dashboard__appointments .table td,
+    .ark-shop-dashboard__appointments .table td:first-child,
+    .ark-shop-dashboard__appointments .table td:last-child:not(.ark-shop-dashboard__row-go-cell) {
+        display: block;
+        grid-column: 2;
+        padding: 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        min-width: 0;
+        font-size: 0.88rem;
+    }
+
+    .ark-shop-dashboard__appointments .table td:first-child {
+        grid-column: 1;
+        grid-row: 1 / span 3;
+        font-weight: 800;
+    }
+
+    .ark-shop-dashboard__appointments .table td .badge {
+        width: max-content;
+        max-width: 100%;
+    }
+
+    .ark-shop-dashboard__appointments .table td::before {
+        content: none;
+    }
+
+    .ark-shop-dashboard__appointments .table td.ark-shop-dashboard__row-go-cell,
+    .ark-shop-dashboard__appointments .table td.ark-shop-dashboard__row-go-cell::before {
+        display: none;
+    }
+
+}
+
+.ark-phone-bar {
+    display: none;
+}
+
+@media (max-width: 700px) {
+    :root {
+        --ark-phone-bar-height: 3.65rem;
+        --ark-phone-bar-offset: calc(var(--ark-phone-bar-height) + env(safe-area-inset-bottom, 0px));
+    }
+
+    body:has([data-ark-phone-bar]) {
+        --ark-phone-bar-offset: calc(var(--ark-phone-bar-height) + env(safe-area-inset-bottom, 0px));
+    }
+
+    body.ark-phone-keyboard {
+        --ark-phone-bar-offset: 0px;
+    }
+
+    .ark-phone-bar {
+        position: fixed;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 1010;
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: 1fr;
+        min-height: var(--ark-phone-bar-height);
+        padding: 0.2rem 0.15rem calc(0.2rem + env(safe-area-inset-bottom, 0px));
+        border-top: 1px solid #cbd5e1;
+        background: #fff;
+    }
+
+    body.ark-phone-keyboard .ark-phone-bar {
+        display: none;
+    }
+
+    .ark-phone-bar__item {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.1rem;
+        min-height: 3rem;
+        min-width: 2.75rem;
+        padding: 0.2rem 0.1rem;
+        border: 0;
+        background: transparent;
+        color: #334155;
+        font-size: 0.68rem;
+        font-weight: 700;
+        line-height: 1.1;
+        text-decoration: none;
+    }
+
+    .ark-phone-bar__item .icon {
+        width: 1.55rem;
+        height: 1.55rem;
+    }
+
+    .ark-phone-bar__item.is-current {
+        color: var(--ark-primary);
+    }
+
+    .ark-phone-bar__item.is-current .icon {
+        color: var(--ark-primary);
+    }
+
+    .ark-phone-bar__count {
+        position: absolute;
+        top: 0.05rem;
+        right: calc(50% - 1.15rem);
+        min-width: 1.05rem;
+        padding: 0 0.22rem;
+        border-radius: 999px;
+        background: #9f1239;
+        color: #fff;
+        font-size: 0.65rem;
+        line-height: 1.05rem;
+        text-align: center;
+    }
+
+    body:has([data-ark-phone-bar]) .page-wrapper {
+        padding-bottom: var(--ark-phone-bar-offset);
+    }
+
+    body:has([data-ark-phone-bar]) #ark-sidebar-menu {
+        padding-bottom: var(--ark-phone-bar-offset);
+    }
+
+    body:has([data-ark-phone-bar]) #ark-sidebar-menu.show,
+    body:has([data-ark-phone-bar]) #ark-sidebar-menu.collapsing {
+        position: fixed;
+        top: var(--ark-topbar-height);
+        right: 0;
+        bottom: var(--ark-phone-bar-offset);
+        left: 0;
+        z-index: 1021;
+        max-height: none;
+        overflow-y: auto;
+        background: var(--ark-sidebar);
+    }
+
+    body:has([data-ark-phone-bar]) .page:has(.ark-split) {
+        height: calc(var(--ark-viewport-height, 100dvh) - var(--ark-phone-bar-offset));
+    }
+
+    body:has([data-ark-phone-bar]) [data-ro-orientation-header] {
+        bottom: var(--ark-phone-bar-offset);
+    }
+
+    body:has([data-ark-phone-bar]):has([data-ro-orientation-header]) .page-body {
+        padding-bottom: calc(var(--ops-ro-dock-reserve) + var(--ark-phone-bar-offset));
+    }
+
+    body:has([data-ark-phone-bar]) .modal-footer,
+    body:has([data-ark-phone-bar]) .ark-ro-footer-sheet {
+        padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+    }
+}
+
+@media (max-width: 380px) {
+    body:has(.ark-shop-dashboard) .page-wrapper .page-body {
+        margin-top: 0.1rem;
+    }
+
+    .ark-shop-dashboard {
+        gap: 0.12rem;
+    }
+
+    .ark-shop-dashboard__card {
+        padding: 0.22rem 0.4rem 0.18rem;
+    }
+
+    .ark-shop-dashboard__attention {
+        padding-top: 0.2rem;
+        padding-bottom: 0.2rem;
+    }
+
+    .ark-shop-dashboard__panel .card-header {
+        padding-top: 0.18rem;
+        padding-bottom: 0.18rem;
+    }
+
+    .ark-shop-dashboard__panel .card-body {
+        padding: 0.16rem 0.65rem 0.18rem;
+    }
+
+    .ark-shop-dashboard__bay {
+        margin-bottom: 0.08rem;
+    }
+
+    .ark-shop-dashboard__tabs {
+        margin-bottom: 0.05rem !important;
+    }
+
+    .ark-ro-job .card-header {
+        flex-wrap: wrap;
+        gap: 0.35rem;
+    }
+
+    .ark-ro-job .list-group-item {
+        align-items: flex-start;
+    }
+
+    .ark-ro-phone-jobs {
+        display: block;
+    }
+}
+
+.ark-ro-phone-jobs {
+    display: none;
+}
+
+.ark-ro-workspace-header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    margin-bottom: 0.75rem;
+    padding: 0.7rem 0.85rem;
+    border: 1px solid var(--ark-divider);
+    border-radius: var(--ark-radius);
+    background: var(--ark-surface);
+}
+
+.ark-ro-workspace-header__nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.ark-ro-workspace-header__back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    color: var(--ark-primary);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.ark-ro-workspace-header__shop {
+    margin: 0;
+    color: var(--ark-primary);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.ark-ro-workspace-header__title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.ark-ro-workspace-header__title {
+    margin: 0;
+    color: var(--ark-ink);
+    font-size: 1.45rem;
+    font-weight: 750;
+    line-height: 1.15;
+}
+
+.ark-ro-workspace-header__title-phone {
+    display: none;
+}
+
+.ark-ro-workspace-header__identity {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.3fr) minmax(0, 1.4fr);
+    gap: 0.65rem;
+}
+
+.ark-ro-workspace-header__customer,
+.ark-ro-workspace-header__vehicle,
+.ark-ro-workspace-header__people {
+    min-width: 0;
+    padding: 0.45rem 0.55rem;
+    border: 1px solid #d7e3f0;
+    border-radius: 0.45rem;
+    background: #f8fbff;
+}
+
+.ark-ro-workspace-header__customer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.ark-ro-workspace-header__customer-name {
+    font-weight: 700;
+}
+
+.ark-ro-workspace-header__actions {
+    display: inline-flex;
+    gap: 0.3rem;
+}
+
+.ark-ro-workspace-header__people {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.4rem;
+    margin: 0;
+}
+
+.ark-ro-workspace-header__people dt {
+    color: var(--ark-secondary);
+    font-size: 0.7rem;
+    font-weight: 700;
+}
+
+.ark-ro-workspace-header__people dd {
+    margin: 0;
+    font-weight: 650;
+}
+
+[data-ark-ro-workspace] #ro-identity-band {
+    border-radius: var(--ark-radius);
+}
+
+[data-ark-ro-workspace] .ark-ro-workspace-tabs .nav-link.active {
+    color: var(--ark-primary);
+    border-bottom-color: var(--ark-primary);
+}
+
+[data-ark-ro-workspace] .ark-ro-concern .subheader::after {
+    content: none;
+}
+
+.ark-ro-approved-subtotal {
+    background: #e8f6ef;
+    margin: 0.15rem -0.15rem 0;
+    padding-left: 0.35rem;
+    padding-right: 0.35rem;
+    border-radius: 0.35rem;
+}
+
+@media (max-width: 767.98px) {
+    .ark-ro-workspace-header {
+        padding: 0.55rem 0.65rem;
+    }
+
+    .ark-ro-workspace-header__title {
+        font-size: 1.25rem;
+    }
+
+    .ark-ro-workspace-header__title-desktop {
+        display: none;
+    }
+
+    .ark-ro-workspace-header__title-phone {
+        display: inline;
+    }
+
+    .ark-ro-workspace-header__identity {
+        grid-template-columns: 1fr;
+    }
+
+    .ark-ro-workspace-header__people {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    body:has([data-ark-ro-workspace]) .ark-page-context__heading {
+        display: none;
+    }
+}
+
+.ark-attention {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.ark-attention-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.65rem;
+}
+
+.ark-attention-header__shop {
+    margin: 0;
+    color: var(--ark-primary);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.ark-attention-header__title {
+    margin: 0;
+    font-size: 1.55rem;
+    font-weight: 750;
+    line-height: 1.15;
+}
+
+.ark-attention-header__scope {
+    display: flex;
+    gap: 0.4rem;
+}
+
+.ark-attention-split {
+    display: grid;
+    grid-template-columns: minmax(16rem, 0.92fr) minmax(18rem, 1.08fr);
+    gap: 0.75rem;
+    align-items: start;
+}
+
+.ark-attention-item--selected {
+    background: #e7f4f5;
+    box-shadow: inset 3px 0 0 var(--ark-primary);
+}
+
+.ark-attention-item__open {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+}
+
+.ark-attention-detail__title {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+}
+
+.ark-attention-detail__facts {
+    display: grid;
+    gap: 0.45rem;
+    margin: 0.75rem 0 0;
+}
+
+.ark-attention-detail__facts dt {
+    color: var(--ark-secondary);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.ark-attention-detail__facts dd {
+    margin: 0;
+}
+
+@media (max-width: 767.98px) {
+    .ark-attention-split {
+        grid-template-columns: 1fr;
+    }
+
+    .ark-attention-header__title {
+        font-size: 1.3rem;
+    }
+}
+
+body:has([data-ark-attention]) .ark-page-context__heading {
+    display: none;
+}
+
+.ark-schedule {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.ark-schedule-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.65rem;
+}
+
+.ark-schedule-header__shop {
+    margin: 0;
+    color: var(--ark-primary);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.ark-schedule-header__title {
+    margin: 0;
+    font-size: 1.55rem;
+    font-weight: 750;
+    line-height: 1.15;
+}
+
+.ark-schedule-header__nav,
+.ark-schedule-header__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.ark-schedule-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 16.5rem;
+    gap: 0.75rem;
+    align-items: start;
+    min-width: 0;
+}
+
+.ark-schedule-board,
+.ark-schedule-rail {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.ark-schedule-rail {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.ark-schedule-board > .card {
+    max-width: 100%;
+}
+
+.ark-schedule-mini-month {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.15rem;
+    text-align: center;
+}
+
+.ark-schedule-mini-month__dow {
+    color: var(--ark-secondary);
+    font-size: 0.68rem;
+    font-weight: 700;
+}
+
+.ark-schedule-mini-month__day {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 1.7rem;
+    border-radius: 0.35rem;
+    color: inherit;
+    text-decoration: none;
+    font-size: 0.78rem;
+}
+
+.ark-schedule-mini-month__day.is-outside {
+    color: #94a3b8;
+}
+
+.ark-schedule-mini-month__day.has-work {
+    font-weight: 700;
+}
+
+.ark-schedule-mini-month__day.is-focus {
+    background: var(--ark-primary);
+    color: #fff;
+}
+
+@media (max-width: 991.98px) {
+    .ark-schedule-split {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .ark-schedule-header__title {
+        font-size: 1.3rem;
+    }
+}
+
+body:has([data-ark-schedule]) .ark-page-context__heading {
+    display: none;
+}
+
+.ark-customer-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.65rem;
+    margin-bottom: 0.75rem;
+}
+
+.ark-customer-header__back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: var(--ark-secondary);
+    font-size: 0.78rem;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.ark-customer-header__shop {
+    margin: 0.15rem 0 0;
+    color: var(--ark-primary);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.ark-customer-header__title {
+    margin: 0;
+    font-size: 1.55rem;
+    font-weight: 750;
+    line-height: 1.15;
+}
+
+.ark-customer-header__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.ark-customer-identity {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+}
+
+.ark-customer-identity__avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: 999px;
+    background: #d7f3f4;
+    color: var(--ark-primary);
+    font-weight: 750;
+}
+
+.ark-customer-split {
+    min-width: 0;
+}
+
+@media (max-width: 767.98px) {
+    .ark-customer-header__title {
+        font-size: 1.3rem;
+    }
+}
+
+body:has([data-ark-customer]) .ark-page-context__heading {
+    display: none;
+}

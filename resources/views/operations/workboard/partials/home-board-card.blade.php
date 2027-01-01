@@ -25,6 +25,27 @@
     $nextPresentation = \App\Ark\Operations\Workboard\JobBoardCardNextPresentation::forSurface($surface);
     $activityStrip = \App\Ark\Operations\Workboard\JobBoardActivityPresentation::forList($row->activityMarks);
     $statusEdgeColor = \App\Ark\Operations\RepairOrders\Status\RepairOrderStatusColor::tablerColorForChipTone($statusTone);
+    $bayLabel = $repairOrder->shopBoardBayLabel();
+    $techName = filled($row->technicianName) ? $row->technicianName : null;
+    $techInitials = filled($surface->techInitials) ? $surface->techInitials : null;
+    if ($techInitials === null && $techName !== null) {
+        $techParts = preg_split('/\s+/', $techName) ?: [];
+        $techInitials = count($techParts) >= 2
+            ? strtoupper(substr($techParts[0], 0, 1).substr($techParts[1], 0, 1))
+            : strtoupper(substr($techName, 0, 2));
+    }
+    $promiseLabel = filled($surface->promiseLabel) ? $surface->promiseLabel : null;
+    $waitLabel = filled($surface->waitAgeLabel) ? $surface->waitAgeLabel : null;
+    $followUp = $nextPresentation['kind'] === 'action' && strcasecmp((string) $nextPresentation['label'], 'Follow up') === 0;
+    $statusValue = $repairOrder->status instanceof \BackedEnum
+        ? $repairOrder->status->value
+        : (string) ($repairOrder->status?->value ?? $repairOrder->status);
+    $notifyCustomer = $statusValue === \App\Ark\Operations\RepairOrders\RepairOrderStatus::ReadyPickup->value
+        && filled($surface->textCustomerUrl);
+    $phoneActionUrl = $followUp
+        ? ($surface->customerHubUrl ?: $builderUrl)
+        : ($notifyCustomer ? $surface->textCustomerUrl : null);
+    $phoneActionLabel = $followUp ? 'Follow up' : ($notifyCustomer ? 'Notify customer' : null);
 @endphp
 
 <article
@@ -86,7 +107,10 @@
             <a href="{{ $builderUrl }}" class="text-decoration-none" data-job-board-row-status data-job-card-status>
                 <x-tabler.status-badge :tone="$statusTone">{{ $statusLabel }}</x-tabler.status-badge>
             </a>
-            <span class="small text-secondary text-truncate" data-job-board-row-technician>
+            <span class="ark-job-board-card-assignee small text-secondary text-truncate" data-job-board-row-technician>
+                @if ($techInitials)
+                    <span class="ark-job-board-card-assignee__avatar" aria-hidden="true">{{ $techInitials }}</span>
+                @endif
                 {{ filled($row->technicianName) ? $row->technicianName : 'Unassigned' }}
             </span>
         </div>
@@ -171,6 +195,67 @@
                 @endif
             </div>
             <span class="ms-auto small text-secondary text-nowrap" data-job-card-clock>{{ $row->updatedLabel }}</span>
+        </div>
+
+        <div class="ark-job-board-phone-card" data-job-board-phone-card data-job-board-phone-open="{{ $builderUrl }}">
+            <div class="ark-job-board-phone-card__top">
+                <span class="ark-job-board-phone-card__icon" aria-hidden="true"><x-tabler.icon name="car" /></span>
+                <div class="ark-job-board-phone-card__identity">
+                    <a href="{{ $builderUrl }}" class="ark-job-board-phone-card__vehicle">{{ $card->vehicleLabel }}</a>
+                    <div class="ark-job-board-phone-card__meta">
+                        @if ($surface->customerHubUrl)
+                            <a href="{{ $surface->customerHubUrl }}" data-job-board-phone-stop>{{ $customerName !== '' ? $customerName : 'Unknown customer' }}</a>
+                        @else
+                            <span>{{ $customerName !== '' ? $customerName : 'Unknown customer' }}</span>
+                        @endif
+                        <span>· RO #{{ $repairOrder->repair_order_id }}</span>
+                    </div>
+                </div>
+                @if ($bayLabel)
+                    <span class="ark-job-board-phone-card__bay">{{ $bayLabel }}</span>
+                @elseif ($waitLabel && in_array($row->laneKey, ['waiting_approval', 'completed'], true))
+                    <span class="ark-job-board-phone-card__wait"><x-tabler.icon name="clock" /> {{ $waitLabel }}</span>
+                @endif
+                <details class="ark-job-board-phone-card__menu" data-job-board-phone-stop>
+                    <summary aria-label="Repair order actions"><x-tabler.icon name="dots" /></summary>
+                    <div class="ark-job-board-phone-card__menu-list">
+                        <a href="{{ $builderUrl }}">Open repair order</a>
+                        @if ($surface->customerHubUrl)
+                            <a href="{{ $surface->customerHubUrl }}">Open customer</a>
+                        @endif
+                        @if ($surface->textCustomerUrl)
+                            <a href="{{ $surface->textCustomerUrl }}">Review customer message</a>
+                        @endif
+                    </div>
+                </details>
+            </div>
+            <div class="ark-job-board-phone-card__job">
+                <span class="ark-job-board-phone-card__icon" aria-hidden="true"><x-tabler.icon name="tool" /></span>
+                <strong>{{ $concernLines[0] ?? 'No concern recorded' }}</strong>
+                @if (filled($row->moneyLabel))
+                    <span class="ark-job-board-phone-card__amount">{{ $moneyLabel }}</span>
+                @endif
+            </div>
+            <div class="ark-job-board-phone-card__foot">
+                @if ($techName)
+                    <span class="ark-job-board-phone-card__tech">
+                        @if ($techInitials)
+                            <span class="ark-job-board-phone-card__avatar">{{ $techInitials }}</span>
+                        @endif
+                        {{ $techName }}
+                    </span>
+                @else
+                    <span class="ark-job-board-phone-card__tech">Unassigned</span>
+                @endif
+                @if ($promiseLabel)
+                    <span class="ark-job-board-phone-card__due"><x-tabler.icon name="clock" /> {{ $promiseLabel }}</span>
+                @endif
+                @if ($phoneActionUrl && $phoneActionLabel)
+                    <a href="{{ $phoneActionUrl }}" class="btn btn-outline-primary btn-sm ark-job-board-phone-card__action" data-job-board-phone-stop>{{ $phoneActionLabel }}</a>
+                @elseif ($nextPresentation['kind'] !== 'none' && filled($nextPresentation['label']))
+                    <span class="ark-job-board-phone-card__next">{{ $nextPresentation['label'] }}</span>
+                @endif
+            </div>
         </div>
     </div>
 </article>

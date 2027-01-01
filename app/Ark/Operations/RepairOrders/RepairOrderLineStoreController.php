@@ -33,6 +33,14 @@ class RepairOrderLineStoreController
                 ->first();
 
             if ($existing !== null) {
+                if ($request->input('return_to') === 'job' && $existing->repair_order_concern_id) {
+                    return redirect()
+                        ->route('operations.repair-orders.jobs.show', [$repairOrder, $existing->repair_order_concern_id])
+                        ->with('status', 'Saved')
+                        ->with('ark_line_id', $existing->id)
+                        ->withHeaders(['X-ARK-Line-Id' => (string) $existing->id]);
+                }
+
                 $fragment = $existing->repair_order_work_group_id
                     ? 'repair-action-'.$existing->repair_order_work_group_id
                     : 'estimate-lines';
@@ -191,6 +199,14 @@ class RepairOrderLineStoreController
         WorksheetMutationIdempotency::remember($repairOrder, 'line.store', $idempotencyKey, [
             'line_id' => $line->id,
         ]);
+
+        if ($request->input('return_to') === 'job' && $line->repair_order_concern_id) {
+            return redirect()
+                ->route('operations.repair-orders.jobs.show', [$repairOrder, $line->repair_order_concern_id])
+                ->with('status', 'Saved')
+                ->with('ark_line_id', $line->id)
+                ->withHeaders(['X-ARK-Line-Id' => (string) $line->id]);
+        }
 
         return redirect()
             ->route('operations.repair-orders.show', $repairOrder)

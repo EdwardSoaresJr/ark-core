@@ -225,6 +225,17 @@ Route::middleware('permission:'.ArkCapability::SettingsManage->value)->group(fun
     Route::patch('/app/settings/shop/appointments', [ShopOperationsSettingsController::class, 'updateAppointments'])
         ->name('operations.settings.shop.appointments.update');
 
+    Route::patch('/app/settings/shop/service-operations', [\App\Ark\Operations\Settings\ServiceOperationsSettingsController::class, 'update'])
+        ->name('operations.settings.shop.service-operations.update');
+    Route::post('/app/settings/shop/service-trucks', [\App\Ark\Operations\Settings\ServiceOperationsSettingsController::class, 'storeTruck'])
+        ->name('operations.settings.shop.service-trucks.store');
+    Route::patch('/app/settings/shop/service-trucks/{truck}', [\App\Ark\Operations\Settings\ServiceOperationsSettingsController::class, 'updateTruck'])
+        ->name('operations.settings.shop.service-trucks.update');
+    Route::post('/app/settings/shop/schedule-blocks', [\App\Ark\Operations\Settings\ServiceOperationsSettingsController::class, 'storeBlock'])
+        ->name('operations.settings.shop.schedule-blocks.store');
+    Route::delete('/app/settings/shop/schedule-blocks/{block}', [\App\Ark\Operations\Settings\ServiceOperationsSettingsController::class, 'destroyBlock'])
+        ->name('operations.settings.shop.schedule-blocks.destroy');
+
     Route::get('/app/settings/vendors', [VendorSettingsController::class, 'index'])
         ->name('operations.settings.vendors.index');
     Route::get('/app/settings/vendors/create', [VendorSettingsController::class, 'create'])

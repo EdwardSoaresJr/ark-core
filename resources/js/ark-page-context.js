@@ -5,6 +5,28 @@
  * arranged again by the observer.
  */
 const narrow = window.matchMedia('(max-width: 767.98px)');
+const phone = window.matchMedia('(max-width: 700px)');
+
+const placeContext = () => {
+    const context = document.getElementById('ark-page-context');
+    const bar = document.querySelector('[data-ark-topbar] > .container-fluid');
+    const body = document.querySelector('main .page-body');
+    if (! context || ! bar || ! body) {
+        return;
+    }
+    if (phone.matches) {
+        if (context.parentElement !== body.parentElement) {
+            body.before(context);
+        }
+    } else if (context.parentElement !== bar) {
+        const cluster = bar.querySelector(':scope > .navbar-nav.ms-auto');
+        if (cluster) {
+            cluster.before(context);
+        } else {
+            bar.append(context);
+        }
+    }
+};
 
 const arrange = (group) => {
     const overflow = group.querySelector(':scope > [data-ark-page-overflow]');
@@ -45,12 +67,27 @@ const arrangeAll = () => {
 };
 
 const start = () => {
+    placeContext();
     arrangeAll();
     narrow.addEventListener('change', arrangeAll);
+    phone.addEventListener('change', () => {
+        placeContext();
+        arrangeAll();
+    });
 
     for (const bar of document.querySelectorAll('[data-ark-topbar]')) {
         // Arranging is idempotent, so the observer's own moves settle after one pass.
-        new MutationObserver(arrangeAll).observe(bar, { childList: true, subtree: true });
+        new MutationObserver(() => {
+            placeContext();
+            arrangeAll();
+        }).observe(bar, { childList: true, subtree: true });
+    }
+    const main = document.querySelector('main');
+    if (main) {
+        new MutationObserver(() => {
+            placeContext();
+            arrangeAll();
+        }).observe(main, { childList: true });
     }
 };
 

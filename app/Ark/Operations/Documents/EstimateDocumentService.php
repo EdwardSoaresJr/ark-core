@@ -272,6 +272,7 @@ class EstimateDocumentService
     {
         return $exception instanceof ProcessRuntimeException
             || $exception instanceof PdfRuntimeUnavailable
+            || $exception instanceof PdfGenerationBusy
             || $exception instanceof CouldNotTakeBrowsershot
             || $exception instanceof RemoteConnectionException
             || $exception instanceof UnsuccessfulResponse;
@@ -464,6 +465,10 @@ class EstimateDocumentService
             try {
                 $this->generatePdf($document, $isLivingEstimate ? $contentFingerprint : null);
             } catch (Throwable $exception) {
+                if ($exception instanceof PdfGenerationBusy) {
+                    throw $exception;
+                }
+
                 Log::warning('Estimate PDF could not be refreshed for repair order view.', [
                     'document_id' => $document->id,
                     'repair_order_id' => $document->repair_order_id,

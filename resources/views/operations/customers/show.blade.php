@@ -18,6 +18,11 @@
             : null;
         $hubCallHref = \App\Ark\Operations\PhoneNumber::telUri($customer->phone);
         $hubTextHref = route('operations.customers.show', $customer).'?compose=text#customer-communication';
+        $customerInitials = collect(preg_split('/\s+/', trim((string) $customer->name)) ?: [])
+            ->filter()
+            ->map(fn (string $part): string => mb_strtoupper(mb_substr($part, 0, 1)))
+            ->take(2)
+            ->implode('');
         $hubTabs = [
             'work' => ['label' => 'Work', 'count' => $openRepairOrderCount > 0 ? $openRepairOrderCount : null],
             'vehicles' => ['label' => 'Vehicles', 'count' => $customer->vehicles->count()],
@@ -32,7 +37,7 @@
         }
     @endphp
 
-    <div x-data="arkCustomerHubTabs(@js($initialHubTab))" x-init="init()">
+    <div x-data="arkCustomerHubTabs(@js($initialHubTab))" x-init="init()" data-ark-customer>
         <x-tabler.page layout="fluid" :title="$customer->name" :breadcrumbs="[['label' => 'Customers', 'url' => route('operations.customers.search')]]" actions-label="Customer Commands">
             @can(App\Ark\Runtime\Authorization\ArkCapability::CustomersManage->value)
                 <x-slot:actions>
@@ -61,18 +66,30 @@
                 </x-slot:actions>
             @endcan
 
+            @include('operations.customers.partials.customer-header', [
+                'customer' => $customer,
+                'hubCallHref' => $hubCallHref,
+                'hubTextHref' => $hubTextHref,
+            ])
+
             @if (session('status'))
                 <div class="alert alert-success" role="status">{{ session('status') }}</div>
             @endif
 
-            <div class="row g-3">
+            <div class="row g-3 ark-customer-split">
                 <div class="col-12 col-xl-4 col-xxl-3">
                     <div class="row g-3">
                         <div class="col-12 col-md col-xl-12">
                             <div class="card" data-customer-summary>
                                 <div class="card-body">
-                                    <h2 class="h3 mb-1 text-truncate" data-customer-display-name title="{{ $customer->name }}">{{ $customer->name }}</h2>
-                                    <div class="text-secondary small">
+                                    <div class="ark-customer-identity">
+                                        <div class="ark-customer-identity__avatar" aria-hidden="true">{{ $customerInitials !== '' ? $customerInitials : 'C' }}</div>
+                                        <div class="min-w-0">
+                                            <h2 class="h3 mb-1 text-truncate" data-customer-display-name title="{{ $customer->name }}">{{ $customer->name }}</h2>
+                                            <div class="text-secondary small">Customer #{{ $customer->id }}</div>
+                                        </div>
+                                    </div>
+                                    <div class="text-secondary small mt-2">
                                         {{ $customer->isBusiness() ? 'Business' : 'Individual' }}
                                         · {{ $customer->customer_type ?: 'Retail' }}
                                         @if ($referralLabel)
@@ -196,6 +213,9 @@
 
                         <div x-show="tab === 'vehicles'">
                             @include('operations.customers.partials.hub-tab-vehicles')
+                            <div class="card-body border-top">
+                                @include('operations.customers.partials.hub-recent-activity')
+                            </div>
                         </div>
 
                         <div x-show="tab === 'comms'" x-cloak>

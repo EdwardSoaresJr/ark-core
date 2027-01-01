@@ -21,6 +21,7 @@ final readonly class TodayProjection
         public TodayLens $lens,
         public Carbon $generatedAt,
         public ?ShopDashboardProjection $shopDashboard = null,
+        public array $todayBoard = [],
     ) {}
 
     /**

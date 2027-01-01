@@ -76,6 +76,10 @@ final class PresentAppointmentCreateForm
             'advisors' => $this->staff->advisors(),
             'technicians' => $this->staff->technicians(),
             'workstations' => $this->staff->schedulableWorkstations(),
+            'serviceTrucks' => \App\Ark\Operations\Settings\ShopSettings::current()->serviceOperationMode()->usesTrucks()
+                && \App\Ark\Runtime\Database\SchemaPresence::hasTable('service_trucks')
+                ? \App\Ark\Operations\Scheduling\ServiceTruck::query()->where('is_active', true)->where('accepts_scheduled_work', true)->orderBy('name')->get()
+                : collect(),
             'defaultAdvisorId' => $request->user()?->id,
             'defaultStartsAt' => $request->filled('starts_at') ? (string) $request->string('starts_at') : null,
             'defaultEndsAt' => $request->filled('ends_at') ? (string) $request->string('ends_at') : null,

@@ -16,11 +16,19 @@ class AppointmentStoreController
             $request,
         );
 
-        $appointment = Appointment::query()->create([
-            ...$data,
-            'created_by_user_id' => $request->user()->id,
-            'status' => $data['status'] ?? AppointmentStatus::Scheduled,
-        ]);
+        $appointment = \Illuminate\Support\Facades\DB::transaction(function () use ($data, $request): Appointment {
+            $truckId = isset($data['service_truck_id']) ? (int) $data['service_truck_id'] : 0;
+            if ($truckId > 0) {
+                \App\Ark\Operations\Scheduling\ServiceTruck::query()->whereKey($truckId)->lockForUpdate()->first();
+                app(AppointmentScheduleGuard::class)->assertSchedulable($data);
+            }
+
+            return Appointment::query()->create([
+                ...$data,
+                'created_by_user_id' => $request->user()->id,
+                'status' => $data['status'] ?? AppointmentStatus::Scheduled,
+            ]);
+        });
 
         if (! empty($appointment->repair_order_id)
             && $appointment->status->isUpcoming()) {

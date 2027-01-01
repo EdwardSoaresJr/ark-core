@@ -63,6 +63,19 @@ test('advisor today is shop dashboard without pressure theater', function () {
         ->get(route('operations.today'))
         ->assertOk()
         ->assertSee('Shop Dashboard')
+        ->assertSee('Estimates to finish')
+        ->assertSee('Needs attention')
+        ->assertSee('Service Schedule')
+        ->assertSee('No bays are configured for scheduled work.')
+        ->assertSee(e($statusDrill), false)
+        ->assertDontSee('ops-today-cockpit', false)
+        ->assertDontSee('Market pressure')
+        ->assertDontSee('Why today?')
+        ->assertDontSee('Pending Sales');
+
+    $this->actingAs($advisor)
+        ->get(route('operations.owner.scoreboard'))
+        ->assertOk()
         ->assertSee('Car Count')
         ->assertSee('Pending Sales')
         ->assertSee('Declined ($)')
@@ -70,12 +83,7 @@ test('advisor today is shop dashboard without pressure theater', function () {
         ->assertSee('Approved sales per open RO')
         ->assertDontSee('>ARO<', false)
         ->assertSee('Close Ratio')
-        ->assertSee(e($pendingDrill), false)
-        ->assertSee(e($statusDrill), false)
-        ->assertDontSee('ops-today-cockpit', false)
-        ->assertDontSee('Market pressure')
-        ->assertDontSee('Why today?')
-        ->assertDontSee('Needs Attention');
+        ->assertSee(e($pendingDrill), false);
 });
 
 test('admin today is shop dashboard not owner metrics dump', function () {
@@ -93,7 +101,8 @@ test('admin today is shop dashboard not owner metrics dump', function () {
         ->get(route('operations.today'))
         ->assertOk()
         ->assertSee('Shop Dashboard')
-        ->assertSee('Pending Sales')
+        ->assertSee('Estimates to finish')
+        ->assertDontSee('Pending Sales')
         ->assertDontSee('Market pressure')
         ->assertDontSee('This week')
         ->assertDontSee('Publish P0171');
@@ -270,25 +279,22 @@ test('shop dashboard chart ranks volume first and marks the peak cluster', funct
     $this->actingAs($advisor)
         ->get(route('operations.today'))
         ->assertOk()
-        ->assertSee('5 open repair orders by current status')
-        ->assertSee('Repair Order Workflow')
-        ->assertSee('Estimates to Finish')
-        ->assertSee('Awaiting Decision')
-        ->assertSee('Approved Work')
-        ->assertSee('Ready for Pickup')
+        ->assertSee('Estimates to finish')
+        ->assertSee('Awaiting approval')
+        ->assertSee('Approved work')
+        ->assertSee('Ready for pickup')
+        ->assertSee('Needs attention')
+        ->assertSee('Service Schedule')
+        ->assertSeeText("Today's appointments")
+        ->assertSee('ark-shop-dashboard__appointments', false)
         ->assertSee('Open Estimates')
         ->assertSee('Review Approvals')
         ->assertSee('View Approved Jobs')
         ->assertSee('View Pickup Queue')
-        ->assertSee('Recommendations awaiting estimates')
-        ->assertSee('Pending customer recommendations')
-        ->assertSee('Not an amount due')
-        ->assertSee('Approved sales includes all approved dollars on open repair orders. The cards highlight approved work still in the shop and work on pickup-ready repair orders.')
         ->assertDontSee('The cards split in-shop work from pickup')
         ->assertSee('data-dashboard-card="estimate"', false)
-        ->assertSee('data-flow=', false)
-        ->assertSee('Sales by Status')
-        ->assertSee('Approved / RO')
+        ->assertDontSee('Repair Order Workflow')
+        ->assertDontSee('Sales by Status')
         ->assertDontSee('Average RO')
         ->assertDontSee('Awaiting customer decision')
         ->assertDontSee('ops-shop-dash-rest__item', false)
@@ -306,6 +312,15 @@ test('shop dashboard chart ranks volume first and marks the peak cluster', funct
     $this->get(route('operations.today'))
         ->assertSee(e($pickupQueue), false)
         ->assertSee(e($approvedJobs), false);
+
+    $this->get(route('operations.owner.scoreboard'))
+        ->assertOk()
+        ->assertSee('Repair Order Workflow')
+        ->assertSee('5 open repair orders by current status')
+        ->assertSee('Financial Overview')
+        ->assertSee('Sales by Status')
+        ->assertSee('Approved / RO')
+        ->assertSee('Approved sales includes all approved dollars on open repair orders. The cards highlight approved work still in the shop and work on pickup-ready repair orders.');
 });
 
 test('repair order index filters open queue by disposition for dashboard drill-down', function () {

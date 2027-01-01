@@ -33,6 +33,8 @@ final class CreateRepairOrderRecommendationController
             'due_on' => ['nullable', 'date'],
             'due_mileage' => ['nullable', 'integer', 'min:0'],
             'follow_up_at' => ['nullable', 'date'],
+            'return_to' => ['nullable', 'in:job'],
+            'concern_id' => ['nullable', 'integer'],
         ]);
 
         $recommendation = $action->handle([
@@ -52,6 +54,15 @@ final class CreateRepairOrderRecommendationController
             'follow_up_owner_user_id' => $request->user()?->id,
             'source_kind' => RecommendationSourceKind::Advisor,
         ]);
+
+        if (($validated['return_to'] ?? null) === 'job' && filled($validated['concern_id'] ?? null)) {
+            $concern = $repairOrder->concerns()->whereKey((int) $validated['concern_id'])->first();
+            if ($concern !== null) {
+                return redirect()
+                    ->route('operations.repair-orders.jobs.show', [$repairOrder, $concern])
+                    ->with('status', 'Recommendation recorded: '.$recommendation->title);
+            }
+        }
 
         return back()->with('status', 'Recommendation recorded: '.$recommendation->title);
     }

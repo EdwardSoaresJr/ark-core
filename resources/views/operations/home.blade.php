@@ -34,6 +34,19 @@
                 <div class="alert alert-success mb-0" role="status">{{ session('status') }}</div>
             @endif
 
+            <header class="ark-job-board-phone-head" data-job-board-phone-head>
+                <div>
+                    <p class="ark-job-board-phone-head__shop">{{ \App\Ark\Operations\Settings\ShopSettings::current()->displayName() }}</p>
+                    <h1 class="ark-job-board-phone-head__title">Shop Board</h1>
+                </div>
+                @can('repair_orders.manage')
+                    <a href="{{ route('operations.intake.create') }}" class="btn btn-primary ark-job-board-phone-head__create" data-ark-workspace="off">
+                        <x-tabler.icon name="plus" />
+                        Create RO
+                    </a>
+                @endcan
+            </header>
+
             <div class="sticky-top ark-sticky-below-workspace-tabs bg-body py-2 my-n2" data-job-board-chrome>
                 @include('operations.workboard.partials.home-board-toolbar', [
                     'homeBoardTechnicians' => $homeBoardTechnicians,

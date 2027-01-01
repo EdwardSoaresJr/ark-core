@@ -47,6 +47,13 @@
                                     </a>
                                 </div>
                             @endif
+                            @if ($returnJobConcern ?? null)
+                                <div class="col-12 col-sm-auto">
+                                    <a href="{{ route('operations.repair-orders.jobs.show', [$repairOrder, $returnJobConcern]) }}" class="btn btn-lg w-100" data-inspection-return-job>
+                                        Return to job
+                                    </a>
+                                </div>
+                            @endif
                         </div>
                     </div>
                 </header>
@@ -117,11 +124,16 @@
 @else
     <x-operations.app title="Vehicle Inspection - RO #{{ $repairOrder->repair_order_id }}" ui="tabler">
         <x-tabler.page layout="focused" pretitle="Vehicle Inspection" :title="$vehicleTitle">
-            @if ($isPointWalk)
-                <x-slot:actions>
+            <x-slot:actions>
+                @if ($isPointWalk)
                     <x-tabler.page-action :href="$sectionsUrl" icon="arrow-left" label="Back to Sections" data-inspection-sections-back />
-                </x-slot:actions>
-            @endif
+                @endif
+                <x-tabler.page-action :href="route('operations.repair-orders.show', $repairOrder)" icon="arrow-left" label="RO #{{ $repairOrder->repair_order_id }}" />
+                @if ($returnJobConcern ?? null)
+                    <x-tabler.page-action :href="route('operations.repair-orders.jobs.show', [$repairOrder, $returnJobConcern])" icon="arrow-left" label="Return to job" />
+                @endif
+                <x-tabler.page-action :href="\App\Ark\Operations\Workboard\ShopBoardReturn::url()" icon="arrow-left" label="Shop Board" />
+            </x-slot:actions>
 
             <div class="d-flex flex-column gap-3" data-inspection-surface="standard">
                 <div class="text-secondary fw-medium">

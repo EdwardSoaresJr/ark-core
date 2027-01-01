@@ -18,6 +18,8 @@ class CallSessionCoachingPdfController
             $sheet = $presenter->for($callSession);
             $html = view('operations.documents.sheets.call-coaching', ['sheet' => $sheet])->render();
             $bytes = $pdf->toPdfBytes($html);
+        } catch (\App\Ark\Operations\Documents\PdfGenerationBusy $exception) {
+            throw $exception;
         } catch (Throwable) {
             return redirect()
                 ->back()

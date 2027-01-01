@@ -209,6 +209,14 @@ class RepairOrderLineUpdateController
             'line_updated',
         );
 
+        if ($request->input('return_to') === 'job' && $line->repair_order_concern_id) {
+            return redirect()
+                ->route('operations.repair-orders.jobs.show', [$repairOrder, $line->repair_order_concern_id])
+                ->with('status', 'Saved')
+                ->with('ark_line_id', $line->id)
+                ->withHeaders(['X-ARK-Line-Id' => (string) $line->id]);
+        }
+
         return redirect()
             ->route('operations.repair-orders.show', $repairOrder)
             ->withFragment('estimate-lines')

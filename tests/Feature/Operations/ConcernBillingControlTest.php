@@ -157,6 +157,40 @@ test('staff who cannot manage repair orders see billing as read-only text', func
     expect($concern->fresh()->billing_posture)->toBe(ConcernBillingPosture::Fleet);
 });
 
+test('two concerns on one repair order show the same billing option rates', function (): void {
+    $this->actingAs(actingAsLearnCurrentStaff(ArkRole::Advisor));
+    $repairOrder = repairOrderForEstimateWorkspace();
+    $first = billingControlConcern($repairOrder, ConcernBillingPosture::Fleet);
+    $second = RepairOrderConcern::query()->create([
+        'repair_order_id' => $repairOrder->id,
+        'summary' => 'Rear brakes',
+        'disposition' => RepairOrderConcernDisposition::Recommended,
+        'recommendation_priority' => RecommendationPriority::MustDo->value,
+        'billing_posture' => ConcernBillingPosture::Internal,
+        'position' => 2,
+    ]);
+
+    $html = $this->get(route('operations.repair-orders.show', $repairOrder))->assertOk()->getContent();
+    $xpath = billingControlXPath($html);
+    $rates = [];
+    foreach ([$first, $second] as $concern) {
+        $dropdown = $xpath->query('//*[@id="concern-'.$concern->id.'"]//*[@data-concern-billing-choices]')->item(0);
+        expect($dropdown)->toBeInstanceOf(DOMElement::class);
+        foreach ($xpath->query('.//*[@data-billing-option]', $dropdown) as $option) {
+            $key = $option->getAttribute('data-billing-option');
+            if ($key === 'inherit') {
+                continue;
+            }
+            $rates[$concern->id][$key] = trim(preg_replace('/\s+/', ' ', $option->textContent) ?? '');
+        }
+    }
+
+    expect($rates[$first->id])->toBe($rates[$second->id])
+        ->and($rates[$first->id])->not->toBeEmpty()
+        ->and($xpath->query('//*[@id="concern-'.$first->id.'"]//*[@data-billing-current]')->item(0)?->getAttribute('data-billing-current'))->toBe('fleet')
+        ->and($xpath->query('//*[@id="concern-'.$second->id.'"]//*[@data-billing-current]')->item(0)?->getAttribute('data-billing-current'))->toBe('internal');
+});
+
 test('a closed repair order shows billing without the dropdown', function (): void {
     $this->actingAs(actingAsLearnCurrentStaff(ArkRole::Advisor));
     $repairOrder = repairOrderForEstimateWorkspace();

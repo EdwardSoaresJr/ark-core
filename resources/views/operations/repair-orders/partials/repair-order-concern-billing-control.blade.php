@@ -14,12 +14,26 @@
     $billingDetail = function (array $presentation): string {
         return '$'.$presentation['rate'].'/hr · '.$presentation['matrix_name'].' · '.$presentation['shop_fee_summary'];
     };
-    $optionPosture = function (string $laborColumn) use ($shopSettings): ConcernBillingPosture {
-        return ConcernBillingPosture::tryFrom($laborColumn)
+    $billingOptions = $concernBillingOptions ?? CanonicalBillingClassCatalog::selectableForConcerns($shopSettings);
+    $billingPresentations = $concernBillingPresentations ?? (
+        ($repairOrder ?? null) instanceof \App\Ark\Operations\RepairOrders\RepairOrder
+            ? \App\Ark\Operations\EstimatePricing\ConcernBillingOptionPresentations::forRepairOrder($repairOrder, $shopSettings, $billingOptions)
+            : []
+    );
+    $billingPresentationFor = function (string $laborColumn) use ($billingPresentations, $repairOrder, $shopSettings): array {
+        if (($repairOrder ?? null) instanceof \App\Ark\Operations\RepairOrders\RepairOrder) {
+            return \App\Ark\Operations\EstimatePricing\ConcernBillingOptionPresentations::forLaborColumn(
+                $billingPresentations,
+                $laborColumn,
+                $repairOrder,
+                $shopSettings,
+            );
+        }
+
+        $posture = ConcernBillingPosture::tryFrom($laborColumn)
             ?? ConcernBillingPosture::fromStored($shopSettings->customLaborBillingClass($laborColumn)['base_posture'] ?? null);
-    };
-    $laborRateFor = function (string $laborColumn) use ($shopSettings): string {
-        return number_format(
+        $presentation = $shopSettings->billingPostureOptionPresentation($posture, null);
+        $presentation['rate'] = number_format(
             app(App\Ark\Operations\Labor\LaborAuthority::class)->policyRateCentsFor(
                 $shopSettings->defaultLaborCategory()['key'],
                 $laborColumn === ConcernBillingPosture::CustomerPay->value ? ConcernBillingPosture::Default : $laborColumn,
@@ -29,12 +43,12 @@
             '.',
             '',
         );
+
+        return $presentation;
     };
-    $currentBilling = $shopSettings->billingPostureOptionPresentation($optionPosture($effectiveKey), $repairOrder ?? null);
-    $currentBilling['rate'] = $laborRateFor($effectiveKey);
+    $currentBilling = $billingPresentationFor($effectiveKey);
     $currentBilling['title'] = $billingSourceLabel.' · '.$currentBilling['title'];
-    $billingOptions = CanonicalBillingClassCatalog::selectableForConcerns($shopSettings);
-    $canChangeBilling = auth()->user()?->can(App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersManage->value) ?? false;
+    $canChangeBilling = $canAuthorRepairOrder ?? (auth()->user()?->can(App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersManage->value) ?? false);
 @endphp
 
 @if ($isTerminal ?? false)
@@ -98,8 +112,7 @@
                 @endunless
                 @foreach ($billingOptions as $option)
                     @php
-                        $billingOption = $shopSettings->billingPostureOptionPresentation($optionPosture($option['labor_column_key']), $repairOrder ?? null);
-                        $billingOption['rate'] = $laborRateFor($option['labor_column_key']);
+                        $billingOption = $billingPresentationFor($option['labor_column_key']);
                         $isCurrent = ! $inheritsCustomer && $option['labor_column_key'] === $effectiveKey;
                     @endphp
                     <button

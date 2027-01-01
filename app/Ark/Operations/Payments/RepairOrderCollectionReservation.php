@@ -10,6 +10,7 @@ use App\Ark\Operations\Payments\Capture\PaymentCaptureAttempt;
 use App\Ark\Operations\Payments\Capture\PaymentCaptureAttemptStatus;
 use App\Ark\Operations\Payments\Capture\PaymentCaptureContextKind;
 use App\Ark\Operations\RepairOrders\RepairOrder;
+use App\Ark\Operations\RepairOrders\RepairOrderReadCache;
 use RuntimeException;
 
 /**
@@ -178,6 +179,25 @@ final class RepairOrderCollectionReservation
         RepairOrder $repairOrder,
         array $exceptCaptureIds = [],
         array $exceptGatewayIds = [],
+    ): int {
+        if ($exceptCaptureIds === [] && $exceptGatewayIds === []) {
+            return app(RepairOrderReadCache::class)->remember(
+                'reserved-cents:'.$repairOrder->getKey(),
+                fn (): int => $this->resolveReservedCents($repairOrder, [], []),
+            );
+        }
+
+        return $this->resolveReservedCents($repairOrder, $exceptCaptureIds, $exceptGatewayIds);
+    }
+
+    /**
+     * @param  list<int|string>  $exceptCaptureIds
+     * @param  list<int|string>  $exceptGatewayIds
+     */
+    private function resolveReservedCents(
+        RepairOrder $repairOrder,
+        array $exceptCaptureIds,
+        array $exceptGatewayIds,
     ): int {
         $openCaptureStatuses = [
             PaymentCaptureAttemptStatus::Pending->value,

@@ -71,6 +71,8 @@ final readonly class JobBoardListPage
         public ?string $view = null,
         public ?string $focusKey = null,
         public int $focusLimit = self::FOCUS_BATCH_SIZE,
+        public int $myJobsCount = 0,
+        public int $searchFilteredTotal = 0,
     ) {}
 
     /**

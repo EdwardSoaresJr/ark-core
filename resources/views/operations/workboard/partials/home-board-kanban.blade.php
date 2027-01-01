@@ -9,11 +9,73 @@
     data-job-board-cards
     data-job-board-kanban
     class="ark-job-board-cards ark-job-board-kanban"
+    data-phone-board="all"
     @if ($hasAnyCards && isset($kanbanColumns[0]))
         data-job-board-kanban-active-column="{{ $kanbanColumns[0]->key }}"
     @endif
 >
-    <div class="d-flex flex-wrap align-items-center gap-2 mb-2 d-md-none" data-job-board-kanban-mobile-nav>
+    @php
+        $phoneUserId = (string) (auth()->id() ?? '');
+        $myJobsCount = $jobBoardListPage->myJobsCount;
+        $allCount = $jobBoardListPage->searchFilteredTotal;
+        $inBayCount = collect($kanbanColumns)->firstWhere('key', 'work_in_progress')?->totalCount ?? 0;
+        $waitingCount = collect($kanbanColumns)->firstWhere('key', 'waiting_approval')?->totalCount ?? 0;
+        $phoneScope = $jobBoardListPage->techId !== '' && $jobBoardListPage->techId === $phoneUserId
+            ? 'mine'
+            : 'all';
+    @endphp
+    <div class="ark-job-board-phone-filters" data-job-board-phone-filters data-job-board-phone-scope="{{ $phoneScope }}" role="tablist" aria-label="Shop Board quick filters">
+        @if ($phoneScope === 'mine')
+            <a
+                href="{{ route('operations.index', $jobBoardListPage->queryParams(['tech' => '', 'page' => 1, 'view' => 'cards'])) }}"
+                class="ark-job-board-phone-filters__tab"
+                data-job-board-phone-filter="all"
+            >All <span>{{ $allCount }}</span></a>
+        @else
+            <button type="button" class="ark-job-board-phone-filters__tab is-active" data-job-board-phone-filter="all" aria-selected="true">
+                All <span>{{ $allCount }}</span>
+            </button>
+        @endif
+        <a
+            href="{{ route('operations.index', $jobBoardListPage->queryParams(['tech' => $phoneUserId, 'page' => 1, 'view' => 'cards'])) }}"
+            class="ark-job-board-phone-filters__tab{{ $phoneScope === 'mine' ? ' is-active' : '' }}"
+            data-job-board-phone-filter="mine"
+        >My jobs <span>{{ $myJobsCount }}</span></a>
+        <button type="button" class="ark-job-board-phone-filters__tab" data-job-board-phone-filter="work_in_progress" data-job-board-status-tab="work_in_progress">
+            In bay <span>{{ $inBayCount }}</span>
+        </button>
+        <button type="button" class="ark-job-board-phone-filters__tab" data-job-board-phone-filter="waiting_approval" data-job-board-status-tab="waiting_approval">
+            Waiting <span>{{ $waitingCount }}</span>
+        </button>
+        @foreach ($kanbanColumns as $column)
+            @continue(in_array($column->key, ['work_in_progress', 'waiting_approval'], true))
+            <button
+                type="button"
+                class="ark-job-board-phone-filters__tab"
+                data-job-board-phone-filter="{{ $column->key }}"
+                data-job-board-status-tab="{{ $column->key }}"
+            >
+                {{ $column->label }} <span data-job-board-status-count="{{ $column->key }}">{{ $column->totalCount }}</span>
+            </button>
+        @endforeach
+    </div>
+
+    <div class="ark-job-board-status-tabs d-md-none" data-job-board-status-tabs role="tablist" aria-label="Shop Board status" hidden>
+        @foreach ($kanbanColumns as $column)
+            <button
+                type="button"
+                class="ark-job-board-status-tabs__tab{{ $loop->first ? ' is-active' : '' }}"
+                role="tab"
+                data-job-board-status-tab="{{ $column->key }}"
+                aria-selected="{{ $loop->first ? 'true' : 'false' }}"
+            >
+                <span>{{ $column->label }}</span>
+                <span class="ark-job-board-status-tabs__count" data-job-board-status-count="{{ $column->key }}">{{ $column->totalCount }}</span>
+            </button>
+        @endforeach
+    </div>
+
+    <div class="ark-job-board-kanban-column-select" data-job-board-kanban-mobile-nav>
         <label for="job-board-kanban-column" class="form-label mb-0 small text-secondary">Column</label>
         <select id="job-board-kanban-column" class="form-select form-select-sm" data-job-board-kanban-column-select aria-label="Kanban Column">
             @foreach ($kanbanColumns as $column)
@@ -81,14 +143,24 @@
                                 aria-label="Focus {{ $column->label }} — {{ $column->totalCount }} repair {{ $column->totalCount === 1 ? 'order' : 'orders' }}"
                             >
                                 <h2 class="card-title mb-0" id="ops-kanban-col-{{ $column->key }}-title">
+                                    <span class="ark-job-board-phone-group__dot bg-{{ $laneColor }}" aria-hidden="true"></span>
                                     {{ $column->label }}
                                     <span
-                                        class="badge bg-secondary-lt text-secondary ms-1"
+                                        class="badge ark-job-board-phone-group__count bg-{{ $laneColor }}-lt text-{{ $laneColor }} ms-1"
                                         data-job-board-kanban-count="{{ $column->key }}"
                                         title="Matching repair orders in this column"
                                     >{{ $column->totalCount }}</span>
                                 </h2>
                             </a>
+                            <button
+                                type="button"
+                                class="ark-job-board-phone-group__toggle"
+                                data-job-board-phone-collapse="{{ $column->key }}"
+                                aria-expanded="true"
+                                aria-controls="ops-kanban-col-{{ $column->key }}"
+                                aria-label="Collapse {{ $column->label }}"
+                                data-job-board-phone-group-label="{{ $column->label }}"
+                            ><x-tabler.icon name="chevron-down" /></button>
                         </header>
                         <div class="ark-job-board-kanban-column-body card-body" data-job-board-kanban-column-body>
                             @forelse ($column->rows as $row)
@@ -98,6 +170,13 @@
                                     No repair orders
                                 </p>
                             @endforelse
+                            @if (count($column->rows) > 1)
+                                <button
+                                    type="button"
+                                    class="ark-job-board-phone-more"
+                                    data-job-board-phone-more="{{ $column->key }}"
+                                >View {{ count($column->rows) - 1 }} more</button>
+                            @endif
                         </div>
                         @if ($column->hiddenCount > 0 && $column->focusUrl)
                             <div class="card-footer">

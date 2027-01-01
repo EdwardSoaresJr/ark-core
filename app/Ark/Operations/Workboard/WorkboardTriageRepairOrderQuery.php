@@ -21,6 +21,7 @@ final class WorkboardTriageRepairOrderQuery
                 'customer',
                 'vehicle',
                 'assignedTechnician:id,name',
+                'appointments.workstation',
                 'lines.concern:id,disposition,production_status',
                 'concerns.workGroups.ownerUser:id,name',
             ])

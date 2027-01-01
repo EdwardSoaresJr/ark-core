@@ -51,6 +51,7 @@ final class RepairOrderProductionLandingProjection
             ->sortBy('position')
             ->values()
             ->map(fn (RepairOrderWorkGroup $group): array => [
+                'id' => $group->repair_order_concern_id,
                 'summary' => $group->title !== '' ? $group->title : 'Repair Action',
                 'disposition_label' => $group->ownerUser?->name ?? 'Unassigned',
                 'status_label' => ($group->status instanceof RepairActionStatus
@@ -70,6 +71,7 @@ final class RepairOrderProductionLandingProjection
                     $summary = trim((string) $concern->summary);
 
                     return [
+                        'id' => $concern->id,
                         'summary' => $summary !== '' ? $summary : 'Concern',
                         'disposition_label' => $concern->disposition?->label() ?? 'Draft',
                     ];

@@ -32,6 +32,7 @@
                         value="{{ $option['key'] }}"
                         @class(['btn', 'btn-primary' => ! empty($option['selected'])])
                         @if (! empty($option['selected'])) aria-current="true" @endif
+                        @if (($option['key'] ?? '') === 'week') aria-label="Week View" @endif
                     >{{ $option['label'] }}</button>
                 @endforeach
             </form>
@@ -50,7 +51,12 @@
             </a>
         </x-slot:actions>
 
-        <div>
+        <div class="ark-schedule" data-ark-schedule>
+            @include('operations.appointments.partials.schedule-header', [
+                'w' => $w,
+                'queryBase' => $queryBase,
+            ])
+
             @if (session('status'))
                 <div class="alert alert-success" role="status">{{ session('status') }}</div>
             @endif
@@ -100,28 +106,36 @@
                     @endforeach
                 </nav>
             @endif
-        </div>
 
-        <div class="d-flex flex-column gap-3">
-            @include('operations.appointments.partials.request-availability-day', [
-                'w' => $w,
-                'requestDayStatus' => $requestDayStatus ?? ['requestable' => false, 'weekly_enabled' => false, 'exception' => null],
-            ])
+            <div class="d-flex flex-column gap-3">
+                @include('operations.appointments.partials.request-availability-day', [
+                    'w' => $w,
+                    'requestDayStatus' => $requestDayStatus ?? ['requestable' => false, 'weekly_enabled' => false, 'exception' => null],
+                ])
 
-            @include('operations.appointments.partials.booking-requests', [
-                'bookingRequests' => $bookingRequests ?? ['count' => 0, 'for_day' => 0, 'rows' => []],
-                'focusDate' => $w['focus_date'] ?? null,
-            ])
+                @include('operations.appointments.partials.booking-requests', [
+                    'bookingRequests' => $bookingRequests ?? ['count' => 0, 'for_day' => 0, 'rows' => []],
+                    'focusDate' => $w['focus_date'] ?? null,
+                ])
 
-            @include('operations.appointments.partials.capacity-rail', ['rail' => $w['capacity_rail']])
+                @include('operations.appointments.partials.capacity-rail', ['rail' => $w['capacity_rail']])
 
-            @if ($boardView === 'month')
-                @include('operations.appointments.partials.board-month', ['w' => $w, 'queryBase' => $queryBase])
-            @elseif ($boardView === 'day')
-                @include('operations.appointments.partials.board-day', ['w' => $w, 'pxPerMinute' => $pxPerMinute, 'gridHeight' => $gridHeight])
-            @else
-                @include('operations.appointments.partials.board-week', ['w' => $w, 'queryBase' => $queryBase])
-            @endif
+                <div class="ark-schedule-split">
+                    <div class="ark-schedule-board">
+                        @if ($boardView === 'month')
+                            @include('operations.appointments.partials.board-month', ['w' => $w, 'queryBase' => $queryBase])
+                        @elseif ($boardView === 'day')
+                            @include('operations.appointments.partials.board-day', ['w' => $w, 'pxPerMinute' => $pxPerMinute, 'gridHeight' => $gridHeight])
+                        @else
+                            @include('operations.appointments.partials.board-week', ['w' => $w, 'queryBase' => $queryBase])
+                        @endif
+                    </div>
+                    @include('operations.appointments.partials.schedule-rail', [
+                        'w' => $w,
+                        'queryBase' => $queryBase,
+                    ])
+                </div>
+            </div>
         </div>
     </x-tabler.page>
 </x-operations.app>

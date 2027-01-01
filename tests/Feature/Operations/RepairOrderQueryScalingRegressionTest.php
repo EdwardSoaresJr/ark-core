@@ -1,6 +1,7 @@
 <?php
 
 use App\Ark\Operations\Communications\CommunicationEventRecorder;
+use App\Ark\Operations\Communications\CommunicationsQueueResolver;
 use App\Ark\Operations\Communications\CommunicationsMessageQueuePresenter;
 use App\Ark\Operations\Communications\OperationalCommunicationChannel;
 use App\Ark\Operations\Communications\OperationalCommunicationDirection;
@@ -1081,5 +1082,46 @@ test('tenant isolation: batch loading paths do not cross database or tenant boun
         config(['database.default' => $originalDefault]);
         ShopSettings::forgetCurrent();
         ShopSettingsSchema::flush();
+    }
+});
+
+test('layout lookup cache does not reuse another connection that shares a memory database name', function (): void {
+    $originalDefault = config('database.default');
+
+    config([
+        'database.connections.layout_tenant_a' => [
+            'driver' => 'sqlite',
+            'database' => ':memory:',
+            'prefix' => '',
+            'foreign_key_constraints' => true,
+        ],
+        'database.connections.layout_tenant_b' => [
+            'driver' => 'sqlite',
+            'database' => ':memory:',
+            'prefix' => '',
+            'foreign_key_constraints' => true,
+        ],
+    ]);
+
+    try {
+        expect(CommunicationsQueueResolver::bypassLayoutLookup())->toBeFalse();
+
+        DB::setDefaultConnection('layout_tenant_a');
+        config(['database.default' => 'layout_tenant_a']);
+        $keyA = CommunicationsQueueResolver::layoutLookupKey('call-queue', 1, null);
+        $valueA = CommunicationsQueueResolver::rememberLayoutLookup('probe', 1, null, fn (): string => 'tenant-a');
+
+        DB::setDefaultConnection('layout_tenant_b');
+        config(['database.default' => 'layout_tenant_b']);
+        $keyB = CommunicationsQueueResolver::layoutLookupKey('call-queue', 1, null);
+        $valueB = CommunicationsQueueResolver::rememberLayoutLookup('probe', 1, null, fn (): string => 'tenant-b');
+
+        expect($keyA)->not->toBe($keyB)
+            ->and($valueA)->toBe('tenant-a')
+            ->and($valueB)->toBe('tenant-b')
+            ->and(CommunicationsQueueResolver::rememberLayoutLookup('probe', 1, null, fn (): string => 'tenant-b-fresh'))->toBe('tenant-b');
+    } finally {
+        DB::setDefaultConnection($originalDefault);
+        config(['database.default' => $originalDefault]);
     }
 });

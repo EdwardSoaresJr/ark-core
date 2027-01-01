@@ -57,7 +57,7 @@ class ShopSettingsPageController
         if (DemoInstall::isDemo() && $initialSection === 'ark-cloud') {
             $initialSection = null;
         }
-        $allowedSections = ['general', 'hours', 'financial', 'payments', 'partstech', 'overhead', 'excellence', 'estimates', 'workflow', 'operations', 'printing', 'staff', 'runtime-health'];
+        $allowedSections = ['general', 'hours', 'financial', 'payments', 'partstech', 'overhead', 'excellence', 'estimates', 'workflow', 'operations', 'service-operations', 'printing', 'staff', 'runtime-health'];
         if (SaasProviderConfigurationGate::allowsCommunicationsProviderSettings()) {
             $allowedSections[] = 'communications';
         }
@@ -104,6 +104,13 @@ class ShopSettingsPageController
                 ->where('is_active', true)
                 ->orderBy('name')
                 ->get(),
+            'scheduleTechnicians' => app(\App\Ark\Operations\Appointments\AppointmentStaffOptions::class)->technicians(),
+            'serviceTrucks' => \App\Ark\Runtime\Database\SchemaPresence::hasTable('service_trucks')
+                ? \App\Ark\Operations\Scheduling\ServiceTruck::query()->orderBy('name')->get()
+                : collect(),
+            'scheduleBlocks' => \App\Ark\Runtime\Database\SchemaPresence::hasTable('schedule_blocks')
+                ? \App\Ark\Operations\Scheduling\ScheduleBlock::query()->orderBy('starts_at')->get()
+                : collect(),
             'platformPaymentsCapture' => ManagedPaymentsGate::platformCapture(),
             'platformMailSend' => ManagedMailGate::platformSend(),
             'platformVoiceManaged' => ManagedVoiceGate::platformVoiceReady(),

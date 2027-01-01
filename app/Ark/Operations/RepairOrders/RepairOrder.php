@@ -243,6 +243,26 @@ class RepairOrder extends Model
         return $this->hasMany(Appointment::class)->orderBy('starts_at');
     }
 
+    public function shopBoardBayLabel(): ?string
+    {
+        if (! $this->relationLoaded('appointments')) {
+            return null;
+        }
+
+        foreach ($this->appointments as $appointment) {
+            if (! $appointment->status?->isActive() || $appointment->workstation === null) {
+                continue;
+            }
+
+            $label = trim($appointment->workstation->displayLocation());
+            if ($label !== '') {
+                return $label;
+            }
+        }
+
+        return null;
+    }
+
     public function worksheetSessions(): HasMany
     {
         return $this->hasMany(RepairOrderWorksheetSession::class);

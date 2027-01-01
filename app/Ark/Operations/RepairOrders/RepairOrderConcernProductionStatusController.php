@@ -64,6 +64,12 @@ class RepairOrderConcernProductionStatusController
             ]);
         }
 
+        if ($request->input('return_to') === 'job') {
+            return redirect()
+                ->route('operations.repair-orders.jobs.show', [$repairOrder, $concern])
+                ->with('status', $statusMessage);
+        }
+
         $redirectRoute = $request->input('return_mode') === 'review'
             ? 'operations.repair-orders.estimate-review'
             : 'operations.repair-orders.show';

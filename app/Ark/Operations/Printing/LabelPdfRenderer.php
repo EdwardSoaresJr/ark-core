@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Ark\Operations\Printing;
 
+use App\Ark\Operations\Documents\PdfGenerationBusy;
+use App\Ark\Operations\Documents\PdfGenerationGate;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
 use Spatie\Browsershot\Browsershot;
@@ -18,21 +20,27 @@ final class LabelPdfRenderer
     {
         $html = view($view, $data)->render();
 
-        try {
-            $this->assertRuntimeIsReady();
+        return PdfGenerationGate::run(function () use ($html, $widthMm, $heightMm, $view): string {
+            try {
+                $this->assertRuntimeIsReady();
 
-            return $this->browser($html, $widthMm, $heightMm)->pdf();
-        } catch (Throwable $exception) {
-            Log::error('Label PDF generation failed.', [
-                'view' => $view,
-                'width_mm' => $widthMm,
-                'height_mm' => $heightMm,
-                'exception' => $exception::class,
-                'message' => $exception->getMessage(),
-            ]);
+                return $this->browser($html, $widthMm, $heightMm)->pdf();
+            } catch (Throwable $exception) {
+                if ($exception instanceof PdfGenerationBusy) {
+                    throw $exception;
+                }
 
-            throw $exception;
-        }
+                Log::error('Label PDF generation failed.', [
+                    'view' => $view,
+                    'width_mm' => $widthMm,
+                    'height_mm' => $heightMm,
+                    'exception' => $exception::class,
+                    'message' => $exception->getMessage(),
+                ]);
+
+                throw $exception;
+            }
+        });
     }
 
     private function assertRuntimeIsReady(): void
@@ -55,7 +63,8 @@ final class LabelPdfRenderer
             ->paperSize($widthMm, $heightMm, 'mm')
             ->margins(0, 0, 0, 0)
             ->showBackground()
-            ->waitUntilNetworkIdle();
+            ->waitUntilNetworkIdle()
+            ->timeout(PdfGenerationGate::timeoutSeconds());
 
         if ($nodeBinary = config('services.pdf.node_binary')) {
             $browser->setNodeBinary((string) $nodeBinary);

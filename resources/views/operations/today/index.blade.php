@@ -68,10 +68,12 @@
         ? $pickupRows[0]['status_url']
         : route('operations.repair-orders.index', ['pickup' => 'all']);
 
+    $board = $today->todayBoard;
+    $showFinancials = (bool) ($board['show_financials'] ?? false);
     $commandCards = $dashboard === null ? [] : [
         [
             'tone' => 'estimate',
-            'title' => 'Estimates to Finish',
+            'title' => 'Estimates to finish',
             'count' => (int) ($estimateRow['car_count'] ?? 0),
             'money' => $estimateRow['pending_label'] ?? $moneyLabel(0),
             'hint' => 'Recommendations awaiting estimates',
@@ -80,7 +82,7 @@
         ],
         [
             'tone' => 'decision',
-            'title' => 'Awaiting Decision',
+            'title' => 'Awaiting approval',
             'count' => (int) ($decisionRow['car_count'] ?? 0),
             'money' => $decisionRow['pending_label'] ?? $moneyLabel(0),
             'hint' => 'Pending customer recommendations',
@@ -89,7 +91,7 @@
         ],
         [
             'tone' => 'approved',
-            'title' => 'Approved Work',
+            'title' => 'Approved work',
             'count' => $approvedWorkCount,
             'money' => $moneyLabel($approvedWorkCents),
             'hint' => 'Approved invoiceable work in the shop',
@@ -98,7 +100,7 @@
         ],
         [
             'tone' => 'pickup',
-            'title' => 'Ready for Pickup',
+            'title' => 'Ready for pickup',
             'count' => $pickupCount,
             'money' => $moneyLabel($pickupCents),
             'hint' => 'Approved work on pickup-ready ROs. Not an amount due.',
@@ -134,183 +136,368 @@
 
 <x-operations.app title="Today" ui="tabler">
     @if ($dashboard !== null)
-        <x-tabler.page layout="fluid" title="Shop Dashboard" :subtitle="$headlineDate" actions-label="Dashboard Shortcuts">
-            <x-slot:actions>
-                <x-tabler.page-action :href="$dashboard->openQueueUrl" icon="file-text" :label="$openRepairOrdersLabel" />
-                <x-tabler.page-action :href="$dashboard->jobBoardUrl" icon="layout-grid" label="Shop Board" />
-                @can(App\Ark\Runtime\Authorization\ArkCapability::OperationsAccess->value)
-                    <x-tabler.page-action :href="\App\Ark\Operations\Communications\CommunicationsNeedsYou::url()" icon="message" label="Comms" />
-                @endcan
-                @if (\App\Ark\Operations\Business\BusinessWorkspaceAccess::allows(auth()->user()))
-                    <x-tabler.page-action :href="route('operations.business')" icon="gauge" label="Business" />
-                @endif
-            </x-slot:actions>
-
-            @include('operations.dashboard.tabs', ['ui' => 'tabler'])
-
-            <section class="row row-cards mb-3" aria-label="What Needs You">
-                @foreach ($commandCards as $card)
-                    <div class="col-12 col-sm-6 col-xl-3">
-                        <a
-                            href="{{ $card['url'] }}"
-                            class="card card-link card-link-pop h-100 text-reset"
-                            data-dashboard-card="{{ $card['tone'] }}"
-                            aria-label="{{ $card['title'] }}: {{ $card['count'] }} {{ $card['count'] === 1 ? 'repair order' : 'repair orders' }}, {{ $card['money'] }}. {{ rtrim($card['hint'], '.') }}. {{ $card['cta'] }}"
-                        >
-                            <div class="card-status-top bg-{{ $cardColors[$card['tone']] }}"></div>
-                            <div class="card-body">
-                                <div class="d-flex align-items-center">
-                                    <div class="subheader">{{ $card['title'] }}</div>
-                                    <span class="badge bg-{{ $cardColors[$card['tone']] }}-lt ms-auto">{{ $card['count'] === 1 ? '1 RO' : $card['count'].' ROs' }}</span>
-                                </div>
-                                <div class="h1 mb-1 mt-2">{{ $card['money'] }}</div>
-                                <div class="text-secondary">{{ $card['hint'] }}</div>
-                                <div class="mt-2 text-primary fw-medium">{{ $card['cta'] }} &rarr;</div>
-                            </div>
+        <x-tabler.page layout="fluid">
+            <div class="ark-shop-dashboard">
+            <header class="ark-shop-dashboard__header">
+                <div>
+                    <p class="ark-shop-dashboard__shop">{{ $board['shop_name'] ?? 'Shop' }}</p>
+                    <h1 class="ark-shop-dashboard__title">Shop Dashboard</h1>
+                </div>
+                <div class="ark-shop-dashboard__actions">
+                    <a class="btn btn-outline-secondary" href="{{ $board['schedule_url'] ?? route('operations.schedule') }}">
+                        <x-tabler.icon name="calendar" />
+                        {{ $board['date_label'] ?? $headlineDate }}
+                    </a>
+                    <a class="btn btn-outline-secondary ark-shop-dashboard__board" href="{{ $dashboard->jobBoardUrl }}">
+                        <x-tabler.icon name="layout-grid" />
+                        Shop Board
+                    </a>
+                    @if ($board['can_create_repair_order'] ?? false)
+                        <a class="btn btn-primary" href="{{ $board['create_repair_order_url'] }}">
+                            <x-tabler.icon name="plus" />
+                            Create RO
                         </a>
-                    </div>
+                    @endif
+                </div>
+            </header>
+            @include('operations.dashboard.tabs', ['ui' => 'tabler', 'dashboardTabsStyle' => 'underline'])
+            <p class="ark-shop-dashboard__setup" id="ark-dashboard-setup" hidden></p>
+            <p class="ark-shop-dashboard__car-count">
+                <span>Car Count</span>
+                <strong>{{ $dashboard->carCount }}</strong>
+                <span>{{ $openRepairOrdersLabel }}</span>
+            </p>
+
+            <div class="ark-shop-dashboard__grid">
+            <section class="ark-shop-dashboard__cards" aria-label="What Needs You">
+                @foreach ($commandCards as $card)
+                    <a
+                        href="{{ $card['url'] }}"
+                        class="ark-shop-dashboard__card ark-shop-dashboard__card--{{ $card['tone'] }}"
+                        data-dashboard-card="{{ $card['tone'] }}"
+                        aria-label="{{ $card['title'] }}: {{ $card['count'] }} {{ $card['count'] === 1 ? 'repair order' : 'repair orders' }}{{ $showFinancials ? ', '.$card['money'] : '' }}. {{ $card['cta'] }}"
+                    >
+                        <span class="ark-shop-dashboard__card-icon" aria-hidden="true"><x-tabler.icon :name="$card['tone'] === 'estimate' ? 'file-text' : ($card['tone'] === 'decision' ? 'clock' : ($card['tone'] === 'approved' ? 'tool' : 'circle-check'))" /></span>
+                        <span class="ark-shop-dashboard__card-copy">
+                            <span class="ark-shop-dashboard__card-title">{{ $card['title'] }}</span>
+                            @if ($showFinancials)
+                                <strong class="ark-shop-dashboard__card-money">{{ $card['money'] }}</strong>
+                            @endif
+                            <span class="ark-shop-dashboard__card-count">{{ $card['count'] === 1 ? '1 repair order' : $card['count'].' repair orders' }} →</span>
+                        </span>
+                    </a>
                 @endforeach
             </section>
 
-            <section class="card mb-3" aria-label="Repair Order Workflow">
-                <div class="card-header">
-                    <div>
-                        <h2 class="card-title">Repair Order Workflow</h2>
-                        <div class="card-subtitle">{{ $openRepairOrdersLabel }} by current status</div>
+            <div class="ark-shop-dashboard__split">
+                <section class="card ark-shop-dashboard__panel" aria-label="Needs attention">
+                    <div class="card-header">
+                        <h2 class="card-title"><x-tabler.icon name="clock" /> Needs attention</h2>
+                        <span class="badge bg-yellow-lt">{{ $board['attention_total'] ?? count($board['attention'] ?? []) }}</span>
+                        <a class="ms-auto" href="{{ $board['attention_url'] ?? route('operations.today') }}">View all {{ $board['attention_total'] ?? count($board['attention'] ?? []) }}</a>
                     </div>
-                </div>
-                <div class="card-body">
-                    @if ($dashboard->statusRows === [])
-                        <p class="text-secondary mb-0">No open repair orders.</p>
-                    @else
-                        <div class="progress progress-separated progress-lg mb-3" aria-hidden="true">
-                            @foreach ($dashboard->statusRows as $row)
-                                <a
-                                    href="{{ $row['status_url'] }}"
-                                    class="progress-bar bg-{{ $statusColor($row['key']) }}"
-                                    style="width: {{ round(max(1, (int) $row['car_count']) / $flowTotal * 100, 2) }}%"
-                                    tabindex="-1"
-                                    title="{{ $row['label'] }}: {{ $row['car_count'] }}"
-                                ></a>
-                            @endforeach
-                        </div>
-                        <div class="d-flex flex-wrap gap-3">
-                            @foreach ($dashboard->statusRows as $row)
-                                <a
-                                    href="{{ $row['status_url'] }}"
-                                    class="d-inline-flex align-items-center text-reset"
-                                    data-flow="{{ $row['key'] }}"
-                                    aria-label="{{ $row['label'] }}: {{ $row['car_count'] }} {{ $row['car_count'] === 1 ? 'repair order' : 'repair orders' }}"
-                                >
-                                    <span class="legend me-2 bg-{{ $statusColor($row['key']) }}" aria-hidden="true"></span>
-                                    {{ $row['label'] }}
-                                    <span class="ms-2 fw-bold">{{ $row['car_count'] }}</span>
-                                </a>
-                            @endforeach
-                        </div>
-                    @endif
-                </div>
-            </section>
+                    <div class="list-group list-group-flush">
+                        @forelse (($board['attention'] ?? []) as $item)
+                            @php
+                                $attentionTitle = (string) $item['title'];
+                                $attentionSplit = strrpos($attentionTitle, ' · ');
+                                $attentionConcern = $attentionSplit === false ? $attentionTitle : substr($attentionTitle, 0, $attentionSplit);
+                                $attentionCustomer = $attentionSplit === false ? '' : substr($attentionTitle, $attentionSplit + 3);
+                            @endphp
+                            <div class="list-group-item ark-shop-dashboard__attention">
+                                <span class="ark-shop-dashboard__mark ark-shop-dashboard__mark--{{ $item['tone'] }}" aria-hidden="true"><x-tabler.icon :name="$item['tone'] === 'decision' ? 'clock' : ($item['tone'] === 'pickup' ? 'circle-check' : ($item['tone'] === 'approved' ? 'tool' : 'file-text'))" /></span>
+                                <span class="ark-shop-dashboard__attention-copy">
+                                    <a href="{{ $item['url'] }}" class="fw-semibold text-reset ark-shop-dashboard__attention-link" title="{{ $item['title'] }}">{{ $item['title'] }}</a>
+                                    <span class="d-block text-secondary small ark-shop-dashboard__attention-detail" title="{{ $item['detail'] }}">{{ $item['detail'] }}</span>
+                                    <a href="{{ $item['url'] }}" class="ark-shop-dashboard__attention-phone">
+                                        <span class="ark-shop-dashboard__attention-title">{{ $attentionConcern }}</span>
+                                        @if ($attentionCustomer !== '')
+                                            <span class="ark-shop-dashboard__attention-customer">{{ $attentionCustomer }}</span>
+                                        @endif
+                                        <span class="d-block text-secondary small ark-shop-dashboard__attention-detail">{{ $item['detail'] }}</span>
+                                    </a>
+                                </span>
+                                <a href="{{ $item['url'] }}" class="btn btn-sm btn-outline-primary">{{ $item['action'] }}</a>
+                            </div>
+                        @empty
+                            <p class="text-secondary px-3 py-3 mb-0">No repair orders need attention.</p>
+                        @endforelse
+                    </div>
+                </section>
 
-            <section class="mb-3" aria-label="Financial Overview">
-                <h2 class="mb-2">Financial Overview</h2>
-                <div class="row row-cards" role="list" aria-label="Shop KPIs">
-                    @foreach ($dashboard->kpis as $kpi)
-                        @continue($kpi['label'] === 'Car Count' || $kpi['label'] === 'Declined Sales')
-                        <div class="col-6 col-md-4 col-xl" role="listitem">
-                            @if (filled($kpi['url'] ?? null))
-                                <a href="{{ $kpi['url'] }}" class="card card-sm card-link h-100 text-reset" aria-label="{{ $kpi['label'] }} {{ $kpi['value'] }}. {{ $kpi['hint'] }}">
+                <section class="card ark-shop-dashboard__panel" aria-label="Service Schedule">
+                    <div class="card-header">
+                        <h2 class="card-title"><x-tabler.icon name="car" /> Service Schedule</h2>
+                        <a class="ms-auto" href="{{ $board['schedule_url'] ?? route('operations.schedule') }}"><span class="ark-shop-dashboard__link-full">View schedule →</span><span class="ark-shop-dashboard__link-short">Schedule</span></a>
+                    </div>
+                    <div class="card-body">
+                        @php
+                            $serviceSchedule = $board['service_schedule'] ?? ['views' => ['bays'], 'view' => 'bays', 'show_bays' => true, 'stops' => [], 'trucks' => []];
+                        @endphp
+                        @if (count($serviceSchedule['views'] ?? []) > 1)
+                            <div class="btn-group mb-3" role="group" aria-label="Service Schedule view">
+                                @foreach ($serviceSchedule['views'] as $scheduleView)
+                                    <a class="btn btn-sm {{ ($serviceSchedule['view'] ?? '') === $scheduleView ? 'btn-primary' : 'btn-outline-secondary' }}" href="{{ route('operations.today', ['schedule_view' => $scheduleView]) }}">{{ ucfirst($scheduleView) }}</a>
+                                @endforeach
+                            </div>
+                        @endif
+                        @if (! ($serviceSchedule['show_bays'] ?? true))
+                            @if (($serviceSchedule['view'] ?? '') === 'trucks')
+                                @forelse (($serviceSchedule['trucks'] ?? []) as $truck)
+                                    <div class="ark-shop-dashboard__bay">
+                                        <div class="ark-shop-dashboard__bay-head">
+                                            <strong>{{ $truck['name'] }}</strong>
+                                            <span class="ark-shop-dashboard__bay-line">{{ $truck['vehicle'] ?? 'Available' }}</span>
+                                        </div>
+                                        <div class="ark-shop-dashboard__hours" aria-hidden="true">
+                                            @foreach (($serviceSchedule['hours'] ?? []) as $hourIndex => $hour)
+                                                <span style="left: {{ round($hourIndex / max(1, (int) ($serviceSchedule['hour_count'] ?? count($serviceSchedule['hours'] ?? []))) * 100, 2) }}%;">{{ $hour }}</span>
+                                            @endforeach
+                                        </div>
+                                        <div class="ark-shop-dashboard__track" style="--ark-bay-lanes: {{ (int) ($truck['lanes'] ?? 1) }}; --ark-bay-hours: {{ (int) ($serviceSchedule['hour_count'] ?? 9) }};">
+                                            @foreach (($truck['blocks'] ?? []) as $block)
+                                                <a href="{{ $block['url'] }}" class="ark-shop-dashboard__block ark-shop-dashboard__block--{{ $block['tone'] ?? 0 }} ark-shop-dashboard__block--caption-{{ $block['caption_side'] ?? 'after' }}" style="left: {{ $block['left'] }}%; width: {{ $block['width'] }}%; top: calc({{ (int) ($block['lane'] ?? 0) }} * 1.9rem + 0.15rem);" title="{{ $block['detail'] ?? $block['label'] }}" aria-label="{{ $block['detail'] ?? $block['label'] }}"><span class="ark-shop-dashboard__block-in">{{ $block['bar'] ?? $block['label'] }}</span><span class="ark-shop-dashboard__block-out">{{ $block['bar'] ?? $block['label'] }}</span></a>
+                                            @endforeach
+                                        </div>
+                                        @if (count($truck['blocks'] ?? []) > 0)
+                                            <div class="ark-shop-dashboard__bay-captions">
+                                                @foreach ($truck['blocks'] as $block)
+                                                    <p class="ark-shop-dashboard__bay-caption">{{ $block['detail'] ?? $block['bar'] ?? $block['label'] }}</p>
+                                                @endforeach
+                                            </div>
+                                        @else
+                                            <p class="text-secondary small mb-0">No stops on this truck today.</p>
+                                        @endif
+                                    </div>
+                                @empty
+                                    <p class="text-secondary mb-0">No trucks are configured for scheduled work.</p>
+                                @endforelse
+                                @include('operations.today.partials.unassigned-stops', ['serviceSchedule' => $serviceSchedule])
                             @else
-                                <div class="card card-sm h-100">
+                                @forelse (($serviceSchedule['stops'] ?? []) as $stop)
+                                    <div class="ark-shop-dashboard__route-stop">
+                                        <strong>{{ $stop['time'] }}</strong>
+                                        <div>
+                                            <div>{{ $stop['customer'] }} · {{ $stop['vehicle'] }}</div>
+                                            @if ($stop['address'] !== '')
+                                                <div>{{ $stop['address'] }}</div>
+                                            @endif
+                                            <div>{{ $stop['service'] }}@if (($stop['technician'] ?? '') !== '') · {{ $stop['technician'] }}@endif @if ($stop['truck'] !== '') · {{ $stop['truck'] }}@endif · {{ $stop['status'] }}</div>
+                                            @if (($stop['truck_id'] ?? null) === null && ($stop['type_label'] ?? '') !== '')
+                                                <div class="ark-shop-dashboard__unassigned-type">{{ $stop['type_label'] }}</div>
+                                            @endif
+                                        </div>
+                                    </div>
+                                @empty
+                                    <p class="text-secondary mb-0">No stops on today's route.</p>
+                                @endforelse
                             @endif
-                                <div class="card-body">
-                                    <div class="subheader">{{ $kpi['label'] }}</div>
-                                    <div class="h2 mb-0 mt-1">{{ $kpi['value'] }}</div>
-                                    @if (filled($kpi['hint'] ?? null))
-                                        <div class="text-secondary small mt-1">{{ $kpi['hint'] }}</div>
+                        @elseif (($board['bays']['configured'] ?? 0) === 0)
+                            <p class="text-secondary mb-0">No bays are configured for scheduled work.</p>
+                        @else
+                            @foreach (($board['bays']['rows'] ?? []) as $bay)
+                                <div class="ark-shop-dashboard__bay">
+                                    <div class="ark-shop-dashboard__bay-head">
+                                        <strong>{{ $bay['name'] }}</strong>
+                                        @php
+                                            $bayVehicle = trim((string) ($bay['vehicle'] ?? ''));
+                                            $bayStatus = trim((string) ($bay['status'] ?? ''));
+                                            $bayLine = ($bayVehicle !== '' && $bayStatus !== '' && $bayVehicle !== $bayStatus)
+                                                ? $bayVehicle.' · '.$bayStatus
+                                                : ($bayStatus !== '' ? $bayStatus : $bayVehicle);
+                                        @endphp
+                                        <span class="ark-shop-dashboard__bay-line">{{ $bayLine }}</span>
+                                        <span class="ark-shop-dashboard__bay-vehicle">{{ $bayVehicle !== '' ? $bayVehicle : $bayStatus }}</span>
+                                        @if (! empty($bay['blocks'][0]['range']))
+                                            <span class="ark-shop-dashboard__bay-range">{{ $bay['blocks'][0]['range'] }}</span>
+                                        @endif
+                                    </div>
+                                    <div class="ark-shop-dashboard__hours" aria-hidden="true">
+                                        @foreach (($board['bays']['hours'] ?? []) as $hourIndex => $hour)
+                                            <span style="left: {{ round($hourIndex / max(1, (int) ($board['bays']['hour_count'] ?? count($board['bays']['hours']))) * 100, 2) }}%;">{{ $hour }}</span>
+                                        @endforeach
+                                    </div>
+                                    <div class="ark-shop-dashboard__track" style="--ark-bay-lanes: {{ (int) ($bay['lanes'] ?? 1) }}; --ark-bay-hours: {{ (int) ($board['bays']['hour_count'] ?? 9) }};">
+                                        @foreach ($bay['blocks'] as $block)
+                                            <a href="{{ $block['url'] }}" class="ark-shop-dashboard__block ark-shop-dashboard__block--{{ $block['tone'] ?? 0 }} ark-shop-dashboard__block--caption-{{ $block['caption_side'] ?? 'after' }}" style="left: {{ $block['left'] }}%; width: {{ $block['width'] }}%; top: calc({{ (int) ($block['lane'] ?? 0) }} * 1.9rem + 0.15rem);" title="{{ $block['detail'] ?? $block['label'] }}" aria-label="{{ $block['detail'] ?? $block['label'] }}"><span class="ark-shop-dashboard__block-in">{{ $block['bar'] ?? $block['label'] }}</span><span class="ark-shop-dashboard__block-out">{{ $block['bar'] ?? $block['label'] }}</span></a>
+                                        @endforeach
+                                    </div>
+                                    @if (count($bay['blocks']) > 0)
+                                        <div class="ark-shop-dashboard__bay-captions">
+                                            @foreach ($bay['blocks'] as $block)
+                                                <p class="ark-shop-dashboard__bay-caption">{{ $block['bar'] ?? $block['label'] }}</p>
+                                            @endforeach
+                                        </div>
                                     @endif
                                 </div>
-                            @if (filled($kpi['url'] ?? null))
-                                </a>
-                            @else
-                                </div>
+                            @endforeach
+                            @if (($board['bays']['hidden'] ?? 0) > 0)
+                                <p class="text-secondary small mb-2">{{ $board['bays']['hidden'] }} more {{ $board['bays']['hidden'] === 1 ? 'bay is' : 'bays are' }} on the schedule.</p>
                             @endif
-                        </div>
-                    @endforeach
-                </div>
-                <p class="text-secondary small mt-2 mb-0">
-                    Approved sales includes all approved dollars on open repair orders. The cards highlight approved work still in the shop and work on pickup-ready repair orders.
-                </p>
-            </section>
-
-            <section class="card" aria-label="Sales by Status">
-                <div class="card-header">
-                    <div>
-                        <h2 class="card-title">Sales by Status</h2>
-                        <div class="card-subtitle">{{ $dashboard->footnote }}</div>
+                            <p class="ark-shop-dashboard__next">{{ $board['bays']['next_opening'] ?? '' }}</p>
+                            @include('operations.today.partials.unassigned-stops', ['serviceSchedule' => $serviceSchedule])
+                        @endif
                     </div>
+                </section>
+            </div>
+
+            <section class="card ark-shop-dashboard__panel" aria-label="Today's appointments">
+                <div class="card-header">
+                    <h2 class="card-title">Today's appointments</h2>
+                    <a class="ms-auto" href="{{ route('operations.appointments.index') }}"><span class="ark-shop-dashboard__link-full">View all →</span><span class="ark-shop-dashboard__link-short">All</span></a>
                 </div>
-                <div class="table-responsive">
+                <div class="table-responsive ark-shop-dashboard__appointments">
                     <table class="table table-vcenter card-table">
                         <thead>
                             <tr>
+                                <th scope="col">Time</th>
+                                <th scope="col">Customer</th>
+                                <th scope="col">Vehicle</th>
+                                <th scope="col">Service</th>
                                 <th scope="col">Status</th>
-                                <th scope="col" class="text-end">Pending ($)</th>
-                                <th scope="col" class="text-end">Declined ($)</th>
-                                <th scope="col" class="text-end">Approved ($)</th>
-                                <th scope="col" class="text-end" title="Approved sales divided by cars in this status">Approved / RO</th>
-                                <th scope="col" class="text-end">Car Count</th>
+                                <th scope="col">Repair order</th>
+                                <th scope="col"><span class="visually-hidden">Open</span></th>
                             </tr>
                         </thead>
                         <tbody>
-                            <tr class="fw-bold">
-                                <th scope="row">Totals</th>
-                                <td @class(['text-end', 'text-secondary' => $dashboard->pendingCents === 0])>
-                                    <a href="{{ $dashboard->pendingUrl }}" class="text-reset">{{ $dashboard->pendingLabel }}</a>
-                                </td>
-                                <td @class(['text-end', 'text-secondary' => $dashboard->declinedCents === 0])>
-                                    <a href="{{ $dashboard->declinedUrl }}" class="text-reset">{{ $dashboard->declinedLabel }}</a>
-                                </td>
-                                <td @class(['text-end', 'text-secondary' => $dashboard->approvedCents === 0])>
-                                    <a href="{{ $dashboard->approvedUrl }}" class="text-reset">{{ $dashboard->approvedLabel }}</a>
-                                </td>
-                                <td @class(['text-end', 'text-secondary' => $dashboard->aroCents === 0])>
-                                    <a href="{{ $dashboard->approvedUrl }}" class="text-reset">{{ $dashboard->aroLabel }}</a>
-                                </td>
-                                <td class="text-end">
-                                    <a href="{{ $dashboard->openQueueUrl }}" class="text-reset">{{ $dashboard->carCount }}</a>
-                                </td>
-                            </tr>
-                            @forelse ($dashboard->statusRows as $row)
-                                <tr @class(['table-active' => $row['peak']])>
-                                    <th scope="row" class="fw-normal">
-                                        <a href="{{ $row['status_url'] }}" class="text-reset">{{ $row['label'] }}</a>
-                                    </th>
-                                    <td @class(['text-end', 'text-secondary' => $row['pending_cents'] === 0])>
-                                        <a href="{{ $row['pending_url'] }}" class="text-reset">{{ $row['pending_label'] }}</a>
+                            @forelse (($board['appointments'] ?? []) as $appointment)
+                                <tr class="ark-shop-dashboard__appt" data-href="{{ $appointment['url'] }}">
+                                    <td data-label="Time"><a class="ark-shop-dashboard__link" href="{{ $appointment['url'] }}">{{ $appointment['time'] }}</a></td>
+                                    <td data-label="Customer">
+                                        @if ($appointment['customer_url'] !== '')
+                                            <a class="ark-shop-dashboard__link" href="{{ $appointment['customer_url'] }}">{{ $appointment['customer'] }}</a>
+                                        @else
+                                            {{ $appointment['customer'] }}
+                                        @endif
                                     </td>
-                                    <td @class(['text-end', 'text-secondary' => $row['declined_cents'] === 0])>
-                                        <a href="{{ $row['declined_url'] }}" class="text-reset">{{ $row['declined_label'] }}</a>
+                                    <td data-label="Vehicle">{{ $appointment['vehicle'] }}</td>
+                                    <td data-label="Service">{{ $appointment['service'] !== '' ? $appointment['service'] : '—' }}@if (($appointment['technician'] ?? '') !== '') · {{ $appointment['technician'] }}@endif</td>
+                                    <td data-label="Status"><span @class(['badge', 'bg-green-lt' => str_contains(strtolower($appointment['status']), 'confirm') || str_contains(strtolower($appointment['status']), 'schedul'), 'bg-purple-lt' => str_contains(strtolower($appointment['status']), 'progress'), 'bg-azure-lt' => ! str_contains(strtolower($appointment['status']), 'confirm') && ! str_contains(strtolower($appointment['status']), 'schedul') && ! str_contains(strtolower($appointment['status']), 'progress')])>{{ $appointment['status'] }}</span></td>
+                                    <td data-label="Repair order">
+                                        @if ($appointment['repair_order_url'] !== '')
+                                            <a class="ark-shop-dashboard__link" href="{{ $appointment['repair_order_url'] }}">RO #{{ $appointment['repair_order'] }}</a>
+                                        @else
+                                            —
+                                        @endif
                                     </td>
-                                    <td @class(['text-end', 'text-secondary' => $row['approved_cents'] === 0])>
-                                        <a href="{{ $row['approved_url'] }}" class="text-reset">{{ $row['approved_label'] }}</a>
-                                    </td>
-                                    <td @class(['text-end', 'text-secondary' => $row['aro_cents'] === 0])>
-                                        <a href="{{ $row['approved_url'] }}" class="text-reset">{{ $row['aro_label'] }}</a>
-                                    </td>
-                                    <td class="text-end">
-                                        <a href="{{ $row['status_url'] }}" class="text-reset">{{ $row['car_count'] }}</a>
+                                    <td class="ark-shop-dashboard__row-go-cell">
+                                        @if ($appointment['url'] !== '')
+                                            <a class="ark-shop-dashboard__row-go" href="{{ $appointment['url'] }}" aria-label="Open appointment">›</a>
+                                        @endif
                                     </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="6" class="text-secondary">No open repair orders.</td>
+                                    <td colspan="7" class="text-secondary">No appointments are scheduled today.</td>
                                 </tr>
                             @endforelse
                         </tbody>
                     </table>
                 </div>
             </section>
+            </div>
+            </div>
+            <script>
+                document.addEventListener('DOMContentLoaded', () => {
+                    const prompt = document.getElementById('stancl-setup-prompt');
+                    const slot = document.getElementById('ark-dashboard-setup');
+                    if (prompt && slot) {
+                        const link = prompt.querySelector('a');
+                        const text = prompt.querySelector('span');
+                        if (link && text) {
+                            const tenant = document.querySelector('meta[name="ark-ui-tenant-key"]')?.content || 'local';
+                            const user = document.querySelector('meta[name="ark-current-user-id"]')?.content || 'anon';
+                            const key = 'ark:dashboard-setup-dismissed:' + tenant + ':' + user;
+                            if (window.localStorage.getItem(key) !== '1') {
+                                const phone = window.matchMedia('(max-width: 700px)').matches;
+                                const dismiss = document.createElement('button');
+                                dismiss.type = 'button';
+                                dismiss.textContent = 'Dismiss';
+                                dismiss.addEventListener('click', () => {
+                                    window.localStorage.setItem(key, '1');
+                                    slot.hidden = true;
+                                });
+                                if (phone) link.textContent = 'Setup';
+                                slot.hidden = false;
+                                slot.replaceChildren(document.createTextNode((phone ? 'Finish shop setup.' : text.textContent) + ' '), link, dismiss);
+                            }
+                        }
+                        prompt.remove();
+                    }
+                    document.querySelectorAll('.ark-shop-dashboard__appt').forEach((row) => {
+                        row.addEventListener('click', (event) => {
+                            if (event.target.closest('a')) return;
+                            const href = row.getAttribute('data-href');
+                            if (href) window.location.href = href;
+                        });
+                    });
+                    const fitBayLabels = () => {
+                        const phone = window.matchMedia('(max-width: 700px)').matches;
+                        document.querySelectorAll('.ark-shop-dashboard__bay').forEach((bay) => {
+                            const track = bay.querySelector('.ark-shop-dashboard__track');
+                            const captions = bay.querySelector('.ark-shop-dashboard__bay-captions');
+                            if (!track) return;
+                            if (phone) {
+                                track.querySelectorAll('.ark-shop-dashboard__block-in, .ark-shop-dashboard__block-out').forEach((label) => {
+                                    label.style.display = 'none';
+                                });
+                                bay.classList.remove('ark-shop-dashboard__bay--captions-below');
+                                track.style.height = '';
+                                return;
+                            }
+                            let below = false;
+                            track.querySelectorAll('.ark-shop-dashboard__block').forEach((block) => {
+                                const inside = block.querySelector('.ark-shop-dashboard__block-in');
+                                const outside = block.querySelector('.ark-shop-dashboard__block-out');
+                                if (!inside || !outside) return;
+                                inside.style.display = '';
+                                outside.style.display = '';
+                                outside.style.left = '';
+                                outside.style.right = '';
+                                outside.style.top = '';
+                                outside.style.transform = '';
+                                outside.style.maxWidth = '';
+                                outside.style.whiteSpace = '';
+                                inside.style.display = 'block';
+                                outside.style.display = 'none';
+                                const fits = inside.scrollWidth <= block.clientWidth - 6;
+                                if (fits) return;
+                                inside.style.display = 'none';
+                                outside.style.display = 'block';
+                                outside.style.transform = 'translateY(-50%)';
+                                const trackBox = track.getBoundingClientRect();
+                                const blockBox = block.getBoundingClientRect();
+                                outside.style.top = '50%';
+                                const roomAfter = trackBox.right - blockBox.right;
+                                const roomBefore = blockBox.left - trackBox.left;
+                                if (outside.scrollWidth + 8 <= roomAfter) {
+                                    outside.style.left = 'calc(100% + 0.35rem)';
+                                    outside.style.right = 'auto';
+                                } else if (outside.scrollWidth + 8 <= roomBefore) {
+                                    outside.style.left = 'auto';
+                                    outside.style.right = 'calc(100% + 0.35rem)';
+                                } else {
+                                    below = true;
+                                }
+                                const outBox = outside.getBoundingClientRect();
+                                if (!below && (outBox.right > trackBox.right + 1 || outBox.left < trackBox.left - 1)) {
+                                    below = true;
+                                }
+                            });
+                            if (below) {
+                                track.querySelectorAll('.ark-shop-dashboard__block-in, .ark-shop-dashboard__block-out').forEach((label) => {
+                                    label.style.display = 'none';
+                                });
+                            }
+                            bay.classList.toggle('ark-shop-dashboard__bay--captions-below', below && !!captions);
+                            const lanes = Number(getComputedStyle(track).getPropertyValue('--ark-bay-lanes')) || 1;
+                            track.style.height = (lanes * 1.9) + 'rem';
+                        });
+                    };
+                    fitBayLabels();
+                    window.addEventListener('resize', fitBayLabels);
+                });
+            </script>
         </x-tabler.page>
     @else
         <x-tabler.page layout="fluid" title="Today" :title-count="$today->attentionCount" :subtitle="$today->greeting" actions-label="Today Shortcuts">

@@ -27,6 +27,7 @@ trait ValidatesAppointments
             'advisor_user_id' => ['nullable', 'integer', 'exists:users,id'],
             'technician_user_id' => ['nullable', 'integer', 'exists:users,id'],
             'workstation_id' => ['nullable', 'integer', 'exists:workstations,id'],
+            'service_truck_id' => ['nullable', 'integer', 'exists:service_trucks,id'],
             'repair_order_id' => ['nullable', 'integer', 'exists:repair_orders,id'],
             'repair_order_shop_number' => ['nullable', 'integer', 'min:1'],
             'starts_at' => ['nullable', 'date'],

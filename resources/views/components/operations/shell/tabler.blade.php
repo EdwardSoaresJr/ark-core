@@ -8,7 +8,7 @@
     $topbarAvatarUser = $workstationPresence->currentOperator ?? $user;
 @endphp
 
-<div class="page">
+<div class="page" data-ark-foundation>
     <aside class="navbar navbar-vertical navbar-expand-lg d-print-none" data-bs-theme="dark" aria-label="Primary Operations">
         <div class="container-fluid">
             {{-- Mobile hamburger lives in the global top bar so placement stays consistent. --}}
@@ -88,6 +88,15 @@
                     >
                         <span class="navbar-toggler-icon"></span>
                     </button>
+                    <a href="{{ $staffFrontDoorUrl }}" class="ark-topbar-brand" aria-label="{{ \App\Support\Branding\Branding::tabTitle() }}">
+                        <img
+                            src="{{ \App\Support\Branding\Branding::logo('full_white') }}"
+                            alt=""
+                            class="ark-topbar-brand-image"
+                            width="1432"
+                            height="434"
+                        >
+                    </a>
                     <button
                         type="button"
                         class="btn btn-icon d-none d-lg-inline-flex"
@@ -101,7 +110,17 @@
                     @can(App\Ark\Runtime\Authorization\ArkCapability::OperationsAccess->value)
                         <button
                             type="button"
-                            class="btn btn-icon"
+                            class="ark-topbar-search d-none d-lg-inline-flex"
+                            data-ops-global-search-open
+                            aria-label="Search customers, vehicles or repair orders"
+                            title="Search (⌘K)"
+                        >
+                            <x-tabler.icon name="search" />
+                            <span>Search customers, vehicles or ROs...</span>
+                        </button>
+                        <button
+                            type="button"
+                            class="btn btn-icon d-lg-none"
                             data-ops-global-search-open
                             aria-label="Search"
                             title="Search (⌘K)"
@@ -171,6 +190,53 @@
             {{ $slot }}
         </main>
     </div>
+
+    @if (($phoneBar ?? []) !== [])
+        <nav class="ark-phone-bar d-print-none" aria-label="Phone" data-ark-phone-bar>
+            @foreach ($phoneBar as $item)
+                @if ($item['menu'])
+                    <button
+                        type="button"
+                        class="ark-phone-bar__item{{ $item['active'] ? ' is-current' : '' }}"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#ark-sidebar-menu"
+                        aria-controls="ark-sidebar-menu"
+                        aria-expanded="false"
+                        @if ($item['active']) aria-current="page" @endif
+                    >
+                        <x-tabler.icon :name="$item['icon']" />
+                        <span>{{ $item['label'] }}</span>
+                    </button>
+                @else
+                    <a
+                        href="{{ $item['url'] }}"
+                        class="ark-phone-bar__item{{ $item['active'] ? ' is-current' : '' }}"
+                        @if ($item['active']) aria-current="page" @endif
+                    >
+                        <x-tabler.icon :name="$item['icon']" />
+                        <span>{{ $item['label'] }}</span>
+                        @if ($item['count'] > 0)
+                            <span class="ark-phone-bar__count" aria-label="{{ $item['count'] }} need attention">{{ $item['count'] }}</span>
+                        @endif
+                    </a>
+                @endif
+            @endforeach
+        </nav>
+        <script>
+            (() => {
+                const bar = document.querySelector('[data-ark-phone-bar]');
+                const viewport = window.visualViewport;
+                if (!bar || !viewport) return;
+                const sync = () => {
+                    const keyboard = window.innerHeight - viewport.height > 120;
+                    document.body.classList.toggle('ark-phone-keyboard', keyboard);
+                };
+                viewport.addEventListener('resize', sync);
+                viewport.addEventListener('scroll', sync);
+                sync();
+            })();
+        </script>
+    @endif
 </div>
 
 {{--

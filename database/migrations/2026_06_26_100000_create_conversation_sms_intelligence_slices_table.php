@@ -18,7 +18,11 @@ return new class extends Migration
             $table->unsignedSmallInteger('outbound_count')->default(0);
             $table->longText('transcript')->nullable();
             $table->string('analysis_status', 24)->nullable();
-            $table->longText('analysis_json')->nullable();
+            if (Schema::getConnection()->getDriverName() === 'pgsql') {
+                $table->jsonb('analysis_json')->nullable();
+            } else {
+                $table->longText('analysis_json')->nullable();
+            }
             $table->string('analysis_error', 512)->nullable();
             $table->timestamp('analyzed_at')->nullable();
             $table->timestamp('coaching_follow_up_at')->nullable();

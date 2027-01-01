@@ -265,7 +265,9 @@ use App\Ark\Operations\RepairOrders\RepairOrderMileageUpdateController;
 use App\Ark\Operations\RepairOrders\RepairOrderOperationalSheetController;
 use App\Ark\Operations\RepairOrders\RepairOrderPaymentController;
 use App\Ark\Operations\RepairOrders\RepairOrderPostController;
+use App\Ark\Operations\RepairOrders\RepairOrderJobShowController;
 use App\Ark\Operations\RepairOrders\RepairOrderShowController;
+use App\Ark\Operations\RepairOrders\RepairOrderWorkspaceModalController;
 use App\Ark\Operations\RepairOrders\RepairOrderTaxProfileStoreController;
 use App\Ark\Operations\RepairOrders\RepairOrderTechnicianAssignmentController;
 use App\Ark\Operations\RepairOrders\RepairOrderVehicleUpdateController;
@@ -1476,6 +1478,14 @@ SurfaceRouting::appRoutes(function (): void {
         Route::get('/app/repair-orders/{repairOrder}', RepairOrderShowController::class)
             ->middleware('permission:'.ArkCapability::RepairOrdersView->value)
             ->name('operations.repair-orders.show');
+
+        Route::get('/app/repair-orders/{repairOrder}/jobs/{concern}', RepairOrderJobShowController::class)
+            ->middleware('permission:'.ArkCapability::RepairOrdersView->value)
+            ->name('operations.repair-orders.jobs.show');
+
+        Route::get('/app/repair-orders/{repairOrder}/workspace-modal', RepairOrderWorkspaceModalController::class)
+            ->middleware('permission:'.ArkCapability::RepairOrdersView->value)
+            ->name('operations.repair-orders.workspace-modal');
 
         // Temporary GET bridges - bookmarks only. Removal gate: 2026-09-01 + zero access-log hits.
         // Do not restore competing Repair Order page variants on these paths.
