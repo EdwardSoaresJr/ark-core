@@ -42,6 +42,8 @@ test('the repair order workspace opens the estimate builder without dropping exi
         ->toContain(route('operations.repair-orders.portal-preview', $repairOrder))
         ->toContain('Preview')
         ->toContain('Send estimate')
+        ->toContain('Send via')
+        ->toContain('Full preview')
         ->toContain('data-ro-builder-send-panel')
         ->toContain('data-ro-builder-authorization-panel')
         ->toContain('Authorization review')

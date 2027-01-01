@@ -52,12 +52,15 @@
                 </div>
                 <div class="card-body">
                     <div class="fw-semibold">{{ $customerName }}</div>
-                    <div class="btn-group mt-2" role="group" aria-label="Send channel">
-                        <button type="button" class="btn" :class="via === 'text' ? 'btn-primary' : ''" x-on:click="via = 'text'" @disabled(! filled($customerPhone))>Text</button>
-                        <button type="button" class="btn" :class="via === 'email' ? 'btn-primary' : ''" x-on:click="via = 'email'" @disabled(! filled($customerEmail))>Email</button>
+                    <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                        <div class="small text-secondary">Send via</div>
+                        <div class="btn-group" role="group" aria-label="Send channel">
+                            <button type="button" class="btn" :class="via === 'text' ? 'btn-primary' : ''" x-on:click="via = 'text'" @disabled(! filled($customerPhone))>Text</button>
+                            <button type="button" class="btn" :class="via === 'email' ? 'btn-primary' : ''" x-on:click="via = 'email'" @disabled(! filled($customerEmail))>Email</button>
+                        </div>
+                        <div class="small text-secondary" x-show="via === 'text'">{{ filled($customerPhone) ? $customerPhone : 'No phone recorded' }}</div>
+                        <div class="small text-secondary" x-show="via === 'email'" x-cloak>{{ filled($customerEmail) ? $customerEmail : 'No email recorded' }}</div>
                     </div>
-                    <div class="small text-secondary mt-2" x-show="via === 'text'">{{ filled($customerPhone) ? $customerPhone : 'No phone recorded' }}</div>
-                    <div class="small text-secondary mt-2" x-show="via === 'email'" x-cloak>{{ filled($customerEmail) ? $customerEmail : 'No email recorded' }}</div>
                 </div>
             </div>
 
@@ -84,7 +87,7 @@
                         <span>Tax</span>
                         <span class="ark-money">{{ $totals->format($totals->taxCents()) }}</span>
                     </div>
-                    <div class="d-flex justify-content-between gap-3 fw-bold">
+                    <div class="d-flex justify-content-between gap-3 fw-bold bg-success-lt rounded px-2 py-2 mt-1">
                         <span>Total</span>
                         <span class="ark-money">{{ $totals->format($totals->totalCents()) }}</span>
                     </div>
