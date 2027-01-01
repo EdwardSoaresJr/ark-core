@@ -76,6 +76,7 @@ test('the repair order workspace opens the estimate builder without dropping exi
         ->toContain('Payers')
         ->toContain('Manage payers')
         ->toContain('Customer only')
+        ->toContain('Split payment not recorded')
         ->toContain('Claim #')
         ->toContain('Customer share')
         ->toContain('data-ro-builder-drawers')
