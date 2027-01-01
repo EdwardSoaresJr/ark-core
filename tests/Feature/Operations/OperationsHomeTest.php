@@ -31,6 +31,8 @@ test('work surface renders active repair order board as advisor home', function 
         ->assertSee('Waiting Parts', false)
         ->assertSee('Work in Progress', false)
         ->assertSee('Completed', false)
+        ->assertSee('Shop summary', false)
+        ->assertSee('Bay occupancy not recorded', false)
         ->assertDontSee('Customer Decisions')
         ->assertDontSee('Overview', false)
         ->assertDontSee('What needs action right now');

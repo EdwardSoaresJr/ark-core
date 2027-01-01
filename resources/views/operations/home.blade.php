@@ -100,6 +100,7 @@
                 @foreach ($jobBoardListPage->kanbanColumns as $summaryColumn)
                     <span>{{ $summaryColumn->label }}: {{ $summaryColumn->totalCount }}</span>
                 @endforeach
+                <span>Bay occupancy not recorded</span>
             </footer>
 
             @if ($jobBoardListPage->lastPage > 1)
