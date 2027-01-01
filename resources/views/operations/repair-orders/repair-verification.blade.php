@@ -57,6 +57,7 @@
                 <div class="card-body">
                     <a href="{{ route('operations.repair-orders.inspection.show', $repairOrder) }}" class="btn btn-sm">Open inspection media</a>
                     <a href="{{ route('operations.repair-orders.release.show', $repairOrder) }}" class="btn btn-sm">Vehicle release</a>
+                    <a href="{{ route('operations.repair-orders.visit.payment', $repairOrder) }}" class="btn btn-sm btn-primary">Collect payment</a>
                 </div>
             </section>
         </div>

@@ -58,7 +58,12 @@
             ])
 
             @if (session('status'))
-                <div class="alert alert-success" role="status">{{ session('status') }}</div>
+                <div class="alert alert-success" role="status" data-schedule-assigned>
+                    <div>{{ session('status') }}</div>
+                    @if (filled(session('assignment_summary')))
+                        <div>{{ session('assignment_summary') }}</div>
+                    @endif
+                </div>
             @endif
             @if (session('schedule_warnings'))
                 <div class="alert alert-warning" role="status">
@@ -105,6 +110,10 @@
                         </a>
                     @endforeach
                 </nav>
+            @endif
+
+            @if ($boardView === 'day')
+                @include('operations.appointments.partials.schedule-phone', ['w' => $w])
             @endif
 
             <div class="d-flex flex-column gap-3">

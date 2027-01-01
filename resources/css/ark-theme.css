@@ -1649,6 +1649,49 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
     padding-bottom: 7.5rem;
 }
 
+.ark-schedule-phone {
+    display: none;
+}
+
+.ark-schedule-phone__scale {
+    display: flex;
+    justify-content: space-between;
+}
+
+.ark-schedule-phone__bar {
+    position: relative;
+    height: 0.45rem;
+    margin-top: 0.35rem;
+    border-radius: 999px;
+    background: #e6eef2;
+}
+
+.ark-schedule-phone__bar span {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-radius: 999px;
+    background: var(--ark-primary);
+}
+
+.ark-schedule-phone__filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+@media (max-width: 767.98px) {
+    .ark-schedule-phone {
+        display: block;
+        padding-bottom: 7.5rem;
+    }
+
+    [data-ark-schedule] .ark-schedule-split,
+    [data-ark-schedule] .ark-schedule-header {
+        display: none;
+    }
+}
+
 .ark-ro-job-focus {
     display: none;
 }

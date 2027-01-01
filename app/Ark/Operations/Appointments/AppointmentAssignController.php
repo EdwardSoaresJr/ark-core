@@ -73,6 +73,16 @@ class AppointmentAssignController
             ? (string) $validated['day']
             : $appointment->starts_at?->toDateString();
 
+        $appointment->loadMissing(['technician', 'serviceTruck', 'workstation']);
+        $assignmentSummary = collect([
+            $appointment->serviceTruck?->name,
+            $appointment->workstation?->name,
+            $appointment->technician?->name,
+            $appointment->starts_at && $appointment->ends_at
+                ? \App\Ark\Operations\Settings\ShopDisplayTimezone::format($appointment->starts_at, 'g:i A').'–'.\App\Ark\Operations\Settings\ShopDisplayTimezone::format($appointment->ends_at, 'g:i A')
+                : null,
+        ])->filter()->implode(' · ');
+
         $redirect = ($validated['return'] ?? null) === 'today'
             ? redirect()->route('operations.today')->with('status', 'Assignment updated.')
             : redirect()
@@ -82,7 +92,8 @@ class AppointmentAssignController
                     'allocate' => filled($validated['allocate'] ?? null) ? (string) $validated['allocate'] : null,
                     'lens' => filled($validated['lens'] ?? null) ? (string) $validated['lens'] : null,
                 ]))
-                ->with('status', 'Assignment updated.');
+                ->with('status', ($validated['return'] ?? null) === 'assign' ? 'Appointment assigned' : 'Assignment updated.')
+                ->with('assignment_summary', $assignmentSummary);
 
         if ($warnings !== []) {
             $redirect->with('schedule_warnings', $warnings);
