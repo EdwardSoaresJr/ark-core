@@ -154,6 +154,7 @@ test('visit diagnosis, supplement, approval, payment, and complete reuse existin
 
     expect($supplement)
         ->toContain('data-visit-supplement')
+        ->toContain('data-visit-supplement-actions')
         ->toContain('Approved')
         ->toContain('Approved diagnosis')
         ->toContain('Additional request')

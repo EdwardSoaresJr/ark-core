@@ -8,12 +8,13 @@
             <x-tabler.page-action :href="route('operations.repair-orders.visit.diagnosis', $repairOrder)" icon="arrow-left" label="Diagnosis" />
         </x-slot:actions>
         <div class="ark-ro-flow" data-visit-supplement>
+            <a href="{{ route('operations.repair-orders.show', $repairOrder) }}" class="ark-visit-supplement__back">RO #{{ $repairOrder->repair_order_id }}</a>
             <p class="text-secondary">RO #{{ $repairOrder->repair_order_id }} · {{ $repairOrder->customer?->name }}@if ($vehicleLabel !== '') · {{ $vehicleLabel }}@endif</p>
             <section class="card mb-3">
                 <div class="list-group list-group-flush">
                     <div class="list-group-item d-flex justify-content-between">
                         <span>Approved diagnosis</span>
-                        <span>{{ $forecast['approved_label'] }}</span>
+                        <span class="ark-visit-supplement__approved">{{ $forecast['approved_label'] }}</span>
                     </div>
                     <div class="list-group-item d-flex justify-content-between">
                         <span>Additional request</span>
@@ -30,7 +31,7 @@
                 </div>
             </section>
             <section class="card mb-3">
-                <div class="card-header"><h2 class="card-title">New recommendation</h2></div>
+                <div class="card-header ark-visit-supplement__banner"><h2 class="card-title">New recommendation</h2></div>
                 <div class="list-group list-group-flush">
                     @forelse ($recommended as $concern)
                         <div class="list-group-item">
@@ -73,7 +74,7 @@
                 </div>
             @endif
             <p class="text-secondary">Additional work stays unauthorized until the customer decides on the current estimate.</p>
-            <div class="btn-list">
+            <div class="ark-visit-supplement__actions btn-list" data-visit-supplement-actions>
                 <a href="{{ route('operations.repair-orders.customer-preview', $repairOrder) }}" class="btn">Preview estimate</a>
                 <a href="{{ route('operations.repair-orders.show', ['repairOrder' => $repairOrder, 'view' => 'builder', 'panel' => 'send']) }}" class="btn btn-primary">Send for approval</a>
                 <a href="{{ route('operations.repair-orders.visit.approved', $repairOrder) }}" class="btn">Work approved</a>
