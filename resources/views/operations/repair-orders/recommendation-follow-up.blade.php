@@ -44,7 +44,7 @@
                         <span>Approved subtotal stays</span>
                         <span>{{ $money($approvedTotals->subtotalBeforeTaxCents()) }}</span>
                     </div>
-                    <div class="list-group-item d-flex justify-content-between">
+                    <div class="list-group-item d-flex justify-content-between" data-approved-subtotal-detail>
                         <span>Approved subtotal</span>
                         <span>{{ $money($approvedTotals->subtotalBeforeTaxCents()) }}</span>
                     </div>

@@ -176,7 +176,8 @@ test('recommendation flow screens reuse existing records without contacting the 
         ->toContain('Schedule draft review')
         ->toContain('Skip follow-up')
         ->toContain('does not send a message')
-        ->toContain('No automatic delivery');
+        ->toContain('No automatic delivery')
+        ->toContain('data-follow-up-schedule');
 
     $verifyHtml = $this->actingAs($advisor)
         ->get(route('operations.repair-orders.verification', $repairOrder))
