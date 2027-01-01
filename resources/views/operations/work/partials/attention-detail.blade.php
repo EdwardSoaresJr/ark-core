@@ -82,7 +82,7 @@
             @if (! empty($selected['is_snoozed']) && filled($selected['snoozed_until_label'] ?? null))
                 <p class="small mt-2 mb-0">Snoozed until {{ $selected['snoozed_until_label'] }}.</p>
             @endif
-            <div class="btn-list mt-3">
+            <div class="ark-attention-detail__links btn-list mt-3">
                 @if (! empty($selected['estimate_url']) && empty($selected['concern_label']))
                     <a href="{{ $selected['estimate_url'] }}" class="btn btn-outline-secondary" data-attention-view-estimate>View estimate</a>
                 @endif
@@ -92,7 +92,9 @@
                 @if (! empty($selected['customer_url']))
                     <a href="{{ $selected['customer_url'] }}" class="btn btn-outline-secondary">Open customer</a>
                 @endif
-                @if (empty($selected['is_complete']))
+            </div>
+            @if (empty($selected['is_complete']))
+                <div class="ark-attention-detail__actions mt-2" data-attention-actions>
                     <form method="POST" action="{{ $selected['snooze_url'] }}" class="d-flex gap-2 align-items-center">
                         @csrf
                         @method('PATCH')
@@ -128,8 +130,8 @@
                         <input type="hidden" name="redirect" value="{{ url()->current() }}">
                         <button type="submit" class="btn btn-primary">Mark complete</button>
                     </form>
-                @endif
-            </div>
+                </div>
+            @endif
         </div>
     @endif
 </aside>

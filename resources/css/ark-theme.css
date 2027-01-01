@@ -4516,6 +4516,57 @@ body:has([data-ark-attention]) .ark-page-context__heading {
     display: none;
 }
 
+.ark-attention-detail__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+@media (min-width: 992px) {
+    [data-ark-attention] {
+        gap: 0.5rem;
+    }
+
+    [data-ark-attention] .ark-attention-header__title {
+        font-size: 1.35rem;
+    }
+
+    [data-ark-attention] .ark-attention-split {
+        gap: 0.55rem;
+    }
+
+    [data-ark-attention] .card-header,
+    [data-ark-attention] .card-body {
+        padding-top: 0.55rem;
+        padding-bottom: 0.55rem;
+    }
+
+    [data-ark-attention] .ark-attention-detail__vehicle,
+    [data-ark-attention] .ark-attention-detail__job {
+        margin-top: 0.5rem;
+        padding: 0.5rem 0.65rem;
+    }
+
+    [data-ark-attention] .ark-attention-detail__facts {
+        gap: 0.3rem;
+        margin-top: 0.5rem;
+    }
+
+    [data-ark-attention] .ark-attention-detail .mt-3 {
+        margin-top: 0.55rem !important;
+    }
+
+    [data-ark-attention] .ark-attention-detail__actions {
+        flex-wrap: nowrap;
+    }
+
+    [data-ark-attention] .ark-attention-detail__actions .form-select {
+        min-width: 6.75rem;
+        max-width: 8.25rem;
+    }
+}
+
 .ark-schedule {
     display: flex;
     flex-direction: column;

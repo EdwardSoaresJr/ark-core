@@ -48,6 +48,7 @@ test('attention keeps the task list and selected task together without contactin
         ->toContain('Mark complete')
         ->toContain('Snooze')
         ->toContain('Assign')
+        ->toContain('data-attention-actions')
         ->toContain('Opening this task does not contact the customer')
         ->toContain('Text draft not recorded')
         ->toContain('Text to customer (draft)')
