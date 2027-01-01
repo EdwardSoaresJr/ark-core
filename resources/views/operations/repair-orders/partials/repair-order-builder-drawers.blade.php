@@ -1,6 +1,7 @@
 @php
     use App\Ark\Operations\EstimatePricing\CanonicalBillingClassCatalog;
     use App\Ark\Operations\EstimatePricing\LineFinancialOptionsPresenter;
+    use App\Ark\Operations\Financial\EstimateTotalsCalculator;
     use App\Ark\Operations\Inspections\InspectionFindingCardProjection;
     use App\Ark\Operations\Inspections\InspectionItem;
     use App\Ark\Operations\RepairOrders\RepairOrderLineType;
@@ -9,7 +10,7 @@
     use App\Ark\Runtime\Authorization\ArkCapability;
     use App\Ark\Runtime\Authorization\PricingAuthority;
 
-    $repairOrder->loadMissing(['customer', 'vehicle', 'assignedTechnician', 'warrantyOrganization', 'concerns.lines', 'lines']);
+    $repairOrder->loadMissing(['customer', 'vehicle', 'assignedTechnician', 'warrantyOrganization', 'concerns.lines', 'lines.concern']);
     $settings = ShopSettings::current();
     $customerName = trim(($repairOrder->customer?->first_name ?? '').' '.($repairOrder->customer?->last_name ?? '')) ?: 'Customer';
     $vehicleTitle = $repairOrder->vehicle?->display_name ?? 'Vehicle';
@@ -88,7 +89,10 @@
     $orderPartsCost = $orderUnknownCost
         ? null
         : (int) $partLines->sum(fn ($line): int => (int) round(((float) $line->quantity) * (int) $line->part_cost_cents));
-    $billedHours = (float) $repairOrder->lines->where('type', RepairOrderLineType::Labor)->sum('quantity');
+    $billedHours = (float) app(EstimateTotalsCalculator::class)
+        ->billableEstimateLines($repairOrder->lines)
+        ->where('type', RepairOrderLineType::Labor)
+        ->sum('quantity');
     $salesExTax = $totals->subtotalBeforeTaxCents();
     $effectiveLaborRate = $billedHours > 0
         ? $totals->format((int) round($totals->laborCents() / $billedHours)).'/hr'

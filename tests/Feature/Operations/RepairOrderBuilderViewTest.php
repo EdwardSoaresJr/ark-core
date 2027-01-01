@@ -1,6 +1,9 @@
 <?php
 
+use App\Ark\Operations\RepairOrders\RepairOrderConcern;
 use App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition;
+use App\Ark\Operations\RepairOrders\RepairOrderLine;
+use App\Ark\Operations\RepairOrders\RepairOrderLineType;
 use App\Ark\Runtime\Authorization\ArkRole;
 use App\Ark\Operations\Workstations\WorkstationPresence;
 use App\Models\User;
@@ -172,6 +175,57 @@ test('the estimate builder custom job can be added as recommended work', functio
     expect($concern)->not->toBeNull()
         ->and($concern->disposition)->toBe(RepairOrderConcernDisposition::Recommended)
         ->and($concern->customer_states)->toBe('Streaking in the rain');
+});
+
+test('the order profitability drawer keeps billed hours on the same estimate totals as labor sales', function (): void {
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $repairOrder = repairOrderForEstimateWorkspace();
+    $approved = RepairOrderConcern::query()->create([
+        'repair_order_id' => $repairOrder->id,
+        'summary' => 'Approved brakes',
+        'disposition' => RepairOrderConcernDisposition::Approved,
+        'position' => 1,
+    ]);
+    $recommended = RepairOrderConcern::query()->create([
+        'repair_order_id' => $repairOrder->id,
+        'summary' => 'Recommended wipers',
+        'disposition' => RepairOrderConcernDisposition::Recommended,
+        'position' => 2,
+    ]);
+    RepairOrderLine::query()->create([
+        'repair_order_id' => $repairOrder->id,
+        'repair_order_concern_id' => $approved->id,
+        'type' => RepairOrderLineType::Labor,
+        'description' => 'Inspect pads',
+        'quantity' => '1.00',
+        'unit_price_cents' => 15000,
+        'subtotal_cents' => 15000,
+        'total_cents' => 15000,
+    ]);
+    RepairOrderLine::query()->create([
+        'repair_order_id' => $repairOrder->id,
+        'repair_order_concern_id' => $recommended->id,
+        'type' => RepairOrderLineType::Labor,
+        'description' => 'Replace wiper blades',
+        'quantity' => '1.00',
+        'unit_price_cents' => 16500,
+        'subtotal_cents' => 16500,
+        'total_cents' => 16500,
+    ]);
+
+    $html = $this->actingAs($advisor)
+        ->get(route('operations.repair-orders.show', ['repairOrder' => $repairOrder, 'view' => 'builder']))
+        ->assertOk()
+        ->getContent();
+
+    expect($html)
+        ->toContain('Order profitability')
+        ->toContain('Gross profit')
+        ->toContain('Unknown')
+        ->toContain('Gross margin')
+        ->toContain('1 h')
+        ->toContain('$150.00/hr')
+        ->not->toContain('$75.00/hr');
 });
 
 test('the estimate builder hides part cost from staff without financial access', function (): void {
