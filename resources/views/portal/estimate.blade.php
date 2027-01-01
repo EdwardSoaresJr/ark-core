@@ -66,7 +66,7 @@
 
             <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
                 <div class="min-w-0">
-                    <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-[color:var(--public-link)]">{{ ($staffPreview ?? false) ? 'Customer preview' : 'Review estimate' }}</p>
+                    <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-[color:var(--public-link)]">Repair estimate</p>
                     <h1 class="mt-1.5 text-2xl font-bold tracking-tight text-slate-950 sm:text-[1.75rem] lg:text-[2rem]">{{ $presentedVehicleName }}</h1>
                 </div>
 
