@@ -35,6 +35,12 @@
             </div>
             <h2 class="card-title mb-1">Section Walk</h2>
             <div class="text-secondary" x-text="`${progress.addressed} of ${progress.total} · ${progress.remaining} remaining`"></div>
+            <div class="ark-inspection-workflow__filters mt-3" data-inspection-list-filter>
+                <button type="button" class="btn" :class="listFilter === 'all' ? 'btn-primary' : ''" data-inspection-filter="all" x-on:click="listFilter = 'all'">All</button>
+                <button type="button" class="btn" :class="listFilter === 'remaining' ? 'btn-primary' : ''" data-inspection-filter="remaining" x-on:click="listFilter = 'remaining'">
+                    Remaining <span x-text="progress.remaining"></span>
+                </button>
+            </div>
             <div class="progress progress-sm mt-2">
                 <div
                     class="progress-bar bg-success"
@@ -74,7 +80,8 @@
                         <template x-for="section in stage.sections" :key="section.key">
                             <button
                                 type="button"
-                                @class(['list-group-item list-group-item-action', 'py-3' => $tabletMode])
+                                x-show="sectionVisible(section)"
+                                @class(['list-group-item list-group-item-action ark-inspection-section-row', 'py-3' => $tabletMode])
                                 :class="{
                                     'is-complete': section.state === 'complete',
                                     'is-progress': section.state === 'in_progress',
@@ -89,7 +96,7 @@
                                         aria-hidden="true"
                                         x-text="section.state === 'complete' ? '✓' : (section.state === 'in_progress' ? '●' : '○')"
                                     ></span>
-                                    <span class="col text-truncate" x-text="section.label"></span>
+                                    <span class="col text-truncate fw-semibold" x-text="section.label"></span>
                                     <span class="col-auto small text-secondary" x-text="`${section.addressed}/${section.total}`"></span>
                                 </span>
                             </button>
@@ -119,6 +126,7 @@
                 <template x-for="section in stage.sections" :key="section.key">
                     <section
                         class="card"
+                        x-show="sectionVisible(section)"
                         :id="'section-' + section.key"
                         :class="{
                             'border-success': section.state === 'complete',
@@ -189,12 +197,12 @@
                                             </template>
 
                                             <template x-if="!point.is_axle_gate">
-                                                <div class="d-flex flex-wrap gap-2">
+                                                <div class="ark-inspection-conditions">
                                                     @if ($canEdit)
                                                         <template x-for="option in point.condition_options" :key="option.value">
                                                             <button
                                                                 type="button"
-                                                                class="btn btn-lg flex-fill"
+                                                                class="btn btn-lg"
                                                                 :class="point.status === option.value ? 'btn-' + {{ $conditionColor }} : 'btn-outline-' + {{ $conditionColor }}"
                                                                 :aria-pressed="point.status === option.value ? 'true' : 'false'"
                                                                 :data-condition="option.value"
@@ -351,4 +359,23 @@
             </div>
         </section>
     </template>
+
+    <div class="ark-inspection-workflow__dock" data-inspection-dock>
+        <button
+            type="button"
+            class="btn btn-primary btn-lg w-100"
+            data-inspection-continue
+            x-show="progress.remaining > 0"
+            x-on:click="openRemaining()"
+        >
+            Check remaining <span x-text="progress.remaining"></span> →
+        </button>
+        <a
+            href="#inspection-review"
+            class="btn btn-primary btn-lg w-100"
+            data-inspection-review-dock
+            x-show="progress.remaining === 0"
+            x-cloak
+        >Review inspection →</a>
+    </div>
 </div>
