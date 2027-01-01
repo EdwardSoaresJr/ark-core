@@ -2056,12 +2056,74 @@ body:has([data-inspection-dock]) [data-inspection-finding-fab] {
 }
 
 [data-ro-builder] .ark-ro-workspace-header,
-[data-ro-builder] #ro-identity-band {
+[data-ro-builder] #ro-identity-band,
+[data-ro-builder] #visit-reason,
+[data-ro-builder] #estimate-lines,
+[data-ro-builder] #ro-orientation-header,
+[data-ro-builder] #estimate-total-panel,
+[data-ro-builder] [data-ro-authorization-history],
+[data-ro-builder] [data-ro-assigned-technician] {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip: rect(0 0 0 0);
+}
+
+.ark-ro-builder-job-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    padding: 0 0.75rem 0.75rem;
+}
+
+.ark-ro-builder-job {
+    border: 1px solid var(--ark-divider);
+    border-radius: var(--ark-radius);
+    background: #fff;
+}
+
+.ark-ro-builder-job__head,
+.ark-ro-builder-job__concern,
+.ark-ro-builder-job__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.7rem 0.85rem;
+}
+
+.ark-ro-builder-job__concern {
+    display: block;
+    border-top: 1px solid var(--ark-divider);
+}
+
+.ark-ro-builder-job__actions {
+    justify-content: flex-start;
+    border-top: 1px solid var(--ark-divider);
+}
+
+.ark-ro-builder-job__lines th,
+.ark-ro-builder-job__lines td {
+    padding-left: 0.85rem;
+    padding-right: 0.85rem;
+}
+
+@media (max-width: 767.98px) {
+    [data-ro-builder] .ops-estimate-layout {
+        padding-bottom: 5.5rem;
+    }
+
+    .ark-ro-builder-jobs {
+        margin-bottom: 1rem;
+    }
+
+    .ark-ro-builder-job__lines th,
+    .ark-ro-builder-job__lines td {
+        padding-left: 0.45rem;
+        padding-right: 0.45rem;
+        font-size: 0.8rem;
+    }
 }
 
 @media (max-width: 767.98px) {
