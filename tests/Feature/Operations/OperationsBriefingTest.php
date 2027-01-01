@@ -79,12 +79,15 @@ it('renders briefing empty state with yesterday summary', function (): void {
         ->toContain('Posted invoice sales', 'Car count');
 
     // Advisor Today is Shop Dashboard (no briefing greeting cards).
-    briefingGet($this, $advisor)
+    $dashboardHtml = briefingGet($this, $advisor)
         ->assertOk()
         ->assertSee('Shop Dashboard')
         ->assertSee('Car Count')
         ->assertDontSee('ops-today-cockpit', false)
-        ->assertDontSee('Attention items');
+        ->assertDontSee('Attention items')
+        ->getContent();
+
+    expect(strpos($dashboardHtml, 'Estimates to finish'))->toBeLessThan(strpos($dashboardHtml, 'Car Count'));
 });
 
 it('surfaces estimate follow-up when estimate viewed repeatedly without follow-up', function (): void {
