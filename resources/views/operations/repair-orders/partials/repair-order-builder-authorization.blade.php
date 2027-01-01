@@ -15,6 +15,7 @@
     $openAuthorization = request()->query('panel') === 'authorization';
     $approvalEvents = $repairOrder->approvalEvents ?? collect();
     $firstApproved = $reviewConcerns->first(fn ($reviewConcern) => $reviewConcern->disposition === \App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition::Approved);
+    $allApproved = $reviewCounts['all'] > 0 && $reviewCounts['approved'] === $reviewCounts['all'];
 @endphp
 <div
     class="ark-ro-builder-drawer"
@@ -38,6 +39,7 @@
                 <div class="small text-secondary">RO #{{ $repairOrder->repair_order_id }} · {{ $customerName }}</div>
                 <h2 class="h2 mb-0" id="ro-builder-authorization-title">Authorization review</h2>
                 <div class="text-secondary">{{ $vehicleTitle }}</div>
+                <div class="small text-secondary mt-1">Version {{ $repairOrder->estimate_version ?: 1 }} · Customer portal</div>
             </div>
             <button type="button" class="btn btn-sm" x-on:click="close()" aria-label="Close authorization review">Close</button>
         </div>
@@ -72,6 +74,7 @@
                                 <div class="d-flex justify-content-between gap-3">
                                     <div>
                                         <div class="fw-semibold">{{ $reviewConcern->summary }}</div>
+                                        <div class="small text-secondary">{{ filled($reviewConcern->customer_states) ? $reviewConcern->customer_states : 'Customer concern not recorded' }}</div>
                                         <div class="small text-secondary">{{ $decisionLabel }}</div>
                                     </div>
                                     <div class="ark-money">{{ $totals->format($totals->concernSubtotalCents($reviewConcern->id)) }}</div>
@@ -114,7 +117,7 @@
                             <span class="ark-money">{{ $totals->format($totals->taxCents()) }}</span>
                         </div>
                         <div class="d-flex justify-content-between gap-3 fw-bold">
-                            <span>Estimate total</span>
+                            <span>{{ $allApproved ? 'Authorized total' : 'Estimate total' }}</span>
                             <span class="ark-money">{{ $totals->format($totals->totalCents()) }}</span>
                         </div>
                     </div>

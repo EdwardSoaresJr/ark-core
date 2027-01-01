@@ -45,6 +45,8 @@ test('the repair order workspace opens the estimate builder without dropping exi
         ->toContain('data-ro-builder-send-panel')
         ->toContain('data-ro-builder-authorization-panel')
         ->toContain('Authorization review')
+        ->toContain('Customer portal')
+        ->toContain('View approved work')
         ->toContain('Decisions by job')
         ->toContain('Rosa Garcia')
         ->toContain('2018 Honda Accord')
