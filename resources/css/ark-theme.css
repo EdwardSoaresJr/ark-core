@@ -2249,7 +2249,27 @@ body:has([data-inspection-dock]) [data-inspection-finding-fab] {
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
-    padding-bottom: 7.5rem;
+    padding-bottom: 1.5rem;
+}
+
+.ark-visit__back {
+    display: none;
+    color: var(--tblr-primary, #0f766e);
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.ark-visit__vehicle {
+    font-size: 1.15rem;
+    font-weight: 750;
+}
+
+.ark-visit__when,
+.ark-visit__assign {
+    margin-top: 0.55rem;
+    padding-top: 0.55rem;
+    border-top: 1px solid var(--ark-divider);
+    font-size: 0.9rem;
 }
 
 .ark-visit__actions {
@@ -2273,9 +2293,53 @@ body:has([data-inspection-dock]) [data-inspection-finding-fab] {
     color: var(--ark-muted, #64748b);
 }
 
+.ark-visit__steps > span {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.ark-visit__step-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.15rem;
+    height: 2.15rem;
+    border: 1px solid var(--ark-divider);
+    border-radius: 999px;
+    background: var(--ark-surface);
+}
+
 .ark-visit__steps .is-current {
     color: var(--tblr-primary, #0f766e);
     font-weight: 700;
+}
+
+.ark-visit__steps .is-current .ark-visit__step-icon {
+    border-color: var(--tblr-primary, #0f766e);
+    background: var(--tblr-primary, #0f766e);
+    color: #fff;
+}
+
+.ark-visit__metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin-top: 0.85rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--ark-divider);
+}
+
+@media (max-width: 767.98px) {
+    body:has([data-appointment-visit]) .ark-page-context__actions,
+    body:has([data-appointment-visit]) .ark-page-context__subtitle {
+        display: none;
+    }
+
+    .ark-visit__back {
+        display: inline-flex;
+    }
 }
 
 .ark-vehicle-release {

@@ -29,7 +29,7 @@
 
     <x-tabler.page
         layout="focused"
-        :breadcrumbs="[['label' => 'Schedule', 'url' => route('operations.appointments.index')]]"
+        :breadcrumbs="$visitOpen ? [['label' => 'Appointment details', 'url' => route('operations.appointments.show', $appointment)]] : [['label' => 'Schedule', 'url' => route('operations.appointments.index')]]"
         :subtitle="$visitOpen ? $appointment->displayName() : 'Appointment details'"
         :title="$visitOpen ? ($appointment->status === \App\Ark\Operations\Appointments\AppointmentStatus::Arrived ? 'Arrived on site' : ($onSite ? 'Mobile service visit' : 'Start service visit')) : 'Appointment details'"
         actions-label="Appointment Navigation"
@@ -84,10 +84,11 @@
 
             @if ($visitOpen)
                 <div class="ark-visit" data-appointment-visit>
+                    <a href="{{ route('operations.appointments.show', $appointment) }}" class="ark-visit__back">Appointment details</a>
                     <div class="card">
                         <div class="card-body">
                             <div class="d-flex justify-content-between gap-2">
-                                <div class="fw-semibold">{{ $vehicleTitle }}</div>
+                                <div class="ark-visit__vehicle">{{ $vehicleTitle }}</div>
                                 <span class="badge bg-green-lt">{{ $appointment->status->isUpcoming() && ($appointment->service_truck_id || $appointment->workstation_id || $appointment->technician_user_id) ? 'Assigned' : $appointment->status->label() }}</span>
                             </div>
                             <div class="text-secondary">
@@ -96,15 +97,27 @@
                                     <span class="badge bg-yellow-lt">Mobile</span>
                                 @endif
                             </div>
-                            <div class="small text-secondary mt-2">{{ $startsLabel }} · {{ $timeLabel }}</div>
-                            <div class="small mt-1">{{ $assignedLabel }} · {{ $appointment->technician?->name ?? $appointment->advisor?->name ?? 'Unassigned' }}</div>
+                            <div class="ark-visit__when">{{ $startsLabel }} · {{ $timeLabel }}</div>
+                            <div class="ark-visit__assign">{{ $assignedLabel }} · {{ $appointment->technician?->name ?? $appointment->advisor?->name ?? 'Unassigned' }}</div>
                         </div>
                     </div>
                     <div class="ark-visit__steps" aria-label="Service visit steps">
-                        <span @class(['is-current' => $visitStep === 'travel'])>Travel</span>
-                        <span @class(['is-current' => $visitStep === 'arrival'])>Arrival</span>
-                        <span @class(['is-current' => $visitStep === 'service' || (! $appointment->repair_order_id && $appointment->status === \App\Ark\Operations\Appointments\AppointmentStatus::Arrived)])>Check-in</span>
-                        <span @class(['is-current' => (bool) $appointment->repair_order_id])>Service</span>
+                        <span @class(['is-current' => $visitStep === 'travel'])>
+                            <span class="ark-visit__step-icon" aria-hidden="true"><x-tabler.icon name="car" /></span>
+                            Travel
+                        </span>
+                        <span @class(['is-current' => $visitStep === 'arrival'])>
+                            <span class="ark-visit__step-icon" aria-hidden="true"><x-tabler.icon name="pin" /></span>
+                            Arrival
+                        </span>
+                        <span @class(['is-current' => $visitStep === 'service' || (! $appointment->repair_order_id && $appointment->status === \App\Ark\Operations\Appointments\AppointmentStatus::Arrived)])>
+                            <span class="ark-visit__step-icon" aria-hidden="true"><x-tabler.icon name="list-check" /></span>
+                            Check-in
+                        </span>
+                        <span @class(['is-current' => (bool) $appointment->repair_order_id])>
+                            <span class="ark-visit__step-icon" aria-hidden="true"><x-tabler.icon name="tool" /></span>
+                            Service
+                        </span>
                     </div>
                     @if ($appointment->status === \App\Ark\Operations\Appointments\AppointmentStatus::Arrived)
                         <div class="alert alert-success mb-0" role="status">
@@ -120,12 +133,24 @@
                         </div>
                         <div class="card-body">
                             @if ($visitAddress !== '')
-                                <div>{{ $visitAddress }}</div>
+                                <div class="ark-visit__address">{{ $visitAddress }}</div>
                             @else
-                                <div class="text-secondary">No service address recorded.</div>
+                                <div class="text-secondary">Location not recorded</div>
                             @endif
+                            <div class="ark-visit__metrics">
+                                <div>
+                                    <div class="text-secondary small">Travel time</div>
+                                    <div>Travel time not recorded</div>
+                                </div>
+                                <div>
+                                    <div class="text-secondary small">ETA</div>
+                                    <div>ETA not recorded</div>
+                                </div>
+                            </div>
                             @if ($appointment->notes)
                                 <div class="alert alert-warning mt-3 mb-0">{{ $appointment->notes }}</div>
+                            @else
+                                <div class="alert alert-warning mt-3 mb-0">Access notes not recorded</div>
                             @endif
                             @if ($appointment->concern)
                                 <div class="mt-3">
@@ -159,11 +184,11 @@
                                 <button type="submit" class="btn {{ $mapsUrl ? '' : 'btn-primary' }}">Mark arrived</button>
                             </form>
                             @if ($mapsUrl)
-                                <div class="small text-secondary">Already on site? Mark arrived</div>
+                                <div class="small text-secondary text-center">Already on site? Mark arrived</div>
                             @endif
                         @endif
                         @if (! $appointment->repair_order_id)
-                            <a href="{{ $intakeUrl }}" class="btn btn-primary" data-appointment-check-in>Check In / Create RO</a>
+                            <a href="{{ $intakeUrl }}" class="btn {{ $appointment->status->isUpcoming() ? '' : 'btn-primary' }}" data-appointment-check-in>Check In / Create RO</a>
                         @elseif ($appointment->repairOrder)
                             <a href="{{ route('operations.repair-orders.show', $appointment->repairOrder) }}" class="btn btn-primary">Open RO</a>
                             <a href="{{ route('operations.repair-orders.visit.diagnosis', $appointment->repairOrder) }}" class="btn">Diagnosis</a>

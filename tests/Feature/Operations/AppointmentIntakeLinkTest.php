@@ -74,6 +74,12 @@ test('check in from an appointment links the new repair order', function () {
     $this->get(route('operations.appointments.show', [$appointment, 'visit' => 1]))
         ->assertOk()
         ->assertSee('Start service visit')
+        ->assertSee('Appointment details')
+        ->assertSee('Travel')
+        ->assertSee('Location not recorded')
+        ->assertSee('Travel time not recorded')
+        ->assertSee('ETA not recorded')
+        ->assertSee('Access notes not recorded')
         ->assertSee('Mark arrived')
         ->assertSee('Check In / Create RO', false)
         ->assertDontSee('Customer & location', false);
