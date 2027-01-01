@@ -236,10 +236,10 @@
                             @if ($canEditVisitPosture)
                                 <button
                                     type="button"
-                                    class="ops-visit-inline-trigger fw-medium"
+                                    class="ark-visit-inline-trigger fw-medium"
                                     title="Open to Edit Visit Type"
                                     @click="window.dispatchEvent(new CustomEvent('ark-workspace-modal-open', { detail: { task: 'visit-posture', invokeEl: $event.currentTarget } }))"
-                                ><span class="ops-visit-inline-value">{{ $visitMode?->label() ?? 'Not set' }}</span></button>
+                                ><span class="ark-visit-inline-value">{{ $visitMode?->label() ?? 'Not set' }}</span></button>
                             @else
                                 {{ $visitMode?->label() ?? 'Not set' }}
                             @endif

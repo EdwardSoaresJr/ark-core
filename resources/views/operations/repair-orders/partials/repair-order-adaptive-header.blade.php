@@ -75,7 +75,6 @@
         <span class="badge bg-teal-lt" data-ro-workspace-status @if ($surface === 'builder') data-ro-builder-status @endif>{{ $repairOrder->statusDisplayLabel() }}</span>
         <div class="ark-ro-adaptive-header__workflow">
             @if ($surface === 'builder')
-                <span class="btn btn-sm" data-ro-builder-saved>Saved</span>
                 <a href="{{ $previewUrl }}" class="btn btn-sm" data-ro-builder-preview>Preview</a>
                 <a href="{{ $authorizationUrl }}" class="btn btn-sm" data-ro-builder-authorization>Authorization review</a>
                 <a href="{{ $sendUrl }}" class="btn btn-sm btn-primary" data-ro-builder-send>Send estimate</a>
@@ -128,7 +127,7 @@
         </button>
         <div class="ark-ro-adaptive-header__vin" data-ro-header-vin>
             @if (filled($vin))
-                <x-tabler.vin-copy-chip :vin="$vin" />
+                <x-tabler.vin-copy-chip :vin="$vin" :phonetic="false" :legacy="false" />
             @else
                 <span class="small text-secondary">VIN not recorded</span>
             @endif
