@@ -910,10 +910,12 @@
                                             <h2 class="card-title mb-1">{{ $phoneConcern->summary }}</h2>
                                             <span class="badge {{ $phoneConcernApproved ? 'bg-green-lt' : 'bg-secondary-lt' }}">{{ $phoneConcern->disposition?->label() ?? 'Draft' }}</span>
                                         </div>
-                                        @if (filled($phoneConcernLine))
-                                            <p class="mb-1">{{ $phoneConcernLine }}</p>
-                                        @endif
-                                        <p class="text-secondary mb-2">{{ $repairOrder->assignedTechnician?->name ?: 'Unassigned' }} · {{ $phoneConcernStatus->label() }}</p>
+                                        <p class="text-secondary mb-1" data-ro-phone-job-meta>
+                                            @if (filled($phoneConcernLine))
+                                                {{ $phoneConcernLine }} ·
+                                            @endif
+                                            {{ $repairOrder->assignedTechnician?->name ?: 'Unassigned' }} · {{ $phoneConcernStatus->label() }}
+                                        </p>
                                         <div class="d-flex justify-content-between gap-3" data-ro-phone-labor>
                                             <span>Labor · {{ $phoneLaborLines->isEmpty() ? 'No labor recorded' : $phoneLaborHoursLabel }}</span>
                                             <strong>{{ $totals->format($phoneLaborCents) }}</strong>
@@ -967,15 +969,17 @@
                                         <span>{{ $phoneInspection['remaining'] }} remaining</span>
                                         <span>{{ $phoneInspection['attention_count'] }} attention</span>
                                     </div>
-                                    {{ ($recordedFindingCount ?? 0) === 1 ? '1 recorded finding' : (($recordedFindingCount ?? 0).' recorded findings') }}
-                                    @if (! $phoneInspection['started'])
-                                        <div class="small text-secondary">Inspection not started</div>
-                                    @endif
+                                    <div class="small text-secondary" data-ro-phone-inspection-status>
+                                        {{ ($recordedFindingCount ?? 0) === 1 ? '1 recorded finding' : (($recordedFindingCount ?? 0).' recorded findings') }}
+                                        @if (! $phoneInspection['started'])
+                                            · Inspection not started
+                                        @endif
+                                    </div>
                                 </div>
                             </section>
 
                             <section class="card mb-3" data-ro-phone-approved-subtotal>
-                                <div class="card-body d-flex justify-content-between gap-3">
+                                <div class="card-body d-flex justify-content-between align-items-center gap-3">
                                     <div>
                                         <div class="fw-semibold">Approved subtotal</div>
                                         <div class="small text-secondary">Before taxes and fees</div>
