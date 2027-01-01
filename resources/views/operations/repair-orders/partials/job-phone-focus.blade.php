@@ -19,7 +19,10 @@
             <span class="badge bg-azure-lt">{{ $progressLabel }}</span>
         </p>
         <p class="text-secondary">{{ $repairOrder->customer?->name }}@if ($vehicleLabel !== '') · {{ $vehicleLabel }}@endif</p>
-        <p class="text-secondary">{{ $repairOrder->assignedTechnician?->name ?: 'Unassigned' }}</p>
+        <p class="text-secondary" data-job-complete-visit>
+            {{ $repairOrder->assignedTechnician?->name ?: 'Unassigned' }}
+            · {{ $repairOrder->shopBoardBayLabel() ?: 'Bay not recorded' }}
+        </p>
 
         @php
             $completeRecommendations = $recommendationWorkspace['recommendations'] ?? collect();
@@ -63,7 +66,6 @@
                 @endif
                 <div class="btn-list">
                     <a href="{{ route('operations.repair-orders.inspection.show', [$repairOrder, 'return_to' => 'job', 'concern_id' => $concern->id]) }}" class="btn btn-sm">Add photo</a>
-                    <a href="{{ route('operations.repair-orders.inspection.show', [$repairOrder, 'return_to' => 'job', 'concern_id' => $concern->id]) }}" class="btn btn-sm">Open inspection</a>
                 </div>
             </div>
         </section>
@@ -73,11 +75,10 @@
                 <h3 class="card-title">Verification</h3>
             </div>
             <div class="list-group list-group-flush">
-                <div class="list-group-item">Job progress: {{ $progressLabel }}</div>
-                <div class="list-group-item">{{ $inspectionCoverage['posture_label'] ?? 'Inspection' }}</div>
-                <div class="list-group-item">{{ $recordedFindingCount }} recorded {{ $recordedFindingCount === 1 ? 'finding' : 'findings' }}</div>
+                <div class="list-group-item" data-job-complete-torque>Wheel torque not recorded</div>
+                <div class="list-group-item" data-job-complete-pedal>Brake pedal not recorded</div>
+                <div class="list-group-item" data-job-complete-road-test>Road test not recorded</div>
                 <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.jobs.recommendations.add', [$repairOrder, $concern]) }}" data-job-complete-recommendation>Add recommendation</a>
-                <a class="list-group-item list-group-item-action" href="{{ route('operations.repair-orders.verification', $repairOrder) }}">Repair verification</a>
             </div>
         </section>
 
