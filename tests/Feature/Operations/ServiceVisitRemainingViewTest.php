@@ -169,7 +169,8 @@ test('visit diagnosis, supplement, approval, payment, and complete reuse existin
         ->toContain('data-visit-approved')
         ->toContain('Work approved')
         ->toContain('does not start labor')
-        ->toContain('Approval history');
+        ->toContain('Approval history')
+        ->toContain('Customer approval not recorded');
 
     $payment = $this->actingAs($advisor)
         ->get(route('operations.repair-orders.visit.payment', $repairOrder))

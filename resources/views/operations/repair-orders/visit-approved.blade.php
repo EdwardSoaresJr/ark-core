@@ -8,13 +8,29 @@
             <x-tabler.page-action :href="route('operations.repair-orders.visit.supplement', $repairOrder)" icon="arrow-left" label="Review estimate" />
         </x-slot:actions>
         <div class="ark-ro-flow" data-visit-approved>
+            @php
+                $latestApproval = $repairOrder->approvalEvents->sortByDesc('approved_at')->first();
+            @endphp
+            @if ($latestApproval)
+                <div class="alert alert-success" role="status">
+                    {{ \App\Ark\Operations\Approvals\ApprovalEventStaffPresentation::headline($latestApproval) }}
+                    · {{ $latestApproval->approved_at?->timezone(config('app.display_timezone'))->format('g:i A') ?? 'time not recorded' }}
+                    · {{ $latestApproval->approved_by ?: 'Customer portal' }}
+                </div>
+            @else
+                <div class="alert alert-warning" role="status">Customer approval not recorded</div>
+            @endif
             <p class="text-secondary">{{ $vehicleLabel }} · RO #{{ $repairOrder->repair_order_id }}</p>
             <p>Opening this screen does not start labor. Start approved work when the technician is ready. A decline, stale link, or pending response does not authorize new work.</p>
             <section class="card mb-3">
                 <div class="list-group list-group-flush">
                     @forelse ($approved as $concern)
                         <div class="list-group-item d-flex justify-content-between gap-3">
-                            <span>{{ $concern->summary }} · {{ $concern->productionStatus()->label() }}</span>
+                            <span>
+                                {{ $concern->summary }}
+                                <span class="badge bg-green-lt">Approved</span>
+                                · {{ $concern->productionStatus()->label() }}
+                            </span>
                             @if ($canSeeFinancials)
                                 <span>{{ $money((int) $concern->lines->sum('total_cents')) }}</span>
                             @endif
