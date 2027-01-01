@@ -40,9 +40,19 @@ test('the stations page shows the extensions layout without inventing hosted pho
         ->toContain('MAC address not recorded')
         ->toContain('Browser calling not recorded')
         ->toContain('Incoming ring not recorded')
+        ->toContain('Call handling')
+        ->toContain('No station is recorded, so call handling cannot open.')
+        ->toContain('Ring devices not recorded')
+        ->toContain('Ring duration not recorded')
+        ->toContain('Forward all calls not recorded')
+        ->toContain('No answer routing not recorded')
+        ->toContain('Busy routing not recorded')
+        ->toContain('Offline routing not recorded')
+        ->toContain('Working hours not recorded')
         ->toContain('Physical workstations stay in Core')
         ->toContain('Phone device provisioning belongs to ARK Shop')
         ->not->toContain('Molly Soares')
         ->not->toContain('Test call')
-        ->not->toContain('Yealink');
+        ->not->toContain('Yealink')
+        ->not->toContain('25 seconds');
 });
