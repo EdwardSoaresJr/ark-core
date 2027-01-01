@@ -63,6 +63,13 @@
                     ? number_format((float) $line->labor_billed_hours, 2, '.', '')
                     : null,
                 'customer_description' => $line->customer_description,
+                'pricing_mode' => $line->pricing_mode,
+                'matrix_price' => $line->matrix_suggested_price_cents !== null
+                    ? number_format(((int) $line->matrix_suggested_price_cents) / 100, 2, '.', '')
+                    : ($line->policy_resolved_labor_rate_cents !== null
+                        ? number_format(((int) $line->policy_resolved_labor_rate_cents) / 100, 2, '.', '')
+                        : null),
+                'is_overridden' => (bool) $line->is_overridden,
                 'labor_amount' => $totals->format((int) round(((float) $line->quantity) * (int) $line->unit_price_cents)),
                 'total' => $totals->format((int) $line->total_cents),
             ])->values(),
@@ -79,6 +86,11 @@
                 'margin' => $line->part_cost_cents === null || (int) $line->unit_price_cents <= 0
                     ? null
                     : (int) round((((int) $line->unit_price_cents - (int) $line->part_cost_cents) / (int) $line->unit_price_cents) * 100),
+                'pricing_mode' => $line->pricing_mode,
+                'matrix_price' => $line->matrix_suggested_price_cents === null
+                    ? null
+                    : number_format(((int) $line->matrix_suggested_price_cents) / 100, 2, '.', ''),
+                'is_overridden' => (bool) $line->is_overridden,
                 'total' => $totals->format((int) $line->total_cents),
             ])->values(),
             'parts_sales' => $totals->format($partsCents),
@@ -591,42 +603,58 @@
                     <div class="fw-semibold" x-text="currentPricingLine()?.cost ? ('$' + currentPricingLine().cost) : 'Not recorded'"></div>
                 </div>
                 <div class="col-4">
-                    <div class="small text-secondary">Unit price</div>
-                    <div class="fw-semibold" x-text="'$' + (currentPricingLine()?.sell || currentPricingLine()?.rate || '')"></div>
+                    <div class="small text-secondary">Matrix price</div>
+                    <div class="fw-semibold" data-ro-builder-pricing-matrix x-text="currentPricingLine()?.matrix_price ? ('$' + currentPricingLine().matrix_price) : 'Not recorded'"></div>
                 </div>
                 <div class="col-4">
                     <div class="small text-secondary">Current margin</div>
                     <div class="fw-semibold" x-text="currentPricingLine()?.margin != null ? (currentPricingLine().margin + '%') : 'Not recorded'"></div>
                 </div>
             </div>
+            <div class="d-flex gap-2 mb-2" data-ro-builder-pricing-mode>
+                <span class="badge" x-bind:class="currentPricingLine()?.pricing_mode === 'matrix' ? 'bg-azure-lt' : 'bg-secondary-lt'">Matrix</span>
+                <span class="badge" x-bind:class="currentPricingLine()?.pricing_mode === 'manual' ? 'bg-azure-lt' : 'bg-secondary-lt'">Manual price</span>
+            </div>
+            <p class="small text-secondary mb-2" x-show="!currentPricingLine()?.pricing_mode">Pricing mode not recorded</p>
+            <p class="small mb-2">Unit price $<span x-text="currentPricingLine()?.sell || currentPricingLine()?.rate || ''"></span></p>
+            <p class="small text-secondary mb-2" data-ro-builder-pricing-reason>
+                <span x-show="currentPricingLine()?.rate_reason" x-text="currentPricingLine()?.rate_reason"></span>
+                <span x-show="!currentPricingLine()?.rate_reason">Override reason not recorded</span>
+            </p>
             <div class="table-responsive mb-3">
                 <table class="table table-sm mb-0">
                     <thead>
                         <tr>
                             <th>Item</th>
                             <th class="text-end">Current</th>
+                            <th class="text-end">Proposed</th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr>
                             <td>Line total</td>
                             <td class="text-end" x-text="currentPricingLine()?.labor_amount ?? currentPricingLine()?.total ?? '—'"></td>
+                            <td class="text-end">Proposed not recorded</td>
                         </tr>
                         <tr>
                             <td>Estimate subtotal</td>
                             <td class="text-end">{{ $totals->format($totals->subtotalBeforeTaxCents()) }}</td>
+                            <td class="text-end">Proposed not recorded</td>
                         </tr>
                         <tr>
                             <td>Tax</td>
                             <td class="text-end">{{ $totals->format($totals->taxCents()) }}</td>
+                            <td class="text-end">Proposed not recorded</td>
                         </tr>
                         <tr>
                             <td>Estimate total</td>
                             <td class="text-end fw-semibold">{{ $totals->format($totals->totalCents()) }}</td>
+                            <td class="text-end">Proposed not recorded</td>
                         </tr>
                     </tbody>
                 </table>
             </div>
+            <p class="small text-secondary mb-2">Apply override is unused. No proposed price is recorded.</p>
             @foreach ($repairOrder->concerns->sortBy('position') as $concern)
                 @php $financialOptions = $financialPresenter->forLine($repairOrder, $concern, null, $settings, $mayCustomize); @endphp
                 <div x-show="concernId === {{ $concern->id }}">
