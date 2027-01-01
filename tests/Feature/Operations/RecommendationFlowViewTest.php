@@ -151,6 +151,7 @@ test('recommendation flow screens reuse existing records without contacting the 
 
     expect($previewHtml)
         ->toContain('data-customer-preview')
+        ->toContain('data-preview-back')
         ->toContain('Customer preview')
         ->toContain('Preview')
         ->toContain('Return to edit')

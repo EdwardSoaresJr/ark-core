@@ -12,6 +12,8 @@
         </x-slot:actions>
 
         <div class="ark-ro-flow" data-customer-preview>
+            <a href="{{ $editUrl }}" class="ark-ro-preview__back" data-preview-back>Return to edit</a>
+            <h2 class="ark-ro-preview__title">Customer preview</h2>
             <p class="mb-1"><span class="badge bg-azure-lt">Preview</span></p>
             <p class="text-secondary">{{ $repairOrder->customer?->name }} · RO #{{ $repairOrder->repair_order_id }}</p>
             <p class="text-secondary">Private notes, cost, and margin stay off this screen. Returning to edit does not send the estimate.</p>
