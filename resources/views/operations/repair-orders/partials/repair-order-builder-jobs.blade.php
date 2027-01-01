@@ -51,11 +51,11 @@
                     <div class="text-nowrap fw-semibold ark-money">{{ $totals->format($totals->concernSubtotalCents($builderConcern->id)) }}</div>
                 </div>
                 @php
-                    $builderConcernText = trim((string) ($builderConcern->customer_states ?: $repairOrder->visit_reason));
+                    $builderConcernText = trim((string) $builderConcern->customer_states);
                 @endphp
                 <div class="ark-ro-builder-job__concern">
                     <div class="small text-secondary">Customer concern</div>
-                    <div>{{ $builderConcernText !== '' ? $builderConcernText : 'Not recorded yet.' }}</div>
+                    <div>{{ $builderConcernText !== '' ? $builderConcernText : 'Customer concern not recorded' }}</div>
                 </div>
                 @if ($builderLines->isNotEmpty())
                     <div class="table-responsive">

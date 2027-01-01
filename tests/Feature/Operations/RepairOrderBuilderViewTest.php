@@ -68,6 +68,7 @@ test('the repair order workspace opens the estimate builder without dropping exi
         ->toContain('data-ro-builder-jobs')
         ->toContain('Front brake service')
         ->toContain('Customer concern')
+        ->toContain('Customer concern not recorded')
         ->toContain('+ Labor')
         ->toContain('>Edit</a>')
         ->toContain('Recommended')
