@@ -22,6 +22,36 @@ export function arkInspectionSectionWalk(config = {}) {
             remaining: config.progress?.remaining ?? 0,
         },
         openSectionKeys: {},
+        listFilter: 'all',
+        sectionVisible(section) {
+            return this.listFilter !== 'remaining' || section.addressed < section.total;
+        },
+        firstRemainingSection() {
+            for (const stage of this.stages) {
+                for (const section of stage.sections ?? []) {
+                    if ((section.addressed ?? 0) < (section.total ?? 0)) {
+                        return section;
+                    }
+                }
+            }
+
+            return null;
+        },
+        openRemaining() {
+            this.listFilter = 'remaining';
+            const section = this.firstRemainingSection();
+            if (! section) {
+                document.getElementById('inspection-review')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+                return;
+            }
+            this.openSectionKeys[section.key] = true;
+            this.$nextTick(() => document.getElementById('section-' + section.key)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+        },
+        showAllItems() {
+            this.listFilter = 'all';
+            document.getElementById('inspection-sections')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        },
         init() {
             const focus = this.focusSectionKey;
             this.stages.forEach((stage) => {

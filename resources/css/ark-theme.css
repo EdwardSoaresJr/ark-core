@@ -1772,6 +1772,114 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
     font-weight: 650;
 }
 
+.ark-inspection-workflow {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    padding: 0.75rem 0.85rem;
+    border: 1px solid var(--ark-divider);
+    border-radius: var(--ark-radius);
+    background: var(--ark-surface);
+}
+
+.ark-inspection-workflow__title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.ark-inspection-workflow__title {
+    margin: 0;
+    color: var(--ark-ink);
+    font-size: 1.45rem;
+    font-weight: 750;
+    line-height: 1.15;
+}
+
+.ark-inspection-workflow__identity {
+    color: var(--ark-muted, #5c6b7a);
+    font-weight: 600;
+}
+
+.ark-inspection-workflow__actions,
+.ark-inspection-workflow__filters {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.ark-inspection-workflow__filters .btn {
+    min-width: 7.5rem;
+}
+
+.ark-inspection-section-row {
+    min-height: 3rem;
+}
+
+.ark-inspection-conditions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+    gap: 0.5rem;
+}
+
+.ark-inspection-workflow__dock {
+    position: sticky;
+    bottom: 0.75rem;
+    z-index: 4;
+    padding: 0.35rem 8.75rem 0.15rem 0;
+    background: linear-gradient(180deg, transparent, var(--ark-canvas, #f4f6f8) 35%);
+}
+
+body:has([data-inspection-dock]) [data-inspection-finding-fab] {
+    bottom: 4.75rem;
+}
+
+[data-inspection-surface] {
+    padding-bottom: 5.5rem;
+}
+
+@media (max-width: 767.98px) {
+    .ark-inspection-workflow__dock {
+        bottom: 4.85rem;
+        padding-right: 0;
+    }
+
+    body:has([data-inspection-dock]) [data-inspection-finding-fab] {
+        bottom: 8.75rem;
+    }
+
+    [data-inspection-surface] {
+        padding-bottom: 9.5rem;
+    }
+}
+
+.ark-inspection-review__counts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+.ark-inspection-review__count {
+    padding: 0.65rem 0.5rem;
+    border: 1px solid var(--ark-divider);
+    border-radius: 0.55rem;
+    text-align: center;
+}
+
+.ark-inspection-review__count--pass {
+    background: #e8f6ee;
+}
+
+.ark-inspection-review__count--monitor {
+    background: #fff6e5;
+}
+
+.ark-inspection-review__count--attention {
+    background: #fdecee;
+}
+
 .ark-ro-builder-header {
     display: flex;
     flex-direction: column;

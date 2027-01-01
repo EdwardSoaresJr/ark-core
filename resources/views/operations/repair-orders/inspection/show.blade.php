@@ -58,6 +58,16 @@
                     </div>
                 </header>
 
+                @include('operations.repair-orders.inspection.partials.inspection-workflow-header', [
+                    'repairOrder' => $repairOrder,
+                    'identity' => $identity,
+                    'vehicleTitle' => $vehicleTitle,
+                    'template_name' => $template_name ?? null,
+                    'checked' => $checked,
+                    'total' => $total,
+                    'remaining' => $remaining,
+                ])
+
                 @unless ($canEdit)
                     <div class="alert alert-warning mb-0" role="status">
                         Recording is limited to the assigned technician or an advisor.
@@ -91,6 +101,13 @@
                         <div class="card-body text-secondary">No inspection points are configured for this repair order yet.</div>
                     </div>
                 @endif
+
+                @include('operations.repair-orders.inspection.partials.inspection-review', [
+                    'repairOrder' => $repairOrder,
+                    'section_walk' => $section_walk ?? null,
+                    'checked' => $checked,
+                    'total' => $total,
+                ])
 
                 <section class="card" data-inspection-other-findings>
                     <div class="accordion accordion-flush">
@@ -141,6 +158,16 @@
                     · <span data-inspection-coverage>{{ $postureLabel }}</span>
                 </div>
 
+                @include('operations.repair-orders.inspection.partials.inspection-workflow-header', [
+                    'repairOrder' => $repairOrder,
+                    'identity' => $identity,
+                    'vehicleTitle' => $vehicleTitle,
+                    'template_name' => $template_name ?? null,
+                    'checked' => $checked,
+                    'total' => $total,
+                    'remaining' => $remaining,
+                ])
+
                 @unless ($canEdit)
                     <div class="alert alert-warning mb-0" role="status">
                         You can review this inspection, but recording is limited to the assigned technician or an advisor.
@@ -172,6 +199,13 @@
                         <div class="card-body text-secondary">No inspection points are configured for this repair order yet.</div>
                     </div>
                 @endif
+
+                @include('operations.repair-orders.inspection.partials.inspection-review', [
+                    'repairOrder' => $repairOrder,
+                    'section_walk' => $section_walk ?? null,
+                    'checked' => $checked,
+                    'total' => $total,
+                ])
 
                 <section class="card" aria-labelledby="inspection-other-findings-title" data-inspection-other-findings>
                     <div class="card-body p-3">
