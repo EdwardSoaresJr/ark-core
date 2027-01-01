@@ -130,9 +130,18 @@
         </p>
         <p class="text-secondary">
             {{ $progressLabel }}
-            @if ($repairOrder->assignedTechnician)
-                · {{ $repairOrder->assignedTechnician->name }}
-            @endif
+            · {{ $repairOrder->assignedTechnician?->name ?: 'Unassigned' }}
+        </p>
+        @php
+            $phoneJobBay = $repairOrder->shopBoardBayLabel();
+            $phoneJobDue = $repairOrder->operationalCommitments()->open()->orderBy('due_at')->orderBy('id')->first();
+            $phoneJobDueLabel = $phoneJobDue?->due_at
+                ? 'Due '.$phoneJobDue->due_at->timezone(config('app.display_timezone'))->format('g:i A')
+                : 'Due not recorded';
+        @endphp
+        <p class="text-secondary" data-job-phone-visit>
+            {{ $phoneJobBay ?: 'Bay not recorded' }}
+            · {{ $phoneJobDueLabel }}
         </p>
 
         <section class="card mb-3">
