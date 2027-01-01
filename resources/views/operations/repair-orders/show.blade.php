@@ -888,6 +888,7 @@
                             $phoneApprovedTotals = app(\App\Ark\Operations\Financial\EstimateTotalsCalculator::class)->approvedTotalsForRead($repairOrder);
                             $phoneCanProduce = auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersManage->value)
                                 || auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::ProductionAccess->value);
+                            $phoneInspection = \App\Ark\Operations\Inspections\InspectionCoverageProjection::for($repairOrder, auth()->user());
                         @endphp
                         <div class="ark-ro-phone-jobs mb-3" data-ro-phone-jobs>
                             @forelse ($worksheetConcerns as $phoneConcern)
@@ -895,6 +896,13 @@
                                     $phoneConcernApproved = $phoneConcern->disposition === \App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition::Approved;
                                     $phoneConcernStatus = $phoneConcern->productionStatus();
                                     $phoneConcernLine = $phoneConcern->lines->first()?->description;
+                                    $phoneLaborLines = $phoneConcern->lines->filter(fn ($line) => $line->type === \App\Ark\Operations\RepairOrders\RepairOrderLineType::Labor);
+                                    $phonePartLines = $phoneConcern->lines->filter(fn ($line) => $line->type === \App\Ark\Operations\RepairOrders\RepairOrderLineType::Part);
+                                    $phoneLaborHours = $phoneLaborLines->sum(fn ($line) => (float) $line->quantity);
+                                    $phoneLaborCents = (int) $phoneLaborLines->sum(fn ($line) => (int) $line->total_cents);
+                                    $phonePartsCents = (int) $phonePartLines->sum(fn ($line) => (int) $line->total_cents);
+                                    $phoneLaborHoursLabel = rtrim(rtrim(number_format($phoneLaborHours, 2), '0'), '.').' '.($phoneLaborHours == 1.0 ? 'hr' : 'hrs');
+                                    $phonePartsLabel = $phonePartLines->pluck('description')->filter()->implode(', ');
                                 @endphp
                                 <article class="card mb-3" data-view-job="{{ $phoneConcern->id }}">
                                     <div class="card-body">
@@ -906,6 +914,14 @@
                                             <p class="mb-1">{{ $phoneConcernLine }}</p>
                                         @endif
                                         <p class="text-secondary mb-2">{{ $repairOrder->assignedTechnician?->name ?: 'Unassigned' }} · {{ $phoneConcernStatus->label() }}</p>
+                                        <div class="d-flex justify-content-between gap-3" data-ro-phone-labor>
+                                            <span>Labor · {{ $phoneLaborLines->isEmpty() ? 'No labor recorded' : $phoneLaborHoursLabel }}</span>
+                                            <strong>{{ $totals->format($phoneLaborCents) }}</strong>
+                                        </div>
+                                        <div class="d-flex justify-content-between gap-3" data-ro-phone-parts>
+                                            <span>Parts · {{ $phonePartLines->isEmpty() ? 'No parts recorded' : ($phonePartsLabel !== '' ? $phonePartsLabel : 'Parts recorded') }}</span>
+                                            <strong>{{ $totals->format($phonePartsCents) }}</strong>
+                                        </div>
                                         <div class="d-flex justify-content-between gap-3">
                                             <span>Job subtotal</span>
                                             <strong>{{ $totals->format($totals->concernSubtotalCents($phoneConcern->id)) }}</strong>
@@ -946,7 +962,15 @@
                                     </div>
                                 </div>
                                 <div class="card-body">
+                                    <div class="d-flex flex-wrap gap-3 mb-2" data-ro-phone-inspection-counts>
+                                        <span>{{ $phoneInspection['checked'] }} checked</span>
+                                        <span>{{ $phoneInspection['remaining'] }} remaining</span>
+                                        <span>{{ $phoneInspection['attention_count'] }} attention</span>
+                                    </div>
                                     {{ ($recordedFindingCount ?? 0) === 1 ? '1 recorded finding' : (($recordedFindingCount ?? 0).' recorded findings') }}
+                                    @if (! $phoneInspection['started'])
+                                        <div class="small text-secondary">Inspection not started</div>
+                                    @endif
                                 </div>
                             </section>
 

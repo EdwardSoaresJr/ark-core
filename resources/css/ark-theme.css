@@ -1715,6 +1715,12 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
         padding: 0.6rem 0.7rem;
     }
 
+    [data-ark-ro-workspace]:not([data-ro-builder]) [data-ro-phone-labor],
+    [data-ark-ro-workspace]:not([data-ro-builder]) [data-ro-phone-parts] {
+        font-size: 0.85rem;
+        margin-bottom: 0.15rem;
+    }
+
     body:has([data-ark-ro-workspace]:not([data-ro-builder])) .ark-page-context {
         display: none;
     }
