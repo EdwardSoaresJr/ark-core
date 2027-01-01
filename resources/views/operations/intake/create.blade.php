@@ -26,6 +26,9 @@
                             {{ $appointment->vehicle ? trim($appointment->vehicle->year.' '.$appointment->vehicle->make.' '.$appointment->vehicle->model) : 'Vehicle not set yet' }}
                         </div>
                         <div class="text-secondary">{{ $appointment->displayName() }}</div>
+                        @if ($appointment->vehicle?->vin)
+                            <div class="small mt-2">VIN {{ $appointment->vehicle->vin }}</div>
+                        @endif
                         @if ($appointment->concern)
                             <div class="mt-2">
                                 <div class="subheader">Customer concern</div>

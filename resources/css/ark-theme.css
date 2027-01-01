@@ -2043,6 +2043,19 @@ body:has([data-inspection-dock]) [data-inspection-finding-fab] {
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
+    padding-bottom: 7.5rem;
+}
+
+.ark-visit__actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.ark-visit__actions .btn,
+.ark-visit__actions form,
+.ark-visit__actions form .btn {
+    width: 100%;
 }
 
 .ark-visit__steps {
