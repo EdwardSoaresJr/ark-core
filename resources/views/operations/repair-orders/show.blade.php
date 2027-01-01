@@ -710,6 +710,12 @@
                 'repairOrder' => $repairOrder,
                 'totals' => $totals,
             ])
+            @include('operations.repair-orders.partials.repair-order-builder-drawers', [
+                'repairOrder' => $repairOrder,
+                'totals' => $totals,
+                'estimateVersion' => $estimateVersion,
+                'isTerminal' => $isTerminal,
+            ])
         @endif
 
         @include('operations.repair-orders.partials.repair-order-workspace-header', [

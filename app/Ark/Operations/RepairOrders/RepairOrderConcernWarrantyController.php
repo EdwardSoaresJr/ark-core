@@ -28,7 +28,7 @@ final class RepairOrderConcernWarrantyController
             'warranty.description' => ['nullable', 'string', 'max:2000'],
             'warranty.exclusions' => ['nullable', 'string', 'max:2000'],
             'warranty.third_party' => ['nullable', 'boolean'],
-            'return_to' => ['nullable', 'in:job'],
+            'return_to' => ['nullable', 'in:job,builder'],
         ]);
 
         $warranty = $data['warranty'] ?? null;
@@ -59,6 +59,10 @@ final class RepairOrderConcernWarrantyController
             return redirect()
                 ->route('operations.repair-orders.jobs.show', [$repairOrder, $concern])
                 ->with('status', $status);
+        }
+
+        if (($data['return_to'] ?? null) === 'builder') {
+            return RepairOrderBuilderReturn::redirect($repairOrder, $status);
         }
 
         return back()->with('status', $status);

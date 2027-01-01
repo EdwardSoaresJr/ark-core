@@ -12,14 +12,14 @@
                     class="btn btn-sm"
                     data-ro-builder-canned
                     data-workspace-modal-trigger="saved-work"
-                    @click="window.dispatchEvent(new CustomEvent('ark-workspace-modal-open', { detail: { task: 'saved-work', invokeEl: $event.currentTarget } }))"
+                    @click="window.dispatchEvent(new CustomEvent('ark-ro-builder-open', { detail: { panel: 'add' } }))"
                 >Canned jobs</button>
                 <button
                     type="button"
                     class="btn btn-sm btn-primary"
                     data-ro-builder-add-job
                     data-workspace-modal-trigger="add-work"
-                    @click="window.dispatchEvent(new CustomEvent('ark-workspace-modal-open', { detail: { task: 'add-work', invokeEl: $event.currentTarget } }))"
+                    @click="window.dispatchEvent(new CustomEvent('ark-ro-builder-open', { detail: { panel: 'add' } }))"
                 >Add job</button>
             </div>
         @endunless
@@ -91,8 +91,8 @@
                 <div class="ark-ro-builder-job__actions">
                     <a href="{{ $builderJobUrl }}" class="btn btn-sm">Edit</a>
                     @unless ($isTerminal)
-                        <a href="{{ $builderJobUrl }}" class="btn btn-sm">+ Labor</a>
-                        <a href="{{ $builderJobUrl }}" class="btn btn-sm">+ Part</a>
+                        <button type="button" class="btn btn-sm" data-ro-builder-edit-labor="{{ $builderConcern->id }}" @click="window.dispatchEvent(new CustomEvent('ark-ro-builder-open', { detail: { panel: 'labor', concernId: {{ $builderConcern->id }} } }))">+ Labor</button>
+                        <button type="button" class="btn btn-sm" data-ro-builder-select-parts="{{ $builderConcern->id }}" @click="window.dispatchEvent(new CustomEvent('ark-ro-builder-open', { detail: { panel: 'parts', concernId: {{ $builderConcern->id }} } }))">+ Part</button>
                         <a href="{{ $builderJobUrl }}" class="btn btn-sm">+ Sublet</a>
                         <a href="{{ $builderJobUrl }}" class="btn btn-sm">+ Note</a>
                     @endunless

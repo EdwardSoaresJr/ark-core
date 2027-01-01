@@ -59,6 +59,10 @@ class RepairOrderConcernFinancialTreatmentController
                 ->with('status', 'Concern financial treatment updated.');
         }
 
+        if (RepairOrderBuilderReturn::wants($request)) {
+            return RepairOrderBuilderReturn::redirect($repairOrder, 'Concern financial treatment updated.');
+        }
+
         return redirect()
             ->route('operations.repair-orders.show', $repairOrder)
             ->withFragment('concern-'.$concern->id)

@@ -41,6 +41,12 @@ class RepairOrderLineStoreController
                         ->withHeaders(['X-ARK-Line-Id' => (string) $existing->id]);
                 }
 
+                if (RepairOrderBuilderReturn::wants($request)) {
+                    return RepairOrderBuilderReturn::redirect($repairOrder)
+                        ->with('ark_line_id', $existing->id)
+                        ->withHeaders(['X-ARK-Line-Id' => (string) $existing->id]);
+                }
+
                 $fragment = $existing->repair_order_work_group_id
                     ? 'repair-action-'.$existing->repair_order_work_group_id
                     : 'estimate-lines';
@@ -204,6 +210,12 @@ class RepairOrderLineStoreController
             return redirect()
                 ->route('operations.repair-orders.jobs.show', [$repairOrder, $line->repair_order_concern_id])
                 ->with('status', 'Saved')
+                ->with('ark_line_id', $line->id)
+                ->withHeaders(['X-ARK-Line-Id' => (string) $line->id]);
+        }
+
+        if (RepairOrderBuilderReturn::wants($request)) {
+            return RepairOrderBuilderReturn::redirect($repairOrder)
                 ->with('ark_line_id', $line->id)
                 ->withHeaders(['X-ARK-Line-Id' => (string) $line->id]);
         }

@@ -74,6 +74,10 @@ class RepairOrderConcernBillingPostureController
                 ->with('status', self::statusMessage($concern, $result));
         }
 
+        if (RepairOrderBuilderReturn::wants($request)) {
+            return RepairOrderBuilderReturn::redirect($repairOrder, self::statusMessage($concern, $result));
+        }
+
         return redirect()
             ->route('operations.repair-orders.show', $repairOrder)
             ->withFragment('estimate-lines')

@@ -217,6 +217,12 @@ class RepairOrderLineUpdateController
                 ->withHeaders(['X-ARK-Line-Id' => (string) $line->id]);
         }
 
+        if (RepairOrderBuilderReturn::wants($request)) {
+            return RepairOrderBuilderReturn::redirect($repairOrder)
+                ->with('ark_line_id', $line->id)
+                ->withHeaders(['X-ARK-Line-Id' => (string) $line->id]);
+        }
+
         return redirect()
             ->route('operations.repair-orders.show', $repairOrder)
             ->withFragment('estimate-lines')

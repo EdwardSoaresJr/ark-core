@@ -77,7 +77,7 @@ final class ApplyWorkTemplateController
             'recommendation_intent' => ['nullable', Rule::enum(RecommendationIntent::class)],
             'recommendation_posture' => ['nullable', Rule::in(['must_do', 'should_do', 'could_do', 'information_only'])],
             WorksheetMutationIdempotency::FIELD => ['nullable', 'string', 'max:80'],
-            'return_to' => ['nullable', 'in:job'],
+            'return_to' => ['nullable', 'in:job,builder'],
         ]);
 
         $template = WorkTemplate::query()->findOrFail($data['work_template_id']);
@@ -153,6 +153,10 @@ final class ApplyWorkTemplateController
                 ->with('status', self::statusMessage($result));
         }
 
+        if (($data['return_to'] ?? null) === 'builder') {
+            return \App\Ark\Operations\RepairOrders\RepairOrderBuilderReturn::redirect($repairOrder, self::statusMessage($result));
+        }
+
         return redirect()
             ->route('operations.repair-orders.show', $repairOrder)
             ->withFragment('repair-action-'.$result['work_group']->id)
@@ -188,6 +192,10 @@ final class ApplyWorkTemplateController
             return redirect()
                 ->route('operations.repair-orders.jobs.show', [$repairOrder, $concern])
                 ->with('status', 'Canned job added.');
+        }
+
+        if ($request->input('return_to') === 'builder') {
+            return \App\Ark\Operations\RepairOrders\RepairOrderBuilderReturn::redirect($repairOrder, 'Canned job added.');
         }
 
         return redirect()
