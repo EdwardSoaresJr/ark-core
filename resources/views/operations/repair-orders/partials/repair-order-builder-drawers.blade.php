@@ -764,15 +764,49 @@
                     </tbody>
                 </table>
             </div>
+            <div class="mb-3">
+                <div class="small text-secondary">Deductible</div>
+                <div class="fw-semibold">Deductible not recorded</div>
+            </div>
+            <div class="row g-2 mb-3">
+                <div class="col-6">
+                    <div class="fw-semibold mb-2">Breakdown</div>
+                    <div class="d-flex justify-content-between gap-2 small">
+                        <span class="text-secondary">Eligible amount</span>
+                        <span>Not recorded</span>
+                    </div>
+                    <div class="d-flex justify-content-between gap-2 small">
+                        <span class="text-secondary">Less deductible</span>
+                        <span>Not recorded</span>
+                    </div>
+                    <div class="d-flex justify-content-between gap-2 small fw-semibold">
+                        <span>Projected warranty payment</span>
+                        <span>Not recorded</span>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="fw-semibold mb-2">Customer share</div>
+                    <div class="d-flex justify-content-between gap-2 small">
+                        <span class="text-secondary">Uncovered work</span>
+                        <span>Not recorded</span>
+                    </div>
+                    <div class="d-flex justify-content-between gap-2 small">
+                        <span class="text-secondary">Deductible</span>
+                        <span>Not recorded</span>
+                    </div>
+                    <div class="d-flex justify-content-between gap-2 small">
+                        <span class="text-secondary">Tax</span>
+                        <span>{{ $totals->format($totals->taxCents()) }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between gap-2 small fw-semibold">
+                        <span>Customer share</span>
+                        <span>{{ $totals->format($totals->totalCents()) }}</span>
+                    </div>
+                </div>
+            </div>
             <div class="d-flex justify-content-between gap-3 mb-2">
-                <div>
-                    <div class="small text-secondary">Customer share</div>
-                    <div class="fw-semibold">{{ $totals->format($totals->totalCents()) }}</div>
-                </div>
-                <div class="text-end">
-                    <div class="small text-secondary">Total</div>
-                    <div class="fw-semibold">{{ $totals->format($totals->totalCents()) }}</div>
-                </div>
+                <div class="small text-secondary">Total</div>
+                <div class="fw-semibold">{{ $totals->format($totals->totalCents()) }}</div>
             </div>
             <p class="small text-secondary">No payment recorded.</p>
             @foreach ($repairOrder->concerns->sortBy('position') as $concern)
