@@ -28,10 +28,10 @@
     <div class="ark-schedule-phone__filters mb-3" data-schedule-phone-filters>
         <button type="button" class="btn btn-sm btn-primary" data-phone-filter="all">All</button>
         @if ($usesBays)
-            <button type="button" class="btn btn-sm" data-phone-filter="bays">Bays</button>
+            <button type="button" class="btn btn-sm" data-phone-filter="bays">Bay<span>s</span></button>
         @endif
         @if ($usesTrucks)
-            <button type="button" class="btn btn-sm" data-phone-filter="trucks">Trucks</button>
+            <button type="button" class="btn btn-sm" data-phone-filter="trucks">Truck<span>s</span></button>
         @endif
         <button type="button" class="btn btn-sm" data-phone-filter="appointments">Appointments</button>
     </div>
