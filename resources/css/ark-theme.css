@@ -4838,6 +4838,58 @@ body:has([data-ark-vehicle]) .ark-page-context__heading {
     }
 }
 
+@media (min-width: 768px) {
+    body:has([data-ark-schedule]) .ark-page-context {
+        display: none;
+    }
+}
+
+@media (min-width: 992px) {
+    [data-ark-schedule] {
+        gap: 0.45rem;
+    }
+
+    [data-ark-schedule] .ark-schedule-header {
+        gap: 0.4rem;
+    }
+
+    [data-ark-schedule] .ark-schedule-header__title {
+        font-size: 1.35rem;
+    }
+
+    [data-ark-schedule] .d-flex.flex-column.gap-3 {
+        gap: 0.45rem !important;
+    }
+
+    [data-ark-schedule] [data-schedule-request-availability] .card-body,
+    [data-ark-schedule] [data-schedule-capacity] .card-body {
+        padding-top: 0.4rem;
+        padding-bottom: 0.4rem;
+    }
+
+    [data-ark-schedule] [data-schedule-request-availability] .small {
+        font-size: 0.75rem;
+    }
+
+    [data-ark-schedule] .ark-schedule-split,
+    [data-ark-schedule] .ark-schedule-rail {
+        gap: 0.5rem;
+    }
+
+    [data-ark-schedule] [data-schedule-board="day"] .card-body.border-bottom {
+        padding-top: 0.4rem;
+        padding-bottom: 0.4rem;
+    }
+
+    [data-ark-schedule] [data-schedule-mini-month] .card-header,
+    [data-ark-schedule] [data-schedule-mini-month] .card-body,
+    [data-ark-schedule] [data-schedule-waiting] .card-header,
+    [data-ark-schedule] [data-schedule-waiting] .card-body {
+        padding-top: 0.45rem;
+        padding-bottom: 0.45rem;
+    }
+}
+
 .ark-scoreboard-period {
     display: flex;
     flex-wrap: wrap;

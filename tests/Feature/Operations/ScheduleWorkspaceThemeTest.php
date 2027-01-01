@@ -65,7 +65,8 @@ test('schedule keeps the day board, month rail, and unassigned waiting list toge
         ->toContain('Linda Patel')
         ->toContain('Front brakes')
         ->toContain('Appointment')
-        ->toContain('Week View');
+        ->toContain('Week View')
+        ->toContain('Today, Tuesday, Sep 15, 2026');
 
     $week = $this->actingAs($advisor)
         ->withSession([WorkstationPresence::SESSION_BIND_DISMISSED => true])
