@@ -182,6 +182,7 @@ test('recommendation flow screens reuse existing records without contacting the 
 
     expect($followHtml)
         ->toContain('data-recommendation-follow-up')
+        ->toContain('data-follow-up-back')
         ->toContain('Deferred follow-up')
         ->toContain('Schedule follow-up')
         ->toContain('Approved subtotal stays')

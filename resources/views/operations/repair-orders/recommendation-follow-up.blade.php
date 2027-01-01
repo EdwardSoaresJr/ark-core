@@ -10,6 +10,7 @@
         </x-slot:actions>
 
         <div class="ark-ro-flow" data-recommendation-follow-up>
+            <a href="{{ route('operations.repair-orders.show', $repairOrder) }}" class="ark-follow-up__back" data-follow-up-back>RO #{{ $repairOrder->repair_order_id }}</a>
             <h2 class="mb-1">Schedule follow-up</h2>
             <p class="text-secondary">{{ $repairOrder->customer?->name }} · RO #{{ $repairOrder->repair_order_id }}</p>
             @if ($vehicleLabel !== '')
@@ -23,7 +24,9 @@
                     <div class="card-actions"><span class="badge bg-yellow-lt">Deferred</span></div>
                 </div>
                 <div class="card-body">
-                    <p class="mb-1">{{ $row['last_decision'] ?? 'Deferred' }}</p>
+                    @if (filled($row['last_decision'] ?? null) && ($row['last_decision'] ?? '') !== 'Deferred')
+                        <p class="mb-1">{{ $row['last_decision'] }}</p>
+                    @endif
                     @if (filled($recommendation->customer_description))
                         <p class="mb-1">{{ $recommendation->customer_description }}</p>
                     @endif

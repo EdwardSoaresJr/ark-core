@@ -2033,7 +2033,8 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
 }
 
 .ark-visit-approved__back,
-.ark-job-approved__back {
+.ark-job-approved__back,
+.ark-follow-up__back {
     display: none;
 }
 
@@ -2112,28 +2113,39 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
         margin-bottom: 0.65rem;
     }
 
+    .ark-follow-up__back {
+        display: inline-flex;
+        color: var(--tblr-primary, #0f766e);
+        font-weight: 650;
+        text-decoration: none;
+    }
+
     [data-recommendation-follow-up] h2.mb-1 {
-        margin-bottom: 0.2rem;
-        font-size: 1.2rem;
+        margin-bottom: 0.15rem;
+        font-size: 1.15rem;
     }
 
     [data-recommendation-follow-up] > p {
-        margin-bottom: 0.4rem;
+        margin-bottom: 0.28rem;
     }
 
     [data-recommendation-follow-up] .card-header,
     [data-recommendation-follow-up] .card-body,
     [data-recommendation-follow-up] .list-group-item {
-        padding-top: 0.55rem;
-        padding-bottom: 0.55rem;
+        padding-top: 0.4rem;
+        padding-bottom: 0.4rem;
     }
 
     [data-recommendation-follow-up] .card {
-        margin-bottom: 0.65rem;
+        margin-bottom: 0.45rem;
     }
 
     [data-recommendation-follow-up] [data-follow-up-days] {
-        margin-bottom: 0.55rem;
+        margin-bottom: 0.4rem !important;
+    }
+
+    [data-recommendation-follow-up] .mt-3 {
+        margin-top: 0.45rem !important;
     }
 
     [data-recommendation-follow-up] [data-approved-subtotal-detail] {
