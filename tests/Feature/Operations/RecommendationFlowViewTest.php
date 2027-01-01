@@ -43,6 +43,9 @@ test('recommendation flow screens reuse existing records without contacting the 
         ->toContain('Add recommendation')
         ->toContain('From this inspection')
         ->toContain('Other options')
+        ->toContain('New finding')
+        ->toContain('Canned job')
+        ->toContain('Deferred work')
         ->toContain('Front wiper blades')
         ->toContain('Back to completion');
 

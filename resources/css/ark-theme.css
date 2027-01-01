@@ -1730,6 +1730,10 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
     padding-bottom: 7.5rem;
 }
 
+[data-recommendation-add] .ark-ro-recommendation-back {
+    padding-bottom: 0.25rem;
+}
+
 @media (max-width: 767.98px) {
     .ark-ro-approved-actions,
     .ark-ro-diagnosis-actions,

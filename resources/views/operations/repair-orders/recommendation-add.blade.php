@@ -11,7 +11,6 @@
         <div class="ark-ro-flow" data-recommendation-add>
             <p class="text-secondary">{{ $repairOrder->customer?->name }}@if ($vehicleLabel !== '') · {{ $vehicleLabel }}@endif</p>
             <p class="text-secondary">RO #{{ $repairOrder->repair_order_id }} · {{ $concern->summary }}</p>
-            <p>Reuse an inspection finding, record a new finding, start from a canned job, or revisit deferred work. An existing recommendation is shown before another is created.</p>
 
             <section class="card mb-3" data-recommendation-findings>
                 <div class="card-header">
@@ -45,14 +44,32 @@
                         <div class="list-group-item text-secondary">No recorded inspection findings yet.</div>
                     @endforelse
                 </div>
-                <div class="card-body">
-                    <a href="{{ route('operations.repair-orders.inspection.show', [$repairOrder, 'return_to' => 'job', 'concern_id' => $concern->id]) }}" class="btn btn-sm">New finding</a>
-                </div>
             </section>
 
             <h2 class="h3 mb-2">Other options</h2>
+            <section class="card mb-3" data-recommendation-other>
+                <div class="list-group list-group-flush">
+                    <a href="{{ route('operations.repair-orders.inspection.show', [$repairOrder, 'return_to' => 'job', 'concern_id' => $concern->id]) }}" class="list-group-item list-group-item-action" data-recommendation-new-finding>
+                        <div class="fw-medium">New finding</div>
+                        <div class="small text-secondary">Describe what you found</div>
+                    </a>
+                    @if ($canEdit)
+                        <a href="#recommendation-canned" class="list-group-item list-group-item-action" data-recommendation-canned-link>
+                            <div class="fw-medium">Canned job</div>
+                            <div class="small text-secondary">Start with a saved service</div>
+                        </a>
+                    @endif
+                    <a href="#recommendation-deferred" class="list-group-item list-group-item-action" data-recommendation-deferred-link>
+                        <div class="fw-medium">Deferred work</div>
+                        <div class="small text-secondary">Review previous recommendations</div>
+                    </a>
+                </div>
+            </section>
+            <div class="ark-ro-recommendation-back mb-3">
+                <a href="{{ $completeUrl }}" class="btn w-100" data-recommendation-back-complete>Back to completion</a>
+            </div>
             @if ($canEdit)
-                <section class="card mb-3" data-recommendation-canned>
+                <section class="card mb-3" id="recommendation-canned" data-recommendation-canned>
                     <div class="card-header">
                         <h2 class="card-title">Canned job</h2>
                     </div>
@@ -112,7 +129,7 @@
                 </section>
             @endif
 
-            <section class="card mb-3" data-recommendation-deferred>
+            <section class="card mb-3" id="recommendation-deferred" data-recommendation-deferred>
                 <div class="card-header">
                     <h2 class="card-title">Deferred work</h2>
                 </div>
@@ -144,7 +161,6 @@
                 </section>
             @endif
 
-            <a href="{{ $completeUrl }}" class="btn w-100 mb-3" data-recommendation-back-complete>Back to completion</a>
         </div>
     </x-tabler.page>
 </x-operations.app>
