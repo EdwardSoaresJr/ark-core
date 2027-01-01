@@ -97,11 +97,11 @@ test('recommendation flow screens reuse existing records without contacting the 
 
     expect($advisorHtml)
         ->toContain('data-recommendation-advisor')
-        ->toContain('Finding review')
+        ->toContain('Advisor review')
+        ->toContain('Choose next step')
         ->toContain('Build estimate')
         ->toContain('Keep on file')
         ->toContain('does not record a customer decision')
-        ->not->toContain('Advisor Review')
         ->not->toContain('Send to Technician');
 
     $this->actingAs($advisor)
