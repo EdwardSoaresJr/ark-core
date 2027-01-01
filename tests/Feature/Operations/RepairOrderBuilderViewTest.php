@@ -94,6 +94,7 @@ test('the repair order workspace opens the estimate builder without dropping exi
         ->toContain('Pricing and discounts')
         ->toContain('Line item')
         ->toContain('Estimate total')
+        ->toContain('labor_amount')
         ->toContain('Order profitability')
         ->toContain('Internal only')
         ->toContain('Effective labor rate')

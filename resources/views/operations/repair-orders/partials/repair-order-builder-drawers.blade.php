@@ -566,7 +566,7 @@
                     <tbody>
                         <tr>
                             <td>Line total</td>
-                            <td class="text-end" x-text="currentPricingLine()?.total ?? '—'"></td>
+                            <td class="text-end" x-text="currentPricingLine()?.labor_amount ?? currentPricingLine()?.total ?? '—'"></td>
                         </tr>
                         <tr>
                             <td>Estimate subtotal</td>
