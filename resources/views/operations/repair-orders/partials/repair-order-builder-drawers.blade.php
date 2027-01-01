@@ -400,8 +400,8 @@
             <div class="ark-ro-builder-drawer__header">
                 <div>
                     <div class="small text-secondary">RO #{{ $repairOrder->repair_order_id }} · {{ $customerName }}</div>
-                    <h2 class="h2 mb-0" id="ro-builder-labor-title">Edit labor</h2>
-                    <div class="text-secondary" x-text="currentConcern()?.summary ?? '{{ $vehicleTitle }}'"></div>
+                    <h2 class="h2 mb-0" id="ro-builder-labor-title">Edit labor<span x-show="currentConcern()"> · </span><span x-text="currentConcern()?.summary ?? ''"></span></h2>
+                    <div class="text-secondary">{{ $vehicleTitle }}</div>
                 </div>
                 <button type="button" class="btn btn-sm" x-on:click="close()" aria-label="Close edit labor">Close</button>
             </div>
@@ -454,6 +454,10 @@
                     <label class="form-label">Hours override reason</label>
                     <input name="labor_override_reason" class="form-control mb-2" x-bind:value="currentLabor().override_reason">
                     <p class="small text-secondary">Guide time is not recorded on this line.</p>
+                    <div class="d-flex justify-content-between align-items-baseline gap-3 mb-3">
+                        <div class="small text-secondary"><span x-text="currentLabor().quantity"></span> h × $<span x-text="currentLabor().rate"></span></div>
+                        <div class="fw-semibold">Labor total <span x-text="currentLabor().total"></span></div>
+                    </div>
                     <div class="ark-ro-builder-drawer__footer">
                         <button type="button" class="btn" x-on:click="close()">Cancel</button>
                         <button type="submit" class="btn btn-primary">Save labor</button>
@@ -469,11 +473,21 @@
                 <input type="hidden" name="return_to" value="builder">
                 <input type="hidden" name="labor_hours_overridden" value="1">
                 <div class="fw-semibold mb-2">Add labor</div>
-                <input name="description" class="form-control mb-2" required>
+                <label class="form-label" for="ro-builder-labor-add-description">Job description</label>
+                <input id="ro-builder-labor-add-description" name="description" class="form-control mb-2" required>
                 <div class="row g-2 mb-2">
-                    <div class="col-4"><input name="quantity" class="form-control" value="1.00" required></div>
-                    <div class="col-4"><input name="labor_entered_hours" class="form-control" value="1.00"></div>
-                    <div class="col-4"><input name="unit_price" class="form-control"></div>
+                    <div class="col-4">
+                        <label class="form-label" for="ro-builder-labor-add-hours">Billed hours</label>
+                        <input id="ro-builder-labor-add-hours" name="quantity" class="form-control" value="1.00" required>
+                    </div>
+                    <div class="col-4">
+                        <label class="form-label" for="ro-builder-labor-add-entered">Entered hours</label>
+                        <input id="ro-builder-labor-add-entered" name="labor_entered_hours" class="form-control" value="1.00">
+                    </div>
+                    <div class="col-4">
+                        <label class="form-label" for="ro-builder-labor-add-rate">Labor rate</label>
+                        <input id="ro-builder-labor-add-rate" name="unit_price" class="form-control">
+                    </div>
                 </div>
                 <button type="submit" class="btn btn-primary">Add labor</button>
             </form>
