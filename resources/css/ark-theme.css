@@ -1997,6 +1997,10 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
     gap: 0.35rem;
 }
 
+.ark-schedule-phone__day {
+    display: none;
+}
+
 @media (max-width: 767.98px) {
     .ark-schedule-phone {
         display: block;
@@ -2007,6 +2011,38 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
     [data-ark-schedule] .ark-schedule-header,
     [data-ark-schedule] [data-schedule-lenses] {
         display: none;
+    }
+
+    body:has([data-schedule-phone]) .ark-page-context {
+        margin-bottom: 0.2rem;
+    }
+
+    .ark-schedule-phone__heading {
+        margin-bottom: 0.35rem !important;
+    }
+
+    .ark-schedule-phone__day {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        margin-bottom: 0.4rem;
+        font-weight: 650;
+    }
+
+    .ark-schedule-phone .card {
+        margin-bottom: 0.45rem !important;
+    }
+
+    .ark-schedule-phone .card-header,
+    .ark-schedule-phone .card-body,
+    .ark-schedule-phone .list-group-item {
+        padding-top: 0.4rem;
+        padding-bottom: 0.4rem;
+    }
+
+    .ark-schedule-phone__assigned {
+        background: #eefaf3;
     }
 }
 
@@ -2430,6 +2466,68 @@ body:has([data-inspection-dock]) [data-inspection-finding-fab] {
     font-weight: 750;
 }
 
+.ark-appointment-detail__back {
+    display: none;
+}
+
+@media (max-width: 767.98px) {
+    .ark-appointment-detail__back {
+        display: inline-flex;
+        color: var(--tblr-primary, #0f766e);
+        font-weight: 650;
+        text-decoration: none;
+    }
+
+    body:has([data-appointment-detail]) .ark-page-context {
+        margin-bottom: 0.2rem;
+    }
+
+    body:has([data-appointment-detail]) .ark-page-context__actions {
+        display: none;
+    }
+
+    [data-appointment] {
+        gap: 0.45rem !important;
+    }
+
+    .ark-appointment-detail {
+        gap: 0.35rem;
+        padding: 0.65rem 0.75rem;
+    }
+
+    [data-appointment-customer] .card-body,
+    [data-appointment-notes] .card-body,
+    [data-appointment-customer] .card-header,
+    [data-appointment-notes] .card-header {
+        padding-top: 0.5rem;
+        padding-bottom: 0.5rem;
+    }
+
+    [data-appointment-customer] .btn-list,
+    [data-appointment-notes] .subheader.mt-3 {
+        margin-top: 0.45rem !important;
+    }
+
+    [data-appointment-detail-actions] {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+    }
+
+    [data-appointment-detail-actions] .btn,
+    [data-appointment-detail-actions] form {
+        flex: 1 1 calc(50% - 0.4rem);
+    }
+
+    [data-appointment-detail-actions] [data-appointment-start-visit] {
+        flex-basis: 100%;
+    }
+
+    [data-appointment-summary] {
+        display: none;
+    }
+}
+
 .ark-visit {
     display: flex;
     flex-direction: column;
@@ -2548,6 +2646,10 @@ body:has([data-inspection-dock]) [data-inspection-finding-fab] {
     margin: 0;
 }
 
+.ark-vehicle-release__confirm-note {
+    margin-bottom: 0.75rem;
+}
+
 @media (max-width: 767.98px) {
     body:has([data-vehicle-release]) .ark-page-context {
         margin-bottom: 0.2rem;
@@ -2558,8 +2660,8 @@ body:has([data-inspection-dock]) [data-inspection-finding-fab] {
     }
 
     .ark-vehicle-release {
-        gap: 0.3rem;
-        padding-bottom: 8.75rem;
+        gap: 0.25rem;
+        padding-bottom: 12.5rem;
     }
 
     .ark-vehicle-release .card {
@@ -2569,13 +2671,13 @@ body:has([data-inspection-dock]) [data-inspection-finding-fab] {
     .ark-vehicle-release .card-header,
     .ark-vehicle-release .card-body,
     .ark-vehicle-release .list-group-item {
-        padding-top: 0.45rem;
-        padding-bottom: 0.45rem;
+        padding-top: 0.32rem;
+        padding-bottom: 0.32rem;
     }
 
     .ark-vehicle-release__invoice-body {
         display: flex;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
         align-items: center;
         justify-content: space-between;
         gap: 0.35rem 0.6rem;
@@ -2611,12 +2713,13 @@ body:has([data-inspection-dock]) [data-inspection-finding-fab] {
     .ark-vehicle-release__picked-up .small {
         grid-column: 1 / -1;
         margin-top: 0 !important;
+        font-size: 0.75rem;
     }
 
     .ark-vehicle-release [data-release-mileage] p {
-        margin-bottom: 0.35rem;
-        font-size: 0.8rem;
-        line-height: 1.25;
+        margin-bottom: 0.2rem;
+        font-size: 0.75rem;
+        line-height: 1.2;
     }
 
     .ark-vehicle-release__mileage-form {
@@ -2636,12 +2739,12 @@ body:has([data-inspection-dock]) [data-inspection-finding-fab] {
 
     .ark-vehicle-release__mileage-form .form-control {
         margin-bottom: 0 !important;
-        min-height: 2.35rem;
+        min-height: 2.15rem;
     }
 
     .ark-vehicle-release [data-release-mileage],
     .ark-vehicle-release [data-release-confirm] {
-        scroll-margin-bottom: 8.75rem;
+        scroll-margin-bottom: 12.5rem;
     }
 
     .ark-vehicle-release__confirm {
@@ -2653,6 +2756,13 @@ body:has([data-inspection-dock]) [data-inspection-finding-fab] {
         padding: 0.35rem 0.75rem 0.4rem;
         background: var(--ark-canvas, #eaf2fc);
         box-shadow: 0 -10px 18px rgb(234 242 252 / 0.96);
+    }
+
+    .ark-vehicle-release__confirm-note {
+        margin: 0 0 0.3rem;
+        color: var(--ark-secondary, #5b6b7c);
+        font-size: 0.78rem;
+        line-height: 1.25;
     }
 
     body:has([data-appointment-assign]) .ark-page-context {

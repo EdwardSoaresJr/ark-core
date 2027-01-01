@@ -59,6 +59,7 @@
             @endif
 
             @unless ($visitOpen)
+            <a href="{{ route('operations.appointments.index') }}" class="ark-appointment-detail__back">Service Schedule</a>
             <div class="ark-appointment-detail" data-appointment-detail>
                 <div class="ark-appointment-detail__identity">
                     <div>

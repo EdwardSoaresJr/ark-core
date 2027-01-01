@@ -31,12 +31,17 @@
     };
 @endphp
 <div class="ark-schedule-phone" data-schedule-phone>
-    <div class="d-flex justify-content-between align-items-center mb-2">
+    <div class="ark-schedule-phone__heading d-flex justify-content-between align-items-center mb-2">
         <h2 class="h3 mb-0">Service Schedule</h2>
         <a href="{{ route('operations.schedule') }}" class="btn btn-sm btn-primary">Book</a>
     </div>
+    <div class="ark-schedule-phone__day" data-schedule-phone-day>
+        <a href="{{ route('operations.appointments.index', ['day' => $w['nav_prev_date'] ?? null, 'view' => 'day']) }}" class="btn btn-sm btn-icon" aria-label="Previous day">‹</a>
+        <span>{{ $w['focus_label'] ?? '' }}</span>
+        <a href="{{ route('operations.appointments.index', ['day' => $w['nav_next_date'] ?? null, 'view' => 'day']) }}" class="btn btn-sm btn-icon" aria-label="Next day">›</a>
+    </div>
 
-    <div class="ark-schedule-phone__filters mb-3" data-schedule-phone-filters>
+    <div class="ark-schedule-phone__filters mb-2" data-schedule-phone-filters>
         <button type="button" class="btn btn-sm btn-primary" data-phone-filter="all">All</button>
         @if ($usesBays)
             <button type="button" class="btn btn-sm" data-phone-filter="bays">Bays</button>
@@ -61,7 +66,7 @@
                     @php
                         $cards = collect($lane['cards'] ?? []);
                     @endphp
-                    <div class="list-group-item">
+                    <div class="list-group-item{{ $cards->contains(fn (array $card): bool => filled($card['workstation_id'] ?? null)) ? ' ark-schedule-phone__assigned' : '' }}">
                         <div class="d-flex justify-content-between gap-2">
                             <div class="fw-medium">{{ $lane['label'] }}</div>
                             <div class="small text-secondary">
@@ -148,7 +153,7 @@
                     </div>
                 </div>
             @empty
-                <div class="list-group-item text-secondary">All appointments assigned</div>
+                <div class="list-group-item text-secondary" data-schedule-phone-all-assigned>All appointments assigned</div>
             @endforelse
         </div>
     </section>

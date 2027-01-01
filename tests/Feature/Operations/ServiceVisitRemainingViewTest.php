@@ -79,6 +79,7 @@ test('hybrid phone schedule keeps the day board and opens assign without moving 
         ->toContain('data-schedule-board="day"')
         ->toContain('data-schedule-phone')
         ->toContain('Service Schedule')
+        ->toContain('data-schedule-phone-day')
         ->toContain('Shop bays')
         ->toContain('Service trucks')
         ->toContain('Unassigned')

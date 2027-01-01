@@ -126,7 +126,6 @@
 
             <div class="card mb-3" data-release-confirm>
                 <div class="card-body">
-                    <p class="text-secondary">Confirm after handing over the keys. Payment and repair-order closure stay separate. Record payment before releasing the vehicle.</p>
                     @if ($canCloseout && ! $repairOrder->isTerminal() && $closeVariants !== [])
                         <form method="post" action="{{ route('operations.repair-orders.lifecycle.update', $repairOrder) }}" data-release-form>
                             @csrf
@@ -148,11 +147,15 @@
                             <label class="form-label" for="release-lost-note">Lost reason note</label>
                             <input id="release-lost-note" name="lost_reason_note" class="form-control mb-2" maxlength="500">
                             <div class="ark-vehicle-release__confirm">
+                                <p class="text-secondary ark-vehicle-release__confirm-note" data-release-confirm-note>Confirm after handing over the keys. Payment and repair-order closure stay separate. Record payment before releasing the vehicle.</p>
                                 <button type="submit" class="btn btn-primary w-100">Confirm vehicle release</button>
                             </div>
                         </form>
                     @elseif ($repairOrder->isTerminal())
+                        <p class="text-secondary" data-release-confirm-note>Confirm after handing over the keys. Payment and repair-order closure stay separate. Record payment before releasing the vehicle.</p>
                         <p class="mb-0">This repair order is already closed.</p>
+                    @else
+                        <p class="text-secondary" data-release-confirm-note>Confirm after handing over the keys. Payment and repair-order closure stay separate. Record payment before releasing the vehicle.</p>
                     @endif
                     <a href="{{ route('operations.repair-orders.show', $repairOrder) }}" class="btn btn-link mt-2 px-0">Back to RO</a>
                 </div>
