@@ -17,7 +17,7 @@ final class RepairOrderVisitFlowController
 {
     public function diagnosis(Request $request, RepairOrder $repairOrder, EstimateTotalsCalculator $calculator): View
     {
-        $repairOrder->loadMissing(['customer', 'vehicle', 'assignedTechnician', 'concerns.lines', 'lines', 'appointments.serviceTruck']);
+        $repairOrder->loadMissing(['customer', 'vehicle', 'assignedTechnician', 'concerns.lines', 'lines', 'appointments.serviceTruck', 'appointments.workstation']);
         $findings = InspectionItem::query()
             ->whereHas('inspection', fn ($query) => $query->where('repair_order_id', $repairOrder->id))
             ->with(['measurements', 'photos'])

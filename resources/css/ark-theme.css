@@ -1726,6 +1726,7 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
 
 @media (max-width: 767.98px) {
     .ark-ro-approved-actions,
+    .ark-ro-diagnosis-actions,
     .ark-ro-verification-actions {
         position: sticky;
         bottom: 4.5rem;

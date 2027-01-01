@@ -141,6 +141,8 @@ test('visit diagnosis, supplement, approval, payment, and complete reuse existin
         ->toContain('data-visit-diagnosis')
         ->toContain('Add recommendation')
         ->toContain('Complete diagnosis')
+        ->toContain('Time not recorded')
+        ->toContain('Finding photo not recorded')
         ->toContain('does not authorize additional work');
 
     $supplement = $this->actingAs($advisor)
