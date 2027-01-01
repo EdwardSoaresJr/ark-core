@@ -122,7 +122,7 @@
             <div class="col-12 col-xl-4">
                 <section class="card h-100" data-scoreboard-goal>
                     <div class="card-header">
-                        <h3 class="card-title">Period goal</h3>
+                        <h3 class="card-title">{{ ($snapshot['period']['key'] ?? '') === 'this_month' ? 'Monthly goal' : 'Period goal' }}</h3>
                     </div>
                     <div class="card-body">
                         @if ($performance['goal_label'])
@@ -133,6 +133,7 @@
                         @else
                             <div class="h1 mb-1">{{ $performance['posted_sales_label'] }}</div>
                             <div class="small text-secondary">Posted sales this period</div>
+                            <div class="small text-secondary mt-2">No monthly sales goal is set.</div>
                             <div class="small text-secondary mt-2">{{ $performance['remaining_days'] }} days left in this period</div>
                         @endif
                     </div>
@@ -152,6 +153,7 @@
                             <th>Available hours</th>
                             <th>Billed hours</th>
                             <th>Labor</th>
+                            <th>Productivity</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -161,10 +163,11 @@
                                 <td class="text-secondary">n/a</td>
                                 <td>{{ $technician['hours'] }}</td>
                                 <td>{{ $technician['labor'] }}</td>
+                                <td class="text-secondary">n/a</td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="4" class="text-secondary">No posted labor assigned in this period.</td>
+                                <td colspan="5" class="text-secondary">No posted labor assigned in this period.</td>
                             </tr>
                         @endforelse
                         @if ($performance['technicians'] !== [])
@@ -173,6 +176,7 @@
                                 <td class="text-secondary">n/a</td>
                                 <td class="fw-bold">{{ $performance['billed_hours_label'] }}</td>
                                 <td></td>
+                                <td class="text-secondary">n/a</td>
                             </tr>
                         @endif
                     </tbody>
@@ -182,6 +186,11 @@
                 <p class="small text-secondary mb-0">Available hours stay blank until time-clock totals are recorded. Productivity is billed hours on posted labor.</p>
             </div>
         </section>
+    @endif
+
+    @if ($access['financial'] && isset($snapshot['performance']))
+        <details class="mb-3" data-scoreboard-more>
+            <summary class="fw-medium">More scoreboard</summary>
     @endif
 
     @if ($access['operational'] || $access['financial'])
@@ -448,5 +457,9 @@
                 </section>
             </div>
         </div>
+    @endif
+
+    @if ($access['financial'] && isset($snapshot['performance']))
+        </details>
     @endif
 </div>
