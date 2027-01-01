@@ -1772,6 +1772,105 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
     font-weight: 650;
 }
 
+.ark-ro-builder-header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    margin-bottom: 0.75rem;
+    padding: 0.7rem 0.85rem;
+    border: 1px solid var(--ark-divider);
+    border-radius: var(--ark-radius);
+    background: var(--ark-surface);
+}
+
+.ark-ro-builder-header__title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.ark-ro-builder-header__back {
+    display: inline-flex;
+    color: var(--ark-primary);
+}
+
+.ark-ro-builder-header__title {
+    margin: 0;
+    color: var(--ark-ink);
+    font-size: 1.45rem;
+    font-weight: 750;
+    line-height: 1.15;
+}
+
+.ark-ro-builder-header__actions {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-left: auto;
+}
+
+.ark-ro-builder-header__identity {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.55rem;
+}
+
+.ark-ro-builder-header__identity > div {
+    min-width: 0;
+    padding: 0.45rem 0.55rem;
+    border: 1px solid #d7e3f0;
+    border-radius: 0.45rem;
+    background: #f8fbff;
+}
+
+.ark-ro-builder-jobs {
+    margin-bottom: 0.75rem;
+    border: 1px solid var(--ark-divider);
+    border-radius: var(--ark-radius);
+    background: var(--ark-surface);
+}
+
+.ark-ro-builder-jobs__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.65rem 0.85rem;
+}
+
+.ark-ro-builder-jobs__title {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 750;
+}
+
+.ark-ro-builder-jobs__actions {
+    display: inline-flex;
+    gap: 0.35rem;
+}
+
+[data-ro-builder] .ark-ro-workspace-header,
+[data-ro-builder] #ro-identity-band {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+}
+
+@media (max-width: 767.98px) {
+    .ark-ro-builder-header__identity {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .ark-ro-builder-header__actions {
+        margin-left: 0;
+        width: 100%;
+    }
+}
+
 @media (max-width: 767.98px) {
     .ark-ro-workspace-header {
         padding: 0.55rem 0.65rem;
