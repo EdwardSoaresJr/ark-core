@@ -106,6 +106,7 @@
         partTab: 'manual',
         partId: null,
         laborId: null,
+        pricingLineId: null,
         concerns: @js($concernPayload),
         previewUrlTemplate: @js($previewUrlTemplate),
         open(panel, concernId = null) {
@@ -119,11 +120,20 @@
                 const concern = this.currentConcern();
                 this.laborId = concern?.labor?.[0]?.id ?? null;
             }
+            if (panel === 'pricing') {
+                const concern = this.currentConcern();
+                this.pricingLineId = concern?.parts?.[0]?.id ?? concern?.labor?.[0]?.id ?? null;
+            }
         },
         close() { this.panel = null; this.cannedPreview = null; this.cannedError = ''; },
         currentConcern() { return this.concerns.find((concern) => concern.id === this.concernId) ?? this.concerns[0] ?? null; },
         currentPart() { return this.currentConcern()?.parts?.find((part) => part.id === this.partId) ?? null; },
         currentLabor() { return this.currentConcern()?.labor?.find((line) => line.id === this.laborId) ?? null; },
+        pricingLines() {
+            const concern = this.currentConcern();
+            return [...(concern?.parts ?? []), ...(concern?.labor ?? [])];
+        },
+        currentPricingLine() { return this.pricingLines().find((line) => line.id === this.pricingLineId) ?? this.pricingLines()[0] ?? null; },
         matchesCanned(title) {
             const query = this.cannedQuery.trim().toLowerCase();
             return query === '' || String(title).toLowerCase().includes(query);
@@ -506,12 +516,67 @@
                 <button type="button" class="btn btn-sm" x-on:click="close()" aria-label="Close pricing and discounts">Close</button>
             </div>
             <p class="text-secondary">Overrides stay on this repair order and do not change the shop price matrix. Current estimate total {{ $totals->format($totals->totalCents()) }}.</p>
+            <div class="small text-secondary mb-1">Scope</div>
+            <div class="d-flex gap-2 mb-3">
+                <span class="badge bg-secondary-lt">Estimate</span>
+                <span class="badge bg-secondary-lt">Job</span>
+                <span class="badge bg-azure-lt">Line item</span>
+            </div>
             <label class="form-label" for="ro-builder-pricing-job">Job</label>
-            <select id="ro-builder-pricing-job" class="form-select mb-3" x-model.number="concernId">
+            <select id="ro-builder-pricing-job" class="form-select mb-3" x-model.number="concernId" x-on:change="pricingLineId = pricingLines()[0]?.id ?? null">
                 @foreach ($repairOrder->concerns->sortBy('position') as $concern)
                     <option value="{{ $concern->id }}">{{ $concern->summary }}</option>
                 @endforeach
             </select>
+            <label class="form-label" for="ro-builder-pricing-line">Line item</label>
+            <select id="ro-builder-pricing-line" class="form-select mb-3" x-model.number="pricingLineId">
+                <template x-for="line in pricingLines()" :key="line.id">
+                    <option x-bind:value="line.id" x-text="line.description + ' · Qty ' + line.quantity"></option>
+                </template>
+            </select>
+            <p class="small text-secondary" x-show="pricingLines().length === 0">No line items on this job yet.</p>
+            <div class="row g-2 mb-3" x-show="currentPricingLine()">
+                <div class="col-4">
+                    <div class="small text-secondary">Unit cost</div>
+                    <div class="fw-semibold" x-text="currentPricingLine()?.cost ? ('$' + currentPricingLine().cost) : 'Not recorded'"></div>
+                </div>
+                <div class="col-4">
+                    <div class="small text-secondary">Unit price</div>
+                    <div class="fw-semibold" x-text="'$' + (currentPricingLine()?.sell || currentPricingLine()?.rate || '')"></div>
+                </div>
+                <div class="col-4">
+                    <div class="small text-secondary">Current margin</div>
+                    <div class="fw-semibold" x-text="currentPricingLine()?.margin != null ? (currentPricingLine().margin + '%') : 'Not recorded'"></div>
+                </div>
+            </div>
+            <div class="table-responsive mb-3">
+                <table class="table table-sm mb-0">
+                    <thead>
+                        <tr>
+                            <th>Item</th>
+                            <th class="text-end">Current</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Line total</td>
+                            <td class="text-end" x-text="currentPricingLine()?.total ?? '—'"></td>
+                        </tr>
+                        <tr>
+                            <td>Estimate subtotal</td>
+                            <td class="text-end">{{ $totals->format($totals->subtotalBeforeTaxCents()) }}</td>
+                        </tr>
+                        <tr>
+                            <td>Tax</td>
+                            <td class="text-end">{{ $totals->format($totals->taxCents()) }}</td>
+                        </tr>
+                        <tr>
+                            <td>Estimate total</td>
+                            <td class="text-end fw-semibold">{{ $totals->format($totals->totalCents()) }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
             @foreach ($repairOrder->concerns->sortBy('position') as $concern)
                 @php $financialOptions = $financialPresenter->forLine($repairOrder, $concern, null, $settings, $mayCustomize); @endphp
                 <div x-show="concernId === {{ $concern->id }}">
