@@ -211,11 +211,18 @@ final class RepairOrderRecommendationFlowController
             $repairOrder,
             $repairOrder->resolvedMileageIn(),
         );
+        $concern = ! empty($row['current_concern_id'])
+            ? RepairOrderConcern::query()->find($row['current_concern_id'])
+            : null;
+        $recordedStatus = $row['last_decision']
+            ?? $concern?->disposition?->label()
+            ?? $recommendation->lifecycle->label();
 
         return view('operations.repair-orders.recommendation-follow-up', [
             'repairOrder' => $repairOrder,
             'recommendation' => $recommendation,
             'row' => $row,
+            'recordedStatus' => $recordedStatus,
             'approvedTotals' => $calculator->approvedTotalsForRead($repairOrder),
             'canEdit' => ! $repairOrder->isTerminal()
                 && (bool) $request->user()?->can(ArkCapability::RepairOrdersManage->value),

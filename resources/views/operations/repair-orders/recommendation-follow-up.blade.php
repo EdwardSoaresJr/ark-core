@@ -16,17 +16,14 @@
             @if ($vehicleLabel !== '')
                 <p class="text-secondary">{{ $vehicleLabel }}</p>
             @endif
-            <p>The deferred item stays on file. The approved subtotal does not include deferred work. Scheduling a review does not send a message.</p>
+            <p>This item stays on file. The approved subtotal does not include work that is not approved. Scheduling a review does not send a message.</p>
 
             <section class="card mb-3" data-deferred-item>
                 <div class="card-header">
                     <h2 class="card-title">{{ $recommendation->title }}</h2>
-                    <div class="card-actions"><span class="badge bg-yellow-lt">Deferred</span></div>
+                    <div class="card-actions"><span class="badge {{ ($recordedStatus ?? '') === 'Deferred' ? 'bg-yellow-lt' : 'bg-secondary-lt' }}" data-follow-up-status>{{ $recordedStatus }}</span></div>
                 </div>
                 <div class="card-body">
-                    @if (filled($row['last_decision'] ?? null) && ($row['last_decision'] ?? '') !== 'Deferred')
-                        <p class="mb-1">{{ $row['last_decision'] }}</p>
-                    @endif
                     @if (filled($recommendation->customer_description))
                         <p class="mb-1">{{ $recommendation->customer_description }}</p>
                     @endif

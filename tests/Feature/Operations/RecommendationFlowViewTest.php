@@ -190,7 +190,15 @@ test('recommendation flow screens reuse existing records without contacting the 
         ->toContain('Skip follow-up')
         ->toContain('does not send a message')
         ->toContain('No automatic delivery')
-        ->toContain('data-follow-up-schedule');
+        ->toContain('data-follow-up-schedule')
+        ->toContain('data-follow-up-status')
+        ->toContain('Recommended')
+        ->not->toContain('badge bg-yellow-lt">Deferred')
+        ->not->toContain('The deferred item stays on file');
+
+    expect($concern->fresh()->disposition->value)->toBe('recommended')
+        ->and($recommendation->fresh()->lifecycle->value)->toBe('open')
+        ->and($recommendation->fresh()->follow_up_at)->toBeNull();
 
     $verifyHtml = $this->actingAs($advisor)
         ->get(route('operations.repair-orders.verification', $repairOrder))
