@@ -57,6 +57,7 @@ test('the repair order workspace opens the estimate builder without dropping exi
         ->toContain('Rosa Garcia')
         ->toContain('2018 Honda Accord')
         ->toContain('data-ro-builder-mileage')
+        ->toContain('Mileage not recorded')
         ->toContain('data-ro-builder-advisor')
         ->toContain('Unassigned')
         ->toContain('Retail')

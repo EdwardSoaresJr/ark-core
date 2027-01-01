@@ -4347,6 +4347,80 @@ body:has([data-inspection-dock]) [data-inspection-finding-fab] {
     padding-right: 0.85rem;
 }
 
+@media (min-width: 992px) {
+    [data-ro-builder] .ark-ro-builder-header {
+        gap: 0.4rem;
+        margin-bottom: 0.45rem;
+        padding: 0.45rem 0.7rem;
+    }
+
+    [data-ro-builder] .ark-ro-builder-header__title {
+        font-size: 1.25rem;
+    }
+
+    [data-ro-builder] .ark-ro-builder-header__identity {
+        gap: 0.4rem;
+    }
+
+    [data-ro-builder] .ark-ro-builder-header__identity > div {
+        padding: 0.3rem 0.45rem;
+    }
+
+    [data-ro-builder] .ark-ro-workspace-tabs .card-header {
+        padding-top: 0.3rem;
+        padding-bottom: 0.3rem;
+    }
+
+    [data-ro-builder] .ark-ro-workspace-tabs .nav-link {
+        padding-top: 0.35rem;
+        padding-bottom: 0.35rem;
+    }
+
+    [data-ro-builder] .ark-ro-builder-jobs {
+        margin-bottom: 0.45rem;
+    }
+
+    [data-ro-builder] .ark-ro-builder-jobs__bar {
+        padding: 0.4rem 0.7rem;
+    }
+
+    [data-ro-builder] .ark-ro-builder-job-list {
+        gap: 0.4rem;
+        padding: 0 0.55rem 0.55rem;
+    }
+
+    [data-ro-builder] .ark-ro-builder-job__head,
+    [data-ro-builder] .ark-ro-builder-job__concern,
+    [data-ro-builder] .ark-ro-builder-job__actions {
+        padding: 0.4rem 0.7rem;
+    }
+
+    [data-ro-builder] .ark-ro-builder-job__lines th,
+    [data-ro-builder] .ark-ro-builder-job__lines td {
+        padding-top: 0.3rem;
+        padding-bottom: 0.3rem;
+    }
+
+    [data-ro-builder] [data-ro-builder-summary] .card-header,
+    [data-ro-builder] [data-ro-builder-summary] .card-body,
+    [data-ro-builder] [data-ro-builder-summary] .card-footer,
+    [data-ro-builder] [data-ro-builder-payers] .card-header,
+    [data-ro-builder] [data-ro-builder-payers] .card-body,
+    [data-ro-builder] [data-ro-builder-payers] .card-footer {
+        padding-top: 0.4rem;
+        padding-bottom: 0.4rem;
+    }
+
+    [data-ro-builder] [data-ro-builder-summary] .py-1 {
+        padding-top: 0.08rem !important;
+        padding-bottom: 0.08rem !important;
+    }
+
+    [data-ro-builder] [data-ro-builder-payers] p {
+        margin-top: 0.35rem !important;
+    }
+}
+
 @media (max-width: 767.98px) {
     [data-ro-builder] .ops-estimate-layout {
         padding-bottom: 5.5rem;

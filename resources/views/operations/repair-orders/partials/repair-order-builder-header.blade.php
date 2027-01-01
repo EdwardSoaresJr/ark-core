@@ -34,7 +34,7 @@
         </div>
         <div data-ro-builder-mileage>
             <div class="small text-secondary">Mileage</div>
-            <div class="fw-semibold">{{ filled($mileage) ? $mileage : 'Not recorded' }}</div>
+            <div class="fw-semibold">{{ filled($mileage) ? $mileage : 'Mileage not recorded' }}</div>
         </div>
         <div data-ro-builder-advisor>
             <div class="small text-secondary">Advisor</div>
