@@ -97,7 +97,8 @@ test('hybrid phone schedule keeps the day board and opens assign without moving 
         ->toContain('Truck 1')
         ->toContain('Edward Tech')
         ->toContain('Cancel')
-        ->toContain('Saving rechecks the technician, bay, and truck');
+        ->toContain('Saving rechecks the technician, bay, and truck')
+        ->toContain('data-assign-conflicts');
 
     $this->actingAs($advisor)
         ->patch(route('operations.appointments.assign', $appointment), [
