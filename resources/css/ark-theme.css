@@ -1643,6 +1643,26 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
         display: block;
         padding-bottom: 7.5rem;
     }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) #ro-identity-band,
+    [data-ark-ro-workspace]:not([data-ro-builder]) #visit-reason,
+    [data-ark-ro-workspace]:not([data-ro-builder]) #estimate-lines > :not([data-ro-phone-jobs]):not(#workspace-modal-host):not(#ro-workspace-overlays),
+    [data-ark-ro-workspace]:not([data-ro-builder]) #worksheet-concerns,
+    [data-ark-ro-workspace]:not([data-ro-builder]) #estimate-builder-rail {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) .ark-ro-workspace-header__title-desktop {
+        display: none;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) .ark-ro-workspace-header__title-phone {
+        display: inline;
+    }
 }
 
 .ark-ro-flow {
