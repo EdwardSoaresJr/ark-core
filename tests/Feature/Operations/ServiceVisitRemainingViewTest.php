@@ -199,7 +199,12 @@ test('visit diagnosis, supplement, approval, payment, and complete reuse existin
         ->getContent();
 
     expect($verify)
+        ->toContain('Verify repair')
         ->toContain('Collect payment')
+        ->toContain('Final checks not recorded')
+        ->toContain('Review invoice')
+        ->toContain('Travel')
+        ->toContain('Service')
         ->not->toContain('Terminal secure')
         ->not->toContain('Battery light off');
 

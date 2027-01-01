@@ -1,20 +1,49 @@
 @php
     $vehicleLabel = trim(($repairOrder->vehicle?->year ?? '').' '.($repairOrder->vehicle?->make ?? '').' '.($repairOrder->vehicle?->model ?? ''));
+    $appointment = $repairOrder->appointments->first();
     $bayLabel = $repairOrder->shopBoardBayLabel();
+    $laneLabel = $appointment?->serviceTruck?->name ?? $bayLabel ?? 'Bay not recorded';
     $technician = $repairOrder->assignedTechnician?->name ?: 'Unassigned';
     $verifiedCount = $jobs->filter(fn ($job) => $job->productionStatus() === \App\Ark\Operations\RepairOrders\ScopeProductionStatus::Completed)->count();
     $readyForReview = $jobs->isNotEmpty() && $verifiedCount === $jobs->count();
+    $backHref = $appointment
+        ? route('operations.appointments.show', ['appointment' => $appointment, 'visit' => 1])
+        : route('operations.repair-orders.show', $repairOrder);
+    $backLabel = $appointment ? 'Mobile service visit' : 'RO #'.$repairOrder->repair_order_id;
 @endphp
-<x-operations.app :title="'Repair verification · RO #'.$repairOrder->repair_order_id" ui="tabler">
-    <x-tabler.page layout="focused" title="Repair verification" :pretitle="'RO #'.$repairOrder->repair_order_id">
+<x-operations.app :title="'Verify repair · RO #'.$repairOrder->repair_order_id" ui="tabler">
+    <x-tabler.page layout="focused" title="Verify repair" pretitle="Repair verification">
         <x-slot:actions>
-            <x-tabler.page-action :href="route('operations.repair-orders.show', $repairOrder)" icon="arrow-left" label="RO #{{ $repairOrder->repair_order_id }}" />
+            <x-tabler.page-action :href="$backHref" icon="arrow-left" :label="$backLabel" />
         </x-slot:actions>
 
         <div class="ark-ro-flow" data-repair-verification>
-            <p class="text-secondary mb-1">{{ $repairOrder->customer?->name }}@if ($vehicleLabel !== '') · {{ $vehicleLabel }}@endif</p>
-            <p class="text-secondary" data-verification-identity>{{ $bayLabel ?: 'Bay not recorded' }} · {{ $technician }}</p>
-            <p>Review work actually performed. Original inspection evidence stays on the inspection. Missing completion is flagged from the recorded job progress.</p>
+            <section class="card mb-3" data-verification-identity-card>
+                <div class="card-body">
+                    <div class="fw-semibold">RO #{{ $repairOrder->repair_order_id }}@if ($vehicleLabel !== '') · {{ $vehicleLabel }}@endif</div>
+                    <div class="text-secondary">{{ $repairOrder->customer?->name }} · {{ $laneLabel }}</div>
+                    <div class="text-secondary" data-verification-identity>{{ $bayLabel ?: 'Bay not recorded' }} · {{ $technician }}</div>
+                </div>
+            </section>
+            <div class="ark-visit__steps mb-3" aria-label="Service visit steps">
+                <span>
+                    <span class="ark-visit__step-icon" aria-hidden="true"><x-tabler.icon name="car" /></span>
+                    Travel
+                </span>
+                <span>
+                    <span class="ark-visit__step-icon" aria-hidden="true"><x-tabler.icon name="pin" /></span>
+                    Arrival
+                </span>
+                <span>
+                    <span class="ark-visit__step-icon" aria-hidden="true"><x-tabler.icon name="list-check" /></span>
+                    Check-in
+                </span>
+                <span class="is-current">
+                    <span class="ark-visit__step-icon" aria-hidden="true"><x-tabler.icon name="tool" /></span>
+                    Service
+                </span>
+            </div>
+            <p class="text-secondary ark-ro-verification-intro">Review work actually performed. Original inspection evidence stays on the inspection. Missing completion is flagged from the recorded job progress.</p>
 
             @foreach ($jobs as $job)
                 @php
@@ -61,6 +90,15 @@
                 </section>
             @endforeach
 
+            <section class="card mb-3" data-verification-final-checks>
+                <div class="card-header">
+                    <h2 class="card-title">Final checks</h2>
+                </div>
+                <div class="card-body">
+                    <p class="text-secondary mb-0">Final checks not recorded</p>
+                </div>
+            </section>
+
             <a href="{{ route('operations.repair-orders.inspection.show', $repairOrder) }}" class="card mb-3 text-decoration-none" data-verification-media>
                 <div class="card-body d-flex justify-content-between align-items-center">
                     <span class="fw-semibold">View all media</span>
@@ -99,7 +137,8 @@
             </section>
 
             <div class="ark-ro-verification-actions">
-                <a href="{{ route('operations.repair-orders.release.show', $repairOrder) }}" class="btn btn-primary w-100" data-verification-quality>Review quality checks</a>
+                <a href="{{ route('operations.repair-orders.visit.payment', $repairOrder) }}" class="btn btn-primary w-100 mb-2" data-verification-invoice>Review invoice</a>
+                <a href="{{ route('operations.repair-orders.release.show', $repairOrder) }}" class="btn w-100" data-verification-quality>Review quality checks</a>
             </div>
         </div>
     </x-tabler.page>

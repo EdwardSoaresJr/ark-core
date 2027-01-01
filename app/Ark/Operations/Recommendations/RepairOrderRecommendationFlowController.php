@@ -263,7 +263,7 @@ final class RepairOrderRecommendationFlowController
 
     public function verification(Request $request, RepairOrder $repairOrder): View
     {
-        $repairOrder->loadMissing(['customer', 'vehicle', 'assignedTechnician', 'appointments.workstation', 'concerns.lines']);
+        $repairOrder->loadMissing(['customer', 'vehicle', 'assignedTechnician', 'appointments.workstation', 'appointments.serviceTruck', 'concerns.lines']);
         $findings = InspectionItem::query()
             ->whereHas('inspection', fn ($query) => $query->where('repair_order_id', $repairOrder->id))
             ->with(['measurements', 'photos'])

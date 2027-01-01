@@ -176,9 +176,12 @@ test('recommendation flow screens reuse existing records without contacting the 
     expect($verifyHtml)
         ->toContain('data-repair-verification')
         ->toContain('Repair verification')
+        ->toContain('Verify repair')
         ->toContain('Bay not recorded')
         ->toContain('View all media')
         ->toContain('Review quality checks')
+        ->toContain('Review invoice')
+        ->toContain('Final checks not recorded')
         ->toContain('Not ready for final review')
         ->toContain('Original inspection evidence');
 

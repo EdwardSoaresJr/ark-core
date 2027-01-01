@@ -1734,6 +1734,10 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
         padding: 0.75rem 0;
         background: var(--tblr-body-bg, #f6f8fb);
     }
+
+    [data-repair-verification] .ark-ro-verification-intro {
+        display: none;
+    }
 }
 
 .ark-ro-finding__linked {
