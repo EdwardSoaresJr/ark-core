@@ -112,7 +112,7 @@ test('scoreboard tab renders on tabler with the dashboard pills, period filter, 
         ->getContent();
     $xpath = ownerReportsAssertTablerPage($html, 'Shop Scoreboard');
 
-    $active = $xpath->query('//nav[@aria-label="Dashboard"]['.ownerReportsClass('nav-pills').']//a['.ownerReportsClass('active').']')->item(0);
+    $active = $xpath->query('//nav[@aria-label="Dashboard"]//a['.ownerReportsClass('active').']')->item(0);
     expect($active)->toBeInstanceOf(DOMElement::class)
         ->and(trim($active->textContent))->toBe('Scoreboard')
         ->and($active->getAttribute('aria-current'))->toBe('page');

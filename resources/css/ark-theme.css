@@ -2132,3 +2132,26 @@ body:has([data-ark-customer]) .ark-page-context__heading {
 body:has([data-ark-vehicle]) .ark-page-context__heading {
     display: none;
 }
+
+.ark-scoreboard-period {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0.35rem 0 0.75rem;
+}
+
+.ark-scoreboard-period .form-select {
+    max-width: 14rem;
+}
+
+.ark-scoreboard-chart {
+    display: block;
+    width: 100%;
+    height: 11rem;
+    color: var(--ark-primary);
+}
+
+body:has([data-ark-scoreboard]) .ark-page-context__heading {
+    display: none;
+}
