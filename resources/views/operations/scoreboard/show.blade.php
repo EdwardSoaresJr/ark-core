@@ -62,12 +62,6 @@
 
             @include('operations.scoreboard.partials.board', ['ui' => 'tabler'])
 
-            @if ($dashboard)
-                <div class="mt-3">
-                    @include('operations.dashboard.partials.preserved-financials', ['dashboard' => $dashboard])
-                </div>
-            @endif
-
             @if ($drilldown)
                 @include('operations.scoreboard.partials.drilldown')
             @endif

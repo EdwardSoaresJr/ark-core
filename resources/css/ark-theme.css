@@ -4714,7 +4714,7 @@ body:has([data-ark-vehicle]) .ark-page-context__heading {
 .ark-scoreboard-chart {
     display: block;
     width: 100%;
-    height: 11rem;
+    height: 5.75rem;
     color: var(--ark-primary);
 }
 
@@ -4739,6 +4739,20 @@ body:has([data-ark-vehicle]) .ark-page-context__heading {
 
 body:has([data-ark-scoreboard]) .ark-page-context__heading {
     display: none;
+}
+
+body:has([data-ark-scoreboard]) [data-scoreboard-performance] .card-body,
+body:has([data-ark-scoreboard]) [data-scoreboard-sales-chart] .card-body,
+body:has([data-ark-scoreboard]) [data-scoreboard-goal] .card-body,
+body:has([data-ark-scoreboard]) [data-scoreboard-productivity] .card-body {
+    padding-top: 0.65rem;
+    padding-bottom: 0.65rem;
+}
+
+body:has([data-ark-scoreboard]) [data-scoreboard-performance],
+body:has([data-ark-scoreboard]) [data-scoreboard-charts],
+body:has([data-ark-scoreboard]) [data-scoreboard-productivity] {
+    margin-bottom: 0.65rem !important;
 }
 
 .ark-settings-hub__search {

@@ -94,7 +94,7 @@
             </div>
         </div>
 
-        <div class="row row-cards mb-3">
+        <div class="row row-cards mb-3" data-scoreboard-charts>
             <div class="col-12 col-xl-8">
                 <section class="card h-100" data-scoreboard-sales-chart>
                     <div class="card-header">
@@ -460,6 +460,11 @@
     @endif
 
     @if ($access['financial'] && isset($snapshot['performance']))
+            @if ($dashboard)
+                <div class="mt-3">
+                    @include('operations.dashboard.partials.preserved-financials', ['dashboard' => $dashboard])
+                </div>
+            @endif
         </details>
     @endif
 </div>
