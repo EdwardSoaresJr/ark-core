@@ -135,6 +135,7 @@
                             <a href="{{ $intakeUrl }}" class="btn btn-primary" data-appointment-check-in>Check In / Create RO</a>
                         @elseif ($appointment->repairOrder)
                             <a href="{{ route('operations.repair-orders.show', $appointment->repairOrder) }}" class="btn btn-primary">Open RO</a>
+                            <a href="{{ route('operations.repair-orders.visit.diagnosis', $appointment->repairOrder) }}" class="btn">Diagnosis</a>
                         @endif
                         <a href="{{ route('operations.appointments.show', $appointment) }}" class="btn">Appointment details</a>
                     </div>

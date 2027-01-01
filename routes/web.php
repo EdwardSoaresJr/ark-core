@@ -2,6 +2,7 @@
 
 use App\Ark\Communications\Provisioning\EndpointProvisionController;
 use App\Ark\Operations\Appointments\AppointmentAssignController;
+use App\Ark\Operations\Appointments\AppointmentAssignShowController;
 use App\Ark\Operations\Appointments\AppointmentConfirmationEmailController;
 use App\Ark\Operations\Appointments\AppointmentConfirmationSmsController;
 use App\Ark\Operations\Appointments\AppointmentCreateController;
@@ -765,6 +766,9 @@ SurfaceRouting::appRoutes(function (): void {
                 Route::post('/app/appointments', AppointmentStoreController::class)
                     ->name('operations.appointments.store');
 
+                Route::get('/app/appointments/{appointment}/assign', AppointmentAssignShowController::class)
+                    ->name('operations.appointments.assign.show');
+
                 Route::get('/app/appointments/{appointment}', AppointmentShowController::class)
                     ->name('operations.appointments.show');
 
@@ -1520,6 +1524,26 @@ SurfaceRouting::appRoutes(function (): void {
         Route::get('/app/repair-orders/{repairOrder}/verification', [RepairOrderRecommendationFlowController::class, 'verification'])
             ->middleware('permission:'.ArkCapability::RepairOrdersView->value)
             ->name('operations.repair-orders.verification');
+
+        Route::get('/app/repair-orders/{repairOrder}/visit/diagnosis', [\App\Ark\Operations\RepairOrders\RepairOrderVisitFlowController::class, 'diagnosis'])
+            ->middleware('permission:'.ArkCapability::RepairOrdersView->value)
+            ->name('operations.repair-orders.visit.diagnosis');
+
+        Route::get('/app/repair-orders/{repairOrder}/visit/supplement', [\App\Ark\Operations\RepairOrders\RepairOrderVisitFlowController::class, 'supplement'])
+            ->middleware('permission:'.ArkCapability::RepairOrdersView->value)
+            ->name('operations.repair-orders.visit.supplement');
+
+        Route::get('/app/repair-orders/{repairOrder}/visit/approved', [\App\Ark\Operations\RepairOrders\RepairOrderVisitFlowController::class, 'approved'])
+            ->middleware('permission:'.ArkCapability::RepairOrdersView->value)
+            ->name('operations.repair-orders.visit.approved');
+
+        Route::get('/app/repair-orders/{repairOrder}/visit/payment', [\App\Ark\Operations\RepairOrders\RepairOrderVisitFlowController::class, 'payment'])
+            ->middleware('permission:'.ArkCapability::RepairOrdersView->value)
+            ->name('operations.repair-orders.visit.payment');
+
+        Route::get('/app/repair-orders/{repairOrder}/visit/complete', [\App\Ark\Operations\RepairOrders\RepairOrderVisitFlowController::class, 'complete'])
+            ->middleware('permission:'.ArkCapability::RepairOrdersView->value)
+            ->name('operations.repair-orders.visit.complete');
 
         Route::get('/app/repair-orders/{repairOrder}/release', RepairOrderReleaseShowController::class)
             ->middleware('permission:'.ArkCapability::RepairOrdersView->value)

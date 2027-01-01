@@ -919,7 +919,12 @@
                                     @endforelse
                                 </div>
                                 <div class="card-body btn-list">
+                                    <a href="{{ route('operations.repair-orders.visit.diagnosis', $repairOrder) }}" class="btn btn-sm">Diagnosis</a>
+                                    <a href="{{ route('operations.repair-orders.visit.supplement', $repairOrder) }}" class="btn btn-sm">Review estimate</a>
+                                    <a href="{{ route('operations.repair-orders.visit.approved', $repairOrder) }}" class="btn btn-sm">Work approved</a>
                                     <a href="{{ route('operations.repair-orders.verification', $repairOrder) }}" class="btn btn-sm">Repair verification</a>
+                                    <a href="{{ route('operations.repair-orders.visit.payment', $repairOrder) }}" class="btn btn-sm">Collect payment</a>
+                                    <a href="{{ route('operations.repair-orders.visit.complete', $repairOrder) }}" class="btn btn-sm">Visit complete</a>
                                     <a href="{{ route('operations.repair-orders.customer-preview', $repairOrder) }}" class="btn btn-sm">Customer preview</a>
                                 </div>
                             </div>

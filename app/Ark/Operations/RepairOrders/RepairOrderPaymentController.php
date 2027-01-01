@@ -53,6 +53,12 @@ class RepairOrderPaymentController
                 ->with('status', 'Payment recorded.');
         }
 
+        if ($request->input('return_to') === 'visit') {
+            return redirect()
+                ->route('operations.repair-orders.visit.complete', $repairOrder)
+                ->with('status', 'Payment recorded.');
+        }
+
         return redirect()
             ->route('operations.repair-orders.show', $repairOrder)
             ->with('status', 'Payment recorded.')
