@@ -33,7 +33,7 @@ final class CreateRepairOrderRecommendationController
             'due_on' => ['nullable', 'date'],
             'due_mileage' => ['nullable', 'integer', 'min:0'],
             'follow_up_at' => ['nullable', 'date'],
-            'return_to' => ['nullable', 'in:job'],
+            'return_to' => ['nullable', 'in:job,flow'],
             'concern_id' => ['nullable', 'integer'],
         ]);
 
@@ -54,6 +54,15 @@ final class CreateRepairOrderRecommendationController
             'follow_up_owner_user_id' => $request->user()?->id,
             'source_kind' => RecommendationSourceKind::Advisor,
         ]);
+
+        if (($validated['return_to'] ?? null) === 'flow') {
+            return RepairOrderRecommendationReturn::afterRecord(
+                $repairOrder,
+                $recommendation,
+                RepairOrderRecommendationReturn::concern($request, $repairOrder),
+                'Recommendation recorded: '.$recommendation->title,
+            );
+        }
 
         if (($validated['return_to'] ?? null) === 'job' && filled($validated['concern_id'] ?? null)) {
             $concern = $repairOrder->concerns()->whereKey((int) $validated['concern_id'])->first();

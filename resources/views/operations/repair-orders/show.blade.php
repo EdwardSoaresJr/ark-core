@@ -891,18 +891,36 @@
                                 </div>
                                 <div class="list-group list-group-flush">
                                     @forelse ($worksheetConcerns as $phoneConcern)
-                                        <a href="{{ route('operations.repair-orders.jobs.show', [$repairOrder, $phoneConcern]) }}" class="list-group-item list-group-item-action" data-view-job="{{ $phoneConcern->id }}">
+                                        <div class="list-group-item" data-view-job="{{ $phoneConcern->id }}">
                                             <div class="d-flex justify-content-between gap-3">
                                                 <div>
                                                     <div class="fw-medium">{{ $phoneConcern->summary }}</div>
-                                                    <div class="small text-secondary">{{ $phoneConcern->disposition?->label() ?? 'Draft' }}</div>
+                                                    <div class="small text-secondary">{{ $phoneConcern->disposition?->label() ?? 'Draft' }} · {{ $phoneConcern->productionStatus()->label() }}</div>
                                                 </div>
                                                 <div class="text-nowrap">{{ $totals->format($totals->concernSubtotalCents($phoneConcern->id)) }}</div>
                                             </div>
-                                        </a>
+                                            <div class="btn-list mt-2">
+                                                <a href="{{ route('operations.repair-orders.jobs.show', [$repairOrder, $phoneConcern]) }}" class="btn btn-sm">View job</a>
+                                                @if ($phoneConcern->disposition === \App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition::Approved)
+                                                    <a href="{{ route('operations.repair-orders.jobs.approved', [$repairOrder, $phoneConcern]) }}" class="btn btn-sm">Work approved</a>
+                                                @endif
+                                                @if (! $repairOrder->isTerminal() && $phoneConcern->disposition === \App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition::Approved && $phoneConcern->productionStatus() === \App\Ark\Operations\RepairOrders\ScopeProductionStatus::Pending && (auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersManage->value) || auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::ProductionAccess->value)))
+                                                    <form method="post" action="{{ route('operations.repair-orders.concerns.production-status', [$repairOrder, $phoneConcern]) }}">
+                                                        @csrf
+                                                        @method('PATCH')
+                                                        <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
+                                                        <button type="submit" name="production_status" value="in_progress" class="btn btn-sm btn-primary">Start work</button>
+                                                    </form>
+                                                @endif
+                                            </div>
+                                        </div>
                                     @empty
                                         <div class="list-group-item text-secondary">No jobs on this repair order.</div>
                                     @endforelse
+                                </div>
+                                <div class="card-body btn-list">
+                                    <a href="{{ route('operations.repair-orders.verification', $repairOrder) }}" class="btn btn-sm">Repair verification</a>
+                                    <a href="{{ route('operations.repair-orders.customer-preview', $repairOrder) }}" class="btn btn-sm">Customer preview</a>
                                 </div>
                             </div>
                         </div>

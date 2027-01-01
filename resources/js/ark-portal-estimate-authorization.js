@@ -6,7 +6,7 @@ function authorizationSlice(config = {}) {
     const depositEnabled = config.depositEnabled ?? false;
 
     const dispositions = concerns.reduce((acc, concern) => {
-        acc[concern.id] = initial[concern.id] ?? 'approved';
+        acc[concern.id] = initial[concern.id] ?? '';
 
         return acc;
     }, {});

@@ -77,7 +77,8 @@ final class ApplyWorkTemplateController
             'recommendation_intent' => ['nullable', Rule::enum(RecommendationIntent::class)],
             'recommendation_posture' => ['nullable', Rule::in(['must_do', 'should_do', 'could_do', 'information_only'])],
             WorksheetMutationIdempotency::FIELD => ['nullable', 'string', 'max:80'],
-            'return_to' => ['nullable', 'in:job,builder'],
+            'return_to' => ['nullable', 'in:job,builder,flow'],
+            'concern_id' => ['nullable', 'integer'],
         ]);
 
         $template = WorkTemplate::query()->findOrFail($data['work_template_id']);
@@ -157,6 +158,15 @@ final class ApplyWorkTemplateController
             return \App\Ark\Operations\RepairOrders\RepairOrderBuilderReturn::redirect($repairOrder, self::statusMessage($result));
         }
 
+        if (($data['return_to'] ?? null) === 'flow' && filled($data['concern_id'] ?? null)) {
+            $flowConcern = $repairOrder->concerns()->whereKey((int) $data['concern_id'])->first();
+            if ($flowConcern !== null) {
+                return redirect()
+                    ->route('operations.repair-orders.jobs.recommendations.add', [$repairOrder, $flowConcern])
+                    ->with('status', self::statusMessage($result));
+            }
+        }
+
         return redirect()
             ->route('operations.repair-orders.show', $repairOrder)
             ->withFragment('repair-action-'.$result['work_group']->id)
@@ -196,6 +206,15 @@ final class ApplyWorkTemplateController
 
         if ($request->input('return_to') === 'builder') {
             return \App\Ark\Operations\RepairOrders\RepairOrderBuilderReturn::redirect($repairOrder, 'Canned job added.');
+        }
+
+        if ($request->input('return_to') === 'flow' && $request->filled('concern_id')) {
+            $flowConcern = $repairOrder->concerns()->whereKey((int) $request->input('concern_id'))->first();
+            if ($flowConcern !== null) {
+                return redirect()
+                    ->route('operations.repair-orders.jobs.recommendations.add', [$repairOrder, $flowConcern])
+                    ->with('status', 'Canned job added.');
+            }
         }
 
         return redirect()

@@ -23,9 +23,16 @@ final class PresentRecommendationController
         $action->handle($recommendation, $repairOrder, $request->user());
 
         $validated = $request->validate([
-            'return_to' => ['nullable', 'in:job'],
+            'return_to' => ['nullable', 'in:job,flow'],
             'concern_id' => ['nullable', 'integer'],
         ]);
+        if (($validated['return_to'] ?? null) === 'flow') {
+            return RepairOrderRecommendationReturn::afterPresent(
+                $repairOrder,
+                RepairOrderRecommendationReturn::concern($request, $repairOrder),
+                'Presentation recorded.',
+            );
+        }
         if (($validated['return_to'] ?? null) === 'job' && filled($validated['concern_id'] ?? null)) {
             $concern = $repairOrder->concerns()->whereKey((int) $validated['concern_id'])->first();
             if ($concern !== null) {

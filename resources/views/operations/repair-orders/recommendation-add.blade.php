@@ -1,0 +1,136 @@
+@php
+    $vehicleLabel = trim(($repairOrder->vehicle?->year ?? '').' '.($repairOrder->vehicle?->make ?? '').' '.($repairOrder->vehicle?->model ?? ''));
+    $completeUrl = route('operations.repair-orders.jobs.show', [$repairOrder, $concern, 'complete' => 1]);
+@endphp
+<x-operations.app :title="'Add recommendation · RO #'.$repairOrder->repair_order_id" ui="tabler">
+    <x-tabler.page layout="focused" title="Add recommendation" :pretitle="'RO #'.$repairOrder->repair_order_id">
+        <x-slot:actions>
+            <x-tabler.page-action :href="$completeUrl" icon="arrow-left" label="Back to completion" />
+        </x-slot:actions>
+
+        <div class="ark-ro-flow" data-recommendation-add>
+            <p class="text-secondary">{{ $repairOrder->customer?->name }}@if ($vehicleLabel !== '') · {{ $vehicleLabel }}@endif · {{ $concern->summary }}</p>
+            <p>Reuse an inspection finding, record a new finding, start from a canned job, or revisit deferred work. An existing recommendation is shown before another is created.</p>
+
+            <section class="card mb-3" data-recommendation-findings>
+                <div class="card-header">
+                    <h2 class="card-title">Inspection findings</h2>
+                </div>
+                <div class="list-group list-group-flush">
+                    @forelse ($findings as $finding)
+                        <div class="list-group-item">
+                            <div class="fw-medium">{{ $finding['label'] }}</div>
+                            <div class="small text-secondary">
+                                {{ $finding['category'] }}
+                                @if (filled($finding['intent']))
+                                    · {{ $finding['intent'] }}
+                                @endif
+                                @if (filled($finding['measurement']))
+                                    · {{ $finding['measurement'] }}
+                                @endif
+                            </div>
+                            @if (filled($finding['existing_recommendation_id']))
+                                <p class="mb-2 mt-1">Existing recommendation: {{ $finding['existing_recommendation_title'] }}</p>
+                                <a href="{{ route('operations.repair-orders.recommendations.review', [$repairOrder, $finding['existing_recommendation_id'], 'concern_id' => $concern->id]) }}" class="btn btn-sm">Open existing recommendation</a>
+                            @else
+                                <a href="{{ route('operations.repair-orders.jobs.findings.show', [$repairOrder, $concern, $finding['id']]) }}" class="btn btn-sm mt-2">Document finding</a>
+                            @endif
+                        </div>
+                    @empty
+                        <div class="list-group-item text-secondary">No recorded inspection findings yet.</div>
+                    @endforelse
+                </div>
+                <div class="card-body">
+                    <a href="{{ route('operations.repair-orders.inspection.show', [$repairOrder, 'return_to' => 'job', 'concern_id' => $concern->id]) }}" class="btn btn-sm">Record a new finding</a>
+                </div>
+            </section>
+
+            @if ($canEdit)
+                <section class="card mb-3" data-recommendation-canned>
+                    <div class="card-header">
+                        <h2 class="card-title">Canned jobs</h2>
+                    </div>
+                    <div class="list-group list-group-flush">
+                        @forelse ($cannedJobs as $cannedJob)
+                            <a href="{{ route('operations.repair-orders.jobs.recommendations.add', [$repairOrder, $concern, 'canned' => $cannedJob->id]) }}" class="list-group-item list-group-item-action">{{ $cannedJob->title }}</a>
+                        @empty
+                            <div class="list-group-item text-secondary">No canned jobs are available.</div>
+                        @endforelse
+                    </div>
+                    @if (is_array($cannedPreview))
+                        <div class="card-body" data-recommendation-canned-preview>
+                            <div class="fw-medium mb-1">{{ $cannedPreview['template']->title }}</div>
+                            <form method="post" action="{{ route('operations.repair-orders.work-templates.apply', $repairOrder) }}">
+                                @csrf
+                                <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
+                                <input type="hidden" name="return_to" value="flow">
+                                <input type="hidden" name="concern_id" value="{{ $concern->id }}">
+                                <input type="hidden" name="work_template_id" value="{{ $cannedPreview['template']->id }}">
+                                <input type="hidden" name="lock_version" value="{{ $cannedPreview['lock_version'] }}">
+                                <input type="hidden" name="preview_fingerprint" value="{{ $cannedPreview['preview_fingerprint'] }}">
+                                @if (! empty($cannedPreview['duplicates']))
+                                    <label class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" name="confirm_duplicate" value="1">
+                                        <span class="form-check-label">Apply this canned job again</span>
+                                    </label>
+                                @endif
+                                <button type="submit" class="btn btn-sm btn-primary">Add canned job</button>
+                            </form>
+                        </div>
+                    @endif
+                </section>
+
+                <section class="card mb-3" data-recommendation-custom>
+                    <div class="card-header">
+                        <h2 class="card-title">New recommendation</h2>
+                    </div>
+                    <div class="card-body">
+                        <form method="post" action="{{ route('operations.repair-orders.recommendations.store', $repairOrder) }}">
+                            @csrf
+                            <input type="hidden" name="return_to" value="flow">
+                            <input type="hidden" name="concern_id" value="{{ $concern->id }}">
+                            <div class="mb-3">
+                                <label class="form-label" for="flow-recommendation-title">Recommended work</label>
+                                <input id="flow-recommendation-title" name="title" class="form-control" maxlength="180" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label" for="flow-recommendation-note">Customer description</label>
+                                <textarea id="flow-recommendation-note" name="customer_description" class="form-control" rows="2"></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Review recommendation</button>
+                        </form>
+                    </div>
+                </section>
+            @endif
+
+            <section class="card mb-3" data-recommendation-deferred>
+                <div class="card-header">
+                    <h2 class="card-title">Deferred work</h2>
+                </div>
+                <div class="list-group list-group-flush">
+                    @forelse ($deferred as $row)
+                        <a href="{{ route('operations.repair-orders.recommendations.follow-up', [$repairOrder, $row['id']]) }}" class="list-group-item list-group-item-action">{{ $row['title'] }}</a>
+                    @empty
+                        <div class="list-group-item text-secondary">No deferred recommendations on this vehicle.</div>
+                    @endforelse
+                </div>
+            </section>
+
+            @if ($recommendations->isNotEmpty())
+                <section class="card mb-3" data-recommendation-existing>
+                    <div class="card-header">
+                        <h2 class="card-title">Open recommendations</h2>
+                    </div>
+                    <div class="list-group list-group-flush">
+                        @foreach ($recommendations as $row)
+                            <a href="{{ route('operations.repair-orders.recommendations.review', [$repairOrder, $row['id'], 'concern_id' => $concern->id]) }}" class="list-group-item list-group-item-action">
+                                {{ $row['title'] }}
+                                <span class="small text-secondary"> · {{ $row['urgency_label'] }}</span>
+                            </a>
+                        @endforeach
+                    </div>
+                </section>
+            @endif
+        </div>
+    </x-tabler.page>
+</x-operations.app>

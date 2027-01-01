@@ -42,7 +42,7 @@ final readonly class PortalEstimateAuthorizationFormProjection
 
         $initialDispositions = collect($authorizationConcerns)
             ->mapWithKeys(fn (array $concern): array => [
-                $concern['id'] => old('concern_dispositions.'.$concern['id'], 'approved'),
+                $concern['id'] => old('concern_dispositions.'.$concern['id'], ''),
             ])
             ->all();
 
