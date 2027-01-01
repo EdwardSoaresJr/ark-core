@@ -9,7 +9,7 @@
     use App\Ark\Runtime\Authorization\ArkCapability;
     use App\Ark\Runtime\Authorization\PricingAuthority;
 
-    $repairOrder->loadMissing(['customer', 'vehicle', 'assignedTechnician', 'concerns.lines', 'lines']);
+    $repairOrder->loadMissing(['customer', 'vehicle', 'assignedTechnician', 'warrantyOrganization', 'concerns.lines', 'lines']);
     $settings = ShopSettings::current();
     $customerName = trim(($repairOrder->customer?->first_name ?? '').' '.($repairOrder->customer?->last_name ?? '')) ?: 'Customer';
     $vehicleTitle = $repairOrder->vehicle?->display_name ?? 'Vehicle';
@@ -633,6 +633,10 @@
                 </div>
                 <button type="button" class="btn btn-sm" x-on:click="close()" aria-label="Close manage payers">Close</button>
             </div>
+            <div class="d-flex gap-2 mb-3">
+                <span class="badge bg-azure-lt">Customer only</span>
+                <span class="badge bg-secondary-lt">Split payment not recorded</span>
+            </div>
             <div class="card mb-3">
                 <div class="card-body d-flex justify-content-between gap-3">
                     <div>
@@ -642,8 +646,57 @@
                     <div class="fw-semibold">100%</div>
                 </div>
             </div>
-            <p>Claim {{ filled($repairOrder->warranty_claim_reference) ? $repairOrder->warranty_claim_reference : 'not recorded' }}.</p>
+            <div class="row g-2 mb-3">
+                <div class="col-6">
+                    <div class="small text-secondary">Payer type</div>
+                    <div class="fw-semibold">{{ $repairOrder->warrantyOrganization?->name ? 'Warranty' : 'Customer' }}</div>
+                </div>
+                <div class="col-6">
+                    <div class="small text-secondary">Company</div>
+                    <div class="fw-semibold">{{ $repairOrder->warrantyOrganization?->name ?: 'Not recorded' }}</div>
+                </div>
+                <div class="col-6">
+                    <div class="small text-secondary">Claim #</div>
+                    <div class="fw-semibold">{{ filled($repairOrder->warranty_claim_reference) ? $repairOrder->warranty_claim_reference : 'Not recorded' }}</div>
+                </div>
+                <div class="col-6">
+                    <div class="small text-secondary">Status</div>
+                    <div class="fw-semibold">{{ $repairOrder->warrantyOrganization ? 'Recorded on this repair order' : 'Customer pays' }}</div>
+                </div>
+            </div>
             <p class="text-secondary">Coverage, responsibility, and payments stay distinct. Saving a claim does not approve work or post a payment.</p>
+            <div class="fw-semibold mb-2">Coverage</div>
+            <div class="table-responsive mb-3">
+                <table class="table table-sm mb-0">
+                    <thead>
+                        <tr>
+                            <th>Job</th>
+                            <th class="text-end">Estimate</th>
+                            <th class="text-end">Eligible</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($repairOrder->concerns->sortBy('position') as $concern)
+                            <tr>
+                                <td>{{ $concern->summary }}</td>
+                                <td class="text-end">{{ $totals->format($totals->concernSubtotalCents($concern->id)) }}</td>
+                                <td class="text-end">Not recorded</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+            <div class="d-flex justify-content-between gap-3 mb-2">
+                <div>
+                    <div class="small text-secondary">Customer share</div>
+                    <div class="fw-semibold">{{ $totals->format($totals->totalCents()) }}</div>
+                </div>
+                <div class="text-end">
+                    <div class="small text-secondary">Total</div>
+                    <div class="fw-semibold">{{ $totals->format($totals->totalCents()) }}</div>
+                </div>
+            </div>
+            <p class="small text-secondary">No payment recorded.</p>
             @foreach ($repairOrder->concerns->sortBy('position') as $concern)
                 <div class="border rounded p-3 mb-2">
                     <div class="fw-semibold">{{ $concern->summary }}</div>
