@@ -14,7 +14,8 @@
     <div class="card-body">
         <div class="d-flex align-items-start justify-content-between gap-2">
             <div class="flex-fill" style="min-width: 0">
-                <h2 class="subheader mb-1">Reason for Visit</h2>
+                <h2 class="subheader mb-1">Customer concern</h2>
+                <span class="visually-hidden">Reason for Visit</span>
                 @if ($visitReasonText !== '')
                     <p class="mb-0" style="white-space: pre-line">{!! \App\Ark\Operations\RepairOrders\RepairOrderMention::html($visitReasonText, $priorVisitMentions['href_by_number'] ?? []) !!}</p>
                 @else

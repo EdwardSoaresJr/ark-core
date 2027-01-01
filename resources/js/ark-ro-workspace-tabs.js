@@ -24,7 +24,7 @@ export function arkRoWorkspaceTabs(config = {}) {
     return {
         tab: config.defaultTab ?? 'builder',
         storageKey: config.storageKey ?? 'ark:ro-workspace-tab',
-        tabs: config.tabs ?? ['builder', 'inspect', 'recommendations', 'comms', 'history'],
+        tabs: config.tabs ?? ['builder', 'inspect', 'parts', 'recommendations', 'comms', 'history'],
         lazyTabs: config.lazyTabs ?? [],
         tabUrl: config.tabUrl ?? null,
         workspaceMode: config.workspaceMode ?? 'review',
@@ -83,6 +83,10 @@ export function arkRoWorkspaceTabs(config = {}) {
 
             if (hash === 'inspection-notes' && this.tabs.includes('inspect')) {
                 return 'inspect';
+            }
+
+            if ((hash === 'parts' || hash === 'parts-rail') && this.tabs.includes('parts')) {
+                return 'parts';
             }
 
             const mapped = hashAliases[hash] ?? hash;

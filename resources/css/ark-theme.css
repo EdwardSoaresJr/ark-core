@@ -1763,6 +1763,15 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
     border-radius: 0.35rem;
 }
 
+[data-ark-ro-workspace] [data-ro-authorization-history],
+[data-ark-ro-workspace] [data-ro-assigned-technician] {
+    border-radius: var(--ark-radius);
+}
+
+[data-ark-ro-workspace] .ark-ro-workspace-tabs .nav-link {
+    font-weight: 650;
+}
+
 @media (max-width: 767.98px) {
     .ark-ro-workspace-header {
         padding: 0.55rem 0.65rem;

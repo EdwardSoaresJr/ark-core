@@ -53,7 +53,12 @@ test('the repair order workspace keeps customer, vehicle, due time, and assignme
         ->toContain('Reason for Visit')
         ->toContain('Squeak from front brakes when slowing down.')
         ->toContain('Approved subtotal')
+        ->toContain('Before tax')
         ->toContain('Estimate Total')
+        ->toContain('Order summary')
+        ->toContain('Authorization history')
+        ->toContain('Assigned technician')
+        ->toContain('Customer concern')
         ->toContain('Call')
         ->toContain('Message');
 });
@@ -72,7 +77,10 @@ test('the repair order workspace still exposes visit commands, print, and identi
         ->assertSee('data-identity-edit="customer"', false)
         ->assertSee('data-identity-edit="vehicle"', false)
         ->assertSee('Shop Board', false)
+        ->assertSee('Work', false)
         ->assertSee('Inspection', false)
+        ->assertSee('Parts', false)
         ->assertSee('Recommendations', false)
-        ->assertSee('History', false);
+        ->assertSee('History', false)
+        ->assertSee('data-workspace-tab-panel="parts"', false);
 });
