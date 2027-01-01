@@ -32183,6 +32183,81 @@ html.dark .ops-printing-cmd,
         margin-top: 0.75rem;
     }
 
+    @media (max-width: 767.98px) {
+        .portal-estimate-shell--decision .portal-estimate-hero {
+            padding-top: 0.65rem;
+            padding-bottom: 0.65rem;
+        }
+
+        .portal-estimate-shell--decision [data-estimate-pdf-actions],
+        .portal-estimate-shell--decision .portal-estimate-stepper,
+        .portal-estimate-shell--decision .portal-estimate-hero .mt-4,
+        .portal-estimate-shell--decision [data-estimate-authorize-instructions],
+        .portal-estimate-shell--decision .portal-estimate-summary-mobile,
+        .portal-estimate-shell--decision .portal-estimate-mobile-bar {
+            display: none;
+        }
+
+        .portal-estimate-shell--decision.portal-estimate-shell--mobile-bar {
+            padding-bottom: 1.25rem;
+        }
+
+        .portal-estimate-shell--decision .customer-page-split {
+            padding-top: 0.75rem;
+            padding-bottom: 0.75rem;
+        }
+
+        .portal-estimate-shell--decision .customer-page-split__primary {
+            gap: 0.75rem;
+        }
+
+        .portal-estimate-shell--decision [data-recommended-work] .mt-4 {
+            margin-top: 0.55rem;
+        }
+
+        .portal-estimate-shell--decision [data-recommended-work] article > div {
+            padding-top: 0.55rem;
+            padding-bottom: 0.55rem;
+        }
+
+        .portal-estimate-shell--decision .portal-estimate-staff-banner {
+            margin-bottom: 0.5rem;
+            padding-top: 0.45rem;
+            padding-bottom: 0.45rem;
+        }
+
+        .portal-estimate-shell--decision .portal-estimate-hero h1 {
+            font-size: 1.35rem;
+            line-height: 1.2;
+        }
+
+        .portal-estimate-shell--decision [data-already-approved] {
+            margin-top: 0.5rem;
+            padding-top: 0.45rem;
+            padding-bottom: 0.45rem;
+        }
+
+        .portal-estimate-shell--decision [data-estimate-concern-lines],
+        .portal-estimate-shell--decision [data-your-decision-help] {
+            display: none;
+        }
+
+        .portal-estimate-shell--decision [data-your-decision] {
+            padding-top: 0.65rem;
+            padding-bottom: 0.65rem;
+        }
+
+        .portal-estimate-shell--decision [data-additional-total] {
+            margin-top: 0.55rem;
+            padding-top: 0.5rem;
+            padding-bottom: 0.5rem;
+        }
+
+        .portal-estimate-shell--decision #portal-estimate-authorize fieldset {
+            padding: 0.65rem;
+        }
+    }
+
     .portal-estimate-stepper {
         display: grid;
         width: 100%;

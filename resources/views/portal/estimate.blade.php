@@ -409,7 +409,7 @@
                         'repairOrder' => $repairOrder,
                     ])
 
-                    <div>
+                    <div data-recommended-work>
                         <div class="flex items-end justify-between gap-3">
                             <h2 class="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">Recommended Work</h2>
                             <span class="text-xs font-semibold tabular-nums text-slate-500">{{ $concerns->count() }} {{ $concerns->count() === 1 ? 'service' : 'services' }}</span>

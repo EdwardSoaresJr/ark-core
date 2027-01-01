@@ -23,6 +23,7 @@
 
 <article
     class="overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-sm {{ $accentClass }} border-l-4"
+    data-estimate-concern-card
     x-data="{ showDetails: {{ ($showLineDetails ?? false) ? 'true' : 'false' }} }"
 >
     <div class="px-4 py-4 sm:px-5">
@@ -122,7 +123,7 @@
     </div>
 
     @if ($lineCount > 0)
-        <div x-show="showDetails" x-cloak class="border-t border-slate-100 bg-slate-50/50">
+        <div x-show="showDetails" x-cloak class="border-t border-slate-100 bg-slate-50/50" data-estimate-concern-lines>
             @include('portal.partials._estimate-concern-lines', ['concern' => $concern])
         </div>
     @endif
