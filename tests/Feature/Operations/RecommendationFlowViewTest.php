@@ -119,8 +119,10 @@ test('recommendation flow screens reuse existing records without contacting the 
     expect($addonHtml)
         ->toContain('data-recommendation-addon')
         ->toContain('Estimate add-on')
+        ->toContain('RO summary')
         ->toContain('Approved subtotal')
         ->toContain('Proposed subtotal')
+        ->toContain('Subtotal if approved')
         ->toContain('Customer preview');
 
     $previewHtml = $this->actingAs($advisor)
