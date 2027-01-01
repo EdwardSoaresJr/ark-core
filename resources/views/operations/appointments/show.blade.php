@@ -116,7 +116,7 @@
                             <span class="ark-visit__step-icon" aria-hidden="true"><x-tabler.icon name="pin" /></span>
                             Arrival
                         </span>
-                        <span @class(['is-current' => $visitStep === 'service' || (! $appointment->repair_order_id && $appointment->status === \App\Ark\Operations\Appointments\AppointmentStatus::Arrived)])>
+                        <span @class(['is-current' => $visitStep === 'service'])>
                             <span class="ark-visit__step-icon" aria-hidden="true"><x-tabler.icon name="list-check" /></span>
                             Check-in
                         </span>
@@ -127,15 +127,61 @@
                     </div>
                     @if ($appointment->status === \App\Ark\Operations\Appointments\AppointmentStatus::Arrived)
                         <div class="alert alert-success mb-0" role="status">
-                            Arrived on site
                             @if ($appointment->arrived_at)
-                                · {{ \App\Ark\Operations\Settings\ShopDisplayTimezone::format($appointment->arrived_at, 'g:i A') }}
+                                Arrived at {{ \App\Ark\Operations\Settings\ShopDisplayTimezone::format($appointment->arrived_at, 'g:i A') }}
+                            @else
+                                Arrival time not recorded
                             @endif
+                            · Travel time not recorded
                         </div>
                     @endif
+                    @if ($appointment->status === \App\Ark\Operations\Appointments\AppointmentStatus::Arrived)
+                        <div class="card">
+                            <div class="card-header">
+                                <h2 class="card-title">{{ $appointment->displayName() }}</h2>
+                            </div>
+                            <div class="card-body">
+                                @if ($visitAddress !== '')
+                                    <div class="ark-visit__address">{{ $visitAddress }}</div>
+                                @else
+                                    <div class="text-secondary">Location not recorded</div>
+                                @endif
+                                @if ($appointment->notes)
+                                    <div class="alert alert-warning mt-3 mb-0">{{ $appointment->notes }}</div>
+                                @else
+                                    <div class="alert alert-warning mt-3 mb-0">Access notes not recorded</div>
+                                @endif
+                                <div class="btn-list mt-3">
+                                    @if (filled($customerPhone))
+                                        <a href="tel:{{ preg_replace('/\D+/', '', $customerPhone) }}" class="btn">Call</a>
+                                    @endif
+                                    @if ($appointment->customer_id && filled($customerPhone))
+                                        <a href="{{ route('operations.customers.show', $appointment->customer_id) }}?compose=text#customer-communication" class="btn">Text</a>
+                                    @endif
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <div class="card-body">
+                                <div class="ark-visit__vehicle">{{ $vehicleTitle }}</div>
+                                @if ($appointment->concern)
+                                    <div class="mt-2">{{ $appointment->concern }}</div>
+                                @endif
+                                <div class="ark-visit__when">{{ $startsLabel }} · {{ $timeLabel }}</div>
+                                <div class="mt-3">
+                                    <div class="subheader mb-1">Notes</div>
+                                    @if ($appointment->notes)
+                                        <div>{{ $appointment->notes }}</div>
+                                    @else
+                                        <div class="text-secondary">Notes not recorded</div>
+                                    @endif
+                                </div>
+                            </div>
+                        </div>
+                    @else
                     <div class="card">
                         <div class="card-header">
-                            <h2 class="card-title">{{ $appointment->status === \App\Ark\Operations\Appointments\AppointmentStatus::Arrived ? $appointment->displayName() : 'Trip to '.$appointment->displayName() }}</h2>
+                            <h2 class="card-title">Trip to {{ $appointment->displayName() }}</h2>
                         </div>
                         <div class="card-body">
                             @if ($visitAddress !== '')
@@ -178,6 +224,7 @@
                             </div>
                         </div>
                     </div>
+                    @endif
                     <div class="ark-visit__actions">
                         @if ($mapsUrl && $appointment->status->isUpcoming() && ! $tripOpen)
                             <a href="{{ route('operations.appointments.show', [$appointment, 'visit' => 1, 'trip' => 1]) }}" class="btn btn-primary">Start trip & navigate</a>
@@ -198,7 +245,7 @@
                             @endif
                         @endif
                         @if (! $appointment->repair_order_id)
-                            <a href="{{ $intakeUrl }}" class="btn {{ $appointment->status->isUpcoming() ? '' : 'btn-primary' }}" data-appointment-check-in>Check In / Create RO</a>
+                            <a href="{{ $intakeUrl }}" class="btn {{ $appointment->status->isUpcoming() ? '' : 'btn-primary' }}" data-appointment-check-in>{{ $appointment->status === \App\Ark\Operations\Appointments\AppointmentStatus::Arrived ? 'Check in vehicle' : 'Check In / Create RO' }}</a>
                         @elseif ($appointment->repairOrder)
                             <a href="{{ route('operations.repair-orders.show', $appointment->repairOrder) }}" class="btn btn-primary">Open RO</a>
                             <a href="{{ route('operations.repair-orders.visit.diagnosis', $appointment->repairOrder) }}" class="btn">Diagnosis</a>

@@ -92,6 +92,26 @@ test('check in from an appointment links the new repair order', function () {
         ->assertSee('Map not recorded')
         ->assertSee('Mark arrived');
 
+    $appointment->update([
+        'status' => AppointmentStatus::Arrived,
+        'arrived_at' => Carbon::parse('2026-09-14 15:12:00', 'UTC'),
+    ]);
+
+    $this->get(route('operations.appointments.show', [$appointment, 'visit' => 1]))
+        ->assertOk()
+        ->assertSee('Arrived on site')
+        ->assertSee('Travel time not recorded')
+        ->assertSee('Location not recorded')
+        ->assertSee('Access notes not recorded')
+        ->assertSee('Notes not recorded')
+        ->assertSee('Check in vehicle')
+        ->assertDontSee('Map not recorded');
+
+    $appointment->update([
+        'status' => AppointmentStatus::Scheduled,
+        'arrived_at' => null,
+    ]);
+
     $this->followingRedirects()
         ->get(route('operations.intake.create', IntakeEntryQuery::fromAppointment($appointment)))
         ->assertOk()
