@@ -3,8 +3,10 @@
     <section
         data-shop-settings
         x-data="{
+            settingsQuery: '',
             active: (() => {
-                const candidate = @js($initialSection) || new URLSearchParams(window.location.search).get('section') || localStorage.getItem('ark:shop-settings:section') || 'general';
+                const requested = @js($initialSection) || new URLSearchParams(window.location.search).get('section');
+                const candidate = requested || 'hub';
 
                 if (candidate === 'dragon-memory' || candidate === 'ark-cloud'
                     || (candidate === 'communications' && !@js(\App\Ark\Platform\SaasProviderConfigurationGate::allowsCommunicationsProviderSettings()))
@@ -14,6 +16,11 @@
 
                 return candidate;
             })(),
+            matchesSetting(text) {
+                const query = this.settingsQuery.trim().toLowerCase();
+
+                return query === '' || String(text).toLowerCase().includes(query);
+            },
             financialTab: (() => {
                 const fromUrl = new URLSearchParams(window.location.search).get('financial-tab');
 
@@ -60,7 +67,11 @@
                 this.active = section;
                 localStorage.setItem('ark:shop-settings:section', section);
                 const url = new URL(window.location.href);
-                url.searchParams.set('section', section);
+                if (section === 'hub') {
+                    url.searchParams.delete('section');
+                } else {
+                    url.searchParams.set('section', section);
+                }
                 if (section !== 'financial') {
                     url.searchParams.delete('financial-tab');
                     url.searchParams.delete('parts-tab');
@@ -144,12 +155,17 @@
                 </ul>
             </div>
         @endif
-        <p class="text-secondary small">Labor rates save as you edit. Parts Pricing uses Save Draft and Review &amp; Activate. Tax, Shop Fees, Deposits, and Class Settings use their own Save buttons.</p>
+        <p class="text-secondary small" x-show="active !== 'hub'">Labor rates save as you edit. Parts Pricing uses Save Draft and Review &amp; Activate. Tax, Shop Fees, Deposits, and Class Settings use their own Save buttons.</p>
 
-        <div class="row g-3">
+        @include('operations.settings.partials.settings-hub')
+
+        <div class="row g-3" x-show="active !== 'hub'">
             @include('operations.settings.partials.section-nav')
 
             <div class="col-12 col-lg-9 col-xxl-10">
+                <p class="mb-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" @click="setActive('hub')">Shop settings groups</button>
+                </p>
                 <section class="card" x-show="active === 'general'" data-settings-section="general">
                     <div class="card-header">
                         <div>

@@ -2164,3 +2164,68 @@ body:has([data-ark-vehicle]) .ark-page-context__heading {
 body:has([data-ark-scoreboard]) .ark-page-context__heading {
     display: none;
 }
+
+.ark-settings-hub__search {
+    margin: 0 0 1rem;
+}
+
+.ark-settings-hub__groups {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.ark-settings-hub__group {
+    border-top: 3px solid var(--ark-primary);
+}
+
+.ark-settings-hub__group--blue { border-top-color: #2563eb; }
+.ark-settings-hub__group--green { border-top-color: #15803d; }
+.ark-settings-hub__group--orange { border-top-color: #c2410c; }
+
+.ark-settings-hub__title {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+}
+
+.ark-settings-hub__detail {
+    margin: 0.2rem 0 0.75rem;
+    color: var(--ark-secondary);
+    font-size: 0.85rem;
+}
+
+.ark-settings-hub__item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-left: 0;
+    padding-right: 0;
+}
+
+.ark-settings-hub__item-label,
+.ark-settings-hub__item-detail {
+    display: block;
+}
+
+.ark-settings-hub__item-label {
+    font-weight: 650;
+}
+
+.ark-settings-hub__item-detail {
+    color: var(--ark-secondary);
+    font-size: 0.8rem;
+}
+
+.ark-settings-hub__more {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+}
+
+@media (max-width: 767.98px) {
+    .ark-settings-hub__groups {
+        grid-template-columns: 1fr;
+    }
+}
