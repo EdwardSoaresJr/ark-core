@@ -75,6 +75,8 @@ test('the shared foundation theme applies mockup tokens beyond the dashboard', f
         ->toContain('.ark-ro-finding__back {')
         ->toContain('.ark-ro-review__back {')
         ->toContain('.ark-ro-advisor__back {')
+        ->toContain('.ark-ro-addon__back {')
+        ->toContain('[data-recommendation-addon] {')
         ->toContain('[data-recommendation-finding] {')
         ->toContain('[data-inspection-surface="standard"] [data-inspection-point] .row.g-2 {')
         ->toContain('background-color: var(--ark-primary, #00747c);')

@@ -16,9 +16,11 @@
         </x-slot:actions>
 
         <div class="ark-ro-flow" data-recommendation-addon>
+            <a href="{{ route('operations.repair-orders.recommendations.finding-review', [$repairOrder, $recommendation]) }}" class="ark-ro-addon__back" data-addon-back>Advisor review</a>
+            <h2 class="ark-ro-addon__title">Estimate add-on</h2>
             <p class="mb-1"><span class="badge bg-secondary-lt">{{ $proposedConcern ? 'On estimate' : 'Draft' }}</span></p>
             <p class="text-secondary">{{ $repairOrder->customer?->name }}@if ($vehicleLabel !== '') · {{ $vehicleLabel }}@endif</p>
-            <p class="text-secondary">RO #{{ $repairOrder->repair_order_id }}</p>
+            <p class="text-secondary" data-addon-visit>RO #{{ $repairOrder->repair_order_id }} · {{ $repairOrder->resolvedMileageIn() ? number_format($repairOrder->resolvedMileageIn()).' mi' : 'Mileage not recorded' }}</p>
             <p class="text-secondary">Proposed work stays separate from approved work until the customer decides.</p>
 
             <section class="card mb-2" data-addon-work>

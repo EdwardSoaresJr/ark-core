@@ -2346,7 +2346,9 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
 .ark-ro-review__back,
 .ark-ro-review__title,
 .ark-ro-advisor__back,
-.ark-ro-advisor__title {
+.ark-ro-advisor__title,
+.ark-ro-addon__back,
+.ark-ro-addon__title {
     display: none;
 }
 
@@ -2449,8 +2451,51 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
 @media (max-width: 767.98px) {
     body:has([data-recommendation-finding]) .ark-page-context,
     body:has([data-recommendation-review]) .ark-page-context,
-    body:has([data-recommendation-advisor]) .ark-page-context {
+    body:has([data-recommendation-advisor]) .ark-page-context,
+    body:has([data-recommendation-addon]) .ark-page-context {
         display: none;
+    }
+
+    .ark-ro-addon__back {
+        display: inline-flex;
+        margin-bottom: 0.1rem;
+        color: var(--ark-primary, #00747c);
+        font-weight: 650;
+        text-decoration: none;
+    }
+
+    .ark-ro-addon__title {
+        display: block;
+        margin: 0 0 0.1rem;
+        font-size: 1.2rem;
+    }
+
+    [data-recommendation-addon] {
+        padding-bottom: 8.5rem;
+    }
+
+    [data-recommendation-addon] p {
+        margin-bottom: 0.1rem;
+    }
+
+    [data-recommendation-addon] .card {
+        margin-bottom: 0.28rem !important;
+    }
+
+    [data-recommendation-addon] .card-header,
+    [data-recommendation-addon] .card-body,
+    [data-recommendation-addon] .list-group-item {
+        padding-top: 0.28rem;
+        padding-bottom: 0.28rem;
+    }
+
+    [data-recommendation-addon] .btn-list {
+        position: sticky;
+        bottom: var(--ark-phone-bar-offset, 3.65rem);
+        z-index: 3;
+        margin-top: 0.2rem;
+        padding: 0.22rem 0 0.16rem;
+        background: var(--ark-canvas, #eaf2fc);
     }
 
     .ark-ro-advisor__back {
