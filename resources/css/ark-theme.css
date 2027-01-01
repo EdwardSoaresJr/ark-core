@@ -4214,6 +4214,43 @@ body:has([data-inspection-dock]) [data-inspection-finding-fab] {
     margin-bottom: 1rem;
 }
 
+@media (min-width: 992px) {
+    [data-ro-builder-labor-drawer] .ark-ro-builder-drawer__panel {
+        padding: 0.7rem 0.85rem 0.8rem;
+    }
+
+    [data-ro-builder-labor-drawer] .ark-ro-builder-drawer__header,
+    [data-ro-builder-labor-drawer] .ark-ro-builder-drawer__footer {
+        margin-bottom: 0.45rem;
+        gap: 0.45rem;
+    }
+
+    [data-ro-builder-labor-drawer] .ark-ro-builder-drawer__header .h2 {
+        font-size: 1.25rem;
+    }
+
+    [data-ro-builder-labor-drawer] p,
+    [data-ro-builder-labor-drawer] .mb-3,
+    [data-ro-builder-labor-drawer] .mb-2 {
+        margin-bottom: 0.4rem !important;
+    }
+
+    [data-ro-builder-labor-drawer] .form-label {
+        margin-bottom: 0.15rem;
+    }
+
+    [data-ro-builder-labor-drawer] .form-control,
+    [data-ro-builder-labor-drawer] .form-select {
+        min-height: 2rem;
+        padding-top: 0.25rem;
+        padding-bottom: 0.25rem;
+    }
+
+    [data-ro-builder-labor-drawer] [data-ro-builder-labor-add] {
+        margin-top: 0.45rem !important;
+    }
+}
+
 .ark-ro-builder-header {
     display: flex;
     flex-direction: column;

@@ -90,6 +90,7 @@ test('the repair order workspace opens the estimate builder without dropping exi
         ->toContain('Edit labor')
         ->toContain('Labor total')
         ->toContain('Save labor')
+        ->toContain('value="">Not recorded</option>')
         ->toContain('Pricing and discounts')
         ->toContain('Line item')
         ->toContain('Estimate total')

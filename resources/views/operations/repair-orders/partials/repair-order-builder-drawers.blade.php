@@ -58,6 +58,7 @@
                 'category' => $line->labor_category_key,
                 'override_reason' => $line->labor_override_reason,
                 'rate_reason' => $line->labor_rate_override_reason,
+                'labor_amount' => $totals->format((int) round(((float) $line->quantity) * (int) $line->unit_price_cents)),
                 'total' => $totals->format((int) $line->total_cents),
             ])->values(),
             'parts' => $partLines->map(fn ($line) => [
@@ -458,7 +459,8 @@
                         </div>
                         <div class="col-6">
                             <label class="form-label">Labor category</label>
-                            <select name="labor_category_key" class="form-select">
+                            <select name="labor_category_key" class="form-select" x-bind:value="currentLabor().category || ''">
+                                <option value="">Not recorded</option>
                                 @foreach ($laborCategories as $category)
                                     <option value="{{ $category['key'] }}">{{ $category['name'] }}</option>
                                 @endforeach
@@ -470,7 +472,7 @@
                     <p class="small text-secondary">Guide time is not recorded on this line.</p>
                     <div class="d-flex justify-content-between align-items-baseline gap-3 mb-3">
                         <div class="small text-secondary"><span x-text="currentLabor().quantity"></span> h × $<span x-text="currentLabor().rate"></span></div>
-                        <div class="fw-semibold">Labor total <span x-text="currentLabor().total"></span></div>
+                        <div class="fw-semibold">Labor total <span x-text="currentLabor().labor_amount"></span></div>
                     </div>
                     <div class="ark-ro-builder-drawer__footer">
                         <button type="button" class="btn" x-on:click="close()">Cancel</button>
