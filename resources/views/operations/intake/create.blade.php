@@ -5,7 +5,8 @@
     <x-tabler.page
         layout="fluid"
         title="Check In"
-        subtitle="Recognize customer and vehicle, capture why they're here, open the RO."
+        subtitle="Verify the customer and vehicle, capture why they are here, then open the repair order."
+        pretitle="Vehicle check-in"
         actions-label="Check-In Navigation"
     >
         <x-slot:actions>
@@ -16,6 +17,26 @@
         <div class="d-flex flex-column gap-3" data-intake>
             @if (session('status'))
                 <div class="alert alert-success mb-0" role="status">{{ session('status') }}</div>
+            @endif
+            @if ($appointment ?? null)
+                <div class="card" data-intake-appointment>
+                    <div class="card-body">
+                        <div class="subheader">Vehicle check-in</div>
+                        <div class="fw-semibold">
+                            {{ $appointment->vehicle ? trim($appointment->vehicle->year.' '.$appointment->vehicle->make.' '.$appointment->vehicle->model) : 'Vehicle not set yet' }}
+                        </div>
+                        <div class="text-secondary">{{ $appointment->displayName() }}</div>
+                        @if ($appointment->concern)
+                            <div class="mt-2">
+                                <div class="subheader">Customer concern</div>
+                                <div>{{ $appointment->concern }}</div>
+                            </div>
+                        @endif
+                        @if ($appointment->repairOrder)
+                            <a href="{{ route('operations.repair-orders.show', $appointment->repairOrder) }}" class="btn btn-primary mt-3">Open RO</a>
+                        @endif
+                    </div>
+                </div>
             @endif
 
             @if (! $customer)

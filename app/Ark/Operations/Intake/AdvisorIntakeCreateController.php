@@ -2,6 +2,7 @@
 
 namespace App\Ark\Operations\Intake;
 
+use App\Ark\Operations\Appointments\Appointment;
 use App\Ark\Operations\Customers\Customer;
 use App\Ark\Operations\Customers\CustomerSearchQuery;
 use App\Ark\Operations\Encounters\EncounterSource;
@@ -124,6 +125,9 @@ class AdvisorIntakeCreateController
         $leadReferralSource = $lead?->source === LeadSource::Website
             ? EncounterSource::Website->value
             : '';
+        $appointment = $request->integer('appointment_id')
+            ? Appointment::query()->with(['customer', 'vehicle', 'serviceTruck', 'workstation', 'technician', 'advisor'])->find($request->integer('appointment_id'))
+            : null;
 
         return view('operations.intake.create', [
             'intakeWorkspaceParams' => IntakeWorkspaceSession::paramsFromRequest($request),
@@ -147,6 +151,7 @@ class AdvisorIntakeCreateController
             'leadContactNames' => $leadContactNames,
             'leadLastNameOptional' => $leadLastNameOptional,
             'leadReferralSource' => $leadReferralSource,
+            'appointment' => $appointment,
         ]);
     }
 

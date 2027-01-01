@@ -18,7 +18,7 @@ class AppointmentShowController
         RecipientRoutingResolver $recipients,
     ): View
     {
-        $appointment->load(['customer.vehicles', 'vehicle', 'advisor', 'technician', 'workstation', 'repairOrder', 'creator', 'lead', 'bookingRequest']);
+        $appointment->load(['customer.vehicles', 'vehicle', 'advisor', 'technician', 'serviceTruck', 'workstation', 'repairOrder', 'creator', 'lead', 'bookingRequest']);
 
         $smsCanSend = $smsDelivery->canSend($appointment);
         $smsBlockReason = $smsDelivery->blockReason($appointment);

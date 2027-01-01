@@ -1880,6 +1880,50 @@ body:has([data-inspection-dock]) [data-inspection-finding-fab] {
     background: #fdecee;
 }
 
+.ark-appointment-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--ark-divider);
+    border-radius: var(--ark-radius);
+    background: var(--ark-surface);
+}
+
+.ark-appointment-detail__identity,
+.ark-appointment-detail__when,
+.ark-appointment-detail__assign {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.ark-appointment-detail__vehicle {
+    font-size: 1.2rem;
+    font-weight: 750;
+}
+
+.ark-visit {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.ark-visit__steps {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.35rem;
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--ark-muted, #64748b);
+}
+
+.ark-visit__steps .is-current {
+    color: var(--tblr-primary, #0f766e);
+    font-weight: 700;
+}
+
 .ark-vehicle-release {
     display: flex;
     flex-direction: column;

@@ -3,6 +3,7 @@
         layout="focused"
         title="Schedule Appointment"
         subtitle="Book the visit first. Customer and vehicle can wait until arrival."
+        pretitle="Service Schedule"
         actions-label="Schedule Navigation"
     >
         <x-slot:actions>
