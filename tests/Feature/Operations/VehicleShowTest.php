@@ -38,6 +38,15 @@ test('vehicle show uses the shared Tabler shell and identity', function () {
         ->assertSee('Create RO', false)
         ->assertSee('Current Work', false)
         ->assertSee('Service History', false)
+        ->assertSee('Overview', false)
+        ->assertSee('Service history', false)
+        ->assertSee('Inspections', false)
+        ->assertSee('Recommendations', false)
+        ->assertSee('Documents', false)
+        ->assertSee('tab=history', false)
+        ->assertSee('Deferred Work', false)
+        ->assertSee('Latest Inspection', false)
+        ->assertSee('2.5i Premium', false)
         ->assertSee('vehicle:'.$vehicle->id, false);
 });
 

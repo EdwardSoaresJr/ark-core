@@ -2071,3 +2071,64 @@ body:has([data-ark-schedule]) .ark-page-context__heading {
 body:has([data-ark-customer]) .ark-page-context__heading {
     display: none;
 }
+
+.ark-vehicle-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.65rem;
+    margin-bottom: 0.75rem;
+}
+
+.ark-vehicle-header__back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: var(--ark-secondary);
+    font-size: 0.78rem;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.ark-vehicle-header__shop {
+    margin: 0.15rem 0 0;
+    color: var(--ark-primary);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.ark-vehicle-header__title {
+    margin: 0;
+    font-size: 1.55rem;
+    font-weight: 750;
+    line-height: 1.15;
+}
+
+.ark-vehicle-header__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem 0.75rem;
+    margin-top: 0.35rem;
+    color: var(--ark-secondary);
+    font-size: 0.82rem;
+}
+
+.ark-vehicle-header__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+@media (max-width: 767.98px) {
+    .ark-vehicle-header__title {
+        font-size: 1.3rem;
+    }
+}
+
+body:has([data-ark-vehicle]) .ark-page-context__heading {
+    display: none;
+}
