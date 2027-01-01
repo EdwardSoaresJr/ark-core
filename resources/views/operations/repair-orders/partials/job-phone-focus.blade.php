@@ -1,0 +1,206 @@
+@php
+    $jobUrl = route('operations.repair-orders.jobs.show', [$repairOrder, $concern]);
+    $completeView = request()->boolean('complete');
+    $laborLines = $lines->where('type', \App\Ark\Operations\RepairOrders\RepairOrderLineType::Labor);
+    $partLines = $lines->where('type', \App\Ark\Operations\RepairOrders\RepairOrderLineType::Part);
+    $noteLines = $lines->where('type', \App\Ark\Operations\RepairOrders\RepairOrderLineType::Note);
+    $progressLabel = $concern->productionStatus()->label();
+    $linkedFinding = $recordedFindings->first();
+@endphp
+<div class="ark-ro-job-focus" data-job-focus>
+    @if ($completeView)
+        <div class="ark-ro-job-focus__identity">
+            <a href="{{ $jobUrl }}" class="ark-ro-job-focus__back">{{ $concern->summary }}</a>
+            <span>RO #{{ $repairOrder->repair_order_id }}</span>
+        </div>
+        <h2 class="ark-ro-job-focus__title">Complete job</h2>
+        <p class="ark-ro-job-focus__meta">
+            <strong>{{ $concern->summary }}</strong>
+            <span class="badge bg-azure-lt">{{ $progressLabel }}</span>
+        </p>
+        <p class="text-secondary">{{ $repairOrder->customer?->name }}@if ($vehicleLabel !== '') · {{ $vehicleLabel }}@endif</p>
+
+        <section class="card mb-3" data-job-complete-work>
+            <div class="card-header">
+                <h3 class="card-title">Work performed</h3>
+            </div>
+            <div class="card-body">
+                <p class="mb-0">{{ filled($concern->verified_findings) ? $concern->verified_findings : $concern->summary }}</p>
+            </div>
+        </section>
+
+        <section class="card mb-3" data-job-complete-photos>
+            <div class="card-header">
+                <h3 class="card-title">Inspection photos</h3>
+                <div class="card-actions">{{ $recordedFindingCount }}</div>
+            </div>
+            <div class="card-body">
+                @if ($recordedFindings->isNotEmpty())
+                    <div class="ark-ro-job-focus__photos">
+                        @foreach ($recordedFindings as $finding)
+                            @if (filled($finding['first_photo_url'] ?? null))
+                                <img src="{{ $finding['first_photo_url'] }}" alt="{{ $finding['label'] }}" width="96" height="72">
+                            @endif
+                        @endforeach
+                    </div>
+                @else
+                    <p class="text-secondary mb-2">No recorded inspection photos yet.</p>
+                @endif
+                <a href="{{ route('operations.repair-orders.inspection.show', [$repairOrder, 'return_to' => 'job', 'concern_id' => $concern->id]) }}" class="btn btn-sm">Open inspection</a>
+            </div>
+        </section>
+
+        <section class="card mb-3" data-job-complete-verification>
+            <div class="card-header">
+                <h3 class="card-title">Verification</h3>
+            </div>
+            <div class="list-group list-group-flush">
+                <div class="list-group-item">Job progress: {{ $progressLabel }}</div>
+                <div class="list-group-item">{{ $inspectionCoverage['posture_label'] ?? 'Inspection' }}</div>
+                <div class="list-group-item">{{ $recordedFindingCount }} recorded {{ $recordedFindingCount === 1 ? 'finding' : 'findings' }}</div>
+                <a class="list-group-item list-group-item-action" href="{{ $jobUrl }}#recommendation" data-job-complete-recommendation>Add recommendation</a>
+            </div>
+        </section>
+
+        <p class="text-secondary">RO #{{ $repairOrder->repair_order_id }} will stay open.</p>
+        @if (! $repairOrder->isTerminal() && (auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersManage->value) || auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::ProductionAccess->value)) && $concern->productionStatus() !== \App\Ark\Operations\RepairOrders\ScopeProductionStatus::Completed)
+            <form method="post" action="{{ route('operations.repair-orders.concerns.production-status', [$repairOrder, $concern]) }}" class="ark-ro-job-focus__complete" data-job-complete-confirm>
+                @csrf
+                @method('PATCH')
+                <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
+                <input type="hidden" name="return_to" value="job">
+                <button type="submit" name="production_status" value="completed" class="btn btn-primary">Confirm completion</button>
+                <a href="{{ $jobUrl }}" class="btn">Cancel</a>
+            </form>
+        @endif
+    @else
+        <div class="ark-ro-job-focus__identity">
+            <a href="{{ route('operations.repair-orders.show', $repairOrder) }}" class="ark-ro-job-focus__back">RO #{{ $repairOrder->repair_order_id }}</a>
+        </div>
+        <div class="ark-ro-job-focus__heading">
+            <h2 class="ark-ro-job-focus__title">{{ $concern->summary }}</h2>
+            <span class="badge bg-secondary-lt">{{ $statusLabel }}</span>
+        </div>
+        <p class="ark-ro-job-focus__meta">
+            {{ $repairOrder->customer?->name }}
+            @if ($vehicleLabel !== '')
+                · {{ $vehicleLabel }}
+            @endif
+        </p>
+        <p class="text-secondary">
+            {{ $progressLabel }}
+            @if ($repairOrder->assignedTechnician)
+                · {{ $repairOrder->assignedTechnician->name }}
+            @endif
+        </p>
+
+        <section class="card mb-3">
+            <div class="card-header">
+                <h3 class="card-title">Job details</h3>
+                @if ($canEdit && ! $editing)
+                    <div class="card-actions">
+                        <a href="{{ route('operations.repair-orders.jobs.show', [$repairOrder, $concern, 'edit' => 1]) }}" class="btn btn-sm">Edit</a>
+                    </div>
+                @endif
+            </div>
+            <div class="card-body">
+                <p class="mb-2">{{ filled($concern->customer_states) ? $concern->customer_states : $concern->summary }}</p>
+                @if ($canUseTimeClock)
+                    <a href="{{ route('operations.time-clock.index') }}" class="btn btn-sm">Time Clock</a>
+                @endif
+            </div>
+        </section>
+
+        <section class="card mb-3">
+            <div class="card-header">
+                <h3 class="card-title">Labor</h3>
+                <div class="card-actions fw-bold">{{ $money($laborCents) }}</div>
+            </div>
+            <div class="list-group list-group-flush">
+                @forelse ($laborLines as $line)
+                    <div class="list-group-item">
+                        <div class="d-flex justify-content-between gap-3">
+                            <div>
+                                <div>{{ $line->description }}</div>
+                                <div class="small text-secondary">{{ rtrim(rtrim(number_format((float) $line->quantity, 2), '0'), '.') }} hrs × {{ $money((int) $line->unit_price_cents) }}/hr</div>
+                            </div>
+                            <div>{{ $money((int) $line->total_cents) }}</div>
+                        </div>
+                    </div>
+                @empty
+                    <div class="list-group-item text-secondary">No labor lines on this job.</div>
+                @endforelse
+            </div>
+        </section>
+
+        <section class="card mb-3">
+            <div class="card-header">
+                <h3 class="card-title">Parts</h3>
+                <div class="card-actions fw-bold">{{ $money($partsCents) }}</div>
+            </div>
+            <div class="list-group list-group-flush">
+                @forelse ($partLines as $line)
+                    <div class="list-group-item d-flex justify-content-between gap-3">
+                        <div>
+                            <div>{{ $line->description }}</div>
+                            <div class="small text-secondary">{{ rtrim(rtrim(number_format((float) $line->quantity, 2), '0'), '.') }} × {{ $money((int) $line->unit_price_cents) }}</div>
+                        </div>
+                        <div>{{ $money((int) $line->total_cents) }}</div>
+                    </div>
+                @empty
+                    <div class="list-group-item text-secondary">No part lines on this job.</div>
+                @endforelse
+                <div class="list-group-item d-flex justify-content-between fw-bold">
+                    <span>Approved subtotal</span>
+                    <span>{{ $money($approvedTotals->subtotalBeforeTaxCents()) }}</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="card mb-3">
+            <div class="card-header">
+                <h3 class="card-title">Linked inspection</h3>
+            </div>
+            <a class="card-body d-flex gap-3 align-items-start text-reset text-decoration-none" href="{{ route('operations.repair-orders.inspection.show', [$repairOrder, 'return_to' => 'job', 'concern_id' => $concern->id]) }}">
+                @if (filled($linkedFinding['first_photo_url'] ?? null))
+                    <img src="{{ $linkedFinding['first_photo_url'] }}" alt="{{ $linkedFinding['label'] }}" width="72" height="72" style="object-fit: cover;" class="rounded">
+                @endif
+                <div>
+                    @if ($linkedFinding)
+                        <div class="fw-medium">{{ $linkedFinding['label'] }}@if (filled($linkedFinding['measurement'])) · {{ $linkedFinding['measurement'] }}@endif</div>
+                        <div class="small text-secondary">
+                            {{ $linkedFinding['photo_count'] ?? 0 }} {{ ($linkedFinding['photo_count'] ?? 0) === 1 ? 'photo' : 'photos' }}
+                            @if (! empty($linkedFinding['has_video']))
+                                · video
+                            @endif
+                        </div>
+                    @else
+                        <div class="text-secondary">No recorded findings yet.</div>
+                    @endif
+                </div>
+            </a>
+        </section>
+
+        <section class="card mb-3">
+            <div class="card-header">
+                <h3 class="card-title">Technician notes</h3>
+                @if ($canEdit)
+                    <div class="card-actions">
+                        <a href="{{ $jobUrl }}#job-note-description" class="btn btn-sm">Add note</a>
+                    </div>
+                @endif
+            </div>
+            <div class="list-group list-group-flush">
+                @forelse ($noteLines as $line)
+                    <div class="list-group-item">{{ $line->description }}</div>
+                @empty
+                    <div class="list-group-item text-secondary">No technician notes on this job.</div>
+                @endforelse
+            </div>
+        </section>
+
+        @if (! $repairOrder->isTerminal() && (auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersManage->value) || auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::ProductionAccess->value)) && $concern->productionStatus() !== \App\Ark\Operations\RepairOrders\ScopeProductionStatus::Completed)
+            <a href="{{ route('operations.repair-orders.jobs.show', [$repairOrder, $concern, 'complete' => 1]) }}" class="btn btn-primary w-100 ark-ro-job-focus__complete-link" data-job-open-complete>Complete job</a>
+        @endif
+    @endif
+</div>

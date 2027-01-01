@@ -1637,6 +1637,85 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
     display: none;
 }
 
+.ark-ro-job-focus {
+    display: none;
+}
+
+.ark-ro-job-focus__identity {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.5rem;
+    color: var(--ark-primary);
+    font-weight: 650;
+}
+
+.ark-ro-job-focus__back {
+    color: inherit;
+    text-decoration: none;
+}
+
+.ark-ro-job-focus__heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.ark-ro-job-focus__title {
+    margin: 0;
+    font-size: 1.45rem;
+    font-weight: 750;
+}
+
+.ark-ro-job-focus__meta {
+    margin: 0.35rem 0 0.15rem;
+}
+
+.ark-ro-job-focus__photos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+}
+
+.ark-ro-job-focus__complete,
+.ark-ro-job-focus__complete-link {
+    display: flex;
+    gap: 0.5rem;
+}
+
+@media (max-width: 767.98px) {
+    .ark-ro-job-focus {
+        display: block;
+        padding-bottom: 5.5rem;
+    }
+
+    .ark-ro-job > :not(.ark-ro-job-focus) {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+    }
+
+    body:has([data-ro-job]) .ark-page-context__heading {
+        display: none;
+    }
+}
+
+[data-job-complete-view] .ark-ro-job-focus {
+    display: block;
+}
+
+[data-job-complete-view] > :not(.ark-ro-job-focus) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+}
+
 .ark-ro-workspace-header {
     display: flex;
     flex-direction: column;
