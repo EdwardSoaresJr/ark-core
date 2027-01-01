@@ -112,7 +112,7 @@
                     data-job-board-layout-option="cards"
                     aria-pressed="{{ $cardsActive ? 'true' : 'false' }}"
                     @if ($cardsActive) aria-current="true" @endif
-                >Cards</button>
+                >Board</button>
             </div>
             <div
                 class="small text-danger d-none"

@@ -107,7 +107,10 @@
             <a href="{{ $builderUrl }}" class="text-decoration-none" data-job-board-row-status data-job-card-status>
                 <x-tabler.status-badge :tone="$statusTone">{{ $statusLabel }}</x-tabler.status-badge>
             </a>
-            <span class="small text-secondary text-truncate" data-job-board-row-technician>
+            <span class="ark-job-board-card-assignee small text-secondary text-truncate" data-job-board-row-technician>
+                @if ($techInitials)
+                    <span class="ark-job-board-card-assignee__avatar" aria-hidden="true">{{ $techInitials }}</span>
+                @endif
                 {{ filled($row->technicianName) ? $row->technicianName : 'Unassigned' }}
             </span>
         </div>

@@ -4296,13 +4296,69 @@ body:is(.ops-deposit-modal-open, :has(.ops-review-rail--payment-open)) .ark-topb
     }
 }
 
-.ark-job-board-phone-head,
 .ark-job-board-phone-filters,
 .ark-job-board-phone-card,
 .ark-job-board-phone-group__toggle,
 .ark-job-board-phone-group__dot,
 .ark-job-board-phone-more {
     display: none;
+}
+
+.ark-job-board-phone-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.1rem 0 0.35rem;
+}
+
+.ark-job-board-phone-head__shop {
+    margin: 0;
+    color: var(--ark-primary, #00747c);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.ark-job-board-phone-head__title {
+    margin: 0.1rem 0 0;
+    color: var(--ark-ink, #111827);
+    font-size: 1.625rem;
+    line-height: 1.15;
+    font-weight: 700;
+}
+
+.ark-job-board-phone-head__create {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 2.25rem;
+    white-space: nowrap;
+}
+
+body:has([data-job-board]) .ark-page-context {
+    display: none;
+}
+
+.ark-job-board-card-assignee {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-width: 0;
+}
+
+.ark-job-board-card-assignee__avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    border-radius: 999px;
+    background: #dbeafe;
+    color: #1e3a8a;
+    font-size: 0.65rem;
+    font-weight: 700;
 }
 
 @media (max-width: 767.98px) {
