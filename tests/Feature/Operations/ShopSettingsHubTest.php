@@ -15,6 +15,7 @@ test('shop settings landing shows searchable groups and keeps existing destinati
         ->assertOk()
         ->assertSee('data-settings-hub', false)
         ->assertSee('Search shop settings...')
+        ->assertSee('Shop settings')
         ->assertSee('Shop setup')
         ->assertSee('Business details')
         ->assertSee('Hours &amp; holidays', false)

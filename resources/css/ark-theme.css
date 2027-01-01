@@ -4997,6 +4997,30 @@ body:has([data-ark-scoreboard]) [data-scoreboard-productivity] {
     margin-bottom: 0.65rem !important;
 }
 
+body:has([data-settings-hub]) .ark-page-context__heading {
+    display: none;
+}
+
+.ark-settings-hub__header {
+    margin: 0 0 0.75rem;
+}
+
+.ark-settings-hub__shop {
+    margin: 0;
+    color: var(--ark-primary);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.ark-settings-hub__title-page {
+    margin: 0;
+    font-size: 1.55rem;
+    font-weight: 750;
+    line-height: 1.15;
+}
+
 .ark-settings-hub__search {
     margin: 0 0 1rem;
 }
@@ -5016,6 +5040,9 @@ body:has([data-ark-scoreboard]) [data-scoreboard-productivity] {
 .ark-settings-hub__group--orange { border-top-color: #c2410c; }
 
 .ark-settings-hub__title {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
     margin: 0;
     font-size: 1.15rem;
     font-weight: 700;
@@ -5054,6 +5081,47 @@ body:has([data-ark-scoreboard]) [data-scoreboard-productivity] {
     display: flex;
     flex-wrap: wrap;
     gap: 0.45rem;
+}
+
+@media (min-width: 992px) {
+    body:has([data-settings-hub]) .ark-page-context {
+        display: none;
+    }
+
+    .ark-settings-hub__header {
+        margin-bottom: 0.45rem;
+    }
+
+    .ark-settings-hub__title-page {
+        font-size: 1.35rem;
+    }
+
+    .ark-settings-hub__search {
+        margin-bottom: 0.55rem;
+    }
+
+    .ark-settings-hub__groups {
+        gap: 0.55rem;
+    }
+
+    .ark-settings-hub__group .card-body,
+    [data-settings-hub-more] .card-body {
+        padding-top: 0.55rem;
+        padding-bottom: 0.55rem;
+    }
+
+    .ark-settings-hub__detail {
+        margin-bottom: 0.4rem;
+    }
+
+    .ark-settings-hub__item {
+        padding-top: 0.35rem;
+        padding-bottom: 0.35rem;
+    }
+
+    [data-settings-hub-more] {
+        margin-top: 0.55rem !important;
+    }
 }
 
 @media (max-width: 767.98px) {
