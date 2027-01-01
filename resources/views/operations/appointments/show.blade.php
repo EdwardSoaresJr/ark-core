@@ -30,8 +30,8 @@
     <x-tabler.page
         layout="focused"
         :breadcrumbs="[['label' => 'Schedule', 'url' => route('operations.appointments.index')]]"
-        :subtitle="$appointment->displayName()"
-        :title="$visitOpen ? 'Start service visit' : 'Appointment details'"
+        :subtitle="$visitOpen ? $appointment->displayName() : 'Appointment details'"
+        :title="$visitOpen ? 'Start service visit' : $appointment->displayName()"
         actions-label="Appointment Navigation"
     >
         <x-slot:actions>
