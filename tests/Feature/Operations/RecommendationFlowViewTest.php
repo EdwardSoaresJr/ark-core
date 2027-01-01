@@ -40,6 +40,8 @@ test('recommendation flow screens reuse existing records without contacting the 
 
     expect($addHtml)
         ->toContain('data-recommendation-add')
+        ->toContain('data-recommendation-add-back')
+        ->toContain('Complete job')
         ->toContain('Add recommendation')
         ->toContain('From this inspection')
         ->toContain('Other options')

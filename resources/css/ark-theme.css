@@ -1799,7 +1799,60 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
     padding-bottom: 0.25rem;
 }
 
+.ark-ro-recommendation-add__back {
+    display: none;
+}
+
+.ark-ro-recommendation-add__title {
+    display: none;
+}
+
+.ark-ro-recommendation-add__option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
 @media (max-width: 767.98px) {
+    body:has([data-recommendation-add]) .ark-page-context {
+        display: none;
+    }
+
+    .ark-ro-recommendation-add__back {
+        display: inline-flex;
+        margin-bottom: 0.15rem;
+        color: var(--ark-primary, #00747c);
+        font-weight: 650;
+        text-decoration: none;
+    }
+
+    .ark-ro-recommendation-add__title {
+        display: block;
+        margin: 0 0 0.15rem;
+        font-size: 1.2rem;
+    }
+
+    [data-recommendation-add] p {
+        margin-bottom: 0.15rem;
+    }
+
+    [data-recommendation-add] .card {
+        margin-bottom: 0.4rem !important;
+    }
+
+    [data-recommendation-add] .card-header,
+    [data-recommendation-add] .card-body,
+    [data-recommendation-add] .list-group-item {
+        padding-top: 0.4rem;
+        padding-bottom: 0.4rem;
+    }
+
+    [data-recommendation-add] h2.h3 {
+        margin-bottom: 0.3rem !important;
+        font-size: 1rem;
+    }
+
     [data-recommendation-add] #recommendation-canned:not([data-recommendation-canned-open]),
     [data-recommendation-add] #recommendation-custom,
     [data-recommendation-add] #recommendation-deferred,
@@ -3017,38 +3070,44 @@ body:has([data-inspection-dock]) [data-inspection-finding-fab] {
     }
 
     [data-inspection-surface="standard"] [data-inspection-point] {
-        padding: 0.45rem 0.55rem !important;
+        padding: 0.32rem 0.5rem !important;
     }
 
     [data-inspection-surface="standard"] [data-inspection-point] h4 {
-        font-size: 0.95rem;
+        font-size: 0.9rem;
     }
 
     [data-inspection-surface="standard"] [data-inspection-point] .mb-2 {
-        margin-bottom: 0.28rem !important;
+        margin-bottom: 0.18rem !important;
     }
 
     [data-inspection-surface="standard"] .ark-inspection-conditions {
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 0.28rem;
+        gap: 0.22rem;
     }
 
     [data-inspection-surface="standard"] .ark-inspection-conditions .btn {
-        min-height: 2.15rem;
-        padding: 0.22rem 0.2rem;
-        font-size: 0.82rem;
+        min-height: 2rem;
+        padding: 0.18rem 0.2rem;
+        font-size: 0.8rem;
     }
 
     [data-inspection-surface="standard"] [data-inspection-point] .form-label {
-        margin-bottom: 0.12rem !important;
-        font-size: 0.75rem;
+        margin-bottom: 0.08rem !important;
+        font-size: 0.72rem;
     }
 
     [data-inspection-surface="standard"] [data-inspection-point] .form-control,
     [data-inspection-surface="standard"] [data-inspection-point] .input-group-text {
-        min-height: 2rem;
-        padding: 0.2rem 0.4rem;
-        font-size: 0.82rem;
+        min-height: 1.8rem;
+        padding: 0.15rem 0.35rem;
+        font-size: 0.8rem;
+    }
+
+    [data-inspection-surface="standard"] [data-inspection-point] .row.g-2 {
+        --tblr-gutter-y: 0.28rem;
+        --tblr-gutter-x: 0.35rem;
+        margin-top: 0.15rem !important;
     }
 
     .ark-inspection-workflow__back {

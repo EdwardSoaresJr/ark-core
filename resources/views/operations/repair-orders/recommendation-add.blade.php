@@ -9,6 +9,8 @@
         </x-slot:actions>
 
         <div class="ark-ro-flow" data-recommendation-add>
+            <a href="{{ $completeUrl }}" class="ark-ro-recommendation-add__back" data-recommendation-add-back>Complete job</a>
+            <h2 class="ark-ro-recommendation-add__title">Add recommendation</h2>
             <p class="text-secondary">{{ $repairOrder->customer?->name }}@if ($vehicleLabel !== '') · {{ $vehicleLabel }}@endif</p>
             <p class="text-secondary">RO #{{ $repairOrder->repair_order_id }} · {{ $concern->summary }}</p>
 
@@ -49,19 +51,28 @@
             <h2 class="h3 mb-2">Other options</h2>
             <section class="card mb-3" data-recommendation-other>
                 <div class="list-group list-group-flush">
-                    <a href="{{ route('operations.repair-orders.inspection.show', [$repairOrder, 'return_to' => 'job', 'concern_id' => $concern->id]) }}" class="list-group-item list-group-item-action" data-recommendation-new-finding>
-                        <div class="fw-medium">New finding</div>
-                        <div class="small text-secondary">Describe what you found</div>
+                    <a href="{{ route('operations.repair-orders.inspection.show', [$repairOrder, 'return_to' => 'job', 'concern_id' => $concern->id]) }}" class="list-group-item list-group-item-action ark-ro-recommendation-add__option" data-recommendation-new-finding>
+                        <div>
+                            <div class="fw-medium">New finding</div>
+                            <div class="small text-secondary">Describe what you found</div>
+                        </div>
+                        <span aria-hidden="true">›</span>
                     </a>
                     @if ($canEdit)
-                        <a href="#recommendation-canned" class="list-group-item list-group-item-action" data-recommendation-canned-link>
-                            <div class="fw-medium">Canned job</div>
-                            <div class="small text-secondary">Start with a saved service</div>
+                        <a href="#recommendation-canned" class="list-group-item list-group-item-action ark-ro-recommendation-add__option" data-recommendation-canned-link>
+                            <div>
+                                <div class="fw-medium">Canned job</div>
+                                <div class="small text-secondary">Start with a saved service</div>
+                            </div>
+                            <span aria-hidden="true">›</span>
                         </a>
                     @endif
-                    <a href="#recommendation-deferred" class="list-group-item list-group-item-action" data-recommendation-deferred-link>
-                        <div class="fw-medium">Deferred work</div>
-                        <div class="small text-secondary">Review previous recommendations</div>
+                    <a href="#recommendation-deferred" class="list-group-item list-group-item-action ark-ro-recommendation-add__option" data-recommendation-deferred-link>
+                        <div>
+                            <div class="fw-medium">Deferred work</div>
+                            <div class="small text-secondary">Review previous recommendations</div>
+                        </div>
+                        <span aria-hidden="true">›</span>
                     </a>
                 </div>
             </section>
