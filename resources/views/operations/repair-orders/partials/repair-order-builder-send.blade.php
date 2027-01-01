@@ -125,7 +125,7 @@
                         </span>
                         <span aria-hidden="true">›</span>
                     </a>
-                    <div class="small text-secondary mt-2">Secure review link included. Internal notes stay private.</div>
+                    <div class="small text-secondary mt-2">Secure review link included.</div>
                 </div>
             </div>
 
@@ -144,6 +144,8 @@
                     </div>
                 </div>
             </div>
+
+            <p class="small text-secondary mb-2" data-send-estimate-private>Internal notes stay private.</p>
 
             @unless ($canShare)
                 <div class="alert alert-warning">Add estimate lines before sharing a portal link.</div>
