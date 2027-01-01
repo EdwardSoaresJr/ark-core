@@ -31,7 +31,7 @@
 @endphp
 
 <x-operations.app title="Stations &amp; Phones" ui="tabler">
-    <x-tabler.page layout="focused" title="Stations & Phones" :subtitle="$subtitle">
+    <x-tabler.page layout="focused" title="Phone System" pretitle="Stations & Phones" :subtitle="$subtitle">
         @if ($phoneProvisioningAvailable)
         <x-slot:actions>
             <span class="status {{ $postureStatus }}" data-shop-comms-posture="{{ $shop['voice_posture'] }}">
@@ -63,7 +63,30 @@
             </p>
         @endif
 
-        <div class="d-flex flex-column gap-3">
+        <div class="d-flex flex-column gap-3" data-shop-extensions>
+            <div class="btn-list" aria-label="Phone system sections">
+                <span class="btn btn-sm">Overview</span>
+                <span class="btn btn-sm btn-primary">Extensions</span>
+            </div>
+            @php
+                $extensionRows = collect($shop['workstations'] ?? []);
+                $readyCount = $extensionRows->filter(fn ($station) => $station->isReady)->count();
+                $needsDeviceCount = $extensionRows->filter(fn ($station) => $station->deviceCount === 0)->count();
+            @endphp
+            <div class="row g-2" data-shop-extension-counts>
+                <div class="col-6 col-md-3">
+                    <div class="card"><div class="card-body"><div class="text-secondary">Total stations</div><div class="h2 mb-0">{{ $extensionRows->count() }}</div></div></div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="card"><div class="card-body"><div class="text-secondary">Ready</div><div class="h2 mb-0">{{ $readyCount }}</div></div></div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="card"><div class="card-body"><div class="text-secondary">Needs device</div><div class="h2 mb-0">{{ $needsDeviceCount }}</div></div></div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="card"><div class="card-body"><div class="text-secondary">On a call</div><div class="h2 mb-0">Not recorded</div></div></div>
+                </div>
+            </div>
             @if (! $phoneProvisioningAvailable)
                 <div class="alert alert-secondary" role="status">
                     Physical workstations stay in Core. Hosted phone devices, SIP provisioning, and call routing belong to ARK Shop.

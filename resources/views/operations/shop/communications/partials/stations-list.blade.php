@@ -12,45 +12,65 @@
 
 <section class="card" aria-labelledby="shop-comms-stations" data-shop-comms-stations>
     <div class="card-header">
-        <h2 class="card-title" id="shop-comms-stations">Stations</h2>
+        <h2 class="card-title" id="shop-comms-stations">Extensions</h2>
+        <div class="card-actions text-secondary">{{ $shop['workstation_count'] ?? 0 }}</div>
     </div>
 
     @error('workstation')
         <div class="alert alert-danger m-2 mb-0" role="alert">{{ $message }}</div>
     @enderror
 
-    <div class="list-group list-group-flush">
-        @forelse ($shop['workstations'] as $station)
-            @php
-                $stationSummary = $station->currentOperatorLabel
-                    ? $station->currentOperatorLabel.($station->primaryDeviceName ? ' · '.$station->primaryDeviceName : '')
-                    : ($station->primaryDeviceName ?: 'No device attached');
-            @endphp
-            @if ($station->primaryDeviceId)
-                <a href="{{ route('operations.shop.devices.show', $station->primaryDeviceId) }}" class="list-group-item list-group-item-action">
-            @else
-                <div class="list-group-item">
-            @endif
-                <div class="d-flex align-items-center gap-3">
-                    <div class="flex-fill overflow-hidden">
-                        <div class="fw-bold text-truncate">{{ $station->name }}</div>
-                        <div class="small text-secondary text-truncate">{{ $stationSummary }}</div>
-                    </div>
-                    <span class="flex-shrink-0 small fw-bold text-uppercase {{ $statusText($station->stationStatusTone) }}">
-                        {{ $station->stationStatusLabel }}
-                    </span>
-                </div>
-            @if ($station->primaryDeviceId)
-                </a>
-            @else
-                </div>
-            @endif
-        @empty
-            <div class="list-group-item text-secondary">No stations yet.</div>
-        @endforelse
+    <div class="card-body border-bottom">
+        <label class="form-label" for="shop-extension-search">Search name or extension</label>
+        <input id="shop-extension-search" type="search" class="form-control" placeholder="Search name or extension" disabled>
+        <div class="small text-secondary mt-1">Extension search is not recorded on this page yet.</div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-vcenter card-table">
+            <thead>
+                <tr>
+                    <th>Ext.</th>
+                    <th>Name</th>
+                    <th>Status</th>
+                    <th>Device</th>
+                    <th>Ring group</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($shop['workstations'] as $station)
+                    @php
+                        $stationSummary = $station->currentOperatorLabel
+                            ? $station->currentOperatorLabel.($station->primaryDeviceName ? ' · '.$station->primaryDeviceName : '')
+                            : ($station->primaryDeviceName ?: 'No device attached');
+                    @endphp
+                    <tr>
+                        <td>{{ $station->extensionNumber ?: 'Extension not recorded' }}</td>
+                        <td>
+                            @if ($station->primaryDeviceId)
+                                <a href="{{ route('operations.shop.devices.show', $station->primaryDeviceId) }}">{{ $station->name }}</a>
+                            @else
+                                <div class="fw-bold">{{ $station->name }}</div>
+                            @endif
+                            <div class="small text-secondary">{{ $stationSummary }}</div>
+                        </td>
+                        <td class="{{ $statusText($station->stationStatusTone) }}">{{ $station->stationStatusLabel }}</td>
+                        <td>{{ $station->primaryDeviceName ?: 'No device attached' }}</td>
+                        <td>Ring group not recorded</td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="5" class="text-secondary">No stations yet.</td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+    <div class="card-body text-secondary">
+        Showing {{ $shop['workstation_count'] ?? 0 }} {{ ($shop['workstation_count'] ?? 0) === 1 ? 'station' : 'stations' }}.
+        Extension numbering not recorded.
     </div>
 
-    @if ($activeStep !== 'workstation')
+    @if ($activeStep !== 'workstation' || ($shop['workstation_count'] ?? 0) === 0)
         <details class="border-top">
             <summary class="card-body py-2 fw-medium">Add a Station</summary>
             <form method="POST" action="{{ route('operations.shop.workstations.store') }}" class="card-body pt-0">
