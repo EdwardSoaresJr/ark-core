@@ -139,9 +139,18 @@
                 </section>
 
                 <p class="text-secondary">Saving rechecks the technician, bay, and truck. A conflict leaves the booking unchanged. Assignment does not authorize repairs.</p>
+                @php
+                    $overlappingBayLabels = $usesBays
+                        ? collect($assignOptions['workstations'] ?? [])->filter(function (array $bay) use ($cards, $cardOverlaps): bool {
+                            return $cards->contains(fn (array $card): bool => (int) ($card['workstation_id'] ?? 0) === (int) $bay['id'] && $cardOverlaps($card));
+                        })->pluck('label')->values()
+                        : collect();
+                @endphp
                 <p class="mb-3" data-assign-conflicts>
                     @if ($currentBayConflict || $currentTruckConflict)
                         The current assignment overlaps another booking. Saving rechecks the booking.
+                    @elseif ($overlappingBayLabels->isNotEmpty())
+                        {{ $overlappingBayLabels->join(', ') }} {{ $overlappingBayLabels->count() === 1 ? 'overlaps' : 'overlap' }} another appointment on the current day board. Saving rechecks the booking.
                     @else
                         No scheduling conflicts on the current day board. Saving rechecks the booking.
                     @endif

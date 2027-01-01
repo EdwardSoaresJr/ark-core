@@ -265,3 +265,63 @@ test('hybrid phone schedule reports an empty day without claiming appointments a
         ->toContain('No appointments on this day')
         ->not->toContain('All appointments assigned');
 });
+
+test('assign appointment reports a recorded bay overlap instead of no scheduling conflicts', function (): void {
+    $advisor = User::factory()->create(['name' => 'Lane Advisor'])->assignRole(ArkRole::Advisor->value);
+    $bayOne = Workstation::query()->create([
+        'shop_settings_id' => ShopSettings::current()->id,
+        'name' => 'Bay 1',
+        'is_active' => true,
+        'accepts_scheduled_work' => true,
+    ]);
+    $bayTwo = Workstation::query()->create([
+        'shop_settings_id' => ShopSettings::current()->id,
+        'name' => 'Bay 2',
+        'is_active' => true,
+        'accepts_scheduled_work' => true,
+    ]);
+    $customer = Customer::query()->create([
+        'first_name' => 'Jordan',
+        'last_name' => 'Lee',
+        'phone' => '5550103112',
+    ]);
+    $vehicle = Vehicle::query()->create([
+        'customer_id' => $customer->id,
+        'year' => 2016,
+        'make' => 'Honda',
+        'model' => 'Odyssey',
+    ]);
+    $starts = ShopDisplayTimezone::parseLocal('2026-09-15 09:00')->utc();
+    $ends = ShopDisplayTimezone::parseLocal('2026-09-15 10:30')->utc();
+    $appointment = Appointment::query()->create([
+        'customer_id' => $customer->id,
+        'vehicle_id' => $vehicle->id,
+        'created_by_user_id' => $advisor->id,
+        'starts_at' => $starts,
+        'ends_at' => $ends,
+        'concern' => 'Front brakes',
+        'status' => AppointmentStatus::Scheduled,
+        'workstation_id' => $bayOne->id,
+    ]);
+    Appointment::query()->create([
+        'customer_id' => $customer->id,
+        'vehicle_id' => $vehicle->id,
+        'created_by_user_id' => $advisor->id,
+        'starts_at' => ShopDisplayTimezone::parseLocal('2026-09-15 10:00')->utc(),
+        'ends_at' => ShopDisplayTimezone::parseLocal('2026-09-15 11:30')->utc(),
+        'concern' => 'Alignment',
+        'status' => AppointmentStatus::Scheduled,
+        'workstation_id' => $bayTwo->id,
+    ]);
+
+    $html = $this->actingAs($advisor)
+        ->get(route('operations.appointments.assign.show', $appointment))
+        ->assertOk()
+        ->getContent();
+
+    expect($html)
+        ->toContain('Bay 2')
+        ->toContain('Overlap')
+        ->toContain('Bay 2 overlaps another appointment on the current day board')
+        ->not->toContain('No scheduling conflicts on the current day board');
+});
