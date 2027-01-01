@@ -13,7 +13,8 @@
             <x-tabler.page-action :href="\App\Ark\Operations\Workboard\ShopBoardReturn::url()" icon="arrow-left" label="Shop Board" />
         </x-slot:actions>
 
-        <div class="ark-ro-job" data-ro-job data-concern-id="{{ $concern->id }}">
+        <div class="ark-ro-job" data-ro-job data-concern-id="{{ $concern->id }}" @if (request()->boolean('complete')) data-job-complete-view @endif>
+            @include('operations.repair-orders.partials.job-phone-focus')
             <p class="text-secondary mb-3" data-job-identity>
                 {{ $repairOrder->customer?->name }}
                 @if ($vehicleLabel !== '')
@@ -780,7 +781,7 @@
                 </div>
             </div>
 
-            <div class="card mb-3" data-job-recommendation>
+            <div class="card mb-3" id="recommendation" data-job-recommendation>
                 <div class="card-header">
                     <h2 class="card-title">Recommendation</h2>
                     <div class="card-actions">{{ $recommendationWorkspace['open_count'] ?? 0 }} open</div>

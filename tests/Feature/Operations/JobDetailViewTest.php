@@ -1,0 +1,49 @@
+<?php
+
+use App\Ark\Runtime\Authorization\ArkRole;
+use App\Models\User;
+use Database\Seeders\ArkAuthorizationSeeder;
+use Database\Seeders\RepairOrderStatusCatalogSeeder;
+
+beforeEach(function (): void {
+    $this->seed(ArkAuthorizationSeeder::class);
+    $this->seed(RepairOrderStatusCatalogSeeder::class);
+});
+
+test('job detail keeps existing controls and opens a focused complete view', function (): void {
+    $advisor = User::factory()->create(['name' => 'Lane Advisor'])->assignRole(ArkRole::Advisor->value);
+    $repairOrder = repairOrderForEstimateWorkspace();
+    $concern = concernForEstimateWorkspace($repairOrder);
+
+    $html = $this->actingAs($advisor)
+        ->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern]))
+        ->assertOk()
+        ->getContent();
+
+    expect($html)
+        ->toContain('data-job-focus')
+        ->toContain('Job details')
+        ->toContain('Labor')
+        ->toContain('Parts')
+        ->toContain('Linked inspection')
+        ->toContain('Technician notes')
+        ->toContain('Approved subtotal')
+        ->toContain('data-job-labor')
+        ->toContain('data-job-parts')
+        ->toContain('data-job-complete-form')
+        ->toContain('Complete job');
+
+    $completeHtml = $this->actingAs($advisor)
+        ->get(route('operations.repair-orders.jobs.show', [$repairOrder, $concern, 'complete' => 1]))
+        ->assertOk()
+        ->getContent();
+
+    expect($completeHtml)
+        ->toContain('data-job-complete-view')
+        ->toContain('Complete job')
+        ->toContain('Work performed')
+        ->toContain('Verification')
+        ->toContain('will stay open')
+        ->toContain('Confirm completion')
+        ->toContain('data-job-complete-form');
+});
