@@ -611,6 +611,10 @@
                 @endif
             </div>
 
+            @if (! request()->boolean('complete') && ! $repairOrder->isTerminal() && (auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersManage->value) || auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::ProductionAccess->value)) && $concern->productionStatus() !== \App\Ark\Operations\RepairOrders\ScopeProductionStatus::Completed)
+                <a href="{{ route('operations.repair-orders.jobs.show', [$repairOrder, $concern, 'complete' => 1]) }}" class="btn btn-primary w-100 ark-ro-job-focus__complete-link ark-ro-job-phone-complete d-md-none" data-job-open-complete>Complete job</a>
+            @endif
+
             @if ($otherLines->isNotEmpty())
                 <div class="card mb-3" data-job-other-lines>
                     <div class="card-header">

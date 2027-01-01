@@ -27,6 +27,8 @@ test('job detail keeps existing controls and opens a focused complete view', fun
         ->toContain('Parts')
         ->toContain('Linked inspection')
         ->toContain('Technician notes')
+        ->toContain('data-job-phone-notes')
+        ->toContain('data-job-note-add')
         ->toContain('Approved subtotal')
         ->toContain('data-job-labor')
         ->toContain('data-job-parts')
