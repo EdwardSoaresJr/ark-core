@@ -4095,6 +4095,18 @@ body:has([data-inspection-dock]) [data-inspection-finding-fab] {
     margin-bottom: 0;
 }
 
+@media (min-width: 768px) {
+    [data-ro-builder-send-panel] .ark-ro-builder-drawer__footer {
+        position: sticky;
+        bottom: 0;
+        z-index: 1;
+        margin-top: 0.75rem;
+        padding: 0.75rem 0 0.25rem;
+        background: var(--ark-surface, #fff);
+        border-top: 1px solid rgb(15 23 42 / 0.08);
+    }
+}
+
 @media (max-width: 767.98px) {
     [data-ro-builder-send-panel] .ark-ro-builder-drawer__panel {
         width: 100%;

@@ -80,6 +80,8 @@ test('the shared foundation theme applies mockup tokens beyond the dashboard', f
         ->toContain('.ark-ro-preview__back {')
         ->toContain('[data-customer-preview] {')
         ->toContain('[data-ro-builder-send-panel] .ark-ro-builder-drawer__footer {')
+        ->toContain('[data-ro-builder-send-panel] .ark-ro-builder-drawer__footer {
+        position: sticky;')
         ->toContain('[data-ro-builder-send-panel] [data-send-estimate-totals] .card-body > .d-flex.mb-2,')
         ->toContain('[data-recommendation-finding] {')
         ->toContain('[data-inspection-surface="standard"] [data-inspection-point] .row.g-2 {')
