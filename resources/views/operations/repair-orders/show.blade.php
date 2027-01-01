@@ -702,6 +702,14 @@
                 'repairOrder' => $repairOrder,
                 'totals' => $totals,
             ])
+            @include('operations.repair-orders.partials.repair-order-builder-send', [
+                'repairOrder' => $repairOrder,
+                'totals' => $totals,
+            ])
+            @include('operations.repair-orders.partials.repair-order-builder-authorization', [
+                'repairOrder' => $repairOrder,
+                'totals' => $totals,
+            ])
         @endif
 
         @include('operations.repair-orders.partials.repair-order-workspace-header', [
