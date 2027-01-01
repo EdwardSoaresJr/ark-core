@@ -50,12 +50,13 @@
                     </div>
                     <div class="text-nowrap fw-semibold ark-money">{{ $totals->format($totals->concernSubtotalCents($builderConcern->id)) }}</div>
                 </div>
-                @if (filled($builderConcern->customer_states))
-                    <div class="ark-ro-builder-job__concern">
-                        <div class="small text-secondary">Customer concern</div>
-                        <div>{{ $builderConcern->customer_states }}</div>
-                    </div>
-                @endif
+                @php
+                    $builderConcernText = trim((string) ($builderConcern->customer_states ?: $repairOrder->visit_reason));
+                @endphp
+                <div class="ark-ro-builder-job__concern">
+                    <div class="small text-secondary">Customer concern</div>
+                    <div>{{ $builderConcernText !== '' ? $builderConcernText : 'Not recorded yet.' }}</div>
+                </div>
                 @if ($builderLines->isNotEmpty())
                     <div class="table-responsive">
                         <table class="table table-sm mb-0 ark-ro-builder-job__lines">
