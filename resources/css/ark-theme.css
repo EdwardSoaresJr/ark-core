@@ -5135,7 +5135,7 @@ body:has([data-ark-vehicle]) .ark-page-context__heading {
 .ark-scoreboard-chart {
     display: block;
     width: 100%;
-    height: 5.75rem;
+    height: 12rem;
     color: var(--ark-primary);
 }
 

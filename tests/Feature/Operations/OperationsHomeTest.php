@@ -8,6 +8,11 @@ use App\Ark\Operations\Vehicles\Vehicle;
 use App\Ark\Operations\Telephony\CallSession;
 use App\Ark\Operations\Telephony\CallSessionDirection;
 use App\Ark\Operations\Telephony\CallSessionStatus;
+use App\Ark\Operations\Appointments\Appointment;
+use App\Ark\Operations\Appointments\AppointmentStatus;
+use App\Ark\Operations\Settings\ShopDisplayTimezone;
+use App\Ark\Operations\Settings\ShopSettings;
+use App\Ark\Operations\Workstations\Workstation;
 use App\Ark\Operations\Workstations\WorkstationPresence;
 use Database\Seeders\ArkAuthorizationSeeder;
 use Database\Seeders\RepairOrderStatusCatalogSeeder;
@@ -112,4 +117,32 @@ test('advisor home board shows waiting approval repair orders with estimate tota
         ->assertSee('RO #'.$repairOrder->repair_order_id, false)
         ->assertSee('Triage Surface', false)
         ->assertSee('$988', false);
+});
+
+test('shop board summary records bay occupancy from linked active appointments', function () {
+    $repairOrder = repairOrderForCommunication(RepairOrderStatus::InProgress, 'Bay Occupied');
+    $bay = Workstation::query()->create([
+        'shop_settings_id' => ShopSettings::current()->id,
+        'name' => 'Bay 1',
+        'is_active' => true,
+        'accepts_scheduled_work' => true,
+    ]);
+    Appointment::query()->create([
+        'customer_id' => $repairOrder->customer_id,
+        'vehicle_id' => $repairOrder->vehicle_id,
+        'repair_order_id' => $repairOrder->id,
+        'workstation_id' => $bay->id,
+        'created_by_user_id' => actingAsLearnCurrentAdvisor()->id,
+        'advisor_user_id' => actingAsLearnCurrentAdvisor()->id,
+        'starts_at' => ShopDisplayTimezone::parseLocal('2026-08-24 09:00')->utc(),
+        'ends_at' => ShopDisplayTimezone::parseLocal('2026-08-24 10:00')->utc(),
+        'concern' => 'Front brakes',
+        'status' => AppointmentStatus::Scheduled,
+    ]);
+
+    $this->actingAs(actingAsLearnCurrentAdvisor())
+        ->get(route('operations.index'))
+        ->assertOk()
+        ->assertSee('Bay occupancy: 1 of 1', false)
+        ->assertDontSee('Bay occupancy not recorded', false);
 });

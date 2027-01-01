@@ -34,16 +34,27 @@
         @php
             $performance = $snapshot['performance'];
             $series = $performance['series'] ?? [];
-            $maxCumulative = max(1, (int) collect($series)->max('cumulative_cents'));
+            $maxCumulative = max(100, (int) collect($series)->max('cumulative_cents'));
             $chartWidth = 640;
-            $chartHeight = 180;
+            $chartHeight = 220;
+            $chartPadLeft = 58;
+            $chartPadRight = 10;
+            $chartPadTop = 10;
+            $chartPadBottom = 12;
+            $plotWidth = $chartWidth - $chartPadLeft - $chartPadRight;
+            $plotHeight = $chartHeight - $chartPadTop - $chartPadBottom;
             $pointCount = max(1, count($series) - 1);
-            $chartPoints = collect($series)->values()->map(function (array $point, int $index) use ($chartWidth, $chartHeight, $pointCount, $maxCumulative): string {
-                $x = $pointCount === 0 ? 0 : ($index / $pointCount) * $chartWidth;
-                $y = $chartHeight - (((int) $point['cumulative_cents'] / $maxCumulative) * ($chartHeight - 12)) - 6;
+            $chartMoney = fn (int $cents): string => \Brick\Money\Money::ofMinor($cents, 'USD')->formatTo('en_US');
+            $chartY = function (int $cents) use ($chartPadTop, $plotHeight, $maxCumulative): float {
+                return $chartPadTop + $plotHeight - (($cents / $maxCumulative) * $plotHeight);
+            };
+            $chartPoints = collect($series)->values()->map(function (array $point, int $index) use ($chartPadLeft, $plotWidth, $pointCount, $chartY): string {
+                $x = $chartPadLeft + ($pointCount === 0 ? 0 : ($index / $pointCount) * $plotWidth);
+                $y = $chartY((int) $point['cumulative_cents']);
 
                 return round($x, 1).','.round($y, 1);
             })->implode(' ');
+            $chartTicks = [0, (int) round($maxCumulative / 2), $maxCumulative];
         @endphp
 
         <p class="subheader mb-2">{{ $snapshot['period']['label'] }} business performance</p>
@@ -104,8 +115,13 @@
                         @if ($series === [])
                             <p class="text-secondary mb-0">No posted sales in this period.</p>
                         @else
-                            <svg class="ark-scoreboard-chart" viewBox="0 0 {{ $chartWidth }} {{ $chartHeight }}" role="img" aria-label="Cumulative posted sales">
-                                <polygon fill="currentColor" fill-opacity="0.16" points="0,{{ $chartHeight }} {{ $chartPoints }} {{ $chartWidth }},{{ $chartHeight }}"></polygon>
+                            <svg class="ark-scoreboard-chart" viewBox="0 0 {{ $chartWidth }} {{ $chartHeight }}" role="img" aria-label="Cumulative posted sales from {{ $chartMoney(0) }} to {{ $chartMoney($maxCumulative) }}">
+                                @foreach ($chartTicks as $tick)
+                                    @php $tickY = $chartY($tick); @endphp
+                                    <line x1="{{ $chartPadLeft }}" y1="{{ round($tickY, 1) }}" x2="{{ $chartWidth - $chartPadRight }}" y2="{{ round($tickY, 1) }}" stroke="currentColor" stroke-opacity="0.18"></line>
+                                    <text x="{{ $chartPadLeft - 6 }}" y="{{ round($tickY + 4, 1) }}" text-anchor="end" fill="currentColor" fill-opacity="0.72" font-size="11">{{ $chartMoney($tick) }}</text>
+                                @endforeach
+                                <polygon fill="currentColor" fill-opacity="0.16" points="{{ $chartPadLeft }},{{ $chartY(0) }} {{ $chartPoints }} {{ $chartPadLeft + $plotWidth }},{{ $chartY(0) }}"></polygon>
                                 <polyline fill="none" stroke="currentColor" stroke-width="3" points="{{ $chartPoints }}"></polyline>
                             </svg>
                             <div class="d-flex justify-content-between small text-secondary mt-2">

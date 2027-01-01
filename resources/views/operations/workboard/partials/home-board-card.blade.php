@@ -40,11 +40,11 @@
     $statusValue = $repairOrder->status instanceof \BackedEnum
         ? $repairOrder->status->value
         : (string) ($repairOrder->status?->value ?? $repairOrder->status);
-    $notifyCustomer = $statusValue === \App\Ark\Operations\RepairOrders\RepairOrderStatus::ReadyPickup->value
-        && filled($surface->textCustomerUrl);
+    $notifyCustomer = $statusValue === \App\Ark\Operations\RepairOrders\RepairOrderStatus::ReadyPickup->value;
+    $desktopNotifyUrl = $notifyCustomer ? $card->href : null;
     $phoneActionUrl = $followUp
         ? ($surface->customerHubUrl ?: $builderUrl)
-        : ($notifyCustomer ? $surface->textCustomerUrl : null);
+        : ($notifyCustomer && filled($surface->textCustomerUrl) ? $surface->textCustomerUrl : ($notifyCustomer ? $card->href : null));
     $phoneActionLabel = $followUp ? 'Follow up' : ($notifyCustomer ? 'Notify customer' : null);
 @endphp
 
@@ -122,7 +122,9 @@
         </div>
 
         <div class="ark-job-board-card-band ark-job-board-card-band--next" data-job-board-row-attention data-attention="{{ $surface->attention }}">
-            @if ($nextPresentation['kind'] === 'action')
+            @if ($desktopNotifyUrl)
+                <a href="{{ $desktopNotifyUrl }}" class="btn btn-outline-success btn-sm" data-job-board-notify-customer>Notify customer</a>
+            @elseif ($nextPresentation['kind'] === 'action')
                 <span
                     class="ark-job-board-card-next text-body"
                     data-job-board-card-next
