@@ -4096,14 +4096,57 @@ body:has([data-inspection-dock]) [data-inspection-finding-fab] {
 }
 
 @media (min-width: 768px) {
+    [data-ro-builder-send-panel] .ark-ro-builder-drawer__header {
+        order: 1;
+        margin-bottom: 0.65rem;
+    }
+
+    [data-ro-builder-send-panel] [data-send-estimate-totals] { order: 2; }
+    [data-ro-builder-send-panel] [data-send-estimate-to] { order: 3; }
+    [data-ro-builder-send-panel] [data-send-estimate-options] { order: 4; }
+    [data-ro-builder-send-panel] [data-send-estimate-deposit] { order: 5; }
+    [data-ro-builder-send-panel] [data-send-estimate-message] { order: 6; }
+
     [data-ro-builder-send-panel] .ark-ro-builder-drawer__footer {
+        order: 7;
         position: sticky;
         bottom: 0;
         z-index: 1;
-        margin-top: 0.75rem;
-        padding: 0.75rem 0 0.25rem;
+        margin-top: 0.5rem;
+        padding: 0.65rem 0 0.25rem;
         background: var(--ark-surface, #fff);
         border-top: 1px solid rgb(15 23 42 / 0.08);
+    }
+
+    [data-ro-builder-send-panel] [data-send-estimate-included] { order: 8; }
+    [data-ro-builder-send-panel] [data-send-estimate-private] { order: 9; }
+    [data-ro-builder-send-panel] [data-ro-builder-send-existing] { order: 10; }
+    [data-ro-builder-send-panel] .alert { order: 11; }
+
+    [data-ro-builder-send-panel] .card {
+        margin-bottom: 0.55rem !important;
+    }
+
+    [data-ro-builder-send-panel] [data-send-estimate-options],
+    [data-ro-builder-send-panel] [data-send-estimate-deposit] {
+        margin-bottom: 0.55rem !important;
+    }
+
+    [data-ro-builder-send-panel] [data-send-estimate-to] .card-header,
+    [data-ro-builder-send-panel] [data-send-estimate-message] .card-header {
+        padding-top: 0.4rem;
+        padding-bottom: 0.4rem;
+    }
+
+    [data-ro-builder-send-panel] [data-send-estimate-to] .card-body,
+    [data-ro-builder-send-panel] [data-send-estimate-totals] .card-body,
+    [data-ro-builder-send-panel] [data-send-estimate-message] .card-body {
+        padding-top: 0.55rem;
+        padding-bottom: 0.55rem;
+    }
+
+    [data-ro-builder-send-panel] [data-send-estimate-message] textarea {
+        min-height: 3.4rem;
     }
 }
 
