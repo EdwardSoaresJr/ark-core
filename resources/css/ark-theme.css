@@ -2055,6 +2055,13 @@ body:has([data-inspection-dock]) [data-inspection-finding-fab] {
     margin-bottom: 0;
 }
 
+.ark-ro-builder-drawer__tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
 .ark-ro-builder-header {
     display: flex;
     flex-direction: column;

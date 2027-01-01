@@ -41,6 +41,10 @@ class RepairOrderConcernStoreController
                         ->with('status', 'Saved');
                 }
 
+                if (RepairOrderBuilderReturn::wants($request)) {
+                    return RepairOrderBuilderReturn::redirect($repairOrder);
+                }
+
                 return redirect()
                     ->route('operations.repair-orders.show', $repairOrder)
                     ->withFragment('concern-'.$existing->id)
@@ -61,7 +65,7 @@ class RepairOrderConcernStoreController
             'recommendation' => ['nullable', 'string'],
             'recommendation_intent' => ['nullable', Rule::enum(RecommendationIntent::class)],
             WorksheetMutationIdempotency::FIELD => ['nullable', 'string', 'max:80'],
-            'return_to' => ['nullable', 'in:job'],
+            'return_to' => ['nullable', 'in:job,builder'],
         ]);
 
         $observedSummary = RepairOrderFreeText::normalize($data['observed_summary'] ?? $data['summary']);
@@ -139,6 +143,10 @@ class RepairOrderConcernStoreController
             return redirect()
                 ->route('operations.repair-orders.jobs.show', [$repairOrder, $concern])
                 ->with('status', 'Saved');
+        }
+
+        if ($returnTo === 'builder') {
+            return RepairOrderBuilderReturn::redirect($repairOrder);
         }
 
         return redirect()

@@ -65,6 +65,16 @@ test('the repair order workspace opens the estimate builder without dropping exi
         ->toContain('data-ro-builder-total')
         ->toContain('Payers')
         ->toContain('Manage payers')
+        ->toContain('data-ro-builder-drawers')
+        ->toContain('data-ro-builder-add-drawer')
+        ->toContain('Canned jobs')
+        ->toContain('Custom job')
+        ->toContain('Inspection findings')
+        ->toContain('Select parts')
+        ->toContain('Updating this line will not place an order.')
+        ->toContain('Edit labor')
+        ->toContain('Pricing and discounts')
+        ->toContain('Order profitability')
         ->toContain('Estimate')
         ->toContain('Inspection')
         ->toContain('Parts')
@@ -91,4 +101,42 @@ test('the estimate builder keeps add job and canned jobs on the existing workspa
         ->assertSee('data-ro-builder-canned', false)
         ->assertSee('data-workspace-modal-trigger="saved-work"', false)
         ->assertSee('data-workspace-add-work-chooser', false);
+});
+
+test('the estimate builder add job drawer returns a custom job to the builder', function (): void {
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $repairOrder = repairOrderForEstimateWorkspace();
+
+    $this->actingAs($advisor)
+        ->post(route('operations.repair-orders.concerns.store', $repairOrder), [
+            'summary' => 'Cabin air filter',
+            'customer_states' => 'Musty air from the vents',
+            'opened_estimate_version' => $repairOrder->estimate_version,
+            'return_to' => 'builder',
+        ])
+        ->assertRedirect(route('operations.repair-orders.show', ['repairOrder' => $repairOrder, 'view' => 'builder']));
+
+    $this->actingAs($advisor)
+        ->get(route('operations.repair-orders.show', ['repairOrder' => $repairOrder, 'view' => 'builder']))
+        ->assertOk()
+        ->assertSee('Cabin air filter');
+});
+
+test('the estimate builder hides part cost from staff without financial access', function (): void {
+    $technician = User::factory()->create()->assignRole(ArkRole::Technician->value);
+    $repairOrder = repairOrderForEstimateWorkspace();
+    concernForEstimateWorkspace($repairOrder);
+
+    $response = $this->actingAs($technician)
+        ->get(route('operations.repair-orders.show', ['repairOrder' => $repairOrder, 'view' => 'builder']));
+
+    if ($response->status() === 403) {
+        $response->assertForbidden();
+
+        return;
+    }
+
+    $response->assertOk()
+        ->assertDontSee('name="part_cost"', false)
+        ->assertDontSee('data-ro-builder-profit-drawer', false);
 });

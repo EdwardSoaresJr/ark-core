@@ -35,8 +35,8 @@
     </dl>
     <div class="card-footer d-flex flex-column gap-2">
         @if ($canSeeProfit)
-            <a href="{{ $pricingUrl }}" class="btn btn-sm" data-ro-builder-pricing>Pricing &amp; discounts</a>
-            <a href="{{ $pricingUrl }}" class="btn btn-sm" data-ro-builder-profit>View profitability</a>
+            <button type="button" class="btn btn-sm" data-ro-builder-pricing onclick="window.dispatchEvent(new CustomEvent('ark-ro-builder-open', { detail: { panel: 'pricing' } }))">Pricing &amp; discounts</button>
+            <button type="button" class="btn btn-sm" data-ro-builder-profit onclick="window.dispatchEvent(new CustomEvent('ark-ro-builder-open', { detail: { panel: 'profit' } }))">View profitability</button>
         @endif
     </div>
 </div>
@@ -56,6 +56,6 @@
         <p class="small text-secondary mt-2 mb-0">Coverage, responsibility, and payments stay on the existing repair order. Saving a payer does not approve work or post a payment.</p>
     </div>
     <div class="card-footer">
-        <a href="{{ route('operations.repair-orders.show', $repairOrder) }}" class="btn btn-sm" data-ro-builder-manage-payers>Manage payers</a>
+        <button type="button" class="btn btn-sm" data-ro-builder-manage-payers onclick="window.dispatchEvent(new CustomEvent('ark-ro-builder-open', { detail: { panel: 'payers' } }))">Manage payers</button>
     </div>
 </div>
