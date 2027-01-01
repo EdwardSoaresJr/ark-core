@@ -133,7 +133,10 @@ test('recommendation flow screens reuse existing records without contacting the 
     expect($previewHtml)
         ->toContain('data-customer-preview')
         ->toContain('Customer preview')
+        ->toContain('Preview')
         ->toContain('Return to edit')
+        ->toContain('Continue to send')
+        ->toContain('Additional total')
         ->toContain('Private notes, cost, and margin stay off this screen')
         ->not->toContain('Internal only');
 
