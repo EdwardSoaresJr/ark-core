@@ -76,6 +76,7 @@ final class ShopOperatingScoreboard
             'sales' => $this->salesPanel($current),
             'production' => $this->productionPanel($current, $period['from'], $period['to']),
             'parts' => $this->partsPanel($current, $period['from'], $period['to'], $targets),
+            'performance' => $this->performancePanel($current, $period, $targets),
         ];
     }
 
@@ -603,6 +604,86 @@ final class ShopOperatingScoreboard
                 'sales_label' => $this->money($bucket['sales_cents']),
             ], $buckets),
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $current
+     * @param  array{key: string, label: string, from: Carbon, to: Carbon}  $period
+     * @param  array<string, mixed>  $targets
+     * @return array<string, mixed>
+     */
+    private function performancePanel(array $current, array $period, array $targets): array
+    {
+        $postedCount = (int) $current['posted_count'];
+        $postedSales = (int) $current['posted_sales_cents'];
+        $averageRo = $postedCount > 0 ? (int) round($postedSales / $postedCount) : null;
+        $aroTarget = isset($targets['aro_target_cents']) ? (int) $targets['aro_target_cents'] : null;
+        $series = $this->postedSalesSeries($period['from'], $period['to']);
+        $goalCents = null;
+        $remainingDays = $this->remainingPeriodDays($period['to']);
+        $technicians = $this->technicianHours($period['from'], $period['to']);
+        $billedHours = array_sum(array_map(fn (array $row): float => (float) $row['hours'], $technicians));
+
+        return [
+            'posted_sales_label' => $this->money($postedSales),
+            'posted_sales_cents' => $postedSales,
+            'gross_profit_label' => $current['parts_margin_complete'] ? $this->money((int) $current['parts_gp_cents']) : 'Incomplete',
+            'gross_profit_hint' => $current['parts_margin_complete']
+                ? (($current['parts_margin_percent'] !== null ? $current['parts_margin_percent'].'% parts margin' : 'Parts margin n/a'))
+                : $this->money((int) $current['parts_missing_cost_cents']).' parts sales have no cost',
+            'average_ro_label' => $averageRo !== null ? $this->money($averageRo) : 'n/a',
+            'average_ro_hint' => $postedCount.' posted '.($postedCount === 1 ? 'RO' : 'ROs'),
+            'average_ro_target_label' => $aroTarget !== null ? 'Target '.$this->money($aroTarget) : null,
+            'close_ratio_label' => $current['dollar_close_percent'] !== null ? number_format((float) $current['dollar_close_percent'], 1).'%' : 'n/a',
+            'close_ratio_hint' => $this->money((int) $current['presented_cents']).' presented',
+            'series' => $series,
+            'goal_cents' => $goalCents,
+            'goal_label' => $goalCents !== null ? $this->money($goalCents) : null,
+            'goal_remaining_label' => null,
+            'goal_percent' => null,
+            'remaining_days' => $remainingDays,
+            'technicians' => $technicians,
+            'billed_hours_label' => number_format($billedHours, 2),
+        ];
+    }
+
+    /**
+     * @return list<array{date: string, label: string, sales_cents: int, cumulative_cents: int}>
+     */
+    private function postedSalesSeries(Carbon $from, Carbon $to): array
+    {
+        $timezone = OperationalReportDateScope::displayTimezone();
+        $cursor = $from->copy()->timezone($timezone)->startOfDay();
+        $end = $to->copy()->timezone($timezone)->startOfDay();
+        $series = [];
+        $cumulative = 0;
+        while ($cursor->lte($end)) {
+            $key = $cursor->toDateString();
+            [$dayFrom, $dayTo] = OperationalReportDateScope::resolveRange($key, $key);
+            $sales = OperationalReportTotals::postedInvoiceFigures($dayFrom, $dayTo)['sales_cents'];
+            $cumulative += $sales;
+            $series[] = [
+                'date' => $key,
+                'label' => $cursor->format('M j'),
+                'sales_cents' => $sales,
+                'cumulative_cents' => $cumulative,
+            ];
+            $cursor->addDay();
+        }
+
+        return $series;
+    }
+
+    private function remainingPeriodDays(Carbon $to): int
+    {
+        $now = OperationalReportDateScope::shopNow()->startOfDay();
+        $end = $to->copy()->timezone(OperationalReportDateScope::displayTimezone())->startOfDay();
+
+        if ($end->lt($now)) {
+            return 0;
+        }
+
+        return (int) $now->diffInDays($end);
     }
 
     /**

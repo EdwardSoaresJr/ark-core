@@ -30,6 +30,157 @@
         <div class="text-secondary small">Updated {{ $snapshot['generated_at'] }}</div>
     </div>
 
+    @if ($access['financial'] && isset($snapshot['performance']))
+        @php
+            $performance = $snapshot['performance'];
+            $series = $performance['series'] ?? [];
+            $maxCumulative = max(1, (int) collect($series)->max('cumulative_cents'));
+            $chartWidth = 640;
+            $chartHeight = 180;
+            $pointCount = max(1, count($series) - 1);
+            $chartPoints = collect($series)->values()->map(function (array $point, int $index) use ($chartWidth, $chartHeight, $pointCount, $maxCumulative): string {
+                $x = $pointCount === 0 ? 0 : ($index / $pointCount) * $chartWidth;
+                $y = $chartHeight - (((int) $point['cumulative_cents'] / $maxCumulative) * ($chartHeight - 12)) - 6;
+
+                return round($x, 1).','.round($y, 1);
+            })->implode(' ');
+        @endphp
+
+        <p class="subheader mb-2">{{ $snapshot['period']['label'] }} business performance</p>
+        <div class="row row-cards mb-3" data-scoreboard-performance>
+            <div class="col-12 col-sm-6 col-xl-3">
+                <article class="card card-sm h-100">
+                    <div class="card-status-top bg-azure"></div>
+                    <div class="card-body">
+                        <div class="subheader">Posted sales</div>
+                        <div class="h1 mb-0 mt-1">{{ $performance['posted_sales_label'] }}</div>
+                    </div>
+                </article>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+                <article class="card card-sm h-100">
+                    <div class="card-status-top bg-orange"></div>
+                    <div class="card-body">
+                        <div class="subheader">Gross profit</div>
+                        <div class="h1 mb-0 mt-1">{{ $performance['gross_profit_label'] }}</div>
+                        <div class="small text-secondary mt-2">{{ $performance['gross_profit_hint'] }}</div>
+                    </div>
+                </article>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+                <article class="card card-sm h-100">
+                    <div class="card-status-top bg-teal"></div>
+                    <div class="card-body">
+                        <div class="subheader">Average RO</div>
+                        <div class="h1 mb-0 mt-1">{{ $performance['average_ro_label'] }}</div>
+                        <div class="small text-secondary mt-2">
+                            {{ $performance['average_ro_hint'] }}
+                            @if ($performance['average_ro_target_label'])
+                                · {{ $performance['average_ro_target_label'] }}
+                            @endif
+                        </div>
+                    </div>
+                </article>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+                <article class="card card-sm h-100">
+                    <div class="card-status-top bg-green"></div>
+                    <div class="card-body">
+                        <div class="subheader">Close ratio</div>
+                        <div class="h1 mb-0 mt-1">{{ $performance['close_ratio_label'] }}</div>
+                        <div class="small text-secondary mt-2">{{ $performance['close_ratio_hint'] }}</div>
+                    </div>
+                </article>
+            </div>
+        </div>
+
+        <div class="row row-cards mb-3">
+            <div class="col-12 col-xl-8">
+                <section class="card h-100" data-scoreboard-sales-chart>
+                    <div class="card-header">
+                        <h3 class="card-title">Sales vs goal</h3>
+                    </div>
+                    <div class="card-body">
+                        @if ($series === [])
+                            <p class="text-secondary mb-0">No posted sales in this period.</p>
+                        @else
+                            <svg class="ark-scoreboard-chart" viewBox="0 0 {{ $chartWidth }} {{ $chartHeight }}" role="img" aria-label="Cumulative posted sales">
+                                <polyline fill="none" stroke="currentColor" stroke-width="3" points="{{ $chartPoints }}"></polyline>
+                            </svg>
+                            <div class="d-flex justify-content-between small text-secondary mt-2">
+                                <span>{{ $series[0]['label'] }}</span>
+                                <span>{{ $series[array_key_last($series)]['label'] }} · {{ $performance['posted_sales_label'] }}</span>
+                            </div>
+                        @endif
+                        @if ($performance['goal_label'] === null)
+                            <p class="small text-secondary mb-0 mt-2">No monthly sales goal is set. Posted sales still use the existing posted-invoice definition.</p>
+                        @endif
+                    </div>
+                </section>
+            </div>
+            <div class="col-12 col-xl-4">
+                <section class="card h-100" data-scoreboard-goal>
+                    <div class="card-header">
+                        <h3 class="card-title">Period goal</h3>
+                    </div>
+                    <div class="card-body">
+                        @if ($performance['goal_label'])
+                            <div class="h1 mb-1">{{ $performance['goal_percent'] }}%</div>
+                            <div class="small text-secondary">{{ $performance['goal_remaining_label'] }} to go</div>
+                        @else
+                            <div class="h1 mb-1">{{ $performance['posted_sales_label'] }}</div>
+                            <div class="small text-secondary">Posted sales this period</div>
+                            <div class="small text-secondary mt-2">{{ $performance['remaining_days'] }} days left in this period</div>
+                        @endif
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <section class="card mb-3" data-scoreboard-productivity>
+            <div class="card-header">
+                <h3 class="card-title">Technician productivity</h3>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-vcenter card-table">
+                    <thead>
+                        <tr>
+                            <th>Technician</th>
+                            <th>Available hours</th>
+                            <th>Billed hours</th>
+                            <th>Labor</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($performance['technicians'] as $technician)
+                            <tr>
+                                <td>{{ $technician['name'] }}</td>
+                                <td class="text-secondary">n/a</td>
+                                <td>{{ $technician['hours'] }}</td>
+                                <td>{{ $technician['labor'] }}</td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="4" class="text-secondary">No posted labor assigned in this period.</td>
+                            </tr>
+                        @endforelse
+                        @if ($performance['technicians'] !== [])
+                            <tr>
+                                <td class="fw-bold">Total</td>
+                                <td class="text-secondary">n/a</td>
+                                <td class="fw-bold">{{ $performance['billed_hours_label'] }}</td>
+                                <td></td>
+                            </tr>
+                        @endif
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-body pt-0">
+                <p class="small text-secondary mb-0">Available hours stay blank until time-clock totals are recorded. Productivity is billed hours on posted labor.</p>
+            </div>
+        </section>
+    @endif
+
     @if ($access['operational'] || $access['financial'])
         <div class="row row-cards mb-3" role="list" aria-label="Scoreboard KPIs">
             @foreach ($snapshot['kpis'] as $kpi)
