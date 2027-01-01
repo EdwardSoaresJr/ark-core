@@ -409,7 +409,11 @@ it('saves billing class and tax treatment from the job through the existing pric
         ->assertSee('Confirm vehicle release')
         ->assertSee('Open payment workspace')
         ->assertSee('Not confirmed')
-        ->assertSee('Mileage not recorded');
+        ->assertSee('Mileage not recorded')
+        ->assertSee('data-release-back', false)
+        ->assertSee('Back to RO #'.$repairOrder->repair_order_id)
+        ->assertSee('Not issued')
+        ->assertSee('Building Estimate');
 
 
     $this->patch(route('operations.repair-orders.concerns.billing-posture', [$repairOrder, $concern]), [

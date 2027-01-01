@@ -3794,6 +3794,10 @@ body:has([data-inspection-dock]) [data-inspection-finding-fab] {
     max-width: 40rem;
 }
 
+.ark-vehicle-release__back {
+    display: none;
+}
+
 .ark-vehicle-release .card-title {
     margin: 0;
 }
@@ -3814,6 +3818,13 @@ body:has([data-inspection-dock]) [data-inspection-finding-fab] {
     .ark-vehicle-release {
         gap: 0.25rem;
         padding-bottom: 12.5rem;
+    }
+
+    .ark-vehicle-release__back {
+        display: inline-flex;
+        color: var(--tblr-primary, #0f766e);
+        font-weight: 650;
+        text-decoration: none;
     }
 
     .ark-vehicle-release .card {
