@@ -198,7 +198,7 @@
             </a>
         </section>
 
-        <section class="card mb-3">
+        <section class="card mb-3" data-job-phone-notes>
             <div class="card-header">
                 <h3 class="card-title">Technician notes</h3>
                 @if ($canEdit)
@@ -215,9 +215,5 @@
                 @endforelse
             </div>
         </section>
-
-        @if (! $repairOrder->isTerminal() && (auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersManage->value) || auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::ProductionAccess->value)) && $concern->productionStatus() !== \App\Ark\Operations\RepairOrders\ScopeProductionStatus::Completed)
-            <a href="{{ route('operations.repair-orders.jobs.show', [$repairOrder, $concern, 'complete' => 1]) }}" class="btn btn-primary w-100 ark-ro-job-focus__complete-link" data-job-open-complete>Complete job</a>
-        @endif
     @endif
 </div>
