@@ -393,10 +393,22 @@ it('saves billing class and tax treatment from the job through the existing pric
         ->assertSee('data-job-financial-form', false)
         ->assertSee('Quality check')
         ->assertSee('Vehicle release')
+        ->assertSee('Quality control')
+        ->assertSee('Pickup checklist')
+        ->assertSee(route('operations.repair-orders.release.show', $repairOrder), false)
         ->assertSee('Customer preview')
         ->assertSee('Job profitability')
         ->assertSee('/portal-preview?', false)
         ->assertSee('return_to=job', false);
+
+    $this->get(route('operations.repair-orders.release.show', $repairOrder))
+        ->assertOk()
+        ->assertSee('Vehicle release')
+        ->assertSee('Quality control')
+        ->assertSee('Pickup checklist')
+        ->assertSee('Confirm vehicle release')
+        ->assertSee('Open payment workspace');
+
 
     $this->patch(route('operations.repair-orders.concerns.billing-posture', [$repairOrder, $concern]), [
         'billing_posture' => 'inherit',
