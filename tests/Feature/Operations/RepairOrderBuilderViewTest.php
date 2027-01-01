@@ -43,6 +43,8 @@ test('the repair order workspace opens the estimate builder without dropping exi
         ->toContain('Preview')
         ->toContain('Send estimate')
         ->toContain('Send via')
+        ->toContain('Included')
+        ->toContain('Internal notes stay private')
         ->toContain('Full preview')
         ->toContain('data-ro-builder-send-panel')
         ->toContain('data-ro-builder-authorization-panel')

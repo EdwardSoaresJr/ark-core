@@ -2270,6 +2270,24 @@ body:has([data-inspection-dock]) [data-inspection-finding-fab] {
         padding-bottom: 7.5rem;
     }
 
+    [data-ro-builder-send-panel] .ark-ro-builder-drawer__header { order: 1; }
+    [data-ro-builder-send-panel] [data-send-estimate-to] { order: 2; }
+    [data-ro-builder-send-panel] [data-send-estimate-message] { order: 3; }
+    [data-ro-builder-send-panel] [data-send-estimate-included] { order: 4; }
+    [data-ro-builder-send-panel] [data-send-estimate-totals] { order: 5; }
+    [data-ro-builder-send-panel] [data-send-estimate-options] { order: 6; }
+    [data-ro-builder-send-panel] [data-send-estimate-deposit] { order: 7; }
+    [data-ro-builder-send-panel] [data-ro-builder-send-existing] { order: 8; }
+    [data-ro-builder-send-panel] .alert { order: 9; }
+    [data-ro-builder-send-panel] .ark-ro-builder-drawer__footer {
+        order: 10;
+        position: sticky;
+        bottom: 4.75rem;
+        z-index: 2;
+        padding-top: 0.75rem;
+        background: var(--ark-surface, #fff);
+    }
+
     [data-ro-builder-send-panel] .ark-ro-builder-drawer__footer .btn {
         flex: 1 1 auto;
     }

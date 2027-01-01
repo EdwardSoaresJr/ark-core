@@ -11,6 +11,10 @@
     $builderUrl = route('operations.repair-orders.show', ['repairOrder' => $repairOrder, 'view' => 'builder']);
     $defaultMessage = 'Hi '.$customerName.', please review your estimate and select the work you would like us to complete.';
     $openSend = request()->query('panel') === 'send';
+    $inspectionPhotoCount = \App\Ark\Operations\Inspections\InspectionItem::query()
+        ->whereHas('inspection', fn ($query) => $query->where('repair_order_id', $repairOrder->id))
+        ->whereHas('photos')
+        ->count();
 @endphp
 @can(App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersManage->value)
     <div
@@ -40,7 +44,7 @@
                 <div>
                     <a href="{{ $previewUrl }}" class="small" data-ro-builder-send-preview>Preview</a>
                     <div class="small text-secondary">{{ $shopName }}</div>
-                    <h2 class="h2 mb-0" id="ro-builder-send-title">Send estimate</h2>
+                    <h2 class="h2 mb-0" id="ro-builder-send-title">Send estimate <span class="badge bg-secondary-lt">Draft</span></h2>
                     <div class="text-secondary">RO #{{ $repairOrder->repair_order_id }} · {{ $vehicleTitle }}</div>
                 </div>
                 <button type="button" class="btn btn-sm" x-on:click="close()" aria-label="Close send estimate">Close</button>
@@ -64,7 +68,7 @@
                 </div>
             </div>
 
-            <div class="card mb-3">
+            <div class="card mb-3" data-send-estimate-totals>
                 <div class="card-body">
                     <div class="d-flex justify-content-between gap-3 mb-2">
                         <div>
@@ -95,13 +99,13 @@
                 </div>
             </div>
 
-            <div class="mb-3">
+            <div class="mb-3" data-send-estimate-options>
                 <label class="form-label" for="ro-builder-send-approval">Approval</label>
                 <select id="ro-builder-send-approval" class="form-select" disabled>
                     <option>Approve individual jobs</option>
                 </select>
             </div>
-            <div class="mb-3">
+            <div class="mb-3" data-send-estimate-deposit>
                 <label class="form-label" for="ro-builder-send-deposit">Deposit</label>
                 <select id="ro-builder-send-deposit" class="form-select" disabled>
                     <option>No deposit requested</option>
@@ -122,6 +126,22 @@
                         <span aria-hidden="true">›</span>
                     </a>
                     <div class="small text-secondary mt-2">Secure review link included. Internal notes stay private.</div>
+                </div>
+            </div>
+
+            <div class="card mb-3" data-send-estimate-included>
+                <div class="card-header">
+                    <h3 class="card-title">Included</h3>
+                </div>
+                <div class="list-group list-group-flush">
+                    @forelse ($repairOrder->concerns->sortBy('position') as $includedConcern)
+                        <div class="list-group-item">{{ $includedConcern->summary }}</div>
+                    @empty
+                        <div class="list-group-item text-secondary">No estimate jobs yet.</div>
+                    @endforelse
+                    <div class="list-group-item">
+                        {{ $inspectionPhotoCount > 0 ? $inspectionPhotoCount.' inspection '.($inspectionPhotoCount === 1 ? 'photo' : 'photos') : 'No inspection photo recorded' }}
+                    </div>
                 </div>
             </div>
 
