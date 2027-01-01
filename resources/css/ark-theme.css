@@ -1759,6 +1759,27 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
         background: var(--tblr-body-bg, #f6f8fb);
     }
 
+    [data-job-approved] .ark-ro-approved-actions {
+        position: static;
+        padding: 0.25rem 0 0.5rem;
+        background: transparent;
+    }
+
+    [data-job-approved] .card-header,
+    [data-job-approved] .card-body,
+    [data-job-approved] .list-group-item {
+        padding-top: 0.55rem;
+        padding-bottom: 0.55rem;
+    }
+
+    [data-job-approved] > p {
+        margin-bottom: 0.45rem;
+    }
+
+    [data-job-approved] .card {
+        margin-bottom: 0.65rem;
+    }
+
     .ark-ro-verification-actions {
         position: static;
         padding: 0.25rem 0 0.5rem;
