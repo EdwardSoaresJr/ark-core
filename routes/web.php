@@ -266,6 +266,7 @@ use App\Ark\Operations\RepairOrders\RepairOrderOperationalSheetController;
 use App\Ark\Operations\RepairOrders\RepairOrderPaymentController;
 use App\Ark\Operations\RepairOrders\RepairOrderPostController;
 use App\Ark\Operations\RepairOrders\RepairOrderJobShowController;
+use App\Ark\Operations\RepairOrders\RepairOrderReleaseShowController;
 use App\Ark\Operations\RepairOrders\RepairOrderShowController;
 use App\Ark\Operations\RepairOrders\RepairOrderWorkspaceModalController;
 use App\Ark\Operations\RepairOrders\RepairOrderTaxProfileStoreController;
@@ -1482,6 +1483,10 @@ SurfaceRouting::appRoutes(function (): void {
         Route::get('/app/repair-orders/{repairOrder}/jobs/{concern}', RepairOrderJobShowController::class)
             ->middleware('permission:'.ArkCapability::RepairOrdersView->value)
             ->name('operations.repair-orders.jobs.show');
+
+        Route::get('/app/repair-orders/{repairOrder}/release', RepairOrderReleaseShowController::class)
+            ->middleware('permission:'.ArkCapability::RepairOrdersView->value)
+            ->name('operations.repair-orders.release.show');
 
         Route::get('/app/repair-orders/{repairOrder}/workspace-modal', RepairOrderWorkspaceModalController::class)
             ->middleware('permission:'.ArkCapability::RepairOrdersView->value)

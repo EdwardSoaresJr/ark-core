@@ -1880,6 +1880,17 @@ body:has([data-inspection-dock]) [data-inspection-finding-fab] {
     background: #fdecee;
 }
 
+.ark-vehicle-release {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    max-width: 40rem;
+}
+
+.ark-vehicle-release .card-title {
+    margin: 0;
+}
+
 .ark-ro-builder-drawer {
     position: fixed;
     inset: 0;

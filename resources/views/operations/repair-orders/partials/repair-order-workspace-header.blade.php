@@ -28,6 +28,7 @@
         </h1>
         <span class="badge bg-teal-lt" data-ro-workspace-status>{{ $repairOrder->statusDisplayLabel() }}</span>
         <a href="{{ route('operations.repair-orders.show', ['repairOrder' => $repairOrder, 'view' => 'builder']) }}" class="btn btn-sm" data-ro-open-builder>RO Builder</a>
+        <a href="{{ route('operations.repair-orders.release.show', $repairOrder) }}" class="btn btn-sm" data-ro-open-release>Vehicle release</a>
     </div>
 
     <div class="ark-ro-workspace-header__identity">

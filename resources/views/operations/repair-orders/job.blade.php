@@ -1063,18 +1063,81 @@
                 </div>
             </div>
 
-            <div class="card mb-3" data-job-release>
+            @php
+                $releaseJobs = $repairOrder->concerns->sortBy('position');
+                $releaseReadyCount = $releaseJobs->filter(fn ($releaseJob) => $releaseJob->productionStatus()->value === 'completed' || $releaseJob->disposition === \App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition::Approved)->count();
+                $invoicePaid = $balance->hasIssuedInvoice && $balance->balanceDueCents <= 0;
+            @endphp
+            <div class="card mb-3 ark-vehicle-release" data-job-release>
                 <div class="card-header">
-                    <h2 class="card-title">Vehicle release</h2>
-                </div>
-                <div class="list-group list-group-flush">
-                    <div class="list-group-item d-flex justify-content-between"><span>Quality status</span><span>{{ $repairOrder->statusDisplayLabel() }}</span></div>
-                    <div class="list-group-item d-flex justify-content-between"><span>Mileage out</span><span>{{ $repairOrder->mileage_out !== null ? number_format((int) $repairOrder->mileage_out) : 'Not entered' }}</span></div>
-                    <div class="list-group-item d-flex justify-content-between"><span>Invoice</span><span>{{ $balance->hasIssuedInvoice ? 'Issued' : 'Not issued' }}</span></div>
-                    <div class="list-group-item d-flex justify-content-between"><span>Balance due</span><span>{{ $money($balance->balanceDueCents) }}</span></div>
+                    <div>
+                        <h2 class="card-title mb-0">Vehicle release</h2>
+                        <div class="small text-secondary">{{ $repairOrder->statusDisplayLabel() }}</div>
+                    </div>
+                    <div class="card-actions">
+                        <a href="{{ route('operations.repair-orders.release.show', $repairOrder) }}" class="btn btn-sm" data-job-open-release>Open vehicle release</a>
+                        <a href="{{ route('operations.repair-orders.show', $repairOrder) }}" class="btn btn-sm">Back to RO #{{ $repairOrder->repair_order_id }}</a>
+                    </div>
                 </div>
                 <div class="card-body">
-                    <p class="text-secondary">Payment and repair-order closure stay separate. Record payment in closeout before releasing the vehicle.</p>
+                    <div class="ark-vehicle-release__identity mb-3" data-job-release-identity>
+                        <div class="fw-semibold">{{ $repairOrder->customer?->name ?? 'Customer' }}</div>
+                        <div class="text-secondary">
+                            {{ $vehicleLabel !== '' ? $vehicleLabel : 'Vehicle' }}
+                            · {{ $repairOrder->mileage_out !== null ? number_format((int) $repairOrder->mileage_out).' mi' : ($repairOrder->mileage_in !== null ? number_format((int) $repairOrder->mileage_in).' mi' : 'Mileage not recorded') }}
+                        </div>
+                    </div>
+
+                    <div class="card card-sm mb-3" data-job-release-quality>
+                        <div class="card-header">
+                            <h3 class="card-title">Quality control</h3>
+                            <div class="card-actions">{{ $releaseReadyCount }}/{{ $releaseJobs->count() }}</div>
+                        </div>
+                        <div class="list-group list-group-flush">
+                            @foreach ($releaseJobs as $releaseJob)
+                                <a href="{{ route('operations.repair-orders.jobs.show', [$repairOrder, $releaseJob]) }}" class="list-group-item list-group-item-action d-flex justify-content-between">
+                                    <span>{{ $releaseJob->summary }}</span>
+                                    <span class="small text-secondary">{{ $releaseJob->productionStatus()->label() }}</span>
+                                </a>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    <div class="card card-sm mb-3" data-job-release-invoice>
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between gap-3">
+                                <span>Invoice</span>
+                                <span>{{ $invoicePaid ? 'Paid' : ($balance->hasIssuedInvoice ? 'Issued' : 'Not issued') }}</span>
+                            </div>
+                            <div class="d-flex justify-content-between gap-3 mt-2">
+                                <span>Balance due</span>
+                                <span class="fw-semibold">{{ $money($balance->balanceDueCents) }}</span>
+                            </div>
+                            @if ($issuedInvoice)
+                                <a href="{{ route('operations.repair-orders.estimate-documents.pdf.show', [$repairOrder, $issuedInvoice]) }}" class="btn btn-sm mt-2">View receipt</a>
+                            @endif
+                        </div>
+                    </div>
+
+                    <div class="card card-sm mb-3" data-job-release-pickup>
+                        <div class="card-header">
+                            <h3 class="card-title">Pickup checklist</h3>
+                        </div>
+                        <div class="list-group list-group-flush">
+                            <div class="list-group-item">Customer identity confirmed</div>
+                            <div class="list-group-item">Repairs reviewed with {{ $repairOrder->customer?->first_name ?: 'the customer' }}</div>
+                        </div>
+                        <div class="card-body">
+                            <label class="form-label" for="job-release-picked-up-by">Picked up by</label>
+                            <input id="job-release-picked-up-by" class="form-control" value="{{ $repairOrder->customer?->name }}" readonly>
+                            <div class="small text-secondary mt-1">Advisor · {{ $advisorName ?? 'Unassigned' }}</div>
+                        </div>
+                    </div>
+
+                    <p class="text-secondary">Confirm after handing over the keys. Payment and repair-order closure stay separate. Record payment in closeout before releasing the vehicle.</p>
+                    @if ($repairOrder->mileage_out === null)
+                        <p class="text-secondary" data-job-mileage-out-required>Enter mileage out before quality check or vehicle release.</p>
+                    @endif
                     @if ($canCloseout && ! $repairOrder->isTerminal() && $closeVariants !== [])
                         <form method="post" action="{{ route('operations.repair-orders.lifecycle.update', $repairOrder) }}" data-job-release-form>
                             @csrf
@@ -1097,7 +1160,7 @@
                             </select>
                             <label class="form-label" for="job-lost-note">Lost reason note</label>
                             <input id="job-lost-note" name="lost_reason_note" class="form-control mb-2" maxlength="500">
-                            <button type="submit" class="btn btn-sm">Record release</button>
+                            <button type="submit" class="btn btn-primary w-100">Confirm vehicle release</button>
                         </form>
                     @endif
                 </div>
