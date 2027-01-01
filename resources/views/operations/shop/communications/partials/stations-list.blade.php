@@ -104,6 +104,37 @@
     @endif
 </section>
 
+<section class="card" data-shop-edit-extension>
+    <div class="card-header">
+        <h2 class="card-title">Edit extension</h2>
+    </div>
+    <div class="card-body">
+        @if (($shop['workstation_count'] ?? 0) === 0)
+            <p class="mb-2">No station is recorded, so the edit drawer cannot open.</p>
+        @else
+            <p class="mb-2">Station name and location stay on this page. Hosted extension details belong to ARK Shop.</p>
+        @endif
+        <dl class="datagrid mb-0">
+            <div class="datagrid-item">
+                <dt class="datagrid-title">Assigned employee</dt>
+                <dd class="datagrid-content">Assigned employee not recorded</dd>
+            </div>
+            <div class="datagrid-item">
+                <dt class="datagrid-title">Extension</dt>
+                <dd class="datagrid-content">Extension not recorded</dd>
+            </div>
+            <div class="datagrid-item">
+                <dt class="datagrid-title">Connected device</dt>
+                <dd class="datagrid-content">Connected device not recorded</dd>
+            </div>
+            <div class="datagrid-item">
+                <dt class="datagrid-title">Call settings</dt>
+                <dd class="datagrid-content">Call settings not recorded</dd>
+            </div>
+        </dl>
+    </div>
+</section>
+
 @if (($shop['workstation_count'] ?? 0) > 0)
     <details class="card" data-shop-comms-station-names>
         <summary class="card-header">
