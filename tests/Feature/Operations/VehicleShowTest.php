@@ -46,6 +46,7 @@ test('vehicle show uses the shared Tabler shell and identity', function () {
         ->assertSee('tab=history', false)
         ->assertSee('Deferred Work', false)
         ->assertSee('Latest Inspection', false)
+        ->assertSee('Mileage not recorded', false)
         ->assertSee('2.5i Premium', false)
         ->assertSee('vehicle:'.$vehicle->id, false);
 });

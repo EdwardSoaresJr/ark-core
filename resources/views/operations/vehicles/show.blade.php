@@ -90,6 +90,8 @@
                         @endif
                         @if ($latestMileage)
                             <span>{{ number_format($latestMileage) }} mi</span>
+                        @else
+                            <span>Mileage not recorded</span>
                         @endif
                         @if ($plateLabel !== '')
                             <span>{{ $plateLabel }}</span>
@@ -170,7 +172,7 @@
                                     </div>
                                     <dl class="row mb-0 small">
                                         <dt class="col-4 text-secondary">VIN</dt>
-                                        <dd class="col-8">{{ $vehicle->normalized_vin ?: ($vehicle->vin ?: '—') }}</dd>
+                                        <dd class="col-8">{{ $vehicle->normalized_vin ?: ($vehicle->vin ?: 'VIN not recorded') }}</dd>
                                         <dt class="col-4 text-secondary">Plate</dt>
                                         <dd class="col-8">
                                             {{ $vehicle->plate ?: '—' }}
@@ -185,7 +187,7 @@
                                         <dt class="col-4 text-secondary">Color</dt>
                                         <dd class="col-8">{{ $vehicle->color ?: '—' }}</dd>
                                         <dt class="col-4 text-secondary">Mileage</dt>
-                                        <dd class="col-8">{{ $latestMileage ? number_format($latestMileage).' mi' : '—' }}</dd>
+                                        <dd class="col-8">{{ $latestMileage ? number_format($latestMileage).' mi' : 'Mileage not recorded' }}</dd>
                                     </dl>
                                 </div>
                             </div>
