@@ -3186,6 +3186,73 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
     border-radius: var(--ark-radius);
 }
 
+@media (min-width: 992px) {
+    [data-ark-ro-workspace]:not([data-ro-builder]) .ark-ro-workspace-header {
+        gap: 0.35rem;
+        margin-bottom: 0.4rem;
+        padding: 0.45rem 0.7rem;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) .ark-ro-workspace-header__identity {
+        gap: 0.4rem;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) .ark-ro-workspace-header__customer,
+    [data-ark-ro-workspace]:not([data-ro-builder]) .ark-ro-workspace-header__vehicle,
+    [data-ark-ro-workspace]:not([data-ro-builder]) .ark-ro-workspace-header__people {
+        padding: 0.3rem 0.45rem;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) #ro-identity-band {
+        margin-bottom: 0.4rem !important;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) #estimate-total-panel,
+    [data-ark-ro-workspace]:not([data-ro-builder]) [data-ro-authorization-history],
+    [data-ark-ro-workspace]:not([data-ro-builder]) [data-ro-assigned-technician] {
+        margin-bottom: 0.4rem !important;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) #estimate-total-panel .card-body,
+    [data-ark-ro-workspace]:not([data-ro-builder]) [data-ro-authorization-history] .card-header,
+    [data-ark-ro-workspace]:not([data-ro-builder]) [data-ro-authorization-history] .list-group-item,
+    [data-ark-ro-workspace]:not([data-ro-builder]) [data-ro-authorization-history] .card-footer,
+    [data-ark-ro-workspace]:not([data-ro-builder]) [data-ro-assigned-technician] .card-header,
+    [data-ark-ro-workspace]:not([data-ro-builder]) [data-ro-assigned-technician] .card-body {
+        padding-top: 0.4rem;
+        padding-bottom: 0.4rem;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) #estimate-builder-rail {
+        padding-bottom: 4.5rem;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) .ark-ro-workspace-tabs .card-body,
+    [data-ark-ro-workspace]:not([data-ro-builder]) #estimate-total-panel .list-group-item {
+        padding-top: 0.35rem;
+        padding-bottom: 0.35rem;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) [data-identity-band-summary] {
+        padding-top: 0.3rem !important;
+        padding-bottom: 0.3rem !important;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) #estimate-total-panel .card-header {
+        padding-top: 0.3rem;
+        padding-bottom: 0.3rem;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) #estimate-total-panel .py-1 {
+        padding-top: 0.08rem !important;
+        padding-bottom: 0.08rem !important;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) .ark-ro-workspace-header__title {
+        font-size: 1.25rem;
+    }
+}
+
 [data-ark-ro-workspace] .ark-ro-workspace-tabs .nav-link {
     font-weight: 650;
 }
