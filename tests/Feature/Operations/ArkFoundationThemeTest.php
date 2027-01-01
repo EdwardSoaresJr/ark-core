@@ -43,6 +43,7 @@ test('the shared foundation theme applies mockup tokens beyond the dashboard', f
         ->toContain('[data-ark-foundation] .ark-loading {')
         ->toContain('[data-ark-foundation] .ark-field {')
         ->toContain('body:has(.ark-shop-dashboard) #stancl-setup-prompt {')
+        ->toContain('.ark-vehicle-release__confirm {')
         ->not->toContain('[data-ro-open-release] {
         display: none;');
 });

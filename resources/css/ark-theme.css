@@ -2549,10 +2549,110 @@ body:has([data-inspection-dock]) [data-inspection-finding-fab] {
 }
 
 @media (max-width: 767.98px) {
-    .ark-vehicle-release [data-release-confirm] .btn-primary {
-        position: sticky;
-        bottom: 4.75rem;
-        z-index: 3;
+    body:has([data-vehicle-release]) .ark-page-context {
+        margin-bottom: 0.2rem;
+    }
+
+    body:has([data-vehicle-release]) .ark-page-context__heading {
+        min-height: 0;
+    }
+
+    .ark-vehicle-release {
+        gap: 0.3rem;
+        padding-bottom: 8.75rem;
+    }
+
+    .ark-vehicle-release .card {
+        margin-bottom: 0 !important;
+    }
+
+    .ark-vehicle-release .card-header,
+    .ark-vehicle-release .card-body,
+    .ark-vehicle-release .list-group-item {
+        padding-top: 0.45rem;
+        padding-bottom: 0.45rem;
+    }
+
+    .ark-vehicle-release__invoice-body {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.35rem 0.6rem;
+    }
+
+    .ark-vehicle-release__invoice-body .d-flex {
+        flex: 1 1 auto;
+        min-width: 8.5rem;
+    }
+
+    .ark-vehicle-release [data-release-invoice] .mt-2,
+    .ark-vehicle-release [data-release-invoice] .btn {
+        margin-top: 0 !important;
+    }
+
+    .ark-vehicle-release__picked-up {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 0.2rem 0.55rem;
+        align-items: center;
+    }
+
+    .ark-vehicle-release__picked-up .form-label {
+        margin-bottom: 0;
+    }
+
+    .ark-vehicle-release__picked-up .form-control {
+        min-height: 2.15rem;
+        padding-top: 0.3rem;
+        padding-bottom: 0.3rem;
+    }
+
+    .ark-vehicle-release__picked-up .small {
+        grid-column: 1 / -1;
+        margin-top: 0 !important;
+    }
+
+    .ark-vehicle-release [data-release-mileage] p {
+        margin-bottom: 0.35rem;
+        font-size: 0.8rem;
+        line-height: 1.25;
+    }
+
+    .ark-vehicle-release__mileage-form {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.4rem;
+        align-items: end;
+    }
+
+    .ark-vehicle-release__mileage-form .form-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+    }
+
+    .ark-vehicle-release__mileage-form .form-control {
+        margin-bottom: 0 !important;
+        min-height: 2.35rem;
+    }
+
+    .ark-vehicle-release [data-release-mileage],
+    .ark-vehicle-release [data-release-confirm] {
+        scroll-margin-bottom: 8.75rem;
+    }
+
+    .ark-vehicle-release__confirm {
+        position: fixed;
+        right: 0;
+        bottom: var(--ark-phone-bar-offset, 3.65rem);
+        left: 0;
+        z-index: 1000;
+        padding: 0.35rem 0.75rem 0.4rem;
+        background: var(--ark-canvas, #eaf2fc);
+        box-shadow: 0 -10px 18px rgb(234 242 252 / 0.96);
     }
 }
 

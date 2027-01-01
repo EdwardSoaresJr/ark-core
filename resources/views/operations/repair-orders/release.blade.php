@@ -65,11 +65,13 @@
             <div class="card mb-3" data-release-invoice>
                 <div class="card-header">
                     <h2 class="card-title">Invoice</h2>
-                    <div class="card-actions"><span class="badge {{ $invoicePaid ? 'bg-green-lt' : 'bg-secondary-lt' }}">{{ $invoicePaid ? 'Paid' : ($balance->hasIssuedInvoice ? 'Issued' : 'Not issued') }}</span></div>
+                    <div class="card-actions d-flex align-items-center gap-2">
+                        <span class="badge {{ $invoicePaid ? 'bg-green-lt' : 'bg-secondary-lt' }}">{{ $invoicePaid ? 'Paid' : ($balance->hasIssuedInvoice ? 'Issued' : 'Not issued') }}</span>
+                    </div>
                 </div>
-                <div class="card-body">
+                <div class="card-body ark-vehicle-release__invoice-body">
                     @if ($canSeeFinancials)
-                        <div class="d-flex justify-content-between gap-3 mt-2">
+                        <div class="d-flex justify-content-between gap-3">
                             <span>Balance due</span>
                             <span class="fw-semibold">{{ $money($balance->balanceDueCents) }}</span>
                         </div>
@@ -77,7 +79,7 @@
                     @if ($issuedInvoice)
                         <a href="{{ route('operations.repair-orders.estimate-documents.pdf.show', [$repairOrder, $issuedInvoice]) }}" class="btn btn-sm mt-2">View receipt</a>
                     @endif
-                    <a href="{{ route('operations.repair-orders.show', $repairOrder) }}#financial-rail" class="btn btn-sm mt-2">Open payment workspace</a>
+                    <a href="{{ route('operations.repair-orders.show', $repairOrder) }}#financial-rail" class="btn btn-sm">Open payment workspace</a>
                 </div>
             </div>
 
@@ -95,7 +97,7 @@
                         <span class="small text-secondary">Not confirmed</span>
                     </div>
                 </div>
-                <div class="card-body">
+                <div class="card-body ark-vehicle-release__picked-up">
                     <label class="form-label" for="release-picked-up-by">Picked up by</label>
                     <input id="release-picked-up-by" class="form-control" value="{{ $repairOrder->customer?->name }}" readonly>
                     <div class="small text-secondary mt-1">Advisor · {{ $advisorName ?? 'Unassigned' }}</div>
@@ -109,7 +111,7 @@
                     </div>
                     <div class="card-body">
                         <p class="text-secondary" data-release-mileage-out-required>Enter mileage out before quality check or vehicle release.</p>
-                        <form method="post" action="{{ route('operations.repair-orders.mileage.update', $repairOrder) }}">
+                        <form method="post" action="{{ route('operations.repair-orders.mileage.update', $repairOrder) }}" class="ark-vehicle-release__mileage-form">
                             @csrf
                             @method('PATCH')
                             <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
@@ -145,7 +147,9 @@
                             </select>
                             <label class="form-label" for="release-lost-note">Lost reason note</label>
                             <input id="release-lost-note" name="lost_reason_note" class="form-control mb-2" maxlength="500">
-                            <button type="submit" class="btn btn-primary w-100">Confirm vehicle release</button>
+                            <div class="ark-vehicle-release__confirm">
+                                <button type="submit" class="btn btn-primary w-100">Confirm vehicle release</button>
+                            </div>
                         </form>
                     @elseif ($repairOrder->isTerminal())
                         <p class="mb-0">This repair order is already closed.</p>
