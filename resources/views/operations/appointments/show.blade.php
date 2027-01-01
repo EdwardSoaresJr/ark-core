@@ -8,13 +8,30 @@
         $customerPhone = $appointment->displayPhone();
         $customerEmail = $appointment->displayEmail();
         $visitConcern = $appointment->repairOrder?->concerns()->orderBy('position')->first();
+        $vehicleTitle = $appointment->vehicle
+            ? trim($appointment->vehicle->year.' '.$appointment->vehicle->make.' '.$appointment->vehicle->model)
+            : 'Vehicle not set yet';
+        $visitAddress = collect($appointment->service_address ?? [])->only(['line1', 'line2', 'city', 'state', 'postal_code'])->filter()->implode(', ');
+        $startsLabel = \App\Ark\Operations\Settings\ShopDisplayTimezone::format($appointment->starts_at, 'D, M j, Y');
+        $timeLabel = \App\Ark\Operations\Settings\ShopDisplayTimezone::format($appointment->starts_at, 'g:i A').'–'.\App\Ark\Operations\Settings\ShopDisplayTimezone::format($appointment->ends_at, 'g:i A');
+        $visitOpen = request()->boolean('visit');
+        $onSite = (bool) $appointment->service_location_type?->isOnSite();
+        $assignedLabel = $appointment->serviceTruck?->name
+            ?? $appointment->workstation?->name
+            ?? 'Bay or truck unassigned';
+        $visitStep = $appointment->repair_order_id
+            ? 'service'
+            : ($appointment->status === \App\Ark\Operations\Appointments\AppointmentStatus::Arrived ? 'arrival' : 'travel');
+        $mapsUrl = $visitAddress !== ''
+            ? 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($visitAddress)
+            : null;
     @endphp
 
     <x-tabler.page
         layout="focused"
         :breadcrumbs="[['label' => 'Schedule', 'url' => route('operations.appointments.index')]]"
-        :subtitle="\App\Ark\Operations\Settings\ShopDisplayTimezone::format($appointment->starts_at, 'l, M j · g:i A')"
-        :title="$appointment->displayName()"
+        :subtitle="$visitOpen ? $appointment->displayName() : 'Appointment details'"
+        :title="$visitOpen ? 'Start service visit' : $appointment->displayName()"
         actions-label="Appointment Navigation"
     >
         <x-slot:actions>
@@ -39,6 +56,156 @@
             @if (session('error'))
                 <div class="alert alert-danger mb-0" role="alert">{{ session('error') }}</div>
             @endif
+
+            <div class="ark-appointment-detail" data-appointment-detail>
+                <div class="ark-appointment-detail__identity">
+                    <div>
+                        <div class="ark-appointment-detail__vehicle">{{ $vehicleTitle }}</div>
+                        <div class="text-secondary">
+                            {{ $appointment->concern }}
+                            @if ($onSite)
+                                <span class="badge bg-yellow-lt">Mobile</span>
+                            @endif
+                        </div>
+                    </div>
+                    <span class="badge bg-green-lt">{{ $appointment->status->isUpcoming() && ($appointment->service_truck_id || $appointment->workstation_id || $appointment->technician_user_id) ? 'Assigned' : $appointment->status->label() }}</span>
+                </div>
+                <div class="ark-appointment-detail__when">
+                    <span>{{ $startsLabel }}</span>
+                    <span>{{ $timeLabel }}</span>
+                </div>
+                <div class="ark-appointment-detail__assign">
+                    <span>{{ $assignedLabel }}</span>
+                    <span>{{ $appointment->technician?->name ?? $appointment->advisor?->name ?? 'Unassigned' }}</span>
+                </div>
+            </div>
+
+            @if ($visitOpen)
+                <div class="ark-visit" data-appointment-visit>
+                    <div class="ark-visit__steps" aria-label="Service visit steps">
+                        <span @class(['is-current' => $visitStep === 'travel'])>Travel</span>
+                        <span @class(['is-current' => $visitStep === 'arrival'])>Arrival</span>
+                        <span @class(['is-current' => $visitStep === 'service' || (! $appointment->repair_order_id && $appointment->status === \App\Ark\Operations\Appointments\AppointmentStatus::Arrived)])>Check-in</span>
+                        <span @class(['is-current' => (bool) $appointment->repair_order_id])>Service</span>
+                    </div>
+                    @if ($appointment->status === \App\Ark\Operations\Appointments\AppointmentStatus::Arrived)
+                        <div class="alert alert-success mb-0" role="status">
+                            Arrived on site
+                            @if ($appointment->arrived_at)
+                                · {{ \App\Ark\Operations\Settings\ShopDisplayTimezone::format($appointment->arrived_at, 'g:i A') }}
+                            @endif
+                        </div>
+                    @else
+                        <h2 class="h3 mb-0">{{ $onSite ? 'Mobile service visit' : 'Start service visit' }}</h2>
+                    @endif
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="fw-semibold">{{ $appointment->displayName() }} · {{ $vehicleTitle }}</div>
+                            <div class="text-secondary">{{ $assignedLabel }} · {{ $appointment->technician?->name ?? $appointment->advisor?->name ?? 'Unassigned' }}</div>
+                            @if ($visitAddress !== '')
+                                <div class="mt-2">{{ $visitAddress }}</div>
+                            @endif
+                            @if ($appointment->notes)
+                                <div class="alert alert-warning mt-3 mb-0">{{ $appointment->notes }}</div>
+                            @endif
+                            <div class="btn-list mt-3">
+                                @if ($mapsUrl)
+                                    <a href="{{ $mapsUrl }}" class="btn" target="_blank" rel="noopener noreferrer">Open navigation</a>
+                                @endif
+                                @if (filled($customerPhone))
+                                    <a href="tel:{{ preg_replace('/\D+/', '', $customerPhone) }}" class="btn">Call</a>
+                                @endif
+                                @if ($appointment->customer_id && filled($customerPhone))
+                                    <a href="{{ route('operations.customers.show', $appointment->customer_id) }}?compose=text#customer-communication" class="btn">Text</a>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                    <div class="btn-list">
+                        @if ($appointment->status->isUpcoming())
+                            <form method="POST" action="{{ route('operations.appointments.status', $appointment) }}">
+                                @csrf
+                                @method('PATCH')
+                                <input type="hidden" name="status" value="arrived">
+                                <input type="hidden" name="redirect" value="{{ route('operations.appointments.show', [$appointment, 'visit' => 1]) }}">
+                                <button type="submit" class="btn btn-primary">Mark arrived</button>
+                            </form>
+                        @endif
+                        @if (! $appointment->repair_order_id)
+                            <a href="{{ $intakeUrl }}" class="btn btn-primary" data-appointment-check-in>Check In / Create RO</a>
+                        @elseif ($appointment->repairOrder)
+                            <a href="{{ route('operations.repair-orders.show', $appointment->repairOrder) }}" class="btn btn-primary">Open RO</a>
+                        @endif
+                        <a href="{{ route('operations.appointments.show', $appointment) }}" class="btn">Appointment details</a>
+                    </div>
+                </div>
+            @endif
+
+            @unless ($visitOpen)
+            <div class="card" data-appointment-customer>
+                <div class="card-header">
+                    <h2 class="card-title">Customer & location</h2>
+                </div>
+                <div class="card-body">
+                    <div class="fw-semibold">{{ $appointment->displayName() }}</div>
+                    @if (filled($customerPhone))
+                        <div class="text-secondary">{{ $customerPhone }}</div>
+                    @endif
+                    @if ($visitAddress !== '')
+                        <div class="mt-2">{{ $visitAddress }}</div>
+                    @endif
+                    <div class="btn-list mt-3">
+                        @if (filled($customerPhone))
+                            <a href="tel:{{ preg_replace('/\D+/', '', $customerPhone) }}" class="btn">
+                                <x-tabler.icon name="phone" />
+                                Call
+                            </a>
+                        @endif
+                        @if ($appointment->customer_id && filled($customerPhone))
+                            <a href="{{ route('operations.customers.show', $appointment->customer_id) }}?compose=text#customer-communication" class="btn">
+                                <x-tabler.icon name="message" />
+                                Text
+                            </a>
+                        @endif
+                        @if ($mapsUrl)
+                            <a href="{{ $mapsUrl }}" class="btn" target="_blank" rel="noopener noreferrer">Navigate</a>
+                        @endif
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" data-appointment-notes>
+                <div class="card-header">
+                    <h2 class="card-title">Service notes</h2>
+                </div>
+                <div class="card-body">
+                    <div class="subheader mb-1">Customer concern</div>
+                    <div>{{ $appointment->concern }}</div>
+                    @if ($appointment->notes)
+                        <div class="subheader mt-3 mb-1">Access notes</div>
+                        <div style="white-space: pre-line">{{ $appointment->notes }}</div>
+                    @endif
+                </div>
+            </div>
+
+            <div class="btn-list" data-appointment-detail-actions>
+                <a href="{{ route('operations.appointments.show', [$appointment, 'edit' => 1]) }}" class="btn">Reschedule</a>
+                <a href="{{ route('operations.appointments.show', [$appointment, 'edit' => 1]) }}#appointment-editor" class="btn">Reassign</a>
+                @if ($appointment->status->isUpcoming())
+                    <form method="POST" action="{{ route('operations.appointments.status', $appointment) }}">
+                        @csrf
+                        @method('PATCH')
+                        <input type="hidden" name="status" value="arrived">
+                        <button type="submit" class="btn">Mark arrived</button>
+                    </form>
+                @endif
+                <a href="{{ route('operations.appointments.show', [$appointment, 'visit' => 1]) }}" class="btn btn-primary" data-appointment-start-visit>Start service visit</a>
+                @if (! $appointment->repair_order_id)
+                    <a href="{{ $intakeUrl }}" class="btn btn-primary" data-appointment-check-in>Check In / Create RO</a>
+                @elseif ($appointment->repairOrder)
+                    <a href="{{ route('operations.repair-orders.show', $appointment->repairOrder) }}" class="btn btn-primary">Open RO</a>
+                @endif
+            </div>
 
             <div class="card" data-appointment-summary>
                 <div class="card-body p-2 p-md-3">
@@ -281,7 +448,7 @@
                     </div>
                 </div>
 
-                <details class="card" @if ($openEditor ?? false) open @endif data-appointment-editor>
+                <details class="card" id="appointment-editor" @if ($openEditor ?? false) open @endif data-appointment-editor>
                     <summary class="card-body p-2 p-md-3 fw-medium">Reschedule or Edit</summary>
                     <form method="POST" action="{{ route('operations.appointments.update', $appointment) }}" class="card-body p-2 p-md-3">
                         @csrf
@@ -362,6 +529,7 @@
                     </form>
                 </details>
             @endif
+            @endunless
         </div>
     </x-tabler.page>
 </x-operations.app>

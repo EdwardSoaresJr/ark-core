@@ -62,13 +62,28 @@ test('check in from an appointment links the new repair order', function () {
     $this->get(route('operations.appointments.show', $appointment))
         ->assertOk()
         ->assertSee('appointment_id='.$appointment->id, false)
-        ->assertSee('Check In / Create RO', false);
+        ->assertSee('Check In / Create RO', false)
+        ->assertSee('Appointment details')
+        ->assertSee('Customer & location', false)
+        ->assertSee('Service notes')
+        ->assertSee('Reschedule')
+        ->assertSee('Reassign')
+        ->assertSee('Start service visit');
+
+    $this->get(route('operations.appointments.show', [$appointment, 'visit' => 1]))
+        ->assertOk()
+        ->assertSee('Start service visit')
+        ->assertSee('Mark arrived')
+        ->assertSee('Check In / Create RO', false)
+        ->assertDontSee('Customer & location', false);
 
     $this->followingRedirects()
         ->get(route('operations.intake.create', IntakeEntryQuery::fromAppointment($appointment)))
         ->assertOk()
         ->assertSee('name="appointment_id"', false)
-        ->assertSee('value="'.$appointment->id.'"', false);
+        ->assertSee('value="'.$appointment->id.'"', false)
+        ->assertSee('Vehicle check-in')
+        ->assertSee('Customer concern');
 
     $this->post(route('operations.intake.store'), [
         'customer_id' => $customer->id,
