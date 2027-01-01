@@ -17,6 +17,7 @@
             <x-tabler.page-action :href="route('operations.repair-orders.verification', $repairOrder)" icon="arrow-left" label="Mobile service visit" />
         </x-slot:actions>
         <div class="ark-ro-flow" data-visit-payment>
+            <a href="{{ route('operations.repair-orders.verification', $repairOrder) }}" class="ark-visit-payment__back">Mobile service visit</a>
             <section class="card mb-3">
                 <div class="card-body">
                     <div class="fw-semibold">{{ $repairOrder->customer?->name }} · RO #{{ $repairOrder->repair_order_id }}</div>
@@ -78,7 +79,7 @@
                 </div>
             </section>
             @if ($canRecordPayment && $balance->hasIssuedInvoice && $balance->balanceDueCents > 0)
-                <form method="post" action="{{ route('operations.repair-orders.payment.update', $repairOrder) }}" class="card mb-3">
+                <form method="post" action="{{ route('operations.repair-orders.payment.update', $repairOrder) }}" class="card mb-3" data-visit-payment-form>
                     @csrf
                     @method('PATCH')
                     <div class="card-body">
@@ -97,7 +98,10 @@
                         <label class="form-label" for="visit-payment-reference">Terminal reference</label>
                         <input id="visit-payment-reference" name="reference" class="form-control mb-2" maxlength="255">
                         <p>Records a payment already taken. No new charge.</p>
-                        <button type="submit" class="btn btn-primary">Record {{ $canSeeFinancials ? $money($balance->balanceDueCents).' ' : '' }}payment</button>
+                        <div class="ark-visit-payment__actions" data-visit-payment-actions>
+                            <button type="submit" class="btn btn-primary">Record {{ $canSeeFinancials ? $money($balance->balanceDueCents).' ' : '' }}payment</button>
+                            <a href="{{ route('operations.repair-orders.visit.complete', $repairOrder) }}" class="btn">Visit complete</a>
+                        </div>
                     </div>
                 </form>
             @else
@@ -109,17 +113,19 @@
                     </div>
                 </section>
                 <p>Records a payment already taken. No new charge.</p>
+                <div class="ark-visit-payment__actions" data-visit-payment-actions>
+                    @if ($canRecordPayment && ! $balance->hasIssuedInvoice)
+                        <form method="post" action="{{ route('operations.repair-orders.invoice.store', $repairOrder) }}">
+                            @csrf
+                            <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
+                            <button type="submit" class="btn btn-primary">Issue invoice</button>
+                        </form>
+                    @elseif ($balance->hasIssuedInvoice && $balance->balanceDueCents <= 0)
+                        <p>No balance is due.</p>
+                    @endif
+                    <a href="{{ route('operations.repair-orders.visit.complete', $repairOrder) }}" class="btn">Visit complete</a>
+                </div>
             @endif
-            @if ($canRecordPayment && ! $balance->hasIssuedInvoice)
-                <form method="post" action="{{ route('operations.repair-orders.invoice.store', $repairOrder) }}" class="mb-3">
-                    @csrf
-                    <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
-                    <button type="submit" class="btn">Issue invoice</button>
-                </form>
-            @elseif ($balance->hasIssuedInvoice && $balance->balanceDueCents <= 0)
-                <p>No balance is due.</p>
-            @endif
-            <a href="{{ route('operations.repair-orders.visit.complete', $repairOrder) }}" class="btn">Visit complete</a>
         </div>
     </x-tabler.page>
 </x-operations.app>

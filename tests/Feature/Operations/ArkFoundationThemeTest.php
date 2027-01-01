@@ -57,6 +57,9 @@ test('the shared foundation theme applies mockup tokens beyond the dashboard', f
         ->toContain('.ark-visit-approved__actions {')
         ->toContain('.ark-visit-verification__back {')
         ->toContain('.ark-ro-verification-actions {')
+        ->toContain('.ark-visit-payment__back {')
+        ->toContain('.ark-visit-payment__actions {')
+        ->toContain('.ark-visit-complete__actions {')
         ->not->toContain('[data-ro-open-release] {
         display: none;');
 });

@@ -2115,6 +2115,107 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
     }
 }
 
+.ark-visit-payment__back {
+    display: none;
+}
+
+.ark-visit-payment__actions,
+.ark-visit-complete__actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+@media (max-width: 767.98px) {
+    body:has([data-visit-payment]) .ark-page-context {
+        margin-bottom: 0.15rem;
+    }
+
+    body:has([data-visit-payment]) .ark-page-context__actions {
+        display: none;
+    }
+
+    .ark-visit-payment__back {
+        display: inline-flex;
+        color: var(--tblr-primary, #0f766e);
+        font-weight: 650;
+        text-decoration: none;
+    }
+
+    [data-visit-payment] {
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
+        padding-bottom: 12.5rem;
+    }
+
+    [data-visit-payment] .card,
+    [data-visit-payment] .ark-visit__steps,
+    [data-visit-payment] > p {
+        margin-bottom: 0 !important;
+    }
+
+    [data-visit-payment] .list-group-item,
+    [data-visit-payment] .card-header,
+    [data-visit-payment] .card-body {
+        padding-top: 0.45rem;
+        padding-bottom: 0.45rem;
+    }
+
+    [data-visit-payment] .ark-visit-payment__actions {
+        position: fixed;
+        right: 0;
+        bottom: var(--ark-phone-bar-offset, 3.65rem);
+        left: 0;
+        z-index: 1000;
+        gap: 0.35rem;
+        padding: 0.35rem 0.75rem 0.4rem;
+        background: var(--ark-canvas, #eaf2fc);
+        box-shadow: 0 -10px 18px rgb(234 242 252 / 0.96);
+    }
+
+    [data-visit-payment] .ark-visit-payment__actions .btn,
+    [data-visit-payment] .ark-visit-payment__actions form,
+    [data-visit-payment] .ark-visit-payment__actions form .btn {
+        width: 100%;
+    }
+
+    [data-visit-complete] {
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
+        padding-bottom: 8.5rem;
+    }
+
+    [data-visit-complete] .card,
+    [data-visit-complete] > p,
+    [data-visit-complete] .text-center {
+        margin-bottom: 0 !important;
+    }
+
+    [data-visit-complete] .list-group-item,
+    [data-visit-complete] .card-header,
+    [data-visit-complete] .card-body {
+        padding-top: 0.45rem;
+        padding-bottom: 0.45rem;
+    }
+
+    [data-visit-complete] .ark-visit-complete__actions {
+        position: fixed;
+        right: 0;
+        bottom: var(--ark-phone-bar-offset, 3.65rem);
+        left: 0;
+        z-index: 1000;
+        padding: 0.35rem 0.75rem 0.4rem;
+        background: var(--ark-canvas, #eaf2fc);
+        box-shadow: 0 -10px 18px rgb(234 242 252 / 0.96);
+    }
+
+    [data-visit-complete] .ark-visit-complete__actions .btn {
+        width: 100%;
+    }
+}
+
 .ark-ro-finding__linked {
     display: flex;
     gap: 0.75rem;

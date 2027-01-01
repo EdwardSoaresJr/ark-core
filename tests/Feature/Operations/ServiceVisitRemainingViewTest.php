@@ -185,6 +185,7 @@ test('visit diagnosis, supplement, approval, payment, and complete reuse existin
 
     expect($payment)
         ->toContain('data-visit-payment')
+        ->toContain('data-visit-payment-actions')
         ->toContain('Collect payment')
         ->toContain('Invoice not issued')
         ->toContain('Payment method not recorded')
@@ -201,6 +202,7 @@ test('visit diagnosis, supplement, approval, payment, and complete reuse existin
 
     expect($complete)
         ->toContain('data-visit-complete')
+        ->toContain('data-visit-complete-actions')
         ->toContain('Visit complete')
         ->toContain('Back to schedule')
         ->toContain('Keys not recorded')
