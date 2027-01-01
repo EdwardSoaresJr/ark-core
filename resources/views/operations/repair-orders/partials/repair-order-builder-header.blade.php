@@ -5,7 +5,8 @@
     $billingClass = $repairOrder->customer?->customer_type ?: 'Retail';
     $workspaceUrl = route('operations.repair-orders.show', $repairOrder);
     $previewUrl = route('operations.repair-orders.portal-preview', $repairOrder);
-    $sendUrl = $workspaceUrl.'?view=builder#send';
+    $sendUrl = $workspaceUrl.'?view=builder&panel=send';
+    $authorizationUrl = $workspaceUrl.'?view=builder&panel=authorization';
 @endphp
 <header class="ark-ro-builder-header" data-ro-builder-header>
     <div class="ark-ro-builder-header__title-row">
@@ -17,6 +18,7 @@
         <div class="ark-ro-builder-header__actions">
             <span class="btn btn-sm" data-ro-builder-saved>Saved</span>
             <a href="{{ $previewUrl }}" class="btn btn-sm" data-ro-builder-preview>Preview</a>
+            <a href="{{ $authorizationUrl }}" class="btn btn-sm" data-ro-builder-authorization>Authorization review</a>
             <a href="{{ $sendUrl }}" class="btn btn-sm btn-primary" data-ro-builder-send>Send estimate</a>
         </div>
     </div>
