@@ -114,6 +114,9 @@
         ? $totals->format((int) round($totals->laborCents() / $billedHours)).'/hr'
         : 'Not recorded';
     $partsGrossProfit = $orderPartsCost === null ? null : $totals->partsCents() - $orderPartsCost;
+    $partsMargin = ($partsGrossProfit === null || $totals->partsCents() <= 0)
+        ? 'Unknown'
+        : number_format(($partsGrossProfit / $totals->partsCents()) * 100, 1).'%';
     $previewUrlTemplate = route('operations.repair-orders.work-templates.preview', [$repairOrder, '__TEMPLATE__']);
 @endphp
 @unless ($isTerminal)
@@ -883,6 +886,16 @@
                             </tr>
                         </tbody>
                     </table>
+                </div>
+                <div class="d-flex justify-content-between gap-3 mb-2">
+                    <div>
+                        <div class="small text-secondary">Labor margin</div>
+                        <div class="fw-semibold">Unknown</div>
+                    </div>
+                    <div class="text-end">
+                        <div class="small text-secondary">Parts margin</div>
+                        <div class="fw-semibold">{{ $partsMargin }}</div>
+                    </div>
                 </div>
                 <div class="d-flex justify-content-between gap-3 mb-3">
                     <div>

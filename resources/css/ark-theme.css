@@ -4120,9 +4120,10 @@ body:has([data-ro-adaptive-header]) [data-release-identity] {
     [data-ro-builder-send-panel] [data-send-estimate-options] { order: 4; }
     [data-ro-builder-send-panel] [data-send-estimate-deposit] { order: 5; }
     [data-ro-builder-send-panel] [data-send-estimate-message] { order: 6; }
+    [data-ro-builder-send-panel] [data-send-estimate-included] { order: 7; }
 
     [data-ro-builder-send-panel] .ark-ro-builder-drawer__footer {
-        order: 7;
+        order: 8;
         position: sticky;
         bottom: 0;
         z-index: 1;
@@ -4132,7 +4133,6 @@ body:has([data-ro-adaptive-header]) [data-release-identity] {
         border-top: 1px solid rgb(15 23 42 / 0.08);
     }
 
-    [data-ro-builder-send-panel] [data-send-estimate-included] { order: 8; }
     [data-ro-builder-send-panel] [data-send-estimate-private] { order: 9; }
     [data-ro-builder-send-panel] [data-ro-builder-send-existing] { order: 10; }
     [data-ro-builder-send-panel] .alert { order: 11; }

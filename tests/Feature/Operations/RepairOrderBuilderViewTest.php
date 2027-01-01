@@ -120,6 +120,8 @@ test('the repair order workspace opens the estimate builder without dropping exi
         ->toContain('Internal only')
         ->toContain('Effective labor rate')
         ->toContain('Direct cost')
+        ->toContain('Labor margin')
+        ->toContain('Parts margin')
         ->toContain('Estimate')
         ->toContain('Inspection')
         ->toContain('Parts')
