@@ -19,6 +19,7 @@
             <span class="badge bg-azure-lt">{{ $progressLabel }}</span>
         </p>
         <p class="text-secondary">{{ $repairOrder->customer?->name }}@if ($vehicleLabel !== '') · {{ $vehicleLabel }}@endif</p>
+        <p class="text-secondary">{{ $repairOrder->assignedTechnician?->name ?: 'Unassigned' }}</p>
 
         <section class="card mb-3" data-job-complete-work>
             <div class="card-header">
@@ -31,7 +32,7 @@
 
         <section class="card mb-3" data-job-complete-photos>
             <div class="card-header">
-                <h3 class="card-title">Inspection photos</h3>
+                <h3 class="card-title">After-repair photos</h3>
                 <div class="card-actions">{{ $recordedFindingCount }}</div>
             </div>
             <div class="card-body">
@@ -46,7 +47,10 @@
                 @else
                     <p class="text-secondary mb-2">No recorded inspection photos yet.</p>
                 @endif
-                <a href="{{ route('operations.repair-orders.inspection.show', [$repairOrder, 'return_to' => 'job', 'concern_id' => $concern->id]) }}" class="btn btn-sm">Open inspection</a>
+                <div class="btn-list">
+                    <a href="{{ route('operations.repair-orders.inspection.show', [$repairOrder, 'return_to' => 'job', 'concern_id' => $concern->id]) }}" class="btn btn-sm">Add photo</a>
+                    <a href="{{ route('operations.repair-orders.inspection.show', [$repairOrder, 'return_to' => 'job', 'concern_id' => $concern->id]) }}" class="btn btn-sm">Open inspection</a>
+                </div>
             </div>
         </section>
 
