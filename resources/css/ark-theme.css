@@ -1751,13 +1751,25 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
 
 @media (max-width: 767.98px) {
     .ark-ro-approved-actions,
-    .ark-ro-diagnosis-actions,
-    .ark-ro-verification-actions {
+    .ark-ro-diagnosis-actions {
         position: sticky;
         bottom: 4.5rem;
         z-index: 3;
         padding: 0.75rem 0;
         background: var(--tblr-body-bg, #f6f8fb);
+    }
+
+    .ark-ro-verification-actions {
+        position: static;
+        padding: 0.25rem 0 0.5rem;
+        background: transparent;
+    }
+
+    [data-repair-verification] .card-header,
+    [data-repair-verification] .card-body,
+    [data-repair-verification] .list-group-item {
+        padding-top: 0.55rem;
+        padding-bottom: 0.55rem;
     }
 
     [data-repair-verification] .ark-ro-verification-intro {

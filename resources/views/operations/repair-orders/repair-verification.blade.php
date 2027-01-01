@@ -18,14 +18,14 @@
         </x-slot:actions>
 
         <div class="ark-ro-flow" data-repair-verification>
-            <section class="card mb-3" data-verification-identity-card>
+            <section class="card mb-2" data-verification-identity-card>
                 <div class="card-body">
                     <div class="fw-semibold">RO #{{ $repairOrder->repair_order_id }}@if ($vehicleLabel !== '') · {{ $vehicleLabel }}@endif</div>
                     <div class="text-secondary">{{ $repairOrder->customer?->name }} · {{ $laneLabel }}</div>
                     <div class="text-secondary" data-verification-identity>{{ $bayLabel ?: 'Bay not recorded' }} · {{ $technician }}</div>
                 </div>
             </section>
-            <div class="ark-visit__steps mb-3" aria-label="Service visit steps">
+            <div class="ark-visit__steps mb-2" aria-label="Service visit steps">
                 <span>
                     <span class="ark-visit__step-icon" aria-hidden="true"><x-tabler.icon name="car" /></span>
                     Travel
@@ -52,7 +52,7 @@
                     $jobLine = $job->lines->first()?->description;
                     $beforePhoto = $findings->first(fn (array $finding): bool => filled($finding['first_photo_url'] ?? null));
                 @endphp
-                <section class="card mb-3" data-verification-job="{{ $job->id }}">
+                <section class="card mb-2" data-verification-job="{{ $job->id }}">
                     <div class="card-header">
                         <h2 class="card-title">{{ $job->summary }}</h2>
                         <div class="card-actions">
