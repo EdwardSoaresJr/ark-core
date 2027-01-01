@@ -884,49 +884,89 @@
                                 $concernBillingOptions,
                             );
                         @endphp
+                        @php
+                            $phoneApprovedTotals = app(\App\Ark\Operations\Financial\EstimateTotalsCalculator::class)->approvedTotalsForRead($repairOrder);
+                            $phoneCanProduce = auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersManage->value)
+                                || auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::ProductionAccess->value);
+                        @endphp
                         <div class="ark-ro-phone-jobs mb-3" data-ro-phone-jobs>
-                            <div class="card">
-                                <div class="card-header">
-                                    <h2 class="card-title">Jobs</h2>
-                                </div>
-                                <div class="list-group list-group-flush">
-                                    @forelse ($worksheetConcerns as $phoneConcern)
-                                        <div class="list-group-item" data-view-job="{{ $phoneConcern->id }}">
-                                            <div class="d-flex justify-content-between gap-3">
-                                                <div>
-                                                    <div class="fw-medium">{{ $phoneConcern->summary }}</div>
-                                                    <div class="small text-secondary">{{ $phoneConcern->disposition?->label() ?? 'Draft' }} · {{ $phoneConcern->productionStatus()->label() }}</div>
-                                                </div>
-                                                <div class="text-nowrap">{{ $totals->format($totals->concernSubtotalCents($phoneConcern->id)) }}</div>
-                                            </div>
-                                            <div class="btn-list mt-2">
-                                                <a href="{{ route('operations.repair-orders.jobs.show', [$repairOrder, $phoneConcern]) }}" class="btn btn-sm">View job</a>
-                                                @if ($phoneConcern->disposition === \App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition::Approved)
-                                                    <a href="{{ route('operations.repair-orders.jobs.approved', [$repairOrder, $phoneConcern]) }}" class="btn btn-sm">Work approved</a>
-                                                @endif
-                                                @if (! $repairOrder->isTerminal() && $phoneConcern->disposition === \App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition::Approved && $phoneConcern->productionStatus() === \App\Ark\Operations\RepairOrders\ScopeProductionStatus::Pending && (auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::RepairOrdersManage->value) || auth()->user()?->can(\App\Ark\Runtime\Authorization\ArkCapability::ProductionAccess->value)))
-                                                    <form method="post" action="{{ route('operations.repair-orders.concerns.production-status', [$repairOrder, $phoneConcern]) }}">
-                                                        @csrf
-                                                        @method('PATCH')
-                                                        <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
-                                                        <button type="submit" name="production_status" value="in_progress" class="btn btn-sm btn-primary">Start work</button>
-                                                    </form>
-                                                @endif
-                                            </div>
+                            @forelse ($worksheetConcerns as $phoneConcern)
+                                @php
+                                    $phoneConcernApproved = $phoneConcern->disposition === \App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition::Approved;
+                                    $phoneConcernStatus = $phoneConcern->productionStatus();
+                                @endphp
+                                <article class="card mb-3" data-view-job="{{ $phoneConcern->id }}">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between gap-3">
+                                            <h2 class="card-title mb-1">{{ $phoneConcern->summary }}</h2>
+                                            <span class="badge {{ $phoneConcernApproved ? 'bg-green-lt' : 'bg-secondary-lt' }}">{{ $phoneConcern->disposition?->label() ?? 'Draft' }}</span>
                                         </div>
-                                    @empty
-                                        <div class="list-group-item text-secondary">No jobs on this repair order.</div>
-                                    @endforelse
+                                        <p class="text-secondary mb-2">{{ $phoneConcernStatus->label() }}</p>
+                                        <div class="d-flex justify-content-between gap-3">
+                                            <span>Job subtotal</span>
+                                            <strong>{{ $totals->format($totals->concernSubtotalCents($phoneConcern->id)) }}</strong>
+                                        </div>
+                                        <div class="btn-list mt-3">
+                                            <a href="{{ route('operations.repair-orders.jobs.show', [$repairOrder, $phoneConcern]) }}" class="btn">View job</a>
+                                            @if ($phoneConcernStatus === \App\Ark\Operations\RepairOrders\ScopeProductionStatus::Completed)
+                                                <a href="{{ route('operations.repair-orders.verification', $repairOrder) }}" class="btn">View verification</a>
+                                            @endif
+                                            @if ($phoneConcernApproved)
+                                                <a href="{{ route('operations.repair-orders.jobs.approved', [$repairOrder, $phoneConcern]) }}" class="btn">Work approved</a>
+                                            @endif
+                                            @if (! $repairOrder->isTerminal() && $phoneConcernApproved && $phoneConcernStatus === \App\Ark\Operations\RepairOrders\ScopeProductionStatus::Pending && $phoneCanProduce)
+                                                <form method="post" action="{{ route('operations.repair-orders.concerns.production-status', [$repairOrder, $phoneConcern]) }}">
+                                                    @csrf
+                                                    @method('PATCH')
+                                                    <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
+                                                    <button type="submit" name="production_status" value="in_progress" class="btn btn-primary">Start work</button>
+                                                </form>
+                                            @endif
+                                            @if (! $repairOrder->isTerminal() && $phoneConcernApproved && $phoneConcernStatus === \App\Ark\Operations\RepairOrders\ScopeProductionStatus::InProgress && $phoneCanProduce)
+                                                <a href="{{ route('operations.repair-orders.jobs.show', [$repairOrder, $phoneConcern, 'complete' => 1]) }}" class="btn btn-primary">Complete job</a>
+                                            @endif
+                                        </div>
+                                    </div>
+                                </article>
+                            @empty
+                                <div class="card mb-3">
+                                    <div class="card-body text-secondary">No jobs on this repair order.</div>
                                 </div>
-                                <div class="card-body btn-list">
-                                    <a href="{{ route('operations.repair-orders.visit.diagnosis', $repairOrder) }}" class="btn btn-sm">Diagnosis</a>
-                                    <a href="{{ route('operations.repair-orders.visit.supplement', $repairOrder) }}" class="btn btn-sm">Review estimate</a>
-                                    <a href="{{ route('operations.repair-orders.visit.approved', $repairOrder) }}" class="btn btn-sm">Work approved</a>
-                                    <a href="{{ route('operations.repair-orders.verification', $repairOrder) }}" class="btn btn-sm">Repair verification</a>
-                                    <a href="{{ route('operations.repair-orders.visit.payment', $repairOrder) }}" class="btn btn-sm">Collect payment</a>
-                                    <a href="{{ route('operations.repair-orders.visit.complete', $repairOrder) }}" class="btn btn-sm">Visit complete</a>
-                                    <a href="{{ route('operations.repair-orders.customer-preview', $repairOrder) }}" class="btn btn-sm">Customer preview</a>
+                            @endforelse
+
+                            <section class="card mb-3" data-ro-phone-inspection>
+                                <div class="card-header">
+                                    <h2 class="card-title">Inspection</h2>
+                                    <div class="card-actions">
+                                        <a href="{{ route('operations.repair-orders.inspection.show', $repairOrder) }}">View all</a>
+                                    </div>
                                 </div>
+                                <div class="card-body">
+                                    {{ ($recordedFindingCount ?? 0) === 1 ? '1 recorded finding' : (($recordedFindingCount ?? 0).' recorded findings') }}
+                                </div>
+                            </section>
+
+                            <section class="card mb-3" data-ro-phone-approved-subtotal>
+                                <div class="card-body d-flex justify-content-between gap-3">
+                                    <div>
+                                        <div class="fw-semibold">Approved subtotal</div>
+                                        <div class="small text-secondary">Before taxes and fees</div>
+                                    </div>
+                                    <div class="text-end">
+                                        <div class="fw-semibold">{{ $phoneApprovedTotals->format($phoneApprovedTotals->subtotalBeforeTaxCents()) }}</div>
+                                        <a href="#estimate-total-panel">View totals</a>
+                                    </div>
+                                </div>
+                            </section>
+
+                            <div class="btn-list">
+                                <a href="{{ route('operations.repair-orders.visit.diagnosis', $repairOrder) }}" class="btn btn-sm">Diagnosis</a>
+                                <a href="{{ route('operations.repair-orders.visit.supplement', $repairOrder) }}" class="btn btn-sm">Review estimate</a>
+                                <a href="{{ route('operations.repair-orders.visit.approved', $repairOrder) }}" class="btn btn-sm">Work approved</a>
+                                <a href="{{ route('operations.repair-orders.verification', $repairOrder) }}" class="btn btn-sm">Repair verification</a>
+                                <a href="{{ route('operations.repair-orders.visit.payment', $repairOrder) }}" class="btn btn-sm">Collect payment</a>
+                                <a href="{{ route('operations.repair-orders.visit.complete', $repairOrder) }}" class="btn btn-sm">Visit complete</a>
+                                <a href="{{ route('operations.repair-orders.customer-preview', $repairOrder) }}" class="btn btn-sm">Customer preview</a>
                             </div>
                         </div>
                         {{-- Worksheet continuity places new concern sections by this parent's id, so they stay its direct children. --}}
