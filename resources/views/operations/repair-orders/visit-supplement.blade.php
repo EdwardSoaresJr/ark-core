@@ -40,6 +40,19 @@
                                     <div>{{ $money($totals->concernSubtotalCents($concern->id)) }}</div>
                                 @endif
                             </div>
+                            @php
+                                $laborHours = (float) $concern->lines
+                                    ->filter(fn ($line) => $line->type === \App\Ark\Operations\RepairOrders\RepairOrderLineType::Labor)
+                                    ->sum(fn ($line) => (float) $line->quantity);
+                                $laborHoursLabel = $laborHours > 0
+                                    ? rtrim(rtrim(number_format($laborHours, 2), '0'), '.').' '.($laborHours == 1.0 ? 'hr' : 'hrs')
+                                    : null;
+                            @endphp
+                            @if ($laborHoursLabel)
+                                <div class="small text-secondary" data-visit-supplement-labor>Labor · {{ $laborHoursLabel }}</div>
+                            @else
+                                <div class="small text-secondary" data-visit-supplement-labor>Labor · No labor recorded</div>
+                            @endif
                             @if (filled($concern->customer_description ?? null))
                                 <div class="small text-secondary">{{ $concern->customer_description }}</div>
                             @elseif ($concern->lines->isNotEmpty())

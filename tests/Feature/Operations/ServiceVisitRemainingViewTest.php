@@ -158,7 +158,9 @@ test('visit diagnosis, supplement, approval, payment, and complete reuse existin
         ->toContain('Projected total')
         ->toContain('New total')
         ->toContain('Preview estimate')
-        ->toContain('Send for approval');
+        ->toContain('Send for approval')
+        ->toContain('data-visit-supplement-labor')
+        ->toContain('Labor ·');
 
     $approved = $this->actingAs($advisor)
         ->get(route('operations.repair-orders.visit.approved', $repairOrder))
