@@ -1,5 +1,9 @@
 <?php
 
+use App\Ark\Operations\Inspections\EnsureInspectionAction;
+use App\Ark\Operations\Inspections\InspectionItem;
+use App\Ark\Operations\Inspections\InspectionItemCategory;
+use App\Ark\Operations\Inspections\InspectionObservedState;
 use App\Ark\Operations\Recommendations\Recommendation;
 use App\Ark\Runtime\Authorization\ArkRole;
 use App\Models\User;
@@ -41,6 +45,35 @@ test('recommendation flow screens reuse existing records without contacting the 
         ->toContain('Other options')
         ->toContain('Front wiper blades')
         ->toContain('Back to completion');
+
+    $inspection = app(EnsureInspectionAction::class)->execute($repairOrder, $advisor);
+    $item = InspectionItem::query()->create([
+        'inspection_id' => $inspection->id,
+        'category' => InspectionItemCategory::Steering->value,
+        'label' => 'LF Brake pads',
+        'observed_state' => InspectionObservedState::Fail,
+        'notes' => '[Safety] Pads are worn',
+        'position' => 1,
+    ]);
+
+    $findingHtml = $this->actingAs($advisor)
+        ->get(route('operations.repair-orders.jobs.findings.show', [$repairOrder, $concern, $item]))
+        ->assertOk()
+        ->getContent();
+
+    expect($findingHtml)
+        ->toContain('data-recommendation-finding')
+        ->toContain('LF Brake pads')
+        ->toContain('Linked inspection')
+        ->toContain('Priority')
+        ->toContain('Finding')
+        ->toContain('Recommendation')
+        ->toContain('Photos & video')
+        ->toContain('Camera')
+        ->toContain('Video')
+        ->toContain('Review recommendation')
+        ->toContain('does not contact the customer')
+        ->toContain('Pads are worn');
 
     $reviewHtml = $this->actingAs($advisor)
         ->get(route('operations.repair-orders.recommendations.review', [$repairOrder, $recommendation, 'concern_id' => $concern->id]))

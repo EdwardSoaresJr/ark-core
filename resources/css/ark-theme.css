@@ -1670,6 +1670,75 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
     padding-bottom: 7.5rem;
 }
 
+.ark-ro-finding__linked {
+    display: flex;
+    gap: 0.75rem;
+    align-items: flex-start;
+}
+
+.ark-ro-finding__linked img,
+.ark-ro-finding__photos img {
+    width: 96px;
+    height: 72px;
+    object-fit: cover;
+    border-radius: 0.4rem;
+}
+
+.ark-ro-finding__priority {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.ark-ro-finding__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.45rem 0.75rem;
+    border: 1px solid #d5dee6;
+    border-radius: 999px;
+    cursor: pointer;
+}
+
+.ark-ro-finding__chip:has(input:checked) {
+    border-color: var(--ark-primary, #0f766e);
+    background: #e7f5f3;
+}
+
+.ark-ro-finding__chip input {
+    margin: 0;
+}
+
+.ark-ro-finding__photos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.ark-ro-finding__capture {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 4.5rem;
+    min-height: 4.5rem;
+    padding: 0.5rem;
+    border: 1px dashed #9bb8b4;
+    border-radius: 0.5rem;
+    color: var(--ark-primary, #0f766e);
+    text-decoration: none;
+}
+
+@media (max-width: 767.98px) {
+    .ark-ro-finding__actions {
+        position: sticky;
+        bottom: 4.75rem;
+        z-index: 2;
+        padding: 0.75rem 0 0.25rem;
+        background: var(--ark-surface, #fff);
+    }
+}
+
 .ark-schedule-phone {
     display: none;
 }
