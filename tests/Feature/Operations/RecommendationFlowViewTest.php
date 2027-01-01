@@ -148,7 +148,10 @@ test('recommendation flow screens reuse existing records without contacting the 
     expect($approvedHtml)
         ->toContain('data-job-approved')
         ->toContain('Work approved')
-        ->toContain('does not start labor');
+        ->toContain('does not start labor')
+        ->toContain('Open job')
+        ->toContain('View RO #')
+        ->toContain('Approval history');
 
     $followHtml = $this->actingAs($advisor)
         ->get(route('operations.repair-orders.recommendations.follow-up.show', [$repairOrder, $recommendation]))

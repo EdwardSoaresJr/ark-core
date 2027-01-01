@@ -1670,6 +1670,16 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
     padding-bottom: 7.5rem;
 }
 
+@media (max-width: 767.98px) {
+    .ark-ro-approved-actions {
+        position: sticky;
+        bottom: 4.5rem;
+        z-index: 3;
+        padding: 0.75rem 0;
+        background: var(--tblr-body-bg, #f6f8fb);
+    }
+}
+
 .ark-ro-finding__linked {
     display: flex;
     gap: 0.75rem;

@@ -1,21 +1,32 @@
 @php
     $money = fn (int $cents): string => '$'.number_format($cents / 100, 2);
     $vehicleLabel = trim(($repairOrder->vehicle?->year ?? '').' '.($repairOrder->vehicle?->make ?? '').' '.($repairOrder->vehicle?->model ?? ''));
+    $mileage = $repairOrder->resolvedMileageIn();
+    $bayLabel = $repairOrder->shopBoardBayLabel();
+    $jobUrl = route('operations.repair-orders.jobs.show', [$repairOrder, $concern]);
+    $roUrl = route('operations.repair-orders.show', $repairOrder);
 @endphp
 <x-operations.app :title="'Work approved · RO #'.$repairOrder->repair_order_id" ui="tabler">
     <x-tabler.page layout="focused" title="Work approved" :pretitle="'RO #'.$repairOrder->repair_order_id">
         <x-slot:actions>
-            <x-tabler.page-action :href="route('operations.repair-orders.show', $repairOrder)" icon="arrow-left" label="Updated RO" />
+            <x-tabler.page-action :href="$roUrl" icon="arrow-left" label="Updated RO" />
         </x-slot:actions>
 
         <div class="ark-ro-flow" data-job-approved>
-            <p class="text-secondary">{{ $repairOrder->customer?->name }}@if ($vehicleLabel !== '') · {{ $vehicleLabel }}@endif</p>
+            <p class="text-secondary">{{ $repairOrder->customer?->name }} · RO #{{ $repairOrder->repair_order_id }}</p>
             <p>Opening this screen does not start labor. Start work from the repair order when the technician is ready.</p>
 
-            <section class="card mb-3">
+            <section class="card mb-3" data-approved-vehicle>
+                <div class="card-body d-flex justify-content-between gap-3">
+                    <span>{{ $vehicleLabel !== '' ? $vehicleLabel : 'Vehicle not recorded' }}</span>
+                    <span>{{ $bayLabel ?: 'Bay not recorded' }} · {{ $mileage ? number_format($mileage).' mi' : 'Mileage not recorded' }}</span>
+                </div>
+            </section>
+
+            <section class="card mb-3" data-approved-job>
                 <div class="card-header">
                     <h2 class="card-title">{{ $concern->summary }}</h2>
-                    <div class="card-actions">{{ $concern->disposition?->label() ?? 'Draft' }}</div>
+                    <div class="card-actions"><span class="badge bg-green-lt">{{ $concern->disposition?->label() ?? 'Draft' }}</span></div>
                 </div>
                 <div class="list-group list-group-flush">
                     @foreach ($concern->lines as $line)
@@ -25,7 +36,7 @@
                         </div>
                     @endforeach
                     <div class="list-group-item">Progress: {{ $concern->productionStatus()->label() }}</div>
-                    <div class="list-group-item">Technician: {{ $repairOrder->assignedTechnician?->name ?: 'Unassigned' }}</div>
+                    <div class="list-group-item">Assigned to {{ $repairOrder->assignedTechnician?->name ?: 'Unassigned' }}</div>
                     <div class="list-group-item d-flex justify-content-between fw-bold">
                         <span>Approved subtotal</span>
                         <span>{{ $money($approvedTotals->subtotalBeforeTaxCents()) }}</span>
@@ -49,7 +60,10 @@
                 </div>
             </section>
 
-            <a href="{{ route('operations.repair-orders.show', $repairOrder) }}" class="btn btn-primary">Open updated RO</a>
+            <div class="ark-ro-approved-actions btn-list">
+                <a href="{{ $jobUrl }}" class="btn btn-primary">Open job</a>
+                <a href="{{ $roUrl }}" class="btn">View RO #{{ $repairOrder->repair_order_id }}</a>
+            </div>
         </div>
     </x-tabler.page>
 </x-operations.app>

@@ -250,7 +250,7 @@ final class RepairOrderRecommendationFlowController
     public function approved(Request $request, RepairOrder $repairOrder, RepairOrderConcern $concern, EstimateTotalsCalculator $calculator): View
     {
         abort_unless((int) $concern->repair_order_id === (int) $repairOrder->id, 404);
-        $repairOrder->loadMissing(['customer', 'vehicle', 'assignedTechnician', 'approvalEvents', 'concerns']);
+        $repairOrder->loadMissing(['customer', 'vehicle', 'assignedTechnician', 'approvalEvents', 'concerns', 'appointments.workstation']);
         $concern->load('lines');
 
         return view('operations.repair-orders.job-approved', [
