@@ -440,6 +440,11 @@ test('staff preview of additional work keeps approved work visible and cannot ap
     expect($preview)->not->toContain('/portal/estimates/')
         ->and(ApprovalEvent::query()->count())->toBe(0)
         ->and(CommunicationEvent::query()->count())->toBe(0);
+
+    $css = (string) file_get_contents(resource_path('css/app.css'));
+    expect($css)
+        ->toContain('.portal-estimate-shell--decision [data-your-decision] {')
+        ->toContain('.portal-estimate-shell--decision #portal-estimate-authorize fieldset {');
 });
 
 test('authenticated advisor opening customer portal link does not record estimate viewed', function () {

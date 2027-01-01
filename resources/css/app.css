@@ -32185,8 +32185,8 @@ html.dark .ops-printing-cmd,
 
     @media (max-width: 767.98px) {
         .portal-estimate-shell--decision .portal-estimate-hero {
-            padding-top: 0.65rem;
-            padding-bottom: 0.65rem;
+            padding-top: 0.22rem;
+            padding-bottom: 0.22rem;
         }
 
         .portal-estimate-shell--decision [data-estimate-pdf-actions],
@@ -32199,42 +32199,48 @@ html.dark .ops-printing-cmd,
         }
 
         .portal-estimate-shell--decision.portal-estimate-shell--mobile-bar {
-            padding-bottom: 1.25rem;
-        }
-
-        .portal-estimate-shell--decision .customer-page-split {
-            padding-top: 0.75rem;
             padding-bottom: 0.75rem;
         }
 
+        .portal-estimate-shell--decision .customer-page-split {
+            padding-top: 0.4rem;
+            padding-bottom: 0.4rem;
+        }
+
         .portal-estimate-shell--decision .customer-page-split__primary {
-            gap: 0.75rem;
+            gap: 0.4rem;
         }
 
         .portal-estimate-shell--decision [data-recommended-work] .mt-4 {
-            margin-top: 0.55rem;
+            margin-top: 0.3rem;
+        }
+
+        .portal-estimate-shell--decision [data-recommended-work] .space-y-3 > :not([hidden]) ~ :not([hidden]) {
+            margin-top: 0.3rem;
         }
 
         .portal-estimate-shell--decision [data-recommended-work] article > div {
-            padding-top: 0.55rem;
-            padding-bottom: 0.55rem;
+            padding-top: 0.22rem;
+            padding-bottom: 0.22rem;
         }
 
         .portal-estimate-shell--decision .portal-estimate-staff-banner {
-            margin-bottom: 0.5rem;
-            padding-top: 0.45rem;
-            padding-bottom: 0.45rem;
+            margin-bottom: 0.22rem;
+            padding: 0.2rem 0.5rem;
+        }
+
+        .portal-estimate-shell--decision .portal-estimate-staff-banner .mt-1 {
+            display: none;
         }
 
         .portal-estimate-shell--decision .portal-estimate-hero h1 {
-            font-size: 1.35rem;
-            line-height: 1.2;
+            font-size: 1.2rem;
+            line-height: 1.15;
         }
 
         .portal-estimate-shell--decision [data-already-approved] {
-            margin-top: 0.5rem;
-            padding-top: 0.45rem;
-            padding-bottom: 0.45rem;
+            margin-top: 0.3rem;
+            padding: 0.28rem 0.55rem;
         }
 
         .portal-estimate-shell--decision [data-estimate-concern-lines],
@@ -32243,18 +32249,57 @@ html.dark .ops-printing-cmd,
         }
 
         .portal-estimate-shell--decision [data-your-decision] {
-            padding-top: 0.65rem;
-            padding-bottom: 0.65rem;
+            padding: 0.35rem 0.7rem;
+        }
+
+        .portal-estimate-shell--decision [data-your-decision] .mt-1 {
+            margin-top: 0.08rem;
         }
 
         .portal-estimate-shell--decision [data-additional-total] {
-            margin-top: 0.55rem;
-            padding-top: 0.5rem;
-            padding-bottom: 0.5rem;
+            margin-top: 0.3rem;
+            padding: 0.28rem 0.55rem;
+        }
+
+        .portal-estimate-shell--decision #portal-estimate-authorize .space-y-4 {
+            padding-top: 0.28rem;
+            padding-bottom: 0.28rem;
+        }
+
+        .portal-estimate-shell--decision #portal-estimate-authorize .space-y-4 > :not([hidden]) ~ :not([hidden]) {
+            margin-top: 0.28rem;
         }
 
         .portal-estimate-shell--decision #portal-estimate-authorize fieldset {
-            padding: 0.65rem;
+            padding: 0.32rem;
+        }
+
+        .portal-estimate-shell--decision #portal-estimate-authorize fieldset .mt-3 {
+            margin-top: 0.22rem !important;
+        }
+
+        .portal-estimate-shell--decision #portal-estimate-authorize label.min-h-11 {
+            min-height: 2rem;
+        }
+
+        .portal-estimate-shell--decision #portal-estimate-authorize textarea {
+            min-height: 1.85rem;
+            padding-top: 0.22rem;
+            padding-bottom: 0.22rem;
+        }
+
+        .portal-estimate-shell--decision #portal-estimate-authorize input[type="text"] {
+            padding-top: 0.22rem;
+            padding-bottom: 0.22rem;
+        }
+
+        .portal-estimate-shell--decision #portal-estimate-authorize form > .border-t {
+            padding-top: 0.32rem;
+            padding-bottom: 0.32rem;
+        }
+
+        .portal-estimate-shell--decision #portal-estimate-authorize button[type="submit"] {
+            min-height: 2.4rem;
         }
     }
 
