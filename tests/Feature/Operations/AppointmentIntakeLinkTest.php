@@ -66,6 +66,7 @@ test('check in from an appointment links the new repair order', function () {
         ->assertSee('Appointment details')
         ->assertSee('Customer & location', false)
         ->assertSee('Service notes')
+        ->assertSee('Access notes')
         ->assertSee('Reschedule')
         ->assertSee('Reassign')
         ->assertSee('Start service visit');

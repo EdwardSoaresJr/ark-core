@@ -5,7 +5,7 @@
             (int) \App\Ark\Operations\Settings\ShopDisplayTimezone::present($appointment->starts_at)
                 ->diffInMinutes(\App\Ark\Operations\Settings\ShopDisplayTimezone::present($appointment->ends_at)),
         );
-        $customerPhone = $appointment->displayPhone();
+        $customerPhone = \App\Ark\Operations\PhoneNumber::display($appointment->displayPhone()) ?: $appointment->displayPhone();
         $customerEmail = $appointment->displayEmail();
         $visitConcern = $appointment->repairOrder?->concerns()->orderBy('position')->first();
         $vehicleTitle = $appointment->vehicle
@@ -31,7 +31,7 @@
         layout="focused"
         :breadcrumbs="[['label' => 'Schedule', 'url' => route('operations.appointments.index')]]"
         :subtitle="$visitOpen ? $appointment->displayName() : 'Appointment details'"
-        :title="$visitOpen ? ($appointment->status === \App\Ark\Operations\Appointments\AppointmentStatus::Arrived ? 'Arrived on site' : ($onSite ? 'Mobile service visit' : 'Start service visit')) : $appointment->displayName()"
+        :title="$visitOpen ? ($appointment->status === \App\Ark\Operations\Appointments\AppointmentStatus::Arrived ? 'Arrived on site' : ($onSite ? 'Mobile service visit' : 'Start service visit')) : 'Appointment details'"
         actions-label="Appointment Navigation"
     >
         <x-slot:actions>
@@ -185,6 +185,8 @@
                     @endif
                     @if ($visitAddress !== '')
                         <div class="mt-2">{{ $visitAddress }}</div>
+                    @else
+                        <div class="mt-2 text-secondary">Location not recorded</div>
                     @endif
                     <div class="btn-list mt-3">
                         @if (filled($customerPhone))
@@ -213,9 +215,11 @@
                 <div class="card-body">
                     <div class="subheader mb-1">Customer concern</div>
                     <div>{{ $appointment->concern }}</div>
+                    <div class="subheader mt-3 mb-1">Access notes</div>
                     @if ($appointment->notes)
-                        <div class="subheader mt-3 mb-1">Access notes</div>
                         <div style="white-space: pre-line">{{ $appointment->notes }}</div>
+                    @else
+                        <div class="text-secondary">Access notes not recorded</div>
                     @endif
                 </div>
             </div>
