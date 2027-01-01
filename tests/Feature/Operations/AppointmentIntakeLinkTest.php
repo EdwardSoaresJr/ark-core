@@ -118,7 +118,10 @@ test('check in from an appointment links the new repair order', function () {
         ->assertSee('name="appointment_id"', false)
         ->assertSee('value="'.$appointment->id.'"', false)
         ->assertSee('Vehicle check-in')
-        ->assertSee('Customer concern');
+        ->assertSee('Customer concern')
+        ->assertSee('VIN not recorded')
+        ->assertSee('Arrival photos not recorded')
+        ->assertSee('Diagnostic authorization not recorded');
 
     $this->post(route('operations.intake.store'), [
         'customer_id' => $customer->id,

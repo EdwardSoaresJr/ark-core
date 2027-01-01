@@ -4,9 +4,9 @@
     @endphp
     <x-tabler.page
         layout="fluid"
-        title="Check In"
+        title="Vehicle check-in"
         subtitle="Verify the customer and vehicle, capture why they are here, then open the repair order."
-        pretitle="Vehicle check-in"
+        pretitle="Check In"
         actions-label="Check-In Navigation"
     >
         <x-slot:actions>
@@ -28,6 +28,8 @@
                         <div class="text-secondary">{{ $appointment->displayName() }}</div>
                         @if ($appointment->vehicle?->vin)
                             <div class="small mt-2">VIN {{ $appointment->vehicle->vin }}</div>
+                        @else
+                            <div class="small mt-2 text-secondary">VIN not recorded</div>
                         @endif
                         @if ($appointment->concern)
                             <div class="mt-2">

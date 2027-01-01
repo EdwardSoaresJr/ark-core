@@ -43,9 +43,18 @@
                             type="text"
                             value="{{ $selectedVehicle->vin ?: ($selectedVehicle->normalized_vin ?: '') }}"
                             class="form-control"
+                            placeholder="VIN not recorded"
                             readonly
                         >
                     </div>
+                </div>
+                <div class="mb-3" data-intake-arrival-photos>
+                    <div class="form-label">Arrival photos</div>
+                    <div class="text-secondary">Arrival photos not recorded</div>
+                </div>
+                <div class="mb-3" data-intake-diagnostic-authorization>
+                    <div class="form-label">Diagnostic authorization</div>
+                    <div class="text-secondary">Diagnostic authorization not recorded</div>
                 </div>
                 <div class="position-relative" x-data="arkRoMention(@js(($priorVisitMentions['suggestions'] ?? [])))">
                     <label class="visually-hidden" for="visit_reason">Reason for Visit</label>
