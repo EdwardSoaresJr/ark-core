@@ -1911,6 +1911,20 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
     flex-wrap: wrap;
     gap: 0.5rem;
     margin-bottom: 0.75rem;
+    align-items: center;
+}
+
+.ark-ro-job-focus__add-photo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 4.5rem;
+    min-height: 4.5rem;
+    padding: 0.5rem;
+    border: 1px dashed #9bb8b4;
+    border-radius: 0.5rem;
+    color: var(--ark-primary, #0f766e);
+    text-decoration: none;
 }
 
 .ark-ro-job-focus__complete,
@@ -1972,16 +1986,33 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
 
 [data-job-complete-view] .ark-ro-job-focus {
     display: block;
-    padding-bottom: 10rem;
+    padding-bottom: 6.5rem;
+}
+
+[data-job-complete-view] .ark-ro-job-focus__title {
+    margin-bottom: 0.15rem;
+}
+
+[data-job-complete-view] .ark-ro-job-focus .card-header,
+[data-job-complete-view] .ark-ro-job-focus .card-body,
+[data-job-complete-view] .ark-ro-job-focus .list-group-item {
+    padding-top: 0.55rem;
+    padding-bottom: 0.55rem;
+}
+
+[data-job-complete-view] .ark-ro-job-focus__complete-footer {
+    margin-top: 0.35rem;
 }
 
 @media (max-width: 767.98px) {
+    body:has([data-job-complete-view]) .ark-page-context {
+        display: none;
+    }
+
     [data-job-complete-view] .ark-ro-job-focus__complete {
-        position: sticky;
-        bottom: 4.75rem;
-        z-index: 2;
-        padding: 0.75rem 0 0.25rem;
-        background: var(--ark-surface, #fff);
+        position: static;
+        padding: 0;
+        background: transparent;
     }
 }
 

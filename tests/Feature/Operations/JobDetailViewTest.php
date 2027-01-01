@@ -49,6 +49,7 @@ test('job detail keeps existing controls and opens a focused complete view', fun
         ->toContain('Work performed')
         ->toContain('After-repair photos')
         ->toContain('Add photo')
+        ->toContain('data-job-complete-footer')
         ->toContain('Verification')
         ->toContain('data-job-complete-visit')
         ->toContain('Bay not recorded')
