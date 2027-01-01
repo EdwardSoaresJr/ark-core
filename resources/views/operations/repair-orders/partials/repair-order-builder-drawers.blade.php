@@ -89,6 +89,10 @@
         : (int) $partLines->sum(fn ($line): int => (int) round(((float) $line->quantity) * (int) $line->part_cost_cents));
     $billedHours = (float) $repairOrder->lines->where('type', RepairOrderLineType::Labor)->sum('quantity');
     $salesExTax = $totals->subtotalBeforeTaxCents();
+    $effectiveLaborRate = $billedHours > 0
+        ? $totals->format((int) round($totals->laborCents() / $billedHours)).'/hr'
+        : 'Not recorded';
+    $partsGrossProfit = $orderPartsCost === null ? null : $totals->partsCents() - $orderPartsCost;
     $previewUrlTemplate = route('operations.repair-orders.work-templates.preview', [$repairOrder, '__TEMPLATE__']);
 @endphp
 @unless ($isTerminal)
@@ -718,31 +722,96 @@
                     <div>
                         <div class="small text-secondary">RO #{{ $repairOrder->repair_order_id }} · {{ $customerName }}</div>
                         <h2 class="h2 mb-0" id="ro-builder-profit-title">Order profitability</h2>
-                        <div class="text-secondary">Projected from the current estimate</div>
+                        <div class="text-secondary">{{ $repairOrder->concerns->count() }} {{ \Illuminate\Support\Str::plural('job', $repairOrder->concerns->count()) }} · Projected</div>
+                        <div class="text-secondary">{{ $vehicleTitle }}</div>
                     </div>
-                    <button type="button" class="btn btn-sm" x-on:click="close()" aria-label="Close order profitability">Close</button>
-                </div>
-                <div class="list-group mb-3">
-                    <div class="list-group-item d-flex justify-content-between"><span>Sales excluding tax</span><span>{{ $totals->format($salesExTax) }}</span></div>
-                    @if ($canSeeFinancials)
-                        <div class="list-group-item d-flex justify-content-between"><span>Parts cost</span><span>{{ $orderPartsCost === null ? 'Unknown' : $totals->format($orderPartsCost) }}</span></div>
-                        <div class="list-group-item d-flex justify-content-between"><span>Parts gross profit</span><span>{{ $orderPartsCost === null ? 'Unknown' : $totals->format($totals->partsCents() - $orderPartsCost) }}</span></div>
-                    @endif
-                    <div class="list-group-item d-flex justify-content-between"><span>Billed hours</span><span>{{ rtrim(rtrim(number_format($billedHours, 2, '.', ''), '0'), '.') }}</span></div>
-                    <div class="list-group-item d-flex justify-content-between"><span>Labor sales</span><span>{{ $totals->format($totals->laborCents()) }}</span></div>
-                </div>
-                @foreach ($concernPayload as $concernRow)
-                    <div class="border rounded p-3 mb-2">
-                        <div class="fw-semibold">{{ $concernRow['summary'] }}</div>
-                        <div class="small">Labor {{ $concernRow['labor_sales'] }} · Parts {{ $concernRow['parts_sales'] }} · Subtotal {{ $concernRow['subtotal'] }}</div>
-                        @if ($canSeeFinancials)
-                            <div class="small text-secondary">Parts cost {{ $concernRow['parts_cost'] }} · Parts margin {{ $concernRow['parts_margin'] }}</div>
-                        @endif
+                    <div class="d-flex align-items-start gap-2">
+                        <span class="badge bg-secondary-lt">Internal only</span>
+                        <button type="button" class="btn btn-sm" x-on:click="close()" aria-label="Close order profitability">Close</button>
                     </div>
-                @endforeach
-                <p class="small text-secondary">Missing costs stay unknown. These figures use the existing estimate totals.</p>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-4">
+                        <div class="small text-secondary">Sales</div>
+                        <div class="fw-semibold">{{ $totals->format($salesExTax) }}</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="small text-secondary">Gross profit</div>
+                        <div class="fw-semibold">Unknown</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="small text-secondary">Gross margin</div>
+                        <div class="fw-semibold">Unknown</div>
+                    </div>
+                </div>
+                <div class="table-responsive mb-3">
+                    <table class="table table-sm mb-0">
+                        <thead>
+                            <tr>
+                                <th>Category</th>
+                                <th class="text-end">Sales</th>
+                                <th class="text-end">Direct cost</th>
+                                <th class="text-end">Gross profit</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Labor</td>
+                                <td class="text-end">{{ $totals->format($totals->laborCents()) }}</td>
+                                <td class="text-end">Unknown</td>
+                                <td class="text-end">Unknown</td>
+                            </tr>
+                            <tr>
+                                <td>Parts</td>
+                                <td class="text-end">{{ $totals->format($totals->partsCents()) }}</td>
+                                <td class="text-end">{{ $orderPartsCost === null ? 'Unknown' : $totals->format($orderPartsCost) }}</td>
+                                <td class="text-end">{{ $partsGrossProfit === null ? 'Unknown' : $totals->format($partsGrossProfit) }}</td>
+                            </tr>
+                            <tr>
+                                <td>Total</td>
+                                <td class="text-end">{{ $totals->format($salesExTax) }}</td>
+                                <td class="text-end">Unknown</td>
+                                <td class="text-end">Unknown</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="d-flex justify-content-between gap-3 mb-3">
+                    <div>
+                        <div class="small text-secondary">Billed hours</div>
+                        <div class="fw-semibold">{{ rtrim(rtrim(number_format($billedHours, 2, '.', ''), '0'), '.') }} h</div>
+                    </div>
+                    <div class="text-end">
+                        <div class="small text-secondary">Effective labor rate</div>
+                        <div class="fw-semibold">{{ $effectiveLaborRate }}</div>
+                    </div>
+                </div>
+                <div class="table-responsive mb-3">
+                    <table class="table table-sm mb-0">
+                        <thead>
+                            <tr>
+                                <th>Job</th>
+                                <th class="text-end">Revenue</th>
+                                <th class="text-end">Gross profit</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($concernPayload as $concernRow)
+                                <tr>
+                                    <td>{{ $concernRow['summary'] }}</td>
+                                    <td class="text-end">{{ $concernRow['subtotal'] }}</td>
+                                    <td class="text-end">Unknown</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+                @if ($canSeeFinancials)
+                    <div class="small text-secondary mb-2">Parts cost {{ $orderPartsCost === null ? 'Unknown' : $totals->format($orderPartsCost) }} · Parts gross profit {{ $partsGrossProfit === null ? 'Unknown' : $totals->format($partsGrossProfit) }}</div>
+                @endif
+                <p class="small text-secondary">Sales exclude tax. Missing costs stay unknown. These figures use the existing estimate totals.</p>
                 <div class="ark-ro-builder-drawer__footer">
-                    <button type="button" class="btn" x-on:click="close()">Close</button>
+                    <button type="button" class="btn btn-primary" x-on:click="close()">Done</button>
                 </div>
             </aside>
         </div>
