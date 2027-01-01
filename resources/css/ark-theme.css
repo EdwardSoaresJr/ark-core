@@ -3982,23 +3982,91 @@ body:has([data-inspection-dock]) [data-inspection-finding-fab] {
 @media (max-width: 767.98px) {
     [data-ro-builder-send-panel] .ark-ro-builder-drawer__panel {
         width: 100%;
-        padding: 0.75rem 0.75rem 6.5rem;
+        padding: 0.28rem 0.6rem 1.2rem;
     }
 
     [data-ro-builder-send-panel] .ark-ro-builder-drawer__header {
         order: 1;
-        margin-bottom: 0.65rem;
+        margin-bottom: 0.16rem;
+    }
+
+    [data-ro-builder-send-panel] .ark-ro-builder-drawer__header .h2 {
+        font-size: 1.02rem;
+    }
+
+    [data-ro-builder-send-panel] .ark-ro-builder-drawer__header .btn {
+        padding: 0.18rem 0.45rem;
+    }
+
+    [data-ro-builder-send-panel] .card-title {
+        font-size: 0.92rem;
+        margin-bottom: 0;
     }
 
     [data-ro-builder-send-panel] .card {
-        margin-bottom: 0.55rem !important;
+        margin-bottom: 0.18rem !important;
     }
 
     [data-ro-builder-send-panel] .card-header,
     [data-ro-builder-send-panel] .card-body,
     [data-ro-builder-send-panel] .list-group-item {
-        padding-top: 0.55rem;
-        padding-bottom: 0.55rem;
+        padding-top: 0.18rem;
+        padding-bottom: 0.18rem;
+    }
+
+    [data-ro-builder-send-panel] [data-send-estimate-to] .mt-2,
+    [data-ro-builder-send-panel] [data-send-estimate-message] .mt-3,
+    [data-ro-builder-send-panel] [data-send-estimate-message] .mt-2,
+    [data-ro-builder-send-panel] [data-send-estimate-totals] .mt-3,
+    [data-ro-builder-send-panel] [data-send-estimate-totals] .mt-2,
+    [data-ro-builder-send-panel] [data-send-estimate-totals] .mb-2,
+    [data-ro-builder-send-panel] [data-send-estimate-totals] .mt-1,
+    [data-ro-builder-send-panel] [data-send-estimate-totals] .pt-2,
+    [data-ro-builder-send-panel] [data-send-estimate-totals] .py-1,
+    [data-ro-builder-send-panel] [data-send-estimate-totals] .py-2 {
+        margin-top: 0.08rem !important;
+        margin-bottom: 0.08rem !important;
+        padding-top: 0.08rem !important;
+        padding-bottom: 0.08rem !important;
+    }
+
+    [data-ro-builder-send-panel] [data-send-estimate-message] textarea {
+        min-height: 2.2rem;
+        padding-top: 0.12rem;
+        padding-bottom: 0.12rem;
+        font-size: 0.82rem;
+        line-height: 1.2;
+    }
+
+    [data-ro-builder-send-panel] [data-send-estimate-included] .list-group-item,
+    [data-ro-builder-send-panel] [data-send-estimate-totals] .card-body {
+        font-size: 0.86rem;
+    }
+
+    [data-ro-builder-send-panel] [data-send-estimate-options],
+    [data-ro-builder-send-panel] [data-send-estimate-deposit] {
+        margin-bottom: 0.18rem !important;
+    }
+
+    [data-ro-builder-send-panel] [data-send-estimate-options] .form-label,
+    [data-ro-builder-send-panel] [data-send-estimate-deposit] .form-label {
+        margin-bottom: 0.08rem;
+    }
+
+    [data-ro-builder-send-panel] [data-send-estimate-options] .form-select,
+    [data-ro-builder-send-panel] [data-send-estimate-deposit] .form-select {
+        min-height: 2rem;
+        padding-top: 0.18rem;
+        padding-bottom: 0.18rem;
+    }
+
+    [data-ro-builder-send-panel] [data-send-estimate-totals] .card-body > .d-flex.mb-2,
+    [data-ro-builder-send-panel] [data-send-estimate-message] .mt-2 {
+        display: none !important;
+    }
+
+    [data-ro-builder-send-panel] [data-send-estimate-private] {
+        margin-bottom: 0.08rem !important;
     }
 
     [data-ro-builder-send-panel] [data-send-estimate-to] { order: 2; }
@@ -4006,17 +4074,17 @@ body:has([data-inspection-dock]) [data-inspection-finding-fab] {
     [data-ro-builder-send-panel] [data-send-estimate-included] { order: 4; }
     [data-ro-builder-send-panel] [data-send-estimate-private] { order: 5; }
     [data-ro-builder-send-panel] [data-send-estimate-totals] { order: 6; }
-    [data-ro-builder-send-panel] [data-send-estimate-options] { order: 7; }
-    [data-ro-builder-send-panel] [data-send-estimate-deposit] { order: 8; }
-    [data-ro-builder-send-panel] [data-ro-builder-send-existing] { order: 9; }
-    [data-ro-builder-send-panel] .alert { order: 10; }
     [data-ro-builder-send-panel] .ark-ro-builder-drawer__footer {
-        order: 11;
+        order: 7;
         position: static;
-        margin-top: 0.35rem;
-        padding-top: 0.35rem;
+        margin-top: 0.2rem;
+        padding: 0.2rem 0 0.16rem;
         background: transparent;
     }
+    [data-ro-builder-send-panel] [data-send-estimate-options] { order: 8; }
+    [data-ro-builder-send-panel] [data-send-estimate-deposit] { order: 9; }
+    [data-ro-builder-send-panel] [data-ro-builder-send-existing] { order: 10; }
+    [data-ro-builder-send-panel] .alert { order: 11; }
 
     [data-ro-builder-send-panel] .ark-ro-builder-drawer__footer .btn {
         flex: 1 1 auto;
