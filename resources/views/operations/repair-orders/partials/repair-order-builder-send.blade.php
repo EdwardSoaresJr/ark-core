@@ -1,9 +1,6 @@
 @php
-    use App\Ark\Operations\Messaging\RepairOrderConversationSendProjection;
     use App\Ark\Operations\Settings\ShopSettings;
 
-    $sendProjection = app(RepairOrderConversationSendProjection::class)->forRepairOrder($repairOrder, auth()->user());
-    $estimateSend = $sendProjection['estimate'];
     $shopName = ShopSettings::current()->shop_name ?: 'Shop';
     $customerName = trim(($repairOrder->customer?->first_name ?? '').' '.($repairOrder->customer?->last_name ?? '')) ?: 'Customer';
     $customerPhone = $repairOrder->customer?->phone;
@@ -11,7 +8,6 @@
     $vehicleTitle = $repairOrder->vehicle?->display_name ?? 'Vehicle';
     $canShare = $repairOrder->lines->isNotEmpty();
     $previewUrl = route('operations.repair-orders.portal-preview', $repairOrder);
-    $sendUrl = route('operations.repair-orders.conversation-actions.send-estimate', $repairOrder);
     $builderUrl = route('operations.repair-orders.show', ['repairOrder' => $repairOrder, 'view' => 'builder']);
     $defaultMessage = 'Hi '.$customerName.', please review your estimate and select the work you would like us to complete.';
     $openSend = request()->query('panel') === 'send';
@@ -22,46 +18,16 @@
         data-ro-builder-send-panel
         x-data="{
             open: @js($openSend) || window.location.hash === '#send',
-            channel: @js($estimateSend['can_sms'] ? 'sms' : 'email'),
+            via: @js(filled($customerPhone) ? 'text' : 'email'),
             message: @js($defaultMessage),
-            sending: false,
-            error: '',
-            success: '',
             close() {
                 this.open = false;
                 if (window.location.hash === '#send') {
                     history.replaceState(null, '', @js($builderUrl));
                 }
             },
-            async send() {
-                this.sending = true;
-                this.error = '';
-                this.success = '';
-                try {
-                    const response = await fetch(@js($sendUrl), {
-                        method: 'POST',
-                        headers: {
-                            Accept: 'application/json',
-                            'Content-Type': 'application/json',
-                            'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content ?? '',
-                            'X-Requested-With': 'XMLHttpRequest',
-                        },
-                        credentials: 'same-origin',
-                        body: JSON.stringify({
-                            delivery: this.channel,
-                            message: this.message,
-                        }),
-                    });
-                    const payload = await response.json().catch(() => ({}));
-                    if (! response.ok) {
-                        throw new Error(payload.message || 'Estimate could not be sent.');
-                    }
-                    this.success = payload.message || 'Estimate sent.';
-                } catch (exception) {
-                    this.error = exception?.message || 'Estimate could not be sent.';
-                } finally {
-                    this.sending = false;
-                }
+            openExistingSend() {
+                this.$root.querySelector('[data-portal-send-menu] button')?.click();
             },
         }"
         x-on:ark-ro-builder-open-send.window="open = true"
@@ -113,11 +79,11 @@
             <div class="mb-3">
                 <div class="form-label">Send via</div>
                 <div class="btn-group" role="group" aria-label="Send channel">
-                    <button type="button" class="btn" :class="channel === 'sms' ? 'btn-primary' : ''" x-on:click="channel = 'sms'" @disabled(! $estimateSend['can_sms'])>Text</button>
-                    <button type="button" class="btn" :class="channel === 'email' ? 'btn-primary' : ''" x-on:click="channel = 'email'" @disabled(! $estimateSend['can_email'])>Email</button>
+                    <button type="button" class="btn" :class="via === 'text' ? 'btn-primary' : ''" x-on:click="via = 'text'" @disabled(! filled($customerPhone))>Text</button>
+                    <button type="button" class="btn" :class="via === 'email' ? 'btn-primary' : ''" x-on:click="via = 'email'" @disabled(! filled($customerEmail))>Email</button>
                 </div>
-                <div class="small text-secondary mt-2" x-show="channel === 'sms'">{{ filled($customerPhone) ? $customerPhone : 'No phone recorded' }}</div>
-                <div class="small text-secondary mt-2" x-show="channel === 'email'" x-cloak>{{ filled($customerEmail) ? $customerEmail : 'No email recorded' }}</div>
+                <div class="small text-secondary mt-2" x-show="via === 'text'">{{ filled($customerPhone) ? $customerPhone : 'No phone recorded' }}</div>
+                <div class="small text-secondary mt-2" x-show="via === 'email'" x-cloak>{{ filled($customerEmail) ? $customerEmail : 'No email recorded' }}</div>
             </div>
 
             <div class="mb-3">
@@ -141,11 +107,13 @@
             @unless ($canShare)
                 <div class="alert alert-warning">Add estimate lines before sharing a portal link.</div>
             @endunless
-            @if (filled($estimateSend['send_block_reason'] ?? null))
-                <div class="alert alert-warning">{{ $estimateSend['send_block_reason'] }}</div>
-            @endif
-            <div class="alert alert-danger" x-show="error" x-text="error" x-cloak></div>
-            <div class="alert alert-success" x-show="success" x-text="success" x-cloak></div>
+
+            <div class="mt-3" data-ro-builder-send-existing>
+                @include('operations.repair-orders.partials.estimate-portal-link', [
+                    'repairOrder' => $repairOrder,
+                    'isTerminal' => $repairOrder->isTerminal(),
+                ])
+            </div>
 
             <div class="ark-ro-builder-drawer__footer">
                 <button type="button" class="btn" x-on:click="close()">Cancel</button>
@@ -153,19 +121,11 @@
                     type="button"
                     class="btn btn-primary"
                     data-ro-builder-send-confirm
-                    x-on:click="send()"
-                    :disabled="sending || ! @js($canShare)"
+                    x-on:click="openExistingSend()"
+                    @disabled(! $canShare)
                 >
-                    <span x-show="! sending">Send estimate</span>
-                    <span x-show="sending" x-cloak>Sending…</span>
+                    Send estimate
                 </button>
-            </div>
-
-            <div class="mt-3">
-                @include('operations.repair-orders.partials.estimate-portal-link', [
-                    'repairOrder' => $repairOrder,
-                    'isTerminal' => $repairOrder->isTerminal(),
-                ])
             </div>
         </aside>
     </div>
