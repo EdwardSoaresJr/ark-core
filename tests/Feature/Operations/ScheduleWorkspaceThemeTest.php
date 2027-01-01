@@ -1,0 +1,81 @@
+<?php
+
+use App\Ark\Operations\Appointments\Appointment;
+use App\Ark\Operations\Appointments\AppointmentStatus;
+use App\Ark\Operations\Appointments\SchedulingHours;
+use App\Ark\Operations\Customers\Customer;
+use App\Ark\Operations\Settings\ShopDisplayTimezone;
+use App\Ark\Operations\Settings\ShopSettings;
+use App\Ark\Operations\Vehicles\Vehicle;
+use App\Ark\Operations\Workstations\WorkstationPresence;
+use App\Ark\Runtime\Authorization\ArkRole;
+use App\Models\User;
+use Database\Seeders\ArkAuthorizationSeeder;
+use Illuminate\Support\Carbon;
+
+beforeEach(function (): void {
+    ShopSettings::current()->update([
+        'appointments_enabled' => true,
+        'shop_timezone' => 'America/Denver',
+        'scheduling_hours' => SchedulingHours::defaultWeekly(),
+    ]);
+    ShopSettings::forgetCurrent();
+    $this->seed(ArkAuthorizationSeeder::class);
+});
+
+test('schedule keeps the day board, month rail, and unassigned waiting list together', function (): void {
+    Carbon::setTestNow(Carbon::parse('2026-09-15 08:00:00', 'America/Denver'));
+    $advisor = User::factory()->create(['name' => 'Lane Advisor'])->assignRole(ArkRole::Advisor->value);
+    $customer = Customer::query()->create([
+        'first_name' => 'Linda',
+        'last_name' => 'Patel',
+        'phone' => '5550199077',
+    ]);
+    $vehicle = Vehicle::query()->create([
+        'customer_id' => $customer->id,
+        'year' => 2019,
+        'make' => 'Toyota',
+        'model' => 'RAV4',
+    ]);
+    Appointment::query()->create([
+        'customer_id' => $customer->id,
+        'vehicle_id' => $vehicle->id,
+        'created_by_user_id' => $advisor->id,
+        'advisor_user_id' => $advisor->id,
+        'starts_at' => ShopDisplayTimezone::parseLocal('2026-09-15 09:00')->utc(),
+        'ends_at' => ShopDisplayTimezone::parseLocal('2026-09-15 11:00')->utc(),
+        'concern' => 'Front brakes',
+        'status' => AppointmentStatus::Scheduled,
+    ]);
+
+    $html = $this->actingAs($advisor)
+        ->withSession([WorkstationPresence::SESSION_BIND_DISMISSED => true])
+        ->get(route('operations.appointments.index', ['day' => '2026-09-15', 'view' => 'day']))
+        ->assertOk()
+        ->getContent();
+
+    expect($html)
+        ->toContain('data-ark-schedule')
+        ->toContain('data-schedule-header')
+        ->toContain('Schedule')
+        ->toContain('data-schedule-board="day"')
+        ->toContain('data-schedule-view-switch')
+        ->toContain('data-schedule-mini-month')
+        ->toContain('Waiting list')
+        ->toContain('Linda Patel')
+        ->toContain('Front brakes')
+        ->toContain('Appointment')
+        ->toContain('Week View');
+
+    $week = $this->actingAs($advisor)
+        ->withSession([WorkstationPresence::SESSION_BIND_DISMISSED => true])
+        ->get(route('operations.appointments.index', ['day' => '2026-09-15', 'view' => 'week']))
+        ->assertOk()
+        ->getContent();
+
+    expect($week)
+        ->toContain('data-schedule-board="week"')
+        ->toContain('Linda Patel');
+
+    Carbon::setTestNow();
+});
