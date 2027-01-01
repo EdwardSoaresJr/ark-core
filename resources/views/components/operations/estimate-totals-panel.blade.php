@@ -37,6 +37,12 @@
     $needsAuthorizationCents = (int) $linesNeedingAuthorization->sum($pendingCentsFor);
     $hasAddedLines = $linesNeedingAuthorization->contains(fn ($line): bool => ! isset($approvedBeforeIncrease[(int) $line->id]));
     $hasCloseout = isset($closeout) && trim($closeout) !== '';
+    $approvedTotals = $repairOrder
+        ? app(\App\Ark\Operations\Financial\EstimateTotalsCalculator::class)->approvedTotalsForRead($repairOrder)
+        : null;
+    $balanceDueLabel = $hasFinancial
+        ? ($financial['projectedBalance'] ?? $financial['balanceDue'] ?? $financial['estimatedDueAtPickup'] ?? null)
+        : null;
 @endphp
 
 <div
@@ -221,6 +227,18 @@
                 <dt class="h3 mb-0">Total</dt>
                 <dd class="h3 mb-0 ark-money">{{ $totals->format($totals->totalCents()) }}</dd>
             </div>
+            @if ($approvedTotals)
+                <div class="d-flex justify-content-between align-items-baseline gap-3 py-1 ark-ro-approved-subtotal" data-total-row="approved-subtotal">
+                    <dt class="fw-semibold mb-0">Approved subtotal</dt>
+                    <dd class="mb-0 fw-bold ark-money">{{ $totals->format($approvedTotals->totalCents()) }}</dd>
+                </div>
+            @endif
+            @if (filled($balanceDueLabel) && ! $showPreInvoiceSettlement && ! $showPostInvoiceSettlement)
+                <div class="d-flex justify-content-between align-items-baseline gap-3 py-1" data-total-row="balance-due">
+                    <dt class="fw-semibold mb-0">Balance Due</dt>
+                    <dd class="mb-0 fw-bold ark-money">{{ $balanceDueLabel }}</dd>
+                </div>
+            @endif
         </dl>
     </div>
 

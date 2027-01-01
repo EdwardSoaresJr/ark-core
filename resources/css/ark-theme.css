@@ -1624,3 +1624,159 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
 .ark-ro-phone-jobs {
     display: none;
 }
+
+.ark-ro-workspace-header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    margin-bottom: 0.75rem;
+    padding: 0.7rem 0.85rem;
+    border: 1px solid var(--ark-divider);
+    border-radius: var(--ark-radius);
+    background: var(--ark-surface);
+}
+
+.ark-ro-workspace-header__nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.ark-ro-workspace-header__back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    color: var(--ark-primary);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.ark-ro-workspace-header__shop {
+    margin: 0;
+    color: var(--ark-primary);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.ark-ro-workspace-header__title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.ark-ro-workspace-header__title {
+    margin: 0;
+    color: var(--ark-ink);
+    font-size: 1.45rem;
+    font-weight: 750;
+    line-height: 1.15;
+}
+
+.ark-ro-workspace-header__title-phone {
+    display: none;
+}
+
+.ark-ro-workspace-header__identity {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.3fr) minmax(0, 1.4fr);
+    gap: 0.65rem;
+}
+
+.ark-ro-workspace-header__customer,
+.ark-ro-workspace-header__vehicle,
+.ark-ro-workspace-header__people {
+    min-width: 0;
+    padding: 0.45rem 0.55rem;
+    border: 1px solid #d7e3f0;
+    border-radius: 0.45rem;
+    background: #f8fbff;
+}
+
+.ark-ro-workspace-header__customer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.ark-ro-workspace-header__customer-name {
+    font-weight: 700;
+}
+
+.ark-ro-workspace-header__actions {
+    display: inline-flex;
+    gap: 0.3rem;
+}
+
+.ark-ro-workspace-header__people {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.4rem;
+    margin: 0;
+}
+
+.ark-ro-workspace-header__people dt {
+    color: var(--ark-secondary);
+    font-size: 0.7rem;
+    font-weight: 700;
+}
+
+.ark-ro-workspace-header__people dd {
+    margin: 0;
+    font-weight: 650;
+}
+
+[data-ark-ro-workspace] #ro-identity-band {
+    border-radius: var(--ark-radius);
+}
+
+[data-ark-ro-workspace] .ark-ro-workspace-tabs .nav-link.active {
+    color: var(--ark-primary);
+    border-bottom-color: var(--ark-primary);
+}
+
+[data-ark-ro-workspace] .ark-ro-concern .subheader::after {
+    content: none;
+}
+
+.ark-ro-approved-subtotal {
+    background: #e8f6ef;
+    margin: 0.15rem -0.15rem 0;
+    padding-left: 0.35rem;
+    padding-right: 0.35rem;
+    border-radius: 0.35rem;
+}
+
+@media (max-width: 767.98px) {
+    .ark-ro-workspace-header {
+        padding: 0.55rem 0.65rem;
+    }
+
+    .ark-ro-workspace-header__title {
+        font-size: 1.25rem;
+    }
+
+    .ark-ro-workspace-header__title-desktop {
+        display: none;
+    }
+
+    .ark-ro-workspace-header__title-phone {
+        display: inline;
+    }
+
+    .ark-ro-workspace-header__identity {
+        grid-template-columns: 1fr;
+    }
+
+    .ark-ro-workspace-header__people {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    body:has([data-ark-ro-workspace]) .ark-page-context__heading {
+        display: none;
+    }
+}

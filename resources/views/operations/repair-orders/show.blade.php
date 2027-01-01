@@ -72,6 +72,7 @@
     @endphp
     <section
         data-worksheet-root
+        data-ark-ro-workspace
         @if (session('ark_line_id')) data-ark-line-id="{{ session('ark_line_id') }}" @endif
         @if (session(\App\Ark\Operations\RepairOrders\WorksheetContinuity::SESSION_SCOPE)) data-continuity-scope="{{ session(\App\Ark\Operations\RepairOrders\WorksheetContinuity::SESSION_SCOPE) }}" @endif
         @if (session(\App\Ark\Operations\RepairOrders\WorksheetContinuity::SESSION_CONCERN)) data-continuity-concern-id="{{ session(\App\Ark\Operations\RepairOrders\WorksheetContinuity::SESSION_CONCERN) }}" @endif
@@ -690,6 +691,10 @@
 
         @include('operations.repair-orders.partials.repair-order-worksheet-collaboration-banners')
 
+        @include('operations.repair-orders.partials.repair-order-workspace-header', [
+            'repairOrder' => $repairOrder,
+            'totals' => $totals,
+        ])
 
         @include('operations.repair-orders.partials.operational-identity-band', [
             'repairOrder' => $repairOrder,

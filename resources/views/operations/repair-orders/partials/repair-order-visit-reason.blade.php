@@ -10,7 +10,7 @@
         && is_array($visitReasonProposals)
         && $visitReasonProposals !== [];
 @endphp
-<div id="visit-reason" class="card card-sm mb-3 scroll-mt-6">
+<div id="visit-reason" class="card card-sm mb-3 scroll-mt-6 ark-ro-concern" data-ro-customer-concern>
     <div class="card-body">
         <div class="d-flex align-items-start justify-content-between gap-2">
             <div class="flex-fill" style="min-width: 0">

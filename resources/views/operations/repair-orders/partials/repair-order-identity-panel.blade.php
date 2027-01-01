@@ -87,7 +87,13 @@
                     @endif
                 </span>
             </div>
-            <div class="d-flex flex-wrap gap-2 small mt-1">
+            <div class="d-flex flex-wrap gap-2 small mt-1" data-ro-customer-actions>
+                @php
+                    $customerPhoneHref = collect($identity['customer']['lines'])->firstWhere('label', 'Phone')['href'] ?? null;
+                @endphp
+                @if (filled($customerPhoneHref))
+                    <a href="{{ $customerPhoneHref }}">Call</a>
+                @endif
                 <a href="#communication-rail">Message</a>
                 @if ($scheduleFromRoHref)
                     <a href="{{ $scheduleFromRoHref }}">Schedule Follow-Up</a>
@@ -204,6 +210,14 @@
                     @endisset
 
                     <dl class="row g-0 small mb-0 ark-ro-visit__facts">
+                        @php
+                            $visitDue = $repairOrder->operationalCommitments()->open()->orderBy('due_at')->orderBy('id')->first();
+                            $visitDueLabel = $visitDue?->due_at
+                                ? $visitDue->due_at->timezone(config('app.display_timezone'))->format('M j, g:i A')
+                                : 'No due time';
+                        @endphp
+                        <dt class="col-4 text-secondary fw-normal">Due</dt>
+                        <dd class="col-8 fw-medium" data-identity-present="due">{{ $visitDueLabel }}</dd>
                         <dt class="col-4 text-secondary fw-normal">Visit Type</dt>
                         <dd class="col-8 fw-medium" data-identity-present="visit-posture">
                             @if ($canEditVisitPosture)
