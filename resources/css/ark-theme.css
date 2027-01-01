@@ -2110,8 +2110,12 @@ body:has([data-inspection-dock]) [data-inspection-finding-fab] {
 }
 
 @media (max-width: 767.98px) {
+    [data-ro-builder] .ops-estimate-layout {
+        padding-bottom: 5.5rem;
+    }
+
     .ark-ro-builder-jobs {
-        margin-bottom: 4.5rem;
+        margin-bottom: 1rem;
     }
 
     .ark-ro-builder-job__lines th,
