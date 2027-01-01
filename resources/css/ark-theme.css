@@ -360,6 +360,18 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
     white-space: nowrap;
 }
 
+.ark-shop-dashboard__car-count {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin: 0.75rem 0 0;
+    color: var(--ark-ink);
+}
+
+.ark-shop-dashboard__car-count strong {
+    font-size: 1.25rem;
+}
+
 .ark-shop-dashboard__setup,
 .ark-shop-setup-prompt {
     display: flex;

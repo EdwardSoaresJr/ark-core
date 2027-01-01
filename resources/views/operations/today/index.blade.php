@@ -162,6 +162,11 @@
             </header>
             @include('operations.dashboard.tabs', ['ui' => 'tabler', 'dashboardTabsStyle' => 'underline'])
             <p class="ark-shop-dashboard__setup" id="ark-dashboard-setup" hidden></p>
+            <p class="ark-shop-dashboard__car-count">
+                <span>Car Count</span>
+                <strong>{{ $dashboard->carCount }}</strong>
+                <span>{{ $openRepairOrdersLabel }}</span>
+            </p>
 
             <div class="ark-shop-dashboard__grid">
             <section class="ark-shop-dashboard__cards" aria-label="What Needs You">

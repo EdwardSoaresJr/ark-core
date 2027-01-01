@@ -77,12 +77,6 @@
 
     $reviewRequest = $reviewRequest ?? app(\App\Ark\Operations\Messaging\ReviewRequestProjection::class)->for($repairOrder);
     $workspaceModalFragment = (bool) ($workspaceModalFragment ?? false);
-    $deferWorkspaceModalPanels = ! $workspaceModalFragment
-        && $initialTask === null
-        && ! $errors->any();
-    $workspaceModalSrc = $deferWorkspaceModalPanels
-        ? route('operations.repair-orders.workspace-modal', $repairOrder)
-        : null;
 @endphp
 
 
@@ -92,10 +86,7 @@
     <x-tabler.workspace-modal
         :initial-task="$isTerminal ? null : $initialTask"
         :initial-context="$isTerminal ? [] : $initialContext"
-        :data-workspace-modal-src="$workspaceModalSrc"
     >
-        @unless ($deferWorkspaceModalPanels)
-            @include('operations.repair-orders.partials.workspace-modal.host-panels')
-        @endunless
+        @include('operations.repair-orders.partials.workspace-modal.host-panels')
     </x-tabler.workspace-modal>
 @endif

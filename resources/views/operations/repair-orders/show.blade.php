@@ -8,13 +8,15 @@
     @endphp
     @php
         $repairOrderShowJs = public_path('js/ark/repair-order-show.js');
-        $repairOrderShowJsVersion = is_file($repairOrderShowJs) ? filemtime($repairOrderShowJs) : 1;
+        $repairOrderShowJsSource = is_file($repairOrderShowJs)
+            ? str_replace("\r\n", "\n", (string) file_get_contents($repairOrderShowJs))
+            : '';
     @endphp
     <script type="application/json" id="ark-repair-order-page">{!! json_encode([
         'repairOrderId' => (string) $repairOrder->repair_order_id,
         'csrfToken' => csrf_token(),
     ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES) !!}</script>
-    <script src="{{ asset('js/ark/repair-order-show.js') }}?v={{ $repairOrderShowJsVersion }}"></script>
+    <script>{!! $repairOrderShowJsSource !!}</script>
 
     @php
         $partsTechLauncher = app(App\Ark\Operations\Parts\PartsTechCatalogLauncher::class);
