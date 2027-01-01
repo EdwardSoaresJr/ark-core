@@ -16,6 +16,9 @@
         : null;
     $usesBays = \App\Ark\Operations\Settings\ShopSettings::current()->serviceOperationMode()->usesBays();
     $usesTrucks = \App\Ark\Operations\Settings\ShopSettings::current()->serviceOperationMode()->usesTrucks();
+    $shopNow = \App\Ark\Operations\Settings\ShopDisplayTimezone::now();
+    $showPhoneNow = (string) ($w['focus_date'] ?? '') === $shopNow->toDateString();
+    $phoneNowLabel = $shopNow->format('g:i A');
     $scaleStart = 9 * 60;
     $scaleEnd = 18 * 60;
     $barStyle = function (array $card) use ($scaleStart, $scaleEnd): string {
@@ -40,6 +43,9 @@
         <span>{{ $w['focus_label'] ?? '' }}</span>
         <a href="{{ route('operations.appointments.index', ['day' => $w['nav_next_date'] ?? null, 'view' => 'day']) }}" class="btn btn-sm btn-icon" aria-label="Next day">›</a>
     </div>
+    @if ($showPhoneNow)
+        <div class="small text-secondary mb-2" data-schedule-phone-now>Current shop time · {{ $phoneNowLabel }}</div>
+    @endif
 
     <div class="ark-schedule-phone__filters mb-2" data-schedule-phone-filters>
         <button type="button" class="btn btn-sm btn-primary" data-phone-filter="all">All</button>

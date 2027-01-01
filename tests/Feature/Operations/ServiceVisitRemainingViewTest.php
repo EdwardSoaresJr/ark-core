@@ -263,6 +263,8 @@ test('hybrid phone schedule reports an empty day without claiming appointments a
     expect($html)
         ->toContain('data-schedule-phone-day')
         ->toContain('No appointments on this day')
+        ->toContain('data-schedule-phone-now')
+        ->toContain('Current shop time · 8:00 AM')
         ->not->toContain('All appointments assigned');
 });
 
