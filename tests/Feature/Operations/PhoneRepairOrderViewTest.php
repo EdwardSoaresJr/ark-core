@@ -50,5 +50,7 @@ test('the phone repair order keeps existing worksheet records and job actions', 
         ->toContain('data-ro-open-release')
         ->toContain('Vehicle release')
         ->toContain('Communications')
-        ->toContain('data-workspace-tab="comms"');
+        ->toContain('data-workspace-tab="comms"')
+        ->toContain('History')
+        ->toContain('data-workspace-tab="history"');
 });

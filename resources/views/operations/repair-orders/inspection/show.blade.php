@@ -153,7 +153,7 @@
             </x-slot:actions>
 
             <div class="d-flex flex-column gap-3" data-inspection-surface="standard">
-                <div class="text-secondary fw-medium">
+                <div class="text-secondary fw-medium" data-inspection-coverage-line>
                     RO #{{ $repairOrder->repair_order_id }}
                     · <span data-inspection-coverage>{{ $postureLabel }}</span>
                 </div>

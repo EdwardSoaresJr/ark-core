@@ -1725,9 +1725,15 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
     }
 
     [data-ark-ro-workspace]:not([data-ro-builder]) .ark-ro-workspace-tabs .nav-link {
-        padding: 0.22rem 0.18rem;
-        font-size: 0.68rem;
+        padding: 0.18rem 0.08rem;
+        font-size: 0.62rem;
+        letter-spacing: -0.01em;
         white-space: nowrap;
+    }
+
+    [data-ark-ro-workspace]:not([data-ro-builder]) .ark-ro-workspace-tabs #ro-inspection-tab-signal,
+    [data-ark-ro-workspace]:not([data-ro-builder]) .ark-ro-workspace-tabs [data-workspace-tab-count] {
+        margin-left: 0.15rem !important;
     }
 
     [data-ark-ro-workspace]:not([data-ro-builder]) .ark-ro-phone-jobs .card {
@@ -2882,8 +2888,9 @@ body:has([data-inspection-dock]) [data-inspection-finding-fab] {
 
 @media (max-width: 767.98px) {
     .ark-inspection-workflow__dock {
-        bottom: 4.85rem;
+        bottom: var(--ark-phone-bar-offset, 3.65rem);
         padding-right: 0;
+        padding-bottom: 0.25rem;
     }
 
     body:has([data-inspection-dock]) [data-inspection-finding-fab] {
@@ -2891,7 +2898,92 @@ body:has([data-inspection-dock]) [data-inspection-finding-fab] {
     }
 
     [data-inspection-surface] {
-        padding-bottom: 9.5rem;
+        padding-bottom: 8.5rem;
+    }
+
+    body:has([data-inspection-surface="standard"]) .ark-page-context__heading {
+        display: none;
+    }
+
+    body:has([data-inspection-surface="standard"]) .ark-page-context {
+        margin-bottom: 0.15rem;
+    }
+
+    [data-inspection-surface="standard"] {
+        gap: 0.4rem !important;
+    }
+
+    [data-inspection-surface="standard"] > [data-inspection-coverage-line] {
+        display: none;
+    }
+
+    [data-inspection-surface="standard"] .ark-inspection-workflow {
+        gap: 0.28rem;
+        padding: 0.4rem 0.55rem;
+    }
+
+    [data-inspection-surface="standard"] .ark-inspection-workflow__title {
+        font-size: 1.2rem;
+    }
+
+    [data-inspection-surface="standard"] .ark-inspection-workflow__identity {
+        font-size: 0.82rem;
+        line-height: 1.25;
+    }
+
+    [data-inspection-surface="standard"] .ark-inspection-workflow__progress .progress {
+        margin-top: 0.25rem !important;
+    }
+
+    [data-inspection-surface="standard"] [data-inspection-sections] {
+        gap: 0.4rem !important;
+    }
+
+    [data-inspection-surface="standard"] [data-inspection-sections] > .card .card-body {
+        padding: 0.45rem 0.6rem !important;
+    }
+
+    [data-inspection-surface="standard"] [data-inspection-sections] .card-title {
+        margin-bottom: 0.1rem;
+        font-size: 1rem;
+    }
+
+    [data-inspection-surface="standard"] .ark-inspection-workflow__filters {
+        margin-top: 0.35rem !important;
+    }
+
+    [data-inspection-surface="standard"] .ark-inspection-workflow__filters .btn {
+        min-width: 0;
+        min-height: 2rem;
+        padding: 0.2rem 0.55rem;
+        font-size: 0.8rem;
+    }
+
+    [data-inspection-surface="standard"] [data-inspection-sections-toc] {
+        display: none;
+    }
+
+    [data-inspection-surface="standard"] [data-inspection-section] > .card-header {
+        padding-top: 0.45rem !important;
+        padding-bottom: 0.45rem !important;
+    }
+
+    [data-inspection-surface="standard"] .ark-inspection-section-row {
+        min-height: 2.35rem;
+    }
+
+    .ark-inspection-workflow__back {
+        display: inline-flex;
+        margin-bottom: 0.15rem;
+        color: var(--ark-primary, #00747c);
+        font-weight: 650;
+        text-decoration: none;
+    }
+}
+
+@media (min-width: 768px) {
+    .ark-inspection-workflow__back {
+        display: none;
     }
 }
 

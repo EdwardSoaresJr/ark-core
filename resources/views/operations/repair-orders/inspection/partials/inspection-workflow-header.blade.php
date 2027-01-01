@@ -12,6 +12,7 @@
     $progressPct = $totalCount > 0 ? (int) round(($checkedCount / $totalCount) * 100) : 0;
 @endphp
 <header class="ark-inspection-workflow" data-inspection-workflow>
+    <a href="{{ route('operations.repair-orders.show', $repairOrder) }}" class="ark-inspection-workflow__back" data-inspection-back>RO #{{ $repairOrder->repair_order_id }}</a>
     <div class="ark-inspection-workflow__title-row">
         <div>
             <h2 class="ark-inspection-workflow__title">Inspection</h2>
