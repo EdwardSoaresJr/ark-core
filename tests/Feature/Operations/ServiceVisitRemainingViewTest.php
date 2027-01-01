@@ -197,6 +197,10 @@ test('visit diagnosis, supplement, approval, payment, and complete reuse existin
         ->toContain('data-visit-complete')
         ->toContain('Visit complete')
         ->toContain('Back to schedule')
+        ->toContain('Keys not recorded')
+        ->toContain('Vehicle not released')
+        ->toContain('Travel time not recorded')
+        ->toContain('Receipt not recorded')
         ->toContain('A payment entry alone never releases a vehicle.');
 
     $verify = $this->actingAs($advisor)

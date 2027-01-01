@@ -95,7 +95,7 @@ final class RepairOrderVisitFlowController
 
     public function complete(Request $request, RepairOrder $repairOrder, BalanceDueCalculator $balanceDue): View
     {
-        $repairOrder->loadMissing(['customer', 'vehicle', 'assignedTechnician', 'concerns', 'estimateDocuments', 'appointments.serviceTruck', 'appointments.technician']);
+        $repairOrder->loadMissing(['customer', 'vehicle', 'assignedTechnician', 'concerns', 'estimateDocuments', 'appointments.serviceTruck', 'appointments.technician', 'appointments.workstation']);
         $balance = $balanceDue->forRepairOrder($repairOrder);
         $issuedInvoice = $repairOrder->estimateDocuments
             ->first(fn (EstimateDocument $document): bool => $document->isIssuedInvoice());
