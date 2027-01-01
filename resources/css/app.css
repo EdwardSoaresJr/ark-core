@@ -32164,6 +32164,25 @@ html.dark .ops-printing-cmd,
         width: 100%;
     }
 
+    .portal-estimate-shell--decision .portal-estimate-hero {
+        padding-top: 0.85rem;
+        padding-bottom: 0.85rem;
+    }
+
+    .portal-estimate-shell--decision .portal-estimate-staff-banner {
+        margin-bottom: 0.75rem;
+        padding-top: 0.6rem;
+        padding-bottom: 0.6rem;
+    }
+
+    .portal-estimate-shell--decision .portal-estimate-hero .mt-5 {
+        margin-top: 0.75rem;
+    }
+
+    .portal-estimate-shell--decision [data-already-approved] {
+        margin-top: 0.75rem;
+    }
+
     .portal-estimate-stepper {
         display: grid;
         width: 100%;

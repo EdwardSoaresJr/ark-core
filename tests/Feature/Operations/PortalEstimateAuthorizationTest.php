@@ -381,6 +381,11 @@ test('staff estimate preview creates no access token, cannot approve, records no
         ->assertSee('data-staff-preview-form', false)
         ->assertSee('Staff preview: the customer approves from their own link.')
         ->assertSee('A/C performance diagnostic')
+        ->assertSee('Your decision')
+        ->assertSee('Choose what to approve')
+        ->assertSee('Hi Morgan')
+        ->assertSee('Additional total')
+        ->assertSee('data-customer-decision="1"', false)
         ->getContent();
 
     expect($preview)->not->toContain('/portal/estimates/')
@@ -397,7 +402,42 @@ test('staff estimate preview creates no access token, cannot approve, records no
     $amounts = fn (string $html): array => preg_match_all('/\$[0-9,]+\.[0-9]{2}/', $html, $match) > 0 ? $match[0] : [];
 
     expect($amounts($preview))->toContain('$155.93')
-        ->and($amounts($preview))->toBe($amounts($customer));
+        ->and($amounts($preview))->toBe($amounts($customer))
+        ->and($customer)->toContain('Your decision')
+        ->and($customer)->toContain('Choose what to approve');
+});
+
+test('staff preview of additional work keeps approved work visible and cannot approve', function () {
+    [$repairOrder] = portalAuthorizationRepairOrder();
+    $approved = RepairOrderConcern::query()->create([
+        'repair_order_id' => $repairOrder->id,
+        'summary' => 'Front brake pads',
+        'disposition' => RepairOrderConcernDisposition::Approved,
+        'position' => 0,
+    ]);
+    RepairOrderLine::query()->create([
+        'repair_order_id' => $repairOrder->id,
+        'repair_order_concern_id' => $approved->id,
+        'type' => RepairOrderLineType::Labor,
+        'description' => 'Replace front brake pads',
+        'quantity' => '1.00',
+        'unit_price_cents' => 15000,
+    ]);
+    presentCustomerEstimate($repairOrder->fresh(['customer', 'concerns.lines', 'lines']));
+
+    $preview = $this->actingAs(actingAsLearnCurrentAdvisor())
+        ->get(route('operations.repair-orders.portal-preview', $repairOrder))
+        ->assertOk()
+        ->assertSee('Review additional work')
+        ->assertSee('Your Front brake pads work is already approved.')
+        ->assertSee('Your decision')
+        ->assertSee('data-staff-preview-form', false)
+        ->assertSee('Staff preview: the customer approves from their own link.')
+        ->getContent();
+
+    expect($preview)->not->toContain('/portal/estimates/')
+        ->and(ApprovalEvent::query()->count())->toBe(0)
+        ->and(CommunicationEvent::query()->count())->toBe(0);
 });
 
 test('authenticated advisor opening customer portal link does not record estimate viewed', function () {

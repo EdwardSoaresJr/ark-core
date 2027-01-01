@@ -33,7 +33,8 @@
     @endif
 
     <div class="border-b border-slate-100 bg-gradient-to-r from-[rgb(var(--public-link-rgb)_/_0.08)] to-white px-4 py-4 sm:px-5">
-        <h2 class="text-base font-semibold text-slate-950">Choose what to approve</h2>
+        <h2 class="text-base font-semibold text-slate-950">Your decision</h2>
+        <p class="mt-1 text-sm font-semibold text-slate-800">Choose what to approve</p>
         <p class="mt-1 text-sm leading-6 text-slate-600">
             Approve what you want done now. Defer means not now - we keep it for a later visit. Decline means you do not want that repair.
         </p>
@@ -211,6 +212,7 @@
         >
             Submit my choices
         </button>
+        <p class="mt-2 text-center text-xs leading-5 text-slate-600">Confirm approval sends only the work you approve.</p>
         @if ($previewOnly)
             <p class="mt-2 text-center text-xs leading-5 text-slate-600">Staff preview: the customer approves from their own link.</p>
         @endif
