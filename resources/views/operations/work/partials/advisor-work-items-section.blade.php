@@ -2,6 +2,8 @@
     'groups' => [],
     'empty' => 'Nothing scheduled.',
     'variant' => 'follow-up',
+    'attentionScope' => 'shop',
+    'attentionSelectedId' => null,
 ])
 
 @php
@@ -24,9 +26,21 @@
             <div @class(['card-body pb-1 pt-2 subheader', $bucket === 'overdue' ? 'text-danger' : $toneText])>{{ $label }}</div>
             <div class="list-group list-group-flush" data-work-items="{{ $variant }}">
                 @foreach ($groups[$bucket] as $row)
-                    <div class="list-group-item">
+                    @php
+                        $onAttentionQueue = request()->routeIs('operations.work.queue');
+                        $itemQuery = array_filter([
+                            'scope' => ($attentionScope ?? 'shop') === 'mine' ? 'mine' : null,
+                            'item' => $row['id'] ?? null,
+                        ]);
+                        $itemUrl = url()->current().($itemQuery === [] ? '' : '?'.http_build_query($itemQuery));
+                        $isSelected = $onAttentionQueue && (int) ($attentionSelectedId ?? 0) === (int) ($row['id'] ?? 0);
+                    @endphp
+                    <div @class(['list-group-item', 'ark-attention-item--selected' => $isSelected]) data-attention-item="{{ $row['id'] ?? '' }}">
                         <div class="row g-2 align-items-center">
                             <div class="col-12 col-md overflow-hidden">
+                                @if ($onAttentionQueue)
+                                    <a href="{{ $itemUrl }}" class="ark-attention-item__open">
+                                @endif
                                 @if ($isFollowUp && filled($row['customer_name'] ?? null))
                                     <div class="d-flex flex-wrap align-items-baseline column-gap-2">
                                         <span class="fw-bold">{{ $row['customer_name'] }}</span>
@@ -38,6 +52,9 @@
                                     <div class="subheader {{ $toneText }}">Shop Task</div>
                                 @endif
                                 <div class="fw-medium">{{ $row['notes'] }}</div>
+                                @if ($onAttentionQueue)
+                                    </a>
+                                @endif
                                 <div class="small text-secondary">
                                     @if (! empty($row['is_mine']))
                                         <span class="fw-medium text-body">Yours</span> ·

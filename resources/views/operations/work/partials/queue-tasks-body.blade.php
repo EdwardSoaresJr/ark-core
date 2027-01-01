@@ -1,7 +1,9 @@
 @include('operations.work.partials.advisor-work-items-section', [
     'groups' => $tasks,
     'variant' => 'task',
-    'empty' => 'No shop tasks scheduled.',
+    'empty' => ($attentionScope ?? 'shop') === 'mine' ? 'No tasks assigned to you.' : 'No shop tasks scheduled.',
+    'attentionScope' => $attentionScope ?? 'shop',
+    'attentionSelectedId' => $attentionSelectedId ?? null,
 ])
 
 @if ($appointments_enabled ?? false)

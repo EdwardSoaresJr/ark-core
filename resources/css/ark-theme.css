@@ -1780,3 +1780,93 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
         display: none;
     }
 }
+
+.ark-attention {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.ark-attention-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.65rem;
+}
+
+.ark-attention-header__shop {
+    margin: 0;
+    color: var(--ark-primary);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.ark-attention-header__title {
+    margin: 0;
+    font-size: 1.55rem;
+    font-weight: 750;
+    line-height: 1.15;
+}
+
+.ark-attention-header__scope {
+    display: flex;
+    gap: 0.4rem;
+}
+
+.ark-attention-split {
+    display: grid;
+    grid-template-columns: minmax(16rem, 0.92fr) minmax(18rem, 1.08fr);
+    gap: 0.75rem;
+    align-items: start;
+}
+
+.ark-attention-item--selected {
+    background: #e7f4f5;
+    box-shadow: inset 3px 0 0 var(--ark-primary);
+}
+
+.ark-attention-item__open {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+}
+
+.ark-attention-detail__title {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+}
+
+.ark-attention-detail__facts {
+    display: grid;
+    gap: 0.45rem;
+    margin: 0.75rem 0 0;
+}
+
+.ark-attention-detail__facts dt {
+    color: var(--ark-secondary);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.ark-attention-detail__facts dd {
+    margin: 0;
+}
+
+@media (max-width: 767.98px) {
+    .ark-attention-split {
+        grid-template-columns: 1fr;
+    }
+
+    .ark-attention-header__title {
+        font-size: 1.3rem;
+    }
+}
+
+body:has([data-ark-attention]) .ark-page-context__heading {
+    display: none;
+}
