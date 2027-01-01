@@ -1,5 +1,12 @@
 @php
     $slotHeight = (int) round($w['slot_minutes'] * $pxPerMinute);
+    $shopNow = \App\Ark\Operations\Settings\ShopDisplayTimezone::now();
+    $focusDate = (string) ($w['focus_date'] ?? '');
+    $openAt = \Illuminate\Support\Carbon::parse($focusDate.' '.($w['open_time'] ?? '08:00'), $shopNow->timezone);
+    $nowMinutes = $focusDate === $shopNow->toDateString() ? $openAt->diffInMinutes($shopNow, false) : -1;
+    $showNowLine = $nowMinutes >= 0 && $nowMinutes <= (int) ($w['grid_minutes'] ?? 540);
+    $nowTop = (int) round(max(0, $nowMinutes) * $pxPerMinute);
+    $nowLabel = $shopNow->format('g:i A');
 @endphp
 
 <div
@@ -40,6 +47,11 @@
                     @endif
                 </div>
                 <div class="ark-cal-day__body">
+                    @if ($showNowLine)
+                        <div class="ark-cal-now" style="top: {{ $nowTop }}px;" data-schedule-now>
+                            <span class="ark-cal-now__label">{{ $nowLabel }}</span>
+                        </div>
+                    @endif
                     @foreach ($w['slots'] as $slot)
                         <a
                             href="{{ route('operations.schedule', [

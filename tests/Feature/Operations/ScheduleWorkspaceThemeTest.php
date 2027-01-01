@@ -66,7 +66,9 @@ test('schedule keeps the day board, month rail, and unassigned waiting list toge
         ->toContain('Front brakes')
         ->toContain('Appointment')
         ->toContain('Week View')
-        ->toContain('Today, Tuesday, Sep 15, 2026');
+        ->toContain('Today, Tuesday, Sep 15, 2026')
+        ->toContain('data-schedule-now')
+        ->toContain('8:00 AM');
 
     $week = $this->actingAs($advisor)
         ->withSession([WorkstationPresence::SESSION_BIND_DISMISSED => true])
@@ -77,6 +79,16 @@ test('schedule keeps the day board, month rail, and unassigned waiting list toge
     expect($week)
         ->toContain('data-schedule-board="week"')
         ->toContain('Linda Patel');
+
+    $otherDay = $this->actingAs($advisor)
+        ->withSession([WorkstationPresence::SESSION_BIND_DISMISSED => true])
+        ->get(route('operations.appointments.index', ['day' => '2026-09-16', 'view' => 'day']))
+        ->assertOk()
+        ->getContent();
+
+    expect($otherDay)
+        ->toContain('data-schedule-board="day"')
+        ->not->toContain('data-schedule-now');
 
     Carbon::setTestNow();
 });
