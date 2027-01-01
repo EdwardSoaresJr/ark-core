@@ -28,7 +28,27 @@
             @if (filled($selected['vehicle_label'] ?? null))
                 <div class="ark-attention-detail__vehicle">
                     <div class="fw-semibold">{{ $selected['vehicle_label'] }}</div>
-                    <div class="small text-secondary">{{ $selected['context_label'] ?? 'Shop' }}</div>
+                    <div class="small text-secondary">
+                        {{ $selected['vin_label'] ?? 'VIN not recorded' }}
+                        ·
+                        {{ $selected['mileage_label'] ?? 'Mileage not recorded' }}
+                    </div>
+                </div>
+            @endif
+            @if (filled($selected['concern_label'] ?? null))
+                <div class="ark-attention-detail__job mt-2">
+                    <div class="d-flex justify-content-between gap-2">
+                        <div>
+                            <div class="fw-semibold">{{ $selected['concern_label'] }}</div>
+                            <div class="small text-secondary">{{ $selected['estimate_status_label'] ?? 'Estimate not presented' }}</div>
+                        </div>
+                        @if (filled($selected['approved_total_label'] ?? null))
+                            <div class="fw-bold">{{ $selected['approved_total_label'] }}</div>
+                        @endif
+                    </div>
+                    @if (! empty($selected['estimate_url']))
+                        <a href="{{ $selected['estimate_url'] }}" class="btn btn-sm btn-outline-secondary mt-2" data-attention-view-estimate>View estimate</a>
+                    @endif
                 </div>
             @endif
             <dl class="ark-attention-detail__facts">
@@ -54,11 +74,16 @@
                 </div>
             </dl>
             <p class="small text-secondary mt-3 mb-0">Opening this task does not contact the customer.</p>
+            <div class="mt-3" data-attention-text-draft>
+                <div class="subheader">Text to customer (draft)</div>
+                <p class="text-secondary mb-0">Text draft not recorded</p>
+                <p class="small text-secondary mb-0">Reviewing this task does not send a text.</p>
+            </div>
             @if (! empty($selected['is_snoozed']) && filled($selected['snoozed_until_label'] ?? null))
                 <p class="small mt-2 mb-0">Snoozed until {{ $selected['snoozed_until_label'] }}.</p>
             @endif
             <div class="btn-list mt-3">
-                @if (! empty($selected['estimate_url']))
+                @if (! empty($selected['estimate_url']) && empty($selected['concern_label']))
                     <a href="{{ $selected['estimate_url'] }}" class="btn btn-outline-secondary" data-attention-view-estimate>View estimate</a>
                 @endif
                 @if (! empty($selected['repair_order_url']))

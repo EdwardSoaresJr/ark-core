@@ -49,7 +49,10 @@ test('attention keeps the task list and selected task together without contactin
         ->toContain('Snooze')
         ->toContain('Assign')
         ->toContain('Opening this task does not contact the customer')
-        ->not->toContain('Review text');
+        ->toContain('Text draft not recorded')
+        ->toContain('Text to customer (draft)')
+        ->not->toContain('Review text')
+        ->not->toContain('Next seven days of appointments');
 
     $mineHtml = $this->actingAs($advisor)
         ->get(route('operations.work.queue', ['queue' => 'tasks', 'scope' => 'mine', 'item' => $mine->id]))

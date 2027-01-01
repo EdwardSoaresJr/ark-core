@@ -233,7 +233,7 @@ test('advisor can schedule an appointment with day time and suggested length', f
     Carbon::setTestNow();
 });
 
-test('work surface shows schedule under tasks when appointments are enabled', function () {
+test('work surface shows schedule on the scheduled queue when appointments are enabled', function () {
     Carbon::setTestNow(Carbon::parse('2026-06-10 07:30:00'));
     $advisor = actingAsLearnCurrentAdvisor();
 
@@ -255,6 +255,12 @@ test('work surface shows schedule under tasks when appointments are enabled', fu
 
     $this->actingAs($advisor)
         ->get(route('operations.work.queue', 'tasks'))
+        ->assertOk()
+        ->assertDontSee('Next seven days of appointments', false)
+        ->assertDontSee('Full Schedule', false);
+
+    $this->actingAs($advisor)
+        ->get(route('operations.work.queue', 'scheduled'))
         ->assertOk()
         ->assertSee('Schedule', false)
         ->assertSee('Michael Higashi')

@@ -2711,7 +2711,8 @@ body:has([data-inspection-dock]) [data-inspection-finding-fab] {
     font-weight: 700;
 }
 
-.ark-attention-detail__vehicle {
+.ark-attention-detail__vehicle,
+.ark-attention-detail__job {
     margin-top: 0.75rem;
     padding: 0.7rem 0.8rem;
     border: 1px solid var(--tblr-border-color, #e6e7e9);

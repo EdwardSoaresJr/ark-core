@@ -78,7 +78,7 @@ final class AdvisorWorkProjection
     {
         $items = AdvisorTask::query()
             ->whereNotNull('completed_at')
-            ->with(['creator', 'assignedUser', 'customer', 'repairOrder.customer', 'repairOrder.vehicle', 'vehicle'])
+            ->with(['creator', 'assignedUser', 'customer', 'repairOrder.customer', 'repairOrder.vehicle', 'repairOrder.concerns', 'repairOrder.lines.concern', 'vehicle'])
             ->orderByDesc('completed_at')
             ->limit(50)
             ->get();
@@ -101,7 +101,7 @@ final class AdvisorWorkProjection
             AdvisorTask::query()
                 ->whereNull('completed_at')
                 ->where('snoozed_until', '>', now())
-                ->with(['creator', 'assignedUser', 'customer', 'repairOrder.customer', 'repairOrder.vehicle', 'vehicle'])
+                ->with(['creator', 'assignedUser', 'customer', 'repairOrder.customer', 'repairOrder.vehicle', 'repairOrder.concerns', 'repairOrder.lines.concern', 'vehicle'])
                 ->orderBy('snoozed_until')
                 ->get(),
             $viewer?->id,
@@ -128,7 +128,7 @@ final class AdvisorWorkProjection
             AdvisorFollowUp::query()
                 ->whereNull('completed_at')
                 ->where('snoozed_until', '>', now())
-                ->with(['creator', 'assignee', 'customer', 'repairOrder.customer', 'repairOrder.vehicle', 'repairOrder.lines.concern', 'vehicle'])
+                ->with(['creator', 'assignee', 'customer', 'repairOrder.customer', 'repairOrder.vehicle', 'repairOrder.concerns', 'repairOrder.lines.concern', 'vehicle'])
                 ->orderBy('snoozed_until')
                 ->get(),
             $viewer?->id,
@@ -220,7 +220,7 @@ final class AdvisorWorkProjection
             ->where(function ($query): void {
                 $query->whereNull('snoozed_until')->orWhere('snoozed_until', '<=', now());
             })
-            ->with(['creator', 'assignee', 'customer', 'repairOrder.customer', 'repairOrder.vehicle', 'repairOrder.lines.concern', 'vehicle'])
+            ->with(['creator', 'assignee', 'customer', 'repairOrder.customer', 'repairOrder.vehicle', 'repairOrder.concerns', 'repairOrder.lines.concern', 'vehicle'])
             ->orderBy('due_at');
     }
 
@@ -234,7 +234,7 @@ final class AdvisorWorkProjection
             ->where(function ($query): void {
                 $query->whereNull('snoozed_until')->orWhere('snoozed_until', '<=', now());
             })
-            ->with(['creator', 'assignedUser', 'customer', 'repairOrder.customer', 'repairOrder.vehicle', 'vehicle'])
+            ->with(['creator', 'assignedUser', 'customer', 'repairOrder.customer', 'repairOrder.vehicle', 'repairOrder.concerns', 'repairOrder.lines.concern', 'vehicle'])
             ->orderBy('due_at');
     }
 
@@ -373,6 +373,17 @@ final class AdvisorWorkProjection
             'notes' => $item->notes,
             'customer_name' => $customerName,
             'vehicle_label' => $vehicleLabel !== '' ? $vehicleLabel : null,
+            'vin_label' => $vehicle !== null && $vehicle->hasVin() ? $vehicle->authoritativeVin() : ($vehicle !== null ? 'VIN not recorded' : null),
+            'mileage_label' => $repairOrder !== null && filled($repairOrder->mileage_in)
+                ? number_format((int) $repairOrder->mileage_in).' mi'
+                : ($repairOrder !== null ? 'Mileage not recorded' : null),
+            'concern_label' => $this->concernLabel($repairOrder),
+            'approved_total_label' => $repairOrder !== null
+                ? '$'.number_format($this->totalsCalculator->approvedTotalsForRead($repairOrder)->totalCents() / 100, 2)
+                : null,
+            'estimate_status_label' => $repairOrder === null
+                ? null
+                : ($repairOrder->current_presentation_revision_id ? 'Estimate presented' : 'Estimate not presented'),
             'assigned_to_label' => $assignedToLabel,
             'assigned_user_id' => $assignedUserId,
             'is_mine' => $isMine,
@@ -404,6 +415,20 @@ final class AdvisorWorkProjection
                 ? route('operations.work.follow-ups.complete', $item)
                 : route('operations.work.tasks.complete', $item),
         ];
+    }
+
+    private function concernLabel(?RepairOrder $repairOrder): ?string
+    {
+        if ($repairOrder === null) {
+            return null;
+        }
+
+        $concern = $repairOrder->relationLoaded('concerns')
+            ? $repairOrder->concerns->first()
+            : $repairOrder->concerns()->orderBy('position')->first();
+        $summary = trim((string) ($concern?->summary ?? $repairOrder->concern_summary ?? ''));
+
+        return $summary !== '' ? $summary : 'Concern not recorded';
     }
 
     private function contextLabel(Model $item, ?Customer $customer, ?RepairOrder $repairOrder): string
