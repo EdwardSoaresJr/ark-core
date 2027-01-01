@@ -1831,6 +1831,36 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
     border-radius: 0.4rem;
 }
 
+.ark-ro-advisor__choices {
+    display: grid;
+    gap: 0.55rem;
+}
+
+.ark-ro-advisor__choice {
+    display: block;
+    padding: 0.7rem 0.8rem;
+    border: 1px solid #d5dee6;
+    border-radius: 0.6rem;
+    color: inherit;
+    text-decoration: none;
+}
+
+.ark-ro-advisor__choice label {
+    display: flex;
+    gap: 0.65rem;
+    align-items: flex-start;
+    margin: 0;
+}
+
+.ark-ro-advisor__choice small {
+    display: block;
+    color: #5c6b7a;
+}
+
+.ark-ro-advisor__choice .btn {
+    margin-top: 0.65rem;
+}
+
 @media (max-width: 767.98px) {
     body:has([data-recommendation-finding]) .ark-page-context__actions,
     body:has([data-recommendation-review]) .ark-page-context__actions,

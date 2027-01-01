@@ -56,25 +56,52 @@
                 </div>
                 <div class="card-body">
                     <p class="text-secondary">Keeping this on file does not record a customer decision.</p>
-                    <div class="d-grid gap-2" data-advisor-next-actions>
+                    <div class="ark-ro-advisor__choices" data-advisor-next-actions>
                         @if ($canEdit && ! $row['on_current_estimate'])
-                            <form method="post" action="{{ route('operations.repair-orders.recommendations.add-to-estimate', [$repairOrder, $recommendation]) }}">
+                            <form method="post" action="{{ route('operations.repair-orders.recommendations.add-to-estimate', [$repairOrder, $recommendation]) }}" class="ark-ro-advisor__choice">
                                 @csrf
                                 <input type="hidden" name="return_to" value="flow">
                                 @if ($concern)
                                     <input type="hidden" name="concern_id" value="{{ $concern->id }}">
                                 @endif
+                                <label>
+                                    <input type="radio" name="advisor_next_step" value="build" checked>
+                                    <span>
+                                        <strong>Build estimate</strong>
+                                        <small>Price the work for {{ $repairOrder->customer?->name ?: 'the customer' }}</small>
+                                    </span>
+                                </label>
                                 <button type="submit" class="btn btn-primary w-100">Build estimate</button>
                             </form>
                         @elseif ($row['on_current_estimate'])
-                            <a href="{{ route('operations.repair-orders.recommendations.addon', [$repairOrder, $recommendation, 'concern_id' => $concern?->id]) }}" class="btn btn-primary w-100">Open estimate add-on</a>
+                            <a href="{{ route('operations.repair-orders.recommendations.addon', [$repairOrder, $recommendation, 'concern_id' => $concern?->id]) }}" class="ark-ro-advisor__choice">
+                                <span>
+                                    <strong>Open estimate add-on</strong>
+                                    <small>Review the proposed work already on this estimate</small>
+                                </span>
+                            </a>
                         @endif
                         @if ($concern)
-                            <a href="{{ route('operations.repair-orders.jobs.show', [$repairOrder, $concern]) }}" class="btn w-100">Ask for clarification</a>
+                            <a href="{{ route('operations.repair-orders.jobs.show', [$repairOrder, $concern]) }}" class="ark-ro-advisor__choice">
+                                <span>
+                                    <strong>Ask for clarification</strong>
+                                    <small>Request more details</small>
+                                </span>
+                            </a>
                         @else
-                            <a href="{{ route('operations.repair-orders.show', $repairOrder) }}" class="btn w-100">Ask for clarification</a>
+                            <a href="{{ route('operations.repair-orders.show', $repairOrder) }}" class="ark-ro-advisor__choice">
+                                <span>
+                                    <strong>Ask for clarification</strong>
+                                    <small>Request more details</small>
+                                </span>
+                            </a>
                         @endif
-                        <a href="{{ route('operations.repair-orders.show', $repairOrder) }}" class="btn w-100">Keep on file</a>
+                        <a href="{{ route('operations.repair-orders.show', $repairOrder) }}" class="ark-ro-advisor__choice">
+                            <span>
+                                <strong>Keep on file</strong>
+                                <small>Save for a future visit</small>
+                            </span>
+                        </a>
                     </div>
                 </div>
             </section>
