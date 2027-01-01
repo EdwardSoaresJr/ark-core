@@ -135,6 +135,41 @@
     </div>
 </section>
 
+<section class="card" data-shop-extension-devices>
+    <div class="card-header">
+        <h2 class="card-title">Devices</h2>
+    </div>
+    <div class="card-body">
+        @if (($shop['workstation_count'] ?? 0) === 0)
+            <p class="mb-2">No station is recorded, so assigned devices cannot open.</p>
+        @else
+            <p class="mb-2">Attached station devices stay on the station page. Hosted desk-phone registration, browser calling, and voicemail sharing belong to ARK Shop.</p>
+        @endif
+        <dl class="datagrid mb-0">
+            <div class="datagrid-item">
+                <dt class="datagrid-title">Assigned devices</dt>
+                <dd class="datagrid-content">Assigned devices not recorded</dd>
+            </div>
+            <div class="datagrid-item">
+                <dt class="datagrid-title">Device registration</dt>
+                <dd class="datagrid-content">Device registration not recorded</dd>
+            </div>
+            <div class="datagrid-item">
+                <dt class="datagrid-title">MAC address</dt>
+                <dd class="datagrid-content">MAC address not recorded</dd>
+            </div>
+            <div class="datagrid-item">
+                <dt class="datagrid-title">Browser calling</dt>
+                <dd class="datagrid-content">Browser calling not recorded</dd>
+            </div>
+            <div class="datagrid-item">
+                <dt class="datagrid-title">Incoming ring</dt>
+                <dd class="datagrid-content">Incoming ring not recorded</dd>
+            </div>
+        </dl>
+    </div>
+</section>
+
 @if (($shop['workstation_count'] ?? 0) > 0)
     <details class="card" data-shop-comms-station-names>
         <summary class="card-header">
