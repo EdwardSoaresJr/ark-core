@@ -36,6 +36,8 @@ test('the repair order workspace keeps customer, vehicle, due time, and assignme
     expect($html)
         ->toContain('data-ark-ro-workspace')
         ->toContain('data-ro-workspace-header')
+        ->toContain('data-ro-adaptive-header')
+        ->toContain('Expand details')
         ->toContain('Repair order #'.$repairOrder->repair_order_id)
         ->toContain('RO #'.$repairOrder->repair_order_id)
         ->toContain('Rosa Garcia')

@@ -14,6 +14,10 @@
         </x-slot:actions>
 
         <div class="ark-ro-flow ark-ro-advisor" data-recommendation-advisor>
+            @include('operations.repair-orders.partials.repair-order-adaptive-header', [
+                'repairOrder' => $repairOrder,
+                'surface' => 'recommendation',
+            ])
             <a href="{{ route('operations.work.queue', ['queue' => 'tasks']) }}" class="ark-ro-advisor__back" data-advisor-back>Needs attention</a>
             <h2 class="ark-ro-advisor__title">Advisor review</h2>
             <p class="text-secondary">{{ $repairOrder->customer?->name }}@if ($vehicleLabel !== '') · {{ $vehicleLabel }}@endif</p>

@@ -28,6 +28,11 @@
     <x-layouts.inspection-tablet :title="'Inspection · RO #'.$repairOrder->repair_order_id">
         <div class="page-body" data-inspection-surface="tablet">
             <div class="container-narrow d-flex flex-column gap-3">
+                @include('operations.repair-orders.partials.repair-order-adaptive-header', [
+                    'repairOrder' => $repairOrder,
+                    'identity' => $identity,
+                    'surface' => 'inspection',
+                ])
                 <header class="card" data-inspection-tablet-header>
                     <div class="card-body p-3">
                         <div class="row g-2 align-items-center">
@@ -153,6 +158,11 @@
             </x-slot:actions>
 
             <div class="d-flex flex-column gap-3" data-inspection-surface="standard">
+                @include('operations.repair-orders.partials.repair-order-adaptive-header', [
+                    'repairOrder' => $repairOrder,
+                    'identity' => $identity,
+                    'surface' => 'inspection',
+                ])
                 <div class="text-secondary fw-medium" data-inspection-coverage-line>
                     RO #{{ $repairOrder->repair_order_id }}
                     · <span data-inspection-coverage>{{ $postureLabel }}</span>

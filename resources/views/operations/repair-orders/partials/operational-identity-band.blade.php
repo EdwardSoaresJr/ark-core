@@ -11,6 +11,7 @@
         'estimateVersion' => $estimateVersion ?? null,
         'mileageEditable' => $mileageEditable ?? true,
         'visitCommands' => $visitCommands ?? null,
+        'adaptiveHeader' => $adaptiveHeader ?? false,
     ])
     @include('operations.repair-orders.partials.repair-order-lost-reason-record', [
         'repairOrder' => $repairOrder,

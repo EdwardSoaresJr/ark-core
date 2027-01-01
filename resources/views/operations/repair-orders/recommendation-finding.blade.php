@@ -12,6 +12,10 @@
         </x-slot:actions>
 
         <div class="ark-ro-flow ark-ro-finding" data-recommendation-finding>
+            @include('operations.repair-orders.partials.repair-order-adaptive-header', [
+                'repairOrder' => $repairOrder,
+                'surface' => 'recommendation',
+            ])
             <a href="{{ $addUrl }}" class="ark-ro-finding__back" data-finding-back>Add recommendation</a>
             <h2 class="ark-ro-finding__title">{{ $finding['label'] }}</h2>
             <p class="text-secondary">{{ $repairOrder->customer?->name }}@if ($vehicleLabel !== '') · {{ $vehicleLabel }}@endif</p>

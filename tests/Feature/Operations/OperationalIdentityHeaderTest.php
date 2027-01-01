@@ -134,7 +134,7 @@ test('repair order review header shows service lane identity band without presen
         ->assertSee('Retail', false)
         ->assertSee('data-identity-present="vehicle"', false)
         ->assertSee('>Vehicle</h3>', false)
-        ->assertSee('>Visit</h3>', false)
+        ->assertSee('>Visit and assignment</h3>', false)
         ->assertSee('Amber Adams')
         ->assertSee('(719) 229-7105')
         ->assertSee('165,604')
@@ -150,7 +150,7 @@ test('repair order review header shows service lane identity band without presen
 
     $html = $response->getContent();
     $vehiclePos = strpos($html, '>Vehicle</h3>');
-    $visitPos = strpos($html, '>Visit</h3>');
+    $visitPos = strpos($html, '>Visit and assignment</h3>');
     $mileagePos = strpos($html, 'data-mileage-inline');
     $visitEnd = strpos($html, 'id="review-toolbar"');
     $visitHtml = substr($html, $visitPos, $visitEnd - $visitPos);

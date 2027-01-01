@@ -698,10 +698,6 @@
         @include('operations.repair-orders.partials.repair-order-worksheet-collaboration-banners')
 
         @if ($roBuilderView)
-            @include('operations.repair-orders.partials.repair-order-builder-header', [
-                'repairOrder' => $repairOrder,
-                'totals' => $totals,
-            ])
             @include('operations.repair-orders.partials.repair-order-builder-send', [
                 'repairOrder' => $repairOrder,
                 'totals' => $totals,
@@ -718,17 +714,12 @@
             ])
         @endif
 
-        @include('operations.repair-orders.partials.repair-order-workspace-header', [
+        @include('operations.repair-orders.partials.repair-order-adaptive-header', [
             'repairOrder' => $repairOrder,
             'totals' => $totals,
-        ])
-
-        @include('operations.repair-orders.partials.operational-identity-band', [
-            'repairOrder' => $repairOrder,
-            'identityVariant' => 'staff',
             'estimateVersion' => $estimateVersion,
-            'totals' => $totals,
             'visitCommands' => $visitCommands,
+            'surface' => $roBuilderView ? 'builder' : 'workspace',
         ])
 
         <div class="ops-estimate-layout gap-2 mt-2">

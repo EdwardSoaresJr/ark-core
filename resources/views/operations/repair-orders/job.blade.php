@@ -14,6 +14,10 @@
         </x-slot:actions>
 
         <div class="ark-ro-job" data-ro-job data-concern-id="{{ $concern->id }}" @if (request()->boolean('complete')) data-job-complete-view @endif>
+            @include('operations.repair-orders.partials.repair-order-adaptive-header', [
+                'repairOrder' => $repairOrder,
+                'surface' => 'job',
+            ])
             @include('operations.repair-orders.partials.job-phone-focus')
             <p class="text-secondary mb-3" data-job-identity>
                 {{ $repairOrder->customer?->name }}

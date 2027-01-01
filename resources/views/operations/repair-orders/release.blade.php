@@ -27,6 +27,10 @@
         </x-slot:actions>
 
         <div class="ark-vehicle-release" data-vehicle-release>
+            @include('operations.repair-orders.partials.repair-order-adaptive-header', [
+                'repairOrder' => $repairOrder,
+                'surface' => 'release',
+            ])
             <a href="{{ route('operations.repair-orders.show', $repairOrder) }}" class="ark-vehicle-release__back" data-release-back>Back to RO #{{ $repairOrder->repair_order_id }}</a>
             @if (session('status'))
                 <div class="alert alert-success" role="status">{{ session('status') }}</div>

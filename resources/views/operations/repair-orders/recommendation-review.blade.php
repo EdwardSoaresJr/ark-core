@@ -20,6 +20,10 @@
         </x-slot:actions>
 
         <div class="ark-ro-flow ark-ro-review" data-recommendation-review>
+            @include('operations.repair-orders.partials.repair-order-adaptive-header', [
+                'repairOrder' => $repairOrder,
+                'surface' => 'recommendation',
+            ])
             <a href="{{ $editUrl }}" class="ark-ro-review__back" data-review-back>{{ $finding ? 'Edit finding' : 'Back' }}</a>
             <h2 class="ark-ro-review__title">Review recommendation</h2>
             <p class="text-secondary">{{ $repairOrder->customer?->name }}@if ($vehicleLabel !== '') · {{ $vehicleLabel }}@endif</p>

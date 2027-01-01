@@ -1663,7 +1663,7 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
         padding-bottom: 7.5rem;
     }
 
-    [data-ark-ro-workspace]:not([data-ro-builder]) #ro-identity-band,
+    [data-ark-ro-workspace]:not([data-ro-builder]) #ro-identity-band:not([data-identity-adaptive]),
     [data-ark-ro-workspace]:not([data-ro-builder]) #visit-reason,
     [data-ark-ro-workspace]:not([data-ro-builder]) #estimate-lines > :not([data-ro-phone-jobs]):not(#workspace-modal-host):not(#ro-workspace-overlays),
     [data-ark-ro-workspace]:not([data-ro-builder]) #worksheet-concerns,
@@ -3047,7 +3047,7 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
     }
 }
 
-[data-job-complete-view] > :not(.ark-ro-job-focus) {
+[data-job-complete-view] > :not(.ark-ro-job-focus):not([data-ro-adaptive-header]) {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -4398,8 +4398,6 @@ body:has([data-inspection-dock]) [data-inspection-finding-fab] {
     gap: 0.35rem;
 }
 
-[data-ro-builder] .ark-ro-workspace-header,
-[data-ro-builder] #ro-identity-band,
 [data-ro-builder] #visit-reason,
 [data-ro-builder] #estimate-lines,
 [data-ro-builder] #ro-orientation-header,
@@ -5306,5 +5304,227 @@ body:has([data-settings-hub]) .ark-page-context__heading {
 @media (max-width: 767.98px) {
     .ark-settings-hub__groups {
         grid-template-columns: 1fr;
+    }
+}
+
+.ark-ro-adaptive-header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    margin-bottom: 0.75rem;
+    padding: 0.65rem 0.8rem;
+    border: 1px solid var(--ark-divider);
+    border-radius: var(--ark-radius);
+    background: var(--ark-surface);
+}
+
+.ark-ro-adaptive-header__nav,
+.ark-ro-adaptive-header__title-row,
+.ark-ro-adaptive-header__signals,
+.ark-ro-adaptive-header__sheet-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.ark-ro-adaptive-header__nav {
+    justify-content: space-between;
+}
+
+.ark-ro-adaptive-header__back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    color: var(--ark-primary);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.ark-ro-adaptive-header__shop {
+    margin: 0;
+    color: var(--ark-primary);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.ark-ro-adaptive-header__title {
+    margin: 0;
+    color: var(--ark-ink);
+    font-size: 1.35rem;
+    font-weight: 750;
+    line-height: 1.15;
+}
+
+.ark-ro-adaptive-header__title-phone,
+.ark-ro-adaptive-header__expand-phone {
+    display: none;
+}
+
+.ark-ro-adaptive-header__workflow {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.ark-ro-adaptive-header__identity {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) auto minmax(0, 1.3fr) auto minmax(0, 1.2fr);
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.ark-ro-adaptive-header__customer,
+.ark-ro-adaptive-header__vehicle {
+    min-width: 0;
+    padding: 0.35rem 0.5rem;
+    border: 1px solid #d7e3f0;
+    border-radius: 0.45rem;
+    background: #f8fbff;
+    text-align: left;
+}
+
+.ark-ro-adaptive-header__customer-name {
+    font-weight: 700;
+}
+
+.ark-ro-adaptive-header__actions {
+    display: inline-flex;
+    gap: 0.3rem;
+}
+
+.ark-ro-adaptive-header__people {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.35rem;
+    margin: 0;
+}
+
+.ark-ro-adaptive-header__people dt {
+    color: var(--ark-secondary);
+    font-size: 0.7rem;
+    font-weight: 700;
+}
+
+.ark-ro-adaptive-header__people dd {
+    margin: 0;
+    font-weight: 650;
+}
+
+.ark-ro-adaptive-header[data-ro-header-expanded="false"] [data-ro-header-details],
+.ark-ro-adaptive-header:not([data-ro-header-expanded="true"]) [data-ro-header-details] {
+    display: none;
+}
+
+.ark-ro-adaptive-header[data-ro-header-expanded="true"] [data-ro-header-details] {
+    display: block;
+}
+
+.ark-ro-adaptive-header [data-identity-adaptive] {
+    margin-bottom: 0;
+}
+
+.ark-ro-adaptive-header [data-identity-band-summary] {
+    display: none !important;
+}
+
+.ark-ro-workspace-tabs {
+    overflow: visible;
+}
+
+[data-ark-ro-workspace] .ark-ro-workspace-tabs > .card-header,
+.ark-ro-workspace-tabs > .card-header {
+    position: sticky;
+    top: calc(var(--ark-topbar-height, 3.5rem) + var(--ops-workspace-tabs-height, 0px));
+    z-index: 6;
+    min-height: 2.75rem;
+    align-items: center;
+    background: var(--ark-surface, #fff);
+}
+
+[data-ark-ro-workspace] .ark-ro-workspace-tabs > .card-header .card-header-tabs,
+.ark-ro-workspace-tabs > .card-header .card-header-tabs {
+    margin: 0;
+}
+
+@media (min-width: 992px) {
+    .ark-ro-adaptive-header {
+        min-height: 7.5rem;
+    }
+}
+
+@media (max-width: 767.98px), (max-width: 1099.98px) and (orientation: portrait) {
+    .ark-ro-adaptive-header {
+        min-height: 10rem;
+        padding: 0.55rem 0.65rem;
+    }
+
+    .ark-ro-adaptive-header__title-desktop,
+    .ark-ro-adaptive-header__expand-desktop {
+        display: none;
+    }
+
+    .ark-ro-adaptive-header__title-phone,
+    .ark-ro-adaptive-header__expand-phone {
+        display: inline;
+    }
+
+    .ark-ro-adaptive-header__identity {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .ark-ro-adaptive-header__vehicle,
+    .ark-ro-adaptive-header__vin,
+    .ark-ro-adaptive-header__people {
+        grid-column: 1 / -1;
+    }
+
+    .ark-ro-adaptive-header[data-ro-header-expanded="true"] [data-ro-header-details],
+    .ark-ro-adaptive-header[data-ro-header-sheet="false"] [data-ro-header-details] {
+        display: none;
+    }
+
+    .ark-ro-adaptive-header[data-ro-header-sheet="true"] [data-ro-header-details] {
+        display: block !important;
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 1080;
+        max-height: min(82vh, 40rem);
+        overflow: auto;
+        padding: 0.75rem 0.75rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
+        border-radius: 1rem 1rem 0 0;
+        background: var(--ark-surface, #fff);
+        box-shadow: 0 -0.5rem 1.5rem rgba(15, 23, 42, 0.18);
+    }
+
+    .ark-ro-adaptive-header[data-ro-header-sheet="true"] .ark-ro-adaptive-header__sheet-bar {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        margin: -0.75rem -0.75rem 0.65rem;
+        padding: 0.75rem;
+        background: var(--ark-surface, #fff);
+    }
+
+    .ark-ro-adaptive-header[data-ro-header-sheet="true"] [data-identity-present] {
+        display: none;
+    }
+
+    .ark-ro-adaptive-header[data-ro-header-sheet="true"][data-ro-header-section="customer"] [data-identity-present="customer"],
+    .ark-ro-adaptive-header[data-ro-header-sheet="true"][data-ro-header-section="vehicle"] [data-identity-present="vehicle"],
+    .ark-ro-adaptive-header[data-ro-header-sheet="true"][data-ro-header-section="visit"] [data-identity-present="visit"],
+    .ark-ro-adaptive-header[data-ro-header-sheet="true"][data-ro-header-section="service-history"] [data-identity-present="service-history"],
+    .ark-ro-adaptive-header[data-ro-header-sheet="true"] [data-identity-present="customer-notes"],
+    .ark-ro-adaptive-header[data-ro-header-sheet="true"] [data-customer-notes-band],
+    .ark-ro-adaptive-header[data-ro-header-sheet="true"] [data-scoped-note-alerts] {
+        display: block;
+    }
+
+    body.ark-ro-header-sheet-open {
+        overflow: hidden;
     }
 }

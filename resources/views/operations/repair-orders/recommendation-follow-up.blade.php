@@ -10,6 +10,10 @@
         </x-slot:actions>
 
         <div class="ark-ro-flow" data-recommendation-follow-up>
+            @include('operations.repair-orders.partials.repair-order-adaptive-header', [
+                'repairOrder' => $repairOrder,
+                'surface' => 'recommendation',
+            ])
             <a href="{{ route('operations.repair-orders.show', $repairOrder) }}" class="ark-follow-up__back" data-follow-up-back>RO #{{ $repairOrder->repair_order_id }}</a>
             <h2 class="mb-1">Schedule follow-up</h2>
             <p class="text-secondary">{{ $repairOrder->customer?->name }} · RO #{{ $repairOrder->repair_order_id }}</p>

@@ -16,6 +16,10 @@
         </x-slot:actions>
 
         <div class="ark-ro-flow" data-recommendation-addon>
+            @include('operations.repair-orders.partials.repair-order-adaptive-header', [
+                'repairOrder' => $repairOrder,
+                'surface' => 'recommendation',
+            ])
             <a href="{{ route('operations.repair-orders.recommendations.finding-review', [$repairOrder, $recommendation]) }}" class="ark-ro-addon__back" data-addon-back>Advisor review</a>
             <h2 class="ark-ro-addon__title">Estimate add-on</h2>
             <p class="mb-1"><span class="badge bg-secondary-lt">{{ $proposedConcern ? 'On estimate' : 'Draft' }}</span></p>

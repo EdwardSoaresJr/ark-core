@@ -9,6 +9,10 @@
         </x-slot:actions>
 
         <div class="ark-ro-flow" data-recommendation-add>
+            @include('operations.repair-orders.partials.repair-order-adaptive-header', [
+                'repairOrder' => $repairOrder,
+                'surface' => 'recommendation',
+            ])
             <a href="{{ $completeUrl }}" class="ark-ro-recommendation-add__back" data-recommendation-add-back>Complete job</a>
             <h2 class="ark-ro-recommendation-add__title">Add recommendation</h2>
             <p class="text-secondary">{{ $repairOrder->customer?->name }}@if ($vehicleLabel !== '') · {{ $vehicleLabel }}@endif</p>
