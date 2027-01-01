@@ -213,6 +213,25 @@
                         <div class="list-group-item text-secondary">No canned jobs are available.</div>
                     @endforelse
                 </div>
+                @if ($cannedJobs->isEmpty())
+                    <div class="border rounded p-3 mb-3">
+                        <div class="fw-semibold mb-2">Job preview not recorded</div>
+                        <div class="small text-secondary">No canned job is selected.</div>
+                    </div>
+                    <div class="d-flex justify-content-between gap-3 mb-3">
+                        <div>
+                            <div class="small text-secondary">Job type</div>
+                            <div class="fw-semibold">Not recorded</div>
+                        </div>
+                        <div class="text-end">
+                            <div class="small text-secondary">Customer note</div>
+                            <div class="fw-semibold">Not recorded</div>
+                        </div>
+                    </div>
+                    <div class="ark-ro-builder-drawer__footer">
+                        <button type="button" class="btn" x-on:click="close()">Cancel</button>
+                    </div>
+                @endif
                 <p class="text-danger" x-show="cannedError" x-text="cannedError"></p>
                 <template x-if="cannedPreview">
                     <form method="post" action="{{ route('operations.repair-orders.work-templates.apply', $repairOrder) }}" data-ro-builder-canned-apply>
@@ -342,6 +361,22 @@
                     </div>
                 </template>
                 <p class="text-secondary" x-show="currentConcern() && currentConcern().parts.length === 0">No parts on this job yet.</p>
+                @if ($canSeeFinancials)
+                    <div class="row g-2 mb-2" x-show="currentConcern() && currentConcern().parts.length === 0">
+                        <div class="col-4">
+                            <div class="small text-secondary">Line cost</div>
+                            <div class="fw-semibold">Unknown</div>
+                        </div>
+                        <div class="col-4">
+                            <div class="small text-secondary">Gross profit</div>
+                            <div class="fw-semibold">Unknown</div>
+                        </div>
+                        <div class="col-4">
+                            <div class="small text-secondary">Line total</div>
+                            <div class="fw-semibold">Not recorded</div>
+                        </div>
+                    </div>
+                @endif
                 <template x-if="currentPart()">
                     <form method="post" x-bind:action="'{{ url('/app/repair-orders/'.$repairOrder->id.'/lines') }}/' + currentPart().id" data-ro-builder-part-update>
                         @csrf
