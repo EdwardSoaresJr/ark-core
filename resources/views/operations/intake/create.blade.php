@@ -14,15 +14,19 @@
             <x-tabler.page-action :href="route('operations.customers.search', ['intake' => 1])" icon="users" label="Customer Search" />
         </x-slot:actions>
 
-        <div class="d-flex flex-column gap-3" data-intake>
+        <div class="d-flex flex-column gap-3" data-intake @if ($appointment ?? null) data-intake-checkin @endif>
             @if (session('status'))
                 <div class="alert alert-success mb-0" role="status">{{ session('status') }}</div>
             @endif
             @if ($appointment ?? null)
+                @php
+                    $checkInArrived = $appointment->status === \App\Ark\Operations\Appointments\AppointmentStatus::Arrived;
+                    $checkInHasRo = (bool) $appointment->repair_order_id;
+                @endphp
+                <a href="{{ route('operations.appointments.show', $appointment) }}" class="ark-intake-checkin__back">Appointment details</a>
                 <div class="card" data-intake-appointment>
                     <div class="card-body">
-                        <div class="subheader">Vehicle check-in</div>
-                        <div class="fw-semibold">
+                        <div class="ark-intake-checkin__vehicle">
                             {{ $appointment->vehicle ? trim($appointment->vehicle->year.' '.$appointment->vehicle->make.' '.$appointment->vehicle->model) : 'Vehicle not set yet' }}
                         </div>
                         <div class="text-secondary">{{ $appointment->displayName() }}</div>
@@ -32,7 +36,7 @@
                             <div class="small mt-2 text-secondary">VIN not recorded</div>
                         @endif
                         @if ($appointment->concern)
-                            <div class="mt-2">
+                            <div class="mt-2" data-intake-customer-concern>
                                 <div class="subheader">Customer concern</div>
                                 <div>{{ $appointment->concern }}</div>
                             </div>
@@ -41,6 +45,24 @@
                             <a href="{{ route('operations.repair-orders.show', $appointment->repairOrder) }}" class="btn btn-primary mt-3">Open RO</a>
                         @endif
                     </div>
+                </div>
+                <div class="ark-visit__steps" aria-label="Service visit steps" data-intake-visit-steps>
+                    <span @class(['is-complete' => $checkInArrived])>
+                        <span class="ark-visit__step-icon" aria-hidden="true"><x-tabler.icon name="car" /></span>
+                        Travel
+                    </span>
+                    <span @class(['is-complete' => $checkInArrived])>
+                        <span class="ark-visit__step-icon" aria-hidden="true"><x-tabler.icon name="pin" /></span>
+                        Arrival
+                    </span>
+                    <span @class(['is-current' => ! $checkInHasRo, 'is-complete' => $checkInHasRo])>
+                        <span class="ark-visit__step-icon" aria-hidden="true"><x-tabler.icon name="list-check" /></span>
+                        Check-in
+                    </span>
+                    <span @class(['is-current' => $checkInHasRo])>
+                        <span class="ark-visit__step-icon" aria-hidden="true"><x-tabler.icon name="tool" /></span>
+                        Service
+                    </span>
                 </div>
             @endif
 

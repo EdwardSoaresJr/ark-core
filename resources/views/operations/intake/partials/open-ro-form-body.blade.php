@@ -134,7 +134,7 @@
         </section>
     </div>
 
-    <div class="col-12 d-grid d-sm-flex justify-content-sm-end">
+    <div class="col-12 d-grid d-sm-flex justify-content-sm-end ark-intake-checkin__actions" data-intake-open-actions>
         <button type="submit" class="btn btn-primary btn-lg">Open Repair Order</button>
     </div>
 </div>
