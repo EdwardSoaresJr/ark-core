@@ -64,6 +64,10 @@ class RepairOrderConcernStoreController
             'dtcs_summary' => ['nullable', 'string'],
             'recommendation' => ['nullable', 'string'],
             'recommendation_intent' => ['nullable', Rule::enum(RecommendationIntent::class)],
+            'disposition' => ['nullable', Rule::in([
+                RepairOrderConcernDisposition::Draft->value,
+                RepairOrderConcernDisposition::Recommended->value,
+            ])],
             WorksheetMutationIdempotency::FIELD => ['nullable', 'string', 'max:80'],
             'return_to' => ['nullable', 'in:job,builder'],
         ]);
@@ -96,13 +100,16 @@ class RepairOrderConcernStoreController
         ];
 
         $returnTo = $data['return_to'] ?? null;
-        unset($data['observed_summary'], $data['scope_entry_concept_id'], $data['return_to'], $data[WorksheetMutationIdempotency::FIELD]);
+        $disposition = filled($data['disposition'] ?? null)
+            ? RepairOrderConcernDisposition::from($data['disposition'])
+            : RepairOrderConcernDisposition::Draft;
+        unset($data['observed_summary'], $data['scope_entry_concept_id'], $data['return_to'], $data['disposition'], $data[WorksheetMutationIdempotency::FIELD]);
 
         $repairOrder->loadMissing('customer');
 
         $concern = $repairOrder->concerns()->create([
             ...$data,
-            'disposition' => RepairOrderConcernDisposition::Draft,
+            'disposition' => $disposition,
             ...\App\Ark\Operations\RepairOrders\RepairOrderConcern::inheritedBillingAttributes(),
         ]);
 

@@ -186,12 +186,26 @@
                         <input type="hidden" name="preview_fingerprint" x-bind:value="cannedPreview.preview_fingerprint">
                         <div class="border rounded p-3 mb-3">
                             <div class="fw-semibold mb-2">Job preview: <span x-text="cannedPreview.preview.title"></span></div>
-                            <template x-for="line in cannedPreview.preview.lines" :key="line.id">
-                                <div class="d-flex justify-content-between gap-3 py-1">
-                                    <span x-text="line.type_label + ' · ' + line.description"></span>
-                                    <span x-text="line.quantity"></span>
-                                </div>
-                            </template>
+                            <div class="table-responsive">
+                                <table class="table table-sm mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Type</th>
+                                            <th>Description</th>
+                                            <th>Qty / hrs</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <template x-for="line in cannedPreview.preview.lines" :key="line.id">
+                                            <tr>
+                                                <td x-text="line.type_label"></td>
+                                                <td x-text="line.description"></td>
+                                                <td x-text="line.hours || line.quantity"></td>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                </table>
+                            </div>
                             <template x-if="cannedPreview.duplicates && cannedPreview.duplicates.length">
                                 <label class="form-check mt-2">
                                     <input class="form-check-input" type="checkbox" name="confirm_duplicate" value="1">
@@ -213,8 +227,13 @@
                     <input type="hidden" name="return_to" value="builder">
                     <label class="form-label" for="ro-builder-custom-summary">Job</label>
                     <input id="ro-builder-custom-summary" name="summary" class="form-control mb-2" required maxlength="2000">
+                    <label class="form-label" for="ro-builder-custom-type">Job type</label>
+                    <select id="ro-builder-custom-type" name="disposition" class="form-select mb-2">
+                        <option value="recommended" selected>Recommended</option>
+                        <option value="draft">Draft</option>
+                    </select>
                     <label class="form-label" for="ro-builder-custom-concern">Customer note (optional)</label>
-                    <textarea id="ro-builder-custom-concern" name="customer_states" class="form-control mb-3" rows="2"></textarea>
+                    <textarea id="ro-builder-custom-concern" name="customer_states" class="form-control mb-3" rows="2" placeholder="Add a note for this job..."></textarea>
                     <div class="ark-ro-builder-drawer__footer">
                         <button type="button" class="btn" x-on:click="close()">Cancel</button>
                         <button type="submit" class="btn btn-primary">Add job</button>

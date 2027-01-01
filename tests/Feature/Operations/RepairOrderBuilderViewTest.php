@@ -123,6 +123,33 @@ test('the estimate builder add job drawer returns a custom job to the builder', 
         ->assertSee('Cabin air filter');
 });
 
+test('the estimate builder custom job can be added as recommended work', function (): void {
+    $advisor = User::factory()->create()->assignRole(ArkRole::Advisor->value);
+    $repairOrder = repairOrderForEstimateWorkspace();
+
+    $this->actingAs($advisor)
+        ->get(route('operations.repair-orders.show', ['repairOrder' => $repairOrder, 'view' => 'builder']))
+        ->assertOk()
+        ->assertSee('Job type')
+        ->assertSee('Customer note (optional)');
+
+    $this->actingAs($advisor)
+        ->post(route('operations.repair-orders.concerns.store', $repairOrder), [
+            'summary' => 'Wiper blades',
+            'customer_states' => 'Streaking in the rain',
+            'disposition' => RepairOrderConcernDisposition::Recommended->value,
+            'opened_estimate_version' => $repairOrder->estimate_version,
+            'return_to' => 'builder',
+        ])
+        ->assertRedirect(route('operations.repair-orders.show', ['repairOrder' => $repairOrder, 'view' => 'builder']));
+
+    $concern = $repairOrder->concerns()->where('summary', 'Wiper blades')->first();
+
+    expect($concern)->not->toBeNull()
+        ->and($concern->disposition)->toBe(RepairOrderConcernDisposition::Recommended)
+        ->and($concern->customer_states)->toBe('Streaking in the rain');
+});
+
 test('the estimate builder hides part cost from staff without financial access', function (): void {
     $technician = User::factory()->create()->assignRole(ArkRole::Technician->value);
     $repairOrder = repairOrderForEstimateWorkspace();
