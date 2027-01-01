@@ -25,7 +25,7 @@
         @endunless
     </div>
 
-    <div class="list-group list-group-flush" data-ro-builder-job-list>
+    <div class="ark-ro-builder-job-list" data-ro-builder-job-list>
         @forelse ($builderConcerns as $builderConcern)
             @php
                 $builderDisposition = $builderConcern->disposition;
@@ -39,18 +39,67 @@
                     \App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition::Declined => 'bg-secondary-lt',
                     default => 'bg-azure-lt',
                 };
+                $builderJobUrl = route('operations.repair-orders.jobs.show', [$repairOrder, $builderConcern]);
+                $builderLines = $builderConcern->lines;
             @endphp
-            <a href="#concern-{{ $builderConcern->id }}" class="list-group-item list-group-item-action" data-ro-builder-job="{{ $builderConcern->id }}">
-                <div class="d-flex justify-content-between gap-3">
+            <article class="ark-ro-builder-job" data-ro-builder-job="{{ $builderConcern->id }}">
+                <div class="ark-ro-builder-job__head">
                     <div>
                         <div class="fw-semibold">{{ $builderConcern->summary }}</div>
                         <span class="badge {{ $builderTone }}">{{ $builderBadge }}</span>
                     </div>
                     <div class="text-nowrap fw-semibold ark-money">{{ $totals->format($totals->concernSubtotalCents($builderConcern->id)) }}</div>
                 </div>
-            </a>
+                @if (filled($builderConcern->customer_states))
+                    <div class="ark-ro-builder-job__concern">
+                        <div class="small text-secondary">Customer concern</div>
+                        <div>{{ $builderConcern->customer_states }}</div>
+                    </div>
+                @endif
+                @if ($builderLines->isNotEmpty())
+                    <div class="table-responsive">
+                        <table class="table table-sm mb-0 ark-ro-builder-job__lines">
+                            <thead>
+                                <tr>
+                                    <th>Description</th>
+                                    <th>Qty / hrs</th>
+                                    <th>Rate</th>
+                                    <th>Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($builderLines as $builderLine)
+                                    @php
+                                        $builderQty = (float) ($builderLine->quantity ?? 0);
+                                        $builderRate = (int) ($builderLine->unit_price_cents ?? 0);
+                                        $builderLineTotal = (int) round($builderQty * $builderRate);
+                                        $builderDescription = filled($builderLine->customer_description)
+                                            ? $builderLine->customer_description
+                                            : $builderLine->description;
+                                    @endphp
+                                    <tr>
+                                        <td>{{ $builderDescription }}</td>
+                                        <td>{{ rtrim(rtrim(number_format($builderQty, 2, '.', ''), '0'), '.') }}</td>
+                                        <td class="ark-money">{{ $totals->format($builderRate) }}</td>
+                                        <td class="ark-money">{{ $totals->format($builderLineTotal) }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+                <div class="ark-ro-builder-job__actions">
+                    <a href="{{ $builderJobUrl }}" class="btn btn-sm">Edit</a>
+                    @unless ($isTerminal)
+                        <a href="{{ $builderJobUrl }}" class="btn btn-sm">+ Labor</a>
+                        <a href="{{ $builderJobUrl }}" class="btn btn-sm">+ Part</a>
+                        <a href="{{ $builderJobUrl }}" class="btn btn-sm">+ Sublet</a>
+                        <a href="{{ $builderJobUrl }}" class="btn btn-sm">+ Note</a>
+                    @endunless
+                </div>
+            </article>
         @empty
-            <div class="list-group-item text-secondary">No jobs on this estimate.</div>
+            <div class="p-3 text-secondary">No jobs on this estimate.</div>
         @endforelse
     </div>
 </div>
