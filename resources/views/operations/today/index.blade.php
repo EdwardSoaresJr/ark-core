@@ -227,7 +227,8 @@
 
                 <section class="card ark-shop-dashboard__panel" aria-label="Service Schedule">
                     <div class="card-header">
-                        <h2 class="card-title"><x-tabler.icon name="car" /> Service Schedule</h2>
+                        <h2 class="card-title"><x-tabler.icon name="car" /> Bay schedule</h2>
+                        <span class="visually-hidden">Service Schedule</span>
                         <a class="ms-auto" href="{{ $board['schedule_url'] ?? route('operations.schedule') }}"><span class="ark-shop-dashboard__link-full">View schedule →</span><span class="ark-shop-dashboard__link-short">Schedule</span></a>
                     </div>
                     <div class="card-body">

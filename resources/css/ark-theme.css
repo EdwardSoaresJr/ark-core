@@ -364,8 +364,9 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
     display: flex;
     align-items: baseline;
     gap: 0.5rem;
-    margin: 0.75rem 0 0;
-    color: var(--ark-ink);
+    margin: 0.35rem 0 0;
+    color: var(--ark-secondary);
+    font-size: 0.8125rem;
 }
 
 .ark-shop-dashboard__car-count strong {
@@ -2762,6 +2763,25 @@ body:has([data-ark-vehicle]) .ark-page-context__heading {
     width: 100%;
     height: 11rem;
     color: var(--ark-primary);
+}
+
+.ark-scoreboard-goal-ring {
+    width: 7.5rem;
+    height: 7.5rem;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: conic-gradient(var(--ark-primary) calc(var(--ark-goal-percent, 0) * 1%), #e2e8f0 0);
+}
+
+.ark-scoreboard-goal-ring span {
+    width: 5.4rem;
+    height: 5.4rem;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: #fff;
+    font-weight: 800;
 }
 
 body:has([data-ark-scoreboard]) .ark-page-context__heading {

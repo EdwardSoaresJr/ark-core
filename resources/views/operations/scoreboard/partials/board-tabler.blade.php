@@ -105,6 +105,7 @@
                             <p class="text-secondary mb-0">No posted sales in this period.</p>
                         @else
                             <svg class="ark-scoreboard-chart" viewBox="0 0 {{ $chartWidth }} {{ $chartHeight }}" role="img" aria-label="Cumulative posted sales">
+                                <polygon fill="currentColor" fill-opacity="0.16" points="0,{{ $chartHeight }} {{ $chartPoints }} {{ $chartWidth }},{{ $chartHeight }}"></polygon>
                                 <polyline fill="none" stroke="currentColor" stroke-width="3" points="{{ $chartPoints }}"></polyline>
                             </svg>
                             <div class="d-flex justify-content-between small text-secondary mt-2">
@@ -125,7 +126,9 @@
                     </div>
                     <div class="card-body">
                         @if ($performance['goal_label'])
-                            <div class="h1 mb-1">{{ $performance['goal_percent'] }}%</div>
+                            <div class="ark-scoreboard-goal-ring mb-2" style="--ark-goal-percent: {{ (int) $performance['goal_percent'] }}">
+                                <span>{{ $performance['goal_percent'] }}%</span>
+                            </div>
                             <div class="small text-secondary">{{ $performance['goal_remaining_label'] }} to go</div>
                         @else
                             <div class="h1 mb-1">{{ $performance['posted_sales_label'] }}</div>

@@ -585,7 +585,26 @@
 
 .ark-job-board-cards .ark-job-board-card-vehicle {
     color: var(--tblr-body-color);
-    font-size: 0.9375rem;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.ark-job-board-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.25rem;
+    margin-top: 0.75rem;
+    padding: 0.7rem 0.9rem;
+    border: 1px solid var(--tblr-border-color);
+    border-radius: 0.5rem;
+    background: var(--tblr-bg-surface, #fff);
+}
+
+@media (max-width: 767.98px) {
+    .ark-job-board-summary {
+        display: none;
+    }
 }
 
 .ark-job-board-cards .ark-job-board-card-band--concern {
