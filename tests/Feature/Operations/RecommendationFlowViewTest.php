@@ -37,6 +37,8 @@ test('recommendation flow screens reuse existing records without contacting the 
     expect($addHtml)
         ->toContain('data-recommendation-add')
         ->toContain('Add recommendation')
+        ->toContain('From this inspection')
+        ->toContain('Other options')
         ->toContain('Front wiper blades')
         ->toContain('Back to completion');
 

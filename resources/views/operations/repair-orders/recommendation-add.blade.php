@@ -9,12 +9,17 @@
         </x-slot:actions>
 
         <div class="ark-ro-flow" data-recommendation-add>
-            <p class="text-secondary">{{ $repairOrder->customer?->name }}@if ($vehicleLabel !== '') · {{ $vehicleLabel }}@endif · {{ $concern->summary }}</p>
+            <p class="text-secondary">{{ $repairOrder->customer?->name }}@if ($vehicleLabel !== '') · {{ $vehicleLabel }}@endif</p>
+            <p class="text-secondary">RO #{{ $repairOrder->repair_order_id }} · {{ $concern->summary }}</p>
             <p>Reuse an inspection finding, record a new finding, start from a canned job, or revisit deferred work. An existing recommendation is shown before another is created.</p>
 
             <section class="card mb-3" data-recommendation-findings>
                 <div class="card-header">
-                    <h2 class="card-title">Inspection findings</h2>
+                    <h2 class="card-title">From this inspection</h2>
+                    <div class="card-actions">{{ $findings->count() }}</div>
+                </div>
+                <div class="card-body pb-0">
+                    <p class="mb-2">Choose a finding to reuse its notes and photos.</p>
                 </div>
                 <div class="list-group list-group-flush">
                     @forelse ($findings as $finding)
@@ -41,14 +46,18 @@
                     @endforelse
                 </div>
                 <div class="card-body">
-                    <a href="{{ route('operations.repair-orders.inspection.show', [$repairOrder, 'return_to' => 'job', 'concern_id' => $concern->id]) }}" class="btn btn-sm">Record a new finding</a>
+                    <a href="{{ route('operations.repair-orders.inspection.show', [$repairOrder, 'return_to' => 'job', 'concern_id' => $concern->id]) }}" class="btn btn-sm">New finding</a>
                 </div>
             </section>
 
+            <h2 class="h3 mb-2">Other options</h2>
             @if ($canEdit)
                 <section class="card mb-3" data-recommendation-canned>
                     <div class="card-header">
-                        <h2 class="card-title">Canned jobs</h2>
+                        <h2 class="card-title">Canned job</h2>
+                    </div>
+                    <div class="card-body pb-0">
+                        <p class="mb-2 text-secondary">Start with a saved service</p>
                     </div>
                     <div class="list-group list-group-flush">
                         @forelse ($cannedJobs as $cannedJob)
@@ -107,6 +116,9 @@
                 <div class="card-header">
                     <h2 class="card-title">Deferred work</h2>
                 </div>
+                <div class="card-body pb-0">
+                    <p class="mb-2 text-secondary">Review previous recommendations</p>
+                </div>
                 <div class="list-group list-group-flush">
                     @forelse ($deferred as $row)
                         <a href="{{ route('operations.repair-orders.recommendations.follow-up', [$repairOrder, $row['id']]) }}" class="list-group-item list-group-item-action">{{ $row['title'] }}</a>
@@ -131,6 +143,8 @@
                     </div>
                 </section>
             @endif
+
+            <a href="{{ $completeUrl }}" class="btn w-100 mb-3" data-recommendation-back-complete>Back to completion</a>
         </div>
     </x-tabler.page>
 </x-operations.app>
