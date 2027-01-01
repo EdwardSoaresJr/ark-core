@@ -2654,6 +2654,46 @@ body:has([data-inspection-dock]) [data-inspection-finding-fab] {
         background: var(--ark-canvas, #eaf2fc);
         box-shadow: 0 -10px 18px rgb(234 242 252 / 0.96);
     }
+
+    body:has([data-appointment-assign]) .ark-page-context {
+        margin-bottom: 0.25rem;
+    }
+
+    [data-appointment-assign] {
+        padding-bottom: 8.75rem;
+    }
+
+    [data-appointment-assign] .card {
+        margin-bottom: 0.4rem !important;
+    }
+
+    [data-appointment-assign] .card-header,
+    [data-appointment-assign] .card-body,
+    [data-appointment-assign] .list-group-item {
+        padding-top: 0.45rem;
+        padding-bottom: 0.45rem;
+    }
+
+    [data-appointment-assign] [data-assign-bay-clear] {
+        display: none !important;
+    }
+
+    [data-appointment-assign] .ark-assign-appointment__actions {
+        position: fixed;
+        right: 0;
+        bottom: var(--ark-phone-bar-offset, 3.65rem);
+        left: 0;
+        z-index: 1000;
+        display: flex;
+        gap: 0.5rem;
+        padding: 0.35rem 0.75rem 0.4rem;
+        background: var(--ark-canvas, #eaf2fc);
+        box-shadow: 0 -10px 18px rgb(234 242 252 / 0.96);
+    }
+
+    [data-appointment-assign] .ark-assign-appointment__actions .btn-primary {
+        flex: 1 1 auto;
+    }
 }
 
 .ark-ro-builder-drawer {

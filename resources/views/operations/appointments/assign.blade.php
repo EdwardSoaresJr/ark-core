@@ -116,7 +116,7 @@
                                         <span class="d-block small text-warning">Overlaps another appointment in this bay</span>
                                     @else
                                         <span class="badge bg-green-lt ms-2">Available</span>
-                                        <span class="d-block small text-secondary">No overlap on the current day board. Saving rechecks the booking.</span>
+                                        <span class="d-block small text-secondary" data-assign-bay-clear>No overlap on the current day board. Saving rechecks the booking.</span>
                                     @endif
                                 </label>
                             @endforeach
@@ -146,8 +146,10 @@
                         No scheduling conflicts on the current day board. Saving rechecks the booking.
                     @endif
                 </p>
-                <button type="submit" class="btn btn-primary">Assign appointment</button>
-                <a href="{{ route('operations.appointments.index', ['day' => $focusDate, 'view' => 'day']) }}" class="btn">Cancel</a>
+                <div class="ark-assign-appointment__actions">
+                    <button type="submit" class="btn btn-primary">Assign appointment</button>
+                    <a href="{{ route('operations.appointments.index', ['day' => $focusDate, 'view' => 'day']) }}" class="btn">Cancel</a>
+                </div>
             </form>
         </div>
     </x-tabler.page>
