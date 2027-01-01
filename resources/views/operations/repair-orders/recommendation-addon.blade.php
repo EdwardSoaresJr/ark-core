@@ -19,9 +19,9 @@
             <p class="mb-1"><span class="badge bg-secondary-lt">{{ $proposedConcern ? 'On estimate' : 'Draft' }}</span></p>
             <p class="text-secondary">{{ $repairOrder->customer?->name }}@if ($vehicleLabel !== '') · {{ $vehicleLabel }}@endif</p>
             <p class="text-secondary">RO #{{ $repairOrder->repair_order_id }}</p>
-            <p>Proposed work stays separate from approved work until the customer decides.</p>
+            <p class="text-secondary">Proposed work stays separate from approved work until the customer decides.</p>
 
-            <section class="card mb-3" data-addon-work>
+            <section class="card mb-2" data-addon-work>
                 <div class="card-header">
                     <h2 class="card-title">{{ $recommendation->title }}</h2>
                     @if ($proposedConcern)
@@ -56,7 +56,7 @@
                 </div>
             </section>
 
-            <section class="card mb-3" data-addon-summary>
+            <section class="card mb-2" data-addon-summary>
                 <div class="card-header">
                     <h2 class="card-title">RO summary</h2>
                 </div>

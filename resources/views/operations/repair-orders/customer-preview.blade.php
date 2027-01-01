@@ -14,16 +14,16 @@
         <div class="ark-ro-flow" data-customer-preview>
             <p class="mb-1"><span class="badge bg-azure-lt">Preview</span></p>
             <p class="text-secondary">{{ $repairOrder->customer?->name }} · RO #{{ $repairOrder->repair_order_id }}</p>
-            <p>This preview shows customer scope, evidence, additional cost, and existing approvals. Private notes, cost, and margin stay off this screen. Returning to edit does not send the estimate.</p>
+            <p class="text-secondary">Private notes, cost, and margin stay off this screen. Returning to edit does not send the estimate.</p>
 
-            <section class="card mb-3" data-preview-vehicle>
+            <section class="card mb-2" data-preview-vehicle>
                 <div class="card-body d-flex justify-content-between gap-3">
                     <span>{{ $vehicleLabel !== '' ? $vehicleLabel : 'Vehicle not recorded' }}</span>
                     <span>{{ $mileage ? number_format($mileage).' mi' : 'Mileage not recorded' }}</span>
                 </div>
             </section>
 
-            <section class="card mb-3">
+            <section class="card mb-2">
                 <div class="card-header">
                     <h2 class="card-title">Existing approvals</h2>
                 </div>
@@ -43,7 +43,7 @@
                 </div>
             </section>
 
-            <section class="card mb-3" data-preview-proposed>
+            <section class="card mb-2" data-preview-proposed>
                 <div class="card-header">
                     <h2 class="card-title">Proposed work</h2>
                 </div>
