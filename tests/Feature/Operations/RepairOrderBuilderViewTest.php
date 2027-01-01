@@ -56,6 +56,8 @@ test('the repair order workspace opens the estimate builder without dropping exi
         ->toContain('Customer portal')
         ->toContain('View approved work')
         ->toContain('Decisions by job')
+        ->toContain('View signed record not recorded')
+        ->toContain('Customer response not recorded')
         ->toContain('Rosa Garcia')
         ->toContain('2018 Honda Accord')
         ->toContain('data-ro-builder-mileage')

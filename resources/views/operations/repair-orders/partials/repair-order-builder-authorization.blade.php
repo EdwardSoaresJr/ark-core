@@ -16,6 +16,8 @@
     $approvalEvents = $repairOrder->approvalEvents ?? collect();
     $firstApproved = $reviewConcerns->first(fn ($reviewConcern) => $reviewConcern->disposition === \App\Ark\Operations\RepairOrders\RepairOrderConcernDisposition::Approved);
     $allApproved = $reviewCounts['all'] > 0 && $reviewCounts['approved'] === $reviewCounts['all'];
+    $presentationRevision = app(\App\Ark\Operations\Presentation\PresentedEstimateSnapshotBuilder::class)->currentRevision($repairOrder);
+    $displayTimezone = config('app.display_timezone') ?: config('app.timezone');
 @endphp
 <div
     class="ark-ro-builder-drawer"
@@ -93,16 +95,26 @@
                         <h3 class="card-title">Portal history</h3>
                     </div>
                     <div class="list-group list-group-flush">
+                        @if ($presentationRevision)
+                            <div class="list-group-item">
+                                <div class="fw-semibold">Estimate presented</div>
+                                <div class="small text-secondary">{{ $presentationRevision->presented_at?->timezone($displayTimezone)->format('M j, Y g:i A') ?? 'time not recorded' }}</div>
+                            </div>
+                        @else
+                            <div class="list-group-item small text-secondary">Estimate presented not recorded.</div>
+                        @endif
                         @forelse ($approvalEvents as $approvalEvent)
                             <div class="list-group-item">
                                 <div class="fw-semibold">{{ \App\Ark\Operations\Approvals\ApprovalEventStaffPresentation::headline($approvalEvent) }}</div>
                                 <div class="small text-secondary">
                                     {{ $approvalEvent->approved_by ?: 'Customer' }}
-                                    · {{ $approvalEvent->approved_at?->timezone(config('app.display_timezone'))->format('M j, Y g:i A') ?? 'time not recorded' }}
+                                    · {{ $approvalEvent->approved_at?->timezone($displayTimezone)->format('M j, Y g:i A') ?? 'time not recorded' }}
                                 </div>
                             </div>
                         @empty
                             <div class="list-group-item small text-secondary">No customer approval has been recorded yet.</div>
+                            <div class="list-group-item small text-secondary">Customer response not recorded.</div>
+                            <div class="list-group-item small text-secondary">View signed record not recorded.</div>
                         @endforelse
                     </div>
                 </div>
