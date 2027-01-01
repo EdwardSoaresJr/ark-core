@@ -39,6 +39,9 @@
 
     $attentionScope = request()->query('scope') === 'mine' ? 'mine' : 'shop';
     $attentionSelectedId = request()->integer('item') ?: null;
+    $attentionTab = in_array(request()->query('tab'), ['snoozed', 'completed'], true)
+        ? request()->query('tab')
+        : 'open';
     $attentionBuckets = ['overdue', 'today', 'tomorrow', 'upcoming'];
 
     $filterAttentionGroups = function (array $groups) use ($attentionScope, $attentionBuckets): array {
@@ -76,11 +79,14 @@
     };
 
     $attentionGroups = match ($work_queue) {
-        \App\Ark\Operations\Work\WorkQueue::Tasks => $filterAttentionGroups($tasks ?? []),
+        \App\Ark\Operations\Work\WorkQueue::Tasks => $attentionTab === 'completed'
+            ? $filterAttentionGroups($completed_tasks ?? [])
+            : $filterAttentionGroups($tasks ?? []),
         \App\Ark\Operations\Work\WorkQueue::FollowUps => $filterAttentionGroups($follow_ups ?? []),
         default => [],
     };
     $attentionSelected = in_array($work_queue, [\App\Ark\Operations\Work\WorkQueue::Tasks, \App\Ark\Operations\Work\WorkQueue::FollowUps], true)
+        && ! ($work_queue === \App\Ark\Operations\Work\WorkQueue::Tasks && $attentionTab === 'snoozed')
         ? $findAttentionItem($attentionGroups, $attentionSelectedId)
         : null;
     if ($attentionSelected !== null) {
@@ -160,11 +166,26 @@
                             <div class="card-header">
                                 <h2 class="card-title">Advisor task center</h2>
                             </div>
-                            @include('operations.work.partials.queue-tasks-body', [
-                                'tasks' => $tasksForList,
+                            @include('operations.work.partials.attention-tabs', [
+                                'attentionTab' => $attentionTab,
                                 'attentionScope' => $attentionScope,
-                                'attentionSelectedId' => $attentionSelectedId,
+                                'openCount' => (int) ($tasks['total_count'] ?? 0),
+                                'snoozedCount' => $scheduledDecisionCount,
+                                'completedCount' => (int) ($completed_tasks['total_count'] ?? 0),
                             ])
+                            @if ($attentionTab === 'snoozed')
+                                <div class="card-body text-secondary" data-attention-snoozed>
+                                    Customer decisions snoozed until a future day stay on Scheduled. Opening a task does not contact the customer.
+                                </div>
+                                @include('operations.work.partials.queue-scheduled-body')
+                            @else
+                                @include('operations.work.partials.queue-tasks-body', [
+                                    'tasks' => $tasksForList,
+                                    'attentionScope' => $attentionScope,
+                                    'attentionSelectedId' => $attentionSelectedId,
+                                    'attentionTab' => $attentionTab,
+                                ])
+                            @endif
                         </div>
                         @include('operations.work.partials.attention-detail', ['attentionSelected' => $attentionSelected])
                     </div>

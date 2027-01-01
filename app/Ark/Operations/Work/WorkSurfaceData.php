@@ -70,6 +70,7 @@ final class WorkSurfaceData
                 $user,
             ),
             'tasks' => $this->advisorWork->tasksForShop($user),
+            'completed_tasks' => $this->advisorWork->completedTasksForShop($user),
             'appointments_enabled' => $appointmentsEnabled,
             'schedule' => $appointmentsEnabled
                 ? $this->upcomingSchedule->resolve(viewer: $user)

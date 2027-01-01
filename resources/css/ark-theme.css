@@ -2226,6 +2226,14 @@ body:has([data-inspection-dock]) [data-inspection-finding-fab] {
     font-weight: 700;
 }
 
+.ark-attention-detail__vehicle {
+    margin-top: 0.75rem;
+    padding: 0.7rem 0.8rem;
+    border: 1px solid var(--tblr-border-color, #e6e7e9);
+    border-radius: 0.5rem;
+    background: #f8fafc;
+}
+
 .ark-attention-detail__facts {
     display: grid;
     gap: 0.45rem;
@@ -2250,6 +2258,10 @@ body:has([data-inspection-dock]) [data-inspection-finding-fab] {
 
     .ark-attention-header__title {
         font-size: 1.3rem;
+    }
+
+    .ark-attention {
+        padding-bottom: 5.5rem;
     }
 }
 

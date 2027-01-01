@@ -1,12 +1,14 @@
 @include('operations.work.partials.advisor-work-items-section', [
     'groups' => $tasks,
     'variant' => 'task',
-    'empty' => ($attentionScope ?? 'shop') === 'mine' ? 'No tasks assigned to you.' : 'No shop tasks scheduled.',
+    'empty' => ($attentionTab ?? 'open') === 'completed'
+        ? 'No completed shop tasks.'
+        : (($attentionScope ?? 'shop') === 'mine' ? 'No tasks assigned to you.' : 'No shop tasks scheduled.'),
     'attentionScope' => $attentionScope ?? 'shop',
     'attentionSelectedId' => $attentionSelectedId ?? null,
 ])
 
-@if ($appointments_enabled ?? false)
+@if (($appointments_enabled ?? false) && ($attentionTab ?? 'open') === 'open')
     <div class="card-body border-top d-flex flex-wrap align-items-center gap-2" data-work-schedule>
         <div class="me-auto">
             <div class="subheader">Schedule</div>
