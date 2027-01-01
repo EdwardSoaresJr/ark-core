@@ -2032,7 +2032,8 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
     }
 }
 
-.ark-visit-approved__back {
+.ark-visit-approved__back,
+.ark-job-approved__back {
     display: none;
 }
 
@@ -2094,6 +2095,13 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
     [data-visit-approved] .ark-visit-approved__actions form,
     [data-visit-approved] .ark-visit-approved__actions form .btn {
         width: 100%;
+    }
+
+    .ark-job-approved__back {
+        display: inline-flex;
+        color: var(--tblr-primary, #0f766e);
+        font-weight: 650;
+        text-decoration: none;
     }
 
     [data-job-approved] > p {

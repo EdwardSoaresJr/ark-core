@@ -13,6 +13,7 @@
         </x-slot:actions>
 
         <div class="ark-ro-flow" data-job-approved>
+            <a href="{{ $roUrl }}" class="ark-job-approved__back" data-job-approved-back>Updated RO</a>
             <p class="text-secondary">{{ $repairOrder->customer?->name }} · RO #{{ $repairOrder->repair_order_id }}</p>
             <p>Opening this screen does not start labor. Start work from the repair order when the technician is ready.</p>
 

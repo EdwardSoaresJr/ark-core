@@ -167,6 +167,7 @@ test('recommendation flow screens reuse existing records without contacting the 
 
     expect($approvedHtml)
         ->toContain('data-job-approved')
+        ->toContain('data-job-approved-back')
         ->toContain('Work approved')
         ->toContain('does not start labor')
         ->toContain('Open job')

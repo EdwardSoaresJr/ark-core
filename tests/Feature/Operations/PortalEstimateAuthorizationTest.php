@@ -434,6 +434,9 @@ test('staff preview of additional work keeps approved work visible and cannot ap
         ->assertSee('Your decision')
         ->assertSee('data-recommended-work', false)
         ->assertSee('data-staff-preview-form', false)
+        ->assertSee('data-concern-labor-label', false)
+        ->assertSee('Labor')
+        ->assertSee('$150.00')
         ->assertSee('Staff preview: the customer approves from their own link.')
         ->getContent();
 
