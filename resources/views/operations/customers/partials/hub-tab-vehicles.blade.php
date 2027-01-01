@@ -53,6 +53,7 @@
                             href="{{ route('operations.vehicles.show', $vehicle) }}"
                             class="d-block fw-bold text-reset text-truncate"
                             title="{{ $vehicle->display_name }}"
+                            data-customer-vehicle-link="{{ $vehicle->id }}"
                         >{{ $vehicle->operational_identity }}</a>
                         <span class="badge mt-1 {{ $vehicleActiveRepairOrder ? 'bg-orange-lt' : 'bg-secondary-lt' }}">{{ $vehiclePosture }}</span>
 
@@ -176,6 +177,10 @@
 
                     <div class="card-footer">
                         <div class="btn-list" aria-label="Vehicle Commands">
+                            <a href="{{ route('operations.vehicles.show', $vehicle) }}" class="btn">
+                                <x-tabler.icon name="car" />
+                                View vehicle
+                            </a>
                             @if (\App\Ark\Operations\OperationsFeatures::appointmentsEnabled())
                                 <a
                                     href="{{ \App\Ark\Operations\Appointments\ScheduleUrl::to([
