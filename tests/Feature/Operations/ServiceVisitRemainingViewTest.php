@@ -172,6 +172,7 @@ test('visit diagnosis, supplement, approval, payment, and complete reuse existin
 
     expect($approved)
         ->toContain('data-visit-approved')
+        ->toContain('data-visit-approved-actions')
         ->toContain('Work approved')
         ->toContain('does not start labor')
         ->toContain('Approval history')

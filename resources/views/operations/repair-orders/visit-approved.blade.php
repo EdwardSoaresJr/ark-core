@@ -8,6 +8,7 @@
             <x-tabler.page-action :href="route('operations.repair-orders.visit.supplement', $repairOrder)" icon="arrow-left" label="Review estimate" />
         </x-slot:actions>
         <div class="ark-ro-flow" data-visit-approved>
+            <a href="{{ route('operations.repair-orders.show', $repairOrder) }}" class="ark-visit-approved__back">RO #{{ $repairOrder->repair_order_id }}</a>
             @php
                 $latestApproval = $repairOrder->approvalEvents->sortByDesc('approved_at')->first();
             @endphp
@@ -59,17 +60,19 @@
                     @endforelse
                 </div>
             </section>
-            @if ($canStartWork && $startConcern)
-                <form method="post" action="{{ route('operations.repair-orders.concerns.production-status', [$repairOrder, $startConcern]) }}">
-                    @csrf
-                    @method('PATCH')
-                    <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
-                    <button type="submit" name="production_status" value="in_progress" class="btn btn-primary">Start approved work</button>
-                </form>
-            @else
-                <a href="{{ route('operations.repair-orders.show', $repairOrder) }}" class="btn btn-primary">Open updated RO</a>
-            @endif
-            <a href="{{ route('operations.repair-orders.verification', $repairOrder) }}" class="btn mt-2">Verify repair</a>
+            <div class="ark-visit-approved__actions" data-visit-approved-actions>
+                @if ($canStartWork && $startConcern)
+                    <form method="post" action="{{ route('operations.repair-orders.concerns.production-status', [$repairOrder, $startConcern]) }}">
+                        @csrf
+                        @method('PATCH')
+                        <input type="hidden" name="opened_estimate_version" value="{{ $estimateVersion }}">
+                        <button type="submit" name="production_status" value="in_progress" class="btn btn-primary">Start approved work</button>
+                    </form>
+                @else
+                    <a href="{{ route('operations.repair-orders.show', $repairOrder) }}" class="btn btn-primary">Open updated RO</a>
+                @endif
+                <a href="{{ route('operations.repair-orders.verification', $repairOrder) }}" class="btn">Verify repair</a>
+            </div>
         </div>
     </x-tabler.page>
 </x-operations.app>
