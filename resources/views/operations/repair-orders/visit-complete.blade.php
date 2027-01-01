@@ -8,9 +8,12 @@
     $technician = $appointment?->technician?->name
         ?? $repairOrder->assignedTechnician?->name
         ?? 'Unassigned';
+    $visitPretitle = ($appointment?->service_location_type?->isOnSite() ?? false)
+        ? 'Mobile service visit'
+        : 'RO #'.$repairOrder->repair_order_id;
 @endphp
 <x-operations.app :title="'Visit complete · RO #'.$repairOrder->repair_order_id" ui="tabler">
-    <x-tabler.page layout="focused" title="Visit complete" pretitle="Mobile service visit">
+    <x-tabler.page layout="focused" title="Visit complete" :pretitle="$visitPretitle">
         <div class="ark-ro-flow" data-visit-complete>
             <div class="text-center mb-3">
                 <div class="mb-2" aria-hidden="true"><x-tabler.icon name="circle-check" /></div>

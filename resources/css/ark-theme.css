@@ -2088,11 +2088,33 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
         display: none;
     }
 
+    [data-repair-verification] [data-verification-job-checks] {
+        display: none;
+    }
+
+    [data-repair-verification] [data-verification-photos] p,
+    [data-repair-verification] [data-verification-missing] {
+        margin-bottom: 0.25rem;
+        font-size: 0.85rem;
+    }
+
+    [data-repair-verification] [data-verification-photos] p {
+        white-space: nowrap;
+    }
+
+    [data-repair-verification] [data-verification-quality] {
+        margin-top: 0.4rem;
+    }
+
+    [data-repair-verification] [data-verification-job] .btn {
+        margin-top: 0.15rem;
+    }
+
     [data-repair-verification] .list-group-item,
     [data-repair-verification] .card-header,
     [data-repair-verification] .card-body {
-        padding-top: 0.45rem;
-        padding-bottom: 0.45rem;
+        padding-top: 0.4rem;
+        padding-bottom: 0.4rem;
     }
 
     [data-repair-verification] .ark-ro-verification-actions {
@@ -2112,6 +2134,10 @@ body:has(.ark-shop-dashboard) #stancl-setup-prompt {
     [data-repair-verification] .ark-ro-verification-actions .btn {
         width: 100%;
         margin-bottom: 0 !important;
+    }
+
+    [data-repair-verification] {
+        padding-bottom: 8.5rem;
     }
 }
 

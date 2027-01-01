@@ -10,14 +10,18 @@
     $openJobs = $repairOrder->concerns
         ->reject(fn ($concern) => $invoiceJobs->contains('id', $concern->id))
         ->sortBy('position');
+    $appointment = $repairOrder->appointments->first();
+    $backLabel = ($appointment?->service_location_type?->isOnSite() ?? false)
+        ? 'Mobile service visit'
+        : 'RO #'.$repairOrder->repair_order_id;
 @endphp
 <x-operations.app :title="'Collect payment · RO #'.$repairOrder->repair_order_id" ui="tabler">
     <x-tabler.page layout="focused" title="Collect payment" :pretitle="'RO #'.$repairOrder->repair_order_id">
         <x-slot:actions>
-            <x-tabler.page-action :href="route('operations.repair-orders.verification', $repairOrder)" icon="arrow-left" label="Mobile service visit" />
+            <x-tabler.page-action :href="route('operations.repair-orders.verification', $repairOrder)" icon="arrow-left" :label="$backLabel" />
         </x-slot:actions>
         <div class="ark-ro-flow" data-visit-payment>
-            <a href="{{ route('operations.repair-orders.verification', $repairOrder) }}" class="ark-visit-payment__back">Mobile service visit</a>
+            <a href="{{ route('operations.repair-orders.verification', $repairOrder) }}" class="ark-visit-payment__back">{{ $backLabel }}</a>
             <section class="card mb-3">
                 <div class="card-body">
                     <div class="fw-semibold">{{ $repairOrder->customer?->name }} · RO #{{ $repairOrder->repair_order_id }}</div>

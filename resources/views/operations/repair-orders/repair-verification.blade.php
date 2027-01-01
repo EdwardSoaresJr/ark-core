@@ -149,8 +149,8 @@
 
             <div class="ark-ro-verification-actions" data-visit-verification-actions>
                 <a href="{{ route('operations.repair-orders.visit.payment', $repairOrder) }}" class="btn btn-primary w-100 mb-2" data-verification-invoice>Review invoice</a>
-                <a href="{{ route('operations.repair-orders.release.show', $repairOrder) }}" class="btn w-100" data-verification-quality>Review quality checks</a>
             </div>
+            <a href="{{ route('operations.repair-orders.release.show', $repairOrder) }}" class="btn w-100" data-verification-quality>Review quality checks</a>
         </div>
     </x-tabler.page>
 </x-operations.app>
