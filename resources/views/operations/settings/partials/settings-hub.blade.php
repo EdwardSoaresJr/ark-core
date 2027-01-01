@@ -47,8 +47,8 @@
             'tone' => 'orange',
             'items' => array_values(array_filter([
                 $communicationsSettings
-                    ? ['label' => 'Phone system', 'detail' => 'Shop phone number, call routing, and voicemail', 'search' => 'phone system voice routing voicemail stations', 'section' => 'communications']
-                    : ['label' => 'Phone system', 'detail' => 'Shop phone number, call routing, and voicemail', 'search' => 'phone system voice routing voicemail stations', 'href' => route('operations.shop.communications')],
+                    ? ['label' => 'Phone system', 'detail' => 'Shop phone number, call routing, and greetings', 'search' => 'phone system voice routing greetings stations', 'section' => 'communications']
+                    : ['label' => 'Phone system', 'detail' => 'Shop phone number, call routing, and greetings', 'search' => 'phone system voice routing greetings stations', 'href' => route('operations.shop.communications')],
                 ! $hostedShop
                     ? ['label' => 'Text & email', 'detail' => 'Text messaging, email settings, and sender identity', 'search' => 'text email smtp sender', 'section' => 'email']
                     : ($communicationsSettings
