@@ -47,6 +47,7 @@ test('the shared foundation theme applies mockup tokens beyond the dashboard', f
         ->toContain('.ark-vehicle-release__confirm-note {')
         ->toContain('.ark-assign-appointment__actions {')
         ->toContain('.ark-schedule-phone__day {')
+        ->toContain('.ark-visit__actions {')
         ->not->toContain('[data-ro-open-release] {
         display: none;');
 });

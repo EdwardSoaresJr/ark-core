@@ -2625,13 +2625,66 @@ body:has([data-inspection-dock]) [data-inspection-finding-fab] {
 }
 
 @media (max-width: 767.98px) {
+    body:has([data-appointment-visit]) .ark-page-context {
+        margin-bottom: 0.15rem;
+    }
+
     body:has([data-appointment-visit]) .ark-page-context__actions,
     body:has([data-appointment-visit]) .ark-page-context__subtitle {
         display: none;
     }
 
+    .ark-visit {
+        gap: 0.3rem;
+        padding-bottom: 12.5rem;
+    }
+
     .ark-visit__back {
         display: inline-flex;
+    }
+
+    .ark-visit .card-header,
+    .ark-visit .card-body {
+        padding-top: 0.4rem;
+        padding-bottom: 0.4rem;
+    }
+
+    .ark-visit__when,
+    .ark-visit__assign {
+        margin-top: 0.25rem;
+    }
+
+    .ark-visit__map {
+        margin-top: 0.3rem;
+        padding: 0.45rem 0.55rem;
+    }
+
+    .ark-visit__metrics {
+        gap: 0.45rem;
+        margin-top: 0.45rem;
+        padding-top: 0.45rem;
+    }
+
+    .ark-visit .alert {
+        margin-top: 0.45rem !important;
+        padding-top: 0.4rem;
+        padding-bottom: 0.4rem;
+    }
+
+    .ark-visit .mt-3 {
+        margin-top: 0.45rem !important;
+    }
+
+    .ark-visit__actions {
+        position: fixed;
+        right: 0;
+        bottom: var(--ark-phone-bar-offset, 3.65rem);
+        left: 0;
+        z-index: 1000;
+        gap: 0.35rem;
+        padding: 0.35rem 0.75rem 0.4rem;
+        background: var(--ark-canvas, #eaf2fc);
+        box-shadow: 0 -10px 18px rgb(234 242 252 / 0.96);
     }
 }
 
